@@ -113,12 +113,12 @@ ferro-kdl: every install compiles the extension.
 Running ferro-kdl needs no system library.
 
 The crate sets no limit on how deeply a document nests its children, and
-a document nested deeply enough overflows the thread's stack. On Windows
-a document 400 levels deep ends the process, and on Linux and macOS one
-1,500 levels deep raises +SystemStackError+; in a thread other than the
-main one, 200 levels end the process on Windows and hang the thread on
-Linux and macOS. Parse only documents from a source you trust, or whose
-nesting you have limited ("Limits" on the Ferro::Kdl reference page).
+calls itself once for each level. The gem runs that work on a thread with
+a 256 MiB stack, so a document about 41,000 levels deep parses on any
+system and from any Ruby thread. A deeper one, which takes about 160 KB of
+text, still ends the process: parse a document from a source you do not
+trust only after limiting its size ("Limits" on the Ferro::Kdl reference
+page).
 
 Ruby 4.0 on Windows has a bug that can hang a program using Ractors,
 Ruby's way to run code in parallel with objects that are not shared:

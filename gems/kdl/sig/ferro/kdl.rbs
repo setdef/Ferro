@@ -159,19 +159,23 @@ module Ferro
   # ## Limits
   #
   # The crate sets no limit on how deeply a document nests its children. Its
-  # parser, and the printing, copying, comparing, and dropping of a document,
-  # call themselves once for each level, so a document nested deeply enough
-  # overflows the stack of the thread that handles it, and the gem cannot
-  # catch that. Parse only documents from a source you trust, or whose
-  # nesting you have limited.
+  # parser, and the printing, comparing, hashing, and debug text of a
+  # document, call themselves once for each level, and the parser also once
+  # for each `*`, `/`, and run of other characters inside a `/* */` comment.
+  # A Ruby thread's 1 MiB stack holds about 160 levels of a parse, so the gem
+  # runs each parse on a thread with a 256 MiB stack, and the other calls
+  # there too when the document nests more than 64 levels. That parses about
+  # 41,000 levels, or a comment of about 500,000 characters, on Linux,
+  # macOS, and Windows, from any Ruby thread, where a Rust program's main
+  # thread parses about 1,300 levels on Linux and macOS and 300 on Windows.
+  # The stack costs memory only as deep as a call goes: a parse 20,000
+  # levels deep holds about 170 MB until it returns. Freeing a document
+  # recurses nowhere.
   #
-  # What an overflow does depends on the system and the thread. Measured
-  # with `a {` repeated for each level, in the main thread of a Ruby 4.1
-  # build: on Windows a document 300 levels deep parses and one 400 levels
-  # deep ends the process; on Linux and macOS 1,250 levels parse and 1,500
-  # raise `SystemStackError`. In another Ruby thread, which has a smaller
-  # stack, 100 levels parse on every system, and 200 levels end the process
-  # on Windows and hang the thread on Linux and macOS.
+  # A document deeper than that still overflows the stack, and the process
+  # ends (with `SIGSEGV`, or `SIGILL` on macOS), which the gem cannot catch:
+  # about 160 KB of text can nest that deeply. Parse a document from a source you
+  # do not trust only after limiting its size.
   #
   # ## Cargo features
   #

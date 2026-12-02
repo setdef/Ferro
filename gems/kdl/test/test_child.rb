@@ -31,4 +31,11 @@ class TestChild < Minitest::Test
     assert_instance_of String, value
     assert_match(/\A\#<Object:0x\h+>\z/, value)
   end
+
+  # A child that hangs is ended at its deadline, and its test fails.
+  def test_a_child_that_outlives_its_deadline_is_ended
+    error = assert_raises(RuntimeError) { in_child("sleep", deadline: 1) }
+
+    assert_equal "the child Ruby did not finish within 1 s", error.message
+  end
 end

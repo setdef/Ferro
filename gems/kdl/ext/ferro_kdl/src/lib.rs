@@ -16,9 +16,14 @@
 //! - A call that parses or prints a document runs without Ruby's global VM
 //!   lock, on Rust values only, so another Ruby thread runs meanwhile
 //!   (`gvl.rs`; `doc/contributors/design/gems/kdl.md`, "The GVL").
+//! - A call that recurses over a document runs on a thread with a large
+//!   stack, and a document drops without recursion, so nesting a Ruby
+//!   thread's stack could not hold ends no process (`stack.rs`;
+//!   `doc/contributors/design/gems/kdl.md`, "Stack overflow").
 
 mod document;
 mod gvl;
+mod stack;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
@@ -51,7 +56,7 @@ pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
 }
 
 /// The panic a caught payload carries.
-fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
+pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
     Panic(panic_message(payload.as_ref()))
 }
 
@@ -71,11 +76,6 @@ fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
         .const_get::<_, RModule>("Ferro")?
         .const_get::<_, RModule>("Kdl")?
         .const_get("Error")
-}
-
-/// Runs `operation` under `catch_unwind`, raising `Error` for a panic.
-pub(crate) fn on<T>(ruby: &Ruby, operation: impl FnOnce() -> T) -> Result<T, Error> {
-    capture(operation).map_err(|panic| panic.into_error(ruby))
 }
 
 #[magnus::init]

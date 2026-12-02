@@ -179,36 +179,121 @@ so no check runs before a call.
 kdl sets no limit on nesting, and recurses once for each level in the
 parser (`src/v2_parser.rs`, `document`, `nodes`, `node`, and
 `node_children`) and in `Display`, `Clone`, `Drop`, `PartialEq`, `Hash`,
-and `Debug`. A document nested deeply enough overflows the stack, and
-`catch_unwind` cannot catch that. The gem adds no limit, since a limit is
-a rule kdl lacks. The RDoc and the README name the hazard and advise
-parsing only documents from a source the caller trusts or whose nesting
-the caller has limited, as Ruby's JSON parser's `max_nesting` does for it.
-Whether the gem should do more is open (setdef/Ferro#273).
+and `Debug`. Its parser also recurses once for each `*`, each `/`, and each
+run of other characters inside a block comment (`commented_block`,
+`:1680-1695`), so a flat document with a long comment recurses as deeply as
+one nested that many levels. A stack overflow ends the process, and
+`catch_unwind` cannot catch it. The gem adds no limit, since a limit is a
+rule kdl lacks. It gives kdl's recursion a stack large enough that no
+document nested as deeply as a Rust program could handle on its main
+thread overflows it (`stack.rs`).
 
-What happens was measured, with the text `a {` repeated n times and `}`
-repeated n times (one node at each level), parsed in a child Ruby from a
-release build, and in a second run parsed and printed. The depths tried
-were 50, 100, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 3000, and
-10000, on one machine of each system (Ruby 4.1.0-preview1 on Linux x86-64
-and on macOS arm64, RubyInstaller's Ruby 4.1 on Windows x64), so each
-threshold below lies between the two depths named:
+### What a level costs
 
-| System | Main thread | Another Ruby thread |
-|---|---|---|
-| Linux, macOS | 1250 levels parse and print. 1500 raises Ruby's `SystemStackError` | 100 parse. 200 hangs, and the probe killed the child after 6 s |
-| Windows | 300 parse and print. 400 ends the process (Ruby reports signal 11) | 100 parse. 200 ends the process |
+Each figure below is the deepest document a call handled, found by halving
+the gap between a depth that worked and one that did not, to within 1%,
+in a Rust program built as the gem is (release, kdl 6.7.1, Rust 1.99.1),
+on one machine of each system (Linux x86-64, macOS arm64, Windows x64). The
+document is `a {` repeated n times and `}` repeated n times; the comment is
+`/*`, then `*a` repeated, then `*/ node`, counted in characters.
 
-On Linux and macOS the overflow surfaces as Ruby's `SystemStackError` in
-the main thread, which suggests Ruby's own handler for a fault at the end of
-the stack caught it; that is inferred, not checked. A thread other than the
-main one hangs. Both calls ran with the GVL released, and whether that bears
-on the hang is unchecked.
-Why the thresholds differ between the systems and the threads is not
-checked. The options for a later decision are to keep the
-hazard documented, to run each parse and print on a Rust thread with a
-stack large enough that no realistic document overflows it, or to refuse
-a depth beyond a limit the gem invents; the last is a rule kdl lacks.
+| Stack | Linux | macOS | Windows |
+|---|---|---|---|
+| A Rust program's main thread | 1,336 levels (8 MiB, `ulimit -s`) | 1,304 (8 MiB) | 318 (2 MiB, the reserve in the program's PE header) |
+| A Ruby thread, 1 MiB | 165 | 164 | 156 |
+| 256 MiB | 43,008 | 41,984 | 41,472 |
+| A comment, 1 MiB | 2,144 characters | 2,048 | 1,904 |
+| A comment, 256 MiB | 557,056 characters | 524,288 | 507,904 |
+
+A parse takes about 6.4 KB of stack for each level on every system, and
+about 500 bytes for each character of a comment. The other calls take far
+less: on a 1 MiB stack on Linux, `Display` reaches 4,320 levels,
+`PartialEq` 8,128, `Hash` 9,280, `Debug` 1,016, and `Drop` 10,816 (on
+Windows 3,168, 6,336, 2,752, 728, and 6,336). A Ruby thread's machine stack
+is 1 MiB on every system (`RubyVM::DEFAULT_PARAMS[:thread_machine_stack_size]`),
+so the gem cannot run kdl's recursion on the thread that calls it.
+
+### A thread with a large stack
+
+A parse runs on a thread of its own with a 256 MiB stack, and the calling
+thread waits for it, without the GVL as before. `to_s`, `debug`, `==`, and
+`hash` do the same when the document nests more than 64 levels, a number
+`Tree` counts without recursion when the document is made; a document
+nested less deeply runs those calls on the calling thread, where `Debug`,
+the hungriest of them, takes under 100 KB. Starting and joining a thread
+took 40 to 50 microseconds on Linux, 35 to 48 on macOS, and 70 to 85 on
+Windows, measured around a small parse in a Rust program, whatever the
+stack's size. That is a hundred times what printing, comparing, or hashing
+a small document takes (0.2 to 6 microseconds, measured from Ruby), which
+is why those calls skip the thread for a shallow document, and a few times
+what a small parse takes (27 microseconds from Ruby on Linux without the
+thread), which a parse pays. The other way to give kdl a large stack,
+switching the calling thread to a stack the gem allocates (as the
+`stacker` crate does), needs a new dependency and would run kdl on a stack
+that Ruby's signal handler and garbage collector do not know, so the gem
+uses a thread.
+
+256 MiB is 32 times what a Rust program's main thread gets on Linux and
+macOS, and 128 times what it gets on Windows, and the stack costs only
+address space until kdl touches it. Rust asks Windows to reserve the stack
+without committing it (`STACK_SIZE_PARAM_IS_A_RESERVATION`, Rust's
+`library/std/src/sys/thread/windows.rs`), and Linux and macOS give a page
+of a thread's stack memory when the thread first touches it. Measured with
+a thread that held its stack after a parse 20,648 levels deep, half the
+stack, the process's resident memory (committed memory on Windows) was
+about 165 MB above what it was with the thread's stack untouched, on each
+system. So a document deep enough to need the stack holds memory in
+proportion to its depth while it is parsed, about 1,600 times the size of
+its text. That the memory goes back to the system when the thread ends is
+inferred from the stack being the thread's, not measured. A larger stack
+would let a hostile document hold more memory for the length of a call;
+a smaller one would end the process at a depth that a real file with a
+long comment can reach.
+
+When no thread can start (the system refuses the stack, or has run out of
+threads), the call runs on the calling thread, as kdl would, since the
+gem's own machinery is not a source of errors
+(`doc/contributors/design/translation.md`).
+
+### Dropping a document
+
+Ruby frees a document on whichever thread its garbage collector runs, and
+starting a thread there would make every free pay for one. So `Tree`, which
+holds the document, takes it apart in its own `Drop`: it moves each
+node's children into a list before the node drops, so no document that
+drops has children left to recurse into. Dropping is not observable from
+Ruby, so taking a document apart this way changes nothing kdl does that a
+caller can see.
+
+### What still ends the process
+
+A parse deeper than the 256 MiB stack holds, about 41,000 levels or a
+block comment of about 500,000 characters, still ends the process.
+Parsed at 60,000 levels from the main thread and from another Ruby thread,
+the process ended with `SIGSEGV` on Linux and Windows and with `SIGILL` on
+macOS, and never hung. A document nested that deeply takes about 160 KB
+of text. The RDoc and the README give these depths and advise parsing a
+document from an untrusted source only after limiting its size.
+
+### Why a Ruby thread used to hang
+
+Before the gem had its own stack, an overflow on a Ruby thread other than
+the main one hung the process on Linux and macOS (setdef/Ferro#276) when
+the `SystemStackError` left the thread, and a probe that rescued the error
+in the thread saw it and went on. Ruby's handler for a fault near the stack
+pointer raises `SystemStackError` by jumping to the thread's latest tag
+(`signal.c:806-867` at Ruby v4.1.0-preview1). With the GVL released, that
+tag is the `rb_protect` that `gvl.rs` wraps around
+`rb_thread_call_without_gvl`, so the jump skips the end of its blocking
+region (`thread.c:194-206`), which takes the GVL back.
+The thread then ran Ruby code with its status still `sleep`, and when it
+ended, the main thread waiting in `join` was never woken (a probe on Linux
+saw the worker gone and the main thread waiting on a futex). Calls that
+hold the GVL, such as `debug`, raised the error on the joining thread as
+Ruby does. That reading of the hang is inferred from the probe and the
+source, not from a debugger. On Windows the same overflow ended the
+process. Neither can happen now short of the depths above, where the
+fault is on a thread Ruby does not know, which no tag catches.
 
 ## The GVL
 
@@ -218,7 +303,9 @@ long enough for a large one to stall every other Ruby thread, which the
 GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
 diagnostics after it returns. `debug`, `==`, and `hash` keep the GVL,
-since they take about as long as a call into Ruby does to give it back.
+since for a document nested 64 levels or less they take about as long as a
+call into Ruby does to give it back, and a deeper one waits for a thread
+("Stack overflow").
 
 The call has no unblocking function, since kdl cannot cancel work, so
 `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call

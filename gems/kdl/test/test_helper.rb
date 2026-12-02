@@ -13,7 +13,7 @@ require "rbconfig"
 
 # What the kdl tests share: the kdl source the gem's Cargo.lock pins, whose
 # own test cases are the answer key, and a child Ruby for the Ractor tests
-# on Windows.
+# on Windows and for calls that could end the process.
 module KdlSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
@@ -24,6 +24,10 @@ module KdlSuite
   # A child runs outside Bundler: it needs only the gem's lib directory.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
+
+  # Seconds a child Ruby may run before it is ended, so a child that hangs
+  # fails its test instead of stopping the suite.
+  CHILD_DEADLINE = 60
 
   Kdl = Ferro::Kdl
   KdlDocument = Ferro::Kdl::KdlDocument
@@ -56,17 +60,32 @@ module KdlSuite
   # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
   # that holds comma-separated braces would expand into patterns before
   # it ran a line.
-  private def in_child(script)
-    child = <<~RUBY
+  private def in_child(script, deadline: CHILD_DEADLINE)
+    output, errors, status = run_child(<<~RUBY, deadline)
       require "ferro/kdl"
       require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
-    raise "the child Ruby failed: #{errors}" unless status.success?
+    raise "the child Ruby failed with #{status.inspect}: #{errors}" unless status.success?
 
     JSON.parse(output)
+  end
+
+  # Runs +program+ in a child Ruby and returns its output, its errors, and
+  # its status, ending it with KILL after +deadline+ seconds.
+  private def run_child(program, deadline)
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |input, output, errors, waiter|
+      readers = [output, errors].map { |stream| Thread.new { stream.read } }
+      input.write(program)
+      input.close
+      unless waiter.join(deadline)
+        Process.kill(:KILL, waiter.pid)
+        [waiter, *readers].each(&:join)
+        raise "the child Ruby did not finish within #{deadline} s"
+      end
+      [*readers.map(&:value), waiter.value]
+    end
   end
 end

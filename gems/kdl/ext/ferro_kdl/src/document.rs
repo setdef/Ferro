@@ -11,6 +11,11 @@
 //! three optional texts as Strings or `nil`, the severity as a Symbol named
 //! for miette's variant, and the span as the byte offset and length miette's
 //! `SourceSpan` holds.
+//!
+//! A parse runs on a thread with a large stack, as does every other call
+//! that recurses over a document nested more than a few levels
+//! (`stack.rs`), and the document is held in a `Tree`, which drops without
+//! recursion.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -19,26 +24,40 @@ use std::sync::Arc;
 use kdl::{KdlDiagnostic, KdlDocument, KdlError};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 
-use crate::{gvl, on};
+use crate::stack::{self, Tree};
+use crate::{gvl, Panic};
 
 /// A parsed document. Nothing changes it after it is made, and kdl's
 /// document is `Send` and `Sync`, so a frozen one is shareable
 /// (`doc/contributors/design/gems/kdl.md`, "Ractors"). The `Arc` lets work
 /// without the GVL keep the document it reads, whatever Ruby does with the
-/// object meanwhile.
+/// object meanwhile, and whichever of the two drops it last takes it apart
+/// without recursion (`Tree`).
 #[magnus::wrap(
     class = "Ferro::Kdl::Native::Document",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct Document(Arc<KdlDocument>);
+pub struct Document(Arc<Tree>);
 
 /// Fails to compile if kdl's document stops being `Send` and `Sync`, which
 /// `frozen_shareable` and the extension's Ractor-safe mark rely on.
 const fn assert_send_and_sync<T: Send + Sync>() {}
 const _: () = assert_send_and_sync::<KdlDocument>();
 const _: () = assert_send_and_sync::<KdlError>();
+
+impl Document {
+    /// kdl's document.
+    fn kdl(&self) -> &KdlDocument {
+        &self.0
+    }
+
+    /// The levels the document nests.
+    fn depth(&self) -> usize {
+        self.0.depth()
+    }
+}
 
 /// A parse function of kdl's: `KdlDocument::parse` (`src/document.rs:347`),
 /// `parse_v2` (`:372`), or `from_str` (`:521`).
@@ -56,10 +75,13 @@ fn from_str_text(text: &str) -> Result<KdlDocument, KdlError> {
     text.parse()
 }
 
-/// Parses `text` with `parser`, without the GVL.
+/// Parses `text` with `parser`, without the GVL, on a large stack.
 fn parse_with(ruby: &Ruby, text: String, parser: Parser) -> Result<Value, Error> {
-    let outcome = gvl::released(ruby, move || parser(&text).map(Arc::new))?
-        .map_err(|panic| panic.into_error(ruby))?;
+    let outcome = gvl::released(ruby, move || {
+        stack::deep(|| parser(&text).map(|document| Arc::new(Tree::new(document))))
+    })?
+    .and_then(|outcome| outcome)
+    .map_err(|panic| panic.into_error(ruby))?;
     Ok(match outcome {
         Ok(document) => ruby.obj_wrap(Document(document)).as_value(),
         Err(error) => failure(ruby, &error),
@@ -114,32 +136,49 @@ fn diagnostic(ruby: &Ruby, diagnostic: &KdlDiagnostic) -> Value {
     .as_value()
 }
 
-/// `KdlDocument`'s `Display` (`src/document.rs:529`), without the GVL.
-fn to_s(ruby: &Ruby, document: &Document) -> Result<String, Error> {
-    let document = Arc::clone(&document.0);
-    gvl::released(ruby, move || document.to_string())?.map_err(|panic| panic.into_error(ruby))
+/// Raises a caught panic as the gem's base `Error`.
+fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
+    outcome.map_err(|panic| panic.into_error(ruby))
 }
 
-/// `KdlDocument`'s `Debug` (`src/document.rs:31`).
+/// `KdlDocument`'s `Display` (`src/document.rs:529`), without the GVL, on a
+/// large stack when the document is deep.
+fn to_s(ruby: &Ruby, document: &Document) -> Result<String, Error> {
+    let depth = document.depth();
+    let document = Arc::clone(&document.0);
+    let outcome = gvl::released(ruby, move || stack::over(depth, || document.to_string()))?;
+    raised(ruby, outcome.and_then(|outcome| outcome))
+}
+
+/// `KdlDocument`'s `Debug` (`src/document.rs:31`), on a large stack when
+/// the document is deep.
 fn debug(ruby: &Ruby, document: &Document) -> Result<String, Error> {
-    on(ruby, || format!("{:?}", document.0))
+    raised(
+        ruby,
+        stack::over(document.depth(), || format!("{:?}", document.kdl())),
+    )
 }
 
 /// `KdlDocument`'s `PartialEq` (`src/document.rs:31-44`), which leaves the
-/// span out.
+/// span out, on a large stack when either document is deep.
 fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
-    on(ruby, || left.0 == right.0)
+    let depth = left.depth().max(right.depth());
+    raised(ruby, stack::over(depth, || left.kdl() == right.kdl()))
 }
 
 /// `KdlDocument`'s `Hash` (`src/document.rs:31-44`), through std's default
 /// hasher, whose keys are fixed so that equal documents hash alike. The
-/// number has 62 bits, so a Ruby Integer holds it without a Bignum.
+/// number has 62 bits, so a Ruby Integer holds it without a Bignum. It runs
+/// on a large stack when the document is deep.
 fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
-    on(ruby, || {
-        let mut hasher = DefaultHasher::new();
-        document.0.hash(&mut hasher);
-        i64::from_ne_bytes((hasher.finish() >> 2).to_ne_bytes())
-    })
+    raised(
+        ruby,
+        stack::over(document.depth(), || {
+            let mut hasher = DefaultHasher::new();
+            document.kdl().hash(&mut hasher);
+            i64::from_ne_bytes((hasher.finish() >> 2).to_ne_bytes())
+        }),
+    )
 }
 
 /// Defines `Native::Document` and the functions on `Native`.

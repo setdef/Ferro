@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- A document nested up to about 41,000 levels, or with a block comment of up to about 500,000 characters, parses, prints, compares, hashes, and is freed on any Ruby thread, where 160 to 1,300 levels raised `SystemStackError`, hung the thread, or ended the process. Parsing now starts a thread with a 256 MiB stack, and so do the other calls on a document nested more than 64 levels.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

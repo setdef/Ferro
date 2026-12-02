@@ -1,0 +1,215 @@
+// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-License-Identifier: Apache-2.0
+
+//! Gives kdl's recursion a large stack
+//! (`doc/contributors/design/gems/kdl.md`, "Stack overflow").
+//!
+//! kdl recurses once for each level of a document in its parser, `Display`,
+//! `PartialEq`, `Hash`, `Debug`, and `Drop`, and once for each `*`, `/`, or
+//! run of other characters inside a `/* */` comment, with no limit. A stack
+//! overflow ends the process, and `catch_unwind` cannot catch it. A Ruby
+//! thread's stack is 1 MiB, an eighth of what a Rust program's main thread
+//! gets on Linux and macOS, so a parse runs on a thread of its own with a
+//! stack of `STACK_SIZE` bytes, and the calling thread waits for it.
+//!
+//! Starting a thread takes 40 to 85 microseconds, a hundred times what
+//! printing, comparing, or hashing a small document takes, so those calls
+//! run on the calling thread when the document nests no more than `SHALLOW`
+//! levels, which `Tree` counts once, when the document is made.
+//!
+//! `Tree` takes its document apart without recursion when it is dropped,
+//! since Ruby frees a document on whichever thread its garbage collector
+//! runs.
+
+use std::ops::Deref;
+use std::sync::Mutex;
+use std::thread;
+
+use kdl::KdlDocument;
+
+use crate::{capture, panic_of, Panic};
+
+/// The stack, in bytes, of the thread each recursive call runs on.
+pub const STACK_SIZE: usize = 256 << 20;
+
+/// The most levels a document may nest for a call over it to run on the
+/// calling thread. kdl's `Debug` takes the most stack of those calls, about
+/// 1.4 KB a level on Windows, so 64 levels take under 100 KB.
+pub const SHALLOW: usize = 64;
+
+/// Runs `work` on a new thread with a `STACK_SIZE` stack and returns its
+/// value, or its panic as `Err(Panic)`.
+pub fn deep<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
+    on_stack(STACK_SIZE, work)
+}
+
+/// Runs `work`, which recurses once for each of `depth` levels, on the
+/// calling thread when `depth` is `SHALLOW` or less, and otherwise as
+/// `deep` does.
+pub fn over<T: Send>(depth: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
+    if depth <= SHALLOW {
+        capture(work)
+    } else {
+        deep(work)
+    }
+}
+
+/// Runs `work` on a new thread with a stack of `size` bytes. When no such
+/// thread can start, it runs `work` on the calling thread, as kdl itself
+/// would run, rather than fail a call kdl would make
+/// (`doc/contributors/design/translation.md`, "The gem's own machinery is not a
+/// source of errors").
+fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
+    // The thread takes the work out of the slot, so the work stays here
+    // when the thread never starts.
+    let slot = Mutex::new(Some(work));
+    let started = thread::scope(|scope| {
+        let thread = thread::Builder::new()
+            .stack_size(size)
+            .spawn_scoped(scope, || {
+                let work = slot.lock().ok().and_then(|mut slot| slot.take());
+                work.map(|work| work())
+            });
+        thread.map(thread::ScopedJoinHandle::join)
+    });
+    match started {
+        Ok(Ok(Some(value))) => Ok(value),
+        Ok(Ok(None)) => Err(Panic("the call did not run".to_owned())),
+        Ok(Err(payload)) => Err(panic_of(&payload)),
+        Err(_) => {
+            let work = slot.into_inner().ok().flatten();
+            capture(|| work.map(|work| work()))?
+                .ok_or_else(|| Panic("the call did not run".to_owned()))
+        }
+    }
+}
+
+/// A document, with the number of levels it nests, that drops without
+/// recursion.
+pub struct Tree {
+    document: KdlDocument,
+    depth: usize,
+}
+
+impl Tree {
+    /// Holds `document`, counting its levels without recursion.
+    pub fn new(document: KdlDocument) -> Self {
+        let mut depth = 0;
+        let mut pending = vec![(&document, 1)];
+        while let Some((level, number)) = pending.pop() {
+            for node in level.nodes() {
+                depth = depth.max(number);
+                pending.extend(node.children().map(|children| (children, number + 1)));
+            }
+        }
+        Self { document, depth }
+    }
+
+    /// The most levels of nodes the document nests: 0 for a document with
+    /// no nodes, 1 for nodes without children.
+    pub const fn depth(&self) -> usize {
+        self.depth
+    }
+}
+
+impl Deref for Tree {
+    type Target = KdlDocument;
+
+    fn deref(&self) -> &KdlDocument {
+        &self.document
+    }
+}
+
+impl Drop for Tree {
+    /// Takes every node's children out into a list before the node drops,
+    /// so each document that drops has no children left to recurse into.
+    fn drop(&mut self) {
+        let mut pending = vec![std::mem::take(&mut self.document)];
+        while let Some(mut document) = pending.pop() {
+            for node in document.nodes_mut() {
+                pending.extend(node.children_mut().take());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{deep, on_stack, over, Tree, SHALLOW};
+    use crate::Panic;
+    use kdl::{KdlDocument, KdlNode};
+    use std::thread;
+
+    #[test]
+    fn deep_work_runs_on_another_thread_and_keeps_its_value() {
+        let caller = thread::current().id();
+        assert_eq!(deep(|| thread::current().id() == caller), Ok(false));
+    }
+
+    #[test]
+    fn deep_work_that_panics_answers_the_panic() {
+        assert_eq!(
+            deep(|| -> u8 { panic!("inside") }),
+            Err(Panic("inside".to_owned()))
+        );
+    }
+
+    #[test]
+    fn work_over_a_shallow_document_runs_on_the_calling_thread() {
+        let caller = thread::current().id();
+        assert_eq!(over(SHALLOW, || thread::current().id()), Ok(caller));
+        assert_ne!(over(SHALLOW + 1, || thread::current().id()), Ok(caller));
+        assert_eq!(
+            over(1, || -> u8 { panic!("near") }),
+            Err(Panic("near".to_owned()))
+        );
+    }
+
+    /// No system maps a stack of 4 EiB, so the thread never starts, and the
+    /// work runs where kdl would have run it.
+    #[test]
+    fn work_runs_on_the_calling_thread_when_no_thread_can_start() {
+        let caller = thread::current().id();
+        assert_eq!(on_stack(1 << 62, || thread::current().id()), Ok(caller));
+        assert_eq!(
+            on_stack(1 << 62, || -> u8 { panic!("here") }),
+            Err(Panic("here".to_owned()))
+        );
+    }
+
+    /// A document of `depth` levels, one node at each, built without
+    /// recursion.
+    fn nested(depth: usize) -> KdlDocument {
+        let mut document = KdlDocument::new();
+        for _ in 0..depth {
+            let mut node = KdlNode::new("a");
+            node.set_children(document);
+            document = KdlDocument::new();
+            document.nodes_mut().push(node);
+        }
+        document
+    }
+
+    #[test]
+    fn a_tree_counts_the_levels_its_document_nests() {
+        assert_eq!(Tree::new(KdlDocument::new()).depth(), 0);
+        assert_eq!(Tree::new(nested(1)).depth(), 1);
+        let mut wide = nested(3);
+        wide.nodes_mut().push(KdlNode::new("b"));
+        wide.nodes_mut()[1].set_children(nested(5));
+        assert_eq!(Tree::new(wide).depth(), 6);
+    }
+
+    /// kdl's `Drop` recurses once per level, so a thread with a 64 KiB stack
+    /// could not drop a document 100,000 levels deep.
+    #[test]
+    fn a_tree_drops_without_recursion() {
+        let tree = Tree::new(nested(100_000));
+        let dropped = thread::Builder::new()
+            .stack_size(64 << 10)
+            .spawn(move || drop(tree))
+            .unwrap()
+            .join();
+        assert!(dropped.is_ok());
+    }
+}
