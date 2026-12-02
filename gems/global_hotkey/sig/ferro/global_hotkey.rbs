@@ -141,10 +141,10 @@ module Ferro
   # waits, and an interrupt such as Ctrl-C ends the wait; the receiver's
   # entry, under "Waits and interrupts", says an interrupt loses no event. A
   # manager's calls on Linux and macOS also wait with the GVL released. On
-  # Linux an interrupt such as Ctrl-C ends the call, and on macOS it takes
-  # effect once the call returns; the manager's entry, under "Threads,
-  # Ractors, and cost", says how long each call takes on each system and what
-  # an interrupt does to it.
+  # Linux an interrupt such as Ctrl-C ends the call, and on macOS it ends the
+  # wait for Carbon's lock but not a call inside Carbon; the manager's entry,
+  # under "Threads, Ractors, and cost", says how long each call takes on each
+  # system and what an interrupt does to it.
   #
   # ## Coming from Rust
   #

@@ -82,9 +82,21 @@ module Ferro
     # Carbon: `new`, #register, #unregister, #register_all, #unregister_all,
     # and the cleanup of a manager the collector frees. A call that finds the lock held waits with the GVL
     # released, so other Ruby threads run meanwhile, and the wait ends when
-    # the call that holds the lock does. An interrupt such as `Thread#raise`
-    # takes effect once the call returns, and the hotkey is registered all
-    # the same.
+    # the call that holds the lock does, or when Ruby interrupts the thread:
+    # `Timeout`, `Thread#kill`, `Thread#raise`, a signal's handler, Ctrl-C, and
+    # the process's exit end the wait, and the call then does nothing. Once a
+    # call holds the lock and reaches Carbon, an interrupt takes effect when
+    # Carbon returns, and the hotkey is registered all the same.
+    #
+    # On macOS a forked child must not use a manager it inherited, nor make
+    # one, before it calls `exec`. Apple's `fork(2)` says to assume that every
+    # framework is unsafe in the child of a `fork` until it calls `exec`
+    # (CAVEATS), and Carbon is one. The gem keeps the crate's behavior and
+    # raises no error for it, and does not reset its lock in the child: a
+    # child forked while another thread of the parent was inside a call
+    # inherits the lock held, and nothing in the child releases it. The
+    # child's call then waits for the lock, a wait that Ruby's interrupts
+    # (`Timeout`, Ctrl-C) end, as they end a wait on Linux.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
     # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
@@ -162,12 +174,14 @@ module Ferro
       # the work, the call goes on there and the hotkey is registered all the
       # same, so after an interrupt it may be either. On macOS the call waits
       # for the lock the gem takes around every call that reaches Carbon,
-      # with the GVL released, and an interrupt takes effect once the call
-      # returns, so two Ruby threads or two Ractors never call Carbon at
-      # once, since Apple documents its `RegisterEventHotKey` as not thread
-      # safe. On Windows the call is one system call that waits for nothing
-      # else, and it keeps the GVL. A forked child must not use a manager it
-      # inherited ("Threads, Ractors, and cost" above says why).
+      # with the GVL released, so two Ruby threads or two Ractors never call
+      # Carbon at once, since Apple documents its `RegisterEventHotKey` as
+      # not thread safe. An interrupt ends the wait for the lock, and one that
+      # arrives once the call is inside Carbon takes effect when it returns,
+      # with the hotkey registered all the same. On Windows the call is one
+      # system call that waits for nothing else, and it keeps the GVL. A
+      # forked child must not use a manager it inherited ("Threads, Ractors,
+      # and cost" and "Carbon's lock" above say why).
       #
       # Mirrors the crate's `GlobalHotKeyManager::register`
       # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#146-148)), and its backends

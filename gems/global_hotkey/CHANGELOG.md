@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS, a manager's calls end on `Timeout`, `Thread#kill`, `Thread#raise`, a signal's handler, Ctrl-C, and the process's exit while they wait for the gem's lock around Carbon, where the wait could not be ended, which hung a child forked while another thread was inside a call. A call already inside Carbon still finishes, so the hotkey can be registered all the same. A forked child must not use a manager it inherited, nor make one, before `exec`.
+
 ## [0.9.6] - 2026-12-02
 
 ### Fixed

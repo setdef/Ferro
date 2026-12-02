@@ -4,7 +4,7 @@
 //! Waits for hotkey events with Ruby's global VM lock released, and runs
 //! the manager's other waits the same way: the Linux manager's, which wait
 //! on a thread of the gem's (`wait_thread.rs`), and macOS's, which wait for
-//! Carbon's lock
+//! Carbon's lock (`carbon.rs`) and then call Carbon
 //! (`doc/contributors/design/gems/global_hotkey.md`, "The GVL").
 //!
 //! An event comes when a person presses a key, so holding the GVL through
@@ -310,13 +310,13 @@ pub fn recv<T>(
 /// the GVL, holding the waiting thread's interrupt lock (`thread.c:353-383`
 /// at Ruby v4.0.9), hence `Sync`. It touches nothing of Ruby's, never
 /// unwinds, and never waits for long.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(windows))]
 pub trait Unblock: Sync {
     fn unblock(&self);
 }
 
 /// Ruby's unblocking function: passes Ruby's request on to `U`.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(windows))]
 extern "C" fn unblock_with<U: Unblock>(data: *mut c_void) {
     // SAFETY: `data` is the `&U` that `wait_until` passed, which outlives
     // `rb_thread_call_without_gvl`. Ruby calls this only between
@@ -338,7 +338,7 @@ extern "C" fn unblock_with<U: Unblock>(data: *mut c_void) {
 /// drive it: tries again while a try gives up (`None`), and otherwise
 /// returns what the first try that finishes gives, a value or the payload
 /// of a panic, or the first `Err`.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(windows))]
 fn until_some<T, E>(
     mut once: impl FnMut() -> Result<std::thread::Result<Option<T>>, E>,
 ) -> Result<std::thread::Result<T>, E> {
@@ -359,7 +359,7 @@ fn until_some<T, E>(
 /// `wait` returns `None` to give up after `unblock` ran; Ruby then runs
 /// the interrupt, and unless it raised, `wait` runs again. That is the
 /// case of a trap that returns and of `Thread#wakeup`.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(windows))]
 pub fn wait_until<T, U: Unblock>(
     ruby: &Ruby,
     unblock: &U,
@@ -382,6 +382,7 @@ pub fn wait_until<T, U: Unblock>(
 /// exception an interrupt raised: before the work, which then never runs,
 /// or after it, which then discards its value, as `IO#write` does after
 /// a write. An interrupt during the work waits for it.
+#[cfg(target_os = "macos")]
 pub fn call<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<std::thread::Result<T>, Error> {
     drive(Call::new(work), |call| release_and_run(ruby, call, None))
 }
@@ -608,8 +609,8 @@ mod tests {
         assert_eq!(wait_unlocked(&receiver, None, &cancelled), Wait::Ready);
     }
 
-    /// The waits only the Linux manager's thread uses.
-    #[cfg(not(any(windows, target_os = "macos")))]
+    /// The waits only the Linux and macOS managers use.
+    #[cfg(not(windows))]
     mod unblocking {
         use super::super::{unblock_with, until_some, Unblock};
         use std::cell::Cell;

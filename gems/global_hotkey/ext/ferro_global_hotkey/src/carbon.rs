@@ -15,35 +15,134 @@
 //! gem's, not the crate's: it makes a second Ractor wait its turn, as the
 //! GVL made a second thread wait.
 //!
-//! Every other platform runs the work as it is.
+//! The lock is one atomic flag, taken by a caller that tries again every
+//! millisecond until it has the flag or Ruby asks for the thread back, so
+//! that the wait ends on `Timeout`, `Thread#kill`, `Thread#raise`, a
+//! signal's handler, and the process's exit. A `Mutex` cannot be left once a
+//! thread waits on it, and a forked child inherits a lock held by a thread it
+//! lacks, so a child's wait for it would have no end. The flag holds no
+//! mutex that `fork` could copy locked, and nothing in it is reset in a
+//! child: a child must not use Carbon at all
+//! (`doc/contributors/design/gems/global_hotkey.md`, "Forking on macOS").
+//!
+//! Only macOS has Carbon's calls to serialize.
 
-/// Runs `work`, which reaches Carbon, one call at a time in the process.
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+use std::time::Duration;
+
+use magnus::{Error, Ruby};
+
+use crate::gvl::{self, Unblock};
+use crate::owned::exhume;
+
+/// Whether a call holds the lock.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// How long a caller that found the lock held sleeps before it tries again.
+const RETRY: Duration = Duration::from_millis(1);
+
+/// The lock, held until this drops.
+pub struct Held {
+    #[cfg(feature = "test-hooks")]
+    entry: Option<probe::Entry>,
+}
+
+impl Held {
+    #[cfg(feature = "test-hooks")]
+    fn new() -> Self {
+        Self {
+            entry: Some(probe::enter()),
+        }
+    }
+
+    #[cfg(not(feature = "test-hooks"))]
+    const fn new() -> Self {
+        Self {}
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // The probe counts the call out before another caller can count in.
+        #[cfg(feature = "test-hooks")]
+        drop(self.entry.take());
+        HELD.store(false, Ordering::Release);
+    }
+}
+
+/// Takes the lock, trying again until `give_up` answers `true` after a
+/// failed try. Returns `None` if it gave up. A lock that is free is taken
+/// whatever `give_up` says.
+fn acquire(give_up: impl Fn() -> bool) -> Option<Held> {
+    loop {
+        if HELD
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_ok()
+        {
+            return Some(Held::new());
+        }
+        if give_up() {
+            return None;
+        }
+        thread::sleep(RETRY);
+    }
+}
+
+/// Runs `work`, which reaches Carbon, one call at a time in the process,
+/// and does not give up. For a drop, which no interrupt reaches
+/// (`manager.rs`, `Drop for Platform`).
 ///
 /// The work must touch no Ruby object and must not take this lock again:
 /// the lock is not reentrant.
-#[cfg(target_os = "macos")]
 pub fn serialized<T>(work: impl FnOnce() -> T) -> T {
-    use std::sync::{Mutex, PoisonError};
-
-    static LOCK: Mutex<()> = Mutex::new(());
-    // A panic in the work is caught by every caller, so the lock holds no
-    // state a panic could leave broken.
-    let _held = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    #[cfg(feature = "test-hooks")]
-    let _entry = probe::enter();
+    let _held = acquire(|| false);
     work()
 }
 
-/// Runs `work`: only macOS has Carbon's calls to serialize.
-#[cfg(not(target_os = "macos"))]
-pub fn serialized<T>(work: impl FnOnce() -> T) -> T {
-    work()
+/// Ruby's unblocking function for the wait for the lock: it records that
+/// Ruby wants the thread back, which the wait sees within [`RETRY`].
+struct Wake(AtomicBool);
+
+impl Unblock for Wake {
+    fn unblock(&self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Runs `work`, which reaches Carbon, one call at a time in the process.
+///
+/// The wait for the lock runs with the GVL released and ends when Ruby
+/// interrupts the thread: an interrupt that raises leaves with its exception
+/// before `work` runs, and one that raises nothing (a trap that returns,
+/// `Thread#wakeup`) waits again. Once the lock is held, `work` runs with the
+/// GVL released, and an interrupt during it waits for it, since nothing
+/// cancels a call in Carbon; an interrupt that raises after it discards its
+/// value. Returns the work's value, or the payload of its panic, or the
+/// exception an interrupt raised.
+///
+/// The work must touch no Ruby object and must not take this lock again.
+pub fn run<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<thread::Result<T>, Error> {
+    let wake = Wake(AtomicBool::new(false));
+    let held = gvl::wait_until(ruby, &wake, || {
+        // Before the lock: a manager it drops takes the lock itself.
+        exhume();
+        acquire(|| wake.0.swap(false, Ordering::Relaxed))
+    })?;
+    match held {
+        Ok(held) => gvl::call(ruby, move || {
+            let _held = held;
+            work()
+        }),
+        Err(payload) => Ok(Err(payload)),
+    }
 }
 
 /// Counts the calls inside the lock, and the most there were at once, for
 /// a test that the lock holds (`Cargo.toml`, `test-hooks`).
-#[cfg(all(target_os = "macos", feature = "test-hooks"))]
+#[cfg(feature = "test-hooks")]
 pub mod probe {
+    use magnus::{Error, Ruby};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
     use std::time::Duration;
@@ -71,6 +170,13 @@ pub mod probe {
         }
     }
 
+    /// Holds the lock for `seconds`, in a call that waits for it as a
+    /// manager's does, so a test can fork while it is held.
+    pub fn hold(ruby: &Ruby, seconds: f64) -> Result<(), Error> {
+        let _ = super::run(ruby, || thread::sleep(Duration::from_secs_f64(seconds)))?;
+        Ok(())
+    }
+
     /// Forgets the entries and the peak so far.
     pub fn reset() {
         ENTRIES.store(0, Ordering::SeqCst);
@@ -83,11 +189,14 @@ pub mod probe {
     }
 }
 
-#[cfg(all(test, target_os = "macos", feature = "test-hooks"))]
+#[cfg(all(test, feature = "test-hooks"))]
 mod tests {
-    use super::{probe, serialized};
+    use super::{acquire, probe, serialized};
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
 
+    /// The tests share the one lock, so each takes it through `acquire`
+    /// and one waits its turn for another's.
     #[test]
     fn two_threads_never_work_inside_the_lock_at_once() {
         probe::reset();
@@ -103,7 +212,7 @@ mod tests {
         for thread in threads {
             thread.join().expect("the thread ran");
         }
-        // The other test may enter too, one call at a time as well.
+        // The other tests may enter too, one call at a time as well.
         let (entries, peak) = probe::read();
         assert!(entries >= 160, "the probe saw {entries} entries");
         assert_eq!(peak, 1);
@@ -114,5 +223,23 @@ mod tests {
         let panicked = std::panic::catch_unwind(|| serialized(|| panic!("inside")));
         assert!(panicked.is_err());
         assert_eq!(serialized(|| 7), 7);
+    }
+
+    /// The wait for a lock that stays held, as one inherited from a fork
+    /// does, ends when its caller gives up.
+    #[test]
+    fn a_wait_for_a_lock_that_stays_held_ends_when_the_caller_gives_up() {
+        let held = acquire(|| false).expect("the lock was free");
+        let tries = AtomicUsize::new(0);
+        let waited = thread::scope(|scope| {
+            scope
+                .spawn(|| acquire(|| tries.fetch_add(1, Ordering::SeqCst) >= 3).is_none())
+                .join()
+                .expect("the thread ran")
+        });
+        assert!(waited, "the wait took the lock while it was held");
+        assert!(tries.load(Ordering::SeqCst) >= 4);
+        drop(held);
+        assert!(acquire(|| true).is_some(), "the lock is free again");
     }
 }

@@ -423,7 +423,7 @@ shares the manager between threads reaches Carbon from several at once.
 Ruby's lock kept those calls one at a time until a frozen manager became
 shareable between Ractors ("Ractors"). Each Ractor has a separate GVL, so
 two Ractors that share one manager can be inside Carbon together.
-`carbon.rs` closes that with one process-wide `Mutex` that every native
+`carbon.rs` closes that with one process-wide lock that every native
 call reaching Carbon takes: the manager's four methods and `new`
 (`manager.rs`, `Manager::with` and `manager_new`), and the `Drop` of
 `Platform`, which the graveyard runs (`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
@@ -433,18 +433,29 @@ The crate has no such lock, and the gem adds one: in Rust you choose where
 to share the manager, and in Ruby one call to `Ractor.make_shareable` makes
 it reachable from every Ractor.
 
-The call waits with the GVL released, through `gvl.rs`'s `call`. A call
-that holds the lock is inside Carbon, which the gem has no reason to think
-returns at once, and a Ractor that waited holding its GVL would stop every
-other thread in it. The work touches no Ruby object, so releasing the GVL
-is as sound as it is on Linux. Nothing cancels a wait for the lock or a
-call in Carbon, so an interrupt takes effect once the call returns, and
-the hotkey is registered all the same. Linux's calls differ because their
-wait is on a channel, which a thread of the gem can leave by itself
-("Manager calls on Linux"); a wait for a `Mutex` cannot be left while the
-thread that holds it runs Carbon.
-`exhume` runs before the lock is taken, since the drop of a manager it
-frees takes the lock too, and the lock is not reentrant. Windows keeps the
+The lock is one atomic flag, not a `Mutex`, and a caller that finds it
+held tries again every millisecond (`carbon.rs`, `acquire`). A call
+makes two released stretches, each through `gvl.rs`. The wait for the
+flag runs in `wait_until`, with an unblocking function that records Ruby's
+request, which the retry sees within a millisecond, so `Timeout`,
+`Thread#kill`, `Thread#raise`, a signal's handler, and the process's exit
+end it as they end a Linux call ("Manager calls on Linux"), and the call
+then does nothing. An interrupt that raises nothing, a trap that returns
+or `Thread#wakeup`, waits again. Once the caller holds the flag, the call
+into Carbon runs in `call`, which has no unblocking function: nothing
+cancels a call in Carbon, so an interrupt that arrives there takes effect
+when it returns, and the hotkey is registered all the same. The work
+touches no Ruby object, so releasing the GVL is as sound as it is on
+Linux. A `Mutex` would have been simpler, but a thread cannot leave its
+wait, which is the hang of a forked child ("Forking on macOS"), and a
+retry costs a caller that finds the lock held a millisecond at most, where
+a Carbon call takes far less and Ractors contend only when they share a
+manager.
+
+`exhume` runs before the lock is taken (it runs inside the wait, with
+the GVL released), since the drop of a manager it frees takes the lock too,
+and the lock is not reentrant. That drop waits for the lock without
+giving up, since no interrupt reaches the collector's drop. Windows keeps the
 GVL: its manager holds an `HWND`, is not `Sync`, and cannot be shared
 between Ractors, so only Ruby's threads reach Win32, and the GVL keeps
 those one at a time, since each call waits for nothing.
@@ -454,6 +465,42 @@ has two Ractors share one frozen manager and register and unregister
 different hotkeys at once, and the probe counts every call inside the
 lock and the most there were at once. Without the lock the peak is 2. A
 Rust test drives the lock with threads and no Carbon.
+
+### Forking on macOS
+
+A child of `fork` must not use a manager it inherited on macOS, nor make
+one, before it calls `exec`. Apple's `fork(2)` says, under CAVEATS, that
+"All APIs, including global data symbols, in any framework or library
+should be assumed to be unsafe after a fork() unless explicitly documented
+to be safe or async-signal safe. If you need to use these frameworks in
+the child process, you must exec." Carbon is one of them, so a child that
+uses it has no support from the gem, which invents no error, as
+ferro-arboard does for its clipboard ([`arboard.md`](arboard.md), "A clipboard's lifetime"). The manager's RDoc says it.
+
+The gem's lock adds a hang the crate lacks, and the gem ends it. `fork`
+copies the flag as it is, so a child forked while another thread of the
+parent was inside a call inherits the lock held, with no thread to release
+it, and the child's call waits for it. With a `Mutex` and no unblocking
+function that wait had no end: on a macOS build machine, with one thread
+looping `register` and `unregister` while the main thread forked children
+that each called `register`, 2 of 40 and 1 of 100 children hung past
+`Timeout`, and 4 of 100 past SIGINT. That the children waited for the gem's
+lock, and not inside Carbon, follows from the fix: the same children end
+once only the wait for the lock can be interrupted. The wait is now the interruptible one above, so
+`Timeout`, `Thread#kill`, a signal, and the exit end it, as in a forked
+child on Linux ("Forking"). Ending the wait is all the gem does. It does
+not reset the lock in the child, since that would make one step of
+something macOS does not support less likely to hang while Carbon stays
+unsafe in the child, and it does not look for a fork, which would need
+`pthread_atfork` or a process id to compare, for no promise the gem could
+keep.
+
+`test/desktop/test_macos_fork.rb` forks a child while the parent holds the
+lock through the test build's `carbon_hold` ("Test hooks"), so that the
+child inherits it held every time, where the loop of calls that found the
+hang forks a child that way only now and then. It runs `register` in the
+child and shows that `Timeout`, SIGINT, `Thread#kill`, and the child's exit
+end the call.
 
 ### Timeouts and deadlines
 
@@ -1034,8 +1081,8 @@ global-hotkey's and the extension's, and an atomic flag, all `Sync`;
 global-hotkey's manager takes `&self` and uses a `Mutex` (macOS), a
 channel (Linux), or Win32 calls that fail off the window's thread
 (Windows); and the unblocking function, which may run on another
-Ractor's thread, touches only the wait's cancel channel, or on Linux the
-wait's flag, mutex, and condition variable.
+Ractor's thread, touches only the wait's cancel channel, or on macOS the
+wait's flag, or on Linux the wait's flag, mutex, and condition variable.
 
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
@@ -1138,7 +1185,9 @@ calls entered Carbon's lock since `carbon_probe_reset` and the most that
 were inside it at once. Each call stays inside the lock for a millisecond
 in a build with the hooks, so a second caller that the lock failed to
 stop arrives before the first leaves (`carbon.rs`,
-`test/desktop/test_manager.rb`).
+`test/desktop/test_manager.rb`). `carbon_hold(seconds)` holds the lock in a
+call that waits for it, as a manager's does, so that a test can fork while
+it is held ("Forking on macOS").
 
 ## Tests
 

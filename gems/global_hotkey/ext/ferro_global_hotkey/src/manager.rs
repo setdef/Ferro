@@ -9,14 +9,22 @@
 use std::sync::Arc;
 
 use global_hotkey::GlobalHotKeyManager;
-use magnus::{Error, RArray, Ruby};
+#[cfg(not(windows))]
+use magnus::Error;
+use magnus::{IntoValue, RArray, Ruby};
 
+use crate::capture;
+#[cfg(target_os = "macos")]
+use crate::carbon;
 use crate::error::{classify, panicked, settle, Failure};
 use crate::hotkey::{hotkey, Parts};
-use crate::owned::{exhume, Binding, Owned};
+#[cfg(not(target_os = "macos"))]
+use crate::owned::exhume;
+use crate::owned::{Binding, Owned};
+#[cfg(not(windows))]
+use crate::panic_of;
 #[cfg(not(any(windows, target_os = "macos")))]
 use crate::wait_thread;
-use crate::{capture, carbon, gvl, panic_of};
 
 /// Where this platform's manager drops: at the next native call on any
 /// thread for Carbon, whose handler belongs to the process and whose drop
@@ -175,76 +183,121 @@ impl Manager {
         Ok(done.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
     }
 
-    /// Runs `operation` on global-hotkey's manager, under `catch_unwind`.
-    /// On macOS each call is Carbon's on the calling thread, under Carbon's
-    /// lock, with the GVL released while it waits for the lock; on Windows
-    /// it is a system call that waits for nothing, with the GVL held.
-    /// Returns the exception an interrupt raised around a released call.
-    #[cfg(any(windows, target_os = "macos"))]
+    /// Runs `operation` on global-hotkey's manager, under `catch_unwind`,
+    /// each call Carbon's on the calling thread, under Carbon's lock. The
+    /// wait for the lock runs with the GVL released and Ruby's interrupts
+    /// end it, and the call runs with it released too (`carbon.rs`).
+    /// Returns the exception an interrupt raised around either.
+    #[cfg(target_os = "macos")]
     fn with<T>(
         &self,
         ruby: &Ruby,
         operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure>,
     ) -> Result<Result<T, Failure>, Error> {
-        let work = || {
-            // Before the lock: a manager it drops takes the lock itself.
-            exhume();
-            carbon::serialized(|| {
-                let manager = self
-                    .inner
-                    .get()
-                    .and_then(Platform::get)
-                    .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
-                capture(|| operation(manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
-            })
-        };
-        if cfg!(target_os = "macos") {
-            Ok(gvl::call(ruby, work)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
-        } else {
-            Ok(work())
-        }
+        let done = carbon::run(ruby, || {
+            let manager = self
+                .inner
+                .get()
+                .and_then(Platform::get)
+                .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
+            capture(|| operation(manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
+        })?;
+        Ok(done.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+    }
+
+    /// Runs `operation` on global-hotkey's manager, under `catch_unwind`.
+    /// On Windows it is a system call that waits for nothing, with the GVL
+    /// held, so no interrupt can raise around it.
+    #[cfg(windows)]
+    fn with<T>(
+        &self,
+        _ruby: &Ruby,
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure>,
+    ) -> Done<T> {
+        exhume();
+        let manager = self
+            .inner
+            .get()
+            .and_then(Platform::get)
+            .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
+        capture(|| operation(manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
     }
 }
 
-/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). On macOS it installs
-/// Carbon's event handler, so it takes Carbon's lock, with the GVL
-/// released while it waits.
-pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
-    let install = || {
-        exhume();
-        carbon::serialized(|| {
-            capture(|| {
-                GlobalHotKeyManager::new()
-                    .map(|manager| Manager {
-                        inner: Owned::new(Platform::new(manager), BINDING),
-                    })
-                    .map_err(|error| classify(&error))
+/// What a manager call gives back: its result, or on Linux and macOS the
+/// exception an interrupt raised around it. A Windows call keeps the GVL,
+/// so nothing interrupts it and it has no exception to carry.
+#[cfg(not(windows))]
+type Done<T> = Result<Result<T, Failure>, Error>;
+#[cfg(windows)]
+type Done<T> = Result<T, Failure>;
+
+/// What a manager function answers Ruby with: the same, as an `RArray`.
+#[cfg(not(windows))]
+type Answer = Result<RArray, Error>;
+#[cfg(windows)]
+type Answer = RArray;
+
+/// The answer for a finished call: `[:ok, value]` or `[:error, ...]`.
+#[cfg(not(windows))]
+fn answer<T: IntoValue>(ruby: &Ruby, done: Done<T>) -> Answer {
+    Ok(settle(ruby, done?))
+}
+
+/// The answer for a finished call: `[:ok, value]` or `[:error, ...]`.
+#[cfg(windows)]
+fn answer<T: IntoValue>(ruby: &Ruby, done: Done<T>) -> Answer {
+    settle(ruby, done)
+}
+
+/// global-hotkey's manager, made under `catch_unwind`.
+fn make() -> Result<Manager, Failure> {
+    capture(|| {
+        GlobalHotKeyManager::new()
+            .map(|manager| Manager {
+                inner: Owned::new(Platform::new(manager), BINDING),
             })
-            .unwrap_or_else(|panic| Err(panicked(&panic)))
-        })
-    };
-    let made = if cfg!(target_os = "macos") {
-        gvl::call(ruby, install)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))))
-    } else {
-        install()
-    };
+            .map_err(|error| classify(&error))
+    })
+    .unwrap_or_else(|panic| Err(panicked(&panic)))
+}
+
+/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). On macOS it installs
+/// Carbon's event handler, so it takes Carbon's lock, as `Manager::with`
+/// does.
+#[cfg(target_os = "macos")]
+pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
+    let made =
+        carbon::run(ruby, make)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))));
     Ok(settle(ruby, made))
 }
 
+/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). It starts a thread or
+/// makes a window, and waits for nothing.
+#[cfg(not(target_os = "macos"))]
+pub fn manager_new(ruby: &Ruby) -> RArray {
+    exhume();
+    settle(ruby, make())
+}
+
 /// `GlobalHotKeyManager::register` (`src/lib.rs:146-148`).
-pub fn manager_register(ruby: &Ruby, manager: &Manager, parts: Parts) -> Result<RArray, Error> {
-    let done = manager.with(ruby, move |inner| {
-        inner.register(hotkey(parts)?).map_err(|e| classify(&e))
-    })?;
-    Ok(settle(ruby, done))
+pub fn manager_register(ruby: &Ruby, manager: &Manager, parts: Parts) -> Answer {
+    answer(
+        ruby,
+        manager.with(ruby, move |inner| {
+            inner.register(hotkey(parts)?).map_err(|e| classify(&e))
+        }),
+    )
 }
 
 /// `GlobalHotKeyManager::unregister` (`src/lib.rs:150-152`).
-pub fn manager_unregister(ruby: &Ruby, manager: &Manager, parts: Parts) -> Result<RArray, Error> {
-    let done = manager.with(ruby, move |inner| {
-        inner.unregister(hotkey(parts)?).map_err(|e| classify(&e))
-    })?;
-    Ok(settle(ruby, done))
+pub fn manager_unregister(ruby: &Ruby, manager: &Manager, parts: Parts) -> Answer {
+    answer(
+        ruby,
+        manager.with(ruby, move |inner| {
+            inner.unregister(hotkey(parts)?).map_err(|e| classify(&e))
+        }),
+    )
 }
 
 /// The Rust slice `register_all` and `unregister_all` take.
@@ -253,29 +306,25 @@ fn hotkeys(list: Vec<Parts>) -> Result<Vec<global_hotkey::hotkey::HotKey>, Failu
 }
 
 /// `GlobalHotKeyManager::register_all` (`src/lib.rs:154-157`).
-pub fn manager_register_all(
-    ruby: &Ruby,
-    manager: &Manager,
-    list: Vec<Parts>,
-) -> Result<RArray, Error> {
-    let done = manager.with(ruby, move |inner| {
-        inner
-            .register_all(&hotkeys(list)?)
-            .map_err(|e| classify(&e))
-    })?;
-    Ok(settle(ruby, done))
+pub fn manager_register_all(ruby: &Ruby, manager: &Manager, list: Vec<Parts>) -> Answer {
+    answer(
+        ruby,
+        manager.with(ruby, move |inner| {
+            inner
+                .register_all(&hotkeys(list)?)
+                .map_err(|e| classify(&e))
+        }),
+    )
 }
 
 /// `GlobalHotKeyManager::unregister_all` (`src/lib.rs:159-162`).
-pub fn manager_unregister_all(
-    ruby: &Ruby,
-    manager: &Manager,
-    list: Vec<Parts>,
-) -> Result<RArray, Error> {
-    let done = manager.with(ruby, move |inner| {
-        inner
-            .unregister_all(&hotkeys(list)?)
-            .map_err(|e| classify(&e))
-    })?;
-    Ok(settle(ruby, done))
+pub fn manager_unregister_all(ruby: &Ruby, manager: &Manager, list: Vec<Parts>) -> Answer {
+    answer(
+        ruby,
+        manager.with(ruby, move |inner| {
+            inner
+                .unregister_all(&hotkeys(list)?)
+                .map_err(|e| classify(&e))
+        }),
+    )
 }
