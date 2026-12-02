@@ -397,7 +397,10 @@ else raises `TypeError` naming `Numeric`. At the terminal call, `Set`
 passes the seconds remaining, and the native layer adds them to
 `Instant::now()`, or subtracts them for a deadline in the past
 (`deadline` in `lib.rs`), as a Rust caller builds an `Instant` with
-`Instant::now() + Duration` or `- Duration`. With a deadline in the past,
+`Instant::now() + Duration` or `- Duration`. `wait_until` makes the same
+subtraction at the call to check the deadline, so it raises where Rust
+panics, when the `Instant` is built, and the builder stays as it was; the
+terminal call checks again, as the clock has moved. With a deadline in the past,
 the write waits for nothing, as with a past `Instant`. A NaN or infinite
 deadline, either way, and one further ahead or behind than an `Instant`
 reaches, raises `RangeError` with the text Rust panics with for it, since

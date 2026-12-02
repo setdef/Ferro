@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** On Linux, `SetExtLinux#wait_until` raises `RangeError` for a deadline an `Instant` cannot hold (NaN, infinite, or out of range) when it is given, where the write that followed raised it, and the `Set` stays as it was.
+
 ## [0.6.0] - 2026-12-01
 
 ### Changed

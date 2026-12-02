@@ -6,6 +6,7 @@ module Ferro
     module Native
       def self.linux_clipboard_kind_debug: (Symbol name) -> String
       def self.linux_clipboard_kind_to_i: (Symbol name) -> Integer
+      def self.linux_check_deadline: (Float remaining) -> nil
     end
   end
 end

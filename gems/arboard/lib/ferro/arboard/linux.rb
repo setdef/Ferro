@@ -104,7 +104,9 @@ module Ferro
         live!
         raise TypeError, "wrong argument type #{deadline.class} (expected Numeric)" unless deadline.is_a?(Numeric)
 
-        @wait = Float(deadline)
+        seconds = _ = Float(deadline)
+        Native.linux_check_deadline(seconds - Process.clock_gettime(Process::CLOCK_MONOTONIC))
+        @wait = seconds
         self
       end
 

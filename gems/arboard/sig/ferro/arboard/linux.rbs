@@ -297,9 +297,9 @@ module Ferro
       #
       # A `deadline` that is not Numeric raises `TypeError` here. One that
       # is NaN, infinite either way, or too far off for the clock, ahead or
-      # behind (about 2**63 seconds on Linux), raises `RangeError` when the
-      # write runs, with the text Rust stops with (panics, in Rust's word)
-      # for it ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # behind (about 2**63 seconds on Linux), raises `RangeError` here,
+      # with the text Rust stops with (panics, in Rust's word) for it, and
+      # leaves the Set as it was ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       # The wait releases Ruby's global VM lock, and an interrupt ends the
       # call, as for #wait; the write then serves the contents in the
       # background until the deadline passes, another program takes the

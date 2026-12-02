@@ -387,10 +387,21 @@ mod platform {
                 )),
             };
         }
-        let remaining = f64::try_convert(value)?;
+        instant(ruby, f64::try_convert(value)?).map(Wait::Until)
+    }
+
+    /// The `Instant` `remaining` seconds from now, or `RangeError` for one
+    /// `deadline` refuses.
+    fn instant(ruby: &Ruby, remaining: f64) -> Result<std::time::Instant, Error> {
         deadline(std::time::Instant::now(), remaining)
-            .map(Wait::Until)
             .map_err(|message| Error::new(ruby.exception_range_error(), message))
+    }
+
+    /// `SetExtLinux#wait_until`'s check: raises `RangeError` where the
+    /// deadline is given, as Rust panics where it builds the `Instant`
+    /// (`doc/contributors/design/gems/arboard.md`, "Deadlines").
+    pub fn check_deadline(ruby: &Ruby, remaining: f64) -> Result<(), Error> {
+        instant(ruby, remaining).map(drop)
     }
 
     pub fn set_options(ruby: &Ruby, args: SetArgs) -> Result<SetOptions, Error> {
@@ -1083,6 +1094,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method(
         "linux_clipboard_kind_to_i",
         function!(platform::linux_clipboard_kind_to_i, 1),
+    )?;
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
+    native.define_singleton_method(
+        "linux_check_deadline",
+        function!(platform::check_deadline, 1),
     )?;
     Ok(())
 }

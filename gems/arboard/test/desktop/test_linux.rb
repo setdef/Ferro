@@ -203,19 +203,34 @@ class TestLinuxClipboard < Minitest::Test
 
   # Rust code cannot build an Instant for these: it panics, and Ruby
   # raises RangeError with the panic's text (ext/ferro_arboard/src/lib.rs,
-  # deadline_refusals_carry_the_panics_text).
-  def test_a_deadline_an_instant_cannot_hold_raises_range_error
+  # deadline_refusals_carry_the_panics_text), where the deadline is given,
+  # as Rust panics where it builds the Instant. The builder is still good.
+  def test_a_deadline_an_instant_cannot_hold_raises_range_error_at_wait_until
     too_big = "cannot convert float seconds to Duration: value is either too big or NaN"
     {
       Float::NAN => too_big,
       Float::INFINITY => too_big,
       -Float::INFINITY => too_big,
       -1.0e19 => "overflow when subtracting duration from instant",
+      1.0e19 => "overflow when adding duration to instant",
     }.each do |deadline, message|
-      error = assert_raises(RangeError, deadline.to_s) { clipboard.set.wait_until(deadline).text("never") }
+      set = clipboard.set
+      error = assert_raises(RangeError, deadline.to_s) { set.wait_until(deadline) }
 
       assert_equal message, error.message
+      set.text("still usable")
+      assert_equal "still usable", clipboard.get_text
     end
+  end
+
+  # A refused deadline leaves the one the builder held before.
+  def test_a_refused_deadline_leaves_the_earlier_wait
+    set = clipboard.set.wait_until(Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1)
+    assert_raises(RangeError) { set.wait_until(Float::NAN) }
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    set.text("no waiting")
+
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.4
   end
 
   # arboard's wait_until takes an Instant (src/platform/linux/mod.rs:344);
