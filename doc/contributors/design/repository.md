@@ -195,6 +195,12 @@ copy would need the network and would escape `--locked`. The pin check
 takes a path copy as agreeing with the same version from crates.io, and
 still fails a copy of another version.
 
+The copies are one patched crate, so the pin check also compares them
+file for file, as git tracks them, and fails on the first path where two
+differ, missing, extra, or changed. Nothing within a copy may differ from
+one gem to the next: only the folder's name does, and the
+`vendor/REUSE.toml` beside it, which names that folder.
+
 Each gem's copy sits in a folder named for the gem, as
 `vendor/magnus_url` in ferro-url, so that no two gems hold a path
 package at the same path. In the shared target directory, Cargo names

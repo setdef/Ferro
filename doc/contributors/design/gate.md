@@ -444,6 +444,12 @@ selection of one gem misses a task of that gem's that the whole gate
 reaches, or one of the gem's option sets that change the code on the
 system it runs on.
 
+The pin check compares the gems' lockfiles and `rb_sys` requirements, and
+the bytes of every file of the vendored magnus copies
+(`doc/contributors/design/repository.md`, "A crate patched in `vendor/`").
+It reads the files git tracks, so the copies a gem's build leaves are not
+compared.
+
 ### Why each rule is sound
 
 - **A gem's own files.** No gem requires another (`Gemfile`, each
