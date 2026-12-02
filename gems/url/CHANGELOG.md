@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `Url#[]` with `BeforePassword` or `AfterPassword` at either end of a range, on a URL with an authority and nothing after its `//` such as `x://`, raises `RangeError` with "index out of bounds: the len is 4 but the index is 4", where it raised `Error` with "url panicked: ...", and Rust's panic message no longer reaches standard error.
+
 ## [0.10.2] - 2026-12-01
 
 ## [0.10.1] - 2026-12-01

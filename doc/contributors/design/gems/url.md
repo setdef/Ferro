@@ -201,6 +201,7 @@ so a Rust test drives each wrapper with a value whose impls do.
 | Input | Where Rust panics | Ruby raises |
 |---|---|---|
 | a slice whose start falls after its end | std's string slicing, through url's `Index<Range<Position>>` (`src/slicing.rs:34-39`) | `RangeError`, `byte range starts at 21 but ends at 19` |
+| a slice that has `BeforePassword` or `AfterPassword` at either end, of a URL with an authority and nothing after its `//`, such as `x://` | url reads `byte_at(username_end)` where `username_end` is the serialization's length (`src/slicing.rs:145`, `:154`; `src/lib.rs:2770-2772`) | `RangeError`, `index out of bounds: the len is 4 but the index is 4` |
 | `clear` on a `Serializer` whose start is inside a character | std's `String::truncate` (`fu:src/lib.rs:236-239`) | `ArgumentError`, `assertion failed: self.is_char_boundary(new_len)` |
 | `debug` on a `PathSegmentsMut` over a URL with a query or a fragment, where url's `Debug` slices out of bounds | url's `Debug` ("PathSegmentsMut's Debug") | `ArgumentError`, std's slicing text |
 | any call on a finished `Serializer` | `fu:src/lib.rs:339-344`, `:353-358` | `IOError`, `url::form_urlencoded::Serializer finished`, or `double finish` |
@@ -764,9 +765,13 @@ the whole serialization, matching url's four `Index` impls
 (`src/slicing.rs:13-39`). An inclusive range, bounded or beginless
 (`..Position::AfterQuery`), raises `TypeError`, since url implements no
 `Index<RangeInclusive>` or `Index<RangeToInclusive>`. A range whose
-start falls after its end raises `RangeError` ("Inputs url panics on").
-The native layer finds each offset through url's
-`Index<RangeTo<Position>>`, which cannot panic.
+start falls after its end, or that names a password position of a URL
+whose authority is empty and last, raises `RangeError` ("Inputs url
+panics on"). Every slice with such a position reaches url's panic, so the
+gem refuses the whole input, not only the ranges that start there, and
+does not answer `""`, which url never gives. The native layer finds each
+offset through url's `Index<RangeTo<Position>>`, which cannot panic once
+that input is refused.
 
 ## Text, paths, and network types
 

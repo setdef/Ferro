@@ -1339,7 +1339,12 @@ module Ferro
       # `TypeError`, since the crate slices by exclusive ranges only. A range
       # whose start falls after its end in the serialization raises
       # `RangeError` with Rust's message, where Rust's slicing would panic
-      # (crash the program). A range of anything but Position values raises
+      # (crash the program). So does a range with `BeforePassword` or
+      # `AfterPassword` at either end, on a URL that has an authority and
+      # nothing after its `//`, such as `x://`: the crate indexes one byte
+      # past the end there
+      # ([src/slicing.rs:145](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#145),
+      # [:154](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#154)). A range of anything but Position values raises
       # `TypeError`, and so does an argument that is no Range at all, such as
       # `url[1]` or `url[nil]` ([the Exceptions section of
       # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). A range over a part the
@@ -1371,6 +1376,10 @@ module Ferro
       #     # Wrong: the start falls after the end.
       #     url[Ferro::Url::Position::AfterPath...Ferro::Url::Position::BeforeHost]
       #     # raises RangeError: byte range starts at 21 but ends at 8
+      #
+      #     # Wrong: the URL ends at its `//`, so it has no password position.
+      #     Ferro::Url::Url.parse("x://")[Ferro::Url::Position::AfterPassword..]
+      #     # raises RangeError: index out of bounds: the len is 4 but the index is 4
       #
       #     # Wrong: an offset is no Position, and a Position is no offset.
       #     url[0..3]

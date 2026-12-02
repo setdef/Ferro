@@ -931,9 +931,26 @@ pub fn position(ruby: &Ruby, name: Symbol) -> Result<Position, Error> {
 }
 
 /// The byte offset of `position` in `url`, found through url's own
-/// `Index<RangeTo<Position>>`, which cannot panic.
+/// `Index<RangeTo<Position>>`, which panics only where `past_the_end`
+/// refuses, so callers ask it first, or name no password position.
 fn offset(url: &Url, position: Position) -> usize {
     url[..position].len()
+}
+
+/// What Rust's indexing panics with when `position` is `BeforePassword` or
+/// `AfterPassword` on a URL that has an authority and nothing after its
+/// `//`, such as `x://`: url reads `byte_at(username_end)`, and
+/// `username_end` is the serialization's length (`src/slicing.rs:145`,
+/// `:154`; `src/lib.rs:2770-2772`). Every slice that names such a position
+/// reaches it, so `url_slice` checks both ends first
+/// (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
+pub fn past_the_end(url: &Url, position: Position) -> Option<String> {
+    let password = matches!(position, Position::BeforePassword | Position::AfterPassword);
+    let nothing_after_slashes = url.as_str().len() == url.scheme().len() + "://".len();
+    (password && url.has_authority() && nothing_after_slashes).then(|| {
+        let len = url.as_str().len();
+        format!("index out of bounds: the len is {len} but the index is {len}")
+    })
 }
 
 /// What Rust's string slicing panics with when `url[start..end]` runs
@@ -956,12 +973,21 @@ fn url_slice(
 ) -> Result<String, Error> {
     let start = start.map(|name| position(ruby, name)).transpose()?;
     let end = end.map(|name| position(ruby, name)).transpose()?;
-    url.read(|url| match (start, end) {
-        (None, None) => Ok(url[..].to_owned()),
-        (Some(start), None) => Ok(url[start..].to_owned()),
-        (None, Some(end)) => Ok(url[..end].to_owned()),
-        (Some(start), Some(end)) => {
-            backward(url, start, end).map_or_else(|| Ok(url[start..end].to_owned()), Err)
+    url.read(|url| {
+        if let Some(message) = [start, end]
+            .into_iter()
+            .flatten()
+            .find_map(|position| past_the_end(url, position))
+        {
+            return Err(message);
+        }
+        match (start, end) {
+            (None, None) => Ok(url[..].to_owned()),
+            (Some(start), None) => Ok(url[start..].to_owned()),
+            (None, Some(end)) => Ok(url[..end].to_owned()),
+            (Some(start), Some(end)) => {
+                backward(url, start, end).map_or_else(|| Ok(url[start..end].to_owned()), Err)
+            }
         }
     })
     .map_err(|failure| failure.into_error(ruby))?
@@ -1029,8 +1055,8 @@ pub fn define(native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        backward, change_or_restore, guard_debug_panic, placeholder, prepare, slice_panic,
-        NativeUrl, PathOperation, PARSES,
+        backward, change_or_restore, guard_debug_panic, past_the_end, placeholder, prepare,
+        slice_panic, NativeUrl, PathOperation, PARSES,
     };
     use crate::copy::Copied;
     use crate::Panic;
@@ -1068,6 +1094,60 @@ mod tests {
             std::panic::catch_unwind(|| url[Position::AfterPath..Position::BeforePath].len())
                 .expect_err("Rust's slicing panics where the gem refuses");
         assert_eq!(crate::panic_of(&payload).0, message);
+    }
+
+    #[test]
+    fn a_password_position_past_the_end_is_refused_where_and_as_url_panics() {
+        let everywhere = [
+            Position::BeforeScheme,
+            Position::AfterScheme,
+            Position::BeforeUsername,
+            Position::AfterUsername,
+            Position::BeforePassword,
+            Position::AfterPassword,
+            Position::BeforeHost,
+            Position::AfterHost,
+            Position::BeforePort,
+            Position::AfterPort,
+            Position::BeforePath,
+            Position::AfterPath,
+            Position::BeforeQuery,
+            Position::AfterQuery,
+            Position::BeforeFragment,
+            Position::AfterFragment,
+        ];
+        let mut refused = 0;
+        for text in [
+            "x://",
+            "foo://",
+            "x://h",
+            "x://@h",
+            "x://u:p@h",
+            "x:///",
+            "x://?q",
+            "x://#f",
+            "file:///",
+            "x:a",
+            "https://example.com/a?b#c",
+        ] {
+            let url = Url::parse(text).expect("a URL");
+            for position in everywhere {
+                let panic = std::panic::catch_unwind(|| url[..position].len()).err();
+                let refusal = past_the_end(&url, position);
+                assert_eq!(
+                    refusal,
+                    panic.map(|payload| crate::panic_of(&payload).0),
+                    "{text} at {position:?}"
+                );
+                refused += usize::from(refusal.is_some());
+            }
+        }
+        assert_eq!(refused, 4, "x:// and foo://, at two positions each");
+        let url = Url::parse("x://").expect("a URL");
+        assert_eq!(
+            past_the_end(&url, Position::AfterPassword).as_deref(),
+            Some("index out of bounds: the len is 4 but the index is 4")
+        );
     }
 
     // SPDX-SnippetBegin
