@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-01
+
 ### Fixed
 
 - On Windows with Ruby 4.1, a String of 2 GiB or more, or an Array of `2**31` or more elements, that reaches the gem is read whole, where a length from `2**31` up to `2**32` ended the process and one of `2**32 + N` read as `N`.
@@ -160,7 +162,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.0
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.8.0
