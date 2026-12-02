@@ -17,27 +17,34 @@ class TestHandleDescriptors < Minitest::Test
 
   def setup
     skip_unless_platform(:linux)
-    # dbus-rs words a lack of descriptors as LimitsExceeded, which the bus
-    # daemon gives to other limits too, so a build without zbus does not
-    # retry (doc/contributors/design/gems/notify_rust.md, "Descriptors on
-    # Linux").
-    skip "needs a build with zbus" unless Ferro::NotifyRust::FEATURES.include?("z")
     require_server
   end
 
   def test_showing_many_notifications_and_dropping_their_handles_does_not_run_out_of_descriptors
+    assert_empty failures_of_a_loop_of_shows({})
+  end
+
+  # A build with both stacks shows through zbus unless DBUSRS is set, so
+  # this is the one test of dbus-rs's connection there.
+  def test_showing_many_notifications_through_dbus_rs_does_not_run_out_of_descriptors
+    features = Ferro::NotifyRust::FEATURES
+    skip "needs a build with zbus and dbus-rs" unless features.include?("z") && features.intersect?(%w[d d_vendored])
+
+    assert_empty failures_of_a_loop_of_shows("DBUSRS" => "1")
+  end
+
+  private def failures_of_a_loop_of_shows(env)
     address = ENV.fetch("DBUS_SESSION_BUS_ADDRESS")
-    outcome, = in_child(<<~RUBY, "DBUS_SESSION_BUS_ADDRESS" => address)
+    outcome, = in_child(<<~RUBY, env.merge("DBUS_SESSION_BUS_ADDRESS" => address))
       Process.setrlimit(:NOFILE, 256)
       failures = Hash.new(0)
       600.times do |i|
         Ferro::NotifyRust::Notification.new.summary("n\#{i}").show
       rescue Ferro::NotifyRust::Error => e
-        failures[e.message[-45..]] += 1
+        failures["\#{e.class}: \#{e.message}"] += 1
       end
       failures
     RUBY
-
-    assert_empty outcome
+    outcome
   end
 end

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a build with dbus-rs and without zbus (`d` or `d_vendored` without the default `z`), the calls that fixed 0.10.4 for zbus run Ruby's garbage collector once and try again when opening the D-Bus connection fails because the process has no file descriptor left, where they raised `Error::Dbus` ("Failed to open socket: Too many open files"); a build with `z` and `DBUSRS` set retries the same way.
+
 ## [0.10.4] - 2026-12-02
 
 ### Fixed

@@ -20,6 +20,11 @@
 //! `build` reads the bus's handshake and notify-rust's `Notify` call
 //! (notify-rust 4.19.0 `src/xdg/zbus_rs.rs:62-73`) goes out. Neither
 //! `write` nor `read` on an open socket fails with `EMFILE` or `ENFILE`.
+//!
+//! dbus-rs's connection opens through libdbus, which words the same
+//! failures with the C library's own text, and the retry is safe there for
+//! the reason the design document gives: `Connection::get_private` is the
+//! first call of every path that opens one, and it sends nothing.
 
 use magnus::Ruby;
 
@@ -28,10 +33,10 @@ use crate::Panic;
 /// `ENFILE`: Linux `include/uapi/asm-generic/errno-base.h:27`, and the
 /// same number on the BSDs (`sys/errno.h`), the other systems notify-rust's
 /// XDG code builds for.
-const ENFILE: i64 = 23;
+const ENFILE: i32 = 23;
 
 /// `EMFILE`: Linux `errno-base.h:28`, as above.
-const EMFILE: i64 = 24;
+const EMFILE: i32 = 24;
 
 /// Where `Error`'s derived `Debug` text puts the operating system error of
 /// a zbus failure that opening the connection raised: `InputOutput` when
@@ -53,7 +58,7 @@ const PANIC_PREFIXES: [&str; 2] = ["InputOutput(Os { code: ", "Connection(Os { c
 
 /// The number at the start of `text` after one of `prefixes`, read up to
 /// the comma that follows it.
-fn code_after(text: &str, prefixes: &[&str]) -> Option<i64> {
+fn code_after(text: &str, prefixes: &[&str]) -> Option<i32> {
     let rest = prefixes
         .iter()
         .find_map(|prefix| text.strip_prefix(prefix))?;
@@ -61,14 +66,63 @@ fn code_after(text: &str, prefixes: &[&str]) -> Option<i64> {
     digits.parse().ok()
 }
 
-const fn is_out_of_descriptors(code: Option<i64>) -> bool {
+const fn is_out_of_descriptors(code: Option<i32>) -> bool {
     matches!(code, Some(ENFILE | EMFILE))
 }
 
+/// What notify-rust's `Error` has before dbus-rs's own `Debug` text, which
+/// is `D-Bus error: <message> (<name>)` (dbus 0.9.12 `src/error.rs:77-82`).
+const DBUS_DEBUG_PREFIX: &str = "Error { kind: Dbus(D-Bus error: ";
+
+/// What follows the message of a `LimitsExceeded` error in that text. libdbus
+/// gives that name to `ENFILE` and `EMFILE`, and the bus daemon gives it to
+/// other limits (libdbus-sys 0.2.7 `vendor/dbus/dbus/dbus-sysdeps.c:620-626`,
+/// `vendor/dbus/bus/connection.c:1719`).
+const DBUS_DEBUG_SUFFIX: &str = " (org.freedesktop.DBus.Error.LimitsExceeded)) }";
+
+/// What libdbus's message begins with when `socket` fails
+/// (`vendor/dbus/dbus/dbus-sysdeps-unix.c:253-255`), before the C library's
+/// text for the `errno`.
+const DBUS_OPEN_FAILED: &str = "Failed to open socket: ";
+
+/// The C library's text for `code`, which libdbus copies into its message
+/// from `strerror` (`dbus-sysdeps-unix.c:3494-3503`). Rust reads the same
+/// text with `strerror_r` and adds ` (os error N)` to it (`Display` for
+/// `io::Error`), which this takes off.
+fn c_library_text(code: i32) -> String {
+    let shown = std::io::Error::from_raw_os_error(code).to_string();
+    let suffix = format!(" (os error {code})");
+    shown.strip_suffix(&suffix).unwrap_or(&shown).to_owned()
+}
+
+/// Whether `message` is libdbus's own failure to open a socket, with the
+/// C library's text for `ENFILE` or `EMFILE`. Nothing but that text tells
+/// the failure from the bus daemon's other `LimitsExceeded` errors, which
+/// word their limits themselves, and the prefix keeps a reply from the
+/// notification server, which has been sent the notification, from being
+/// taken for it.
+fn dbus_open_failed_for_descriptors(message: &str) -> bool {
+    message.strip_prefix(DBUS_OPEN_FAILED).is_some_and(|text| {
+        [ENFILE, EMFILE]
+            .into_iter()
+            .any(|code| text == c_library_text(code))
+    })
+}
+
 /// Whether `debug`, the `Debug` text of a notify-rust `Error`, is the
-/// failure to open a zbus connection with no descriptor left.
+/// failure to open a connection with no descriptor left, with zbus or
+/// with dbus-rs.
 pub fn out_of_descriptors(debug: &str) -> bool {
-    is_out_of_descriptors(code_after(debug, &DEBUG_PREFIXES))
+    is_out_of_descriptors(code_after(debug, &DEBUG_PREFIXES)) || dbus_out_of_descriptors(debug)
+}
+
+/// Whether `debug` is the failure to open a dbus-rs connection with no
+/// descriptor left.
+fn dbus_out_of_descriptors(debug: &str) -> bool {
+    debug
+        .strip_prefix(DBUS_DEBUG_PREFIX)
+        .and_then(|rest| rest.strip_suffix(DBUS_DEBUG_SUFFIX))
+        .is_some_and(dbus_open_failed_for_descriptors)
 }
 
 /// Whether `panic` is `handle_action`'s `unwrap` of that failure.
@@ -106,11 +160,9 @@ pub fn run_again_after_panic(ruby: &Ruby, panic: &Panic, retried: &mut bool) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::panic_out_of_descriptors;
+    use super::{c_library_text, out_of_descriptors, panic_out_of_descriptors};
     use crate::Panic;
 
-    #[cfg(feature = "z")]
-    use super::out_of_descriptors;
     #[cfg(feature = "z")]
     use std::{io, sync::Arc};
 
@@ -186,6 +238,63 @@ mod tests {
             "Os { code: 24 }",
         ] {
             assert!(!panic_out_of_descriptors(&Panic(text.to_owned())));
+        }
+    }
+
+    /// notify-rust's `Debug` text for a dbus-rs error, which
+    /// `D-Bus error: <message> (<name>)` is (dbus 0.9.12 `src/error.rs:77-82`).
+    fn dbus(message: &str, name: &str) -> String {
+        format!("Error {{ kind: Dbus(D-Bus error: {message} ({name})) }}")
+    }
+
+    const LIMITS: &str = "org.freedesktop.DBus.Error.LimitsExceeded";
+
+    #[test]
+    fn the_c_librarys_text_comes_without_rusts_addition() {
+        let (system_wide, per_process) = (c_library_text(23), c_library_text(24));
+        assert!(!per_process.is_empty() && !per_process.contains("os error"));
+        assert!(!system_wide.contains("os error"));
+        assert_ne!(system_wide, per_process);
+    }
+
+    #[test]
+    fn libdbus_failing_to_open_a_socket_for_want_of_a_descriptor_is_out_of_them() {
+        for code in [23, 24] {
+            let message = format!("Failed to open socket: {}", c_library_text(code));
+            assert!(out_of_descriptors(&dbus(&message, LIMITS)), "{message}");
+        }
+    }
+
+    #[test]
+    fn other_dbus_failures_are_not() {
+        let open = format!("Failed to open socket: {}", c_library_text(24));
+        let permission = format!("Failed to open socket: {}", c_library_text(13));
+        for debug in [
+            // the bus daemon's own limits (bus/connection.c:1719, :1999)
+            dbus(
+                "The maximum number of active connections has been reached",
+                LIMITS,
+            ),
+            dbus(
+                "The maximum number of pending replies per connection has been reached",
+                LIMITS,
+            ),
+            // another errno, which libdbus names differently or the same
+            dbus(&permission, "org.freedesktop.DBus.Error.AccessDenied"),
+            // the text under another name
+            dbus(&open, "org.freedesktop.DBus.Error.Failed"),
+            // the text without libdbus's words before it, as a reply from
+            // the server, which the notification has reached, could have it
+            dbus(&c_library_text(24), LIMITS),
+            dbus(&format!("Notify failed: {}", c_library_text(24)), LIMITS),
+            // and with words after it
+            dbus(&format!("{open}, again"), LIMITS),
+            dbus(
+                "Failed to connect to socket /run/bus: No such file or directory",
+                LIMITS,
+            ),
+        ] {
+            assert!(!out_of_descriptors(&debug), "{debug}");
         }
     }
 }

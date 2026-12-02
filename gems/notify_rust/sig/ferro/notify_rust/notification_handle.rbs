@@ -67,12 +67,15 @@ module Ferro
     # so use up the process's descriptors before a collection runs. When
     # opening the connection fails because the process has none left (`EMFILE`
     # or `ENFILE`), the gem runs the garbage collector once and tries again,
-    # as Ruby's IO does, and raises Error::Zbus only if that try fails
-    # too. The failure comes before anything reaches the notification server,
-    # so a retry never shows a notification twice. This covers a build with
-    # zbus; a connection dbus-rs fails to open is not retried. To close the
-    # connection sooner, use the handle up (the block form of Builder#show, or
-    # a wait or #close).
+    # as Ruby's IO does, and raises Error::Zbus or Error::Dbus only if that
+    # try fails too. The failure comes before anything reaches the
+    # notification server, so a retry never shows a notification twice. With
+    # dbus-rs, the gem recognizes the failure by libdbus's message, `Failed
+    # to open socket:` and the C library's text for `EMFILE` or `ENFILE`,
+    # since the bus daemon gives other limits the same error name,
+    # `org.freedesktop.DBus.Error.LimitsExceeded`. To close the connection
+    # sooner, use the handle up (the block form of Builder#show, or a wait or
+    # #close).
     #
     # ### macOS
     #

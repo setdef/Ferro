@@ -321,7 +321,12 @@ fn handle_action(ruby: &Ruby, id: u32) -> Result<Option<RArray>, Error> {
             Ok(seen)
         })?;
         match outcome {
-            Ok(seen) => break seen.map_err(|failure| error::notify_error(ruby, &failure))?,
+            Ok(Ok(seen)) => break seen,
+            Ok(Err(failure)) => {
+                if !descriptors::run_again(ruby, &failure, &mut retried) {
+                    return Err(error::notify_error(ruby, &failure));
+                }
+            }
             Err(payload) => {
                 let panic = panic_of(&payload);
                 if !descriptors::run_again_after_panic(ruby, &panic, &mut retried) {

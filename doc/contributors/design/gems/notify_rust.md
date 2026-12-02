@@ -480,15 +480,48 @@ that calls `get_server_information` once and keeps 1.1 if it fails, with
 no retry: a first read with no descriptor left keeps 1.1 for the
 process, as it does for a Rust caller.
 
-With dbus-rs (`d`, `d_vendored`), libdbus reports `EMFILE` and `ENFILE`
-as `org.freedesktop.DBus.Error.LimitsExceeded`
-(libdbus-sys 0.2.7 `vendor/dbus/dbus/dbus-sysdeps.c:620-626`), the name
-the bus daemon also gives to limits unrelated to descriptors, such as
-its count of active connections (`vendor/dbus/bus/connection.c:1719`).
-Nothing but the message text, which
-`strerror` words, tells the cases apart, so a connection dbus-rs fails to
-open is not retried. A build with both stacks retries the zbus ones, which
-`show` uses unless `DBUSRS` is set.
+With dbus-rs (`d`, `d_vendored`) the same retry runs, for a failure
+libdbus words differently. `Connection::get_private` opens the connection
+(notify-rust `src/xdg/dbus_rs.rs:68`, `:125`, `:149`, `:166`). When
+`socket` fails with `EMFILE` or `ENFILE`, libdbus's `_dbus_open_unix_socket`
+sets the error `Failed to open socket: <text>` (libdbus-sys 0.2.7
+`vendor/dbus/dbus/dbus-sysdeps-unix.c:253-255`), named `LimitsExceeded`
+for both errnos (`dbus-sysdeps.c:620-626`). The bus daemon gives that name
+to limits that have nothing to do with descriptors, such as its count of
+active connections (`vendor/dbus/bus/connection.c:1719`), so the name alone
+does not tell them apart. The text does. `<text>` is `strerror`'s
+(`dbus-sysdeps-unix.c:3494-3503`), and no message the daemon gives the name
+carries one (`bus/activation.c:1845`, `bus.c:1920`, `connection.c:1719`,
+`:1736`, `:1999`, `containers.c:411`, `:793`, `:860`, `:888`,
+`driver.c:1337`, `services.c:489`, `signals.c:931`).
+
+The gem reads the C library's text at run time, from the `Display` of
+`io::Error::from_raw_os_error`, which is `strerror_r`'s text followed by
+` (os error N)`, and drops the addition. A run of a build with `d` alone
+and the descriptor table full gave `Failed to open socket: Too many open
+files` from `show`, `show_debug`, `get_capabilities`, and
+`get_server_information`, the text of Ruby's `Errno::EMFILE` and of Rust's
+for 24 without its addition. `ENFILE`'s is `Too many open files in
+system`. A bus daemon limited to one connection answered a second with
+`The maximum number of active connections has been reached`.
+
+The gem retries when the `Debug` text of notify-rust's error is a
+`LimitsExceeded` whose message is `Failed to open socket: ` followed by one
+of those two texts and nothing else. The prefix guards the safety below:
+a server that ran out of descriptors while it handled `Notify` could word
+its error in the C library's text under the same name, and the notification
+would have reached it, but it would not begin with libdbus's own words.
+
+The retry is safe as it is for zbus, since the failure comes before
+anything reaches the server. `get_private` is the first call of every path
+that opens a connection (`show` and `show_debug` through the handle's
+thread, `get_capabilities`, `get_server_information`, and `handle_action`),
+and `dbus_bus_get_private` sends the bus `Hello` only after it connects.
+`handle_action` returns the failure as an error with dbus-rs, where zbus's
+call panics, so the gem retries the error too. The `show_async` calls
+are refused in a build without zbus (`src/xdg/mod.rs:182-195`), and a
+build with both stacks uses zbus unless `DBUSRS` is set, so
+`test_handle_descriptors.rb` runs its loop a second time with it set.
 
 ### The Windows and UN handles
 
