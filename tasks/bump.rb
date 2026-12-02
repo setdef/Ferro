@@ -174,8 +174,19 @@ class Bump
 
   private def preflight!
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip
-    raise Failure, "bump on trunk, not #{branch}" unless branch == "trunk"
+    check_detached_head! if branch == "HEAD"
+    raise Failure, "bump on trunk, not #{branch}" unless branch == "trunk" || branch == "HEAD"
     raise Failure, "commit or stash your changes first" unless git("status", "--porcelain").empty?
+  end
+
+  # A worktree cannot check out trunk while the main clone has it, so its
+  # HEAD is detached (AGENTS.md, Committing). That is trunk's tip, where a
+  # release is cut, only when it is the commit origin's trunk names now.
+  private def check_detached_head!
+    git("fetch", "--quiet", "origin", "refs/heads/trunk")
+    return if git("rev-parse", "HEAD") == git("rev-parse", "FETCH_HEAD")
+
+    raise Failure, "bump on trunk's tip: this detached HEAD is not origin's trunk; fetch and check out origin/trunk"
   end
 
   # Refuses a +version+ anyone could already have.

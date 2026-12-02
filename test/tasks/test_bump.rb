@@ -268,6 +268,39 @@ class TestBump < Minitest::Test
     assert_equal "bump on trunk, not topic", assert_raises(Bump::Failure) { bump { |c| c.next(:patch) } }.message
   end
 
+  def test_a_detached_head_at_origins_trunk_is_bumped
+    with_origin
+    git("switch", "--quiet", "--detach")
+
+    bump { |current| current.next(:patch) }
+
+    assert_equal ["chore(demo): release 0.1.0", "init"], log
+  end
+
+  def test_a_detached_head_behind_origins_trunk_is_refused
+    with_origin
+    git("switch", "--quiet", "--detach")
+    other = Dir.mktmpdir("bump-other")
+    system("git", "clone", "--quiet", "--branch", "trunk", @origin, other, exception: true, out: File::NULL, err: File::NULL)
+    system("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty",
+      "--message", "ahead", chdir: other, exception: true, out: File::NULL, err: File::NULL)
+    system("git", "push", "--quiet", "origin", "HEAD:trunk", chdir: other, exception: true, out: File::NULL, err: File::NULL)
+    FileUtils.remove_entry(other)
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:patch) } }
+
+    assert_equal "bump on trunk's tip: this detached HEAD is not origin's trunk; fetch and check out origin/trunk", error.message
+    assert_equal ["init"], log
+  end
+
+  def test_a_detached_head_with_no_origin_is_refused
+    git("switch", "--quiet", "--detach")
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:patch) } }
+
+    assert_includes error.message, "git fetch"
+  end
+
   def test_current_releases_the_version_a_new_gem_starts_at
     with_origin
 

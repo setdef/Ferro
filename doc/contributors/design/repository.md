@@ -452,7 +452,9 @@ from then on.
 
 A gem at 1.0.0 or later releases as every gem does, by a tag on a
 `trunk` commit CI passed, and `rake bump:<name>:<level>` makes the
-release from `trunk` at any version. The task does not stand in for the
+release from `trunk` at any version, or from a worktree's detached HEAD
+when that is the tip of origin's `trunk` after a fetch, since a
+worktree cannot check out `trunk` while another checkout has it. The task does not stand in for the
 maintainer's approval of a gem's 1.0.0; that approval stays the gate.
 No gem gets a release branch ahead of need. A release branch is cut from
 a released version's tag only when that version needs a fix that
