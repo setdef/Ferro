@@ -1,0 +1,127 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#++
+
+require "test_helper"
+
+# A manager made on a Thread that has ended, then freed by the collector.
+# A Rust manager dropped when its thread's scope ends unregisters its hotkeys
+# and removes Carbon's handler (macos/mod.rs:297-308), so a new manager can
+# be made afterwards. owned.rs gives a manager whose owner thread has ended
+# "no drop", on the claim that its platform objects ended with the thread,
+# which Carbon's process-wide handler does not.
+class TestManagerOwnerThread < Minitest::Test
+  include HotkeySuite
+
+  # The control: the same, with the manager made on the main thread, which
+  # passes, so the failure below is the ended thread's.
+  def test_macos_control_a_manager_made_on_the_main_thread_and_freed_makes_room
+    skip_unless_platform(:macos)
+
+    result, = in_child(<<~RUBY)
+      mods = Ferro::GlobalHotkey::Hotkey::Modifiers
+      hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.new(
+        mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
+      )
+      klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+      def make(klass, hotkey) = klass.new.register(hotkey) && nil
+      make(klass, hotkey)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      collected = false
+      until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        GC.start(full_mark: true, immediate_sweep: true)
+        collected = ObjectSpace.each_object(klass).none?
+      end
+      if !collected
+        "not collected"
+      else
+        begin
+          klass.new.register(hotkey)
+          "ok"
+        rescue => e
+          e.class.name + ": " + e.message
+        end
+      end
+    RUBY
+    skip "the collector kept the manager" if result == "not collected"
+    assert_equal "ok", result
+  end
+
+  def test_macos_a_manager_whose_thread_ended_and_was_freed_makes_room_for_a_new_one
+    skip_unless_platform(:macos)
+
+    result, = in_child(<<~RUBY)
+      mods = Ferro::GlobalHotkey::Hotkey::Modifiers
+      hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.new(
+        mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
+      )
+      klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+      Thread.new { klass.new.register(hotkey); nil }.join
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      collected = false
+      until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        GC.start(full_mark: true, immediate_sweep: true)
+        collected = ObjectSpace.each_object(klass).none?
+      end
+      if !collected
+        "not collected"
+      else
+        begin
+          klass.new.register(hotkey)
+          "ok"
+        rescue => e
+          e.class.name + ": " + e.message
+        end
+      end
+    RUBY
+    skip "the collector kept the manager" if result == "not collected"
+    assert_equal "ok", result
+  end
+
+  # Several rounds in one process: each manager made on a thread that ended
+  # is dropped by the next native call, on the main thread, while it runs,
+  # and the manager that call makes is freed the same way before the next
+  # round's thread makes one.
+  def test_macos_managers_of_ended_threads_are_dropped_round_after_round
+    skip_unless_platform(:macos)
+
+    result, = in_child(<<~RUBY)
+      mods = Ferro::GlobalHotkey::Hotkey::Modifiers
+      hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.new(
+        mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
+      )
+      klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+      native = Ferro::GlobalHotkey.const_get(:Native)::Manager
+      left = -> { ObjectSpace.each_object(klass).any? || ObjectSpace.each_object(native).any? }
+      collect = lambda do
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+        until !left.call || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+          GC.start(full_mark: true, immediate_sweep: true)
+        end
+        !left.call
+      end
+      make = lambda do
+        klass.new.register(hotkey)
+        nil
+      rescue => e
+        e.class.name + ": " + e.message
+      end
+      outcome = "ok"
+      5.times do |round|
+        failure = Thread.new { make.call }.value
+        failure ||= (collect.call ? make.call : "not collected")
+        failure ||= (collect.call ? nil : "not collected")
+        if failure
+          outcome = failure == "not collected" ? failure : "round " + round.to_s + ": " + failure
+          break
+        end
+      end
+      outcome
+    RUBY
+    skip "the collector kept the manager" if result == "not collected"
+    assert_equal "ok", result
+  end
+end

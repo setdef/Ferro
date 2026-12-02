@@ -147,14 +147,42 @@ made it. Dropped on that thread, it drops the manager at once. Dropped on
 another, it moves the manager to a graveyard, and the owner drops it on
 its next native manager call: `GlobalHotKeyManager.new` or any method
 (`exhume`). Until then the hotkeys stay registered, the price of never
-calling Carbon or `DestroyWindow` off their thread. A manager whose
-owner thread has ended stays in the graveyard and is never dropped:
-its platform objects ended with the thread, and a `ThreadId` is never
-reused, so nothing calls into a stale handle. Linux's drop only sends a
-message to its thread, which any thread may do, so Linux's managers are
-not bound to a thread (`manager.rs`, `BOUND`). Every drop runs under
+calling Carbon or `DestroyWindow` off their thread. Linux's drop only sends
+a message to its thread, which any thread may do, so Linux's managers are
+not bound to a thread (`manager.rs`, `BINDING`). Every drop runs under
 `catch_unwind`, since a panic in a garbage collection sweep would abort
 the process.
+
+What becomes of a manager whose owner thread has ended differs between
+macOS and Windows, because what each platform's manager holds outlives its
+thread or does not.
+
+On Windows the window ends with its thread, and with it every hotkey
+registered to it, so the manager stays in the graveyard and is never
+dropped. A `ThreadId` is never reused, so nothing calls into a stale
+handle.
+
+On macOS nothing ends with the thread. global-hotkey installs its Carbon
+handler on the application's event target, for the whole process
+(`macos/mod.rs:59-70`), and removes it only in its `Drop`
+(`macos/mod.rs:297-308`). A manager never dropped would keep the handler
+and its hotkeys, and `GlobalHotKeyManager.new` would raise `OsError` for
+the rest of the process ("One copy per process"). So the next `exhume` on
+any thread drops it, once its owner has ended. The crate's `Drop` requires no
+thread, and Apple marks `UnregisterEventHotKey` and `RemoveEventHandler`
+"Not thread safe" (HIToolbox `CarbonEvents.h` and `CarbonEventsCore.h`),
+meaning not for two threads at once, where a function that may run
+anywhere says "Thread safe": the call needs no particular thread, only
+one caller at a time, which `carbon.rs`'s lock gives. The crate's request
+that the manager be made on the main thread (`src/lib.rs:15-18`) is about
+the event loop that delivers events, which a dropped manager does not
+need. A manager whose owner is still alive waits for it, as above.
+
+`Owned` learns that a thread has ended from a thread-local that every
+thread making a bound manager holds: its destructor, which runs when the
+thread's storage is destroyed, sets a flag the manager's `Owned` and its
+graveyard entry share. A `ThreadId`, which is all `Owned` keeps of the
+owner, cannot say whether its thread is still running.
 
 Posting `WM_CLOSE` to the window from the sweeping thread would close it
 without waiting for the owner, but global-hotkey keeps its `HWND`

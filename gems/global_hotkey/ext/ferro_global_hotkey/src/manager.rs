@@ -10,13 +10,21 @@ use magnus::{Error, RArray, Ruby};
 
 use crate::error::{classify, panicked, settle, Failure};
 use crate::hotkey::{hotkey, Parts};
-use crate::owned::{exhume, Owned};
+use crate::owned::{exhume, Binding, Owned};
 use crate::{capture, carbon, gvl, panic_of};
 
-/// Whether this platform's manager must drop on the thread that made it:
-/// Carbon on macOS and the window's thread on Windows. Linux's drop only
-/// sends its X11 thread a message, which any thread may (`x11/mod.rs:95-99`).
-const BOUND: bool = cfg!(any(target_os = "macos", windows));
+/// Where this platform's manager drops: on the thread that made it, or on
+/// any thread once that has ended, for Carbon, whose handler belongs to the
+/// process; on that thread only for Windows, whose window ends with its
+/// thread. Linux's drop only sends its X11 thread a message, which any
+/// thread may (`x11/mod.rs:95-99`).
+const BINDING: Binding = if cfg!(target_os = "macos") {
+    Binding::ThreadOrEnded
+} else if cfg!(windows) {
+    Binding::Thread
+} else {
+    Binding::Free
+};
 
 /// global-hotkey's manager, `Send` for the graveyard of `owned.rs` and a magnus
 /// object, in an `Option` so the `Drop` below can run its drop under a lock.
@@ -100,8 +108,9 @@ const _: () = {
 /// handler, destroys the Windows window, or ends the Linux thread
 /// (`macos/mod.rs:297-308`, `windows/mod.rs:26-30`, `x11/mod.rs:95-99`).
 /// On macOS and Windows that runs on the thread that made it, deferred
-/// when the garbage collector frees it elsewhere (`owned.rs`), and always
-/// under `catch_unwind`, since a panic in a sweep would abort the process.
+/// when the garbage collector frees it elsewhere, and on macOS on any
+/// thread once the maker has ended (`owned.rs`), and always under
+/// `catch_unwind`, since a panic in a sweep would abort the process.
 ///
 /// Where the crate's manager is `Send` and `Sync` (macOS and Linux), a
 /// frozen one is shareable between Ractors, as the translation table's row
@@ -165,7 +174,7 @@ pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
             capture(|| {
                 GlobalHotKeyManager::new()
                     .map(|manager| Manager {
-                        inner: Owned::new(Platform::new(manager), BOUND),
+                        inner: Owned::new(Platform::new(manager), BINDING),
                     })
                     .map_err(|error| classify(&error))
             })

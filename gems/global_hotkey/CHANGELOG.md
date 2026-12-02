@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS, `GlobalHotKeyManager.new` works after a manager made on a thread that has ended is collected, where it raised `OsError` ("Operation timed out") because the collected manager's Carbon handler stayed installed.
+
 ## [0.9.1] - 2026-12-01
 
 ## [0.9.0] - 2026-12-01
