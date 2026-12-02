@@ -139,7 +139,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.1.0",
+  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.1.1",
     glob: "gems/kdl/*.gemspec"
 
 --
@@ -166,21 +166,21 @@ its SHA-256. To install from the file, check that SHA-256 and run
 <tt>gem install</tt> on it, which compiles the extension from source the
 same way. On Linux and macOS, this prints the checksum:
 
-  shasum -a 256 ferro-kdl-0.1.0.gem
+  shasum -a 256 ferro-kdl-0.1.1.gem
 
 and in PowerShell, this does:
 
-  Get-FileHash ferro-kdl-0.1.0.gem
+  Get-FileHash ferro-kdl-0.1.1.gem
 
 Then install:
 
-  gem install ./ferro-kdl-0.1.0.gem
+  gem install ./ferro-kdl-0.1.1.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
 includes cannot build the gem's reference and the install ends with an
 error. The Documentation section says how to build the reference there:
 
-  gem install --no-document ./ferro-kdl-0.1.0.gem
+  gem install --no-document ./ferro-kdl-0.1.1.gem
 
 With either, require it:
 

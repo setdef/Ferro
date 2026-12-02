@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Fixed
 
 - A document nested up to about 41,000 levels, or with a block comment of up to about 500,000 characters, parses, prints, compares, hashes, and is freed on any Ruby thread, where 160 to 1,300 levels raised `SystemStackError`, hung the thread, or ended the process. Parsing now starts a thread with a 256 MiB stack, and so do the other calls on a document nested more than 64 levels.
@@ -23,5 +25,6 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.1.0...HEAD
-[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.1.1...HEAD
+[0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.1
+[0.1.0]: https://github.com/setdef/Ferro/commit/98f5c393691103cf7b9760b6537447f9fb54cb01
