@@ -449,8 +449,10 @@ wait, and has three entry points:
   future's waker unparks the thread, so an interrupt can unpark it too,
   and the caller drops the future.
 
-`wait_until` serves a second wait: `handle_action`'s, for a thread of the
-gem's that makes the call ("A wait for the person on Linux").
+`wait_until` serves a second wait: one for a thread of the gem's that
+makes a call waiting for the person, Linux's `handle_action` and the
+NS and Windows handles' waits ("A wait for the person on Linux", "A wait
+for the person on macOS and Windows").
 
 The work goes through `rb_thread_call_without_gvl`, which always runs it,
 inside magnus's `protect` (magnus 0.9.3 `src/rb_sys.rs:186-191`,
@@ -502,16 +504,20 @@ dbus-rs").
 so it runs on a thread of the gem's, as "A wait for the person on Linux"
 says.
 
+The NS and Windows handles' waits for the person run on a thread of the
+gem's too, as "A wait for the person on macOS and Windows" says.
+
 The rest cannot be cut short, and run through `without_gvl`: Linux's
 `update`, `get_capabilities`, `get_server_information`, `show_debug`, and
 `SPEC_VERSION`'s first read, which have no async form; every NS and
-Windows send and wait; and UN's `show`, `update`, and waits. zbus sets no
-timeout on a method call unless its builder is given one (zbus 6.5.0
-`src/connection/builder.rs:116`, `:637-646`, `:898`), and notify-rust
-gives none, so a server that never answers blocks these calls, beyond an
-interrupt's reach, as it blocks notify-rust's callers. A wait for the
-person on NS and Windows lasts until the person acts, and Ctrl-C and
-process exit wait for it too.
+Windows send that does not wait for the person; and UN's `show`,
+`update`, and waits. zbus sets no timeout on a method call unless its
+builder is given one (zbus 6.5.0 `src/connection/builder.rs:116`,
+`:637-646`, `:898`), and notify-rust gives none, so a server that never
+answers blocks these calls, beyond an interrupt's reach, as it blocks
+notify-rust's callers. An NS send that does not wait for the person
+gives up within about two seconds (mac-notification-sys
+`objc/notify.m:5`, `:161-181`).
 
 ### A wait for the person on Linux
 
@@ -558,6 +564,96 @@ in `wait_thread.rs` show each of those cases, and
 `Thread#kill`, and the exit end the call in a child Ruby, against the
 suite's server.
 
+### A wait for the person on macOS and Windows
+
+The NS and Windows handles' `wait_for_action`, `wait_for_response`, and
+`on_close` wait for the person as `handle_action` does on Linux, and
+nothing outside the crate ends them: Windows' wait reads a channel that
+the toast's callbacks feed (`src/windows.rs:14-48`, `:109-144`), and
+NS's waits on mac-notification-sys's answer
+(`src/macos/nsusernotifications.rs:23-139`). Run with no unblocking
+function, they kept `Timeout`, `Thread#kill`, and Ctrl-C from taking
+effect, and a process from exiting while a thread waited there, until
+the person acted. So each runs on a thread of the gem's through
+`wait_thread.rs`, as `handle_action` does, and an interrupt or the exit
+ends the Ruby call. The thread goes on until the person acts or the
+process exits. Windows' channel needs no particular thread.
+
+NS needs one more step. mac-notification-sys hears the answer through
+its delegate, which macOS calls on the main thread's run loop, and, off
+the main thread, through a timer it adds to that loop to notice a
+notification that went away by itself (`objc/notify.m:210-237`,
+`:303-311`). Called on the main thread, the crate runs that loop itself,
+in slices of 0.1 seconds at most, until the answer comes (`:192-209`),
+with no way to stop it from outside. Called elsewhere, it waits on a
+condition variable (`src/bridge.rs:123-139`) and hears the answer only
+while something runs the main run loop, as notify-rust's documentation
+says (`src/macos/nsusernotifications.rs:29-31`). Moved to the gem's
+thread, a wait called on the main thread would leave nothing running the
+loop, and the person's click would never arrive.
+
+So the caller on the main thread runs the loop in the crate's place
+(`main_run_loop.rs`): with the GVL released, it runs the main run loop
+in its default mode, the mode the crate's `runUntilDate:` runs, for one
+0.1 second slice at a time (`CFRunLoopRunInMode`), and between slices
+takes the gem's thread's outcome if it is there and looks at the flag
+Ruby's unblocking function sets. An interrupt therefore ends the call
+within one slice. The unblocking function does not stop the loop with
+`CFRunLoopStop`, which would stop whichever run is innermost, and so
+could end a run the crate's timer makes from inside a slice
+(`resolveAutoDismiss`, `objc/notify.m:62-70`) instead of the gem's.
+
+The gem tells the main thread as `CoreFoundation` does: by
+`pthread_main_np`, on the native thread that is running, inside each
+release of the GVL. `CFRunLoopGetMain` is the run loop of
+`pthread_main_thread_np()` and `CFRunLoopGetCurrent` that of
+`pthread_self()` (Apple's CF-1153.18 `CFRunLoop.c:1482-1494`), so on
+that thread the loop `CFRunLoopRunInMode` runs is the main one. Asking
+Ruby whether the caller is `Thread.main` would answer for a Ruby thread,
+which can move between native threads between two releases of the GVL,
+as "The GVL" says of the M:N scheduler, while each run loop is a native
+thread's. A caller on another native thread waits on the condition
+variable, as on Windows, and the click reaches it only while the main
+thread runs its run loop, as an app's event loop does.
+
+When the main thread runs nothing else, the loop's default mode is never
+empty: it carries the main dispatch queue (CF-1153.18
+`CFRunLoop.c:831-838`), so a slice sleeps until something arrives or the
+slice ends. A slice that returns at once, empty, as one could inside a
+run loop the program already runs on that thread, is followed by a wait
+of one slice on the outcome, so the caller does not spin.
+
+Two waits at once share the one loop. Each runs on a thread of the
+gem's, with an entry of its own in mac-notification-sys's table of
+pending notifications, and a wait on the main thread, while it runs the
+loop, delivers the other threads' answers and fires their timers too, as
+the crate's loop does. A signal trap that waits on the main thread runs
+between two of the outer wait's releases, once the unblocking function
+has ended a slice, so the two never run the loop at once, and the outer
+wait runs it again once the trap returns. `test/desktop/test_macos.rb`
+shows a main-thread wait and another thread's ending together.
+
+While a slice runs, the main run loop calls out to whatever the process
+put on it, without the GVL, as the crate's loop did when the gem ran it
+with the GVL released. The gem puts nothing there that touches Ruby.
+
+The FFI is three declarations, `pthread_main_np` from libSystem and
+`CFRunLoopRunInMode` and `kCFRunLoopDefaultMode` from `CoreFoundation`,
+which every process that links AppKit, as mac-notification-sys does, has
+loaded. A crate that wraps them, such as objc2-core-foundation or libc,
+would add a dependency for those three items.
+
+After the wait, the crate queues the timer's removal on the main queue
+(`objc/notify.m:235-237`), which runs the next time anything runs the
+main run loop. Until then each firing finds the notification settled and
+changes nothing, since the crate answers for a notification no longer in
+its table as for one already done (`src/bridge.rs:102-118`, `:158-175`).
+
+`test/desktop/test_handle_wait_interrupt.rb` shows `Timeout`,
+`Thread#kill`, and the exit end each of the three waits, on the main
+thread and on another, in a child Ruby on macOS and on Windows, where
+nobody answers the notification.
+
 ### Forking
 
 A process that holds a Linux notification handle and forks has a child
@@ -601,9 +697,10 @@ and the gem makes no promise about them there.
 macOS answers a notification on the main thread's run loop. On NS a
 wait off the main thread finishes only while the main thread runs its
 run loop, as a windowed app's event loop does, and otherwise blocks
-(`src/macos/nsusernotifications.rs:29-31`); on the main thread
-mac-notification-sys runs the loop itself (`objc/notify.m:192-209`). The
-gem cannot tell whether something runs the loop, so it refuses nothing,
+(`src/macos/nsusernotifications.rs:29-31`); on the main thread the gem
+runs the loop while it waits ("A wait for the person on macOS and
+Windows"). The gem cannot tell whether something runs the loop for a
+wait on another thread, so it refuses nothing,
 and the RDoc says so. A fire-and-forget send that the notification
 center never confirms ends within about two seconds (`objc/notify.m:5`,
 `:161-202`).
@@ -1202,7 +1299,8 @@ The tests outside a bundle check every entry point's
 ### Windows
 
 A wait blocks until a person answers a toast, so the Windows desktop
-tests show a toast and check the handle, and wait on nothing.
+tests show a toast and check the handle, and wait only where an
+interrupt or the exit ends the wait (`test_handle_wait_interrupt.rb`).
 
 ### Test hooks
 

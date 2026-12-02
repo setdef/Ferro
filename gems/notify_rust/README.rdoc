@@ -308,8 +308,8 @@ a pattern such as <tt>Action["deploy"]</tt> matches it. After a wait, or
 at the end of +show+'s block, the handle is used up, and any call on it
 raises +IOError+, as a closed IO does.
 
-Other Ruby threads run while a wait waits, and on Linux Ctrl-C ends
-it. The
+Other Ruby threads run while a wait waits, and Ctrl-C ends it, except
+in a build with +preview-macos-un+. The
 {Threads and Ractors}[rdoc-ref:Ferro::NotifyRust@Threads+and+Ractors]
 section of the reference's Ferro::NotifyRust page says which waits and
 calls an interrupt can end on each system, and what crosses Ractors.
@@ -373,8 +373,9 @@ SPDX-SnippetEnd
 ++
 
 macOS delivers the person's answer through the main thread's run loop,
-which a windowed app's event loop runs. A wait off the main thread
-finishes only while the main thread runs it. The {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the
+which a windowed app's event loop runs. A wait on the main thread runs
+that loop itself while it waits; a wait off the main thread finishes
+only while the main thread runs it. The {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the
 reference's Ferro::NotifyRust page says when +show+ sends, and which
 parts of a notification macOS shows.
 

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** On macOS without `preview-macos-un` and on Windows, `Thread#raise`, `Thread#kill`, `Timeout`, Ctrl-C, and the process's exit end `NotificationHandle#wait_for_action`, `#wait_for_response`, and `#on_close`, where they took effect only once the person acted on the notification, and a process whose thread waited there could not exit; the wait goes on in the background until the person acts or the process exits. On macOS a wait on the main thread still runs the main run loop while it waits, so the person's answer arrives as before.
+
 ## [0.9.0] - 2026-12-01
 
 ### Changed

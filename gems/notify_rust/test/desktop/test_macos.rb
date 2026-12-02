@@ -127,6 +127,39 @@ class TestMacOSNotifications < Minitest::Test
     assert_match(/\ANotificationHandle \{ notification: Some\(Notification \{ appname: /, outcome[3])
   end
 
+  # A wait on the main thread runs the main run loop while it waits, and a
+  # wait on another thread hears its answer through that loop too, so both
+  # end when their notifications go away by themselves, the other thread's
+  # first, since it was shown half a second sooner. Neither ends before
+  # macOS gives up on its notification, about two seconds on.
+  def test_a_wait_on_the_main_thread_runs_the_loop_another_threads_wait_needs
+    outcome, = in_child(<<~RUBY)
+      #{SWEEPER}
+      clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+      started = clock.call
+      reasons = []
+      other = Thread.new do
+        Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump}).show do |handle|
+          handle.on_close { |reason| reasons << [reason.debug, clock.call - started] }
+        end
+      end
+      sleep 0.5
+      actions = []
+      Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump}).show do |handle|
+        handle.wait_for_action { |action| actions << action }
+      end
+      [actions, clock.call - started, other.join(10) ? reasons : "waiting"]
+    RUBY
+
+    actions, main_seconds, other = outcome
+
+    assert_equal ["__closed"], actions
+    assert_operator main_seconds, :>=, 2.5, "the main thread's wait ended before its notification went away"
+    assert_equal 1, other.size, "the other thread's wait: #{other.inspect}"
+    assert_match(/\A(Expired|Dismissed)\z/, other.first.first)
+    assert_operator other.first.last, :>=, 2, "the other thread's wait ended before its notification went away"
+  end
+
   # A notification with a reply field, whose text field replaces its
   # actions, waits for the user as any other does; unanswered, it closes.
   def test_a_reply_notification_waits_and_reports_an_unanswered_one

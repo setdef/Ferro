@@ -7,10 +7,14 @@
 //! "macOS sends when the handle drops" and "Why no other gem may link
 //! notify-rust").
 //!
-//! Every call that sends runs with the GVL released and no unblocking
-//! function: mac-notification-sys waits on the main thread's run loop or a
-//! condition variable that nothing outside it can signal
-//! (mac-notification-sys 0.6.15 `objc/notify.m:161-238`).
+//! mac-notification-sys waits on the main thread's run loop or a condition
+//! variable that nothing outside it can signal (mac-notification-sys 0.6.15
+//! `objc/notify.m:161-238`). A send that does not wait for the person runs
+//! with the GVL released and no unblocking function, and lasts about two
+//! seconds at most (`:5`, `:161-180`). The handle's waits for the person
+//! run on a thread of the gem's, which an interrupt does not wait for
+//! (`wait_thread.rs`; `doc/contributors/design/gems/notify_rust.md`, "A
+//! wait for the person on macOS and Windows").
 
 use std::sync::{Mutex, PoisonError};
 
@@ -22,7 +26,7 @@ use notify_rust::NotificationResponse;
 
 use crate::notification::{Holds, Notification};
 use crate::slot::Slot;
-use crate::{error, gvl, panic_of, values};
+use crate::{error, gvl, panic_of, values, wait_thread};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "macos";
@@ -50,18 +54,19 @@ impl Handle {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Takes notify-rust's handle out for the consuming call `by` and runs
-    /// `work` on it with the GVL released; raises `IOError` if a consuming
-    /// call already took it.
-    fn consume<T>(
+    /// Takes notify-rust's handle out for the wait `by` and runs `work` on
+    /// it on a thread of the gem's, waiting for it with the GVL released in
+    /// a wait an interrupt ends (`wait_thread.rs`); raises `IOError` if a
+    /// consuming call already took it.
+    fn consume<T: Send + 'static>(
         ruby: &Ruby,
         rb_self: &Self,
         by: &'static str,
-        work: impl FnOnce(notify_rust::NotificationHandle) -> T,
+        work: impl FnOnce(notify_rust::NotificationHandle) -> T + Send + 'static,
     ) -> Result<T, Error> {
         let taken = rb_self.slot().take(by);
         let handle = taken.map_err(|earlier| error::consumed(ruby, earlier))?;
-        gvl::without_gvl(ruby, || work(handle))?
+        wait_thread::run(ruby, move || work(handle))?
             .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
     }
 

@@ -73,9 +73,11 @@ module Ferro
     #
     # A wait needs the main thread's run loop, which is the loop macOS runs to
     # deliver the person's answer to the process. On the main thread the wait
-    # runs the loop itself. On any other thread it finishes only while the
-    # main thread runs its run loop, as a windowed app's event loop does, and
-    # otherwise blocks indefinitely.
+    # runs the loop itself while it waits, so other answers that need the
+    # loop, such as another thread's wait's, arrive then too. On any other
+    # thread it finishes only while the main thread runs its run loop, as a
+    # windowed app's event loop does, and otherwise blocks until an
+    # interrupt ends it.
     #
     # ### macOS with preview-macos-un
     #
@@ -104,17 +106,23 @@ module Ferro
     # ### Windows
     #
     # The handle holds the toast. A wait reports the toast's events and uses
-    # the handle up; nothing can end it early.
+    # the handle up.
     #
     # ### Interrupts
     #
     # Every wait releases Ruby's global VM lock, so other threads keep
-    # running; it never runs with the lock held. On Linux an interrupt
-    # (Ctrl-C, `Thread#raise`, `Timeout`) ends a wait. One that arrives just
-    # as the person answers raises after the answer came, and the answer is
-    # lost, as Ruby's IO methods lose data read just before an interrupt. On
-    # macOS and Windows nothing can end a wait early, so Ctrl-C and process
-    # exit wait until the person answers.
+    # running; it never runs with the lock held. An interrupt (Ctrl-C,
+    # `Thread#raise`, `Timeout`) ends a wait, and a process exits while
+    # another thread waits. An interrupt that arrives just as the person
+    # answers raises after the answer came, and the answer is lost, as Ruby's
+    # IO methods lose data read just before an interrupt. With
+    # `preview-macos-un`, an interrupt takes effect only once the wait
+    # returns.
+    #
+    # On macOS without `preview-macos-un`, and on Windows, notify-rust's wait
+    # cannot be cut short, so after an interrupt ends your call it goes on in
+    # the background until the person answers or the process exits, and
+    # nothing receives that answer.
     #
     # Mirrors notify-rust's `NotificationHandle`
     # ([src/xdg/mod.rs:67-73](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#67-73),

@@ -8,8 +8,10 @@
 //! `show` builds and shows a toast, and the handle's waits block on a
 //! channel the toast's callbacks feed (notify-rust 4.19.0
 //! `src/windows.rs:14-48`, `:109-144`). Nothing outside notify-rust can
-//! close that channel, so they run with the GVL released and no unblocking
-//! function.
+//! close that channel, so the waits run on a thread of the gem's, which an
+//! interrupt does not wait for (`wait_thread.rs`;
+//! `doc/contributors/design/gems/notify_rust.md`, "A wait for the person on
+//! macOS and Windows").
 
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
@@ -20,7 +22,7 @@ use notify_rust::NotificationResponse;
 
 use crate::notification::{plain_set, Holds};
 use crate::slot::Slot;
-use crate::{error, gvl, panic_of, values};
+use crate::{error, gvl, panic_of, values, wait_thread};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "windows";
@@ -52,18 +54,19 @@ impl Handle {
         }
     }
 
-    /// Takes notify-rust's handle out for the consuming call `by` and runs
-    /// `work` on it with the GVL released; raises `IOError` if a consuming
-    /// call already took it.
-    fn consume<T>(
+    /// Takes notify-rust's handle out for the wait `by` and runs `work` on
+    /// it on a thread of the gem's, waiting for it with the GVL released in
+    /// a wait an interrupt ends (`wait_thread.rs`); raises `IOError` if a
+    /// consuming call already took it.
+    fn consume<T: Send + 'static>(
         ruby: &Ruby,
         rb_self: &Self,
         by: &'static str,
-        work: impl FnOnce(notify_rust::NotificationHandle) -> T,
+        work: impl FnOnce(notify_rust::NotificationHandle) -> T + Send + 'static,
     ) -> Result<T, Error> {
         let taken = rb_self.lock().take(by);
         let handle = taken.map_err(|earlier| error::consumed(ruby, earlier))?;
-        gvl::without_gvl(ruby, || work(handle))?
+        wait_thread::run(ruby, move || work(handle))?
             .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
     }
 

@@ -26,10 +26,12 @@ mod error;
 mod gvl;
 #[cfg(any(test, all(unix, not(target_os = "macos"))))]
 mod lock;
+#[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
+mod main_run_loop;
 mod notification;
 mod slot;
 mod values;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
 mod wait_thread;
 
 #[cfg(all(unix, not(target_os = "macos")))]

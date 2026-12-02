@@ -16,8 +16,10 @@
 //!   process exit waits for it, since Ruby kills the other threads and
 //!   then waits for each to finish (`rb_thread_terminate_all`,
 //!   `thread.c:484-493`).
-//! - A wait for the Linux handle's lock, through [`wait_until`], with the
-//!   lock's [`Unblock`] (`lock.rs`), and then the work that turn allows.
+//! - A wait that Ruby's unblocking function can end, through
+//!   [`wait_until`], with the waiter's [`Unblock`], and then the work the
+//!   wait allows: a wait for the Linux handle's lock (`lock.rs`), and a wait
+//!   for a thread of the gem's that waits for the person (`wait_thread.rs`).
 //! - Polling one of notify-rust's futures on Linux, through [`wait`], with
 //!   an unblocking function. Waiting is only parking the thread until the
 //!   future's waker unparks it, so an interrupt can unpark it too: the wait
@@ -272,7 +274,6 @@ pub fn without_gvl<F: FnOnce() -> T, T>(
 ///
 /// `wait` returns `None` to give up after `unblock` ran; Ruby then runs
 /// the interrupt, and unless it raised, `wait` runs again.
-#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 pub fn wait_until<W, F, G, T, U>(
     ruby: &Ruby,
     unblock: &U,

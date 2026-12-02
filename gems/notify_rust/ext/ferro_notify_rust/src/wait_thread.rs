@@ -1,16 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Runs notify-rust's `handle_action` on a thread of its own, so that an
-//! interrupt and the process's exit end the Ruby call
+//! Runs one of notify-rust's waits for the person on a thread of its own,
+//! so that an interrupt and the process's exit end the Ruby call
 //! (`doc/contributors/design/gems/notify_rust.md`, "A wait for the person on
-//! Linux").
+//! Linux" and "A wait for the person on macOS and Windows").
 //!
-//! `handle_action` waits for the notification server's `ActionInvoked` or
-//! `NotificationClosed` signal, for as long as the person takes, and
-//! notify-rust offers no way to end it (`src/xdg/zbus_rs.rs:117-176` in
-//! notify-rust 4.19.0). Run on the calling thread with the GVL released and
-//! no unblocking function that ends it, it could not be cut short:
+//! Linux's `handle_action` waits for the notification server's
+//! `ActionInvoked` or `NotificationClosed` signal (`src/xdg/zbus_rs.rs:117-176`
+//! in notify-rust 4.19.0), Windows' handle waits on a channel its toast's
+//! callbacks feed (`src/windows.rs:109-144`), and the NS handle waits for
+//! mac-notification-sys's answer (`src/macos/nsusernotifications.rs:23-139`),
+//! each for as long as the person takes, and notify-rust offers no way to end
+//! any of them. Run on the calling thread with the GVL released and no
+//! unblocking function that ends it, such a wait could not be cut short:
 //! `Thread#raise`, `Thread#kill`, and Ctrl-C took effect when it returned,
 //! and a process could not exit while a thread waited there, since Ruby's
 //! exit kills every other thread and waits for each to finish
@@ -26,10 +29,16 @@
 //! GVL back. The thread is never joined, and the process's exit ends it, as
 //! it ends a Rust program's.
 //!
+//! On NS the answer reaches the gem's thread only while the process's main
+//! thread runs its run loop. So a caller on the main thread runs that loop
+//! itself while it waits, in slices, and between slices looks at the flag
+//! the unblocking function sets and at the outcome
+//! (`Handoff::wait_pumping`, `main_run_loop.rs`).
+//!
 //! This is ferro-arboard's `wait_thread.rs` (`gems/arboard`;
 //! `doc/contributors/design/gems/arboard.md`, "A write that waits"), without
-//! the turn with a clipboard, since `handle_action` shares nothing with any
-//! other call. Their author, Kerrick Long, licenses this copy as MIT OR
+//! the turn with a clipboard, since no wait for the person shares anything
+//! with another call. Their author, Kerrick Long, licenses this copy as MIT OR
 //! Apache-2.0 with the rest of ferro-notify_rust.
 
 use std::panic::{self, AssertUnwindSafe};
@@ -37,10 +46,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
+#[cfg(any(test, all(target_os = "macos", not(feature = "preview-macos-un"))))]
+use std::time::Duration;
 
 use magnus::{Error, Ruby};
 
 use crate::gvl::{self, Unblock};
+#[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
+use crate::main_run_loop;
+
+/// The longest a pumping wait sleeps when the run loop had nothing to run,
+/// before it runs the loop again: one of the loop's own slices.
+#[cfg(any(test, all(target_os = "macos", not(feature = "preview-macos-un"))))]
+const IDLE: Duration = Duration::from_millis(100);
 
 /// Where the thread leaves its outcome for the caller.
 struct Slot<T> {
@@ -144,6 +162,51 @@ impl<T: Send + 'static> Handoff<T> {
         }
     }
 
+    /// Waits for the outcome as `wait` does, running `pump` between looks
+    /// at it: on NS, a slice of the main run loop, which must run for the
+    /// thread's call to hear its answer. `pump` answers whether it ran
+    /// anything; when it did not, this waits for the outcome or a wake for
+    /// [`IDLE`] at most, so it does not spin, then runs it again.
+    ///
+    /// `interrupted` is asked between slices, so an interrupt ends the wait
+    /// within one slice, however `pump` was woken.
+    #[cfg(any(test, all(target_os = "macos", not(feature = "preview-macos-un"))))]
+    fn wait_pumping(
+        &self,
+        interrupted: impl Fn() -> bool,
+        mut pump: impl FnMut() -> bool,
+    ) -> Option<thread::Result<T>> {
+        loop {
+            let mut outcome = self
+                .slot
+                .outcome
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if let Some(ready) = outcome.take() {
+                return Some(ready);
+            }
+            if interrupted() {
+                return None;
+            }
+            drop(outcome);
+            if !pump() {
+                let outcome = self
+                    .slot
+                    .outcome
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if outcome.is_none() {
+                    drop(
+                        self.slot
+                            .filled
+                            .wait_timeout(outcome, IDLE)
+                            .unwrap_or_else(PoisonError::into_inner),
+                    );
+                }
+            }
+        }
+    }
+
     /// Wakes `wait`, so it asks `interrupted` again. Taking the mutex first
     /// means a caller that asked before the flag was set is waiting by now,
     /// and wakes.
@@ -182,7 +245,9 @@ impl<T: Send + 'static> Unblock for Wake<'_, T> {
 
 /// Runs `work` on a thread of its own and waits for its outcome with the
 /// GVL released: its value, or the payload of a panic in it. Or returns the
-/// exception an interrupt raised, which leaves the thread running.
+/// exception an interrupt raised, which leaves the thread running. On NS, a
+/// caller on the process's main thread runs the main run loop while it
+/// waits, which the thread's call needs to hear its answer.
 pub fn run<T>(
     ruby: &Ruby,
     work: impl FnOnce() -> T + Send + 'static,
@@ -199,6 +264,10 @@ where
         || {
             if let Some(unstarted) = work.take() {
                 handoff.start(unstarted);
+            }
+            #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
+            if main_run_loop::is_main_thread() {
+                return handoff.wait_pumping(|| wake.interrupted(), main_run_loop::run_slice);
             }
             handoff.wait(|| wake.interrupted())
         },
@@ -313,6 +382,74 @@ mod tests {
         dones
             .recv_timeout(Duration::from_secs(30))
             .expect("the work finished");
+    }
+
+    /// The case NS has: the work finishes only once the waiting thread has
+    /// pumped, as mac-notification-sys's call hears its answer only while
+    /// the main thread runs its run loop.
+    #[test]
+    fn a_pumping_wait_pumps_until_the_work_it_lets_finish_is_done() {
+        let handoff = Handoff::new();
+        let (answer, answers) = mpsc::channel::<u8>();
+        handoff.start(move || answers.recv().unwrap_or(0));
+        let flag = AtomicBool::new(false);
+        let mut pumps = 0;
+        let outcome = handoff
+            .wait_pumping(asked(&flag), || {
+                pumps += 1;
+                if pumps == 3 {
+                    answer.send(9).expect("the work listens");
+                }
+                true
+            })
+            .expect("not interrupted");
+        assert_eq!(outcome.expect("no panic"), 9);
+        assert!(pumps >= 3, "pumped {pumps} times");
+    }
+
+    /// An interrupt ends a pumping wait at the next look between pumps,
+    /// and the work goes on.
+    #[test]
+    fn the_unblocking_function_ends_a_pumping_wait_and_the_work_goes_on() {
+        let handoff = Handoff::new();
+        let (finish, finishes) = mpsc::channel::<()>();
+        handoff.start(move || finishes.recv().is_ok());
+        let wake = Wake::new(&handoff);
+        let mut pumps = 0;
+        let gave_up = handoff.wait_pumping(
+            || wake.interrupted(),
+            || {
+                pumps += 1;
+                if pumps == 2 {
+                    wake.unblock();
+                }
+                true
+            },
+        );
+        assert!(gave_up.is_none(), "the interrupt ended the wait");
+        assert_eq!(pumps, 2);
+        finish.send(()).expect("the work listens");
+        let outcome = handoff.wait(|| false).expect("not interrupted");
+        assert!(outcome.expect("no panic"), "the work went on and finished");
+    }
+
+    /// A pump with nothing to run returns at once; the wait then sleeps
+    /// between pumps instead of spinning. The work takes about three idle
+    /// waits, so a wait that spun would pump many thousand times.
+    #[test]
+    fn a_pumping_wait_with_nothing_to_pump_sleeps_between_pumps() {
+        let handoff = Handoff::new();
+        handoff.start(|| thread::sleep(super::IDLE * 3));
+        let flag = AtomicBool::new(false);
+        let mut pumps = 0_u32;
+        let outcome = handoff
+            .wait_pumping(asked(&flag), || {
+                pumps += 1;
+                false
+            })
+            .expect("not interrupted");
+        assert!(outcome.is_ok(), "no panic");
+        assert!(pumps < 50, "pumped {pumps} times");
     }
 
     /// The unblocking function sets the flag and wakes a caller waiting for
