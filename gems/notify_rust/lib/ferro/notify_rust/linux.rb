@@ -151,6 +151,9 @@ module Ferro
       end
 
       def hints=(hints)
+        argument = _ = hints
+        raise TypeError, "no implicit conversion of #{argument.nil? ? 'nil' : argument.class} into Enumerable" unless argument.respond_to?(:map)
+
         __send__(:native_set_field, :hints, hints.map do |hint|
           raise TypeError, "no implicit conversion of #{hint.class} into Ferro::NotifyRust::Hint" unless hint.is_a?(Hint)
 

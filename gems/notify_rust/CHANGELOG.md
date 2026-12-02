@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `Hint.from_key_val` raises `RuntimeError` where it raised `ArgumentError`, since notify-rust's error is a `String`, which is only a message.
 
+### Fixed
+
+- `Notification#hints=` raises `TypeError` for an argument that is not an Enumerable, where it raised `NoMethodError` naming `map`.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added
