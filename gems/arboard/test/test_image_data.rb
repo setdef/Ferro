@@ -6,6 +6,8 @@
 #++
 
 require "test_helper"
+require "open3"
+require "timeout"
 
 # ImageData, a value with arboard's fields. desktop/test_image_data.rb sends
 # images through a real clipboard, and the shapes ferro-arboard refuses before
@@ -174,5 +176,58 @@ class TestImageData < Minitest::Test
 
     assert_equal RED_THEN_GREEN, image.into_owned_bytes
     assert_equal RED_THEN_GREEN, image.bytes
+  end
+
+  # Ruby 4.0 on Windows, where a C long is 32 bits, builds no String past
+  # 2**31 - 1 bytes, and ends the process in String#b, which copies one of
+  # exactly that length, and in String#freeze, which raises ArgumentError for
+  # one. ImageData must copy and freeze such bytes without either. A Ruby
+  # with 64-bit lengths has no such limit, so the same test passes the
+  # first length that does not fit a 32-bit signed length, 2**31, which it
+  # copies as any other. The child process ends in Ruby itself, so each
+  # String is made and copied in one, and its answer is checked here.
+  CHILD = <<~RUBY
+    require "ferro/arboard"
+    size = Integer(ARGV.fetch(0))
+    source = (ARGV.fetch(1) == "binary") ? "\\xFF".b * size : "a" * size
+    encoding = source.encoding
+    bytes = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: source).bytes
+    puts [
+      bytes.bytesize, bytes.encoding, bytes.frozen?, bytes.equal?(source), bytes.getbyte(0), bytes.getbyte(size - 1),
+      source.frozen?, source.encoding == encoding, source.bytesize,
+    ].inspect
+  RUBY
+
+  # Whether this Ruby's Strings are longer than a 32-bit long holds: asking
+  # for a buffer of 2**31 bytes raises RangeError at once on a Ruby whose
+  # lengths are 32 bits, before it allocates anything.
+  private def wide_strings?
+    String.new(capacity: 2 ** 31)
+    true
+  rescue RangeError
+    false
+  end
+
+  # The child's output, ended after a minute.
+  private def copy_in_child(size, kind)
+    lib = File.expand_path("../lib", __dir__)
+    Open3.popen2e(RbConfig.ruby, "-I", lib, "-e", CHILD, size.to_s, kind) do |input, output, waiter|
+      input.close
+      Timeout.timeout(60) { [output.read.strip, waiter.value] }
+    rescue Timeout::Error
+      Process.kill(:KILL, waiter.pid)
+      flunk "the child outlived a minute for #{size} bytes"
+    end
+  end
+
+  { "binary" => 255, "utf8" => 97 }.each do |kind, byte|
+    define_method("test_the_longest_#{kind}_string_is_held_frozen_and_binary_without_ending_the_process") do
+      size = wide_strings? ? 2 ** 31 : (2 ** 31) - 1
+
+      output, status = copy_in_child(size, kind)
+
+      assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+      assert_equal [size, Encoding::BINARY, true, false, byte, byte, false, true, size].inspect, output
+    end
   end
 end

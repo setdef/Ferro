@@ -59,7 +59,15 @@ module Ferro
       end
 
       private def frozen_binary(bytes)
-        (bytes.frozen? && bytes.encoding == Encoding::BINARY) ? bytes : bytes.b.freeze
+        return bytes if bytes.frozen? && bytes.encoding == Encoding::BINARY
+
+        # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+        # String#b of a String of 2**31 - 1 bytes, its longest, and raises
+        # ArgumentError in String#freeze of one. String.new with an encoding
+        # copies the same bytes to a plain String as String#b does, without
+        # the crash, and Kernel#freeze freezes it, as String#freeze does but
+        # for resizing the buffer, which is what raises.
+        Kernel.instance_method(:freeze).bind_call(String.new(bytes, encoding: Encoding::BINARY))
       end
 
       private def integer(value)

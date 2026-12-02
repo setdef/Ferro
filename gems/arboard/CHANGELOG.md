@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, `ImageData.new` takes bytes of `2**31 - 1`, the longest String there, where it ended the process.
+
 ## [0.7.3] - 2026-12-01
 
 ## [0.7.2] - 2026-12-01
