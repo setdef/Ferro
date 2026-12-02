@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Fixed
 
 - **Breaking:** `Url#[]` with `BeforePassword` or `AfterPassword` at either end of a range, on a URL with an authority and nothing after its `//` such as `x://`, raises `RangeError` with "index out of bounds: the len is 4 but the index is 4", where it raised `Error` with "url panicked: ...", and Rust's panic message no longer reaches standard error.
@@ -206,7 +208,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.10.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.0...HEAD
+[0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.0
 [0.10.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.2
 [0.10.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.1
 [0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.0
