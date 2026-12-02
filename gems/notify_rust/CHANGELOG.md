@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-02
+
 ### Fixed
 
 - In a build with dbus-rs and without zbus (`d` or `d_vendored` without the default `z`), the calls that fixed 0.10.4 for zbus run Ruby's garbage collector once and try again when opening the D-Bus connection fails because the process has no file descriptor left, where they raised `Error::Dbus` ("Failed to open socket: Too many open files"); a build with `z` and `DBUSRS` set retries the same way.
@@ -201,8 +203,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.4...HEAD
-[0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.4
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.5...HEAD
+[0.10.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.5
+[0.10.4]: https://github.com/setdef/Ferro/commit/f37031166f38e2ef871e6c1e548ead182ca2eefb
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.3
 [0.10.2]: https://github.com/setdef/Ferro/commit/a9df1089d1d3d24faddd1209bffead8a19e49930
 [0.10.1]: https://github.com/setdef/Ferro/commit/f27187c215077b9916e639acce08f3cb499c96c3
