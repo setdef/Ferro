@@ -857,8 +857,11 @@ mod tests {
     use crate::{capture, Panic};
 
     /// usage-lib's `Drop` recurses once per level of the commands a parse
-    /// answers, so a thread with a 64 KiB stack could not drop output that
-    /// holds a command 100,000 levels deep.
+    /// answers, so a thread with a 1 MiB stack could not drop output that
+    /// holds a command 100,000 levels deep (a level takes over a kilobyte
+    /// of the stack, so that is over 100 MiB). The stack is not smaller
+    /// because a debug build on Windows needs over 64 KiB to drop output
+    /// of any depth, even one command deep.
     #[test]
     fn parse_output_drops_its_commands_without_recursion() {
         let mut output = usage::parse::parse_partial(&Spec::default(), &[]).unwrap();
@@ -866,7 +869,7 @@ mod tests {
         output.cmd = nested_command(100_000);
         let output = ROutput(Mutex::new(output));
         let dropped = std::thread::Builder::new()
-            .stack_size(64 << 10)
+            .stack_size(1 << 20)
             .spawn(move || drop(output))
             .unwrap()
             .join();
