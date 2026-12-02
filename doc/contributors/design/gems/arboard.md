@@ -760,8 +760,8 @@ they go with a Rust program's. A thread whose wait ends while the process
 exits may begin a drop, which the exit then waits for, up to arboard's
 100 ms. A child that `fork` makes while such a thread holds a turn has
 no thread, and the turn stays taken there, as any turn a thread held at
-the fork stays taken; forking does not work with the crate on Linux
-anyway ("A clipboard's lifetime").
+the fork stays taken; a forked child cannot use the clipboard on Linux or
+macOS anyway ("A clipboard's lifetime").
 
 Other calls stay on the calling thread. Each ends on its own, within the
 limits "Which calls release the GVL" gives, and a thread for each would
@@ -854,9 +854,37 @@ and `test_contents_reach_a_clipboard_manager_when_the_program_exits` play
 a clipboard manager through Xlib to show both halves. `SetExtLinux#wait` serves the contents until another
 program takes them, and arboard's `examples/daemonize.rs` runs it in a
 separate process so the contents outlive the program; `SetExtLinux#wait`'s
-RDoc shows the Ruby form. Forking does not work: arboard keeps one X11
-connection and the thread that serves it per process, and a forked child
-shares the connection without the thread.
+RDoc shows the Ruby form.
+
+A child that `fork` makes must not use the clipboard, on Linux or macOS.
+Windows has no `fork`. On Linux, arboard keeps one X11 connection and the
+thread that serves it per process, and a forked child shares the
+connection without the thread. On macOS, the child hangs or crashes in
+arboard itself. A Rust program on arboard 3.7.0 alone, with no Ruby, had
+one thread loop `get_text` while the main thread forked 60 children that
+each called `Clipboard::new().get_text()`: 2 children hung and 58
+finished. With no thread calling, every child crashed, with signal 6, or
+with signal 11 when `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES` was set.
+CoreFoundation prints "The process has forked and you cannot use this
+CoreFoundation functionality safely. You MUST exec()". Apple's `fork(2)`
+says the same, under CAVEATS: "All APIs, including global data symbols, in
+any framework or library should be assumed to be unsafe after a fork()
+unless explicitly documented to be safe or async-signal safe. If you need
+to use these frameworks in the child process, you must exec." So on macOS
+a child must call `exec` before it uses the clipboard.
+
+The gem adds no code for it. Through the gem, with another thread inside
+a call, 14 to 27 of 100 forked children hung in `Clipboard.new.get_text`,
+and with no thread calling, none of 100 did. The Rust program
+hangs without the gem's lock, so the lock is not needed to explain a
+hang. The gem's hung children wait in `pthread_cond_wait`, which the
+gem's turn and a wait inside CoreFoundation both show, and the frames above
+it could not be read. A fix that freed the
+system's turn in the child and made the value lock aware of the fork
+would make one step of something macOS does not support less likely to
+hang, while arboard, AppKit, and CoreFoundation stay unsafe in the child.
+`Clipboard`'s RDoc tells a caller to `exec`, as it tells one not to fork
+on Linux.
 
 ## Dependencies and Cargo features
 

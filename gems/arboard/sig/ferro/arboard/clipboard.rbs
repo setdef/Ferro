@@ -93,6 +93,14 @@ module Ferro
     # which does not hang this way, from 4.1.0-preview1 on. So on Windows,
     # use Ractors only on a Ruby that is not 4.0.
     #
+    # Do not use a Clipboard in a child that `fork` makes. On Linux, the
+    # crate's X11 connection and the thread that serves it are the
+    # parent's, and the child has the connection without the thread. On macOS,
+    # the child can hang or crash in the crate, and Apple's `fork(2)` says to
+    # `exec` before using any framework in a child, so call `exec` first. A
+    # new process (`Process.spawn`, or `fork` followed by `exec`) is safe,
+    # and Windows has no `fork`.
+    #
     # Any Ractor may open a Clipboard. A frozen one can go to other Ractors,
     # since the crate's clipboard is safe to use from several threads:
     # freeze it with `Ractor.make_shareable`. Sending one that is not frozen
