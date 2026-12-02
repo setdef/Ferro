@@ -1229,39 +1229,25 @@ mod tests {
 
     // SPDX-SnippetEnd
 
-    /// The bytes of memory Linux reports free for new allocations
-    /// (`MemAvailable` in `/proc/meminfo`), or `None` where the system
-    /// does not report it.
-    fn memory_available() -> Option<u64> {
-        let info = std::fs::read_to_string("/proc/meminfo").ok()?;
-        let kib = info
-            .lines()
-            .find_map(|line| line.strip_prefix("MemAvailable:"))?;
-        let kib: u64 = kib.trim().strip_suffix("kB")?.trim().parse().ok()?;
-        kib.checked_mul(1024)
-    }
-
     /// url's real panic for a URL of 4 GiB or more, which the gem raises as
     /// url's `ParseError::Overflow` (`doc/contributors/design/gems/url.md`,
-    /// "Inputs url panics on"). A query pair of `u32::MAX` bytes takes the
-    /// serialization past `u32::MAX`, and putting the fragment back reads
-    /// its length through `to_u32(..).unwrap()` (`src/lib.rs:1610`). The
-    /// pair and the serialization hold over 4 GiB each, so the test runs
-    /// only where the system reports 10 GiB free, and says so otherwise.
+    /// "Inputs url panics on"). A query takes 256 pairs of 16 MiB, which
+    /// puts the serialization past `u32::MAX`, and putting the fragment
+    /// back when the serializer drops reads its length through
+    /// `to_u32(..).unwrap()` (`src/lib.rs:1610`). The pairs go in one at
+    /// a time, so only the serialization holds 4 GiB. The test runs on
+    /// every system, and a system without the memory fails it.
     #[test]
     fn a_change_to_4_gib_panics_with_the_overflow_the_gem_raises() {
-        const NEEDED: u64 = 10 << 30;
-        let free = memory_available();
-        if free.is_none_or(|free| free < NEEDED) {
-            eprintln!(
-                "skipped: needs {NEEDED} bytes of free memory, and the system reports {free:?}"
-            );
-            return;
-        }
+        const PAIR: usize = 16 << 20;
+        const PAIRS: usize = 256;
         let mut url = Url::parse("https://example.com/?q#top").expect("a URL");
-        let name = "a".repeat(usize::try_from(u32::MAX).expect("a 64-bit usize"));
+        let name = "a".repeat(PAIR);
         let panic = change_or_restore(&mut url, |url| {
-            url.query_pairs_mut().append_key_only(&name);
+            let mut query = url.query_pairs_mut();
+            for _ in 0..PAIRS {
+                query.append_key_only(&name);
+            }
         })
         .expect_err("url panics past u32::MAX");
         assert_eq!(

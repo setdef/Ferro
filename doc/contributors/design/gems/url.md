@@ -225,11 +225,10 @@ parse whose result would be as long. `Panic::into_error` in `lib.rs`
 is the one place a caught panic becomes a Ruby exception, so every call
 gets this. The Url is put back as it was, as for any panic.
 `a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` drives the
-real panic; its input and the URL hold over 4 GiB each, so it runs only
-where Linux reports 10 GiB of memory free (`MemAvailable`), and says it
-skipped otherwise, which is every system but Linux. CI's Linux runners
-have the memory: there the url crate's Rust suite takes 20 to 55
-seconds, where on macOS and Windows, which skip it, it takes under one.
+real panic, on every system: it appends 256 pairs of 16 MiB to a
+query, one at a time, so that only the serialization holds 4 GiB. A
+system with less memory free than that fails it, since a test that
+skipped there would leave its branches uncovered on that system.
 
 ## Values
 
