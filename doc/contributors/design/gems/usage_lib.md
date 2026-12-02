@@ -657,7 +657,9 @@ usage-lib does.
 ### Inputs refused first
 
 `spec_flag`'s two expressions ("The macros") are refused with
-`ArgumentError` and the panic's text.
+`ArgumentError` and the panic's text. A spec whose includes lead back to a
+file being read is refused too, though usage-lib never panics on it
+("Include cycles").
 
 ### Inputs refused when usage-lib panics
 
@@ -861,6 +863,65 @@ more than 8 levels hands the renderer to a detached thread with a stack of
 256 MiB when it is freed, and drops it itself where no thread can start.
 That is the one place the gem starts a thread while Ruby frees an object,
 and only for a renderer over a deep spec.
+
+### Include cycles
+
+usage-lib reads an included file again each time an `include` names it,
+with no check for a cycle (`src/spec/mod.rs:902-940`); its cycle check
+covers a flagset's `use` only (`src/spec/flagset.rs:269-288`). A file that
+includes itself, directly or through others, is read again without end,
+and no stack is large enough: the 256 MiB thread overflowed in about a
+quarter of a second (setdef/Ferro#283).
+
+The gem refuses such a spec before the read, with `ArgumentError` naming
+the files in the cycle, as the error rule has it for an input on which the
+crate recurses without end. That is not a limit like a depth cap. A cycle
+is a property of the input, so a larger machine reads it without end too,
+and every spec usage-lib reads to the end reads here. A file that two
+others include is no cycle, and reads as usage-lib reads it.
+
+`ext/ferro_usage_lib/src/include_cycle.rs` walks the includes first, by
+usage-lib's rules, since a check that resolved a path differently
+would refuse a spec usage-lib reads or let one through:
+
+- Each file's text is what usage-lib reads from it: its `#USAGE` comments
+  when it opens with a shebang and has any, the whole file else, and for
+  `Spec.parse_script`'s file the comments always. The walk parses that text
+  with the KDL parser usage-lib ships (`usage::kdl`, which `Spec` reads with), so
+  no dependency is added, and follows the top-level `include` nodes in
+  order. Its path is the last `file` property.
+- An include's path is expanded as `parse_str_with_path_and_env` expands it
+  (`expand_include_env`, copied with its snippet, since it is private),
+  then joined to the including file's folder if it is relative. Text given
+  to `from_str`, `parse_script_str`, and `parse_spec` has no folder, so
+  only absolute includes resolve, as in usage-lib.
+- A file is told by its canonical path. usage-lib joins each path as
+  written, so a file that includes `./self.usage.kdl` reads
+  `dir/./self.usage.kdl`, then `dir/././self.usage.kdl`: no two spellings
+  are alike, and only the file system says they are one file. A symlink to
+  a file in the cycle is that file.
+- The walk reads a regular file only. A pipe hands its bytes to one reader,
+  and `Spec` reads an included pipe itself (`test_spec.rb` reads one
+  slowly to show the GVL is released), so a walk that read it first would
+  leave usage-lib nothing. A pipe, a device, or a folder is a leaf, and the
+  walk follows nothing inside it. It tells them by what the file system
+  says without opening the path, and a Windows device path (`\\.\pipe\`)
+  by its prefix, since looking at a named pipe connects to it.
+- The walk keeps its files in a list it grows, not on Rust's call stack,
+  so a long chain of includes cannot overflow it, and it walks a file
+  once, so a file many others include costs one walk.
+- A failure ends the walk, and usage-lib raises it as it would have: a
+  file that cannot be read or parsed, an `include` with no `file` string,
+  an undefined variable, or a relative path with nothing to be relative
+  to. usage-lib reads no further after any of them, and the walk follows
+  the includes written before one first.
+
+What the walk does not match: usage-lib rejects some nodes before it
+reaches a later `include` (an unknown node, a malformed `arg`), and the
+walk looks at `include` nodes alone. A file that has such a node above an
+include that leads to a cycle raises `ArgumentError` where usage-lib would
+have raised its error for the node first. Matching that would copy
+usage-lib's validation of every node into the gem.
 
 ### What still ends the process
 

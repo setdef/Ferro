@@ -190,6 +190,9 @@ module Ferro
   #     valid shell words, raised with usage-lib's panic text
   #     (`mount command should be valid shell syntax: ParseError`) once
   #     usage-lib panics, since only the parse finds it (Parse::Parser#parse).
+  #     Also a spec whose `include` nodes lead back to a file being read,
+  #     refused before the read, with the files in the cycle named, since
+  #     usage-lib would read them without end (Spec.parse_file).
   #     Also a keyword a
   #     function named for a macro does not take
   #     (`unknown keyword: :global`), and a wrong number of arguments.

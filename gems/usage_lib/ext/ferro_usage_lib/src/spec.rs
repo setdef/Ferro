@@ -5,7 +5,7 @@
 //! spec, and writing it back as KDL.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
 
@@ -15,6 +15,7 @@ use usage::Spec;
 use crate::failure::{classify, Failure};
 use crate::from_ruby::FromRuby;
 use crate::held::{unwrap_or_clone, Held, Named};
+use crate::include_cycle::{self, Root};
 use crate::model::{owned, value_of, Wraps};
 use crate::stack::{self, Nested};
 use crate::Panic;
@@ -55,39 +56,67 @@ pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
 
 /// Reads a spec with the GVL released, since a read may read files and run a
 /// `mount`'s command (`doc/contributors/design/gems/usage_lib.md`, "The GVL").
-fn read(
-    ruby: &Ruby,
-    work: impl FnOnce() -> Result<Spec, usage::error::UsageErr> + Send,
-) -> Result<RArray, Error> {
-    let outcome = gvl::released(ruby, stack::UNKNOWN, || {
-        work().map_err(|error| classify(&error))
-    })?;
+fn read(ruby: &Ruby, work: impl FnOnce() -> Result<Spec, Failure> + Send) -> Result<RArray, Error> {
+    let outcome = gvl::released(ruby, stack::UNKNOWN, work)?;
     settle(ruby, outcome, |ruby, spec| Ok(wrap_spec(ruby, spec)))
+}
+
+/// What a read does: refuses a spec whose includes lead back to a file being
+/// read, since usage-lib reads such a spec without end
+/// (`include_cycle.rs`), and then runs `work`. `env` is what an include path
+/// is expanded with, as `root`'s entry point has it.
+fn checked(
+    root: &Root<'_>,
+    env: Option<&HashMap<String, String>>,
+    work: impl FnOnce() -> Result<Spec, usage::error::UsageErr>,
+) -> Result<Spec, Failure> {
+    include_cycle::refuse(root, env)?;
+    work().map_err(|error| classify(&error))
 }
 
 /// `impl FromStr for Spec` (`src/spec/mod.rs:1650-1661`).
 fn spec_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    read(ruby, move || Spec::from_str(&text))
+    read(ruby, move || {
+        let root = Root::Text {
+            text: &text,
+            file: Path::new(""),
+        };
+        checked(&root, None, || Spec::from_str(&text))
+    })
 }
 
 /// `Spec::parse_file` (`src/spec/mod.rs:263-266`).
 fn spec_parse_file(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || Spec::parse_file(&path))
+    read(ruby, move || {
+        checked(&Root::File(&path), None, || Spec::parse_file(&path))
+    })
 }
 
 /// `Spec::parse_script` (`src/spec/mod.rs:310-325`).
 fn spec_parse_script(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || Spec::parse_script(&path))
+    read(ruby, move || {
+        checked(&Root::Script(&path), None, || Spec::parse_script(&path))
+    })
 }
 
 /// `Spec::parse_script_str` (`src/spec/mod.rs:334-336`).
 fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    read(ruby, move || Spec::parse_script_str(&text))
+    read(ruby, move || {
+        checked(&Root::ScriptText(&text), None, || {
+            Spec::parse_script_str(&text)
+        })
+    })
 }
 
 /// `Spec::parse_str_with_path` (`src/spec/mod.rs:346-348`).
 fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || Spec::parse_str_with_path(&text, &path))
+    read(ruby, move || {
+        let root = Root::Text {
+            text: &text,
+            file: &path,
+        };
+        checked(&root, None, || Spec::parse_str_with_path(&text, &path))
+    })
 }
 
 /// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:357-365`).
@@ -98,7 +127,13 @@ fn spec_parse_str_with_path_and_env(
     env: HashMap<String, String>,
 ) -> Result<RArray, Error> {
     read(ruby, move || {
-        Spec::parse_str_with_path_and_env(&text, &path, &env)
+        let root = Root::Text {
+            text: &text,
+            file: &path,
+        };
+        checked(&root, Some(&env), || {
+            Spec::parse_str_with_path_and_env(&text, &path, &env)
+        })
     })
 }
 
@@ -113,8 +148,14 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
 /// (`doc/contributors/design/gems/usage_lib.md`, "The deprecated
 /// `parse_spec`"); Ruby warns.
 fn spec_parse_spec(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    #[allow(deprecated)]
-    read(ruby, move || Spec::parse_spec(&text))
+    read(ruby, move || {
+        let root = Root::Text {
+            text: &text,
+            file: Path::new(""),
+        };
+        #[allow(deprecated)]
+        checked(&root, None, || Spec::parse_spec(&text))
+    })
 }
 
 impl FromRuby for Spec {

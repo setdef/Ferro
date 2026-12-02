@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A spec whose `include` nodes lead back to a file being read, such as a file that includes itself, raises `ArgumentError` naming the files in the cycle, where it ended the process. `Spec.parse_file`, `parse_script`, `parse_script_str`, `parse_str_with_path`, `parse_str_with_path_and_env`, `from_str`, and `parse_spec` check before they read.
+
 ## [0.9.2] - 2026-12-02
 
 ### Fixed

@@ -313,6 +313,11 @@ module Ferro
       # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). The whole text
       # and the spec it makes are held in memory.
       #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
+      #
       # text
       # :   String.
       #
@@ -336,6 +341,11 @@ module Ferro
       # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). It holds each file
       # in memory whole, and releases Ruby's global VM lock (the GVL) while
       # it reads, so other threads run meanwhile.
+      #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
       #
       # path
       # :   String, or an object that answers `to_path`.
@@ -365,12 +375,22 @@ module Ferro
       # `Spec::parse_script`
       # ([src/spec/mod.rs:310-325](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#310-325)).
       #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
+      #
       # path
       # :   String, or an object that answers `to_path`.
       def self.parse_script: (String | _ToPath path) -> Spec
       # Reads the spec a script's text carries in its comments. Mirrors
       # `Spec::parse_script_str`
       # ([src/spec/mod.rs:334-336](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#334-336)).
+      #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
       #
       # text
       # :   String.
@@ -384,6 +404,11 @@ module Ferro
       # Raises Error::UsageErr as Spec.from_str does, and
       # Error::UsageErr::FileError for an included file that cannot be read
       # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+      #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
       #
       # text
       # :   String.
@@ -400,6 +425,12 @@ module Ferro
       # environment where an include's path holds a variable. Mirrors
       # `Spec::parse_str_with_path_and_env`
       # ([src/spec/mod.rs:357-365](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#357-365)).
+      # An include's path is expanded before it is checked for a cycle.
+      #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
       #
       # text
       # :   String.
@@ -510,6 +541,11 @@ module Ferro
       # in the `:deprecated` category, which Ruby prints only when
       # `Warning[:deprecated]` is on. Use Spec.from_str. Mirrors
       # `Spec::parse_spec` ([src/spec/mod.rs:372-375](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#372-375)).
+      #
+      # A spec whose `include` nodes lead back to a file being read, as a file
+      # that includes itself does, raises `ArgumentError` naming the files in
+      # the cycle, before any file is read again: usage-lib would read them
+      # without end. A file that two others include is no cycle.
       #
       # text
       # :   String.

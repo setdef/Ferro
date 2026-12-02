@@ -77,9 +77,15 @@ impl Failure {
     /// The `ArgumentError` a known panic raises with the panic's text, as
     /// translation.md's error rule has it.
     pub fn refused(panic: &Panic) -> Self {
+        Self::argument_error(panic.0.clone())
+    }
+
+    /// An `ArgumentError` with `message`: an input the gem refuses before
+    /// the crate reads it.
+    pub fn argument_error(message: String) -> Self {
         Self {
             path: "ArgumentError".to_owned(),
-            message: panic.0.clone(),
+            message,
             debug: String::new(),
             fields: Vec::new(),
         }

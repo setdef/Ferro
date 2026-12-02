@@ -464,6 +464,11 @@ gem's design document records its cases.
   requires, with the crate's own variant, or with `ArgumentError` or
   `RangeError` and the panic's text verbatim. A Rust test that drives the
   real panic pins each such refusal.
+- An input on which the crate recurses without end, so that no stack is
+  large enough and the call would end the process, is refused first with
+  `ArgumentError`, naming what the cycle holds. usage-lib's `include` of a
+  file that includes itself is one (`gems/usage_lib.md`, "Include cycles").
+  It is a property of the input, not a limit the gem invents.
 - Where no check before the call can find such an input, as with usage's
   mount `run` (`gems/usage_lib.md`, "Inputs refused when usage panics"),
   the caught panic, known by its whole message, raises that class and

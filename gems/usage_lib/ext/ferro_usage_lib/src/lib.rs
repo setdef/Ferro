@@ -40,6 +40,7 @@ mod go;
 mod gvl;
 mod held;
 mod help_template;
+mod include_cycle;
 mod macros;
 #[cfg(feature = "manpage")]
 mod manpage;
