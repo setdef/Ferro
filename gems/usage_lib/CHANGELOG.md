@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, a String of `2**31 - 1` bytes, the longest there, no longer ends the process in `Error::FromUtf8Error.new` or raises `ArgumentError` in the constructors that hold a String (`Miette::NamedSource.new`, `Parse::ParseValue::String.new` and `MultiString.new`, `Parse::ValueOrigin::Env.new`, `Spec::Config::SpecConfigValue::String.new`, `Spec::ConfigType::Base::Custom.new`, `Error` variants with text or a path).
+
 ## [0.9.4] - 2026-12-02
 
 ## [0.9.3] - 2026-12-02

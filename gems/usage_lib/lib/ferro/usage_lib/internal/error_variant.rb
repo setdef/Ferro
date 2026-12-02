@@ -75,8 +75,8 @@ module Ferro
           expected = "SystemCallError or IOError"
         elsif value.is_a?(expected)
           return Arguments.strings(value).freeze if kind == :names
-          return Arguments.string(value).freeze if kind == :text
-          return value.b.freeze if kind == :bytes
+          return Arguments.frozen_string(value) if kind == :text
+          return Arguments.freeze_string(Arguments.binary(value)) if kind == :bytes
           return path_string(value) if kind == :path
 
           return value
@@ -89,9 +89,9 @@ module Ferro
         # other is transcoded to it, so the bytes of a name that is not valid
         # in that encoding stay.
         fs = _ = Encoding.find("filesystem")
-        return value.dup.force_encoding(fs).freeze if value.encoding == Encoding::BINARY
+        return Arguments.freeze_string(value.dup.force_encoding(fs)) if value.encoding == Encoding::BINARY
 
-        value.encode(fs).freeze
+        Arguments.freeze_string(value.encode(fs))
       end
 
       def self.encode(kind, value)

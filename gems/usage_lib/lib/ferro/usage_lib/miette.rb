@@ -208,8 +208,8 @@ module Ferro
 
       class NamedSource
         def initialize(name, source)
-          @name = Arguments.string(name.to_s).freeze
-          @inner = Arguments.string(source).freeze
+          @name = Arguments.frozen_string(name.to_s)
+          @inner = Arguments.frozen_string(source)
           freeze
         end
 

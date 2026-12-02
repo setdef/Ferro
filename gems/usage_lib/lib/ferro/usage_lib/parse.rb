@@ -118,7 +118,7 @@ module Ferro
           include ValueOrigin
 
           def initialize(name)
-            @name = Arguments.string(name).freeze
+            @name = Arguments.frozen_string(name)
             freeze
           end
 
@@ -199,7 +199,7 @@ module Ferro
           include ParseValue
 
           def initialize(value)
-            hold(Arguments.string(value).freeze)
+            hold(Arguments.frozen_string(value))
           end
         end
 
@@ -218,7 +218,7 @@ module Ferro
           include ParseValue
 
           def initialize(values)
-            hold(Arguments.strings(values).map(&:freeze).freeze)
+            hold(Arguments.strings(values).map { |value| Arguments.freeze_string(value) }.freeze)
           end
         end
       end

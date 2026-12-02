@@ -186,6 +186,15 @@ module Ferro
       # Raises `TypeError` for anything but a String, and `EncodingError` for
       # a String that is not valid in its encoding or has no UTF-8 form.
       def self.string: (Object value) -> String
+      # `string(value)`, frozen.
+      def self.frozen_string: (Object value) -> String
+      # `string`, frozen without `String#freeze`, which raises
+      # `ArgumentError` for a String of `2**31 - 1` bytes on Ruby 4.0 on
+      # Windows.
+      def self.freeze_string: (String string) -> String
+      # A binary copy of `bytes`, made without `String#b`, which ends the
+      # process for a String of `2**31 - 1` bytes on Ruby 4.0 on Windows.
+      def self.binary: (String bytes) -> String
       # `value`'s path, as `File.path` gives it: a String, or the
       # answer of its `to_path`.
       def self.path: (String | _ToPath value) -> String

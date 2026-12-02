@@ -47,7 +47,7 @@ module Ferro
             include Base
 
             def initialize(name)
-              hold(Arguments.string(name).freeze)
+              hold(Arguments.frozen_string(name))
             end
           end
         end

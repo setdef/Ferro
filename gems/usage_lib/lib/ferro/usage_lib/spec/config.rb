@@ -147,7 +147,7 @@ module Ferro
             include SpecConfigValue
 
             def initialize(value)
-              hold(Arguments.string(value).freeze)
+              hold(Arguments.frozen_string(value))
             end
           end
         end

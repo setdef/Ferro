@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+#++
+
+require "test_helper"
+
+# Ruby 4.0 on Windows, where a C long is 32 bits, builds no String past
+# 2**31 - 1 bytes, ends the process in String#b of one that long, and raises
+# ArgumentError in String#freeze of one. A String a caller passes must be
+# held, frozen, without either.
+# A Ruby with 64-bit lengths has no such limit, so the same test passes the
+# first length that does not fit a 32-bit signed length, 2**31. The child
+# process ends in Ruby itself, so each String is made and held in one, and
+# its answer is checked here.
+class TestLongStrings < Minitest::Test
+  include UsageSuite
+
+  # What each call holds of the String it is given, as the child prints it:
+  # the length, the encoding, whether it is frozen, whether it is the
+  # caller's own String, and its first and last bytes.
+  CHILD = <<~RUBY
+    require "ferro/usage_lib"
+    U = Ferro::UsageLib
+    size = Integer(ARGV.fetch(0))
+    source = (ARGV.fetch(2) == "binary") ? "\\xFF".b * size : "a" * size
+    encoding = source.encoding
+    held = case ARGV.fetch(1)
+    when "named_source_name" then U::Miette::NamedSource.new(source, "x").name
+    when "named_source_inner" then U::Miette::NamedSource.new("n", source).inner
+    when "parse_value_string" then U::Parse::ParseValue::String.new(source).try_as_string
+    when "parse_value_multi_string" then U::Parse::ParseValue::MultiString.new([source]).try_as_multi_string.first
+    when "value_origin_env" then U::Parse::ValueOrigin::Env.new(source).deconstruct.first
+    when "config_value_string" then U::Spec::Config::SpecConfigValue::String.new(source).deconstruct.first
+    when "config_type_custom" then U::Spec::ConfigType::Base::Custom.new(source).deconstruct.first
+    when "bytes" then U.const_get(:ErrorVariant).check(:bytes, source)
+    when "path" then U.const_get(:ErrorVariant).check(:path, source)
+    end
+    puts [
+      held.bytesize, held.encoding, held.frozen?, held.equal?(source), held.getbyte(0), held.getbyte(size - 1),
+      source.frozen?, source.encoding == encoding, source.bytesize,
+    ].inspect
+  RUBY
+
+  # Whether this Ruby's Strings are longer than a 32-bit long holds: asking
+  # for a buffer of 2**31 bytes raises RangeError at once on a Ruby whose
+  # lengths are 32 bits, before it allocates anything.
+  private def wide_strings?
+    String.new(capacity: 2 ** 31)
+    true
+  rescue RangeError
+    false
+  end
+
+  # The child's output and status, ended after CHILD_LIMIT seconds.
+  private def hold_in_child(size, call, kind)
+    Open3.popen2e(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
+      input.close
+      reader = Thread.new { output.read.strip }
+      unless waiter.join(CHILD_LIMIT)
+        Process.kill(:KILL, waiter.pid)
+        flunk "#{call} outlived #{CHILD_LIMIT} seconds for #{size} bytes"
+      end
+      [reader.value, waiter.value]
+    end
+  end
+
+  # [call, kind of String the caller passes, encoding the call holds, the
+  # byte the String is made of].
+  CALLS = [
+    ["named_source_name", "utf8", Encoding::UTF_8, 97],
+    ["named_source_inner", "utf8", Encoding::UTF_8, 97],
+    ["parse_value_string", "utf8", Encoding::UTF_8, 97],
+    ["parse_value_multi_string", "utf8", Encoding::UTF_8, 97],
+    ["value_origin_env", "utf8", Encoding::UTF_8, 97],
+    ["config_value_string", "utf8", Encoding::UTF_8, 97],
+    ["config_type_custom", "utf8", Encoding::UTF_8, 97],
+    ["bytes", "binary", Encoding::BINARY, 255],
+    ["bytes", "utf8", Encoding::BINARY, 97],
+    ["path", "binary", Encoding.find("filesystem"), 255],
+    ["path", "utf8", Encoding.find("filesystem"), 97],
+  ].freeze
+
+  CALLS.each do |call, kind, held_encoding, byte|
+    define_method("test_#{call}_holds_the_longest_#{kind}_string_frozen_without_ending_the_process") do
+      size = wide_strings? ? 2 ** 31 : (2 ** 31) - 1
+
+      output, status = hold_in_child(size, call, kind)
+
+      assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+      assert_equal [size, held_encoding, true, false, byte, byte, false, true, size].inspect, output
+    end
+  end
+end

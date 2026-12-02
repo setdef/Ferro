@@ -18,6 +18,26 @@ module Ferro
         utf8
       end
 
+      def self.freeze_string(string)
+        # Kernel#freeze, which String#freeze is not: Ruby 4.0 on Windows,
+        # where a C long is 32 bits, raises ArgumentError in String#freeze of
+        # a String of 2**31 - 1 bytes, its longest, because it resizes the
+        # buffer.
+        Kernel.instance_method(:freeze).bind_call(string)
+      end
+
+      def self.frozen_string(value)
+        Arguments.freeze_string(Arguments.string(value))
+      end
+
+      def self.binary(bytes)
+        # Ruby 4.0 on Windows ends the process in String#b of a String of
+        # 2**31 - 1 bytes, where the copy needs a buffer one byte longer than
+        # a long holds; String.new with an encoding copies the same bytes
+        # without it.
+        String.new(bytes, encoding: Encoding::BINARY)
+      end
+
       def self.path(value)
         File.path(value)
       end
