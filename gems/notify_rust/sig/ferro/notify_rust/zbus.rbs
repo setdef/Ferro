@@ -54,6 +54,10 @@ module Ferro
       # `Notification::show_async_at_bus`
       # ([src/notification.rs:556-565](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#556-565)).
       #
+      # Close or drop every notification handle before the process forks, as
+      # Builder#show says: in a child forked while a handle lives, the wait
+      # for the server lasts until an interrupt or the process's exit ends it.
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Notification.new.summary("test").show_async_at_bus("my_test_server").value

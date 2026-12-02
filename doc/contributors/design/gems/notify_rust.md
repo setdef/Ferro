@@ -558,6 +558,44 @@ in `wait_thread.rs` show each of those cases, and
 `Thread#kill`, and the exit end the call in a child Ruby, against the
 suite's server.
 
+### Forking
+
+A process that holds a Linux notification handle and forks has a child
+whose `show` never returns. This is notify-rust's behavior with zbus,
+not the gem's: a Rust program on notify-rust 4.19.0 (default features,
+zbus 6.5.0 on zruntime 0.2.4) that shows a notification, keeps the
+handle, forks, and calls the crate's blocking `show` in the child hangs
+there. The same program whose parent closed or dropped the handle before
+the fork, or never showed one, gets the child's `show` back in about 50
+ms, as the gem's test (`test/desktop/test_fork.rb`) shows for Ruby.
+
+zruntime's runtime is process-wide (`SHARED`, zruntime 0.2.4
+`src/driver.rs:978`), and it runs on a helper thread that starts while a
+connection has work (`ensure_helper`, `src/driver.rs:290-322`). A fork
+copies the record that the helper holds the runtime's seat, but not the
+thread, so in the child `ensure_helper` finds the seat taken and starts
+nothing (`:308-320`), and a call that waits parks with no one to run the
+connection's tasks (`:506-510`, `:634-646`). notify-rust makes a new
+connection for each `show` (`src/xdg/zbus_rs.rs:61`), and the handle owns
+it (`:63-68`), so that state lives as long as a handle does. Neither
+zruntime nor zbus has a way to reset it in a child; `grep -i fork` over
+zruntime 0.2.4 and zbus 6.5.0 finds only an error name.
+
+The gem keeps the crate's behavior and invents no error for it. Two
+things hold in the child:
+
+- Its `show` is a wait on notify-rust's future, which `gvl::wait` ends
+  with Ruby's unblocking function ("Which waits an interrupt can end").
+  `Timeout`, `Thread#kill`, and Ctrl-C end it, and a child whose other
+  thread is in `show` exits, since Ruby's exit kills that thread and
+  waits for it. `test/desktop/test_fork.rb` runs both in a forked child.
+- A caller that forks should close or drop its notification handles
+  first. `show`'s RDoc says so.
+
+The calls that cannot be interrupted (`update`, `get_capabilities`,
+`get_server_information`, `show_debug`) were not tried in such a child,
+and the gem makes no promise about them there.
+
 ### macOS and the main run loop
 
 macOS answers a notification on the main thread's run loop. On NS a

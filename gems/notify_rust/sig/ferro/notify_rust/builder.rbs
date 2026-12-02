@@ -286,7 +286,14 @@ module Ferro
       # `Thread#raise`, `Timeout`) ends the wait for the server;
       # elsewhere it takes effect once the call returns. Raises Error (on
       # Linux, Error::Zbus without a session bus or server, or Error::Dbus
-      # through dbus-rs). Mirrors
+      # through dbus-rs).
+      #
+      # On Linux, close or drop every notification handle before the process
+      # forks. A child forked while a handle lives never gets an answer from
+      # the server, because zbus's runtime thread, which the connection of
+      # each handle needs, does not exist in the child; the child's `show`
+      # waits until an interrupt (`Timeout`, Ctrl-C) or the process's exit
+      # ends it. Mirrors
       # `Notification::show`
       # ([src/notification.rs:539-586](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#539-586)).
       #
