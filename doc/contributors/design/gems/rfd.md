@@ -1080,7 +1080,7 @@ The extension depends on:
 - embed-resource 3.0.12, an optional build dependency only
   `common-controls-v6` turns on.
 
-The gem carries magnus 0.9.3 in `vendor/magnus_rfd`, patched to pass
+The gem carries magnus 0.9.3 in `vendor/magnus_rfd`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for

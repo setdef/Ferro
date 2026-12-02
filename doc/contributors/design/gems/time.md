@@ -1742,7 +1742,7 @@ passes Cargo's flags, and `Ferro::Time::FEATURES` names it when built. A
 Rust test checks `FEATURES` against the `[features]` table, so a feature
 added there cannot be missing from it. The rest are dropped (below).
 
-The gem carries magnus 0.9.3 in `vendor/magnus_time`, patched to pass
+The gem carries magnus 0.9.3 in `vendor/magnus_time`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for

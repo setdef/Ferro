@@ -1017,7 +1017,7 @@ channel; magnus 0.9.3, with its `rb-sys` feature for `protect`; and
 rb-sys 0.9.130. bitflags is a dev-dependency ("Debug and inspect").
 
 The gem carries magnus 0.9.3 in `vendor/magnus_global_hotkey`, patched
-to pass Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
+to pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same
 change, for the reasons in [`repository.md`](../repository.md),
