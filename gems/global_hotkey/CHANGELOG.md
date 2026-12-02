@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-01
+
 ## [0.9.4] - 2026-12-01
 
 ### Fixed
@@ -168,8 +170,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.4...HEAD
-[0.9.4]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.4
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.5...HEAD
+[0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.5
+[0.9.4]: https://github.com/setdef/Ferro/commit/b5ef315d8ba2243ea404ec92f120bac4f3fa77dc
 [0.9.3]: https://github.com/setdef/Ferro/commit/dd383d41d3305d4474c737bc676cc7a1ee277f62
 [0.9.2]: https://github.com/setdef/Ferro/commit/e7a637b77f024c961107e8e78c5c8ba1136ef5bc
 [0.9.1]: https://github.com/setdef/Ferro/commit/71f2530388c32c7b89adfd997efa454e9fe51f9f
