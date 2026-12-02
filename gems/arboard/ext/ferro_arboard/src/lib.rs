@@ -202,18 +202,45 @@ const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
     len as u64 == row.saturating_mul(height as u64 & 0xFFFF_FFFF)
 }
 
+/// The most bytes a 64-bit Windows process can address: 128 TiB (Microsoft,
+/// "Memory Limits for Windows and Windows Server Releases", user-mode
+/// virtual address space for each 64-bit process on x64, Windows 8.1 and
+/// later). A request for more fails on every machine.
+#[cfg(any(test, windows))]
+const WINDOWS_ADDRESS_SPACE: u64 = 1 << 47;
+
 /// Whether arboard's Windows clipboard code can take an RGBA buffer of `len`
-/// bytes as a `width` by `height` image after the PNG step: `add_cf_dibv5`
-/// counts in `usize`, not the truncated sizes. Its `flip_v` allocates a
-/// `width * 4` row (`src/platform/windows.rs:273-274`), which a width of
-/// 2**32 or more makes an allocation Rust aborts on, where Ruby cannot
-/// rescue it, and indexes the buffer by `height` rows
-/// (`windows.rs:276-287`), which panics when the buffer is shorter. So the
-/// byte count must be exactly four bytes per pixel of the full sizes
+/// bytes as a `width` by `height` image after the PNG step, which this
+/// assumes took it (`png_encoder_takes`). A size whose low 32 bits are zero
+/// ends the PNG step with an error before anything else runs
+/// (`src/platform/windows.rs:132-144`), so it reaches arboard. Otherwise
+/// `add_cf_dibv5` counts in `usize`, not the truncated sizes: its `flip_v`
+/// allocates a `width * 4` row (`windows.rs:273-274`) and slices `height`
+/// rows of it from the buffer (`windows.rs:276-287`). With one row it
+/// slices none, so the buffer need not hold the full size, and only the
+/// allocation can fail: a row past the address space makes an allocation
+/// Rust aborts on, where Ruby cannot rescue it, and a row below it one
+/// the machine's memory may or may not grant, as for any Rust program
+/// (a run on one Windows machine granted 16 and 32 GiB, and aborted at 256 GiB). With two rows
+/// or more the buffer must hold the full size, or the slice panics. A
+/// `width * 4` or `width * 4 * height` that overflows `usize` is refused:
+/// the release build wraps where the debug build panics
 /// (`doc/contributors/design/gems/arboard.md`, "The image guard").
 #[cfg(any(test, windows))]
 const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
-    len == width.saturating_mul(height).saturating_mul(4)
+    if (width as u64).trailing_zeros() >= 32 || (height as u64).trailing_zeros() >= 32 {
+        return true;
+    }
+    let Some(row) = width.checked_mul(4) else {
+        return false;
+    };
+    if height == 1 && row as u64 <= WINDOWS_ADDRESS_SPACE {
+        return true;
+    }
+    match row.checked_mul(height) {
+        Some(full) => len == full,
+        None => false,
+    }
 }
 
 /// Whether arboard can take an RGBA buffer of `len` bytes as a `width` by
@@ -1168,20 +1195,43 @@ mod tests {
         assert!(!png_encoder_takes(4, usize::MAX, 2));
     }
 
+    /// Each shape's verdict is a run of arboard 3.7.0 alone on Windows
+    /// (release and debug builds): the ones taken wrote an image or ended in
+    /// `ConversionFailure`, the ones refused panicked at `windows.rs:284` or
+    /// in `flip_v`'s slices, or aborted on a row no process can allocate.
     #[test]
-    fn dibv5_takes_only_the_exact_byte_count_of_the_full_sizes() {
+    fn dibv5_takes_what_flip_v_does_not_panic_or_abort_on() {
         assert!(dibv5_takes(8, 2, 1));
+        assert!(dibv5_takes(16, 2, 2));
         assert!(dibv5_takes(0, 0, 5));
-        assert!(!dibv5_takes(4, 2, 1));
-        assert!(!dibv5_takes(12, 2, 1));
+        // One row slices nothing, so a count that is not four bytes a pixel
+        // is left to the PNG step, which panics on it.
+        assert!(dibv5_takes(4, 2, 1));
+        assert!(!png_encoder_takes(4, 2, 1));
+        assert!(!dibv5_takes(8, 2, 2));
         assert!(!dibv5_takes(4, usize::MAX, 2));
         #[cfg(target_pointer_width = "64")]
         {
-            // The PNG encoder takes this shape (a 2 by 1 image once
-            // truncated); flip_v would allocate a 16 GiB row for it.
+            // One row: nothing is sliced, so the 2 by 1 image the PNG step
+            // sees is taken, as a run on Windows took it.
             assert!(png_encoder_takes(8, (1 << 32) + 2, 1));
-            assert!(!dibv5_takes(8, (1 << 32) + 2, 1));
-            assert!(!dibv5_takes(8, 1, (1 << 32) + 2));
+            assert!(dibv5_takes(8, (1 << 32) + 2, 1));
+            assert!(dibv5_takes(8, (1 << 33) + 2, 1));
+            // A zero low half is the PNG step's error, whatever the rest.
+            assert!(dibv5_takes(0, 1 << 32, 1));
+            assert!(dibv5_takes(0, (1 << 32) + 2, 1 << 32));
+            // Two rows or more panic when the buffer is short of the full
+            // size, and a run on Windows panicked for each.
+            assert!(!dibv5_takes(16, (1 << 32) + 2, 2));
+            assert!(!dibv5_takes(8, 2, (1 << 32) + 1));
+            assert!(!dibv5_takes(4, 1, (1 << 32) + 1));
+            assert!(!dibv5_takes(4, (1 << 32) + 1, (1 << 32) + 1));
+            // A row past the address space aborted, and one that overflows
+            // usize wraps in a release build and panics in a debug one.
+            assert!(dibv5_takes(8, (1 << 45) - 2, 1));
+            assert!(!dibv5_takes(8, (1 << 46) + 2, 1));
+            assert!(!dibv5_takes(8, (1 << 61) + 2, 1));
+            assert!(!dibv5_takes(8, (1 << 62) + 2, 1));
         }
     }
 

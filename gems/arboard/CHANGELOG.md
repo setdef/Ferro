@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `ImageData.new` raises `TypeError` for a `width` or `height` that is not an Integer, or `bytes` that is not a String or an object with `to_str`, where the error came only when the image was used.
 - **Breaking:** On Linux, `SetExtLinux#wait_until` raises `RangeError` for a deadline an `Instant` cannot hold (NaN, infinite, or out of range) when it is given, where the write that followed raised it, and the `Set` stays as it was.
 
+### Fixed
+
+- **Breaking:** On Windows, `set_image` raises `ConversionFailure` only for an image arboard panics or aborts on: a width of 2**32 or more with one row, whose low 32 bits fit the bytes, is written as arboard writes it (the narrower image its PNG step sees).
+
 ## [0.6.0] - 2026-12-01
 
 ### Changed
