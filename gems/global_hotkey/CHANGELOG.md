@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-02
+
 ### Fixed
 
 - On macOS, a manager's calls end on `Timeout`, `Thread#kill`, `Thread#raise`, a signal's handler, Ctrl-C, and the process's exit while they wait for the gem's lock around Carbon, where the wait could not be ended, which hung a child forked while another thread was inside a call. A call already inside Carbon still finishes, so the hotkey can be registered all the same. A forked child must not use a manager it inherited, nor make one, before `exec`.
@@ -180,8 +182,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.6...HEAD
-[0.9.6]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.6
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.7...HEAD
+[0.9.7]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.7
+[0.9.6]: https://github.com/setdef/Ferro/commit/589f7b67e9a4a2323c4e144ee967fcf694e783ce
 [0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.5
 [0.9.4]: https://github.com/setdef/Ferro/commit/b5ef315d8ba2243ea404ec92f120bac4f3fa77dc
 [0.9.3]: https://github.com/setdef/Ferro/commit/dd383d41d3305d4474c737bc676cc7a1ee277f62
