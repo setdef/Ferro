@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-02
+
 ### Fixed
 
 - A spec nested about 100 `cmd` blocks deep no longer hangs the process when it is read or parsed on a Ruby thread other than the main one, or ends it on Windows. Reading a spec, parsing, rendering, and every other call that walks a spec run on a thread with a 256 MiB stack when the spec nests more than 8 levels, so a spec 16,000 levels deep reads on Linux, macOS, and Windows from any Ruby thread. A spec is freed without recursion.
@@ -166,7 +168,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.2...HEAD
+[0.9.2]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.2
 [0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.0
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.8.1
