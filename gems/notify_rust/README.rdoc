@@ -121,7 +121,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.10.1",
+  gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.10.2",
     glob: "gems/notify_rust/*.gemspec"
 
 --
