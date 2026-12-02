@@ -23,7 +23,7 @@ use magnus::{
 use notify_rust::{CloseReason, ImageError};
 
 use crate::notification::{plain_set, try_set, Holds};
-use crate::{capture, error, gvl, panic_of, path_from_ruby, settle, values};
+use crate::{capture, error, gvl, panic_of, path_from_ruby, settle, values, wait_thread};
 
 #[cfg(not(any(feature = "d", feature = "d_vendored")))]
 #[path = "linux_handle.rs"]
@@ -39,9 +39,6 @@ mod home;
 #[cfg(any(feature = "d", feature = "d_vendored"))]
 #[path = "linux_home_handle.rs"]
 mod handle;
-
-#[path = "wait_thread.rs"]
-mod wait_thread;
 
 pub use handle::{show, show_debug};
 // notify-rust's async API needs zbus (`src/notification.rs:547-565`).

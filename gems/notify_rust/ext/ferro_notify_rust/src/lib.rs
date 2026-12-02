@@ -29,6 +29,8 @@ mod lock;
 mod notification;
 mod slot;
 mod values;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod wait_thread;
 
 #[cfg(all(unix, not(target_os = "macos")))]
 #[path = "linux.rs"]
