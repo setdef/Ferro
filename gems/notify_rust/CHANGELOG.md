@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
 ### Changed
 
 - **Breaking:** On macOS without `preview-macos-un` and on Windows, `Thread#raise`, `Thread#kill`, `Timeout`, Ctrl-C, and the process's exit end `NotificationHandle#wait_for_action`, `#wait_for_response`, and `#on_close`, where they took effect only once the person acted on the notification, and a process whose thread waited there could not exit; the wait goes on in the background until the person acts or the process exits. On macOS a wait on the main thread still runs the main run loop while it waits, so the person's answer arrives as before.
@@ -178,7 +180,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.0
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.9.0
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.8.0
