@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Notification#hints=` raises `TypeError` for an argument that is not an Enumerable, where it raised `NoMethodError` naming `map`.
 - On Windows with Ruby 4.1, a String of 2 GiB or more, or an Array of `2**31` or more elements, that reaches the gem is read whole, where a length from `2**31` up to `2**32` ended the process and one of `2**32 + N` read as `N`.
 
 ## [0.10.0] - 2026-12-01
@@ -48,10 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** `Hint.from_key_val` raises `RuntimeError` where it raised `ArgumentError`, since notify-rust's error is a `String`, which is only a message.
-
-### Fixed
-
-- `Notification#hints=` raises `TypeError` for an argument that is not an Enumerable, where it raised `NoMethodError` naming `map`.
 
 ## [0.6.0] - 2026-11-30
 
