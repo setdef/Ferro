@@ -40,6 +40,9 @@ mod home;
 #[path = "linux_home_handle.rs"]
 mod handle;
 
+#[path = "wait_thread.rs"]
+mod wait_thread;
+
 pub use handle::{show, show_debug};
 // notify-rust's async API needs zbus (`src/notification.rs:547-565`).
 #[cfg(feature = "z")]
@@ -243,7 +246,8 @@ macro_rules! define_builder {
 }
 pub(crate) use define_builder;
 
-/// Runs a call notify-rust cannot cancel with the GVL released.
+/// Runs a call notify-rust cannot cancel with the GVL released. It waits
+/// for the notification server, not for the person.
 fn blocking<T>(
     ruby: &Ruby,
     work: impl FnOnce() -> notify_rust::error::Result<T>,
@@ -292,8 +296,12 @@ enum Seen {
 
 /// `Native.handle_action` (`src/xdg/mod.rs:574-586`): the response its
 /// closure saw, as an `ActionResponse` tag, or `nil`.
+///
+/// The call waits for the person, and notify-rust cannot end it, so it runs
+/// on a thread of the gem's, and this thread waits for its outcome in a wait
+/// that an interrupt ends (`wait_thread.rs`).
 fn handle_action(ruby: &Ruby, id: u32) -> Result<Option<RArray>, Error> {
-    let seen = blocking(ruby, || {
+    let seen = wait_thread::run(ruby, move || {
         let mut seen = None;
         notify_rust::handle_action(id, |response| {
             seen = Some(match response {
@@ -302,7 +310,9 @@ fn handle_action(ruby: &Ruby, id: u32) -> Result<Option<RArray>, Error> {
             });
         })?;
         Ok(seen)
-    })?;
+    })?
+    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
+    .map_err(|failure| error::notify_error(ruby, &failure))?;
     Ok(seen.map(|seen| {
         let response = match &seen {
             Seen::Custom(key) => notify_rust::ActionResponse::Custom(key),

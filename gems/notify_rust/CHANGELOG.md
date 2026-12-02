@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** On Linux, `Thread#raise`, `Thread#kill`, `Timeout`, Ctrl-C, and the process's exit end `Ferro::NotifyRust.handle_action`, where they took effect only once the person acted on the notification, and a process whose thread waited there could not exit; the wait goes on in the background, with its connection, until the signal comes or the process exits.
+
 ## [0.8.1] - 2026-12-01
 
 ## [0.8.0] - 2026-12-01

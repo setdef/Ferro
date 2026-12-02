@@ -38,9 +38,13 @@ module Ferro
     #
     # Prefer NotificationHandle#wait_for_action. This opens a connection of
     # its own and waits until the signal comes, with Ruby's global VM lock
-    # released; notify-rust offers no way to cancel it, so Ctrl-C and process
-    # exit wait for it too. Without a session bus notify-rust panics, which
-    # raises Error. Defined only on Linux. Mirrors `handle_action`
+    # released. notify-rust offers no way to cancel the wait, so it runs on a
+    # thread of the gem's: `Thread#raise`, `Thread#kill`, `Timeout`, and Ctrl-C
+    # end this call, and a process exits while a thread waits here. The wait
+    # goes on in the background, with its connection, until the signal comes or
+    # the process exits, and its answer is dropped. Without a session bus
+    # notify-rust panics, which raises Error. Defined only on Linux. Mirrors
+    # `handle_action`
     # ([src/xdg/mod.rs:574-586](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#574-586)).
     #
     # id

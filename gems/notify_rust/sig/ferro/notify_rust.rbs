@@ -187,14 +187,16 @@ module Ferro
   # (the GVL) released, so other Ruby threads run meanwhile, and no call
   # holds the lock while it waits for a person or a server.
   #
-  # On Linux an interrupt (Ctrl-C, `Thread#raise`, `Timeout`) ends a wait.
+  # On Linux an interrupt (Ctrl-C, `Thread#raise`, `Timeout`) ends a wait,
+  # and so does the process's exit. NotifyRust.handle_action ends too, though
+  # notify-rust cannot stop it: the gem runs it on a thread of its own, which
+  # goes on in the background until the signal comes or the process exits.
   # notify-rust offers no way to stop a wait on macOS or Windows, nor
-  # NotificationHandle#update, NotifyRust.handle_action,
-  # NotifyRust.get_capabilities, and NotifyRust.get_server_information on
-  # Linux, so there the interrupt takes effect once the person answers or the
-  # call returns, and discards what it returned. zbus sets no timeout on a
-  # D-Bus call, so a Linux server that never answers blocks those calls for
-  # good, as it does in Rust.
+  # NotificationHandle#update, NotifyRust.get_capabilities, and
+  # NotifyRust.get_server_information on Linux, so there the interrupt takes
+  # effect once the person answers or the call returns, and discards what it
+  # returned. zbus sets no timeout on a D-Bus call, so a Linux server that
+  # never answers blocks those calls for good, as it does in Rust.
   #
   # On Linux with zbus, `close_async`, `wait_for_action_async`, and
   # `show_async` return a Future, whose `value` runs the work and answers

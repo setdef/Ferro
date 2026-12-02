@@ -449,6 +449,9 @@ wait, and has three entry points:
   future's waker unparks the thread, so an interrupt can unpark it too,
   and the caller drops the future.
 
+`wait_until` serves a second wait: `handle_action`'s, for a thread of the
+gem's that makes the call ("A wait for the person on Linux").
+
 The work goes through `rb_thread_call_without_gvl`, which always runs it,
 inside magnus's `protect` (magnus 0.9.3 `src/rb_sys.rs:186-191`,
 `src/error.rs:449-510`). Ruby runs pending interrupts before releasing
@@ -495,17 +498,65 @@ the action's key, or `"__closed"`. Through dbus-rs, which a build without
 interrupt ends only the Ruby side's wait ("The Linux handle with
 dbus-rs").
 
+`handle_action` waits for the person with a call notify-rust cannot end,
+so it runs on a thread of the gem's, as "A wait for the person on Linux"
+says.
+
 The rest cannot be cut short, and run through `without_gvl`: Linux's
-`update`, `get_capabilities`, `get_server_information`, `handle_action`,
-`show_debug`, and `SPEC_VERSION`'s first read, which have no async form;
-every NS and Windows send and wait; and UN's `show`, `update`, and waits.
-zbus sets no timeout on a method call unless its builder is given one
-(zbus 6.5.0 `src/connection/builder.rs:116`, `:637-646`, `:898`), and
-notify-rust gives none, so a server that never answers blocks these
-calls, beyond an interrupt's reach, as it blocks notify-rust's
-callers. A wait for the person (`handle_action`, the NS and Windows
-waits) lasts until the person acts, and Ctrl-C and process exit wait for
-it too.
+`update`, `get_capabilities`, `get_server_information`, `show_debug`, and
+`SPEC_VERSION`'s first read, which have no async form; every NS and
+Windows send and wait; and UN's `show`, `update`, and waits. zbus sets no
+timeout on a method call unless its builder is given one (zbus 6.5.0
+`src/connection/builder.rs:116`, `:637-646`, `:898`), and notify-rust
+gives none, so a server that never answers blocks these calls, beyond an
+interrupt's reach, as it blocks notify-rust's callers. A wait for the
+person on NS and Windows lasts until the person acts, and Ctrl-C and
+process exit wait for it too.
+
+### A wait for the person on Linux
+
+`handle_action` waits for the server's `ActionInvoked` or
+`NotificationClosed` signal for as long as the person takes, and
+notify-rust has no call that ends the wait (`src/xdg/zbus_rs.rs:117-176`).
+Run on the calling thread, it held that thread to the end: `Timeout`,
+`Thread#kill`, and Ctrl-C took effect when it returned, and a process
+could not exit while a thread waited there, since Ruby's exit kills every
+other thread and then waits for each to finish
+(`rb_thread_terminate_all`, `thread.c:484-493` at Ruby v4.0.9). Run in a
+child Ruby on Linux with a notification server, `Timeout.timeout(1)`
+around it never fired, and a script whose main thread ended while
+another waited there ran until a 40-second limit killed it. A Rust
+program whose `main` returns ends its waiting threads with it.
+
+So the gem runs the call on a thread of its own (`wait_thread.rs`, the
+same module ferro-arboard has for its write that waits, "A write that
+waits" in [`arboard.md`](arboard.md), without the turn with a clipboard,
+since `handle_action` shares nothing with another call). The calling
+thread starts the thread and waits for its outcome with the GVL released,
+through `wait_until`. Ruby's unblocking function sets a flag and wakes the
+wait, which reads the flag under the mutex that guards the outcome, and
+takes that mutex before it notifies, so a wait that read the flag just
+before it was set is asleep by then and wakes. An interrupt that raises
+ends the Ruby call; one that raises nothing, such as `Thread#wakeup`,
+waits again for the same thread. When the process exits, Ruby kills the
+waiting thread through the same function, and the gem's thread ends with
+the process, as a Rust program's does.
+
+The thread goes on after the Ruby call ends, with its connection, until
+the signal comes, and drops what it saw. Ending it from outside would
+stop native code at an arbitrary point, which is unsound, and nothing in
+notify-rust takes it back sooner. It touches nothing of Ruby's: the call
+takes the id and returns Rust values, and the outcome becomes a Ruby
+value on the calling thread once it has the GVL back. A panic in the call
+is caught on the thread, as any call's is, and raises `Error` in the
+caller: the case "Panics" gives, with no session bus. The thread gets the
+call over a channel only once it has started, so if no thread can start,
+the call runs on the calling thread, as it did before the gem had such a
+thread, and an interrupt then takes effect when it returns. Rust tests
+in `wait_thread.rs` show each of those cases, and
+`test/desktop/test_handle_action_interrupt.rb` shows `Timeout`,
+`Thread#kill`, and the exit end the call in a child Ruby, against the
+suite's server.
 
 ### macOS and the main run loop
 
