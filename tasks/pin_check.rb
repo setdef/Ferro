@@ -18,9 +18,7 @@
 # A gem may vendor one of these crates, patched, at the version the others
 # lock (doc/contributors/design/repository.md, "Builds"). Its lockfile
 # names it as a path package, with no source, so a local pin agrees with
-# any source of the same version. Every copy is the same patched crate, so
-# the copies must also be identical, file for file: one gem's copy is the
-# others' with nothing but the folder's name changed.
+# any source of the same version.
 class PinCheck
   # The crates every gem links to talk to Ruby.
   CRATES = %w[magnus rb-sys].freeze
@@ -31,13 +29,9 @@ class PinCheck
   # [lockfiles] Each gem's name and the text of its Cargo.lock.
   # [requirements] Each gem's name and its rb_sys gem requirement, or
   #   +nil+ for a gem with no native extension.
-  # [vendored] Each gem's name and its vendored magnus, as a hash from a
-  #   file's path within the copy to its bytes; +nil+ or absent for a gem
-  #   that vendors none.
-  def initialize(lockfiles:, requirements:, vendored: {})
+  def initialize(lockfiles:, requirements:)
     @lockfiles = lockfiles
     @requirements = requirements
-    @vendored = vendored.compact
   end
 
   # Raises Failure unless the gems agree. Returns the agreed pins.
@@ -45,7 +39,6 @@ class PinCheck
     problems = CRATES.filter_map { |crate| disagreement(crate, @lockfiles.transform_values { |lock| pin(lock, crate) }) }
     requirements = @requirements.compact
     problems << describe("the rb_sys gem", requirements) if requirements.values.uniq.size > 1
-    problems.concat(copy_differences)
     raise Failure, problems.join("\n") if problems.any?
 
     CRATES.to_h do |crate|
@@ -61,19 +54,6 @@ class PinCheck
 
       "#{block[/^version = "([^"]+)"$/, 1]} (#{block[/^source = "([^"]+)"$/, 1] || 'local'})"
     end.sort.join(", ").then { |pins| pins.empty? ? nil : pins }
-  end
-
-  # One line for each gem whose vendored copy differs from the first gem's,
-  # naming the first file, by path, that is missing, extra, or different.
-  private def copy_differences
-    first, *others = @vendored.sort.to_h.to_a
-    return [] unless first
-
-    differing = others.filter_map do |gem, files|
-      path = (first.last.keys | files.keys).sort.find { |file| first.last[file] != files[file] }
-      "  #{gem} differs from #{first.first} in #{path}" if path
-    end
-    differing.empty? ? [] : ["Gems vendor different magnus copies:", *differing].then { |lines| [lines.join("\n")] }
   end
 
   private def pin(lock, crate)

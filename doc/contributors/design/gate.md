@@ -152,12 +152,11 @@ rendering samples with RDoc 8.1.0:
   `PLATFORM`, and every interface, as a module. So the declarations of
   each class, module, or constant that Ruby marks `:nodoc:` or makes
   private, and of each interface, live in `internal.rbs`, or
-  `internal_linux.rbs`, beside them, except a class RDoc already showed
-  from `lib/`, such as one Ruby only makes private, which stays where it
-  was, so that no reader loses a page. A Ruby method marked `:nodoc:`
+  `internal_linux.rbs`, beside them. A Ruby method marked `:nodoc:`
   reappears from its declaration as a public, undocumented method, so a
   method nothing outside its class calls is private in Ruby and in `sig/`
-  instead. A `:nodoc:` constant stays hidden. A `Data` class's `self.new`
+  instead. A `:nodoc:` constant is hidden from the repository's RDoc, but
+  not from the pages RubyGems writes (below). A `Data` class's `self.new`
   has a comment of its own, since Ruby's `Data.define` gives RDoc nothing
   to read there.
 
@@ -190,6 +189,30 @@ platform's API, and passes.
 Every gem is held to this: RDoc reads its signatures, `docs:placement`
 checks it, and its gemspec lists its signature files
 (`test/tasks/test_gemspec_docs.rb`).
+
+RubyGems builds an installed gem's RDoc and ri with RDoc's documentation
+hook, which parses the gem's files and writes a page for every class and
+module it read. It never calls `RDoc::Store#complete`, the step that
+drops what `:nodoc:` marks, which a plain `rdoc` run calls
+(`lib/rdoc/rubygems_hook.rb`, `generate`; `lib/rdoc/rdoc.rb`). So
+`:nodoc:` hides a constant from the repository's RDoc and the coverage
+check, and from nothing `gem install` writes: the pages appear for each
+private constant, though a caller cannot name it. What the hook does
+honor is a gemspec `rdoc_options` entry `--exclude`, which works per
+file. So each gem defines every constant it keeps private in a separate
+file under `lib/ferro/<name>/internal/`, reopening its public parent
+there where the constant is nested, and its gemspec excludes that one
+folder, `\Alib/ferro/<name>/internal/`, so that no list of files has to
+be kept in step with `private_constant`. The declarations of each such
+constant are in `internal.rbs`, which the gemspec leaves out of
+`extra_rdoc_files`. `docs:pages:<name>` (`tasks/doc_pages.rb`) checks the
+result. It runs the hook over the gem's gemspec, as RubyGems does at
+install, renders the pages, loads the gem in a child process, and fails
+on each page whose constant Ruby makes private. A page for a constant
+Ruby does not define where the check runs is one platform's API, and
+passes. `test/tasks/test_doc_pages.rb` shows the check fails on a
+`:nodoc:` private constant in `lib/` and passes once the gemspec excludes
+its folder.
 
 ## The desktop tests
 
@@ -398,6 +421,7 @@ place:
 | `gems/<other>/**`, for any other folder | every check |
 | `doc/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
 | a file in `tasks/` that `Impact::TASK_FILES` lists | the checks it lists, for every gem |
+| `rbs_exceptions.rb`, `clippy_exceptions.rb` at the root | the checks `Impact::EXCEPTION_FILES` lists (RBS parity, for the first), for every gem |
 | `Gemfile.lock`, where only the lines of gems `Impact` knows changed | for one of these gems, its checks; for a gem in `Impact::TOOL_GEMS`, the checks it lists, for every gem |
 | anything else | every check |
 
@@ -412,16 +436,13 @@ seconds over the whole repository, so they are not cut. A gem's checks
 are the gate's checks cut to that gem: its strict compile, its Rust and
 Ruby tests (the desktop tests included), Steep, RBS validation and
 parity, the placement of its doc comments, Clippy and rustfmt, and the
-packaging check.
+packaging check. A push that changes a gem's folder also checks the
+gem's option sets ("Option sets beside the gate"), which the whole gate
+leaves to CI's `options` job.
 `test/tasks/test_gate_affected.rb` loads the Rakefile and fails when a
 selection of one gem misses a task of that gem's that the whole gate
-reaches.
-
-The pin check compares the gems' lockfiles and `rb_sys` requirements, and
-the bytes of every file of the vendored magnus copies
-(`doc/contributors/design/repository.md`, "A crate patched in `vendor/`").
-It reads the files git tracks, so the copies a gem's build leaves are not
-compared.
+reaches, or one of the gem's option sets that change the code on the
+system it runs on.
 
 ### Why each rule is sound
 
@@ -459,6 +480,15 @@ compared.
   chooses what the gate runs (`impact.rb`, `gate.rake`), one that sets up
   what every check runs in (`setup.rb`, `linux_env.rb`, `windows_env.rb`,
   `clang_headers.rb`), and any new file.
+- **The exception files.** Only tasks read `clippy_exceptions.rb` and
+  `rbs_exceptions.rb`: the ban on Clippy allows loads the first, and the ban
+  on `untyped` and the RBS parity check, which takes it as `--allow`, load
+  the second. Both bans run on every push, so a change to the first reaches
+  no check beyond them, and a change to the second adds the parity check,
+  for every gem, since an exception can excuse a method in any gem's
+  signatures. `test/tasks/test_gate_affected.rb` finds each file's readers
+  by the tasks whose blocks name it, and fails when `EXCEPTION_FILES` leaves
+  out a check that reaches one, apart from those that run on every push.
 - **`Gemfile.lock`.** `Impact::Lockfile` files each line of the lock
   under the gem it locks, and each dependency line under the gem that has
   the dependency, so `Impact` compares the two versions of the file gem by
@@ -579,50 +609,130 @@ locks keep the shards' `cargo fetch` from racing each other or a build,
 and the gems' Rust tests from racing each other in `target/`. The whole
 gate, `bundle exec rake`, still runs its checks one at a time.
 
+### Option sets beside the gate
+
+A gem's option sets build code that its default build leaves out
+([`cargo-features.md`](cargo-features.md)), so a change to the gem can
+break a set while every check of the default build passes. So
+`gate:affected` also checks the option sets of each gem whose folder the
+push changes, with the tasks CI's `options` job runs for each set and
+the same `FERRO_OPTIONS` (`OptionSetCheck`, `tasks/option_set_check.rb`).
+It does so when the push runs every check too, since a push that renames
+a gem changes `tasks/ferro_gems.rb` as well as the gem's folder.
+
+A set does not build in the gate's checkout. `FERRO_OPTIONS` chooses it
+as Rake loads the Rakefile, so one rake builds one set of a gem. A set's
+build writes the gem's extension into the gem's `lib`, where the gate's
+tests load the default build, and each gem's tests start Ruby processes
+with that `lib` on their load path by name. So each set builds in a
+separate checkout, a git worktree under `tmp/option-sets/<gem>/<set>`,
+which the gate moves to the commit it checks, as the hook moves
+`tmp/ruby-4.0`. The set's rakes use the repository's bundle, whose path
+the gate hands Bundler in full, since Bundler reads a relative one
+against the Gemfile's folder. They build in a separate target folder:
+Cargo writes a library's final file to one path in a target folder
+whatever its features, and `make`, following rb_sys's Makefile, copies
+it from there once Cargo returns, so two builds of one gem in one target
+folder could each copy the other's. A checkout stays between pushes, so
+only its first build compiles every dependency.
+
+The gate starts each set's checks that leave the desktop alone (its
+Rust and Ruby tests, RBS validation, Steep, and RBS parity) in a
+separate rake, before the gate's compiles, since a set takes longer than
+the gate's checks of the same gem. It runs each set's desktop tests
+itself, one set after another, once the gate's desktop tests are done,
+since two desktop runs at once would race for the clipboard and for the
+windows on one display. Each set's rake writes to
+`tmp/options-<gem>-<set>.log`, which the gate shows when it waits for
+the set.
+
+A set that keeps the default build's signature files and Ruby
+(`FerroGem#feature_sigs`, `FerroGem#absent_code`) skips RBS validation
+and Steep, which would read the files the gate's checks of the gem
+read and give the same answer. Steep takes seconds of every processor, and
+with four sets of one gem beside the rest it set the time of the hook.
+RBS parity still runs, since it loads the set's extension.
+
+The gate checks a set on each system where the set's features change the
+code (`FerroGem#option_platforms`), and CI's job for the set runs on one
+of them. usage-lib's and time's features change code on every system.
+The others choose code for one system, and on another build what the
+default build does. rfd's GTK backends, notify-rust's dbus-rs, and
+arboard's Wayland clipboard are compiled only for Linux and the BSDs
+(rfd 0.18.0 `Cargo.toml:91-134`; notify-rust 4.19.0
+`Cargo.toml:115-117`; arboard 3.7.0 `src/platform/mod.rs:1-2`,
+`src/platform/linux/mod.rs:8`), rfd's `common-controls-v6` only for
+Windows (rfd 0.18.0 `Cargo.toml:39`, `:228`), and notify-rust's
+`preview-macos-un` only for macOS (notify-rust 4.19.0
+`Cargo.toml:153-155`). A hook on another system leaves such a set to
+CI's job for it; the gate's Clippy still builds it there.
+
 ### Time per kind of change
 
 We timed the hook's two runs from their start to the end of the slower,
 with setup done and the checkout built at the commit before, for one
-change of each kind. A change to one gem's code adds a comment to its
-crate, so its extension compiles again; a lint tool's version is
-`parallel`'s, in `Gemfile.lock`. Each time is the second of two runs of
-the same change. On Linux the machine had 24 processors and ran nothing
-else (`--quiet`); on Windows it had 32 and other work beside. "Before" is
-the gate at ca1b92c6, with the gems' tests, the package check, and the
-shards' rakes one after another; "after" is the gate at a9efb978.
+change of each kind, at 0f615e4a. A change to one gem's code adds a
+comment to its crate, so its extension compiles again; a change to
+`rbs_exceptions.rb` or a task file adds a comment too. Each time is the
+second of two runs of the same change. On Linux the machine had 24
+processors, and on Windows 32 threads; other work ran beside both.
 
-| Change | Linux before | Linux after | Windows before | Windows after |
-|---|---|---|---|---|
-| One gem's code: ferro-usage_lib | | 35 s | | 131 s |
-| One gem's code: ferro-idna | | 21 s | 136 s | 80 s |
-| A document | | 19 s | | 74 s |
-| A lint tool's version in `Gemfile.lock` | | 19 s | | |
-| `tasks/test.rake` | 42 s | 22 s | | 95 s |
-| `tasks/compile.rake` | | 49 s | | |
-| Every check (`tasks/ferro_gems.rb`, say) | 99 s | 57 s | | 196 s |
+| Change | Linux | Windows |
+|---|---|---|
+| One gem's code: ferro-usage_lib | 80 s | 133 s |
+| One gem's code: ferro-idna | 20 s | 204 s |
+| A document | 18 s | 272 s |
+| `rbs_exceptions.rb` | 26 s | 187 s |
+| `tasks/test.rake` | 51 s | 142 s |
+| Every check (`tasks/ferro_gems.rb`, say) | 113 s | 175 s |
 
-Two runs of one kind of change differ by up to about 15 seconds on Linux
-and 60 on Windows. A release changes one gem's files and its lines in
+Two runs of one kind of change differ by up to about 30 seconds on Linux
+and 130 on Windows, and on Windows the times follow the other work on the
+machine more than the kind of change: a document took longer than any
+gem's code. A release changes one gem's files and its lines in
 `Gemfile.lock`, which `Impact` sorts as a change to that gem's code.
 
-On Linux a change to one gem waits for the gem's compile, then its Rust
-tests and Clippy, which share Cargo's lock on `target/`. A change that
-reaches every check waits for every gem's compile, about 20 seconds,
-and then for ferro-global_hotkey's Ruby tests, which take 13 seconds,
-and the package check, 12 seconds. On Windows the tooling's tests on Ruby 4.0
-set the time of most kinds: that run starts 15 seconds into the hook,
-after both setups, and its eight shards end about 65 seconds later. Twice
-as many shards there made each shard slower, not the run shorter: the
-tests' work grew from 347 to 493 seconds. A change that reaches every
-check on Windows waits besides for each gem's RBS parity, its RDoc
-visibility check, and Clippy, one after another, about 45 seconds,
-and the package check, 73 seconds.
+The kinds' checks decide how much a quiet machine takes. A change to one
+gem waits for the gem's compile, then its Rust tests and Clippy, which
+share Cargo's lock on `target/`. A change to a document, which runs no
+gem's checks, takes about 18 seconds on Linux, all of it the tooling's
+tests. A change that reaches every check, timed again task by task, took
+80 seconds on Linux: the compiles end 32 seconds in and the tests 61
+seconds in; REUSE and Clippy then take 6 seconds, and the package check 13. On
+Windows the same run took 177 seconds: the compiles end at 54 seconds, the
+tests on Ruby 4.0 at 98, and then each gem's RBS parity, `docs:visibility`,
+and `docs:pages` checks, REUSE, and Clippy run one after another for about
+35 seconds before the package check, which takes 42. The tooling's tests set the time of the kinds that run no compile.
+
+The gems with option sets were timed again for the sets beside the gate,
+the same way, on a Linux build machine with 16 processors and other work
+beside, at b9ad8697 ("before") and with the sets ("after"):
+
+| Change | Sets the hook checks | Before | After | First push after |
+|---|---|---|---|---|
+| ferro-usage_lib's code | 4 | 28 s | 44 s | 89 s |
+| ferro-notify_rust's code | 4 | 24 s | 28 s | 100 s |
+| ferro-rfd's code | 3 | 19 s | 22 s | 71 s |
+
+"First push after" is the first of the two runs, which made each set's
+checkout and compiled its dependencies there; a checkout's target folder
+then holds 0.5 to 2 GB. A ferro-usage_lib change now waits for its sets'
+compiles, about 17 seconds each, all four at once beside the gate's, and
+then for Steep on the three sets that change its signature files, about
+11 seconds each. When every set still ran Steep, a ferro-notify_rust
+change took 100 seconds on a 24-processor machine with other work
+beside, against 44 seconds before, since five Steeps ran at once. On Windows, with 32 threads and other work beside, a ferro-rfd
+change took 125 seconds with its `common-controls-v6` set, and a
+ferro-usage_lib change about 150 seconds with its four sets, against 131
+before.
 
 ### What the selection leaves to CI
 
 CI runs the whole gate on every commit, on Linux, macOS, and Windows, on
 every supported Ruby, with each option set and the Wayland pass. The
-selection leaves to CI the gems a push does not touch. A failure there
+selection leaves to CI the gems a push does not touch, and a changed
+gem's option sets that change no code on the hook's system ("Option sets
+beside the gate"). A failure there
 that the push did not cause, such as a new toolchain or a system package
 that changed under the gate, is a red `trunk` like any other, fixed or
 reverted at once.

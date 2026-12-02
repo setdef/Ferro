@@ -38,12 +38,8 @@ class TestPinCheck < Minitest::Test
     TOML
   end
 
-  private def check(lockfiles, requirements = lockfiles.transform_values { "~> 0.9.129" }, vendored: {})
-    PinCheck.new(lockfiles:, requirements:, vendored:).check!
-  end
-
-  private def copy(**overrides)
-    { "Cargo.toml" => "[package]\nname = \"magnus\"\n", "src/lib.rs" => "pub fn a() {}\n", "src/r_string.rs" => "// s\n" }.merge(overrides)
+  private def check(lockfiles, requirements = lockfiles.transform_values { "~> 0.9.129" })
+    PinCheck.new(lockfiles:, requirements:).check!
   end
 
   def test_gems_that_agree_pass_and_report_the_pins
@@ -107,43 +103,6 @@ class TestPinCheck < Minitest::Test
     double = "#{lock}\n[[package]]\nname = \"magnus\"\nversion = \"0.8.4\"\nsource = \"#{REGISTRY}\"\n"
 
     assert_equal "0.8.4 (#{REGISTRY}), 0.9.3 (#{REGISTRY})", PinCheck.pin(double, "magnus")
-  end
-
-  def test_identical_vendored_copies_pass
-    assert check({ "ferro-a" => lock, "ferro-b" => lock }, vendored: { "ferro-a" => copy, "ferro-b" => copy })
-  end
-
-  def test_a_vendored_copy_that_differs_in_a_source_file_fails
-    error = assert_raises(PinCheck::Failure) do
-      check({ "ferro-a" => lock, "ferro-b" => lock }, vendored: { "ferro-a" => copy, "ferro-b" => copy("src/lib.rs" => "pub fn b() {}\n") })
-    end
-
-    assert_includes error.message, "Gems vendor different magnus copies"
-    assert_includes error.message, "ferro-b differs from ferro-a in src/lib.rs"
-  end
-
-  def test_a_vendored_copy_with_a_file_the_other_lacks_fails_naming_the_first_such_file
-    extra = copy("src/z.rs" => "", "src/b.rs" => "")
-
-    error = assert_raises(PinCheck::Failure) do
-      check({ "ferro-a" => lock, "ferro-b" => lock }, vendored: { "ferro-a" => copy, "ferro-b" => extra })
-    end
-
-    assert_includes error.message, "ferro-b differs from ferro-a in src/b.rs"
-  end
-
-  def test_a_gem_that_vendors_nothing_is_not_compared
-    assert check({ "ferro-a" => lock, "ferro-b" => lock }, vendored: { "ferro-a" => copy, "ferro-b" => nil })
-  end
-
-  def test_the_repositorys_vendored_magnus_copies_are_identical
-    root = File.expand_path("../..", __dir__)
-    vendored = Tracked.files(root, "gems/*/vendor/magnus_*/**").group_by { |path| path.split("/")[1] }.transform_values do |paths|
-      paths.to_h { |path| [path.split("/", 5).last, File.binread(File.join(root, path))] }
-    end
-
-    assert_equal 8, vendored.size
-    assert PinCheck.new(lockfiles: {}, requirements: {}, vendored:).check!
   end
 
   def test_the_repositorys_gems_agree

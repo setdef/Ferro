@@ -195,12 +195,6 @@ copy would need the network and would escape `--locked`. The pin check
 takes a path copy as agreeing with the same version from crates.io, and
 still fails a copy of another version.
 
-The copies are one patched crate, so the pin check also compares them
-file for file, as git tracks them, and fails on the first path where two
-differ, missing, extra, or changed. Nothing within a copy may differ from
-one gem to the next: only the folder's name does, and the
-`vendor/REUSE.toml` beside it, which names that folder.
-
 Each gem's copy sits in a folder named for the gem, as
 `vendor/magnus_url` in ferro-url, so that no two gems hold a path
 package at the same path. In the shared target directory, Cargo names
@@ -265,6 +259,26 @@ rb-sys 0.9.130 has Rust versions of Ruby's inline C helpers only up to
 Ruby 4.0, so on 4.1 it compiles the C helpers through
 `stable-api-compiled-fallback`, one of its default features, which every
 gem keeps.
+
+Those C helpers return a String's and an Array's length as `long`
+(rb-sys 0.9.130 `src/stable_api/compiled.c:23-26` and `:34-37`), so on
+Windows a String of 2 GiB or more came back as a negative length, and
+one of 4 GiB and N bytes as N bytes. On Ruby 4.1 the copy of magnus
+therefore reads both lengths from Ruby's structures, as Ruby's inline
+`RSTRING_LEN` and `rb_array_len` do, and as rb-sys's Rust helpers for
+Ruby 4.0 do: a String's from the `rb_len_t` field of its `struct
+RString`, an Array's from its flags when Ruby keeps it inside the object
+and from its `rb_len_t` field when it does not (`rstring_len` and
+`rarray_len` in the copy's `src/lib.rs`). No other helper rb-sys
+compiles returns a length as `long`. A patched rb-sys would be a second
+vendored crate, with a build script, for the same two reads, and a check
+in each gem could not reach the Strings magnus converts to a method's
+Rust arguments. The reads go when rb-sys returns these lengths as
+`rb_len_t`. The repository runs no test of the copy alone, so
+ferro-url's test hooks read every layout of String and Array through it
+(`gems/url/test/test_lengths.rb`), and ferro-arboard's Windows tests
+pass it Strings of 2 GiB and of more than 4 GiB
+(`gems/arboard/test/desktop/test_windows.rb`).
 
 ### Precompiled gems
 
@@ -342,7 +356,9 @@ comments in sig/").
 
 A gem exposes only its public API. Its extension's `Native` module, each
 module and class marked `:nodoc:`, and each helper such as `Arguments`
-are private constants (`private_constant`), and a method that is not
+are private constants (`private_constant`), those written in Ruby each
+defined in a file under `lib/ferro/<name>/internal/`, which the gemspec
+leaves out of the RDoc RubyGems builds, and a method that is not
 public API is private, so a caller who names one from outside gets
 Ruby's `NameError` or `NoMethodError` where it would otherwise get code
 with no compatibility promise. The gem's unqualified references keep
@@ -400,6 +416,18 @@ commit since the last tag against this test, and choose the level from
 what you find. The CHANGELOG marks each entry that passes the test
 **Breaking:**, as the gems' earlier releases do.
 
+A gem whose folder changed since its last release commit can release
+with nothing under Unreleased, because the CHANGELOG lists only what a
+user of the gem can observe, and a fix to the README or the RDoc reaches
+users only in a release. `rake bump:<name>:patch` writes that release's
+dated heading with no entries under it, and no entry is written to fill
+the section. The task finds the last release commit by its subject, as
+the tag task does. With no entries, the bump fails when the gem's folder
+has not changed since that commit, since a release of nothing helps
+nobody. It also fails for a minor or major release, a prerelease, and
+`bump:<name>:current`, since no entry would say what broke or what was
+added.
+
 ### 1.0.0
 
 A gem becomes 1.0.0 when it is complete for its crate's latest release
@@ -420,7 +448,13 @@ and the maintainer approves the release. Complete means:
   nothing it needs to make sense or to be true sits only outside the
   gem's folder, and every link it gives is absolute and works for a
   reader of the installed gem, such as a link to the crate's published
-  source or to this repository's issue tracker;
+  source or to this repository's issue tracker. The clause governs the
+  links that leave the gem's folder. A cross-reference within the gem's
+  own reference, RDoc's `rdoc-ref:` form, is how RDoc links one entry to
+  another: it works in the HTML reference, and `ri` and an editor show
+  it as text, so its text names its target, class and section ("the
+  Exceptions section of Ferro::Url"), and a reader of `ri` looks that up
+  by name;
 - the definition of done in `AGENTS.md` holds on every system and every
   Ruby that CI covers.
 
@@ -438,7 +472,9 @@ from then on.
 
 A gem at 1.0.0 or later releases as every gem does, by a tag on a
 `trunk` commit CI passed, and `rake bump:<name>:<level>` makes the
-release from `trunk` at any version. The task does not stand in for the
+release from `trunk` at any version, or from a worktree's detached HEAD
+when that is the tip of origin's `trunk` after a fetch, since a
+worktree cannot check out `trunk` while another checkout has it. The task does not stand in for the
 maintainer's approval of a gem's 1.0.0; that approval stays the gate.
 No gem gets a release branch ahead of need. A release branch is cut from
 a released version's tag only when that version needs a fix that
