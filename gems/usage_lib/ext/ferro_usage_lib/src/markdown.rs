@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::markdown` (usage-lib 7.4.1 `src/docs/markdown/`): a spec's
+//! `usage::docs::markdown` (usage-lib 7.5.0 `src/docs/markdown/`): a spec's
 //! reference in Markdown (`doc/contributors/design/gems/usage_lib.md`,
 //! "Markdown and man pages").
 //!

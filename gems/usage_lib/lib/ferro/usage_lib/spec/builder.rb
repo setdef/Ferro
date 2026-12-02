@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: the builders of usage-lib 7.4.1 src/spec/builder.rs,
+    # SPDX-SnippetComment: the builders of usage-lib 7.5.0 src/spec/builder.rs,
     #   their doc comments
     #++
 

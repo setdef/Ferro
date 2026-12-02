@@ -7,18 +7,18 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.4.1 src/spec/admonition.rs:4-32
+    # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.5.0 src/spec/admonition.rs:4-32
     #++
 
     # A note or a warning in a flag's or an argument's help. Mirrors usage-lib's
-    # `SpecAdmonition` ([src/spec/admonition.rs:11-32](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#11-32)).
+    # `SpecAdmonition` ([src/spec/admonition.rs:11-32](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#11-32)).
     class SpecAdmonition < Data
       include Model::HashByIdentity
 
       # Whether it is a note or a warning, a SpecAdmonitionKind.
-      # Mirrors the field `SpecAdmonition::kind` ([src/spec/admonition.rs:14](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#14)).
+      # Mirrors the field `SpecAdmonition::kind` ([src/spec/admonition.rs:14](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#14)).
       attr_reader kind: SpecAdmonitionKind
-      # What it says, a String. Mirrors the field `SpecAdmonition::text` ([src/spec/admonition.rs:15](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#15)).
+      # What it says, a String. Mirrors the field `SpecAdmonition::text` ([src/spec/admonition.rs:15](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#15)).
       attr_reader text: String
       # Returns a new SpecAdmonition, a frozen value whose members are `kind`
       # and `text`, in that order.
@@ -40,17 +40,17 @@ module Ferro
     end
 
     # Whether an admonition is a Note or a Warning. Mirrors usage-lib's
-    # `SpecAdmonitionKind` ([src/spec/admonition.rs:4-9](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#4-9)).
+    # `SpecAdmonitionKind` ([src/spec/admonition.rs:4-9](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#4-9)).
     class SpecAdmonitionKind
       extend Model::FieldlessEnum
       include Model::Variant
       # A note, which a renderer presents as information. Mirrors usage-lib's
       # `SpecAdmonitionKind::Note`
-      # ([src/spec/admonition.rs:7](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#7)).
+      # ([src/spec/admonition.rs:7](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#7)).
       Note: SpecAdmonitionKind
       # A warning, which a renderer presents as a caution. Mirrors usage-lib's
       # `SpecAdmonitionKind::Warning`
-      # ([src/spec/admonition.rs:8](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#8)).
+      # ([src/spec/admonition.rs:8](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#8)).
       Warning: SpecAdmonitionKind
     end
 
@@ -63,7 +63,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.4.1 src/spec/admonition.rs:4-32
+      # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.5.0 src/spec/admonition.rs:4-32
       #++
 
       # Rust's module `usage::spec::admonition`.

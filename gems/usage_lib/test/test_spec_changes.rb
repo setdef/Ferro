@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Spec's own changes (doc/contributors/design/gems/usage_lib.md, "Methods that
-# change a spec" and "The deprecated parse_spec"), ported from usage-lib 7.4.1's
+# change a spec" and "The deprecated parse_spec"), ported from usage-lib 7.5.0's
 # tests in src/spec/mod.rs.
 class TestSpecChanges < Minitest::Test
   include UsageSuite
@@ -16,7 +16,7 @@ class TestSpecChanges < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1 src/spec/mod.rs:1800-1814,
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0 src/spec/mod.rs:1805-1819,
   #   :2661-2677, and :2817-2881
 
   def test_repository_merges_like_the_other_optionals

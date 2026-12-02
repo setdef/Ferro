@@ -11,7 +11,7 @@ require "test_helper"
 # without it lacks it.
 return unless Ferro::UsageLib::FEATURES.include?("manpage")
 
-# A spec's man page (usage-lib 7.4.1 src/docs/manpage/renderer.rs).
+# A spec's man page (usage-lib 7.5.0 src/docs/manpage/renderer.rs).
 class TestManpage < Minitest::Test
   include UsageSuite
 
@@ -24,8 +24,8 @@ class TestManpage < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's docs::manpage,
-  #   src/docs/manpage/renderer.rs:703-1079
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's docs::manpage,
+  #   src/docs/manpage/renderer.rs:747-1151
 
   def test_the_settings_get_a_section_of_their_own
     page = page(<<~KDL)

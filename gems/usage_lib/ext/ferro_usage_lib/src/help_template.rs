@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::help_template` (usage-lib 7.4.1 `src/help_template.rs:26-300`): the
+//! `usage::help_template` (usage-lib 7.5.0 `src/help_template.rs:26-300`): the
 //! sections a spec's `help_template` may place, and how one is filled in
 //! (`doc/contributors/design/gems/usage_lib.md`, "Help templates" and "Errors
 //! that are only a message").

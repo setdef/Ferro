@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's go, src/go/mod.rs:1-100, :1786-1796,
+    # SPDX-SnippetComment: usage-lib 7.5.0's go, src/go/mod.rs:1-100, :1786-1796,
     #   and src/go/types.rs:1-45
     #++
 

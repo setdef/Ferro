@@ -13,8 +13,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: Spec and its readers, from usage-lib 7.4.1
-    #   src/spec/mod.rs:48-1717
+    # SPDX-SnippetComment: Spec and its readers, from usage-lib 7.5.0
+    #   src/spec/mod.rs:49-1722
     #++
 
     class Spec

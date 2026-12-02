@@ -2,5 +2,5 @@ SPDX-FileCopyrightText: 2025 Jeff Dickey
 
 SPDX-License-Identifier: MIT
 
-usage-lib 7.4.1's SPEC_KITCHEN_SINK test spec, copied from src/test.rs:11-67
+usage-lib 7.5.0's SPEC_KITCHEN_SINK test spec, copied from src/test.rs:11-67
 of the crate as published on crates.io, which is MIT.

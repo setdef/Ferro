@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: the warn module of usage-lib 7.4.1, src/warn.rs:1-177
+    # SPDX-SnippetComment: the warn module of usage-lib 7.5.0, src/warn.rs:1-177
     #++
 
     class Warning < Data.define(:kind, :name, :message, :warn_at, :remove_at, :replacement)

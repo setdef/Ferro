@@ -9,12 +9,12 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's macros, src/macros.rs:23-376,
+    # SPDX-SnippetComment: usage-lib 7.5.0's macros, src/macros.rs:23-376,
     #   their doc comments
     #++
 
     # Builds a SpecFlag as usage-lib's `spec_flag!` does, and answers
-    # it. Mirrors the macro ([src/macros.rs:23-125](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#23-125)), which takes
+    # it. Mirrors the macro ([src/macros.rs:23-125](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#23-125)), which takes
     # its flags as string literals and its settings as
     # `key = value` pairs. Ruby takes the flags as Strings and the
     # settings as keywords.
@@ -84,7 +84,7 @@ module Ferro
     #     `required`, `global`, `hide`, `count`, `env`.
     def self.spec_flag: (*String spellings, ?arg: String?, **macro_attribute attributes) -> SpecFlag
     # Builds a SpecArg as usage-lib's `spec_arg!` does, and answers it.
-    # Mirrors the macro ([src/macros.rs:163-203](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#163-203)), which takes the
+    # Mirrors the macro ([src/macros.rs:163-203](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#163-203)), which takes the
     # name as a string literal and the settings as `key = value`
     # pairs. Ruby takes the name as a String and the settings as keywords.
     #
@@ -113,7 +113,7 @@ module Ferro
     #     `required`, `hide`, `env`.
     def self.spec_arg: (String name, **macro_attribute attributes) -> SpecArg
     # Builds a SpecCommand as usage-lib's `spec_cmd!` does, and answers
-    # it. Mirrors the macro ([src/macros.rs:235-275](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#235-275)), which takes
+    # it. Mirrors the macro ([src/macros.rs:235-275](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#235-275)), which takes
     # the name as a string literal and the settings as
     # `key = value` pairs. Ruby takes the name as a String and the
     # settings as keywords.
@@ -142,7 +142,7 @@ module Ferro
     def self.spec_cmd: (String name, **macro_attribute attributes) -> SpecCommand
     # Answers `values` as an Array of Strings, as usage-lib's `defaults!` makes a
     # list of Strings with `to_string` on each expression. Mirrors the macro
-    # ([src/macros.rs:310-325](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#310-325)).
+    # ([src/macros.rs:310-325](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#310-325)).
     # Rust's `to_string` is Ruby's `to_s`, so a value that is not a String
     # becomes its `to_s`: `1` becomes `"1"` and `nil` becomes `""`. With no
     # values the Array is empty. The Array is new each time, and yours to
@@ -155,7 +155,7 @@ module Ferro
     def self.defaults: (*_ToS values) -> Array[String]
     # Answers `chars` as an Array of one-character Strings, as usage-lib's
     # `shorts!` makes a list of characters for short flags. Mirrors the macro
-    # ([src/macros.rs:327-342](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#327-342)).
+    # ([src/macros.rs:327-342](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#327-342)).
     # A Rust `char` is one character, so a String of any other length, the
     # empty String included, raises `TypeError` (`"ab" is not one character,
     # as a char is`). With no characters the Array is empty. The Array is new
@@ -167,7 +167,7 @@ module Ferro
     def self.shorts: (*String chars) -> Array[String]
     # Answers `names` as an Array of Strings, as usage-lib's `longs!` makes a list
     # of Strings for long flags from string literals. Mirrors the macro
-    # ([src/macros.rs:344-359](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#344-359)).
+    # ([src/macros.rs:344-359](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#344-359)).
     # A value that is not a String raises `TypeError`, since a literal is a
     # String. With no names the Array is empty. The Array is new each time,
     # and yours to change.
@@ -179,7 +179,7 @@ module Ferro
     # Answers `names` as an Array of Strings, as usage-lib's `aliases!` makes a
     # list of Strings for command aliases from string literals. Mirrors the
     # macro
-    # ([src/macros.rs:361-376](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#361-376)).
+    # ([src/macros.rs:361-376](https://docs.rs/crate/usage-lib/7.5.0/source/src/macros.rs#361-376)).
     # A value that is not a String raises `TypeError`, since a literal is a
     # String. With no names the Array is empty. The Array is new each time,
     # and yours to change.
@@ -196,13 +196,13 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's bail_parse! macro,
+    # SPDX-SnippetComment: usage-lib 7.5.0's bail_parse! macro,
     #   src/error.rs:248-262
     #++
 
     # Raises what `context` builds for a parse error, as usage-lib's `bail_parse!`
     # returns it as an `Err`. Mirrors the macro
-    # ([src/error.rs:248-262](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#248-262)),
+    # ([src/error.rs:248-262](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#248-262)),
     # which makes a SourceSpan from the offset and length of `span`, formats
     # its message, and returns `Err($ctx.build_err(msg, span))`. Rust's early
     # return is Ruby's `raise`, as the translation of a `Result` has it, and

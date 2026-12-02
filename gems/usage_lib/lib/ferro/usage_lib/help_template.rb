@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's help_template, src/help_template.rs:1-305
+    # SPDX-SnippetComment: usage-lib 7.5.0's help_template, src/help_template.rs:1-305
     #++
 
     module HelpTemplate

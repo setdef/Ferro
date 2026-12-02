@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's sh, src/sh.rs:1-158
+    # SPDX-SnippetComment: usage-lib 7.5.0's sh, src/sh.rs:1-158
     #++
 
     # Running the shell scripts a spec embeds in `run=`, as usage-lib runs a
@@ -19,7 +19,7 @@ module Ferro
     # written in. On Windows, when no `sh` can be started, it falls back to
     # `cmd /c`, which runs a plain command but no pipeline, `a; b`, or shebang
     # script. Standard input is closed and standard error is the process's,
-    # and the script sees `__USAGE` set to usage-lib's version, 7.4.1.
+    # and the script sees `__USAGE` set to usage-lib's version, 7.5.0.
     #
     # Both methods release Ruby's global VM lock while the script runs, so
     # other threads run meanwhile. Neither can be interrupted: usage-lib waits for
@@ -42,7 +42,7 @@ module Ferro
       # Error::UsageErr::ShellError when no shell starts, the script exits
       # with a status other than 0 or is ended by a signal, or its output is
       # not valid UTF-8. Mirrors `sh::sh`
-      # ([src/sh.rs:69-87](https://docs.rs/crate/usage-lib/7.4.1/source/src/sh.rs#69-87)).
+      # ([src/sh.rs:69-87](https://docs.rs/crate/usage-lib/7.5.0/source/src/sh.rs#69-87)).
       #
       # script
       # :   String.
@@ -50,7 +50,7 @@ module Ferro
       # As Sh.sh, with `env`'s variables added to the process environment the
       # script inherits, not put in its place: a Hash without `PATH` still
       # leaves the script its `PATH`. `nil` adds none. Mirrors
-      # `sh::sh_with_env` ([src/sh.rs:89-130](https://docs.rs/crate/usage-lib/7.4.1/source/src/sh.rs#89-130)).
+      # `sh::sh_with_env` ([src/sh.rs:89-130](https://docs.rs/crate/usage-lib/7.5.0/source/src/sh.rs#89-130)).
       #
       # script
       # :   String.

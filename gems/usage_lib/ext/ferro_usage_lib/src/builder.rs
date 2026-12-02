@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's three builders (usage-lib 7.4.1 `src/spec/builder.rs`;
+//! usage's three builders (usage-lib 7.5.0 `src/spec/builder.rs`;
 //! `doc/contributors/design/gems/usage_lib.md`, "Builders"): `SpecFlagBuilder`,
 //! `SpecArgBuilder`, and `SpecCommandBuilder`. Each method of Rust's takes
 //! `mut self` and answers `Self`; the Ruby method changes the builder and

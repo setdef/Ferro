@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::sdk` (usage-lib 7.4.1 `src/sdk/mod.rs:15-44`,
+//! `usage::sdk` (usage-lib 7.5.0 `src/sdk/mod.rs:15-44`,
 //! `src/sdk/python/mod.rs:23`, `src/sdk/typescript/mod.rs:10`): client
 //! libraries for a spec's program, in TypeScript and Python
 //! (`doc/contributors/design/gems/usage_lib.md`, "Completions, SDKs, and Go").

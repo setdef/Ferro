@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's sdk, src/sdk/mod.rs:1-44,
+    # SPDX-SnippetComment: usage-lib 7.5.0's sdk, src/sdk/mod.rs:1-44,
     #   src/sdk/python/mod.rs:1-49, and src/sdk/typescript/mod.rs:1-45
     #++
 

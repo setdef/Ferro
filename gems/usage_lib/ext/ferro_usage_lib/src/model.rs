@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's spec model as Ruby reads it (usage-lib 7.4.1 `src/spec/`;
+//! usage's spec model as Ruby reads it (usage-lib 7.5.0 `src/spec/`;
 //! `doc/contributors/design/gems/usage_lib.md`, "The spec model").
 //!
 //! Each `#[non_exhaustive]` struct is a Ruby class whose object owns its Rust
@@ -813,7 +813,7 @@ fn mount_usage(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
 
 /// `SpecCommand::usage`, `SpecFlag::usage`, `SpecArg::usage` and
 /// `SpecClause::usage`, each computing the usage string from the value's
-/// other fields (`src/spec/cmd.rs:818`, `flag.rs:924`, `arg.rs:538`,
+/// other fields (`src/spec/cmd.rs:825`, `flag.rs:924`, `arg.rs:538`,
 /// `clause.rs:108`). A field of the same name takes the instance method's
 /// place, so each is a class method taking the receiver, as Rust's
 /// `SpecFlag::usage(&flag)` spells the call.
@@ -879,7 +879,7 @@ fn arg_from(ruby: &Ruby, text: String) -> Result<Value, Error> {
 }
 
 /// `SpecCommand::all_subcommands` and `find_subcommand`
-/// (`src/spec/cmd.rs:1123-1140`).
+/// (`src/spec/cmd.rs:1139-1156`).
 fn command_all_subcommands(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Error> {
     let command = rb_self.0.get(ruby)?;
     let all = on(ruby, move || {
@@ -1072,7 +1072,7 @@ fn effective(ruby: &Ruby, which: Symbol, spec: Value, commands: RArray) -> Resul
 }
 
 /// `Spec`'s readers' companions: `is_empty`, `completer`, `for_view`, and
-/// `view_for_program` (`src/spec/mod.rs:376-604`).
+/// `view_for_program` (`src/spec/mod.rs:377-605`).
 fn spec_is_empty(ruby: &Ruby, rb_self: &RSpec) -> Result<bool, Error> {
     let value = rb_self.0.get(ruby)?;
     on(ruby, move || value.is_empty())

@@ -8,7 +8,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: usage-lib 7.4.1's docs::manpage, src/docs/manpage/renderer.rs:1-36
+      # SPDX-SnippetComment: usage-lib 7.5.0's docs::manpage, src/docs/manpage/renderer.rs:1-36
       #++
 
       # A spec's man page, in roff, the format `man` reads: usage-lib's module
@@ -33,7 +33,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: usage-lib 7.4.1's docs::manpage, src/docs/manpage/renderer.rs:1-36
+        # SPDX-SnippetComment: usage-lib 7.5.0's docs::manpage, src/docs/manpage/renderer.rs:1-36
         #++
 
         # Renders a spec's man page: its name, synopsis, description, options,
@@ -52,7 +52,7 @@ module Ferro
         # and argument.
         #
         # Mirrors usage-lib's `ManpageRenderer`
-        # ([src/docs/manpage/renderer.rs:6-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#6-36)).
+        # ([src/docs/manpage/renderer.rs:6-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/manpage/renderer.rs#6-36)).
         #
         # A writer raises `TypeError` for a value of the wrong class, `RangeError`
         # for an Integer out of range, and `FrozenError` on a frozen object
@@ -61,7 +61,7 @@ module Ferro
           include Model::Owned
           # A renderer of `spec`'s page, in manual section 1. Mirrors
           # `ManpageRenderer::new`
-          # ([src/docs/manpage/renderer.rs:14-20](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#14-20)).
+          # ([src/docs/manpage/renderer.rs:14-20](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/manpage/renderer.rs#14-20)).
           #
           # spec
           # :   Spec.
@@ -74,7 +74,7 @@ module Ferro
           # commands, 5 for file formats, 7 for miscellany, 8 for system
           # administration. The section appears in the page's `.TH` line.
           # Answers the renderer. Mirrors `ManpageRenderer::with_section`
-          # ([src/docs/manpage/renderer.rs:22-32](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#22-32)).
+          # ([src/docs/manpage/renderer.rs:22-32](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/manpage/renderer.rs#22-32)).
           #
           # Raises `RangeError` for an Integer below 0 or above 255 (Rust's
           # `u8`), and `FrozenError` for a frozen renderer
@@ -94,7 +94,7 @@ module Ferro
           def with_section: (Integer section) -> self
           # The man page, in roff. Mirrors
           # `ManpageRenderer::render`
-          # ([src/docs/manpage/renderer.rs:34-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#34-36)).
+          # ([src/docs/manpage/renderer.rs:34-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/manpage/renderer.rs#34-36)).
           def render: () -> String
         end
 

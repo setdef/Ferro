@@ -33,7 +33,7 @@ usage-argv 7.5.0. magnus 0.9.3, from the gem's
 `vendor/magnus_usage_lib`, and rb-sys 0.9.130 are the versions every
 Ferro gem locks.
 
-Citations are `file:line` under `src/` in usage-lib 7.4.1 unless they
+Citations are `file:line` under `src/` in usage-lib 7.5.0 unless they
 name another crate. usage-lib is `MIT`, "Copyright (c) 2025 Jeff Dickey"
 (the `LICENSE` in its repository; the package ships none), so the gem's
 code is too, and prose or code taken from usage-lib sits between SPDX
@@ -96,7 +96,7 @@ Ruby class to build one.
 ## Module paths
 
 Each Rust module is a Ruby module of the same name, and an item
-usage-lib's root re-exports (`src/lib.rs:5-27`) is the same class at
+usage-lib's root re-exports (`src/lib.rs:5-28`) is the same class at
 both paths: `Ferro::UsageLib::SpecFlag` is
 `Ferro::UsageLib::Spec::Flag::SpecFlag`, and `Ferro::UsageLib::Parser`
 is `Ferro::UsageLib::Parse::Parser`, and `Ferro::UsageLib::SpecUse` is
@@ -122,7 +122,7 @@ fall on one Ruby name, which the translation table does not cover:
 Most of the spec model is `#[non_exhaustive]` (`Spec`, `SpecFlag`,
 `SpecArg`, and most of the rest), and `SpecCommand`, which is not, has
 two `pub(crate)` fields, `uses` and `subcommand_lookup`
-(`src/spec/cmd.rs:64`, `:247`). So no code outside usage-lib can write
+(`src/spec/cmd.rs:65`, `:247`). So no code outside usage-lib can write
 one as a struct literal, not even with `..Default::default()`: Rust code
 gets one from a parse, `Default`, a constructor, or a builder, then
 changes its fields in place. usage-lib takes the values back
@@ -248,7 +248,7 @@ A type usage-lib compares answers `==`, and one it hashes `eql?` and
 read from a command equals the same flag a parse handed out.
 
 The translation table's equality rows govern the rest, checked here
-against usage-lib 7.4.1's derives, every `Data.define` class and every
+against usage-lib 7.5.0's derives, every `Data.define` class and every
 `==`, `eql?`, or `hash` in `lib/` included. usage-lib derives `Hash`
 only for `SpecFlag` and `SpecArg`, by hand. The `Data` classes
 `SpecAdmonition`, `SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`,
@@ -274,14 +274,14 @@ Two shapes of the clash occur.
 
 `SpecCommand`, `SpecFlag`, `SpecArg`, and `SpecClause` each have a
 public field `usage` and a public method `usage()`, both taking no
-argument (`src/spec/cmd.rs:47`, `:818`; `src/spec/flag.rs:120`, `:924`;
+argument (`src/spec/cmd.rs:48`, `:818`; `src/spec/flag.rs:120`, `:924`;
 `src/spec/arg.rs:74`, `:538`; `src/spec/clause.rs:21`, `:108`). The
 field keeps `usage` and `usage=` on the instance, as every field has a
 reader and a writer. The method is a class method that takes the
 receiver, `SpecFlag.usage(flag)`, as Rust code calls it fully qualified,
 `SpecFlag::usage(&flag)`; the translation table has a row for this case.
 usage-lib writes the field from the method when it reads a spec
-(`src/spec/mod.rs:1271-1278`), so the two agree on a spec read from KDL
+(`src/spec/mod.rs:1273-1280`), so the two agree on a spec read from KDL
 until a writer sets the field, or the spec gives a `usage` of its own.
 `SpecGroup` and `SpecMount` have the method alone
 (`src/spec/group.rs:129`, `src/spec/mount.rs:76`), which is their
@@ -316,13 +316,13 @@ keeps usage-lib's name and meaning, which differ from `Hash#merge`'s,
 and its RDoc says so. Each runs on a copy of the spec under
 `catch_unwind` and stores the copy only if usage-lib returned, so a
 panic leaves the spec as it was. `From<SpecCommand> for Spec`
-(`src/spec/mod.rs:1691-1707`) is `Spec.from(cmd)`, as `SpecArg.from` is
+(`src/spec/mod.rs:1696-1712`) is `Spec.from(cmd)`, as `SpecArg.from` is
 `From<&str>`, which checks nothing where `SpecArg.from_str` raises.
 
 ### The deprecated parse_spec
 
 `Spec::parse_spec` is `#[deprecated]` with no note
-(`src/spec/mod.rs:371-374`), and the gem binds it as `Spec.parse_spec`,
+(`src/spec/mod.rs:372-375`), and the gem binds it as `Spec.parse_spec`,
 as the translation table binds a deprecated item. Each call warns
 through `Kernel#warn` in the `:deprecated` category, which Ruby prints
 only when `Warning[:deprecated]` is on, as Ruby's deprecated methods
@@ -382,7 +382,7 @@ adds is a value of the module that is none of the bound variants, whose
 base class. The module cannot be instantiated, so the value is of a
 class private to the gem, `Unrecognized`, whose `name` is the first word
 of that text and which compares equal to another of the same text.
-usage-lib 7.4.1 has no such variant, so no Ruby call reaches it, and its
+usage-lib 7.5.0 has no such variant, so no Ruby call reaches it, and its
 test builds the class directly. The native layer's other conversions of
 `ParseValue` and `WarningKind` need no such class: `ParseValue` is
 exhaustive, and `WarningKind`'s fallback is its own `Other`.
@@ -662,7 +662,7 @@ usage-lib does.
 
 A `mount` whose `run` is not valid shell words, reached with a global
 flag before the mounted command, panics in
-`shell_words::split(..).expect(..)` (`src/spec/cmd.rs:1168-1169`). No
+`shell_words::split(..).expect(..)` (`src/spec/cmd.rs:1184-1185`). No
 check before the parse can find it exactly. The `run` that panics can
 come from a mount command's output, a spec usage-lib reads only after it
 runs that command, and whether a global flag lands before a given
@@ -741,7 +741,7 @@ rule asks, unless it is one of the cases above.
 
 Reading a spec reads its file and the files it includes, and runs no
 command. A parse resolves a `mount` by running its command once the line
-reaches a word the mounting command does not know (`src/spec/cmd.rs:1156-1199`,
+reaches a word the mounting command does not know (`src/spec/cmd.rs:1172-1215`,
 called from `src/parse.rs:1718` and the parse's other paths), and runs a
 `choices run=` command to check a value (`src/spec/choices.rs:217-255`),
 each through `sh -c` (`src/sh.rs:95-130`). Holding the GVL through those
@@ -875,8 +875,8 @@ usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
 - **Dropped:** `miette`, which implements the miette crate's
   `Diagnostic` trait for `UsageErr` (`src/error.rs:208-280`), and the
   optional `clap` dependency, which converts clap's `Command` into
-  usage-lib's types (`src/spec/mod.rs:1658-1689`,
-  `src/spec/cmd.rs:1532`). Each reaches only Rust code that holds
+  usage-lib's types (`src/spec/mod.rs:1663-1694`,
+  `src/spec/cmd.rs:1553`). Each reaches only Rust code that holds
   another crate's values.
 - **Offered:** `validation`, which evaluates an argument's `validate=`
   expression with usage-validation, where usage-lib built without it
@@ -991,7 +991,7 @@ it.
 
 ## What the gem does not bind
 
-The gem binds usage-lib 7.4.1's public API but for the items below.
+The gem binds usage-lib 7.5.0's public API but for the items below.
 usage-lib has no `#[cfg(target_os)]` item in its API, so the gem has no
 platform signature file.
 
@@ -1001,29 +1001,29 @@ These are `#[doc(hidden)]` or cannot be used outside usage-lib, so the
 translation table's hidden-item row leaves them unbound, and none is a
 deferral:
 
-| usage-lib 7.4.1 | Citation | Why |
+| usage-lib 7.5.0 | Citation | Why |
 |---|---|---|
-| the `kdl` module | `src/lib.rs:33-34` | `#[doc(hidden)]` |
-| the `shell_words` module | `src/lib.rs:51-52` | `#[doc(hidden)]` |
-| `Spec::multicall_set` | `src/spec/mod.rs:184-186` | a `#[doc(hidden)]` field |
+| the `kdl` module | `src/lib.rs:34-35` | `#[doc(hidden)]` |
+| the `shell_words` module | `src/lib.rs:52-53` | `#[doc(hidden)]` |
+| `Spec::multicall_set` | `src/spec/mod.rs:185-187` | a `#[doc(hidden)]` field |
 | `__spec_flag_attr!`, `__spec_arg_attr!`, `__spec_cmd_attr!` | `src/macros.rs:129`, `:207`, `:279` | `#[doc(hidden)]` helpers of the macros |
 | `spec::helpers::NodeHelper` | `src/spec/helpers.rs:119-203` | its fields and every method are `pub(crate)`, and its constructor takes the private `ParsingContext` |
-| `From<&SpecCommand>`, `From<&SpecFlag>`, `From<&SpecArg>`, and the other model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1233`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | converts into the hidden `kdl` module's type |
+| `From<&SpecCommand>`, `From<&SpecFlag>`, `From<&SpecArg>`, and the other model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1249`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | converts into the hidden `kdl` module's type |
 
 ### Rust machinery
 
 These have no meaning in Ruby, so nothing in Ruby stands for them:
 
-| usage-lib 7.4.1 | Citation | Why |
+| usage-lib 7.5.0 | Citation | Why |
 |---|---|---|
-| `Serialize` on the spec types, and `Deserialize` on `SpecChoices`, `SpecChoice`, `SpecChoiceAlias`, and `SpecComplete` | `src/spec/mod.rs:48`, `src/spec/choices.rs:10`, `:57`, `:68`, `src/spec/complete.rs:9` | serde's traits, which only Rust code that holds a serializer reaches |
-| `usage::Result`, `usage::error::Result`, `miette::Result` | `src/error.rs:170`, `src/lib.rs:42`, `src/miette.rs:123` | type aliases, which only Rust code writes; `Report` is a type alias too, and is the same class as `Miette::Error` |
+| `Serialize` on the spec types, and `Deserialize` on `SpecChoices`, `SpecChoice`, `SpecChoiceAlias`, and `SpecComplete` | `src/spec/mod.rs:49`, `src/spec/choices.rs:10`, `:57`, `:68`, `src/spec/complete.rs:9` | serde's traits, which only Rust code that holds a serializer reaches |
+| `usage::Result`, `usage::error::Result`, `miette::Result` | `src/error.rs:170`, `src/lib.rs:43`, `src/miette.rs:123` | type aliases, which only Rust code writes; `Report` is a type alias too, and is the same class as `Miette::Error` |
 | `IntoDiagnostic` | `src/miette.rs:178-189` | a trait on Rust's `Result`; Ruby code wraps an exception with `Miette::Error.new` |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |
 
 ### Impossible
 
-| usage-lib 7.4.1 | Citation | Why |
+| usage-lib 7.5.0 | Citation | Why |
 |---|---|---|
 | `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers `Option<&mut T>`, a place inside the value. Ruby holds every enum variant as a value that does not change, by the translation table's tuple and struct variant rows, and a `Bool`'s payload is `true` or `false`, which no Ruby reference can point into, so the translation table's row for such a method calls it impossible |
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::parse` (usage-lib 7.4.1 `src/parse.rs`): `Parser`, its
+//! `usage::parse` (usage-lib 7.5.0 `src/parse.rs`): `Parser`, its
 //! `ParseOutput`, the values and roles that output holds, and the free
 //! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
 //!
@@ -401,7 +401,7 @@ struct Options {
 /// The panic usage raises for a mount whose `run` is not valid shell
 /// words, once a global flag precedes the mounted command: `expect`'s
 /// message and the `Debug` text of usage's `shell_words::ParseError`
-/// (`src/spec/cmd.rs:1168-1169`, `src/shell_words.rs:9`). No other code in
+/// (`src/spec/cmd.rs:1184-1185`, `src/shell_words.rs:9`). No other code in
 /// usage writes it.
 pub const MOUNT_PANIC: &str = "mount command should be valid shell syntax: ParseError";
 
@@ -843,7 +843,7 @@ mod tests {
     use crate::{capture, Panic};
 
     /// A spec with a global flag and a mount whose `run` is not valid shell
-    /// words, the case of usage's `src/spec/cmd.rs:1168-1169`.
+    /// words, the case of usage's `src/spec/cmd.rs:1184-1185`.
     fn unsplittable() -> Spec {
         "bin \"ex\"\nflag \"--g\" global=#true\ncmd \"m\" { mount run=\"echo 'unterminated\" }\n"
             .parse()

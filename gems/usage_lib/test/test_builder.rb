@@ -8,7 +8,7 @@
 require "test_helper"
 
 # usage's builders (doc/contributors/design/gems/usage_lib.md, "Builders"), with
-# the tests of usage-lib 7.4.1's src/spec/builder.rs.
+# the tests of usage-lib 7.5.0's src/spec/builder.rs.
 class TestBuilder < Minitest::Test
   include UsageSuite
 
@@ -19,7 +19,7 @@ class TestBuilder < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.4.1 src/spec/builder.rs
+  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/spec/builder.rs
 
   def test_flag_builder_basic
     flag = F.new.name("verbose").short("v").long("verbose").help("Enable verbose output").build

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecOutput, Framing, Selector, and the effective outputs, usage-lib 7.4.1 src/spec/output.rs:79-660
+    # SPDX-SnippetComment: SpecOutput, Framing, Selector, and the effective outputs, usage-lib 7.5.0 src/spec/output.rs:79-666
     #++
 
     class SpecOutput

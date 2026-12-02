@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Parsing a command line (usage-lib 7.4.1 src/parse.rs;
+# Parsing a command line (usage-lib 7.5.0 src/parse.rs;
 # doc/contributors/design/gems/usage_lib.md, "Parsing").
 class TestParse < Minitest::Test
   include UsageSuite
@@ -53,7 +53,7 @@ class TestParse < Minitest::Test
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
   # SPDX-SnippetComment: the Parser doc example and the explain tests of
-  #   usage-lib 7.4.1, src/parse.rs:712-731 and :11670-11800
+  #   usage-lib 7.5.0, src/parse.rs:712-731 and :11670-11800
 
   def test_the_parser_reads_a_custom_environment
     spec = spec(%(flag "--name <name>" env="NAME"))
@@ -438,7 +438,7 @@ class TestParse < Minitest::Test
   # :315-317), so a later usage can add a variant the gem does not bind. The
   # native layer builds the class named here for it, as `UsageErr`'s falls
   # back to its base class (ext/ferro_usage_lib/src/parse.rs, `unrecognized`),
-  # and no usage-lib 7.4.1 value reaches it.
+  # and no usage-lib 7.5.0 value reaches it.
   def test_a_variant_a_later_usage_adds_is_a_value_of_the_enums_module
     [P::ValueOrigin, P::TokenRole].each do |enum|
       later = enum.const_get(:Unrecognized).new("Later { x: 1 }")
@@ -479,7 +479,7 @@ class TestParse < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: usage-lib 7.4.1 src/spec/cmd.rs:1168-1169 expects a
+  # SPDX-SnippetComment: usage-lib 7.5.0 src/spec/cmd.rs:1184-1185 expects a
   #   mount command to be valid shell syntax, once a global flag precedes it
 
   def test_a_mount_that_is_not_shell_words_raises_argument_error

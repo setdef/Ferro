@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.4.1 src/spec/admonition.rs:4-32
+    # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.5.0 src/spec/admonition.rs:4-32
     #++
 
     class SpecAdmonition < Data.define(:kind, :text)

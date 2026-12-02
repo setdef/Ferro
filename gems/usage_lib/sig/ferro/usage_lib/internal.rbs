@@ -10,7 +10,7 @@ module Ferro
           # SPDX-SnippetBegin
           # SPDX-License-Identifier: MIT
           # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-          # SPDX-SnippetComment: Base and SpecConfigType, usage-lib 7.4.1
+          # SPDX-SnippetComment: Base and SpecConfigType, usage-lib 7.5.0
           #   src/spec/config_type.rs:1-160, their doc comments
           #++
 
@@ -41,7 +41,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+        # SPDX-SnippetComment: the parse module of usage-lib 7.5.0, src/parse.rs:217-1317
         #   and :5663-5817
         #++
 
@@ -90,7 +90,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+        # SPDX-SnippetComment: the parse module of usage-lib 7.5.0, src/parse.rs:217-1317
         #   and :5663-5817
         #++
 
@@ -146,11 +146,11 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's macros, src/macros.rs:23-376,
+    # SPDX-SnippetComment: usage-lib 7.5.0's macros, src/macros.rs:23-376,
     #   their doc comments
     #++
 
-    # What the macros of usage-lib 7.4.1 share. Private to the gem.
+    # What the macros of usage-lib 7.5.0 share. Private to the gem.
     module Macros
       # The keys `spec_flag!` accepts after its `;`
       # (`src/macros.rs:130-161`).

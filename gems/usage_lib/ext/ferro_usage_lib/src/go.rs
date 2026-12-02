@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::go` (usage-lib 7.4.1 `src/go/mod.rs:49-100`, `:1786-1796`,
+//! `usage::go` (usage-lib 7.5.0 `src/go/mod.rs:49-100`, `:1786-1796`,
 //! `src/go/types.rs:9-45`): a spec's parse tables as Go source
 //! (`doc/contributors/design/gems/usage_lib.md`, "Completions, SDKs, and Go"
 //! and "Errors that are only a message"). It is text usage writes; nothing

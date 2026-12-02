@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The sections a help_template places (usage-lib 7.4.1 src/help_template.rs).
+# The sections a help_template places (usage-lib 7.5.0 src/help_template.rs).
 class TestHelpTemplate < Minitest::Test
   include UsageSuite
 
@@ -16,7 +16,7 @@ class TestHelpTemplate < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's help_template,
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's help_template,
   #   src/help_template.rs:595-692
 
   def test_whitespace_alone_is_not_a_layout

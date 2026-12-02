@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Go parse tables (usage-lib 7.4.1 src/go/).
+# Go parse tables (usage-lib 7.5.0 src/go/).
 class TestGo < Minitest::Test
   include UsageSuite
 
@@ -25,7 +25,7 @@ class TestGo < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's go, src/go/mod.rs:1920-2185
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's go, src/go/mod.rs:1920-2185
   #   and src/go/types.rs:111-143
 
   def test_rich_choices_keep_acceptance_visibility_and_strictness_separate

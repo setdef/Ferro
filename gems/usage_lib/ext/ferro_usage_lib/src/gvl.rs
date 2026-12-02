@@ -5,7 +5,7 @@
 //! (`doc/contributors/design/gems/usage_lib.md`, "The GVL").
 //!
 //! Reading a spec reads its file and the files it includes, and runs a
-//! `mount`'s command (usage-lib 7.4.1 `src/spec/mod.rs:209-261`); a parse
+//! `mount`'s command (usage-lib 7.5.0 `src/spec/mod.rs:210-262`); a parse
 //! runs a `choices run=` command to check a value
 //! (`src/spec/choices.rs:217-255`), through `sh -c` (`src/sh.rs:95-130`).
 //! Holding the GVL through those would stop every other Ruby thread.

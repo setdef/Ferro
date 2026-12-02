@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Client libraries (usage-lib 7.4.1 src/sdk/).
+# Client libraries (usage-lib 7.5.0 src/sdk/).
 class TestSdk < Minitest::Test
   include UsageSuite
 
@@ -32,7 +32,7 @@ class TestSdk < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's sdk, src/sdk/python/mod.rs:1076-1520
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's sdk, src/sdk/python/mod.rs:1076-1520
   #   and src/sdk/typescript/types.rs:392-660
 
   def test_structured_output_client_imports_its_runtime_result_types

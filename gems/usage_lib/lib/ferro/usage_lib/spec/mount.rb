@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecMount, usage-lib 7.4.1 src/spec/mount.rs:10-100
+    # SPDX-SnippetComment: SpecMount, usage-lib 7.5.0 src/spec/mount.rs:10-100
     #++
 
     class SpecMount

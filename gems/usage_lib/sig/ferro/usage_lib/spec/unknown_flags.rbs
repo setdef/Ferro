@@ -7,13 +7,13 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: UnknownFlags, usage-lib 7.4.1 src/spec/unknown_flags.rs:1-50
+    # SPDX-SnippetComment: UnknownFlags, usage-lib 7.5.0 src/spec/unknown_flags.rs:1-50
     #++
 
     # What a parse does with a word that looks like a flag and names none:
     # offer it to the arguments as a Value, the default, or refuse it as an
     # Error. Mirrors usage-lib's `UnknownFlags`
-    # ([src/spec/unknown_flags.rs:23-50](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/unknown_flags.rs#23-50)).
+    # ([src/spec/unknown_flags.rs:23-50](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/unknown_flags.rs#23-50)).
     class UnknownFlags
       extend Model::FieldlessEnum
       include Model::Variant
@@ -22,14 +22,14 @@ module Ferro
       # extra word would produce.
       #
       # Mirrors usage-lib's `UnknownFlags::Value`
-      # ([src/spec/unknown_flags.rs:30](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/unknown_flags.rs#30)).
+      # ([src/spec/unknown_flags.rs:30](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/unknown_flags.rs#30)).
       Value: UnknownFlags
       # Reject the token. A CLI that declares all its flags gets typo
       # detection this way, at the price of needing `--` to pass a value that
       # begins with a dash.
       #
       # Mirrors usage-lib's `UnknownFlags::Error`
-      # ([src/spec/unknown_flags.rs:34](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/unknown_flags.rs#34)).
+      # ([src/spec/unknown_flags.rs:34](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/unknown_flags.rs#34)).
       Error: UnknownFlags
       # The default, Value. Mirrors usage-lib's `Default`, the value Rust gives
       # when none is chosen.
@@ -56,7 +56,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: UnknownFlags, usage-lib 7.4.1 src/spec/unknown_flags.rs:1-50
+      # SPDX-SnippetComment: UnknownFlags, usage-lib 7.5.0 src/spec/unknown_flags.rs:1-50
       #++
 
       # Rust's module `usage::spec::unknown_flags`.

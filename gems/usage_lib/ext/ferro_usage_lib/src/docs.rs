@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::cli` (usage-lib 7.4.1 `src/docs/cli/mod.rs:1-40`,
+//! `usage::docs::cli` (usage-lib 7.5.0 `src/docs/cli/mod.rs:1-40`,
 //! `style.rs:1-47`): a program's help page, from its spec.
 
 use std::collections::HashMap;

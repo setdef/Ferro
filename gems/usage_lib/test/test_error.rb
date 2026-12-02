@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# usage's errors as Ruby classes (usage-lib 7.4.1 src/error.rs, src/miette.rs;
+# usage's errors as Ruby classes (usage-lib 7.5.0 src/error.rs, src/miette.rs;
 # doc/contributors/design/gems/usage_lib.md, "Errors").
 class TestError < Minitest::Test
   include UsageSuite
@@ -18,7 +18,7 @@ class TestError < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the Display texts of usage-lib 7.4.1's UsageErr,
+  # SPDX-SnippetComment: the Display texts of usage-lib 7.5.0's UsageErr,
   #   src/error.rs:21-166
 
   def test_a_struct_variant_takes_its_fields_by_name

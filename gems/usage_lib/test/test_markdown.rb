@@ -11,7 +11,7 @@ require "test_helper"
 # without it lacks it.
 return unless Ferro::UsageLib::FEATURES.include?("markdown")
 
-# A spec's reference in Markdown (usage-lib 7.4.1 src/docs/markdown/).
+# A spec's reference in Markdown (usage-lib 7.5.0 src/docs/markdown/).
 class TestMarkdown < Minitest::Test
   include UsageSuite
 
@@ -32,9 +32,9 @@ class TestMarkdown < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's docs::markdown,
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's docs::markdown,
   #   src/docs/markdown/arg.rs:19-25, flag.rs:19-25, spec.rs:51-229,
-  #   cmd.rs:37-395, config.rs:25-246, and renderer.rs:441-633
+  #   cmd.rs:37-515, config.rs:25-246, and renderer.rs:441-633
 
   def test_render_markdown_arg
     spec = spec(%(arg "arg1" help="arg1 description"))

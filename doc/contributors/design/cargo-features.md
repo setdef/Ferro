@@ -78,7 +78,7 @@ One build cannot hold both sides of these.
   environment.
 - usage-lib's `cli-help` makes a parse answer `--help` with the help
   page, where usage built without it answers with the word `help`
-  (usage-lib 7.4.1 `src/parse.rs:4681-4730`). Its default `docs`, and the
+  (usage-lib 7.5.0 `src/parse.rs:4681-4730`). Its default `docs`, and the
   `markdown` and `manpage` under it, each need `cli-help`
   (`Cargo.toml:45-64`), so a build can leave `cli-help` out only by
   leaving out the renderers with it, which takes them out of what Ruby
@@ -138,7 +138,7 @@ the features wanted; rfd's `wayland` is such a case.
 | ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](gems/rfd.md), "common-controls-v6") | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify_rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
-| ferro-usage_lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | coexists, and changes behavior |
+| ferro-usage_lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.5.0 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | coexists, and changes behavior |
 | ferro-usage_lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | replaces the defaults |
 | ferro-usage_lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
 | ferro-usage_lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |

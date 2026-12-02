@@ -11,7 +11,7 @@ require "test_helper"
 # without it lacks it.
 return unless Ferro::UsageLib::FEATURES.include?("cli-help")
 
-# Help pages (usage-lib 7.4.1 src/docs/cli/mod.rs).
+# Help pages (usage-lib 7.5.0 src/docs/cli/mod.rs).
 class TestDocs < Minitest::Test
   include UsageSuite
 
@@ -22,7 +22,7 @@ class TestDocs < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's docs::cli,
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's docs::cli,
   #   src/docs/cli/mod.rs:1379-1418
 
   def test_flag_aliases_do_not_leak_into_interactive_help

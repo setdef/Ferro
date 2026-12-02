@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::Spec` (usage-lib 7.4.1 `src/spec/mod.rs:48-1717`): reading a
+//! `usage::Spec` (usage-lib 7.5.0 `src/spec/mod.rs:49-1722`): reading a
 //! spec, and writing it back as KDL.
 
 use std::collections::HashMap;
@@ -62,32 +62,32 @@ fn read(
     settle(ruby, outcome, |ruby, spec| Ok(wrap_spec(ruby, spec)))
 }
 
-/// `impl FromStr for Spec` (`src/spec/mod.rs:1645-1656`).
+/// `impl FromStr for Spec` (`src/spec/mod.rs:1650-1661`).
 fn spec_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
     read(ruby, move || Spec::from_str(&text))
 }
 
-/// `Spec::parse_file` (`src/spec/mod.rs:262-265`).
+/// `Spec::parse_file` (`src/spec/mod.rs:263-266`).
 fn spec_parse_file(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_file(&path))
 }
 
-/// `Spec::parse_script` (`src/spec/mod.rs:309-324`).
+/// `Spec::parse_script` (`src/spec/mod.rs:310-325`).
 fn spec_parse_script(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_script(&path))
 }
 
-/// `Spec::parse_script_str` (`src/spec/mod.rs:333-335`).
+/// `Spec::parse_script_str` (`src/spec/mod.rs:334-336`).
 fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_script_str(&text))
 }
 
-/// `Spec::parse_str_with_path` (`src/spec/mod.rs:345-347`).
+/// `Spec::parse_str_with_path` (`src/spec/mod.rs:346-348`).
 fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_str_with_path(&text, &path))
 }
 
-/// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:356-364`).
+/// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:357-365`).
 fn spec_parse_str_with_path_and_env(
     ruby: &Ruby,
     text: String,
@@ -99,13 +99,13 @@ fn spec_parse_str_with_path_and_env(
     })
 }
 
-/// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1281-1643`).
+/// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1283-1648`).
 fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
     let spec = spec.0.get(ruby)?;
     on(ruby, move || spec.to_string())
 }
 
-/// `Spec::parse_spec` (`src/spec/mod.rs:371-374`), deprecated in usage with no
+/// `Spec::parse_spec` (`src/spec/mod.rs:372-375`), deprecated in usage with no
 /// note, and bound as every deprecated item is
 /// (`doc/contributors/design/gems/usage_lib.md`, "The deprecated
 /// `parse_spec`"); Ruby warns.
@@ -141,12 +141,12 @@ fn change<R>(
     }))
 }
 
-/// `Spec::restamp` (`src/spec/mod.rs:209-211`).
+/// `Spec::restamp` (`src/spec/mod.rs:210-212`).
 fn spec_restamp(ruby: &Ruby, rb_self: Obj<RSpec>) -> Result<(), Error> {
     change(ruby, rb_self, Spec::restamp)?.map_err(|panic| crate::panic_error(ruby, &panic))
 }
 
-/// `Spec::merge` (`src/spec/mod.rs:1036-1100`), which moves `other` in;
+/// `Spec::merge` (`src/spec/mod.rs:1038-1102`), which moves `other` in;
 /// Ruby's `other` keeps its own value.
 fn spec_merge(ruby: &Ruby, rb_self: Obj<RSpec>, other: Value) -> Result<(), Error> {
     let other = Spec::from_ruby(ruby, other)?;
@@ -154,7 +154,7 @@ fn spec_merge(ruby: &Ruby, rb_self: Obj<RSpec>, other: Value) -> Result<(), Erro
         .map_err(|panic| crate::panic_error(ruby, &panic))
 }
 
-/// `Spec::resolve_mount_outputs` (`src/spec/mod.rs:218-261`): runs
+/// `Spec::resolve_mount_outputs` (`src/spec/mod.rs:219-262`): runs
 /// nothing, so with the GVL held. On an error the spec is left as Rust's
 /// `&mut self` leaves it.
 fn spec_resolve_mount_outputs(
@@ -170,14 +170,14 @@ fn spec_resolve_mount_outputs(
     settle(ruby, outcome, |ruby, ()| Ok(ruby.qnil().as_value()))
 }
 
-/// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1691-1707`).
+/// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1696-1712`).
 fn spec_from_command(ruby: &Ruby, cmd: Value) -> Result<Value, Error> {
     let cmd = usage::SpecCommand::from_ruby(ruby, cmd)?;
     let spec = crate::on(ruby, move || Spec::from(cmd))?;
     Ok(owned::<RSpec>(ruby, spec))
 }
 
-/// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).
+/// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1714-1722`).
 fn spec_is_true(value: bool) -> bool {
     usage::spec::is_true(&value)
 }

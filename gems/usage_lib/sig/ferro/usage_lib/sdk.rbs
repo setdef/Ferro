@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's sdk, src/sdk/mod.rs:1-44,
+    # SPDX-SnippetComment: usage-lib 7.5.0's sdk, src/sdk/mod.rs:1-44,
     #   src/sdk/python/mod.rs:1-49, and src/sdk/typescript/mod.rs:1-45
     #++
 
@@ -37,20 +37,20 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: usage-lib 7.4.1's sdk, src/sdk/mod.rs:1-44,
+      # SPDX-SnippetComment: usage-lib 7.5.0's sdk, src/sdk/mod.rs:1-44,
       #   src/sdk/python/mod.rs:1-49, and src/sdk/typescript/mod.rs:1-45
       #++
 
       # The language of a client library: TypeScript or Python. Mirrors
-      # usage-lib's `SdkLanguage` ([src/sdk/mod.rs:15-19](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#15-19)).
+      # usage-lib's `SdkLanguage` ([src/sdk/mod.rs:15-19](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#15-19)).
       class SdkLanguage
         extend Model::FieldlessEnum
         include Model::Variant
         # A TypeScript client. Mirrors usage-lib's `SdkLanguage::TypeScript`
-        # ([src/sdk/mod.rs:17](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#17)).
+        # ([src/sdk/mod.rs:17](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#17)).
         TypeScript: SdkLanguage
         # A Python client. Mirrors usage-lib's `SdkLanguage::Python`
-        # ([src/sdk/mod.rs:18](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#18)).
+        # ([src/sdk/mod.rs:18](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#18)).
         Python: SdkLanguage
         # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
         # derived `Debug`).
@@ -58,7 +58,7 @@ module Ferro
       end
 
       # What to generate. Mirrors usage-lib's `SdkOptions`
-      # ([src/sdk/mod.rs:21-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#21-26)),
+      # ([src/sdk/mod.rs:21-26](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#21-26)),
       # a struct whose fields Rust code sets directly, so a frozen `Data`
       # value here.
       #
@@ -76,13 +76,13 @@ module Ferro
         include Model::ByIdentity
 
         # The language to generate the SDK in, an SdkLanguage.
-        # Mirrors the field `SdkOptions::language` ([src/sdk/mod.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#23)).
+        # Mirrors the field `SdkOptions::language` ([src/sdk/mod.rs:23](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#23)).
         attr_reader language: SdkLanguage
         # The name of the generated package, a String, or `nil`.
-        # Mirrors the field `SdkOptions::package_name` ([src/sdk/mod.rs:24](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#24)).
+        # Mirrors the field `SdkOptions::package_name` ([src/sdk/mod.rs:24](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#24)).
         attr_reader package_name: String?
         # The source file the generated files name, a String, or `nil`.
-        # Mirrors the field `SdkOptions::source_file` ([src/sdk/mod.rs:25](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#25)).
+        # Mirrors the field `SdkOptions::source_file` ([src/sdk/mod.rs:25](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#25)).
         attr_reader source_file: String?
         # Returns a new SdkOptions, a frozen value whose members are
         # `language`, `package_name`, and `source_file`, in that order.
@@ -94,7 +94,7 @@ module Ferro
       end
 
       # One file of a client library. Mirrors usage-lib's `SdkFile`
-      # ([src/sdk/mod.rs:33-37](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#33-37)).
+      # ([src/sdk/mod.rs:33-37](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#33-37)).
       #
       # path
       # :   String, relative to the library's directory, such as
@@ -106,9 +106,9 @@ module Ferro
         include Model::ByIdentity
 
         # Where the file goes, relative to the SDK's root, a String.
-        # Mirrors the field `SdkFile::path` ([src/sdk/mod.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#35)).
+        # Mirrors the field `SdkFile::path` ([src/sdk/mod.rs:35](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#35)).
         attr_reader path: String
-        # The file's text, a String. Mirrors the field `SdkFile::content` ([src/sdk/mod.rs:36](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#36)).
+        # The file's text, a String. Mirrors the field `SdkFile::content` ([src/sdk/mod.rs:36](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#36)).
         attr_reader content: String
         # Returns a new SdkFile, a frozen value whose members are `path` and
         # `content`, in that order.
@@ -120,7 +120,7 @@ module Ferro
       end
 
       # The files of a client library. Mirrors usage-lib's `SdkOutput`
-      # ([src/sdk/mod.rs:28-31](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#28-31)).
+      # ([src/sdk/mod.rs:28-31](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#28-31)).
       #
       # files
       # :   Array of SdkFile.
@@ -128,7 +128,7 @@ module Ferro
         include Model::ByIdentity
 
         # The generated files, an Array of SdkFile.
-        # Mirrors the field `SdkOutput::files` ([src/sdk/mod.rs:30](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#30)).
+        # Mirrors the field `SdkOutput::files` ([src/sdk/mod.rs:30](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#30)).
         attr_reader files: Array[SdkFile]
         # Returns a new SdkOutput, a frozen value whose member is `files`.
         def self.new: (Array[SdkFile] files) -> instance
@@ -140,7 +140,7 @@ module Ferro
 
       # The client library for `spec`'s program in `opts.language`.
       # Mirrors `sdk::generate`
-      # ([src/sdk/mod.rs:39-44](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#39-44)).
+      # ([src/sdk/mod.rs:39-44](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs#39-44)).
       #
       # spec
       # :   Spec.
@@ -155,7 +155,7 @@ module Ferro
         # The Python client library for `spec`'s program, whatever
         # `opts.language` says. Mirrors
         # `sdk::python::generate`
-        # ([src/sdk/python/mod.rs:23-49](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/python/mod.rs#23-49)).
+        # ([src/sdk/python/mod.rs:23-49](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/python/mod.rs#23-49)).
         #
         # spec
         # :   Spec.
@@ -171,7 +171,7 @@ module Ferro
         # The TypeScript client library for `spec`'s program, whatever
         # `opts.language` says. Mirrors
         # `sdk::typescript::generate`
-        # ([src/sdk/typescript/mod.rs:10-35](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/typescript/mod.rs#10-35)).
+        # ([src/sdk/typescript/mod.rs:10-35](https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/typescript/mod.rs#10-35)).
         #
         # spec
         # :   Spec.

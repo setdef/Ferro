@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Shell completion scripts (usage-lib 7.4.1 src/complete/).
+# Shell completion scripts (usage-lib 7.5.0 src/complete/).
 class TestComplete < Minitest::Test
   include UsageSuite
 
@@ -22,7 +22,7 @@ class TestComplete < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.4.1's complete, src/complete/mod.rs:92-107,
+  # SPDX-SnippetComment: tests of usage-lib 7.5.0's complete, src/complete/mod.rs:92-107,
   #   bash.rs:268-307, fish.rs:165-232, zsh.rs:271-310, nu.rs:109-140, and
   #   powershell.rs:92-123, whose snapshot files the crate's package leaves out,
   #   so these check what each script must hold

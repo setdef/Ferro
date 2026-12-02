@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: Base and SpecConfigType, usage-lib 7.4.1
+    # SPDX-SnippetComment: Base and SpecConfigType, usage-lib 7.5.0
     #   src/spec/config_type.rs:1-160, their doc comments
     #++
 

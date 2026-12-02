@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecCommandEffect, usage-lib 7.4.1 src/spec/effect.rs:1-107
+    # SPDX-SnippetComment: SpecCommandEffect, usage-lib 7.5.0 src/spec/effect.rs:1-107
     #++
 
     class SpecCommandEffect

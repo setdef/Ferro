@@ -8,16 +8,16 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.4.1 src/spec/choices.rs:10-270
+      # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.5.0 src/spec/choices.rs:10-270
       #++
 
       # The environment variable the choices read values from, or `nil`.
       # Mirrors the field `SpecChoices::env`
-      # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).
+      # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#26-28)).
       def env: () -> String?
       # The environment variable the choices read values from, or `nil`:
       # usage-lib's method `SpecChoices::env`
-      # ([src/spec/choices.rs:85-90](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-90)),
+      # ([src/spec/choices.rs:85-90](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#85-90)),
       # which reads the field #env. It is a class method that takes the
       # choices, as SpecChoices.run is, and exists only in a build with
       # `unstable_choices_env` (FEATURES); without it, `env` is the method,
@@ -28,12 +28,12 @@ module Ferro
       def self.env: (SpecChoices choices) -> String?
       # Writes the field `env`, a String or `nil`. Defined only in a build
       # with `unstable_choices_env` (FEATURES), as Rust compiles the field
-      # only then ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).
+      # only then ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#26-28)).
       def env=: (String? value) -> String?
       # Sets `env`, a String or `nil`, and answers `nil`. Defined only in a
       # build with `unstable_choices_env` (FEATURES). Mirrors
       # `SpecChoices::set_env`
-      # ([src/spec/choices.rs:98-101](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#98-101)).
+      # ([src/spec/choices.rs:98-101](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#98-101)).
       def set_env: (String? env) -> nil
 
       #--
@@ -46,13 +46,13 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: the builders of usage-lib 7.4.1 src/spec/builder.rs,
+      # SPDX-SnippetComment: the builders of usage-lib 7.5.0 src/spec/builder.rs,
       #   their doc comments
       #++
 
       # Set choices from an environment variable. Mirrors
       # `SpecArgBuilder::choices_env`
-      # ([src/spec/builder.rs:799-803](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#799-803)). Defined only when the gem
+      # ([src/spec/builder.rs:799-803](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#799-803)). Defined only when the gem
       # is built with usage-lib's `unstable_choices_env` feature (FEATURES).
       def choices_env: (String env) -> self
 

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's docs::manpage, src/docs/manpage/renderer.rs:1-36
+    # SPDX-SnippetComment: usage-lib 7.5.0's docs::manpage, src/docs/manpage/renderer.rs:1-36
     #++
 
     module Docs

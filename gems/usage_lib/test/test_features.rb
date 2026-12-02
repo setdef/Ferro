@@ -29,7 +29,7 @@ class TestFeatures < Minitest::Test
   end
 
   # usage builds docs::cli and the error of its template engine with
-  # cli-help, and each renderer with its feature (src/lib.rs:44-45,
+  # cli-help, and each renderer with its feature (src/lib.rs:45-46,
   # src/docs/mod.rs:5-15, src/error.rs:88-90); a build without one has
   # nothing of it.
   def test_the_renderers_need_their_features
@@ -44,7 +44,7 @@ class TestFeatures < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.4.1 src/parse.rs:3660-3676
+  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/parse.rs:3660-3676
   #   and :10805-10835
 
   def test_a_validation_expression_needs_its_feature

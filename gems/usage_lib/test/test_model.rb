@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The spec model's readers and methods (usage-lib 7.4.1 src/spec/;
+# The spec model's readers and methods (usage-lib 7.5.0 src/spec/;
 # doc/contributors/design/gems/usage_lib.md, "The spec model"), read from
 # Proof's spec and from small ones.
 class TestModel < Minitest::Test
@@ -145,7 +145,7 @@ class TestModel < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the flag and argument forms usage-lib 7.4.1 reads,
+  # SPDX-SnippetComment: the flag and argument forms usage-lib 7.5.0 reads,
   #   src/spec/flag.rs:1259-1404 and src/spec/arg.rs:804-935
 
   def test_a_flag_reads_from_its_spec_form
@@ -181,7 +181,7 @@ class TestModel < Minitest::Test
 
   # The computed usage string is a class method that takes the receiver, as
   # Rust's SpecFlag::usage(&flag) does, since the field has the instance
-  # method's name (usage-lib 7.4.1 src/spec/flag.rs:120 and :924).
+  # method's name (usage-lib 7.5.0 src/spec/flag.rs:120 and :924).
   def test_a_flags_usage_follows_a_change_made_through_a_writer
     flag = U::SpecFlag.from_str("-f --force")
 
@@ -245,7 +245,7 @@ class TestModel < Minitest::Test
   # The method `run()` and the field `run` of one name: the field keeps the
   # name on the instance, and the method is a class method that takes the
   # receiver, as Rust's `SpecChoices::run(&choices)` is written
-  # (usage-lib 7.4.1 src/spec/choices.rs:36 and :105).
+  # (usage-lib 7.5.0 src/spec/choices.rs:36 and :105).
   def test_the_run_method_of_choices_is_a_class_method_that_takes_the_receiver
     plain = spec(%(arg "<x>" { choices "a" "b" }\n)).cmd.args.first.choices
     run = spec(%(arg "<x>" { choices "a" run="echo b" }\n)).cmd.args.first.choices.dup
@@ -318,8 +318,8 @@ class TestModel < Minitest::Test
     assert_same U::SpecChoices, U::Spec::Choices::SpecChoices
   end
 
-  # usage-lib 7.4.1 re-exports SpecUse and the three `_ref` functions at its
-  # root (src/lib.rs:15-23), and the module spec::flagset holds SpecUse too.
+  # usage-lib 7.5.0 re-exports SpecUse and the three `_ref` functions at its
+  # root (src/lib.rs:16-24), and the module spec::flagset holds SpecUse too.
   def test_the_root_names_what_usage_re_exports
     assert_same U::SpecUse, U::Spec::Flagset::SpecUse
     assert_equal "Ferro::UsageLib::SpecUse", U::SpecUse.name

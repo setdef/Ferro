@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::manpage` (usage-lib 7.4.1
+//! `usage::docs::manpage` (usage-lib 7.5.0
 //! `src/docs/manpage/renderer.rs:6-36`): a spec's Unix man page, in roff
 //! (`doc/contributors/design/gems/usage_lib.md`, "Markdown and man pages"). The
 //! Ruby object holds the renderer as `markdown.rs` holds its own.

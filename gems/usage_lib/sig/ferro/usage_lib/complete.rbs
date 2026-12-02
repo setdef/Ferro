@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.4.1's complete, src/complete/mod.rs:1-90
+    # SPDX-SnippetComment: usage-lib 7.5.0's complete, src/complete/mod.rs:1-90
     #++
 
     # Shell completion scripts, as usage-lib's module `usage::complete` writes
@@ -40,12 +40,12 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: usage-lib 7.4.1's complete, src/complete/mod.rs:1-90
+      # SPDX-SnippetComment: usage-lib 7.5.0's complete, src/complete/mod.rs:1-90
       #++
 
       # What to generate a completion script for. Mirrors usage-lib's
       # `CompleteOptions`
-      # ([src/complete/mod.rs:10-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#10-26)),
+      # ([src/complete/mod.rs:10-26](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#10-26)),
       # a struct whose fields Rust code sets directly, so a frozen `Data`
       # value here.
       #
@@ -78,25 +78,25 @@ module Ferro
         include Model::ByIdentity
 
         # The path to the `usage` binary, a String, such as `"usage"` or
-        # `"/usr/local/bin/usage"`. Mirrors the field `CompleteOptions::usage_bin` ([src/complete/mod.rs:12-13](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#12-13)).
+        # `"/usr/local/bin/usage"`. Mirrors the field `CompleteOptions::usage_bin` ([src/complete/mod.rs:12-13](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#12-13)).
         attr_reader usage_bin: String
         # The shell to complete for, a String: `"bash"`, `"fish"`, `"nu"`
-        # (Nushell), `"powershell"`, or `"zsh"`. Mirrors the field `CompleteOptions::shell` ([src/complete/mod.rs:14-15](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#14-15)).
+        # (Nushell), `"powershell"`, or `"zsh"`. Mirrors the field `CompleteOptions::shell` ([src/complete/mod.rs:14-15](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#14-15)).
         attr_reader shell: String
         # The name of the program to complete, a String.
-        # Mirrors the field `CompleteOptions::bin` ([src/complete/mod.rs:16-17](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#16-17)).
+        # Mirrors the field `CompleteOptions::bin` ([src/complete/mod.rs:16-17](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#16-17)).
         attr_reader bin: String
         # A key, such as the program's version, that saves regenerating the spec
-        # file, or `nil`. Mirrors the field `CompleteOptions::cache_key` ([src/complete/mod.rs:18-19](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#18-19)).
+        # file, or `nil`. Mirrors the field `CompleteOptions::cache_key` ([src/complete/mod.rs:18-19](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#18-19)).
         attr_reader cache_key: String?
         # The Spec to embed in the completion script, or `nil`.
-        # Mirrors the field `CompleteOptions::spec` ([src/complete/mod.rs:20-21](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#20-21)).
+        # Mirrors the field `CompleteOptions::spec` ([src/complete/mod.rs:20-21](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#20-21)).
         attr_reader spec: Spec?
         # The command that prints the spec when the script runs, a String, or
-        # `nil`. Mirrors the field `CompleteOptions::usage_cmd` ([src/complete/mod.rs:22-23](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#22-23)).
+        # `nil`. Mirrors the field `CompleteOptions::usage_cmd` ([src/complete/mod.rs:22-23](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#22-23)).
         attr_reader usage_cmd: String?
         # The source file the script's `@generated` comment names, a String, or
-        # `nil`. Mirrors the field `CompleteOptions::source_file` ([src/complete/mod.rs:24-25](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#24-25)).
+        # `nil`. Mirrors the field `CompleteOptions::source_file` ([src/complete/mod.rs:24-25](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#24-25)).
         attr_reader source_file: String?
         # Keeps the members, and a frozen copy of `spec`.
         def self.new: (String usage_bin, String shell, String bin, String? cache_key, Spec? spec, String? usage_cmd, String? source_file) -> instance
@@ -108,7 +108,7 @@ module Ferro
       # Error::UsageErr::UnsupportedShell for a shell usage-lib has no script for,
       # and Error::UsageErr::InvalidView for a view it cannot make. Mirrors
       # `complete::complete`
-      # ([src/complete/mod.rs:28-71](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#28-71)).
+      # ([src/complete/mod.rs:28-71](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#28-71)).
       #
       # options
       # :   CompleteOptions.
@@ -119,7 +119,7 @@ module Ferro
       # runs `usage`. Raises Error::UsageErr::UnsupportedShell for a shell
       # other than `"bash"`, `"fish"`, or `"zsh"`. Mirrors
       # `complete::complete_init`
-      # ([src/complete/mod.rs:73-90](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#73-90)).
+      # ([src/complete/mod.rs:73-90](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#73-90)).
       #
       # shell
       # :   String.
