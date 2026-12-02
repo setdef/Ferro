@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-01
+
 ## [0.7.2] - 2026-12-01
 
 ### Fixed
@@ -148,8 +150,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.7.2...HEAD
-[0.7.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.2
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.7.3...HEAD
+[0.7.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.3
+[0.7.2]: https://github.com/setdef/Ferro/commit/4ba6b20025b3f48891381c5bffd42d0dab139daf
 [0.7.1]: https://github.com/setdef/Ferro/commit/14fb2ed1cde9b537c66d8365eabdf62fa07a1c71
 [0.7.0]: https://github.com/setdef/Ferro/commit/1b7c96f1171ddfe2996266ff2291cdb2ddda8e81
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.6.0

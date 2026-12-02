@@ -155,7 +155,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.7.2",
+  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.7.3",
     glob: "gems/arboard/*.gemspec"
 
 --
@@ -171,11 +171,11 @@ Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
 has the gem file attached, with its SHA-256 in the "Gems" table of the
 release notes. Print the file's SHA-256 and compare it with that value:
 
-  shasum -a 256 ferro-arboard-0.7.2.gem
+  shasum -a 256 ferro-arboard-0.7.3.gem
 
 In PowerShell:
 
-  Get-FileHash ferro-arboard-0.7.2.gem -Algorithm SHA256
+  Get-FileHash ferro-arboard-0.7.3.gem -Algorithm SHA256
 
 Then run <tt>gem install</tt> on the file, which fetches rb_sys, the gem
 that builds the extension, and compiles the extension from source the
@@ -187,7 +187,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.7.2.gem
+  gem install ferro-arboard-0.7.3.gem
 
 --
 SPDX-SnippetEnd
@@ -199,7 +199,7 @@ the install ends with an error.
 {Documentation}[rdoc-ref:README.rdoc@Documentation] says how to read the
 reference there:
 
-  gem install --no-document ferro-arboard-0.7.2.gem
+  gem install --no-document ferro-arboard-0.7.3.gem
 
 The extension builds with <tt>cargo --locked</tt>, so it compiles the
 exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
@@ -246,7 +246,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.7.2.gem -- --features=wayland-data-control
+  gem install ferro-arboard-0.7.3.gem -- --features=wayland-data-control
 
 --
 SPDX-SnippetEnd
