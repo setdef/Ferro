@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-01
+
 ### Fixed
 
 - On macOS, `GlobalHotKeyManager.new` works after a manager made on a thread that has ended is collected, where it raised `OsError` ("Operation timed out") because the collected manager's Carbon handler stayed installed.
@@ -154,7 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.2...HEAD
+[0.9.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.2
 [0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.8.0
