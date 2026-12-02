@@ -175,12 +175,19 @@ class TestManager < Minitest::Test
   # test build's probe counts the calls inside the lock and the most there
   # were at once; two Ractors that register and unregister together must
   # never be seen in Carbon together. Removing the lock makes the peak 2.
+  #
+  # The child builds one hotkey before it starts the Ractors. The first
+  # instance of a Data subclass makes Ruby 4.1 write the class's member
+  # tables onto it, and two Ractors that build their first instances
+  # together can read them half written and fail with "corrupted struct"
+  # (CI run 46662098195). That race is Ruby's, not this test's subject.
   def test_macos_ractors_sharing_a_manager_call_carbon_one_at_a_time
     skip_unless_platform(:macos)
 
     (entries, peak, results), = in_child(<<~RUBY)
       g = Ferro::GlobalHotkey
       native = g.const_get(:Native)
+      g::Hotkey::HotKey.new(g::Hotkey::Modifiers::ALT, g::Hotkey::Code::F17)
       manager = Ractor.make_shareable(g::GlobalHotKeyManager.new)
       native.__send__(:carbon_probe_reset)
       ractors = [g::Hotkey::Code::F17, g::Hotkey::Code::F18].map do |code|
