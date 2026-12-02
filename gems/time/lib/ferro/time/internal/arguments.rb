@@ -12,6 +12,8 @@ module Ferro
 
       U64_MAX = (2 ** 64) - 1
 
+      LONG_MAX = (1 << (([1].pack("l!").bytesize * 8) - 1)) - 1
+
       class << self
         def month(month)
           raise TypeError, "no implicit conversion of #{month.class} into Ferro::Time::Month" unless month.is_a?(Month)
@@ -201,7 +203,23 @@ module Ferro
         def bytes(string)
           raise TypeError, "no implicit conversion of #{string.class} into String" unless string.is_a?(String)
 
-          string.b.freeze
+          frozen(binary_copy(string))
+        end
+
+        def binary_copy(string)
+          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+          # String#b of a String of 2**31 - 1 bytes, its longest, where the copy
+          # needs a buffer of one more byte than a long holds (v4.0.10
+          # string.c:1477-1480). String.new with an encoding copies the same
+          # bytes without that.
+          String.new(string, encoding: Encoding::BINARY)
+        end
+
+        def frozen(string)
+          # Kernel#freeze does what String#freeze does but for resizing the
+          # buffer first, which raises ArgumentError for such a String (v4.0.10
+          # string.c:3309-3318).
+          Kernel.instance_method(:freeze).bind_call(string)
         end
 
         def text(string)
@@ -210,7 +228,7 @@ module Ferro
           utf8 = string.dup.force_encoding(Encoding::UTF_8)
           raise EncodingError, "invalid byte sequence in UTF-8" unless utf8.valid_encoding?
 
-          utf8.freeze
+          frozen(utf8)
         end
 
         def encode_item(item)
@@ -297,17 +315,39 @@ module Ferro
         def write_into(output, written, ends, count, failure)
           case output
           when String
-            output.append_as_bytes(written)
+            append_bytes(output, written)
           else
             start = 0
             ends.each do |stop|
-              write_piece(output, _ = written.byteslice(start, stop - start))
+              write_piece(output, slice_bytes(written, start, stop - start))
               start = stop
             end
           end
           raise(failure || Error) unless count
 
           count
+        end
+
+        def append_bytes(output, written)
+          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+          # append_as_bytes when the result is exactly LONG_MAX bytes, since the
+          # buffer needs one more byte than a long holds (v4.0.10
+          # string.c:3949). The same bytes built in a new String, which
+          # String.new with an encoding copies without that, then replace the
+          # output's.
+          if output.bytesize + written.bytesize == LONG_MAX
+            joined = String.new(output, encoding: Encoding::BINARY) + written
+            output.replace(String.new(joined, encoding: output.encoding))
+          else
+            output.append_as_bytes(written)
+          end
+        end
+
+        def slice_bytes(written, start, length)
+          # Ruby 4.0 on Windows ends the process in byteslice for a slice of
+          # LONG_MAX bytes, the whole of the longest String, which is written
+          # itself (v4.0.10 string.c:3161-3164).
+          (length == LONG_MAX) ? written : (_ = written.byteslice(start, length))
         end
 
         def write_piece(output, piece)

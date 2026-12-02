@@ -1852,6 +1852,11 @@ module Ferro
       NANOSECONDS: Integer
       # The most whole seconds a std `Duration` holds, `u64`'s maximum.
       U64_MAX: Integer
+      # The longest String Ruby builds, a C long's largest value. Packing one
+      # `long` (`"l!"`) gives its size from the Ruby itself, which needs no
+      # constant such as `RbConfig::SIZEOF`, whose declaration the signatures
+      # lack.
+      LONG_MAX: Integer
 
       # `duration`, refusing anything but a SignedDuration.
       def self.duration: (SignedDuration duration) -> SignedDuration
@@ -1931,6 +1936,18 @@ module Ferro
       def self.component: (Object | FormatDescription::Component component) -> FormatDescription::Component
       # A frozen binary copy of the bytes of `string`.
       def self.bytes: (Object string) -> String
+      # A copy of `string` as `String#b` makes it, which a String of the
+      # longest length Ruby 4.0 on Windows builds does not end the process
+      # in.
+      def self.binary_copy: (String string) -> String
+      # `string`, frozen, which for the longest such String does not raise.
+      def self.frozen: (String string) -> String
+      # `output.append_as_bytes(written)`, which for a result of the longest
+      # String Ruby 4.0 builds on Windows does not end the process.
+      def self.append_bytes: (String output, String written) -> void
+      # `written.byteslice(start, length)`, which for the whole of such a
+      # String does not end the process.
+      def self.slice_bytes: (String written, Integer start, Integer length) -> String
       # A frozen UTF-8 copy of `string`, refusing one that is not valid UTF-8
       # as Rust's `str` would.
       def self.text: (Object string) -> String

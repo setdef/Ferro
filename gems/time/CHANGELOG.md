@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, a `Literal` or `StringLiteral` of `2**31 - 1` bytes, the longest String there, is built, compared, and formatted into a sink, and `format_into` writes that many bytes into a String, where each ended the process or raised.
+
 ## [0.5.2] - 2026-12-01
 
 ### Fixed

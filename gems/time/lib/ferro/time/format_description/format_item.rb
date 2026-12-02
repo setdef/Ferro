@@ -47,7 +47,7 @@ module Ferro
           include BorrowedFormatItem
 
           def ==(other)
-            super || (other.is_a?(BorrowedFormatItem::StringLiteral) && deconstruct.first == (_ = other).deconstruct.first.b)
+            super || (other.is_a?(BorrowedFormatItem::StringLiteral) && deconstruct.first == Arguments.binary_copy((_ = other).deconstruct.first))
           end
         end
 
@@ -55,7 +55,7 @@ module Ferro
           include BorrowedFormatItem
 
           def ==(other)
-            super || (other.is_a?(LITERALS.fetch(:Literal)) && (_ = deconstruct.first).b == other.deconstruct.first)
+            super || (other.is_a?(LITERALS.fetch(:Literal)) && Arguments.binary_copy(_ = deconstruct.first) == other.deconstruct.first)
           end
         end
 
@@ -117,7 +117,7 @@ module Ferro
           include OwnedFormatItem
 
           def ==(other)
-            super || (other.is_a?(OwnedFormatItem::StringLiteral) && deconstruct.first == (_ = other).deconstruct.first.b)
+            super || (other.is_a?(OwnedFormatItem::StringLiteral) && deconstruct.first == Arguments.binary_copy((_ = other).deconstruct.first))
           end
         end
 
@@ -125,7 +125,7 @@ module Ferro
           include OwnedFormatItem
 
           def ==(other)
-            super || (other.is_a?(LITERALS.fetch(:Literal)) && (_ = deconstruct.first).b == other.deconstruct.first)
+            super || (other.is_a?(LITERALS.fetch(:Literal)) && Arguments.binary_copy(_ = deconstruct.first) == other.deconstruct.first)
           end
         end
 
