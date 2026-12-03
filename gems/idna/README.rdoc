@@ -190,7 +190,9 @@ Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and the "Gems" table in the release notes gives
 its SHA-256. To install from the file, check that SHA-256 and run
 <tt>gem install</tt> on it, which compiles the extension from source the
-same way. On Linux and macOS, this prints the checksum:
+same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
+"Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
+checksum:
 
   shasum -a 256 ferro-idna-0.4.2.gem
 
@@ -201,12 +203,6 @@ and in PowerShell, this does:
 Then install:
 
   gem install ./ferro-idna-0.4.2.gem
-
-On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
-includes cannot build the gem's reference and the install ends with an
-error. The Documentation section says how to build the reference there:
-
-  gem install --no-document ./ferro-idna-0.4.2.gem
 
 With either, require it:
 
@@ -633,24 +629,6 @@ folder, with this README as its first page.
 
 === Read the reference
 
-Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
-8.1 or later (<tt>ruby -S rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, which cannot read the gem's signature files:
-on Ruby 4.0, <tt>gem install</tt> and <tt>gem rdoc</tt> end with an
-error, and +rdoc+ leaves pages out of the reference. Install RDoc 8.1
-with <tt>gem install rdoc</tt> and use the <tt>ruby -S rdoc</tt>
-commands under "In a terminal with ri" and "As HTML". They print
-warnings that constants are already initialized, which you can ignore,
-and <tt>gem rdoc</tt> still fails.
-
-Each +rdoc+ and +ri+ command below starts with <tt>ruby -S</tt>, which
-runs the RDoc that your +ruby+ has, in the same words in every shell.
-macOS comes with an older +rdoc+ that finds no documentation in
-signature files, and a bare +rdoc+ there can run it. In PowerShell, a
-bare +ri+ is an alias of <tt>Remove-Item</tt>. The commands run as
-written in bash, zsh, and PowerShell.
-
 ==== In a terminal with ri
 
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
@@ -658,18 +636,14 @@ documentation in a terminal:
 
   ruby -S ri Ferro::Idna.domain_to_ascii_cow
 
-On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-installs the gem. Bundler builds nothing for any gem it installs, and
-neither does <tt>gem install --no-document</tt>, so build it once, from
-the gem's folder. If you installed with <tt>gem install</tt>:
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
 
-  cd "$(gem contents ferro-idna --show-install-dir)"
-  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-If you installed with Bundler:
-
-  cd "$(bundle info ferro-idna --path)"
-  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads
+as it installs the gem. Bundler builds none, and neither does
+<tt>gem install --no-document</tt>; "Build the pages for ri and HTML"
+says how to build them.
 
 ==== In your editor
 
@@ -679,22 +653,63 @@ server that reads RBS signatures, such as
 
 ==== As HTML
 
-The commands below build the reference on your machine, into
-<tt>ferro-idna-doc</tt> in your home folder; open its +index.html+
-afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-idna --rdoc</tt>
-builds it for a gem installed with <tt>gem install</tt>, into the
+On Ruby 4.1 or later, <tt>gem rdoc ferro-idna --rdoc</tt> builds the
+HTML of a gem installed with <tt>gem install</tt>, into the
 <tt>doc/ferro-idna-VERSION/rdoc</tt> folder of the folder
-<tt>gem env gemdir</tt> prints. On any Ruby, build it into
-<tt>ferro-idna-doc</tt> with the command for how you installed the gem.
-If you installed with <tt>gem install</tt>:
+<tt>gem env gemdir</tt> prints. On any Ruby, "Build the pages for ri and
+HTML" builds it into <tt>ferro-idna-doc</tt> in your home folder; open
+its +index.html+ afterward.
 
-  cd "$(gem contents ferro-idna --show-install-dir)"
-  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+==== Build the pages for ri and HTML
 
-If you installed with Bundler:
+Run each command in bash or in PowerShell. The first of each pair is for
+a gem installed with <tt>gem install</tt>, the second for Bundler. They
+change to the gem's folder and build there. For +ri+:
 
-  cd "$(bundle info ferro-idna --path)"
-  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  cd "$(gem contents ferro-idna --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-idna --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  cd "$(gem contents ferro-idna --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-idna --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments: <tt>ruby -S rdoc
+--version</tt> prints your version, and <tt>gem install rdoc</tt>
+installs the latest. Ruby 4.0.10 includes RDoc 7.0.4, which fails on the
+gem's signature files. So on Ruby 4.0, install the gem with
+<tt>gem install --no-document</tt>, which otherwise ends with an error,
+install RDoc 8.1, and build the pages with the commands above rather
+than <tt>gem rdoc</tt>, which still fails. The commands print warnings
+that constants are already initialized, which you can ignore.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which starts the one of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+which reads the signature files as Ruby code and builds a reference with
+every class and nothing documented.
 
 == Reporting problems
 
