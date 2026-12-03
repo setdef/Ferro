@@ -18,6 +18,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 - **Breaking:** `Url.parse`, `from_str`, `try_from`, `parse_with_params`, `from_file_path`, and `from_directory_path` on a subclass of `Url` answer an instance of that subclass, where they answered a `Url`.
 
+## [0.12.0] - 2026-12-03
+
 ### Fixed
 
 - A `FormUrlencoded::Serializer` call that makes a String of 2 GiB or more no longer asks Ruby for a buffer of 2 GiB first, which on a Ruby with wide Strings cost 2 GiB until a garbage collection.
@@ -238,7 +240,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.12.0...HEAD
+[0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.12.0
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.3
 [0.11.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.2
