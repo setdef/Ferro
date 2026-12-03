@@ -19,7 +19,7 @@ PATH
 PATH
   remote: gems/kdl
   specs:
-    ferro-kdl (0.1.1)
+    ferro-kdl (0.1.2)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -204,7 +204,7 @@ CHECKSUMS
   ferro-arboard (0.7.4)
   ferro-global_hotkey (0.9.7)
   ferro-idna (0.4.2)
-  ferro-kdl (0.1.1)
+  ferro-kdl (0.1.2)
   ferro-notify_rust (0.10.5)
   ferro-rfd (0.7.5)
   ferro-time (0.5.3)
