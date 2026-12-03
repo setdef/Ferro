@@ -27,6 +27,11 @@ module Ferro
       end
       private_class_method :refuse_unless_enum
 
+      def self.as_receiver(error, *fields)
+        error.is_a?(self) ? error : __send__(:new, *fields)
+      end
+      private_class_method :as_receiver
+
       def self.from(error)
         refuse_unless_enum(Error, :from)
         case error
@@ -70,7 +75,7 @@ module Ferro
       class ConversionRange < Error
         def self.try_from(error)
           case error
-          when ConversionRange then error
+          when ConversionRange then as_receiver(error, error.message)
           when Error then raise DifferentVariant
           else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
           end
@@ -84,12 +89,17 @@ module Ferro
       class ComponentRange < Error
         def self.try_from(error)
           case error
-          when ComponentRange then error
-          when Format::ComponentRange, TryFromParsed::ComponentRange then error.source
+          when ComponentRange then converted_range(error)
+          when Format::ComponentRange, TryFromParsed::ComponentRange then converted_range(error.source)
           when Error then raise DifferentVariant
           else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
           end
         end
+
+        def self.converted_range(range)
+          as_receiver(range, range.name, range.is_conditional)
+        end
+        private_class_method :converted_range
 
         attr_reader :name
 
@@ -117,7 +127,7 @@ module Ferro
       class IndeterminateOffset < Error
         def self.try_from(error)
           case error
-          when IndeterminateOffset then error
+          when IndeterminateOffset then as_receiver(error, error.message)
           when Error then raise DifferentVariant
           else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
           end
@@ -131,7 +141,7 @@ module Ferro
       class DifferentVariant < Error
         def self.try_from(error)
           case error
-          when DifferentVariant then error
+          when DifferentVariant then as_receiver(error, error.message)
           when Error then raise DifferentVariant
           else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
           end
@@ -145,7 +155,7 @@ module Ferro
       class InvalidVariant < Error
         def self.try_from(error)
           case error
-          when InvalidVariant then error
+          when InvalidVariant then as_receiver(error, error.message)
           when Error then raise DifferentVariant
           else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
           end

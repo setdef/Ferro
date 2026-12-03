@@ -188,6 +188,10 @@ module Ferro
       # type only, never on a variant, so a variant class, which inherits the
       # method here, refuses it.
       private def self.refuse_unless_enum: (singleton(Error) owner, Symbol name) -> void
+      # `error`, or when it is not an instance of the receiver, a new instance of
+      # the receiver built with `fields`, so a conversion called on a subclass
+      # answers an instance of the subclass.
+      private def self.as_receiver: [T < Error] (T error, *Object fields) -> T
       # The path under Ferro::Time of the nearest class of the gem that
       # `klass` is, so a subclass answers as the class it extends.
       private def self.debug_path: (Class klass) -> String
@@ -222,6 +226,8 @@ module Ferro
         # ([src/error/conversion_range.rs:28-38](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#28-38)).
         # A Ruby error is already the `Error` variant that holds its type, so
         # the conversion answers its argument or refuses it.
+        # On a subclass, an argument that is not already an instance of it
+        # becomes one, with the argument's message.
         #
         # error
         # :   Error. Another class raises `TypeError`.
@@ -271,7 +277,9 @@ module Ferro
         # [src/error/try_from_parsed.rs:38-48](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#38-48)).
         # A Ruby error is both its Rust type and the `Error` variant that holds
         # it, so a nested ComponentRange converts from its Rust type, which
-        # succeeds, rather than as an `Error`, which would not.
+        # succeeds, rather than as an `Error`, which would not. On a subclass, an
+        # argument that is not already an instance of it becomes one, with the
+        # name and flag the argument holds.
         #
         # error
         # :   Error. Another class raises `TypeError`.
@@ -281,6 +289,8 @@ module Ferro
         #     held = Ferro::Time::Error::TryFromParsed::ComponentRange.new("day", true)
         #     Ferro::Time::Error::ComponentRange.try_from(held).message # => "day was not in range"
         def self.try_from: (Error error) -> ComponentRange
+        # `range` as an instance of the receiver, built with its name and flag.
+        private def self.converted_range: (ComponentRange range) -> ComponentRange
 
         # The name of the component whose value was out of range.
         attr_reader name: String
@@ -328,6 +338,8 @@ module Ferro
         # ([src/error/indeterminate_offset.rs:27-37](https://docs.rs/crate/time/0.3.55/source/src/error/indeterminate_offset.rs#27-37)).
         # A Ruby error is already the `Error` variant that holds its type, so
         # the conversion answers its argument or refuses it.
+        # On a subclass, an argument that is not already an instance of it
+        # becomes one, with the argument's message.
         #
         # error
         # :   Error. Another class raises `TypeError`.
@@ -367,6 +379,8 @@ module Ferro
         # ([src/error/different_variant.rs:26-36](https://docs.rs/crate/time/0.3.55/source/src/error/different_variant.rs#26-36)).
         # A Ruby error is already the `Error` variant that holds its type, so
         # the conversion answers its argument or refuses it.
+        # On a subclass, an argument that is not already an instance of it
+        # becomes one, with the argument's message.
         #
         # error
         # :   Error. Another class raises `TypeError`.
@@ -402,6 +416,8 @@ module Ferro
         # ([src/error/invalid_variant.rs:26-36](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_variant.rs#26-36)).
         # A Ruby error is already the `Error` variant that holds its type, so
         # the conversion answers its argument or refuses it.
+        # On a subclass, an argument that is not already an instance of it
+        # becomes one, with the argument's message.
         #
         # error
         # :   Error. Another class raises `TypeError`.

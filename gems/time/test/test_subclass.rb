@@ -275,4 +275,56 @@ class TestSubclass < Minitest::Test
       assert_same klass.default, Class.new(klass).default, klass
     end
   end
+
+  E = T::Error
+
+  ERROR_STRUCTS = {
+    E::ConversionRange => -> { E::ConversionRange.new("out of range") },
+    E::IndeterminateOffset => -> { E::IndeterminateOffset.new },
+    E::DifferentVariant => -> { E::DifferentVariant.new },
+    E::InvalidVariant => -> { E::InvalidVariant.new },
+    E::ComponentRange => -> { E::ComponentRange.new("year", true) },
+  }.freeze
+
+  NAMED_ERRORS = ERROR_STRUCTS.keys.to_h do |klass|
+    [klass, const_set(:"Named#{klass.name.split('::').last}Error", Class.new(klass))]
+  end.freeze
+
+  # An error type that is a struct in time, not an enum, converts from the
+  # error that holds it as TryFrom<Error> does: into a value of the type the
+  # call names, so on a subclass into an instance of the subclass, with what
+  # the error held.
+  def test_try_from_on_a_subclass_of_a_struct_error_answers_an_instance_of_it
+    ERROR_STRUCTS.each do |klass, make|
+      [NAMED_ERRORS.fetch(klass), Class.new(klass)].each do |subclass|
+        made = subclass.try_from(make.call)
+
+        assert_instance_of subclass, made, klass
+        assert_equal make.call.message, made.message, klass
+        assert_equal make.call.debug, made.debug, klass
+        assert_same made, subclass.try_from(made), klass
+      end
+      error = make.call
+
+      assert_same error, klass.try_from(error), klass
+    end
+  end
+
+  def test_try_from_on_a_subclass_of_component_range_reads_the_variants_that_hold_one
+    subclass = Class.new(E::ComponentRange)
+
+    from_format = subclass.try_from(E::Format::ComponentRange.new("year", false))
+
+    assert_instance_of subclass, from_format
+    assert_equal "year", from_format.name
+    refute from_format.is_conditional
+    assert_instance_of subclass, subclass.try_from(E::TryFromParsed::ComponentRange.new("day", true))
+  end
+
+  def test_try_from_on_a_subclass_of_a_struct_error_still_refuses_another_variant
+    subclass = Class.new(E::ConversionRange)
+
+    assert_raises(E::DifferentVariant) { subclass.try_from(E::InvalidVariant.new) }
+    assert_raises(TypeError) { subclass.try_from("x") }
+  end
 end

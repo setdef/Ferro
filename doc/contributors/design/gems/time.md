@@ -140,6 +140,15 @@ class itself still answers the one value it always did. A closed enum's
 `default`, such as `Padding.default`, answers its variant whatever the
 receiver.
 
+An error class whose Rust type is a struct, such as `ConversionRange` or
+`ComponentRange`, converts with `try_from` as `TryFrom<Error>` does, into
+a value of the receiver's type, so on a subclass an argument that is
+not already an instance of it becomes one, built with what the argument
+holds. The classes that are enums in Rust, such as `Format` and `Parse`,
+keep refusing `from` and `try_from` on every receiver but the enum
+itself, because their variants are their subclasses and Rust's variants
+have no conversions.
+
 ### Enums
 
 Unit-variant enums (`Month`, `Weekday`, the modifier enums, the ISO 8601
