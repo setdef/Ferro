@@ -19,42 +19,42 @@ module Ferro
 
       class << self
         def now
-          Native.utc_now
+          Arguments.wrap_as(self, Native.utc_now)
         end
 
         def new(date, time)
-          Native.utc_new(date, time)
+          Arguments.wrap_as(self, Native.utc_new(date, time))
         end
 
         def from_unix_timestamp(timestamp)
-          Native.utc_from_unix_timestamp(timestamp)
+          Arguments.wrap_as(self, Native.utc_from_unix_timestamp(timestamp))
         end
 
         def from_unix_timestamp_nanos(timestamp)
-          Native.utc_from_unix_timestamp_nanos(timestamp)
+          Arguments.wrap_as(self, Native.utc_from_unix_timestamp_nanos(timestamp))
         end
 
         def from(value)
           case value
-          when OffsetDateTime then Native.utc_from_offset(value)
-          when Timestamp then Native.utc_from_timestamp(value)
+          when OffsetDateTime then Arguments.wrap_as(self, Native.utc_from_offset(value))
+          when Timestamp then Arguments.wrap_as(self, Native.utc_from_timestamp(value))
           when ::Time
             seconds, nanoseconds = Arguments.system_time(value)
-            Native.utc_from_system_time(seconds, nanoseconds)
+            Arguments.wrap_as(self, Native.utc_from_system_time(seconds, nanoseconds))
           else raise TypeError, "no implicit conversion of #{value.class} into Ferro::Time::UtcDateTime"
           end
         end
 
         def parse(input, description)
-          Native.utc_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.utc_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.utc_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.utc_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.utc_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.utc_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

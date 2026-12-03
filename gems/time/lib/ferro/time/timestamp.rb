@@ -19,50 +19,50 @@ module Ferro
 
       class << self
         def now
-          Native.timestamp_now
+          Arguments.wrap_as(self, Native.timestamp_now)
         end
 
         def new(seconds, nanoseconds)
-          Native.timestamp_new(seconds, nanoseconds)
+          Arguments.wrap_as(self, Native.timestamp_new(seconds, nanoseconds))
         end
 
         def from_seconds(seconds)
-          Native.timestamp_from_seconds(seconds)
+          Arguments.wrap_as(self, Native.timestamp_from_seconds(seconds))
         end
 
         def from_milliseconds(milliseconds)
-          Native.timestamp_from_milliseconds(milliseconds)
+          Arguments.wrap_as(self, Native.timestamp_from_milliseconds(milliseconds))
         end
 
         def from_microseconds(microseconds)
-          Native.timestamp_from_microseconds(microseconds)
+          Arguments.wrap_as(self, Native.timestamp_from_microseconds(microseconds))
         end
 
         def from_nanoseconds(nanoseconds)
-          Native.timestamp_from_nanoseconds(nanoseconds)
+          Arguments.wrap_as(self, Native.timestamp_from_nanoseconds(nanoseconds))
         end
 
         def from(value)
           case value
-          when UtcDateTime then Native.timestamp_from_utc(value)
-          when OffsetDateTime then Native.timestamp_from_offset_date_time(value)
+          when UtcDateTime then Arguments.wrap_as(self, Native.timestamp_from_utc(value))
+          when OffsetDateTime then Arguments.wrap_as(self, Native.timestamp_from_offset_date_time(value))
           when ::Time
             seconds, nanoseconds = Arguments.system_time(value)
-            Native.timestamp_from_system_time(seconds, nanoseconds)
+            Arguments.wrap_as(self, Native.timestamp_from_system_time(seconds, nanoseconds))
           else raise TypeError, "no implicit conversion of #{value.class} into Ferro::Time::Timestamp"
           end
         end
 
         def parse(input, description)
-          Native.timestamp_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.timestamp_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.timestamp_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.timestamp_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.timestamp_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.timestamp_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

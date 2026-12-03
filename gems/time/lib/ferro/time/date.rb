@@ -19,31 +19,31 @@ module Ferro
 
       class << self
         def from_calendar_date(year, month, day)
-          Native.date_from_calendar_date(year, Arguments.month(month), day)
+          Arguments.wrap_as(self, Native.date_from_calendar_date(year, Arguments.month(month), day))
         end
 
         def from_ordinal_date(year, ordinal)
-          Native.date_from_ordinal_date(year, ordinal)
+          Arguments.wrap_as(self, Native.date_from_ordinal_date(year, ordinal))
         end
 
         def from_iso_week_date(year, week, weekday)
-          Native.date_from_iso_week_date(year, week, Arguments.weekday(weekday))
+          Arguments.wrap_as(self, Native.date_from_iso_week_date(year, week, Arguments.weekday(weekday)))
         end
 
         def from_julian_day(julian_day)
-          Native.date_from_julian_day(julian_day)
+          Arguments.wrap_as(self, Native.date_from_julian_day(julian_day))
         end
 
         def parse(input, description)
-          Native.date_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.date_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.date_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.date_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.date_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.date_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

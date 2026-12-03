@@ -19,19 +19,19 @@ module Ferro
 
       class << self
         def new(date, time)
-          Native.plain_new(date, time)
+          Arguments.wrap_as(self, Native.plain_new(date, time))
         end
 
         def parse(input, description)
-          Native.plain_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.plain_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.plain_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.plain_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.plain_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.plain_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

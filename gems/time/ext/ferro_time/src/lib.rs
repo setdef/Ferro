@@ -54,7 +54,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{prelude::*, typed_data::Obj, Error, RModule, Ruby, TypedData, Value};
+use magnus::{prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
 
 pub(crate) use failure::Failure;
 
@@ -128,6 +128,16 @@ pub(crate) fn guarded<T>(
 /// "The GVL and Ractors").
 pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
     let object = ruby.obj_wrap(value);
+    object.freeze();
+    object
+}
+
+/// `value` wrapped as an instance of `class`, a subclass of its Ruby class
+/// (`Ruby::obj_wrap_as`), and frozen: what a class method that makes a value
+/// answers when a subclass calls it (`doc/contributors/design/gems/time.md`,
+/// "Subclasses").
+pub(crate) fn frozen_as<T: TypedData>(ruby: &Ruby, value: T, class: RClass) -> Obj<T> {
+    let object = ruby.obj_wrap_as(value, class);
     object.freeze();
     object
 }

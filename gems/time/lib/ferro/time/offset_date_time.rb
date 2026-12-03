@@ -19,50 +19,50 @@ module Ferro
 
       class << self
         def now_utc
-          Native.offset_date_time_now_utc
+          Arguments.wrap_as(self, Native.offset_date_time_now_utc)
         end
 
         def now_local
-          Native.offset_date_time_now_local
+          Arguments.wrap_as(self, Native.offset_date_time_now_local)
         end
 
         def new_in_offset(date, time, offset)
-          Native.offset_date_time_new_in_offset(date, time, offset)
+          Arguments.wrap_as(self, Native.offset_date_time_new_in_offset(date, time, offset))
         end
 
         def new_utc(date, time)
-          Native.offset_date_time_new_utc(date, time)
+          Arguments.wrap_as(self, Native.offset_date_time_new_utc(date, time))
         end
 
         def from_unix_timestamp(timestamp)
-          Native.offset_date_time_from_unix_timestamp(timestamp)
+          Arguments.wrap_as(self, Native.offset_date_time_from_unix_timestamp(timestamp))
         end
 
         def from_unix_timestamp_nanos(timestamp)
-          Native.offset_date_time_from_unix_timestamp_nanos(timestamp)
+          Arguments.wrap_as(self, Native.offset_date_time_from_unix_timestamp_nanos(timestamp))
         end
 
         def from(value)
           case value
-          when UtcDateTime then Native.offset_date_time_from_utc(value)
-          when Timestamp then Native.offset_date_time_from_timestamp(value)
+          when UtcDateTime then Arguments.wrap_as(self, Native.offset_date_time_from_utc(value))
+          when Timestamp then Arguments.wrap_as(self, Native.offset_date_time_from_timestamp(value))
           when ::Time
             seconds, nanoseconds = Arguments.system_time(value)
-            Native.offset_date_time_from_system_time(seconds, nanoseconds)
+            Arguments.wrap_as(self, Native.offset_date_time_from_system_time(seconds, nanoseconds))
           else raise TypeError, "no implicit conversion of #{value.class} into Ferro::Time::OffsetDateTime"
           end
         end
 
         def parse(input, description)
-          Native.offset_date_time_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.offset_date_time_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.offset_date_time_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.offset_date_time_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.offset_date_time_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.offset_date_time_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

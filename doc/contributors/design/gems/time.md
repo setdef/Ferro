@@ -112,6 +112,21 @@ what the translation table's `Copy` row requires: a copy stays frozen,
 shareable, and equal. `clone(freeze: false)` raises `ArgumentError`, as
 it does for an Integer.
 
+### Subclasses
+
+A class method that makes a value answers an instance of its receiver
+(`translation.md`, the rows for a class method that makes a value), so
+`Sub.from_hms(1, 2, 3)` answers a `Sub`. The native layer wraps a value in
+the class given in its `wrap` attribute, and many native functions make
+values, so none takes the receiver. Each Ruby class method
+passes what the native layer answered through `Arguments.wrap_as`, which
+holds a copy of the value in the receiver's class (`Ruby::obj_wrap_as`)
+and freezes it, and leaves a value already of the receiver's class as it
+is, so only a subclass pays for a second object. The copy is the same value,
+since time's types are `Copy`. A subclass instance is shareable between
+Ractors as any other value is, because the data type's flags decide that,
+and not its class.
+
 ### Enums
 
 Unit-variant enums (`Month`, `Weekday`, the modifier enums, the ISO 8601

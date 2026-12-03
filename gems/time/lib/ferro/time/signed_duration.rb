@@ -19,75 +19,75 @@ module Ferro
 
       class << self
         def default
-          ZERO
+          Arguments.wrap_as(self, ZERO)
         end
 
         def new(seconds, nanoseconds)
-          Native.duration_new(seconds, nanoseconds)
+          Arguments.wrap_as(self, Native.duration_new(seconds, nanoseconds))
         end
 
         def weeks(weeks)
-          Native.duration_unit(:weeks, weeks)
+          Arguments.wrap_as(self, Native.duration_unit(:weeks, weeks))
         end
 
         def days(days)
-          Native.duration_unit(:days, days)
+          Arguments.wrap_as(self, Native.duration_unit(:days, days))
         end
 
         def hours(hours)
-          Native.duration_unit(:hours, hours)
+          Arguments.wrap_as(self, Native.duration_unit(:hours, hours))
         end
 
         def minutes(minutes)
-          Native.duration_unit(:minutes, minutes)
+          Arguments.wrap_as(self, Native.duration_unit(:minutes, minutes))
         end
 
         def seconds(seconds)
-          Native.duration_unit(:seconds, seconds)
+          Arguments.wrap_as(self, Native.duration_unit(:seconds, seconds))
         end
 
         def milliseconds(milliseconds)
-          Native.duration_unit(:milliseconds, milliseconds)
+          Arguments.wrap_as(self, Native.duration_unit(:milliseconds, milliseconds))
         end
 
         def microseconds(microseconds)
-          Native.duration_unit(:microseconds, microseconds)
+          Arguments.wrap_as(self, Native.duration_unit(:microseconds, microseconds))
         end
 
         def nanoseconds(nanoseconds)
-          Native.duration_unit(:nanoseconds, nanoseconds)
+          Arguments.wrap_as(self, Native.duration_unit(:nanoseconds, nanoseconds))
         end
 
         def nanoseconds_i128(nanoseconds)
-          Native.duration_nanoseconds_i128(nanoseconds)
+          Arguments.wrap_as(self, Native.duration_nanoseconds_i128(nanoseconds))
         end
 
         def seconds_f64(seconds)
-          Native.duration_float(:seconds_f64, seconds)
+          Arguments.wrap_as(self, Native.duration_float(:seconds_f64, seconds))
         end
 
         def seconds_f32(seconds)
-          Native.duration_float32(:seconds_f32, seconds)
+          Arguments.wrap_as(self, Native.duration_float32(:seconds_f32, seconds))
         end
 
         def saturating_seconds_f64(seconds)
-          Native.duration_float(:saturating_seconds_f64, seconds)
+          Arguments.wrap_as(self, Native.duration_float(:saturating_seconds_f64, seconds))
         end
 
         def saturating_seconds_f32(seconds)
-          Native.duration_float32(:saturating_seconds_f32, seconds)
+          Arguments.wrap_as(self, Native.duration_float32(:saturating_seconds_f32, seconds))
         end
 
         def checked_seconds_f64(seconds)
-          Native.duration_checked_float(seconds)
+          Native.duration_checked_float(seconds)&.then { |duration| Arguments.wrap_as(self, duration) }
         end
 
         def checked_seconds_f32(seconds)
-          Native.duration_checked_float32(seconds)
+          Native.duration_checked_float32(seconds)&.then { |duration| Arguments.wrap_as(self, duration) }
         end
 
         def try_from(seconds)
-          Native.duration_try_from_std(Arguments.std_duration(seconds))
+          Arguments.wrap_as(self, Native.duration_try_from_std(Arguments.std_duration(seconds)))
         end
       end
 

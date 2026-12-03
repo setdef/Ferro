@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** A class method that makes a value (`new`, `parse`, `from`, `try_from`, `from_hms`, `now`, `seconds`, and the rest) on a subclass of `Date`, `Time`, `PlainDateTime`, `UtcDateTime`, `OffsetDateTime`, `Timestamp`, `UtcOffset`, or `SignedDuration` answers an instance of that subclass, where it answered an instance of the class itself.
+
 ## [0.5.3] - 2026-12-02
 
 ### Fixed

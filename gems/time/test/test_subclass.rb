@@ -1,0 +1,196 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+
+# A class method that makes a new value answers an instance of its receiver,
+# as Class#new does, and one that looks up a predefined value answers that
+# value (doc/contributors/design/translation.md, "A class method that makes
+# a value").
+class TestSubclass < Minitest::Test
+  include TimeSuite
+
+  # The value classes that hold a time value and the class methods that
+  # make one, each as the lambda that calls it on the class it is given.
+  CONSTRUCTORS = {
+    T::Date => {
+      from_calendar_date: -> (k) { k.from_calendar_date(2024, Month::January, 2) },
+      from_ordinal_date: -> (k) { k.from_ordinal_date(2024, 5) },
+      from_iso_week_date: -> (k) { k.from_iso_week_date(2024, 1, Weekday::Monday) },
+      from_julian_day: -> (k) { k.from_julian_day(2_460_000) },
+      parse: -> (k) { k.parse("2024-01-02", fd("[year]-[month]-[day]")) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("2024", fd("[year]"), parsed(month: 1, day: 1)) },
+      try_from: -> (k) { k.try_from(parsed(year: 2024, month: 1, day: 1)) },
+    },
+    T::Time => {
+      from_hms: -> (k) { k.from_hms(1, 2, 3) },
+      from_hms_milli: -> (k) { k.from_hms_milli(1, 2, 3, 4) },
+      from_hms_micro: -> (k) { k.from_hms_micro(1, 2, 3, 4) },
+      from_hms_nano: -> (k) { k.from_hms_nano(1, 2, 3, 4) },
+      parse: -> (k) { k.parse("01:02:03", fd("[hour]:[minute]:[second]")) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("01", fd("[hour]"), parsed(minute: 0, second: 0)) },
+      try_from: -> (k) { k.try_from(parsed(hour_24: 1, minute: 2, second: 3)) },
+    },
+    T::PlainDateTime => {
+      new: -> (k) { k.new(a_date, a_time) },
+      parse: -> (k) { k.parse(DATE_TIME, fd(DATE_TIME_FORMAT)) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("2024-01-02", fd("[year]-[month]-[day]"), parsed(**CLOCK)) },
+      try_from: -> (k) { k.try_from(parsed(year: 2024, month: 1, day: 1, **CLOCK_123)) },
+    },
+    T::UtcDateTime => {
+      new: -> (k) { k.new(a_date, a_time) },
+      now: :now,
+      from_unix_timestamp: -> (k) { k.from_unix_timestamp(0) },
+      from_unix_timestamp_nanos: -> (k) { k.from_unix_timestamp_nanos(0) },
+      from: -> (k) { k.from(T::Timestamp.new(1, 2)) },
+      parse: -> (k) { k.parse(DATE_TIME, fd(DATE_TIME_FORMAT)) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("2024-01-02", fd("[year]-[month]-[day]"), parsed(**CLOCK)) },
+      try_from: -> (k) { k.try_from(parsed(year: 2024, month: 1, day: 1, **CLOCK_123)) },
+    },
+    T::OffsetDateTime => {
+      new_utc: -> (k) { k.new_utc(a_date, a_time) },
+      new_in_offset: -> (k) { k.new_in_offset(a_date, a_time, T::UtcOffset.from_hms(1, 0, 0)) },
+      now_utc: :now_utc,
+      now_local: :now_local,
+      from_unix_timestamp: -> (k) { k.from_unix_timestamp(0) },
+      from_unix_timestamp_nanos: -> (k) { k.from_unix_timestamp_nanos(0) },
+      from: -> (k) { k.from(T::Timestamp.new(1, 2)) },
+      parse: -> (k) { k.parse("#{DATE_TIME} +01", fd("#{DATE_TIME_FORMAT} [offset_hour]")) },
+      parse_with_defaults: lambda { |k|
+        k.parse_with_defaults("2024-01-02 +01", fd("[year]-[month]-[day] [offset_hour]"), parsed(**CLOCK))
+      },
+      try_from: -> (k) { k.try_from(parsed(year: 2024, month: 1, day: 1, **CLOCK_123, offset_hour: 1)) },
+    },
+    T::Timestamp => {
+      new: -> (k) { k.new(1, 2) },
+      now: :now,
+      from_seconds: -> (k) { k.from_seconds(1) },
+      from_milliseconds: -> (k) { k.from_milliseconds(1) },
+      from_microseconds: -> (k) { k.from_microseconds(1) },
+      from_nanoseconds: -> (k) { k.from_nanoseconds(1) },
+      from: -> (k) { k.from(T::UtcDateTime.from_unix_timestamp(5)) },
+      parse: -> (k) { k.parse("1", fd("[unix_timestamp]")) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("1", fd("[unix_timestamp]"), parsed) },
+      try_from: -> (k) { k.try_from(parsed(unix_timestamp_nanos: 5)) },
+    },
+    T::UtcOffset => {
+      from_hms: -> (k) { k.from_hms(1, 2, 3) },
+      from_whole_seconds: -> (k) { k.from_whole_seconds(3600) },
+      current_local_offset: :current_local_offset,
+      local_offset_at: -> (k) { k.local_offset_at(T::OffsetDateTime.from_unix_timestamp(0)) },
+      parse: -> (k) { k.parse("+01", fd("[offset_hour]")) },
+      parse_with_defaults: -> (k) { k.parse_with_defaults("+01", fd("[offset_hour]"), parsed) },
+      try_from: -> (k) { k.try_from(parsed(offset_hour: 1)) },
+    },
+    T::SignedDuration => {
+      new: -> (k) { k.new(1, 2) },
+      default: :default,
+      weeks: -> (k) { k.weeks(1) },
+      days: -> (k) { k.days(1) },
+      hours: -> (k) { k.hours(1) },
+      minutes: -> (k) { k.minutes(1) },
+      seconds: -> (k) { k.seconds(1) },
+      milliseconds: -> (k) { k.milliseconds(1) },
+      microseconds: -> (k) { k.microseconds(1) },
+      nanoseconds: -> (k) { k.nanoseconds(1) },
+      nanoseconds_i128: -> (k) { k.nanoseconds_i128(1) },
+      seconds_f32: -> (k) { k.seconds_f32(1.5) },
+      seconds_f64: -> (k) { k.seconds_f64(1.5) },
+      checked_seconds_f32: -> (k) { k.checked_seconds_f32(1.5) },
+      checked_seconds_f64: -> (k) { k.checked_seconds_f64(1.5) },
+      saturating_seconds_f32: -> (k) { k.saturating_seconds_f32(1.5) },
+      saturating_seconds_f64: -> (k) { k.saturating_seconds_f64(1.5) },
+      try_from: -> (k) { k.try_from(1.5) },
+    },
+  }.freeze
+
+  DATE_TIME = "2024-01-02 01:02:03"
+  DATE_TIME_FORMAT = "[year]-[month]-[day] [hour]:[minute]:[second]"
+  CLOCK = { hour_24: 0, minute: 0, second: 0 }.freeze
+  CLOCK_123 = { hour_24: 1, minute: 2, second: 3 }.freeze
+
+  # Each value class, with a subclass of it that has a name, as one written
+  # in a program has, and the anonymous one Class.new makes.
+  NAMED = CONSTRUCTORS.keys.to_h do |klass|
+    [klass, const_set(:"Named#{klass.name.split('::').last}", Class.new(klass))]
+  end.freeze
+
+  private def a_date = T::Date.from_calendar_date(2024, Month::January, 2)
+
+  private def a_time = T::Time.from_hms(1, 2, 3)
+
+  # A Parsed with the components given set, by name, as +set_name+ takes them.
+  private def parsed(**components)
+    parsed = T::Parsing::Parsed.default
+    components.each do |name, value|
+      parsed.public_send(:"set_#{name}", (name == :month) ? Month.try_from(value) : value)
+    end
+    parsed
+  end
+
+  # The value classes' own class, then a named subclass, then an anonymous
+  # one, for each class method.
+  private def each_constructor
+    CONSTRUCTORS.each do |klass, methods|
+      methods.each do |name, call|
+        yield klass, name, call, [NAMED.fetch(klass), Class.new(klass)]
+      end
+    end
+  end
+
+  def test_a_class_method_that_makes_a_value_answers_an_instance_of_its_receiver
+    each_constructor do |klass, name, call, subclasses|
+      subclasses.each do |subclass|
+        made = instance_exec(subclass, &call)
+
+        assert_instance_of subclass, made, "#{subclass.superclass}.#{name} on #{subclass.name || 'an anonymous subclass'}"
+      end
+      assert_instance_of klass, instance_exec(klass, &call), "#{klass}.#{name}"
+    end
+  end
+
+  def test_a_subclass_answers_what_its_superclass_answers
+    each_constructor do |klass, name, call, subclasses|
+      next if %i[now now_utc now_local].include?(name)
+
+      subclasses.each do |subclass|
+        assert_equal instance_exec(klass, &call), instance_exec(subclass, &call), "#{klass}.#{name}"
+      end
+    end
+  end
+
+  def test_a_value_of_a_subclass_is_frozen_and_shareable
+    each_constructor do |klass, name, call, subclasses|
+      subclasses.each do |subclass|
+        made = instance_exec(subclass, &call)
+
+        assert_predicate made, :frozen?, "#{klass}.#{name}"
+        assert Ractor.shareable?(made), "#{klass}.#{name}"
+      end
+    end
+  end
+
+  def test_a_class_method_that_may_answer_nothing_still_does
+    subclass = Class.new(T::SignedDuration)
+
+    assert_nil subclass.checked_seconds_f64(Float::NAN)
+    assert_nil subclass.checked_seconds_f32(Float::NAN)
+    assert_instance_of subclass, subclass.checked_seconds_f64(1.5)
+  end
+
+  # Month and Weekday are closed enums in Rust, so a lookup answers the
+  # variant itself, as Encoding.find answers the Encoding, whatever the
+  # receiver.
+  def test_a_lookup_of_a_closed_enums_value_answers_that_value
+    [[Month, "January", 1, Month::January], [Weekday, "Monday", nil, Weekday::Monday]].each do |klass, text, number, value|
+      [Class.new(klass), klass].each do |receiver|
+        assert_same value, receiver.from_str(text)
+        assert_same value, receiver.try_from(number) if number
+      end
+    end
+  end
+end

@@ -12,13 +12,13 @@
 use std::fmt::{Debug, Display};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use magnus::{function, prelude::*, Error, RModule, Ruby, TypedData};
+use magnus::{function, prelude::*, Error, RClass, RModule, Ruby, TryConvert, TypedData, Value};
 use time::{
     Date, Month, OffsetDateTime, PlainDateTime, SignedDuration, Time, Timestamp, UtcDateTime,
     UtcOffset, Weekday,
 };
 
-use crate::{guarded, Failure};
+use crate::{frozen_as, guarded, Failure};
 
 /// `Ferro::Time::Date`, holding a `time::Date`.
 #[magnus::wrap(class = "Ferro::Time::Date", free_immediately, size, frozen_shareable)]
@@ -178,6 +178,34 @@ pub const fn weekday_number(weekday: Weekday) -> u8 {
     weekday.number_days_from_monday()
 }
 
+/// `value`, a wrapper, held again as an instance of `class`, a subclass of
+/// the wrapper's Ruby class, so that a class method a subclass calls answers
+/// an instance of the subclass (`Ruby::obj_wrap_as`). time's values are
+/// `Copy`, so the new object holds a copy of what `value` holds.
+fn wrap_as(ruby: &Ruby, value: Value, class: RClass) -> Result<Value, Error> {
+    macro_rules! each {
+        ($($wrapper:ty),+ $(,)?) => {$(
+            if let Ok(held) = <&$wrapper>::try_convert(value) {
+                return Ok(frozen_as(ruby, <$wrapper>::new(held.inner()), class).as_value());
+            }
+        )+};
+    }
+    each!(
+        NDate,
+        NTime,
+        NPlain,
+        NUtc,
+        NTimestamp,
+        NOffsetDateTime,
+        NUtcOffset,
+        NDuration,
+    );
+    Err(Error::new(
+        ruby.exception_type_error(),
+        format!("{} is not a time value", value.class()),
+    ))
+}
+
 /// Defines the shared methods on `Native` for one wrapper.
 macro_rules! shared {
     ($native:ident, $prefix:literal, $wrapper:ty) => {
@@ -219,6 +247,7 @@ pub fn define(ruby: &Ruby, time: RModule) -> Result<(), Error> {
     shared!(native, "offset_date_time", NOffsetDateTime);
     shared!(native, "utc_offset", NUtcOffset);
     shared!(native, "duration", NDuration);
+    native.define_singleton_method("wrap_as", function!(wrap_as, 2))?;
     Ok(())
 }
 

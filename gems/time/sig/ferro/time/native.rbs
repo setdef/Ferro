@@ -5,6 +5,7 @@ module Ferro
   module Time
     module Native
       def self.features: () -> Array[String]
+      def self.wrap_as: [T < Object] (T value, Class receiver) -> T
       def self.date_eq: (Date left, Date right) -> bool
       def self.date_hash: (Date value) -> Integer
       def self.date_display: (Date value) -> String

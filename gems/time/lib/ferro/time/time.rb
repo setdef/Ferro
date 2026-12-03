@@ -19,31 +19,31 @@ module Ferro
 
       class << self
         def from_hms(hour, minute, second)
-          Native.time_from_hms(hour, minute, second)
+          Arguments.wrap_as(self, Native.time_from_hms(hour, minute, second))
         end
 
         def from_hms_milli(hour, minute, second, millisecond)
-          Native.time_from_hms_milli(hour, minute, second, millisecond)
+          Arguments.wrap_as(self, Native.time_from_hms_milli(hour, minute, second, millisecond))
         end
 
         def from_hms_micro(hour, minute, second, microsecond)
-          Native.time_from_hms_micro(hour, minute, second, microsecond)
+          Arguments.wrap_as(self, Native.time_from_hms_micro(hour, minute, second, microsecond))
         end
 
         def from_hms_nano(hour, minute, second, nanosecond)
-          Native.time_from_hms_nano(hour, minute, second, nanosecond)
+          Arguments.wrap_as(self, Native.time_from_hms_nano(hour, minute, second, nanosecond))
         end
 
         def parse(input, description)
-          Native.time_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.time_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.time_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.time_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.time_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.time_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

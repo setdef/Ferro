@@ -19,31 +19,31 @@ module Ferro
 
       class << self
         def from_hms(hours, minutes, seconds)
-          Native.utc_offset_from_hms(hours, minutes, seconds)
+          Arguments.wrap_as(self, Native.utc_offset_from_hms(hours, minutes, seconds))
         end
 
         def from_whole_seconds(seconds)
-          Native.utc_offset_from_whole_seconds(seconds)
+          Arguments.wrap_as(self, Native.utc_offset_from_whole_seconds(seconds))
         end
 
         def local_offset_at(datetime)
-          Native.utc_offset_local_offset_at(datetime)
+          Arguments.wrap_as(self, Native.utc_offset_local_offset_at(datetime))
         end
 
         def current_local_offset
-          Native.utc_offset_current_local_offset
+          Arguments.wrap_as(self, Native.utc_offset_current_local_offset)
         end
 
         def parse(input, description)
-          Native.utc_offset_parse(input, Arguments.description(description))
+          Arguments.wrap_as(self, Native.utc_offset_parse(input, Arguments.description(description)))
         end
 
         def parse_with_defaults(input, description, defaults)
-          Native.utc_offset_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults))
+          Arguments.wrap_as(self, Native.utc_offset_parse_with_defaults(input, Arguments.description(description), Arguments.parsed(defaults)))
         end
 
         def try_from(parsed)
-          Native.utc_offset_try_from_parsed(Arguments.parsed(parsed))
+          Arguments.wrap_as(self, Native.utc_offset_try_from_parsed(Arguments.parsed(parsed)))
         end
       end
 

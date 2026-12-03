@@ -1839,6 +1839,11 @@ module Ferro
     # Converts the gem's Ruby values to what the native layer takes, and back.
     # Private to the gem.
     module Arguments
+      # `value`, a value time made, as an instance of `receiver`, the class a
+      # class method was called on: a class method that makes a value answers
+      # an instance of its receiver, as `Class#new` does, so a subclass gets an
+      # instance of itself. A value of the receiver's own class is not copied.
+      def self.wrap_as: [T < Object] (Class receiver, T value) -> T
       # The number of `month`, refusing anything but a Month as Rust's type
       # checker would.
       def self.month: (Month month) -> Integer

@@ -15,6 +15,12 @@ module Ferro
       LONG_MAX = (1 << (([1].pack("l!").bytesize * 8) - 1)) - 1
 
       class << self
+        def wrap_as(receiver, value)
+          return value if receiver.equal?(value.class)
+
+          Native.wrap_as(value, receiver)
+        end
+
         def month(month)
           raise TypeError, "no implicit conversion of #{month.class} into Ferro::Time::Month" unless month.is_a?(Month)
 
