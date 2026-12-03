@@ -239,6 +239,32 @@ usage-lib has a `new` (`SpecExample.new(code)`, `SpecOutput.new(name)`,
 writes `Spec::default()`. A type with neither, such as `SpecUse`, comes
 only from a spec, and a caller copies it.
 
+### Constructors on a subclass
+
+A class method that makes a value answers an instance of its receiver
+(`doc/contributors/design/translation.md`, the rows for a class method on a
+subclass). For the classes that hold a usage-lib value, the native layer takes
+the receiver and wraps the value into it (`wrap_as`, through
+`model::owned_as`), and the Ruby methods that call it pass `self`. A receiver
+that is not the wrapped class or a subclass of it raises `TypeError`, since
+`wrap_as` does not check.
+
+The copies a reader answers are a different case. `spec.cmd` answers a frozen
+copy of the crate's type whatever class `spec` has, as the table's row for a
+method that derives a value from an instance has it.
+
+`SpecFlag.builder` on a subclass answers a `SpecFlagBuilder` that keeps the
+subclass in an instance variable, so its `build` answers an instance of the
+subclass, and `dup` carries the variable. The builder classes' `new` and
+`default` answer an instance of their receiver, as the other constructors do.
+
+A fieldless enum has no value to make, so `Sub.default` and `Sub.from_str`
+answer the parent's constants, which `ErrorVariant` and `FieldlessEnum` find
+through the class that declared them. The native layer identifies each variant by
+that class's name, which a subclass does not have, so an error variant's `new`
+on a subclass reads the fields and Rust text from the declaring class
+(`ErrorVariant.variant_class`).
+
 ### Comparison
 
 A type usage-lib compares answers `==`, and one it hashes `eql?` and

@@ -18,15 +18,18 @@ module Ferro
       include Model::HashByIdentity
 
       def self.flag(name, message, warn_at, remove_at)
-        Native.warning_new(:flag, Arguments.string(name), message, warn_at, remove_at)
+        made = Native.warning_new(:flag, Arguments.string(name), message, warn_at, remove_at)
+        new(made.kind, made.name, made.message, made.warn_at, made.remove_at, made.replacement)
       end
 
       def self.command(name, message, warn_at, remove_at)
-        Native.warning_new(:command, Arguments.string(name), message, warn_at, remove_at)
+        made = Native.warning_new(:command, Arguments.string(name), message, warn_at, remove_at)
+        new(made.kind, made.name, made.message, made.warn_at, made.remove_at, made.replacement)
       end
 
       def self.env(name, replacement)
-        Native.warning_new(:env, Arguments.string(name), replacement, nil, nil)
+        made = Native.warning_new(:env, Arguments.string(name), replacement, nil, nil)
+        new(made.kind, made.name, made.message, made.warn_at, made.remove_at, made.replacement)
       end
 
       def render
