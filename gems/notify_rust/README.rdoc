@@ -288,7 +288,8 @@ copy:
                                      clicking the notification itself.
 [+timeout+] How long it stays: Timeout::Default, Timeout::Never, an
             Integer of milliseconds, or any other Numeric of seconds.
-            Servers may ignore it, and macOS does.
+            Servers may ignore it, and macOS does. An Integer is
+            milliseconds, so seconds take a Float.
 [+sound_name+] The name of a sound to play with it: a name from the
                freedesktop.org sound theme on Linux, such as
                <tt>"message-new-instant"</tt>.
@@ -309,6 +310,33 @@ Called with no argument, a setter named for a field returns the field, as
 a frozen copy, as the entry for Ferro::NotifyRust::Builder shows. A
 method a platform lacks is not defined there, so <tt>respond_to?</tt>
 answers.
+
+*Warning:* an Integer timeout is milliseconds, so <tt>timeout(5)</tt>
+is five milliseconds, which a server that honors timeouts removes before
+anyone reads the notification, and it raises no error. Five seconds is
+<tt>timeout(5.0)</tt> or <tt>timeout(5000)</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::NotifyRust::Notification.new.timeout(5.0).timeout
+  # => Ferro::NotifyRust::Timeout::Milliseconds.new(5000)
+
+  # Wrong: five milliseconds, not five seconds.
+  Ferro::NotifyRust::Notification.new.timeout(5).timeout
+  # => Ferro::NotifyRust::Timeout::Milliseconds.new(5)
+
+--
+SPDX-SnippetEnd
+++
+
+This example builds a notification for a failed build, reads its summary
+back, and shows it. <tt>Timeout::Never</tt> asks the server to keep the
+notification until the person closes it, and +icon+ takes a name from
+the icon theme (see Builder#icon). It prints nothing:
 
 --
 SPDX-SnippetBegin
@@ -342,6 +370,10 @@ handle up, so each works once:
                       CloseReason.
 [+on_close+] Yields the CloseReason (Expired, Dismissed, CloseAction,
              or Other) when the notification closes without an action.
+
+This example asks whether to deploy. On Linux it prints
+<tt>deploying</tt> when the person clicks Deploy, <tt>closed: Dismissed</tt>
+when they dismiss the notification, and nothing when they click Cancel:
 
 --
 SPDX-SnippetBegin
@@ -381,7 +413,8 @@ calls an interrupt can end on each system, and what crosses Ractors.
 On Linux the server keeps each notification by its id, so the handle
 does more: every setter works on it, NotificationHandle#update shows the
 change in place, and +close+ closes it. This example shows a progress
-notification and updates it:
+notification, raises its percentage every half second until it reaches
+100%, and closes it. It prints nothing:
 
 --
 SPDX-SnippetBegin
@@ -389,9 +422,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  handle = Ferro::NotifyRust::Notification.new.summary("Copying").body("0%")
-    .hint(Ferro::NotifyRust::Hint::Resident.new(true))
-    .show
+  handle = Ferro::NotifyRust::Notification.new.summary("Copying").body("0%").show
   (1..10).each do |step|
     sleep 0.5
     handle.body("#{step * 10}%").update
