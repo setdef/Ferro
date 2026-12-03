@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlDocumentFormat and its field docs from kdl
+    #   6.7.1 src/document.rs:563-570
+    #++
+
+    # The text around a document's nodes: the spaces and comments before
+    # its first node and after its last that belong to no node. A comment
+    # before a node is that node's, in its KdlNodeFormat.
+    #
+    # KdlDocument#format answers one, frozen, with frozen Strings. The crate
+    # gives the struct public fields, so it is a `Data` class: a reader per
+    # field, `new` with the fields by position or by name, and `with` for a
+    # changed copy. `==`, `eql?`, and `hash` compare the fields, as the
+    # crate derives `PartialEq`, `Eq`, and `Hash`.
+    #
+    # Mirrors the crate's `KdlDocumentFormat`
+    # ([src/document.rs:563-570](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#563-570)).
+    #
+    # ### Example
+    #
+    #     format = Ferro::Kdl::KdlDocument.parse("// top\nnode\n").format
+    #     format == Ferro::Kdl::KdlDocumentFormat.default # => true
+    class KdlDocumentFormat < Data
+      # Whitespace and comments preceding the document's first node, a
+      # String.
+      attr_reader leading: String
+
+      # Whitespace and comments following the document's last node, a
+      # String.
+      attr_reader trailing: String
+
+      # Makes a format from its two fields, as a Rust struct literal does.
+      #
+      # leading
+      # :   String, the text before the first node.
+      #
+      # trailing
+      # :   String, the text after the last node.
+      def self.new: (String leading, String trailing) -> instance
+                  | (leading: String, trailing: String) -> instance
+
+      # A format with both fields empty, as the crate's derived `Default`
+      # makes it. Called on a subclass, it answers an instance of the
+      # subclass.
+      #
+      # Mirrors `Default` for `KdlDocumentFormat`
+      # ([src/document.rs:564](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#564)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocumentFormat.default.leading # => ""
+      def self.default: () -> KdlDocumentFormat
+
+      # The crate's derived `Debug` text for the format
+      # ([src/document.rs:564](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#564)),
+      # formatted by Rust. Raises TypeError where a field is not a String.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocumentFormat.default.debug
+      #     # => "KdlDocumentFormat { leading: \"\", trailing: \"\" }"
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

@@ -154,6 +154,38 @@ module Ferro
       private def self.settle: (Native::Identifier | Native::diagnosed result) -> KdlIdentifier
     end
 
+    module Snapshot
+      def self.span: ([Integer, Integer] pair) -> Range[Integer]
+      def self.identifier: (Native::Identifier native) -> KdlIdentifier
+      def self.document: (Native::Document native) -> KdlDocument
+      def self.node: (Native::Node native) -> KdlNode
+      def self.nodes: (Array[Native::Node] natives) -> Array[KdlNode]
+      def self.document_format: ([String, String] fields) -> KdlDocumentFormat
+      def self.node_format: (Array[String] fields) -> KdlNodeFormat
+      def self.entry: (Native::Entry native) -> KdlEntry
+      def self.entries: (Array[Native::Entry] natives) -> Array[KdlEntry]
+      VARIANTS: Array[singleton(KdlValue::String) | singleton(KdlValue::Integer) | singleton(KdlValue::Float) | singleton(KdlValue::Bool)]
+      def self.value: (Native::value_parts parts) -> KdlValue
+      def self.values: (Array[Native::value_parts] all_parts) -> Array[KdlValue]
+      def self.entry_format: ([Array[String], bool] fields_and_keep) -> KdlEntryFormat
+    end
+
+    class KdlEntry
+      @native: Native::Entry
+      private def self.new: (Native::Entry native) -> instance
+      def initialize: (Native::Entry native) -> void
+      private attr_reader native: Native::Entry
+      private def self.settle: (Native::Entry | Native::diagnosed result) -> KdlEntry
+    end
+
+    class KdlNode
+      @native: Native::Node
+      private def self.new: (Native::Node native) -> instance
+      def initialize: (Native::Node native) -> void
+      private attr_reader native: Native::Node
+      private def self.settle: (Native::Node | Native::diagnosed result) -> KdlNode
+    end
+
     class KdlDocument
       @native: Native::Document
 

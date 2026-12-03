@@ -26,14 +26,15 @@ formatting, so printing the tree gives the text back. It is to KDL what
 
 This release reads a document, prints it, and raises the crate's
 error, with the position of each fault, for text that is not KDL. It
-also binds the crate's value and identifier types, so Ruby code can make a
-KDL value or a name and compare it as the crate does. It does not bind the crate's nodes and
-entries yet, so it cannot read a value out of a document or change one;
-"What this release binds" lists what is there and what is not.
+reads a document's nodes and the values in them, with their names, type
+annotations, children, and positions, and binds the crate's value and
+identifier types, so Ruby code can make a KDL value or a name and compare
+it as the crate does. It cannot change a document yet; "What this release
+binds" lists what is there and what is not.
 
-It is for Ruby code that checks or reprints KDL it did not write:
-validating a configuration file and pointing at the line that is wrong,
-or passing a document through unchanged.
+It is for Ruby code that reads, checks, or reprints KDL it did not write:
+reading another tool's configuration file, validating one and pointing at
+the line that is wrong, or passing a document through unchanged.
 
 Compared with other Ruby choices:
 
@@ -190,21 +191,27 @@ With either, require it:
 == Usage
 
 The names follow the crate's. Ferro::Kdl::KdlDocument is the crate's
-+KdlDocument+, Ferro::Kdl::KdlError its +KdlError+, and
-Ferro::Kdl::KdlDiagnostic its +KdlDiagnostic+.
++KdlDocument+, Ferro::Kdl::KdlNode its +KdlNode+, Ferro::Kdl::KdlEntry its
++KdlEntry+, Ferro::Kdl::KdlError its
++KdlError+, and Ferro::Kdl::KdlDiagnostic its +KdlDiagnostic+.
 
 === What this release binds
 
 Bound: Ferro::Kdl::KdlDocument.parse, Ferro::Kdl::KdlDocument.parse_v2,
 and Ferro::Kdl::KdlDocument.from_str, which read a document;
 Ferro::Kdl::KdlDocument#to_s and Ferro::Kdl::KdlDocument#debug, which
-write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; and the
-crate's error; Ferro::Kdl::KdlValue, with its variants; and
-Ferro::Kdl::KdlIdentifier; and Ferro::Kdl::NodeKey, the key of a node's
-entry. Not bound yet: the document's nodes and its other methods, the
-crate's +KdlNode+, +KdlEntry+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
-features, which read KDL version 1.0.0. Each is on the list for a later
-release, and CHANGELOG.md lists what each adds.
+write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; the crate's
+error; the readers of a document, of Ferro::Kdl::KdlNode, and of
+Ferro::Kdl::KdlEntry, with Ferro::Kdl::KdlNode.parse and
+Ferro::Kdl::KdlEntry.parse; Ferro::Kdl::KdlDocumentFormat,
+Ferro::Kdl::KdlNodeFormat, and Ferro::Kdl::KdlEntryFormat;
+Ferro::Kdl::KdlValue, with its variants; Ferro::Kdl::KdlIdentifier; and
+Ferro::Kdl::NodeKey, the key of a node's entry. Not bound yet: the
+iterators over a node and over a document's nodes, the methods that make or change a document, a
+node, or an entry, the crate's +FormatConfig+ and autoformat methods, its
++serde+ feature, and its +v1+ and +v1-fallback+ features, which read KDL
+version 1.0.0. Each is on the list for a later release, and CHANGELOG.md
+lists what each adds.
 
 === Read and print a document
 
@@ -232,6 +239,48 @@ A String in another encoding is converted to UTF-8 first, and one that is
 not valid text raises +EncodingError+. Anything but a String raises
 +TypeError+. The call runs with Ruby's global VM lock released, so other
 threads run while a long document is read.
+
+=== Read a document's nodes and values
+
+Ferro::Kdl::KdlDocument#nodes answers the document's nodes, and
+Ferro::Kdl::KdlDocument#get the first node of a name. A node has a name,
+an optional type annotation, entries, and optional children, which are a
+document of their own. Its entries are its arguments, read by index, and
+its properties, read by name, each holding a Ferro::Kdl::KdlValue:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  document = Ferro::Kdl::KdlDocument.parse(<<~KDL)
+    package {
+      (version)name my-pkg
+      edition 2026
+      authors "Alice" "Bob" main=#true
+    }
+  KDL
+  package = document.get("package")
+  package.children.nodes.map { |node| node.name.value } # => ["name", "edition", "authors"]
+  package.children.get("name").ty.value                 # => "version"
+  package.children.get_arg("edition").as_integer        # => 2026
+  authors = package.children.get("authors")
+  authors.entries.size                                  # => 3
+  authors[1].as_string                                  # => "Bob"
+  authors["main"].as_bool                               # => true
+
+--
+SPDX-SnippetEnd
+++
+
+Each reader answers a frozen copy, as the crate's readers answer
+references that Rust code cannot change through, so a change that would
+be lost raises +FrozenError+
+({Readers}[rdoc-ref:Ferro::Kdl@Readers]). Where Rust's <tt>node[1]</tt>
+panics, <tt>authors[3]</tt> raises +IndexError+ and
+<tt>authors["other"]</tt> raises +KeyError+; Ferro::Kdl::KdlNode#get answers
++nil+ instead.
 
 === Make and compare a value
 
@@ -333,9 +382,10 @@ the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
-Parsing and printing a document run with Ruby's global VM lock released.
-A parsed document can be sent to another Ractor, which gets a copy, or
-shared when you freeze it with <tt>Ractor.make_shareable</tt>. The
+Parsing and printing a document or a node run with Ruby's global VM lock
+released. A parsed document can be sent to another Ractor, which gets a
+copy, or shared when you freeze it with <tt>Ractor.make_shareable</tt>.
+What a reader answers is frozen, and shared as it is. The
 {Threads and Ractors}[rdoc-ref:Ferro::Kdl@Threads+and+Ractors] section of
 the reference's Ferro::Kdl page says more.
 

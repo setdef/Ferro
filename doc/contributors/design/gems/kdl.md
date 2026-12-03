@@ -15,10 +15,11 @@ gem does not bind yet. The rules every gem follows are in
 ferro-kdl applies them and the cases they leave to the gem.
 
 The gem is built in slices. The first reads a document, prints it, and
-binds the crate's error; the second adds the crate's value types, of which
-this document describes `KdlValue`, `KdlIdentifier`, and `NodeKey` so far. Each item the slices so far
-leave unbound is unfinished work, tracked by setdef/Ferro#273, and "What
-this release does not bind yet" lists them.
+binds the crate's error; the second adds the crate's value types,
+`KdlValue`, `KdlIdentifier`, and `NodeKey`; the third reads a document's
+tree. Each item the slices so far leave unbound is unfinished work,
+tracked by setdef/Ferro#273, and "What this release does not bind yet"
+lists them.
 
 ## Sources
 
@@ -44,24 +45,35 @@ not re-export, so the gem refers to neither.
 ## What this release does not bind yet
 
 Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
-`eql?`, `hash`, `dup`, and `clone`; `KdlError`; `KdlDiagnostic`;
-`KdlValue`; `KdlIdentifier`; and `NodeKey`.
+`eql?`, `hash`, `dup`, `clone`, and the readers `nodes`, `get`, `get_arg`,
+`iter_args`, `iter_dash_args`, `span`, `format`, `len`, and `is_empty`;
+`KdlNode.parse`, `from_str`, and the readers `name`, `ty`, `span`,
+`entries`, `entry`, `get`, `[]`, `children`, `format`, `len`, and
+`is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; `KdlEntry.parse`,
+`from_str`, and the readers `name`, `ty`, `value`, `span`, `format`, `len`,
+and `is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; the three
+format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
+`NodeKey`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- `KdlDocument`'s other methods: `new`, `Default`, the span, the readers
-  and the `&mut` accessors of the nodes and the format, `len`, the
-  autoformat family, `clear_format`, `ensure_v2`, and `IntoIterator`;
-- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, and the formatting types `FormatConfig` and its builder;
+- the iterators: `KdlNode`'s `iter` and `iter_children` (`EntryIter`,
+  `ChildrenIter`), and `IntoIterator` for `KdlDocument`;
+- what makes or changes a document, a node, or an entry: the
+  constructors, `Default`, the setters, the `&mut` accessors and the
+  iterators over them, `push`, `insert`, `remove`, `retain`, the sorts,
+  `IndexMut`, `clear_format`, and `ensure_v2`;
+- the autoformat family, and the formatting types `FormatConfig` and its
+  builder;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
   `v1-fallback` features.
 
-`KdlDocument.new` is private for now, since the crate's `new` makes an
-empty document that this slice has no other method to read or fill, and
-Ruby's `Class#new` would otherwise answer an object with no value.
+`KdlDocument.new`, `KdlNode.new`, and `KdlEntry.new` are private, since
+Ruby's `Class#new` would otherwise answer an object with no value, and the
+crate's constructors are among the items above.
 
 ## How the halves divide the work
 
@@ -70,12 +82,78 @@ Ruby owns the public API (`lib/ferro/kdl`, with its RDoc and RBS in
 and the functions on `Ferro::Kdl::Native`, which Ruby calls and which the
 gem keeps private. `KdlDocument` is a plain Ruby class holding one
 `Native::Document`, so Ruby builds every exception, where its class is
-defined, and the native layer needs no Ruby class beyond `Native::Document`. The
+defined, and the native layer needs no Ruby class beyond `Native::Document`, `Native::Node`, and `Native::Entry`. The
 native functions that can fail answer the document, or `[input,
 diagnostics]` for the crate's `Err`, and `KdlDocument.settle` raises the
 `KdlError`. A function named `to_s`, `hash`, or `debug` on `Native` would
 replace `Module#to_s`, `hash`, or `inspect` for the module, so each is
 named for what it takes: `document_to_s`.
+
+## Readers
+
+The crate's readers answer `&` references into a tree, and the
+translation table's struct row answers a frozen copy for each, deeply
+(`translation.md`, "Structs, enums, and builders"). The native layer does
+not clone what it reads. Nothing changes a parsed tree, so `Native::Document`
+and `Native::Node` hold the tree's `Arc` and a path into it, the index of a
+node in each document on the way down (`place.rs`), and a reader answers
+the place of what it reads: `nodes` answers a `Native::Node` for each
+index, and `children` the `Native::Document` at the node's path. A
+reader of a document 20,000 levels deep therefore costs a path, not a
+copy of the subtree, and dropping what a reader answered drops no part of
+the tree.
+A node parsed alone is the top of a tree of its own (`Root::Node`). An
+equal copy would read, compare, and print the same, so a caller cannot
+tell the shared place from a clone.
+
+Ruby wraps each place in a frozen `KdlDocument` or `KdlNode`, and wraps
+what the place holds in frozen values: an identifier in a frozen
+`KdlIdentifier`, a format in its `Data` class with frozen Strings, and a
+list of nodes in a frozen Array. So everything a reader answers is
+shareable between Ractors, as `test_ractor.rb` shows. A reader answers the
+crate's type whatever the receiver's class, since the native layer makes
+the value (`translation.md`, the row for a method that derives a value from
+an instance), and `KdlNode.parse` and `from_str` answer an instance of
+their receiver, as `KdlDocument.parse` does.
+
+`KdlDocument#get` calls the crate's `get` and finds the node it answers
+by address among the document's nodes, rather than repeating its search,
+so a crate release that changed which node `get` finds changes the gem's
+answer with it.
+
+`KdlDocumentFormat`, `KdlNodeFormat`, and `KdlEntryFormat` are `Data`
+classes, by the public-field struct row, and keep `Data`'s `==`, `eql?`,
+and `hash`, since the crate derives `PartialEq`, `Eq`, and `Hash` for each.
+`debug` sends the fields to the native layer, which builds the struct and
+formats it; `autoformat_keep` goes through `Arguments.boolean` first, since
+magnus converts any Ruby object to a `bool` by its truth.
+
+`Native::Entry` is an entry's place: the spot of its node and the entry's
+index there, or the top of a tree that holds an entry parsed alone. A value
+crosses as the `[tag, field]` pair `value.rs` reads, and Ruby makes the
+frozen variant from it. `KdlNode#entry` and `#get` take what `NodeKey.from`
+takes, by the `impl Into<NodeKey>` row, and, like `KdlDocument#get`, call
+the crate's method and find the entry it answers by address.
+`KdlDocument#iter_args` and `#iter_dash_args` answer `impl Iterator`, so a
+plain `Enumerator`, by the iterator row, over the values the crate's
+iterator yields when the method is called.
+
+### Index
+
+`KdlNode#[]` is the crate's `Index<usize>` and `Index<&str>`
+(`src/node.rs:781-801`): an Integer reads an argument and a String a
+property, and any other class, a `NodeKey` included, raises `TypeError`,
+since the crate has no `Index` for a `NodeKey`. Each impl panics where
+`get` answers `None`, so the gem calls `get` and raises instead, with the
+panic's text: `IndexError` ("Argument out of range.") for an argument the
+node does not have, and `KeyError` ("No such property.") for a property,
+with the node as its `receiver` and the String as its `key`, as
+`Hash#fetch` sets them. The error rule names `ArgumentError` and
+`RangeError` for a refused panic, the classes Ruby raises for a bad
+argument; an index or a key the receiver lacks is the failure `Array#fetch`
+and `Hash#fetch` raise `IndexError` and `KeyError` for, so the rule names
+those classes for it (`translation.md`, "The error rule"). `entry.rs`
+holds both texts, and its Rust tests drive the real panics to pin them.
 
 ## Errors
 
@@ -143,8 +221,8 @@ passes when its bytes are ASCII, and one that is not valid UTF-8 raises
 raises `TypeError`. The `input` of a `KdlError` is the converted text, so
 a span counts the bytes of that text and not of the String the caller
 passed. The Strings the gem answers are new and unfrozen, except those a
-`KdlError` and its diagnostics hold, and the text a `KdlValue::String`
-holds, which are frozen.
+`KdlError` and its diagnostics hold, the text a `KdlValue::String`
+holds, and the fields of a format a reader answers, which are frozen.
 
 ## Equality and copies
 
@@ -157,9 +235,11 @@ Ruby Integer holds without a Bignum. `debug` is Rust's text for the
 document, formatted by Rust, with the span in it.
 
 `dup` and `clone` give another Ruby object that holds the same native
-value. A document holds nothing that changes in this slice, and the crate's
-`Clone` of an immutable value cannot be told from sharing it, so the gem
-does not call `Clone`. This is the one place the first slice's design
+value. A document or a node holds nothing that changes in this slice, and
+the crate's `Clone` of an immutable value cannot be told from sharing it,
+so the gem does not call `Clone`. `KdlNode` compares, hashes, and prints
+the same way, by the crate's `PartialEq`, `Hash`, `Debug`, and `Display`
+(`src/node.rs:20-52`, `:820-824`), each run on the node at its place. This is the one place the first slice's design
 anticipates a later one: the slice that binds the methods that change a
 document gives each Ruby object a native value that no other object holds, and copies it
 in `initialize_copy`, as ferro-usage_lib and ferro-url do.
@@ -310,8 +390,10 @@ one beyond `2**64 - 1` is magnus's `RangeError`, and a Float is a
 ## Panics
 
 Every call into kdl runs under `catch_unwind`, and a panic raises the
-gem's base `Ferro::Kdl::Error` as `kdl panicked: <message>`. No input is
-known to make the calls this slice binds panic: the parser's one
+gem's base `Ferro::Kdl::Error` as `kdl panicked: <message>`. The panics of
+`KdlNode`'s `Index` impls are refused first ("Index"), and the gem never
+calls those impls. No input is known to make the other calls the gem binds
+panic: the parser's one
 `unwrap` is on a value that the `&str` input cannot make `None`
 (`src/v2_parser.rs:49`, with its comment), and the `\u{...}` escape's
 `expect` cannot fail, since one to six hex digits fit a `u32`. A Rust test
@@ -362,7 +444,9 @@ so the gem cannot run kdl's recursion on the thread that calls it.
 A parse runs on a thread of its own with a 256 MiB stack, and the calling
 thread waits for it, without the GVL as before. `to_s`, `debug`, `==`, and
 `hash` do the same when the document nests more than 64 levels, a number
-`Tree` counts without recursion when the document is made; a document
+`Tree` counts without recursion when the document is made. A node, or a
+document a reader answered, goes by the depth of the whole tree it is in,
+which bounds the depth of the part. A document
 nested less deeply runs those calls on the calling thread, where `Debug`,
 the hungriest of them, takes under 100 KB. Starting and joining a thread
 took 40 to 50 microseconds on Linux, 35 to 48 on macOS, and 70 to 85 on
@@ -441,8 +525,9 @@ fault is on a thread Ruby does not know, which no tag catches.
 
 ## The GVL
 
-`parse`, `parse_v2`, `from_str`, and `to_s` run with the GVL released
-(`gvl.rs`). Parsing and printing take time in proportion to the document,
+`parse`, `parse_v2`, `from_str`, and `to_s` of a document and of a node,
+and a document's `len` and `is_empty`, which print it to count its bytes,
+run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
 long enough for a large one to stall every other Ruby thread, which the
 GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
@@ -465,10 +550,10 @@ have, and the test asks for more than twenty.
 
 The extension marks itself Ractor-safe with `rb_ext_ractor_safe(true)`,
 and the `SAFETY` comment on that block in `ext/ferro_kdl/src/lib.rs`
-gives the reasons from Ruby's `extension.rdoc`. `Native::Document` holds
-an `Arc<KdlDocument>` that nothing changes after it is made, and kdl's
-document and error are `Send` and `Sync`, which `document.rs` asserts at
-compile time, so a release that took either away fails the build. The
+gives the reasons from Ruby's `extension.rdoc`. `Native::Document` and
+`Native::Node` hold a place in a tree that nothing changes after it is
+made, and kdl's document, node, and error are `Send` and `Sync`, which
+`document.rs` and `node.rs` assert at compile time, so a release that took either away fails the build. The
 native object is frozen when `KdlDocument` is made (`initialize`), and its
 class is `frozen_shareable`, so it is shared, never copied, which matters
 on Ruby 4.1: that Ruby copies an unshareable typed data object for another

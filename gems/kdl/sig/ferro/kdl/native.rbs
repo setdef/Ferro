@@ -11,6 +11,50 @@ module Ferro
       def self.document_debug: (Document document) -> String
       def self.document_eq: (Document left, Document right) -> bool
       def self.document_hash: (Document document) -> Integer
+      def self.document_len: (Document document) -> Integer
+      def self.document_is_empty: (Document document) -> bool
+      def self.document_span: (Document document) -> [Integer, Integer]
+      def self.document_nodes: (Document document) -> Array[Node]
+      def self.document_get: (Document document, String name) -> Node?
+      def self.document_format: (Document document) -> [String, String]?
+      def self.document_format_debug: (String leading, String trailing) -> String
+      def self.node_parse: (String text) -> (Node | diagnosed)
+      def self.node_from_str: (String text) -> (Node | diagnosed)
+      def self.node_name: (Node node) -> Identifier
+      def self.node_ty: (Node node) -> Identifier?
+      def self.node_span: (Node node) -> [Integer, Integer]
+      def self.node_children: (Node node) -> Document?
+      def self.node_format: (Node node) -> Array[String]?
+      def self.node_format_debug: (Array[String] fields) -> String
+      def self.node_len: (Node node) -> Integer
+      def self.node_is_empty: (Node node) -> bool
+      def self.node_to_s: (Node node) -> String
+      def self.node_debug: (Node node) -> String
+      def self.node_eq: (Node left, Node right) -> bool
+      def self.node_hash: (Node node) -> Integer
+      def self.node_entries: (Node node) -> Array[Entry]
+      def self.node_entry: (Node node, node_key_parts key) -> Entry?
+      def self.node_get: (Node node, node_key_parts key) -> value_parts?
+      def self.document_get_arg: (Document document, String name) -> value_parts?
+      def self.document_iter_args: (Document document, String name) -> Array[value_parts]
+      def self.document_iter_dash_args: (Document document, String name) -> Array[value_parts]
+      def self.entry_parse: (String text) -> (Entry | diagnosed)
+      def self.entry_from_str: (String text) -> (Entry | diagnosed)
+      def self.entry_name: (Entry entry) -> Identifier?
+      def self.entry_ty: (Entry entry) -> Identifier?
+      def self.entry_value: (Entry entry) -> value_parts
+      def self.entry_span: (Entry entry) -> [Integer, Integer]
+      def self.entry_format: (Entry entry) -> [Array[String], bool]?
+      def self.entry_format_debug: (Array[String] fields, bool autoformat_keep) -> String
+      def self.entry_len: (Entry entry) -> Integer
+      def self.entry_is_empty: (Entry entry) -> bool
+      def self.entry_to_s: (Entry entry) -> String
+      def self.entry_debug: (Entry entry) -> String
+      def self.entry_eq: (Entry left, Entry right) -> bool
+      def self.entry_hash: (Entry entry) -> Integer
+
+      ARGUMENT_OUT_OF_RANGE: String
+      NO_SUCH_PROPERTY: String
       def self.text: (String text) -> String
       def self.i128: (Integer integer) -> Integer
       def self.usize: (Integer integer) -> Integer
@@ -44,6 +88,12 @@ module Ferro
       def self.identifier_autoformat: (Identifier identifier) -> Identifier
 
       class Document
+      end
+
+      class Node
+      end
+
+      class Entry
       end
 
       class Identifier

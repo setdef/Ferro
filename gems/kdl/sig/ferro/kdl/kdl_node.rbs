@@ -1,0 +1,290 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlNode and the docs of its readers from kdl 6.7.1
+    #   src/node.rs:18-125, 216-262, 330-350, 560-571, 812-824
+    #++
+
+    # A node in a KdlDocument: a name, an optional type annotation, entries
+    # (its arguments and properties), and optional children, a KdlDocument of
+    # their own, with the formatting each part was read with.
+    #
+    # A node comes from KdlDocument#nodes, KdlDocument#get, and the other
+    # readers, or from KdlNode.parse and KdlNode.from_str. A reader answers
+    # a frozen copy of the node, as Rust's `&KdlNode` can be read and not
+    # changed through, and every reader of a node answers a frozen copy in
+    # turn ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed node is your
+    # own and not frozen. The crate's `KdlNode::new` and the methods that
+    # change a node are not bound yet ([What this release
+    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so `KdlNode.new`
+    # is private for now.
+    #
+    # Mirrors the crate's `KdlNode`
+    # ([src/node.rs:18-30](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#18-30)).
+    #
+    # ### Example
+    #
+    #     document = Ferro::Kdl::KdlDocument.parse("package {\n  name my-pkg\n}\n")
+    #     package = document.get("package")
+    #     package.children.get("name").to_s # => "\n  name my-pkg\n"
+    class KdlNode
+      # Parses a string into a node.
+      #
+      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
+      # its `v1-fallback` feature, which this gem does not build, so this is
+      # the same as KdlNode.from_str. The text is one node, with the spaces
+      # and comments around it.
+      #
+      # Raises KdlError for text that is not one KDL node, with a
+      # KdlDiagnostic for each fault. Called on a subclass, it answers an
+      # instance of the subclass.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call runs with Ruby's global VM lock released, as
+      # KdlDocument.parse does.
+      #
+      # Mirrors `KdlNode::parse`
+      # ([src/node.rs:338](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#338)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("node 1 key=2").to_s # => "node 1 key=2"
+      def self.parse: (String text) -> KdlNode
+
+      # Parses a string into a node, as Rust's `FromStr` does for a
+      # `KdlNode`: the same as KdlNode.parse in this gem. The crate's
+      # `FromStr` never falls back to KDL version 1.0.0, even where its
+      # `parse` would.
+      #
+      # Raises KdlError for text that is not one KDL node.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # Mirrors the crate's `FromStr` for `KdlNode`
+      # ([src/node.rs:812-818](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#812-818)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.from_str("(t)node").ty.value # => "t"
+      def self.from_str: (String text) -> KdlNode
+
+      # The node's name, a frozen KdlIdentifier.
+      #
+      # Mirrors `KdlNode::name`
+      # ([src/node.rs:72](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#72)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse(%("my node" 1)).name.value # => "my node"
+      def name: () -> KdlIdentifier
+
+      # The node's type annotation, the `t` of `(t)node`, as a frozen
+      # KdlIdentifier, or `nil` for a node without one.
+      #
+      # Mirrors `KdlNode::ty`
+      # ([src/node.rs:103](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#103)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("(date)due").ty.value # => "date"
+      #     Ferro::Kdl::KdlNode.parse("due").ty # => nil
+      def ty: () -> KdlIdentifier?
+
+      # Where the node was read, a Range of byte offsets into the text it
+      # was parsed from, which `String#byteslice` reads. The crate keeps the
+      # span it parsed, and says it does not promise a meaningful one once a
+      # node is changed.
+      #
+      # Mirrors `KdlNode::span`
+      # ([src/node.rs:92](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#92)).
+      #
+      # ### Example
+      #
+      #     text = "a 1\nb 2"
+      #     node = Ferro::Kdl::KdlDocument.parse(text).get("b")
+      #     text.byteslice(node.span) # => "b 2"
+      def span: () -> Range[Integer]
+
+      # The node's children, the nodes between its braces, as a frozen
+      # KdlDocument, or `nil` for a node without braces.
+      #
+      # Mirrors `KdlNode::children`
+      # ([src/node.rs:221](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#221)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a { b; c; }").children.nodes.size # => 2
+      #     Ferro::Kdl::KdlNode.parse("a").children # => nil
+      def children: () -> KdlDocument?
+
+      # The spaces, comments, and terminator the node was read with, a
+      # frozen KdlNodeFormat, or `nil` where the node has none.
+      #
+      # Mirrors `KdlNode::format`
+      # ([src/node.rs:250](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#250)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a;").format.terminator # => ";"
+      def format: () -> KdlNodeFormat?
+
+      # The node's entries, its arguments and properties in the order they
+      # were written: a frozen Array of frozen KdlEntry copies.
+      #
+      # Mirrors `KdlNode::entries`
+      # ([src/node.rs:118](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#118)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a 1 key=2").entries.map(&:to_s) # => [" 1", " key=2"]
+      def entries: () -> Array[KdlEntry]
+
+      # The entry `key` finds, a frozen KdlEntry, or `nil`. An Integer finds
+      # an argument by its place among the arguments alone, properties not
+      # counted. A String finds the last property of that name, as the KDL
+      # specification has a later property override an earlier one.
+      #
+      # key
+      # :   String, Integer, or NodeKey: the values the crate's `From` impls
+      #     for `NodeKey` take, converted as NodeKey.from converts them
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). A negative
+      #     Integer raises RangeError, and any other class TypeError.
+      #
+      # Mirrors `KdlNode::entry`
+      # ([src/node.rs:154](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#154)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 key=2 3 key=4")
+      #     node.entry(1).to_s # => " 3"
+      #     node.entry("key").to_s # => " key=4"
+      def entry: (String | Integer | NodeKey key) -> KdlEntry?
+
+      # The value of the entry `key` finds, a frozen KdlValue, or `nil`: the
+      # value of #entry.
+      #
+      # key
+      # :   String, Integer, or NodeKey, as #entry takes.
+      #
+      # Mirrors `KdlNode::get`
+      # ([src/node.rs:552](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#552)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a 1 key=2").get("key").as_integer # => 2
+      def get: (String | Integer | NodeKey key) -> KdlValue?
+
+      # The value of an argument or a property, as Rust's `node[0]` and
+      # `node["key"]` read it: #get, except that what the crate's `Index`
+      # impls panic on raises instead of answering `nil`. An Integer the
+      # node has no argument for raises IndexError, and a String it has no
+      # property for raises KeyError, whose `receiver` is the node and whose
+      # `key` is the String, as `Array#fetch` and `Hash#fetch` raise. Each
+      # message is the text of the crate's panic.
+      #
+      # key
+      # :   Integer or String. The crate has `Index` for a `usize` and a
+      #     `&str` and none for a `NodeKey`, so a NodeKey, like any other
+      #     class, raises TypeError. A negative Integer raises RangeError.
+      #
+      # Mirrors `Index<usize>` and `Index<&str>` for `KdlNode`
+      # ([src/node.rs:781-801](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#781-801)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 key=2")
+      #     node[0].as_integer # => 1
+      #     node["key"].as_integer # => 2
+      #     node[1] # raises IndexError, "Argument out of range."
+      #     node["other"] # raises KeyError, "No such property."
+      def []: (Integer | String key) -> KdlValue
+
+      # The number of the node's entries, its arguments and properties
+      # together. The crate's `len` counts entries, not bytes, unlike
+      # KdlDocument#len.
+      #
+      # Mirrors `KdlNode::len`
+      # ([src/node.rs:563](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#563)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a 1 2 key=3").len # => 3
+      def len: () -> Integer
+
+      # Whether the node has no entries. The crate's documentation says
+      # "completely empty (including whitespace)", but its code counts
+      # entries alone, so a node with children and no entries is empty.
+      #
+      # Mirrors `KdlNode::is_empty`
+      # ([src/node.rs:568](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#568)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a { b }").is_empty # => true
+      def is_empty: () -> bool
+
+      # Writes the node as KDL text, with the formatting it was read with.
+      #
+      # Answers a new, unfrozen String in UTF-8 each time. The call runs with
+      # Ruby's global VM lock released, as KdlDocument#to_s does.
+      #
+      # Mirrors the crate's `Display` for `KdlNode`
+      # ([src/node.rs:820-824](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#820-824)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("a 1\n// b\nb 2\n").get("b").to_s # => "// b\nb 2\n"
+      def to_s: () -> String
+
+      # The crate's `Debug` text for the node
+      # ([src/node.rs:20](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#20)),
+      # formatted by Rust so it cannot drift from the crate's. `inspect`
+      # stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a").debug.start_with?("KdlNode { ty: None, name: KdlIdentifier") # => true
+      def debug: () -> String
+
+      # Whether `other` is a KdlNode equal to this one, as the crate's
+      # `PartialEq` compares two: by type annotation, name, entries,
+      # children, and formatting, leaving the span out
+      # ([src/node.rs:32-41](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#32-41)).
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a 1") == Ferro::Kdl::KdlNode.parse("a 1") # => true
+      #     Ferro::Kdl::KdlNode.parse("a 1") == Ferro::Kdl::KdlNode.parse("a  1") # => false
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a KdlNode equal to this one (#==), so nodes work
+      # as Hash keys and in a Set. The crate derives `Eq` and `Hash`.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+
+      # A hash of what #== compares, by the crate's `Hash`, agreeing with
+      # #eql?
+      # ([src/node.rs:43-52](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#43-52)).
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

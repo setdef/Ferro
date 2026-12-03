@@ -4,8 +4,11 @@
 //! The native half of ferro-kdl: Ruby bindings for kdl 6.7.1.
 //!
 //! Ruby owns the public API (`lib/ferro/kdl`). The functions here live on
-//! `Ferro::Kdl::Native`, a private module, beside `Native::Document`, which
-//! holds a parsed `KdlDocument` (`document.rs`).
+//! `Ferro::Kdl::Native`, a private module, beside the classes that hold the
+//! crate's values: `Native::Document` (`document.rs`), `Native::Node`
+//! (`node.rs`), and `Native::Entry` (`entry.rs`), each at its place in a
+//! tree (`place.rs`), and
+//! `Native::Identifier` (`identifier.rs`).
 //!
 //! Two rules hold for every function:
 //!
@@ -22,9 +25,12 @@
 //!   `doc/contributors/design/gems/kdl.md`, "Stack overflow").
 
 mod document;
+mod entry;
 mod gvl;
 mod identifier;
+mod node;
 mod node_key;
+mod place;
 mod stack;
 mod value;
 
@@ -85,7 +91,7 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// `Ferro::Kdl::Error`, the class a caught panic raises.
-fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
+pub(crate) fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
     ruby.class_object()
         .const_get::<_, RModule>("Ferro")?
         .const_get::<_, RModule>("Kdl")?
@@ -99,10 +105,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // libraries it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1).
     // This crate keeps no Ruby value in a static except magnus's class
     // lookups, and classes are shareable (extension.rdoc:2239-2240). kdl
-    // keeps no state of its own between calls, and its one wrapped type,
-    // `Native::Document`, is `Send` and `Sync` (asserted where it is
-    // defined) and nothing changes it after it is made, so sharing it
-    // frozen is sound. Every other value a function touches is an
+    // keeps no state of its own between calls, and each wrapped type is
+    // `Send` and `Sync` (asserted where it is defined) and nothing changes
+    // it after it is made, so sharing one frozen is sound. Every other value a function touches is an
     // argument, which Ruby guarantees is the calling Ractor's own or
     // shareable (extension.rdoc:2260-2261). `rb_ext_ractor_safe` takes a
     // plain flag, called from `Init_` as extension.rdoc:2218-2220 asks.
@@ -118,7 +123,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     document::define(ruby, native)?;
     value::define(ruby, native)?;
     identifier::define(ruby, native)?;
-    node_key::define(ruby, native)
+    node_key::define(ruby, native)?;
+    node::define(ruby, native)?;
+    entry::define(ruby, native)
 }
 
 #[cfg(test)]

@@ -1,0 +1,213 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlEntry and the docs of its readers from kdl
+    #   6.7.1 src/entry.rs:9-124, 154-162, 196-216, 404-476
+    #++
+
+    # An entry of a KdlNode: an argument, which is a value, or a property,
+    # which is a name and a value. Either may carry a type annotation, and
+    # each keeps the text it was read with, so `0xff` prints as `0xff`, not
+    # `255`.
+    #
+    # An entry comes from KdlNode#entries and KdlNode#entry, or from
+    # KdlEntry.parse and KdlEntry.from_str. A reader answers a frozen copy,
+    # as Rust's `&KdlEntry` can be read and not changed through
+    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed entry is your own
+    # and not frozen. The crate's `KdlEntry::new`, `new_prop`, its `From`
+    # impls, and the methods that change an entry are not bound yet ([What
+    # this release binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
+    # `KdlEntry.new` is private for now.
+    #
+    # Mirrors the crate's `KdlEntry`
+    # ([src/entry.rs:9-19](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#9-19)).
+    #
+    # ### Example
+    #
+    #     node = Ferro::Kdl::KdlNode.parse("server port=8080 (ip)\"10.0.0.1\"")
+    #     node.entry("port").value.as_integer # => 8080
+    #     node.entry(0).ty.value # => "ip"
+    class KdlEntry
+      # Parses a string into an entry: an argument, or a property written
+      # `name=value`.
+      #
+      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
+      # its `v1-fallback` feature, which this gem does not build. Raises
+      # KdlError for text that is not one KDL entry, with a KdlDiagnostic for
+      # each fault. Called on a subclass, it answers an instance of the
+      # subclass.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call runs with Ruby's global VM lock released, as
+      # KdlDocument.parse does.
+      #
+      # Mirrors `KdlEntry::parse`
+      # ([src/entry.rs:204](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#204)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("key=1.50").to_s # => "key=1.50"
+      def self.parse: (String text) -> KdlEntry
+
+      # Parses a string into an entry, as Rust's `FromStr` does for a
+      # `KdlEntry`: the same as KdlEntry.parse.
+      #
+      # Raises KdlError for text that is not one KDL entry.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # Mirrors the crate's `FromStr` for `KdlEntry`
+      # ([src/entry.rs:469-475](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#469-475)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.from_str("#true").value.as_bool # => true
+      def self.from_str: (String text) -> KdlEntry
+
+      # The name of a property, a frozen KdlIdentifier, or `nil` for an
+      # argument.
+      #
+      # Mirrors `KdlEntry::name`
+      # ([src/entry.rs:55](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#55)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("key=1").name.value # => "key"
+      #     Ferro::Kdl::KdlEntry.parse("1").name # => nil
+      def name: () -> KdlIdentifier?
+
+      # The entry's value, a KdlValue, which is frozen.
+      #
+      # Mirrors `KdlEntry::value`
+      # ([src/entry.rs:70](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#70)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("key=0x10").value.as_integer # => 16
+      def value: () -> KdlValue
+
+      # The entry's type annotation, the `t` of `(t)1`, as a frozen
+      # KdlIdentifier, or `nil` for an entry without one.
+      #
+      # Mirrors `KdlEntry::ty`
+      # ([src/entry.rs:101](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#101)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("(u8)1").ty.value # => "u8"
+      def ty: () -> KdlIdentifier?
+
+      # Where the entry was read, a Range of byte offsets into the text it
+      # was parsed from, which `String#byteslice` reads: from its name, or
+      # its type annotation, to the end of its value. The crate keeps the
+      # span it parsed, and says it does not promise a meaningful one once
+      # an entry is changed.
+      #
+      # Mirrors `KdlEntry::span`
+      # ([src/entry.rs:90](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#90)).
+      #
+      # ### Example
+      #
+      #     text = "node 1 key=(t)2"
+      #     entry = Ferro::Kdl::KdlNode.parse(text).entry("key")
+      #     text.byteslice(entry.span) # => "key=(t)2"
+      def span: () -> Range[Integer]
+
+      # The text the entry was read with, a frozen KdlEntryFormat, or `nil`
+      # where the entry has none.
+      #
+      # Mirrors `KdlEntry::format`
+      # ([src/entry.rs:116](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#116)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse(" 1.0e2").format.value_repr # => "1.0e2"
+      def format: () -> KdlEntryFormat?
+
+      # The length of the entry's text, in bytes: the `bytesize` of #to_s,
+      # which the crate prints to count.
+      #
+      # Mirrors `KdlEntry::len`
+      # ([src/entry.rs:155](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#155)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse(%( "é")).len # => 5
+      def len: () -> Integer
+
+      # Whether the entry's text is empty, spaces and comments included.
+      #
+      # Mirrors `KdlEntry::is_empty`
+      # ([src/entry.rs:160](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#160)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("1").is_empty # => false
+      def is_empty: () -> bool
+
+      # Writes the entry as KDL text, with the formatting it was read with:
+      # the space before an entry in a node is the entry's.
+      #
+      # Answers a new, unfrozen String in UTF-8 each time.
+      #
+      # Mirrors the crate's `Display` for `KdlEntry`
+      # ([src/entry.rs:404-448](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#404-448)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("node 1  key=0x2").entries.map(&:to_s) # => [" 1", "  key=0x2"]
+      def to_s: () -> String
+
+      # The crate's `Debug` text for the entry
+      # ([src/entry.rs:11](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#11)),
+      # formatted by Rust so it cannot drift from the crate's. `inspect`
+      # stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("1").debug.start_with?("KdlEntry { ty: None, value: Integer(1)") # => true
+      def debug: () -> String
+
+      # Whether `other` is a KdlEntry equal to this one, as the crate's
+      # `PartialEq` compares two: by type annotation, value, name, and
+      # formatting, leaving the span out
+      # ([src/entry.rs:21-29](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#21-29)).
+      # The formatting holds the text the value was read with, so `0x10` and
+      # `16` differ.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.parse("16") == Ferro::Kdl::KdlEntry.parse("0x10") # => false
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a KdlEntry equal to this one (#==), so entries
+      # work as Hash keys and in a Set. The crate derives `Eq` and `Hash`.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+
+      # A hash of what #== compares, by the crate's `Hash`, agreeing with
+      # #eql?
+      # ([src/entry.rs:31-39](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#31-39)).
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlEntryFormat and its field docs from kdl 6.7.1
+    #   src/entry.rs:477-501
+    #++
+
+    # The text an entry was read with: the value as it was written, and the
+    # spaces and comments around its parts.
+    #
+    # KdlEntry#format answers one, frozen, with frozen Strings. The crate
+    # gives the struct public fields, so it is a `Data` class: a reader per
+    # field, `new` with the fields by position or by name, and `with` for a
+    # changed copy. `==`, `eql?`, and `hash` compare the fields, as the
+    # crate derives `PartialEq`, `Eq`, and `Hash`.
+    #
+    # Mirrors the crate's `KdlEntryFormat`
+    # ([src/entry.rs:477-501](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#477-501)).
+    #
+    # ### Example
+    #
+    #     Ferro::Kdl::KdlEntry.parse("0xff").format.value_repr # => "0xff"
+    class KdlEntryFormat < Data
+      # The actual text representation of the entry's value, a String.
+      attr_reader value_repr: String
+
+      # Whitespace and comments preceding the entry itself, a String.
+      attr_reader leading: String
+
+      # Whitespace and comments following the entry itself, a String.
+      attr_reader trailing: String
+
+      # Whitespace and comments after the entry's type annotation's closing
+      # `)`, before its value, a String.
+      attr_reader after_ty: String
+
+      # Whitespace and comments between the opening `(` of an entry's type
+      # annotation and its actual type name, a String.
+      attr_reader before_ty_name: String
+
+      # Whitespace and comments between the actual type name and the closing
+      # `)` in an entry's type annotation, a String.
+      attr_reader after_ty_name: String
+
+      # Whitespace and comments between an entry's key name and its equals
+      # sign, a String.
+      attr_reader after_key: String
+
+      # Whitespace and comments between an entry's equals sign and its value,
+      # a String.
+      attr_reader after_eq: String
+
+      # Whether the crate's autoformat keeps this format, `true` or `false`:
+      # "Do not clobber this format during autoformat", in the crate's words.
+      attr_reader autoformat_keep: bool
+
+      # Makes a format from its nine fields, as a Rust struct literal does:
+      # eight Strings and `autoformat_keep`, by position in the order of the
+      # readers above or by name.
+      def self.new: (String value_repr, String leading, String trailing, String after_ty, String before_ty_name, String after_ty_name, String after_key, String after_eq, bool autoformat_keep) -> instance
+                  | (value_repr: String, leading: String, trailing: String, after_ty: String, before_ty_name: String, after_ty_name: String, after_key: String, after_eq: String, autoformat_keep: bool) -> instance
+
+      # A format with every String empty and `autoformat_keep` `false`, as
+      # the crate's derived `Default` makes it. Called on a subclass, it
+      # answers an instance of the subclass.
+      #
+      # Mirrors `Default` for `KdlEntryFormat`
+      # ([src/entry.rs:478](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#478)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntryFormat.default.autoformat_keep # => false
+      def self.default: () -> KdlEntryFormat
+
+      # The crate's derived `Debug` text for the format
+      # ([src/entry.rs:478](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#478)),
+      # formatted by Rust. Raises TypeError where a field is not a String, or
+      # `autoformat_keep` is not `true` or `false`.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntryFormat.default.debug.start_with?("KdlEntryFormat { value_repr: \"\"") # => true
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

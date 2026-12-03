@@ -14,7 +14,7 @@ use crate::capture;
 use crate::identifier::Identifier;
 
 /// The key `(tag, field)` stands for.
-fn key_of((tag, field): (usize, Value)) -> Result<NodeKey, Error> {
+pub fn key_of((tag, field): (usize, Value)) -> Result<NodeKey, Error> {
     Ok(if tag == 0 {
         NodeKey::Key(<&Identifier>::try_convert(field)?.0.clone())
     } else {

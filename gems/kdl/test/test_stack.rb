@@ -41,6 +41,23 @@ class TestStack < Minitest::Test
       document.debug.scan("KdlNode {").size]
   RUBY
 
+  # A node parsed alone, and one read from a deep document, recurse as a
+  # document does.
+  NODES = <<~RUBY
+    text = ("a {" * #{DEPTH}) + ("}" * #{DEPTH})
+    node = Ferro::Kdl::KdlNode.parse(text)
+    read = Ferro::Kdl::KdlDocument.parse(text).nodes.first
+    [node.to_s == text, node == read, node.hash == read.hash, read.debug.scan("KdlNode {").size]
+  RUBY
+
+  def test_a_deep_node_parses_prints_compares_and_hashes_on_the_main_thread
+    assert_equal [true, true, true, DEPTH], in_child(NODES)
+  end
+
+  def test_a_deep_node_parses_prints_compares_and_hashes_on_another_thread
+    assert_equal [true, true, true, DEPTH], in_child("Thread.new { #{NODES} }.value")
+  end
+
   def test_a_deep_document_parses_prints_compares_and_hashes_on_the_main_thread
     assert_equal [true, true, true, DEPTH], in_child(CALLS)
   end
@@ -66,6 +83,24 @@ class TestStack < Minitest::Test
 
   def test_an_identifier_followed_by_a_long_comment_is_read_on_another_thread
     assert_equal ["Ferro::Kdl::KdlError"], in_child("Thread.new { #{COMMENTED.sub('PARSE', 'Ferro::Kdl::KdlIdentifier.from_str(text)')} }.value")
+  end
+
+  # A node or an entry parsed alone goes through the parser's recovery from
+  # a bad identifier as KdlIdentifier.parse does, so each parses on the
+  # large stack too, and answers rather than ending the process.
+  def test_a_node_and_an_entry_followed_by_a_long_comment_are_read_on_another_thread
+    script = <<~RUBY
+      text = 'a/*' + ('*a' * 10_000) + '*/'
+      [Ferro::Kdl::KdlNode, Ferro::Kdl::KdlEntry].map do |type|
+        type.parse(text).class.name
+      rescue Ferro::Kdl::KdlError => error
+        error.class.name
+      end
+    RUBY
+    answers = in_child("Thread.new { #{script} }.value")
+
+    assert_equal 2, answers.size
+    answers.each { |answer| assert_includes %w[Ferro::Kdl::KdlNode Ferro::Kdl::KdlEntry Ferro::Kdl::KdlError], answer }
   end
 
   # The garbage collector frees a document on whichever thread it runs, here

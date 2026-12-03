@@ -71,4 +71,28 @@ class TestRactor < Minitest::Test
 
     assert_equal [true, true, "node 1\n"], result
   end
+
+  # What a reader answers is frozen deeply, so it is shareable, and another
+  # Ractor gets the object itself.
+  def test_what_a_reader_answers_crosses_to_another_ractor_by_reference
+    result = run_script(<<~RUBY)
+      document = Ferro::Kdl::KdlDocument.parse("(t)a 1 {\\n  b\\n}\\n")
+      node = document.nodes.first
+      snapshots = [document.nodes, node, node.name, node.ty, node.children, node.format, document.format]
+      same = Ractor.new(snapshots) { |sent| [sent.map(&:object_id), sent[1].to_s] }.value
+      [snapshots.all? { |snapshot| Ractor.shareable?(snapshot) }, same[0] == snapshots.map(&:object_id), same[1]]
+    RUBY
+
+    assert_equal [true, true, "(t)a 1 {\n  b\n}\n"], result
+  end
+
+  def test_a_node_parsed_alone_is_copied_to_another_ractor
+    result = run_script(<<~RUBY)
+      node = Ferro::Kdl::KdlNode.parse("a 1")
+      copy = Ractor.new(node) { |sent| [sent.object_id, sent.to_s, sent == Ferro::Kdl::KdlNode.parse("a 1")] }.value
+      [copy[0] == node.object_id, copy[1], copy[2]]
+    RUBY
+
+    assert_equal [false, "a 1", true], result
+  end
 end

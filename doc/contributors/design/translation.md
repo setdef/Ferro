@@ -507,8 +507,13 @@ gem's design document records its cases.
 - A crate's error classes are raised only for what the crate returns.
 - An input the crate would panic on is refused first, as AGENTS.md
   requires, with the crate's own variant, or with `ArgumentError` or
-  `RangeError` and the panic's text verbatim. A Rust test that drives the
-  real panic pins each such refusal.
+  `RangeError` and the panic's text verbatim. Where the panic is for an
+  index or a key the receiver does not have, the refusal raises the class
+  Ruby raises for the same failure, as `Array#fetch` and `Hash#fetch` do:
+  `IndexError` for an index out of range and `KeyError` for a missing key,
+  with the panic's text (kdl's `KdlNode#[]`, [ferro-kdl's
+  design](gems/kdl.md), "Index"). A Rust test that drives the real panic
+  pins each such refusal.
 - An input on which the crate recurses without end, so that no stack is
   large enough and the call would end the process, is refused first with
   `ArgumentError`, naming what the cycle holds. usage-lib's `include` of a

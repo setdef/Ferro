@@ -17,15 +17,15 @@
 //! run on the calling thread when the document nests no more than `SHALLOW`
 //! levels, which `Tree` counts once, when the document is made.
 //!
-//! `Tree` takes its document apart without recursion when it is dropped,
+//! `Tree` takes its document or node apart without recursion when it is
+//! dropped,
 //! since Ruby frees a document on whichever thread its garbage collector
 //! runs.
 
-use std::ops::Deref;
 use std::sync::Mutex;
 use std::thread;
 
-use kdl::KdlDocument;
+use kdl::{KdlDocument, KdlEntry, KdlNode};
 
 use crate::{capture, panic_of, Panic};
 
@@ -84,47 +84,65 @@ fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, 
     }
 }
 
-/// A document, with the number of levels it nests, that drops without
-/// recursion.
+/// What a `Tree` holds: a document, or a node or an entry parsed alone.
+pub enum Root {
+    Document(KdlDocument),
+    Node(KdlNode),
+    Entry(KdlEntry),
+}
+
+/// A document, node, or entry, with the number of levels it nests, that
+/// drops without recursion.
 pub struct Tree {
-    document: KdlDocument,
+    root: Root,
     depth: usize,
 }
 
 impl Tree {
-    /// Holds `document`, counting its levels without recursion.
-    pub fn new(document: KdlDocument) -> Self {
-        let mut depth = 0;
-        let mut pending = vec![(&document, 1)];
-        while let Some((level, number)) = pending.pop() {
-            for node in level.nodes() {
-                depth = depth.max(number);
-                pending.extend(node.children().map(|children| (children, number + 1)));
-            }
-        }
-        Self { document, depth }
+    /// Holds `root`, counting its levels without recursion.
+    pub fn new(root: Root) -> Self {
+        let depth = match &root {
+            Root::Document(document) => levels(document),
+            Root::Node(node) => node.children().map_or(0, levels) + 1,
+            Root::Entry(_) => 0,
+        };
+        Self { root, depth }
     }
 
-    /// The most levels of nodes the document nests: 0 for a document with
-    /// no nodes, 1 for nodes without children.
+    /// The most levels of nodes the tree nests: 0 for a document with no
+    /// nodes and for an entry, 1 for nodes without children.
     pub const fn depth(&self) -> usize {
         self.depth
     }
+
+    /// What the tree holds.
+    pub const fn root(&self) -> &Root {
+        &self.root
+    }
 }
 
-impl Deref for Tree {
-    type Target = KdlDocument;
-
-    fn deref(&self) -> &KdlDocument {
-        &self.document
+/// The most levels of nodes `document` nests, counted without recursion.
+fn levels(document: &KdlDocument) -> usize {
+    let mut depth = 0;
+    let mut pending = vec![(document, 1)];
+    while let Some((level, number)) = pending.pop() {
+        for node in level.nodes() {
+            depth = depth.max(number);
+            pending.extend(node.children().map(|children| (children, number + 1)));
+        }
     }
+    depth
 }
 
 impl Drop for Tree {
     /// Takes every node's children out into a list before the node drops,
     /// so each document that drops has no children left to recurse into.
     fn drop(&mut self) {
-        let mut pending = vec![std::mem::take(&mut self.document)];
+        let mut pending = match &mut self.root {
+            Root::Document(document) => vec![std::mem::take(document)],
+            Root::Node(node) => node.children_mut().take().into_iter().collect(),
+            Root::Entry(_) => Vec::new(),
+        };
         while let Some(mut document) = pending.pop() {
             for node in document.nodes_mut() {
                 pending.extend(node.children_mut().take());
@@ -135,9 +153,9 @@ impl Drop for Tree {
 
 #[cfg(test)]
 mod tests {
-    use super::{deep, on_stack, over, Tree, SHALLOW};
+    use super::{deep, on_stack, over, Root, Tree, SHALLOW};
     use crate::Panic;
-    use kdl::{KdlDocument, KdlNode};
+    use kdl::{KdlDocument, KdlEntry, KdlNode};
     use std::thread;
 
     #[test]
@@ -192,24 +210,35 @@ mod tests {
 
     #[test]
     fn a_tree_counts_the_levels_its_document_nests() {
-        assert_eq!(Tree::new(KdlDocument::new()).depth(), 0);
-        assert_eq!(Tree::new(nested(1)).depth(), 1);
+        assert_eq!(Tree::new(Root::Document(KdlDocument::new())).depth(), 0);
+        assert_eq!(Tree::new(Root::Document(nested(1))).depth(), 1);
         let mut wide = nested(3);
         wide.nodes_mut().push(KdlNode::new("b"));
         wide.nodes_mut()[1].set_children(nested(5));
-        assert_eq!(Tree::new(wide).depth(), 6);
+        assert_eq!(Tree::new(Root::Document(wide)).depth(), 6);
+        let mut node = KdlNode::new("n");
+        assert_eq!(Tree::new(Root::Node(node.clone())).depth(), 1);
+        node.set_children(nested(4));
+        assert_eq!(Tree::new(Root::Node(node)).depth(), 5);
+        assert_eq!(Tree::new(Root::Entry(KdlEntry::new(1))).depth(), 0);
     }
 
     /// kdl's `Drop` recurses once per level, so a thread with a 64 KiB stack
     /// could not drop a document 100,000 levels deep.
     #[test]
     fn a_tree_drops_without_recursion() {
-        let tree = Tree::new(nested(100_000));
-        let dropped = thread::Builder::new()
-            .stack_size(64 << 10)
-            .spawn(move || drop(tree))
-            .unwrap()
-            .join();
-        assert!(dropped.is_ok());
+        let mut node = KdlNode::new("n");
+        node.set_children(nested(100_000));
+        for tree in [
+            Tree::new(Root::Document(nested(100_000))),
+            Tree::new(Root::Node(node)),
+        ] {
+            let dropped = thread::Builder::new()
+                .stack_size(64 << 10)
+                .spawn(move || drop(tree))
+                .unwrap()
+                .join();
+            assert!(dropped.is_ok());
+        }
     }
 }

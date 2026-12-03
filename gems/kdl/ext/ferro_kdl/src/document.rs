@@ -15,29 +15,31 @@
 //! A parse runs on a thread with a large stack, as does every other call
 //! that recurses over a document nested more than a few levels
 //! (`stack.rs`), and the document is held in a `Tree`, which drops without
-//! recursion.
+//! recursion. A reader answers the place of what it reads in that tree
+//! (`place.rs`).
 
-use std::sync::Arc;
+use kdl::{KdlDiagnostic, KdlDocument, KdlDocumentFormat, KdlError};
+use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 
-use kdl::{KdlDiagnostic, KdlDocument, KdlError};
-use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
+use crate::node::Node;
+use crate::place::{lost, Spot};
+use crate::stack::{self, Root, Tree};
+use crate::{capture, digest, gvl, Panic};
 
-use crate::stack::{self, Tree};
-use crate::{digest, gvl, Panic};
-
-/// A parsed document. Nothing changes it after it is made, and kdl's
-/// document is `Send` and `Sync`, so a frozen one is shareable
-/// (`doc/contributors/design/gems/kdl.md`, "Ractors"). The `Arc` lets work
-/// without the GVL keep the document it reads, whatever Ruby does with the
-/// object meanwhile, and whichever of the two drops it last takes it apart
-/// without recursion (`Tree`).
+/// A document: one that was parsed, or the children of a node, at its
+/// place in the tree it came from (`place.rs`). Nothing changes a tree
+/// after it is made, and kdl's document is `Send` and `Sync`, so a frozen
+/// one is shareable (`doc/contributors/design/gems/kdl.md`, "Ractors"). The
+/// tree's `Arc` lets work without the GVL keep the document it reads,
+/// whatever Ruby does with the object meanwhile, and whichever of them
+/// drops it last takes it apart without recursion (`Tree`).
 #[magnus::wrap(
     class = "Ferro::Kdl::Native::Document",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct Document(Arc<Tree>);
+pub struct Document(pub Spot);
 
 /// Fails to compile if kdl's document stops being `Send` and `Sync`, which
 /// `frozen_shareable` and the extension's Ractor-safe mark rely on.
@@ -47,11 +49,11 @@ const _: () = assert_send_and_sync::<KdlError>();
 
 impl Document {
     /// kdl's document.
-    fn kdl(&self) -> &KdlDocument {
-        &self.0
+    pub(crate) fn kdl(&self, ruby: &Ruby) -> Result<&KdlDocument, Error> {
+        self.0.document().ok_or_else(|| lost(ruby))
     }
 
-    /// The levels the document nests.
+    /// The levels the tree nests.
     fn depth(&self) -> usize {
         self.0.depth()
     }
@@ -76,12 +78,12 @@ fn from_str_text(text: &str) -> Result<KdlDocument, KdlError> {
 /// Parses `text` with `parser`, without the GVL, on a large stack.
 fn parse_with(ruby: &Ruby, text: String, parser: Parser) -> Result<Value, Error> {
     let outcome = gvl::released(ruby, move || {
-        stack::deep(|| parser(&text).map(|document| Arc::new(Tree::new(document))))
+        stack::deep(|| parser(&text).map(|document| Spot::top(Tree::new(Root::Document(document)))))
     })?
     .and_then(|outcome| outcome)
     .map_err(|panic| panic.into_error(ruby))?;
     Ok(match outcome {
-        Ok(document) => ruby.obj_wrap(Document(document)).as_value(),
+        Ok(spot) => ruby.obj_wrap(Document(spot)).as_value(),
         Err(error) => failure(ruby, &error),
     })
 }
@@ -139,40 +141,104 @@ fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
     outcome.map_err(|panic| panic.into_error(ruby))
 }
 
-/// `KdlDocument`'s `Display` (`src/document.rs:529`), without the GVL, on a
-/// large stack when the document is deep.
-fn to_s(ruby: &Ruby, document: &Document) -> Result<String, Error> {
+/// Runs `print` over the document without the GVL, on a large stack when
+/// the tree is deep.
+fn printed<T: Send>(
+    ruby: &Ruby,
+    document: &Document,
+    print: fn(&KdlDocument) -> T,
+) -> Result<T, Error> {
     let depth = document.depth();
-    let document = Arc::clone(&document.0);
-    let outcome = gvl::released(ruby, move || stack::over(depth, || document.to_string()))?;
-    raised(ruby, outcome.and_then(|outcome| outcome))
+    let spot = document.0.clone();
+    let outcome = gvl::released(ruby, move || {
+        stack::over(depth, || spot.document().map(print))
+    })?;
+    raised(ruby, outcome.and_then(|outcome| outcome))?.ok_or_else(|| lost(ruby))
 }
 
-/// `KdlDocument`'s `Debug` (`src/document.rs:31`), on a large stack when
-/// the document is deep.
+/// `KdlDocument`'s `Display` (`src/document.rs:529`), without the GVL, on a
+/// large stack when the tree is deep.
+fn to_s(ruby: &Ruby, document: &Document) -> Result<String, Error> {
+    printed(ruby, document, ToString::to_string)
+}
+
+/// `len` (`src/document.rs:212`), which prints the document, so it runs as
+/// `to_s` does.
+fn len(ruby: &Ruby, document: &Document) -> Result<usize, Error> {
+    printed(ruby, document, KdlDocument::len)
+}
+
+/// `is_empty` (`src/document.rs:217`), which prints the document, so it runs
+/// as `to_s` does.
+fn is_empty(ruby: &Ruby, document: &Document) -> Result<bool, Error> {
+    printed(ruby, document, KdlDocument::is_empty)
+}
+
+/// `KdlDocument`'s `Debug` (`src/document.rs:23`), on a large stack when
+/// the tree is deep.
 fn debug(ruby: &Ruby, document: &Document) -> Result<String, Error> {
-    raised(
-        ruby,
-        stack::over(document.depth(), || format!("{:?}", document.kdl())),
-    )
+    let kdl = document.kdl(ruby)?;
+    raised(ruby, stack::over(document.depth(), || format!("{kdl:?}")))
 }
 
-/// `KdlDocument`'s `PartialEq` (`src/document.rs:31-44`), which leaves the
-/// span out, on a large stack when either document is deep.
+/// `KdlDocument`'s `PartialEq` (`src/document.rs:31-37`), which leaves the
+/// span out, on a large stack when either tree is deep.
 fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
     let depth = left.depth().max(right.depth());
-    raised(ruby, stack::over(depth, || left.kdl() == right.kdl()))
+    let (left, right) = (left.kdl(ruby)?, right.kdl(ruby)?);
+    raised(ruby, stack::over(depth, || left == right))
 }
 
-/// `KdlDocument`'s `Hash` (`src/document.rs:31-44`), through std's default
+/// `KdlDocument`'s `Hash` (`src/document.rs:38-44`), through std's default
 /// hasher, whose keys are fixed so that equal documents hash alike. The
 /// number has 62 bits, so a Ruby Integer holds it without a Bignum. It runs
-/// on a large stack when the document is deep.
+/// on a large stack when the tree is deep.
 fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
-    raised(
+    let kdl = document.kdl(ruby)?;
+    raised(ruby, stack::over(document.depth(), || digest(kdl)))
+}
+
+/// `span` (`src/document.rs:69`), as the offset and the length miette's
+/// `SourceSpan` holds.
+fn span(ruby: &Ruby, document: &Document) -> Result<(usize, usize), Error> {
+    let span = document.kdl(ruby)?.span();
+    Ok((span.offset(), span.len()))
+}
+
+/// `nodes` (`src/document.rs:187`): each node at its place in the tree.
+fn nodes(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
+    let count = document.kdl(ruby)?.nodes().len();
+    Ok(ruby.ary_from_iter((0..count).map(|index| Node(document.0.child(index)))))
+}
+
+/// `get` (`src/document.rs:80`): the node the crate finds, at its place in
+/// the tree, found by address among the document's nodes.
+fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, Error> {
+    let kdl = document.kdl(ruby)?;
+    let found = raised(
         ruby,
-        stack::over(document.depth(), || digest(document.kdl())),
-    )
+        capture(move || {
+            let found = kdl.get(&name)?;
+            kdl.nodes()
+                .iter()
+                .position(|node| std::ptr::eq(node, found))
+        }),
+    )?;
+    Ok(found.map(|index| Node(document.0.child(index))))
+}
+
+/// `format` (`src/document.rs:197`), as its two fields.
+fn format(ruby: &Ruby, document: &Document) -> Result<Option<(String, String)>, Error> {
+    Ok(document
+        .kdl(ruby)?
+        .format()
+        .map(|format| (format.leading.clone(), format.trailing.clone())))
+}
+
+/// `KdlDocumentFormat`'s derived `Debug` (`src/document.rs:564`), of the
+/// format with these fields.
+fn format_debug(leading: String, trailing: String) -> String {
+    format!("{:?}", KdlDocumentFormat { leading, trailing })
 }
 
 /// Defines `Native::Document` and the functions on `Native`.
@@ -189,6 +255,13 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("document_debug", function!(debug, 1))?;
     native.define_singleton_method("document_eq", function!(eq, 2))?;
     native.define_singleton_method("document_hash", function!(hash, 1))?;
+    native.define_singleton_method("document_len", function!(len, 1))?;
+    native.define_singleton_method("document_is_empty", function!(is_empty, 1))?;
+    native.define_singleton_method("document_span", function!(span, 1))?;
+    native.define_singleton_method("document_nodes", function!(nodes, 1))?;
+    native.define_singleton_method("document_get", function!(get, 2))?;
+    native.define_singleton_method("document_format", function!(format, 1))?;
+    native.define_singleton_method("document_format_debug", function!(format_debug, 2))?;
     Ok(())
 }
 

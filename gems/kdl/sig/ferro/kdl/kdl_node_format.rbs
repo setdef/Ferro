@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlNodeFormat and its field docs from kdl 6.7.1
+    #   src/node.rs:881-900
+    #++
+
+    # The text a node was read with around its parts: spaces, comments,
+    # and its terminator.
+    #
+    # KdlNode#format answers one, frozen, with frozen Strings. The crate
+    # gives the struct public fields, so it is a `Data` class: a reader per
+    # field, `new` with the fields by position or by name, and `with` for a
+    # changed copy. `==`, `eql?`, and `hash` compare the fields, as the
+    # crate derives `PartialEq`, `Eq`, and `Hash`.
+    #
+    # Mirrors the crate's `KdlNodeFormat`
+    # ([src/node.rs:881-900](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#881-900)).
+    #
+    # ### Example
+    #
+    #     Ferro::Kdl::KdlNode.parse("  node;").format.leading # => "  "
+    class KdlNodeFormat < Data
+      # Whitespace and comments preceding the node itself, a String.
+      attr_reader leading: String
+
+      # Whitespace and comments between the opening `(` of a type annotation
+      # and the actual annotation name, a String.
+      attr_reader before_ty_name: String
+
+      # Whitespace and comments between the annotation name and the closing
+      # `)`, a String.
+      attr_reader after_ty_name: String
+
+      # Whitespace and comments after a node's type annotation, a String.
+      attr_reader after_ty: String
+
+      # Whitespace and comments preceding the node's children block, a
+      # String.
+      attr_reader before_children: String
+
+      # Whitespace and comments right before the node's terminator, a String.
+      attr_reader before_terminator: String
+
+      # The terminator for the node, a String, such as `";"` or a line
+      # break.
+      attr_reader terminator: String
+
+      # Whitespace and comments following the node itself, after the
+      # terminator, a String.
+      attr_reader trailing: String
+
+      # Makes a format from its eight fields, as a Rust struct literal does,
+      # each a String, by position in the order of the readers above or by
+      # name.
+      def self.new: (String leading, String before_ty_name, String after_ty_name, String after_ty, String before_children, String before_terminator, String terminator, String trailing) -> instance
+                  | (leading: String, before_ty_name: String, after_ty_name: String, after_ty: String, before_children: String, before_terminator: String, terminator: String, trailing: String) -> instance
+
+      # A format with every field empty, as the crate's derived `Default`
+      # makes it. Called on a subclass, it answers an instance of the
+      # subclass.
+      #
+      # Mirrors `Default` for `KdlNodeFormat`
+      # ([src/node.rs:882](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#882)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNodeFormat.default.terminator # => ""
+      def self.default: () -> KdlNodeFormat
+
+      # The crate's derived `Debug` text for the format
+      # ([src/node.rs:882](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#882)),
+      # formatted by Rust. Raises TypeError where a field is not a String.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNodeFormat.default.debug.start_with?("KdlNodeFormat { leading: \"\"") # => true
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

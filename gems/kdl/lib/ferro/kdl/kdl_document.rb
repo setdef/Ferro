@@ -11,8 +11,9 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-    # SPDX-SnippetComment: KdlDocument and the docs of its parse and print
-    #   methods from kdl 6.7.1 src/document.rs:22-29, 336-376, 521-532
+    # SPDX-SnippetComment: KdlDocument and the docs of its readers, parse,
+    #   and print methods from kdl 6.7.1 src/document.rs:22-29, 63-84,
+    #   86-147, 160-200, 211-219, 336-376, 521-532
     #++
 
     class KdlDocument
@@ -38,6 +39,47 @@ module Ferro
 
       def initialize(native) # :nodoc:
         @native = native.freeze
+      end
+
+      def span
+        Snapshot.span(Native.document_span(native))
+      end
+
+      def get(name)
+        node = Native.document_get(native, name)
+        node && Snapshot.node(node)
+      end
+
+      def get_arg(name)
+        parts = Native.document_get_arg(native, name)
+        parts && Snapshot.value(parts)
+      end
+
+      def iter_args(name)
+        values = Snapshot.values(Native.document_iter_args(native, name))
+        Enumerator.new { |yielder| values.each { |value| yielder << value } }
+      end
+
+      def iter_dash_args(name)
+        values = Snapshot.values(Native.document_iter_dash_args(native, name))
+        Enumerator.new { |yielder| values.each { |value| yielder << value } }
+      end
+
+      def nodes
+        Snapshot.nodes(Native.document_nodes(native))
+      end
+
+      def format
+        fields = Native.document_format(native)
+        fields && Snapshot.document_format(fields)
+      end
+
+      def len
+        Native.document_len(native)
+      end
+
+      def is_empty
+        Native.document_is_empty(native)
       end
 
       def to_s

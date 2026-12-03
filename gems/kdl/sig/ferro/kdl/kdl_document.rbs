@@ -7,8 +7,9 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-    # SPDX-SnippetComment: KdlDocument and the docs of its parse and print
-    #   methods from kdl 6.7.1 src/document.rs:8-29, 336-376, 521-532
+    # SPDX-SnippetComment: KdlDocument and the docs of its readers, parse,
+    #   and print methods from kdl 6.7.1 src/document.rs:8-29, 63-84,
+    #   185-200, 211-219, 336-376, 521-532
     #++
 
     # Represents a KDL document: the nodes of a file, with its formatting.
@@ -16,16 +17,23 @@ module Ferro
     # The crate keeps each document's comments, spacing, and the way each
     # value was written, so a parsed document prints back as it was read,
     # with the exceptions [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
-    # lists. A document is made by parsing, which is how this release makes
-    # one: KdlDocument.parse, KdlDocument.parse_v2, and KdlDocument.from_str.
-    # The crate's `KdlDocument::new`, its `Default`, and its other methods are
-    # not bound yet ([What this release
+    # lists. A document is made by parsing: KdlDocument.parse,
+    # KdlDocument.parse_v2, and KdlDocument.from_str. The children of a node
+    # are a document too, which KdlNode#children answers.
+    #
+    # #nodes and #get read the document's nodes, and the other readers its
+    # span, format, and length. Each reader answers a frozen copy, as Rust's
+    # `&` reference can be read and not changed through
+    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). The crate's
+    # `KdlDocument::new`, its `Default`, and the methods that change a
+    # document are not bound yet ([What this release
     # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
     # `KdlDocument.new` is private for now.
     #
-    # A document is not frozen, since the methods later releases bind will
-    # change it. `Ractor.make_shareable(document)` makes one shareable
-    # ([Threads and Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+    # A parsed document is not frozen, since the methods later releases
+    # bind will change it. `Ractor.make_shareable(document)` makes one
+    # shareable ([Threads and
+    # Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
     #
     # Mirrors the crate's `KdlDocument`
     # ([src/document.rs:22-29](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#22-29)).
@@ -103,6 +111,147 @@ module Ferro
       #
       #     Ferro::Kdl::KdlDocument.from_str("node 1\n").to_s # => "node 1\n"
       def self.from_str: (String text) -> KdlDocument
+
+      # The first argument of the first node named `name`, a frozen
+      # KdlValue, or `nil` where no node has that name or the node has no
+      # argument. The crate calls it a shorthand for a document used as a
+      # key/value store.
+      #
+      # name
+      # :   String, the node's name, found as #get finds it.
+      #
+      # Mirrors `KdlDocument::get_arg`
+      # ([src/document.rs:109](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#109)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("foo 1\nbar #false\n")
+      #     document.get_arg("foo") == Ferro::Kdl::KdlValue.from(1) # => true
+      def get_arg: (String name) -> KdlValue?
+
+      # Every argument of the first node named `name`, properties left out,
+      # as an Enumerator of frozen KdlValue objects. It yields nothing where
+      # no node has that name. The crate calls it a shorthand for a value
+      # that is expected to be array-ish.
+      #
+      # The crate answers an `impl Iterator`, so this answers a plain
+      # Enumerator. It reads the document as it was when this was called.
+      #
+      # name
+      # :   String, the node's name, found as #get finds it.
+      #
+      # Mirrors `KdlDocument::iter_args`
+      # ([src/document.rs:137](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#137)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("foo 1 2 3\nbar #false\n")
+      #     document.iter_args("foo").map(&:as_integer) # => [1, 2, 3]
+      def iter_args: (String name) -> Enumerator[KdlValue, void]
+
+      # The first argument of each child named `-` of the first node named
+      # `name`, as an Enumerator of frozen KdlValue objects: the KDL
+      # convention for a list of values. A `-` child without an argument
+      # yields nothing.
+      #
+      # The crate answers an `impl Iterator`, so this answers a plain
+      # Enumerator. It reads the document as it was when this was called.
+      #
+      # name
+      # :   String, the node's name, found as #get finds it.
+      #
+      # Mirrors `KdlDocument::iter_dash_args`
+      # ([src/document.rs:176](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#176)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("foo {\n  - 1\n  - 2\n  - #false\n}\n")
+      #     document.iter_dash_args("foo").map(&:to_s) # => ["1", "2", "#false"]
+      def iter_dash_args: (String name) -> Enumerator[KdlValue, void]
+
+      # The document's nodes, in order: a frozen Array of frozen KdlNode
+      # copies. An empty document answers an empty Array.
+      #
+      # Mirrors `KdlDocument::nodes`
+      # ([src/document.rs:187](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#187)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a 1\nb 2\n")
+      #     document.nodes.map { |node| node.name.value } # => ["a", "b"]
+      def nodes: () -> Array[KdlNode]
+
+      # The first node named `name`, a frozen KdlNode, or `nil` where no
+      # node has that name. It compares the name's value, so `"a"` finds
+      # both `a` and `"a"`. It reads the document's nodes, not their
+      # children.
+      #
+      # name
+      # :   String, the node's name.
+      #
+      # Mirrors `KdlDocument::get`
+      # ([src/document.rs:80](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#80)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a 1\na 2\n")
+      #     document.get("a").to_s # => "a 1\n"
+      #     document.get("b") # => nil
+      def get: (String name) -> KdlNode?
+
+      # Where the document was read, a Range of byte offsets into the text
+      # it was parsed from, which `String#byteslice` reads. For the children
+      # of a node it is the text between the braces, without the spaces and
+      # comments around the nodes. The crate keeps the span it parsed, and
+      # says it does not promise a meaningful one once a document is changed.
+      #
+      # Mirrors `KdlDocument::span`
+      # ([src/document.rs:69](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#69)).
+      #
+      # ### Example
+      #
+      #     text = "a 1\nb 2"
+      #     text.byteslice(Ferro::Kdl::KdlDocument.parse(text).span) # => "a 1\nb 2"
+      def span: () -> Range[Integer]
+
+      # The spaces and comments around the document's nodes, a frozen
+      # KdlDocumentFormat, or `nil` where the document has none. A comment
+      # before a node is that node's, in its KdlNode#format.
+      #
+      # Mirrors `KdlDocument::format`
+      # ([src/document.rs:197](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#197)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("// top\nnode\n")
+      #     document.format.leading # => ""
+      #     document.nodes.first.format.leading # => "// top\n"
+      def format: () -> KdlDocumentFormat?
+
+      # The length of the document's text, in bytes: the `bytesize` of
+      # #to_s, which the crate prints to count. The call runs with Ruby's
+      # global VM lock released, as #to_s does.
+      #
+      # Mirrors `KdlDocument::len`
+      # ([src/document.rs:212](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#212)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("a \"é\"").len # => 6
+      def len: () -> Integer
+
+      # Whether the document's text is empty, spaces and comments included,
+      # so a document of one space is not. The call prints the document, as
+      # #len does.
+      #
+      # Mirrors `KdlDocument::is_empty`
+      # ([src/document.rs:217](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#217)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("").is_empty # => true
+      #     Ferro::Kdl::KdlDocument.parse(" ").is_empty # => false
+      def is_empty: () -> bool
 
       # Writes the document as KDL text, with the formatting it was read with
       # ([Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)).

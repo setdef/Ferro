@@ -55,6 +55,31 @@ class TestReadme < Minitest::Test
     assert_includes README, %(# => ["1asdf: Expected integer"])
   end
 
+  def test_the_nodes_example
+    document = KdlDocument.parse(README[/^  document = Ferro::Kdl::KdlDocument.parse\(<<~KDL\)\n(.*?)^  KDL\n/m, 1]
+      .gsub(/^ {4}/, ""))
+    package = document.get("package")
+
+    authors = package.children.get("authors")
+
+    assert_equal %w[name edition authors], package.children.nodes.map { |node| node.name.value }
+    assert_equal "version", package.children.get("name").ty.value
+    assert_equal 2026, package.children.get_arg("edition").as_integer
+    assert_equal 3, authors.entries.size
+    assert_equal "Bob", authors[1].as_string
+    assert authors["main"].as_bool
+    assert_raises(IndexError) { authors[3] }
+    assert_raises(KeyError) { authors["other"] }
+    [
+      %(package.children.nodes.map { |node| node.name.value } # => ["name", "edition", "authors"]),
+      %(package.children.get("name").ty.value                 # => "version"),
+      %(package.children.get_arg("edition").as_integer        # => 2026),
+      %(authors.entries.size                                  # => 3),
+      %(authors[1].as_string                                  # => "Bob"),
+      %(authors["main"].as_bool                               # => true),
+    ].each { |line| assert_includes README, line }
+  end
+
   def test_the_value_example
     value = Kdl::KdlValue.from("a b")
 
