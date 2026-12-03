@@ -74,20 +74,9 @@ module Ferro
       # as `false`.
       #
       # Pass it the output of a ToASCII operation, such as
-      # Ferro::Idna.domain_to_ascii_cow's. Given text that is not ASCII, the
-      # call behaves as the gem's extension was built:
-      #
-      # *   In a gem that RubyGems or Bundler installed, the extension is a
-      #     release build: rb_sys, which builds it, uses Rust's release mode
-      #     whenever RubyGems runs it, whatever `RB_SYS_CARGO_PROFILE` says.
-      #     Release mode leaves out the crate's check that the text is ASCII,
-      #     and the call counts the text's bytes as they are:
-      #     `bücher.example` is 15 bytes, and passes.
-      # *   In an extension compiled from the gem's source with
-      #     `RB_SYS_CARGO_PROFILE=dev`, a debug build, the check stays, and
-      #     the crate panics on text that is not ASCII. The call raises Error
-      #     (`idna panicked: assertion failed: bytes.is_ascii()`), and Rust
-      #     prints the panic on standard error.
+      # Ferro::Idna.domain_to_ascii_cow's, which is ASCII. A gem that RubyGems
+      # or Bundler installed counts the bytes of any other text as they are:
+      # `bücher.example` is 15 bytes, and passes.
       #
       # It converts `domain_name` to UTF-8 first ([the Text arguments section of
       # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)), and raises

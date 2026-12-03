@@ -222,7 +222,9 @@ builds a gem that RubyGems installs in release mode, whatever
 `:114-116`; `mkmf.rb:404-408`), so a non-ASCII argument gets idna's
 length verdict, counted in bytes; an extension compiled from a checkout
 with `RB_SYS_CARGO_PROFILE=dev` raises `Error` (`idna panicked:
-assertion failed: bytes.is_ascii()`). The RDoc states both.
+assertion failed: bytes.is_ascii()`). The RDoc says only what an
+installed gem does, since a debug build is how a contributor builds the
+gem, not something a caller of it can choose.
 
 idna's doc comment inverts the second argument: it says the trailing dot
 is allowed when the argument is `false` (`src/uts46.rs:458`), and the

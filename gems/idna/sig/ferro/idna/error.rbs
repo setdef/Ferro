@@ -16,9 +16,7 @@ module Ferro
     #
     # The inputs the crate is known to panic on never reach it. The gem
     # refuses them first with `ArgumentError` and the crate's panic message,
-    # so in an installed gem this class is for a panic nobody foresaw. In an
-    # extension compiled in Rust's debug mode, Uts46.verify_dns_length
-    # raises it for text that is not ASCII.
+    # so this class is for a panic nobody foresaw.
     #
     # ### Example
     #

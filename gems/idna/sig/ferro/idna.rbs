@@ -224,11 +224,8 @@ module Ferro
   # :   The crate panicked (Rust's crash on a broken assumption), which would
   #     otherwise end the Ruby process. The message is `idna panicked: ` and
   #     the crate's text. The gem refuses first every input the crate is known
-  #     to panic on, so in a gem that RubyGems or Bundler installed, this is
-  #     for a panic nobody foresaw. An extension compiled in Rust's debug mode
-  #     also raises it from Uts46.verify_dns_length for text that is not
-  #     ASCII. It is not an Errors, and `rescue Ferro::Idna::Error` covers it
-  #     alone.
+  #     to panic on, so this is for a panic nobody foresaw. It is not an
+  #     Errors, and `rescue Ferro::Idna::Error` covers it alone.
   #
   # TypeError
   # :   An argument of a class the method does not take: `nil` or a Symbol
