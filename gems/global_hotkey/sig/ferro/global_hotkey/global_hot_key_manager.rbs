@@ -144,7 +144,7 @@ module Ferro
       # process that makes many managers can run out of descriptors. The
       # crate reports no error for a connection that failed, whether for
       # that or for a missing X server: the manager's calls answer success
-      # and register nothing, so a `register` that returns `nil` there has
+      # and register nothing, so a `register` that answers `nil` there has
       # grabbed no key. The gem keeps the crate's behavior.
       #
       # Mirrors the crate's `GlobalHotKeyManager::new`
