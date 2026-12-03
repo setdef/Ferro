@@ -177,9 +177,9 @@ alone. macOS and Windows need nothing more.
 
 === Choosing notify-rust's features
 
-Three of notify-rust's features are off unless you choose them when the
-gem installs, and notify-rust's default feature, +z+, is on unless you
-leave it out:
+Four choices change the build when the gem installs: three of
+notify-rust's features, which are off until you turn them on, and its
+default feature, +z+, which is on until you leave it out:
 
 [+preview-macos-un+]
   Changes: replaces the macOS backend with +UNUserNotificationCenter+.
@@ -195,11 +195,12 @@ leave it out:
   Needs: Linux, and a C compiler. libdbus's license is in License.
 [no +z+]
   Changes: +z+ is zbus, the Rust D-Bus library the default Linux build
-  uses; leaving it out, with <tt>--no-default-features --features=d</tt>
-  (or +d_vendored+ in place of +d+), builds dbus-rs alone.
+  uses; leaving it out builds dbus-rs alone.
   Needs: +d+ or +d_vendored+ with it.
 
-Pass Cargo's flag, with the feature's name, after <tt>--</tt>:
+Pass Cargo's flags after <tt>--</tt>. To turn on a feature, give its name
+to <tt>--features</tt>. With <tt>gem install</tt>, this turns on
++preview-macos-un+:
 
 --
 SPDX-SnippetBegin
@@ -208,15 +209,57 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem install --local ferro-notify_rust-VERSION.gem -- --features=preview-macos-un
+
+--
+SPDX-SnippetEnd
+++
+
+With Bundler, this does the same:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
   bundle config set --local build.ferro-notify_rust "--features=preview-macos-un"
 
 --
 SPDX-SnippetEnd
 ++
 
-The second writes +BUNDLE_BUILD__FERRO___NOTIFY_RUST+ to your app's
-<tt>.bundle/config</tt>; commit it, or set that variable where the app
-builds. Bundler builds an installed gem once: after changing the
+To leave out +z+, pass <tt>--no-default-features</tt> with +d+ (or
++d_vendored+). With <tt>gem install</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ferro-notify_rust-VERSION.gem -- --no-default-features --features=d
+
+--
+SPDX-SnippetEnd
+++
+
+With Bundler:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle config set --local build.ferro-notify_rust "--no-default-features --features=d"
+
+--
+SPDX-SnippetEnd
+++
+
+The Bundler command writes +BUNDLE_BUILD__FERRO___NOTIFY_RUST+ to your
+app's <tt>.bundle/config</tt>; commit it, or set that variable where the
+app builds. Bundler builds an installed gem once: after changing the
 setting, run <tt>bundle pristine ferro-notify_rust</tt>, which reads it
 again. With Bundler's +global_gem_cache+ on, one app can receive
 another's build, since Bundler does not key built gems by their build
