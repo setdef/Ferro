@@ -206,8 +206,8 @@ Ferro::Kdl::KdlEntry, with Ferro::Kdl::KdlNode.parse and
 Ferro::Kdl::KdlEntry.parse; Ferro::Kdl::KdlDocumentFormat,
 Ferro::Kdl::KdlNodeFormat, and Ferro::Kdl::KdlEntryFormat;
 Ferro::Kdl::KdlValue, with its variants; Ferro::Kdl::KdlIdentifier; and
-Ferro::Kdl::NodeKey, the key of a node's entry. Not bound yet: the
-iterators over a node and over a document's nodes, the methods that make or change a document, a
+Ferro::Kdl::NodeKey, the key of a node's entry; and the iterators over a
+node and over a document's nodes. Not bound yet: the methods that make or change a document, a
 node, or an entry, the crate's +FormatConfig+ and autoformat methods, its
 +serde+ feature, and its +v1+ and +v1-fallback+ features, which read KDL
 version 1.0.0. Each is on the list for a later release, and CHANGELOG.md

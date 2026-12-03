@@ -95,4 +95,20 @@ class TestRactor < Minitest::Test
 
     assert_equal [false, "a 1", true], result
   end
+
+  # The crate's iterator types are not Clone, so another Ractor is refused
+  # one, as the translation table's rows for a value without Clone have it.
+  def test_another_ractor_is_refused_an_iterator
+    result = run_script(<<~RUBY)
+      node = Ferro::Kdl::KdlNode.parse("a 1 { b; }")
+      [node.iter, node.iter_children].map do |iter|
+        Ractor.new(iter) { |sent| sent.to_a.size }.value
+        "sent"
+      rescue TypeError, Ractor::Error
+        "refused"
+      end
+    RUBY
+
+    assert_equal %w[refused refused], result
+  end
 end

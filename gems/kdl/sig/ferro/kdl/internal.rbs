@@ -184,6 +184,14 @@ module Ferro
       def initialize: (Native::Node native) -> void
       private attr_reader native: Native::Node
       private def self.settle: (Native::Node | Native::diagnosed result) -> KdlNode
+
+      class EntryIter
+        def initialize: (Native::Node native) -> void
+      end
+
+      class ChildrenIter
+        def initialize: (Native::Node native) -> void
+      end
     end
 
     class KdlDocument

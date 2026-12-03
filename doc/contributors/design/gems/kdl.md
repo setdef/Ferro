@@ -49,7 +49,8 @@ Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
 `iter_args`, `iter_dash_args`, `span`, `format`, `len`, and `is_empty`;
 `KdlNode.parse`, `from_str`, and the readers `name`, `ty`, `span`,
 `entries`, `entry`, `get`, `[]`, `children`, `format`, `len`, and
-`is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; `KdlEntry.parse`,
+`is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`, and the
+iterators `iter` and `iter_children`; `KdlDocument#each`; `KdlEntry.parse`,
 `from_str`, and the readers `name`, `ty`, `value`, `span`, `format`, `len`,
 and `is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; the three
 format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
@@ -58,8 +59,6 @@ Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the iterators: `KdlNode`'s `iter` and `iter_children` (`EntryIter`,
-  `ChildrenIter`), and `IntoIterator` for `KdlDocument`;
 - what makes or changes a document, a node, or an entry: the
   constructors, `Default`, the setters, the `&mut` accessors and the
   iterators over them, `push`, `insert`, `remove`, `retain`, the sorts,
@@ -137,6 +136,36 @@ the crate's method and find the entry it answers by address.
 `KdlDocument#iter_args` and `#iter_dash_args` answer `impl Iterator`, so a
 plain `Enumerator`, by the iterator row, over the values the crate's
 iterator yields when the method is called.
+
+### Iterators
+
+`KdlNode#iter` and `#iter_children` answer `EntryIter` and `ChildrenIter`,
+which the crate defines with a derived `Debug` and no `Clone`, so each is an
+`Enumerator` subclass named for it that adds `debug`, and whose `dup` and
+`clone` raise `TypeError` (`translation.md`, the iterator rows). Each holds
+the frozen copies of its items, taken when the method is called, and a
+position. `next` and `peek` move along the copies as ferro-url's `Parse`
+does, and `each` walks from the position without moving it, as a Rust `for`
+loop over a used iterator yields what is left. `debug` asks the native layer
+for the crate's iterator over the node, advanced past as many items, and
+formats it, so the text is Rust's `EntryIter(Iter([...]))` or
+`ChildrenIter(None)` where the iterator stands. A Rust test pins the shape
+of those texts.
+
+`KdlDocument#each` is the crate's `IntoIterator`, which yields owned nodes
+and uses the document up (`src/document.rs:554-561`). The Ruby nodes are
+copies that the caller owns, unfrozen, so nothing is taken from the
+document, and `each` leaves it as it was, as `From<Url> for String`
+consumes nothing in ferro-url (`translation.md`, the row for a `From` impl
+into a type of Rust's standard library). Without a block it answers a plain
+`Enumerator`, since `vec::IntoIter` is std's. `KdlDocument` does not include
+`Enumerable`, as ferro-global_hotkey's receiver does not: the crate gives
+the document no iterator methods of its own.
+
+Another Ractor is refused an iterator, as the rows for a value without
+`Clone` have it: Ruby 4.0 copies no `Enumerator`, and Ruby 4.1 copies one
+only through a Marshal hook, which the two classes do not define.
+`test_ractor.rb` shows it.
 
 ### Index
 

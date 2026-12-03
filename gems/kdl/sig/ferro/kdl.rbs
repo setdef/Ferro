@@ -73,12 +73,14 @@ module Ferro
   # KdlDocument.from_str), printing it (KdlDocument#to_s and
   # KdlDocument#debug), comparing and copying it, and the crate's error and
   # its diagnostics, KdlError and KdlDiagnostic; the readers of a document,
-  # KdlNode, and KdlEntry, and parsing a node or an entry alone;
+  # KdlNode, and KdlEntry, the iterators over a node (KdlNode::EntryIter
+  # and KdlNode::ChildrenIter) and over a document (KdlDocument#each), and
+  # parsing a node or an entry alone;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the iterators over a node and over a document's nodes, the methods that make or change a
+  # the methods that make or change a
   # document, a node, or an entry, the crate's `FormatConfig` and the
   # autoformat methods, the crate's `serde` feature (its `de` and `se`
   # modules), and its `v1` and `v1-fallback` features, which read KDL
@@ -99,6 +101,9 @@ module Ferro
   #     Rust's `{:?}` prints: `debug` answers it exactly, formatted by Rust,
   #     and `inspect` stays Ruby's.
   # *   `FromStr`, a type's reading from a `&str`: a `from_str` class method.
+  # *   An iterator: an Enumerator, a subclass of it named for the crate's
+  #     type where the crate defines one, such as KdlNode::EntryIter.
+  #     `IntoIterator`, a type's `for` loop: `each`.
   # *   `Clone`: `dup` and `clone`. `PartialEq`, `Eq`, and `Hash`: `==`,
   #     `eql?`, and `hash`.
   # *   A miette `SourceSpan`, the position of a diagnostic: a Range of byte

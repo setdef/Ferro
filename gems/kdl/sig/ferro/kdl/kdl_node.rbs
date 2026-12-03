@@ -8,7 +8,8 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
     # SPDX-SnippetComment: KdlNode and the docs of its readers from kdl 6.7.1
-    #   src/node.rs:18-125, 216-262, 330-350, 560-571, 812-824
+    #   src/node.rs:18-125, 150-186, 216-262, 330-350, 527-571, 781-801,
+    #   812-824
     #++
 
     # A node in a KdlDocument: a name, an optional type annotation, entries
@@ -208,6 +209,29 @@ module Ferro
       #     node[1] # raises IndexError, "Argument out of range."
       #     node["other"] # raises KeyError, "No such property."
       def []: (Integer | String key) -> KdlValue
+
+      # An EntryIter over the node's entries, its arguments and properties
+      # in order, each a frozen KdlEntry copy.
+      #
+      # Mirrors `KdlNode::iter`
+      # ([src/node.rs:529](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#529)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a 1 key=2").iter.map(&:to_s) # => [" 1", " key=2"]
+      def iter: () -> EntryIter
+
+      # A ChildrenIter over the node's children, each a frozen KdlNode copy.
+      # A node without children yields none.
+      #
+      # Mirrors `KdlNode::iter_children`
+      # ([src/node.rs:540](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#540)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlNode.parse("a { b; c; }").iter_children.map { |node| node.name.value } # => ["b", "c"]
+      #     Ferro::Kdl::KdlNode.parse("a").iter_children.to_a # => []
+      def iter_children: () -> ChildrenIter
 
       # The number of the node's entries, its arguments and properties
       # together. The crate's `len` counts entries, not bytes, unlike

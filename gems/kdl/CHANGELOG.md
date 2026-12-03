@@ -19,6 +19,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `NodeKey`, the crate's key of a node's entry: `NodeKey::Key`, `NodeKey::Index`, `NodeKey.from`, `debug`, and `==`.
 - `KdlDocument` readers, each answering a frozen copy: `nodes`, `get`, `get_arg`, `iter_args`, `iter_dash_args`, `span`, `format`, `len`, and `is_empty`.
 - `KdlNode`, the crate's node: `parse`, `from_str`, `name`, `ty`, `span`, `entries`, `entry`, `get`, `children`, `format`, `len`, `is_empty`, `to_s`, `debug`, `==`, `eql?`, and `hash`, and `[]`, which raises `IndexError` or `KeyError` where the crate's `Index` panics.
+- `KdlNode#iter` and `#iter_children`, answering `KdlNode::EntryIter` and `KdlNode::ChildrenIter`, Enumerator subclasses with `debug`, and `KdlDocument#each`, which yields copies of the nodes and leaves the document as it was.
 - `KdlEntry`, the crate's entry: `parse`, `from_str`, `name`, `ty`, `value`, `span`, `format`, `len`, `is_empty`, `to_s`, `debug`, `==`, `eql?`, and `hash`.
 - `KdlDocumentFormat`, `KdlNodeFormat`, and `KdlEntryFormat`, the formatting a document, a node, and an entry were read with, as `Data` classes with `default` and `debug`.
 

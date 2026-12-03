@@ -189,6 +189,39 @@ fn hash(ruby: &Ruby, node: &Node) -> Result<i64, Error> {
     raised(ruby, stack::over(node.depth(), || digest(kdl)))
 }
 
+/// `KdlNode::iter`'s `EntryIter` (`src/node.rs:482-491`, `:529`), advanced
+/// past `position` entries: its derived `Debug` text.
+fn entry_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<String, Error> {
+    let kdl = node.kdl(ruby)?;
+    raised(
+        ruby,
+        crate::capture(|| {
+            let mut iter = kdl.iter();
+            if let Some(skipped) = position.checked_sub(1) {
+                iter.nth(skipped);
+            }
+            format!("{iter:?}")
+        }),
+    )
+}
+
+/// `KdlNode::iter_children`'s `ChildrenIter` (`src/node.rs:504-513`,
+/// `:540`), advanced past `position` nodes: its derived `Debug` text, which
+/// holds each child's, on a large stack when the tree is deep.
+fn children_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<String, Error> {
+    let kdl = node.kdl(ruby)?;
+    raised(
+        ruby,
+        stack::over(node.depth(), || {
+            let mut iter = kdl.iter_children();
+            if let Some(skipped) = position.checked_sub(1) {
+                iter.nth(skipped);
+            }
+            format!("{iter:?}")
+        }),
+    )
+}
+
 /// Defines `Native::Node` and the functions on `Native` that read one.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // Ruby never allocates a node: a parse or a reader makes one.
@@ -209,11 +242,18 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("node_debug", function!(debug, 1))?;
     native.define_singleton_method("node_eq", function!(eq, 2))?;
     native.define_singleton_method("node_hash", function!(hash, 1))?;
+    native.define_singleton_method("node_entry_iter_debug", function!(entry_iter_debug, 2))?;
+    native.define_singleton_method(
+        "node_children_iter_debug",
+        function!(children_iter_debug, 2),
+    )?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use kdl::KdlNode;
+
     use super::{from_str_text, parse_text};
 
     /// Without `v1-fallback`, `KdlNode::parse` and its `FromStr` both read
@@ -223,5 +263,22 @@ mod tests {
         assert_eq!(parse_text("a 1 {\n b\n}"), from_str_text("a 1 {\n b\n}"));
         assert!(parse_text("a 1.").is_err());
         assert!(from_str_text("a 1.").is_err());
+    }
+
+    /// The iterators' `Debug` texts name the slice iterator they wrap, over
+    /// the items left, and a node without children wraps `None`.
+    #[test]
+    fn an_iterator_debugs_as_what_it_has_left() {
+        let node: KdlNode = "a 1 2 { b; c; }".parse().unwrap();
+        let mut entries = node.iter();
+        entries.next();
+        let left = format!("{entries:?}");
+        assert!(left.starts_with("EntryIter(Iter([KdlEntry {"), "{left}");
+        assert_eq!(left.matches("KdlEntry {").count(), 1);
+        let mut children = node.iter_children();
+        children.nth(1);
+        assert_eq!(format!("{children:?}"), "ChildrenIter(Some(Iter([])))");
+        let lone: KdlNode = "a".parse().unwrap();
+        assert_eq!(format!("{:?}", lone.iter_children()), "ChildrenIter(None)");
     }
 }

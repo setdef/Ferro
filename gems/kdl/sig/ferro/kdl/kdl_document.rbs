@@ -9,7 +9,7 @@ module Ferro
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
     # SPDX-SnippetComment: KdlDocument and the docs of its readers, parse,
     #   and print methods from kdl 6.7.1 src/document.rs:8-29, 63-84,
-    #   185-200, 211-219, 336-376, 521-532
+    #   86-147, 160-200, 211-219, 336-376, 521-532, 554-561
     #++
 
     # Represents a KDL document: the nodes of a file, with its formatting.
@@ -168,6 +168,27 @@ module Ferro
       #     document = Ferro::Kdl::KdlDocument.parse("foo {\n  - 1\n  - 2\n  - #false\n}\n")
       #     document.iter_dash_args("foo").map(&:to_s) # => ["1", "2", "#false"]
       def iter_dash_args: (String name) -> Enumerator[KdlValue, void]
+
+      # Yields each of the document's nodes in order, as a KdlNode that is
+      # your own and not frozen, and answers `self`. Without a block, answers
+      # an Enumerator of them.
+      #
+      # Rust's `for node in document` takes the document's nodes, by the
+      # crate's `IntoIterator`, and uses the document up. The nodes here are
+      # copies, so the document stays as it was. KdlDocument does not
+      # include Enumerable, as the crate's type has no iterator methods of
+      # its own; the Enumerator has them.
+      #
+      # Mirrors `IntoIterator` for `KdlDocument`
+      # ([src/document.rs:554-561](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#554-561)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a 1\nb 2\n")
+      #     document.each.map { |node| node.name.value } # => ["a", "b"]
+      #     document.each.first.frozen? # => false
+      def each: () { (KdlNode node) -> void } -> self
+              | () -> Enumerator[KdlNode, self]
 
       # The document's nodes, in order: a frozen Array of frozen KdlNode
       # copies. An empty document answers an empty Array.

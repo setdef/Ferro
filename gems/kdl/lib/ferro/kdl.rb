@@ -22,6 +22,8 @@ require_relative "kdl/kdl_node_format"
 require_relative "kdl/kdl_entry_format"
 require_relative "kdl/kdl_document"
 require_relative "kdl/kdl_node"
+require_relative "kdl/kdl_node/entry_iter"
+require_relative "kdl/kdl_node/children_iter"
 require_relative "kdl/kdl_entry"
 
 module Ferro

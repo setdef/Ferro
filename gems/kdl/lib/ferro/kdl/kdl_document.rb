@@ -13,7 +13,7 @@ module Ferro
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
     # SPDX-SnippetComment: KdlDocument and the docs of its readers, parse,
     #   and print methods from kdl 6.7.1 src/document.rs:22-29, 63-84,
-    #   86-147, 160-200, 211-219, 336-376, 521-532
+    #   86-147, 160-200, 211-219, 336-376, 521-532, 554-561
     #++
 
     class KdlDocument
@@ -63,6 +63,13 @@ module Ferro
       def iter_dash_args(name)
         values = Snapshot.values(Native.document_iter_dash_args(native, name))
         Enumerator.new { |yielder| values.each { |value| yielder << value } }
+      end
+
+      def each
+        return enum_for(:each) unless block_given?
+
+        Native.document_nodes(native).each { |node| yield KdlNode.__send__(:new, node) }
+        self
       end
 
       def nodes

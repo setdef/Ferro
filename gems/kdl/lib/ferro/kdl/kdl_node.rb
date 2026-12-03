@@ -85,6 +85,14 @@ module Ferro
         end
       end
 
+      def iter
+        EntryIter.__send__(:new, native)
+      end
+
+      def iter_children
+        ChildrenIter.__send__(:new, native)
+      end
+
       def len
         Native.node_len(native)
       end

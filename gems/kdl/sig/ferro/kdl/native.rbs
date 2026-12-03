@@ -33,6 +33,8 @@ module Ferro
       def self.node_eq: (Node left, Node right) -> bool
       def self.node_hash: (Node node) -> Integer
       def self.node_entries: (Node node) -> Array[Entry]
+      def self.node_entry_iter_debug: (Node node, Integer position) -> String
+      def self.node_children_iter_debug: (Node node, Integer position) -> String
       def self.node_entry: (Node node, node_key_parts key) -> Entry?
       def self.node_get: (Node node, node_key_parts key) -> value_parts?
       def self.document_get_arg: (Document document, String name) -> value_parts?
