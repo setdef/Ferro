@@ -981,6 +981,14 @@ that block in `ext/ferro_url/src/lib.rs` gives the reasons from Ruby's
 gets the object itself. Ractors that share a `Url` contend for its lock,
 which is safe only because nothing of Ruby's happens under it.
 
+`Init_` resolves magnus's lazy class lookup for each wrapped type, `Url`,
+`Parse`, `ByteSerialize`, `OpaqueOrigin`, `Snapshot`, and `NoClone`, on the
+main Ractor, so that Ractors which each make their first object at once
+never race for it ([ferro-arboard's design](arboard.md), "Ractors", has the
+hang). The test helper's `ClassLookups.watch` fails a test in which magnus
+looks a class up, so a wrapped type added later without the line fails the
+suite that wraps it.
+
 A `Url` that is not frozen holds a native value that Rust clones and
 sends to another thread, so another Ractor gets a copy of it, as the
 translation table's Ractor rows have it. The Ruby object is plain, and

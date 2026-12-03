@@ -285,6 +285,19 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     values::define(native)?;
     form::define(native)?;
     iter::define(native)?;
+
+    // Resolve magnus's lazy class lookup for each wrapped type now, on the
+    // main Ractor. It is a OnceLock: two Ractors wrapping their first object
+    // at once would race to fill it, and the loser would block in the lock,
+    // holding its Ractor's GVL, while the winner looks the class up, which
+    // allocates and may wait at a GC barrier for that same Ractor
+    // (doc/contributors/design/gems/url.md, "Ractors").
+    let _ = <NativeUrl as magnus::TypedData>::class(ruby);
+    let _ = <NativeParse as magnus::TypedData>::class(ruby);
+    let _ = <iter::NativeByteSerialize as magnus::TypedData>::class(ruby);
+    let _ = <values::NativeOpaqueOrigin as magnus::TypedData>::class(ruby);
+    let _ = <copy::Snapshot as magnus::TypedData>::class(ruby);
+    let _ = <NoClone as magnus::TypedData>::class(ruby);
     Ok(())
 }
 
