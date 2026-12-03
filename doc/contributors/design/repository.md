@@ -339,14 +339,20 @@ and on master on another. Ruby checks a prerelease's ABI and refuses to
 load such a gem built for another, except on Windows, so the gem is
 offered to prereleases it was not built for.
 
-A released version's precompiled gems are built from its tag's sources
-by the tooling of the commit that runs the build. The Platform gems
-workflow builds ferro-url's and ferro-usage_lib's, on macOS, on Linux
-for x86-64 and ARM64, and on Windows, and keeps them as artifacts; it
-publishes nothing. Before it keeps one, `rake package:deliver:<gem>`
-installs the gem into an empty `GEM_HOME` with no `cargo` or `rustc` on
-`PATH`, fails if RubyGems compiled anything, and runs the gem's smoke
-script against the installed gem.
+CI's precompiled job builds ferro-url's and ferro-usage_lib's
+precompiled gems on macOS, on Linux for x86-64 and ARM64, and on
+Windows. A run for trunk builds both gems, and a run for a release tag
+builds the tagged gem alone, with the tag's version, for its release
+("Releasing through Cutter"). After each build, `rake
+package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
+`cargo` or `rustc` on `PATH`, fails if RubyGems compiled anything, and
+runs the gem's smoke script against the installed gem. The gate builds
+no precompiled gem, so trunk's runs build them: a fault only a
+precompiled build shows, such as a glibc symbol past 2.28, then turns
+trunk red, where at a tag it would stop the release and use its version
+up. The Platform gems workflow builds the same gems from a tag's sources
+when the maintainer dispatches it, or for each tag of either gem, and
+keeps them as artifacts; it publishes nothing.
 
 ### The public API and the native layer
 
@@ -381,16 +387,86 @@ A gem's README and gemspec metadata name the crate version it binds.
 Release tags carry the gem name: `ferro-arboard/v0.1.0`. A tag keeps the
 name the gem had when the tag was made, so a renamed gem's earlier releases
 stay under their old tags, as ferro-global_hotkey's 0.6.0 is
-`ferro-global-hotkey/v0.6.0`, and its CHANGELOG links them by those. The
-release tasks read a gem's version from its `version.rb` and its release
-commit by subject, never its last tag, so the next release of a renamed
-gem needs nothing from the old ones. A root release
-task replaces `bundler/gem_tasks`, whose `v0.1.0` tags would collide
-between gems. The bump task also points the release tags and gem file
-names in the gem's README, where its install line has one, at the
-version it releases, and a tooling test fails for a README that has
-another version of its gem. Publishing to RubyGems.org stays a human
-step; AGENTS.md says who runs each release task.
+`ferro-global-hotkey/v0.6.0`, and its CHANGELOG links them by those. A
+root release task replaces `bundler/gem_tasks`, whose `v0.1.0` tags would
+collide between gems. A gem's README has its latest release's tag and
+gem files on its install lines, and a tooling test fails for a README
+with another version of its gem. Publishing to RubyGems.org stays
+a human step; AGENTS.md says who runs each release task.
+
+### Releasing through Cutter
+
+A release is a tag on a `trunk` commit whose CI run passed, and
+[Cutter](https://github.com/setdef/Cutter)'s release workflow publishes
+it from the tag's CI run. No commit has to land before the tag: a
+release commit had to reach a busy `trunk` and pass CI there before it
+could be tagged, and a later change to the gem's folder, or a red run,
+left it untaggable. Cutter tags nothing and commits nothing before the
+release, so a release waits on no commit, wherever `trunk` has moved.
+
+CI's last job, `release`, calls Cutter's workflow, pinned by commit,
+with one line per gem in its `packages` input: the gem's tag prefix,
+`ferro-url/`, and its CHANGELOG. One job lists every gem because Cutter
+releases a tag only when every other job of its run passed, a skipped
+job counting as failed: a release job for each gem would stop every
+release, and an `if:` that skipped the others would too.
+`test/tasks/test_ci_release.rb` fails when a gem has no line, or when the
+job does not need every other job. Cutter stops on a pull request's
+event, so that run skips the job.
+
+Cutter takes the version from the gem's CHANGELOG at the tagged commit,
+by the rules of "The gem's version": before 1.0.0, an entry marked
+`**Breaking:**`, or any entry under `### Removed`, raises the minor
+version, and anything else the patch. It counts only the markers, so the
+judgment that an entry breaks something is the writer's, made when the
+entry is written. A run for `trunk` publishes nothing, and its summary
+says which version each gem would release as. Cutter stops a tag whose
+version is not that one, and a tag never moves, so a stopped tag uses
+its version up and the next release takes the one after it. `rake
+release:<name>:tag[X.Y.Z,COMMIT]` therefore refuses, before it tags, a
+version that is not three numbers (Cutter makes no prerelease), one
+below a tag of the gem here or on origin, a commit off origin's
+`trunk`, and a CHANGELOG at the commit with nothing under Unreleased.
+Which version the CHANGELOG calls for, the task leaves to Cutter's
+summary rather than work it out a second way that could disagree.
+
+The tagged commit's files hold the version of the release before it,
+since nothing changed them, so a tag's run writes the tag's version into
+its gem before it builds anything: `ruby tasks/version_files.rb
+ferro-url/v0.11.4` rewrites the five files that hold it (the gem's
+`version.rb`, its crate's `Cargo.toml` and its `Cargo.lock`, the
+root `Gemfile.lock`, and the README's install lines), so the gem, its
+lockfiles, and the README it ships agree. The precompiled job builds
+that gem's precompiled gems, if it has any, and the package job builds
+its source gem and puts every file into the one artifact, `release`,
+that Cutter publishes, with a `SHA256SUMS` it writes. The gate's jobs
+test the commit as it is.
+
+Once Cutter has published the GitHub Release, it records the release
+on `trunk` in one commit: it moves the gem's released Unreleased
+entries under a dated `## [X.Y.Z]` heading, links that heading to the
+release's page and compares `[Unreleased]` from the release's tag, as
+the CHANGELOGs' links already read, and runs the record command, the
+same `tasks/version_files.rb`, which raises the version files to the
+released version. The command runs on Cutter's runner, which has Ruby
+and no bundle, so the script needs only Ruby's standard library. Cutter
+then starts CI on that commit, since a push made with a run's token
+starts no workflow. A record that stops after the release is published
+fails the job, and running the job again records it.
+
+A tag's run has its tag for its concurrency group, so that no push to
+`trunk` replaces it while it waits.
+
+A gem's tags before its rename have another prefix, and Cutter counts
+only the tags with the prefix on the gem's line, as it counts no dotted
+`0.1.0.pre.N` tag. Every gem has a release tagged with the name it has
+now, so Cutter finds each gem's last release.
+
+A release commit that `rake bump:<name>:<level>` makes, tagged with
+`rake release:<name>:tag` and no arguments, still releases a gem the
+earlier way. Its tag's run stops at the release job, publishing
+nothing, since the CHANGELOG at a release commit lists nothing under
+Unreleased.
 
 ### The crate version a gem binds
 
@@ -464,17 +540,11 @@ commit since the last tag against this test, and choose the level from
 what you find. The CHANGELOG marks each entry that passes the test
 **Breaking:**, as the gems' earlier releases do.
 
-A gem whose folder changed since its last release commit can release
-with nothing under Unreleased, because the CHANGELOG lists only what a
-user of the gem can observe, and a fix to the README or the RDoc reaches
-users only in a release. `rake bump:<name>:patch` writes that release's
-dated heading with no entries under it, and no entry is written to fill
-the section. The task finds the last release commit by its subject, as
-the tag task does. With no entries, the bump fails when the gem's folder
-has not changed since that commit, since a release of nothing helps
-nobody. It also fails for a minor or major release, a prerelease, and
-`bump:<name>:current`, since no entry would say what broke or what was
-added.
+A release lists at least one entry under Unreleased: Cutter refuses a
+tag with none, and so does the tag task. The CHANGELOG lists only what a
+user of the gem can observe, so a fix to the README or the RDoc alone
+reaches users with the gem's next release that has an entry, and no
+entry is written to make a release of it.
 
 ### 1.0.0
 
@@ -519,11 +589,10 @@ gem is rushed until the maintainer's 1.0.0 review of it, and requested
 from then on.
 
 A gem at 1.0.0 or later releases as every gem does, by a tag on a
-`trunk` commit CI passed, and `rake bump:<name>:<level>` makes the
-release from `trunk` at any version, or from a worktree's detached HEAD
-when that is the tip of origin's `trunk` after a fetch, since a
-worktree cannot check out `trunk` while another checkout has it. The task does not stand in for the
-maintainer's approval of a gem's 1.0.0; that approval stays the gate.
+`trunk` commit CI passed. Cutter never calls for 1.0.0: it releases the
+tag `ferro-<name>/v1.0.0` on a commit whose CHANGELOG lists something new,
+and the tag task tags it, but neither stands in for the maintainer's
+approval of a gem's 1.0.0; that approval stays the gate.
 No gem gets a release branch ahead of need. A release branch is cut from
 a released version's tag only when that version needs a fix that
 `trunk` cannot ship as a new release, and the fix lands on `trunk`

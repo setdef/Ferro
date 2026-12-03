@@ -146,14 +146,12 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   deferred as impossible in Ruby (anything else is unfinished work, with an
   issue; see CONTRIBUTING.md).
 - Hand off with the commit-session skill.
-- A new gem starts at `0.1.0` with its entries under Unreleased. A
-  prerelease label is an opt-in preview of a coming release, never a
-  step on the way to one. A gem already on dotted `0.1.0.pre.N` is
-  released as plain `0.1.0` with `rake bump:<name>:patch`, which sorts
-  above every `0.1.0.pre.N`.
-  A new gem's first release is `rake bump:<name>:current`, which
-  releases that version rather than skipping ahead; then
-  `rake release:<name>:tag`.
+- A new gem starts at `0.1.0` with its entries under Unreleased, and
+  its README's install line has the tag `ferro-<name>/v0.1.0`. Add its
+  line to the `packages` input of CI's `release` job. With no release
+  before it, Cutter releases it as `0.1.0`: once a `trunk` run passes,
+  `rake release:<name>:tag[0.1.0,COMMIT]` tags the commit (AGENTS.md,
+  "Committing").
 
 The mistakes that shaped these rules are in
 [references/lessons.md](references/lessons.md). Skim it before designing.

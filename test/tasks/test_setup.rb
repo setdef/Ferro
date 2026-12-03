@@ -468,7 +468,7 @@ class TestSetup < Minitest::Test
   # ci.yml's toolchain step installs these components on every system.
   def test_the_gnu_toolchain_gets_ci_s_components
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    step = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps") }
+    step = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
       .find { |each| each["uses"].to_s.start_with?("dtolnay/rust-toolchain@") }
     components = step.fetch("with").fetch("components").split(/,\s*/)
 
@@ -478,7 +478,7 @@ class TestSetup < Minitest::Test
 
   def test_the_reuse_tool_is_ci_s
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    step = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps") }
+    step = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
       .find { |each| each["name"] == "Install the REUSE tool" }
 
     assert_includes step.fetch("run"), %("#{REUSE}")

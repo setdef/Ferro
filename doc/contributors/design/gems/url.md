@@ -1022,8 +1022,8 @@ of their code, so it carries no copy of that license. A precompiled gem
 holds their compiled code and data, so it carries
 `LICENSES/Unicode-3.0.txt`, which `PlatformGem` takes from ICU4X's
 `LICENSE` ([`repository.md`](../repository.md), "Builds"), and the
-README says so. The Platform gems workflow builds ferro-url's
-precompiled gems on each `ferro-url/v*` tag. ferro-url's smoke script
+README says so. CI builds ferro-url's precompiled gems in every run, and
+a `ferro-url/v*` tag's run puts them in the release. ferro-url's smoke script
 parses, joins, raises url's error, refuses a backward slice, and fails
 if the extension has test hooks.
 

@@ -7,6 +7,8 @@
 
 require "test_helper"
 require "fileutils"
+require "open3"
+require "rbconfig"
 require "tmpdir"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/version_files"
@@ -16,6 +18,11 @@ require_relative "../../tasks/version_files"
 class TestVersionFiles < Minitest::Test
   GEM = FerroGem.new(short_name: "demo", name: "ferro-demo", crate: "ext/ferro_demo", extension: "lib/ferro/demo/ferro_demo",
     packaged: [], native_namespace: "Ferro::Demo", platform_sigs: {}, platform_probe: "", smoke: "")
+  # A gem whose name starts with the other's, so that a tag of one starts
+  # with the other's name too.
+  LONGER = GEM.with(short_name: "demo_ext", name: "ferro-demo_ext")
+
+  SCRIPT = File.expand_path("../../tasks/version_files.rb", __dir__)
 
   README = <<~README
     = ferro-demo
@@ -107,5 +114,46 @@ class TestVersionFiles < Minitest::Test
     error = assert_raises(VersionFiles::Failure) { files.current }
 
     assert_equal "lib/ferro/demo/version.rb has no VERSION", error.message
+  end
+
+  def test_a_tag_finds_its_gem_and_its_version
+    files, version = VersionFiles.for_tag(root: @root, tag: "ferro-demo/v0.2.0", gems: [LONGER, GEM])
+
+    assert_equal "0.2.0", version.to_s
+    assert_equal "gems/demo/lib/ferro/demo/version.rb", files.files.first
+  end
+
+  def test_a_tag_goes_to_the_gem_whose_whole_name_it_starts_with
+    files, version = VersionFiles.for_tag(root: @root, tag: "ferro-demo_ext/v0.3.0", gems: [GEM, LONGER])
+
+    assert_equal "0.3.0", version.to_s
+    assert_equal "gems/demo_ext/lib/ferro/demo/version.rb", files.files.first
+  end
+
+  def test_a_tag_of_no_gem_is_refused
+    error = assert_raises(VersionFiles::Failure) { VersionFiles.for_tag(root: @root, tag: "ferro-other/v0.2.0", gems: [GEM]) }
+
+    assert_equal "ferro-other/v0.2.0 is the release tag of no gem; a tag is a gem's name, /v, and a version, " \
+      "such as ferro-url/v0.11.4", error.message
+  end
+
+  def test_a_tag_whose_version_is_no_version_is_refused
+    assert_raises(ArgumentError) { VersionFiles.for_tag(root: @root, tag: "ferro-demo/vnext", gems: [GEM]) }
+  end
+
+  # The script writes into the repository it lives in, so these runs give
+  # it nothing it could write.
+  def test_the_script_without_a_tag_says_how_to_call_it_and_fails
+    output, status = Open3.capture2e(RbConfig.ruby, SCRIPT)
+
+    refute_predicate status, :success?
+    assert_equal "❌ name a release tag: ruby tasks/version_files.rb ferro-url/v0.11.4\n", output
+  end
+
+  def test_the_script_refuses_a_tag_of_no_gem
+    output, status = Open3.capture2e(RbConfig.ruby, SCRIPT, "ferro-nothing/v1.0.0")
+
+    refute_predicate status, :success?
+    assert_includes output, "ferro-nothing/v1.0.0 is the release tag of no gem"
   end
 end

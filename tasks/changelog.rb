@@ -47,9 +47,10 @@ class Changelog
     File.read(@path).match?(/^## \[#{Regexp.escape(version.to_s)}\]/)
   end
 
-  # Whether the Unreleased section lists an entry.
-  def entries?
-    unreleased(File.read(@path))[1].match?(/^- /)
+  # Whether the Unreleased section lists an entry, in the file or in
+  # +content+, the file's text at another commit.
+  def entries?(content = File.read(@path))
+    unreleased(content)[1].match?(/^- /)
   end
 
   # Releases the Unreleased entries as +version+, dated +date+. Raises

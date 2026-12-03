@@ -20,6 +20,14 @@ require_relative "gem_version"
 # Versions are written as SemVer, <tt>1.0.0-beta.1</tt>, in version.rb and
 # the tag; Gemfile.lock and a gem file's name hold RubyGems' form,
 # <tt>1.0.0.pre.beta.1</tt> (GemVersion).
+#
+# Run as a script with a release tag, <tt>ruby tasks/version_files.rb
+# ferro-url/v0.11.4</tt>, it writes the tag's version into its gem's files.
+# CI runs it on a tag's run before it builds the gem that run releases,
+# and Cutter runs it as the record command after the release, with the
+# tag made from <tt>CUTTER_TAG_PREFIX</tt> and <tt>CUTTER_VERSION</tt>
+# (<tt>.github/workflows/ci.yml</tt>). Cutter's record step has Ruby and no
+# bundle, so the script needs nothing beyond Ruby's standard library.
 class VersionFiles
   # Raised when a file does not name the version where it should; the
   # message says which.
@@ -27,6 +35,17 @@ class VersionFiles
 
   # Where version.rb writes the version.
   VERSION = /(?<=VERSION = ")[^"]+(?=")/
+
+  # The files of the gem in +gems+ whose release tags +tag+ is one of, such
+  # as ferro-url's for <tt>ferro-url/v0.11.4</tt>, and the tag's version.
+  # Raises Failure for a tag of no gem, and ArgumentError for a version
+  # GemVersion cannot read.
+  def self.for_tag(root:, tag:, gems:)
+    gem = gems.select { |each| tag.start_with?(each.tag_prefix) }.max_by { |each| each.tag_prefix.size }
+    raise Failure, "#{tag} is the release tag of no gem; a tag is a gem's name, /v, and a version, such as ferro-url/v0.11.4" unless gem
+
+    [new(root:, gem:), GemVersion.parse(tag.delete_prefix(gem.tag_prefix))]
+  end
 
   # [root] The repository root.
   # [gem] The FerroGem whose files these are.
@@ -96,5 +115,18 @@ class VersionFiles
 
   private def path(relative)
     File.join(@root, @gem.dir, relative)
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  require_relative "ferro_gems"
+
+  begin
+    tag = ARGV.fetch(0) { raise VersionFiles::Failure, "name a release tag: ruby tasks/version_files.rb ferro-url/v0.11.4" }
+    files, version = VersionFiles.for_tag(root: File.expand_path("..", __dir__), tag:, gems: FERRO_GEMS)
+    files.write!(version)
+    puts "#{tag}: #{files.files.join(', ')} name #{version}"
+  rescue VersionFiles::Failure, ArgumentError => e
+    abort "❌ #{e.message}"
   end
 end

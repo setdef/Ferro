@@ -97,7 +97,7 @@ class TestWindowsEnv < Minitest::Test
 
   private def ci_step(name)
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps") }.find { |step| step["name"] == name }.fetch("run")
+    workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }.find { |step| step["name"] == name }.fetch("run")
   end
 
   def test_the_command_runs_with_its_arguments_and_the_rust_pin_on_the_gnu_host

@@ -1195,17 +1195,17 @@ load faster.
 
 ## Precompiled gems
 
-The Platform gems workflow builds the gem precompiled, as it builds
-ferro-url's ([`repository.md`](../repository.md), "Builds"), for
-`arm64-darwin`, `x86_64-linux-gnu`, `aarch64-linux-gnu`, and
-`x64-mingw-ucrt`. Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
+CI builds the gem precompiled for `arm64-darwin`, `x86_64-linux-gnu`,
+`aarch64-linux-gnu`, and `x64-mingw-ucrt` in every run, as it builds
+ferro-url's, and a release tag's run puts those gems in the release
+([`repository.md`](../repository.md), "Precompiled gems"). Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
 `NOTICE.md` and the `third-party/LICENSE-APACHE-2.0` the NOTICE points to,
 which usage-lib's package holds below its top level, since the
 extension holds the kdl-rs, heck, and shell-words code those files
 cover while usage-lib declares `MIT` alone. A precompiled gem
 carries the default features. A release tagged before the rename,
-`ferro-usage-lib/vX.Y.Z`, builds only from the workflow at its tag:
-dispatch the workflow on the tag itself, since the tooling of a later
+`ferro-usage-lib/vX.Y.Z`, builds only from the Platform gems workflow
+at its tag: dispatch that workflow on the tag itself, since the tooling of a later
 commit has no `gems/usage-lib`.
 
 ## Tests
