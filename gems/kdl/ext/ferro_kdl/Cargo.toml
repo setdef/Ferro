@@ -16,7 +16,7 @@ crate-type = ["cdylib"]
 # leaves serde, v1, and v1-fallback for the slices that bind what they add
 # (doc/contributors/design/gems/kdl.md, "Cargo features").
 kdl = { version = "=6.7.1", default-features = false, features = ["span"] }
-magnus = { version = "0.9.3", features = ["rb-sys"] }
+magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

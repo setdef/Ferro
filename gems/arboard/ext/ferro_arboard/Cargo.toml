@@ -22,8 +22,8 @@ crate-type = ["cdylib"]
 # doc/contributors/design/gems/arboard.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
-# to copy a String's bytes (magnus 0.9.3, src/r_string.rs:1311-1332).
-magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
+# to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
+magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock

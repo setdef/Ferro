@@ -23,7 +23,7 @@ repository has no tag for it, so read the source Cargo unpacks: run
 of idna's `manifest_path`. `gems/idna/Cargo.lock` pins idna's Unicode
 data as well, and idna's answers depend on that data: idna_adapter 1.2.2,
 which reads ICU4X through icu_normalizer and icu_properties 2.4.0. magnus
-0.9.3 and rb-sys 0.9.130 are the versions every Ferro gem locks.
+0.9.4 and rb-sys 0.9.130 are the versions every Ferro gem locks.
 
 Citations are `file:line` in idna 1.1.0 unless they name another crate.
 idna is `MIT OR Apache-2.0`, "Copyright (c) 2013-2025 The rust-url
@@ -77,7 +77,7 @@ the exception to raise.
 
 The native layer raises an exception of a Ruby class by walking the path
 under `Ferro::Idna` with `const_get` on each value. magnus's `RModule`
-refuses a class (magnus 0.9.3 `src/module.rs:85-86`, `:208-218`), so a
+refuses a class (magnus 0.9.4 `src/module.rs:85-86`, `:208-218`), so a
 walk through `RModule` fails at the first nested class, and
 `Uts46::ProcessingError::ValidityError` could never be raised. Keep the
 walk on plain values.
@@ -98,7 +98,7 @@ The functions that take `&str` (`domain_to_ascii`,
 Punycode functions, and the deprecated API) take magnus's conversion to a
 Rust `String`. magnus transcodes a String in another encoding to UTF-8,
 and raises `EncodingError` when the String cannot be read as UTF-8
-(magnus 0.9.3 `src/r_string.rs:1276-1285`, `:1209-1222`).
+(magnus 0.9.4 `src/r_string.rs:1276-1285`, `:1209-1222`).
 
 So one String can fare differently in the two forms. A Latin-1 String
 holding `ü` reaches `domain_to_ascii` as `ü`, transcoded, and reaches
@@ -122,7 +122,7 @@ Strings would have two Ruby types for one Rust type, and a label that
 `Punycode.encode` takes would have to be split into characters first. The
 gem relies on magnus's `char` conversion, which raises `TypeError` for a
 String of any other length and `EncodingError` for one that is not UTF-8
-(magnus 0.9.3 `src/r_string.rs:1350-1368`), as Rust's type checker would
+(magnus 0.9.4 `src/r_string.rs:1350-1368`), as Rust's type checker would
 refuse the value.
 
 ## Errors
@@ -178,8 +178,8 @@ Values, has every other type.
 
 ### Inputs idna panics on
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into idna runs under
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into idna runs under
 `catch_unwind`, and the inputs idna is known to panic on never reach it.
 The derived impls the gem calls outside a function's `guarded` block
 (`Errors`' `Default` and `Debug`, the `Debug` of `ProcessingSuccess` and
@@ -503,12 +503,12 @@ against the changed lock and replace both lists with what they fail.
 ## Builds and dependencies
 
 The extension depends on idna `=1.1.0` with its default features,
-magnus 0.9.3 with its `bytes` feature, for `RString::to_bytes`, which
-reads a String's bytes whatever its encoding (magnus 0.9.3
+magnus 0.9.4 with its `bytes` feature, for `RString::to_bytes`, which
+reads a String's bytes whatever its encoding (magnus 0.9.4
 `src/r_string.rs:1327-1332`), and rb-sys 0.9.130. It depends on nothing
 else.
 
-The gem carries magnus 0.9.3 in `vendor/magnus_idna`, patched to pass and read
+The gem carries magnus 0.9.4 in `vendor/magnus_idna`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for

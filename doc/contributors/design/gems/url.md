@@ -29,7 +29,7 @@ The gem binds url 2.5.9 and form_urlencoded 1.2.3, the latest releases.
 To read them, run `cargo metadata --format-version 1` in `gems/url` and
 open the directory of each package's `manifest_path`; `Cargo.lock` pins
 them, with idna 1.1.0, which url parses hosts with, and percent-encoding
-2.3.2, which holds url's encode sets. magnus 0.9.3, from the gem's
+2.3.2, which holds url's encode sets. magnus 0.9.4, from the gem's
 `vendor/magnus_url`, and rb-sys 0.9.130 are the versions every Ferro gem
 locks.
 
@@ -92,7 +92,7 @@ value, as url's `Clone` does.
 A frozen `Url` refuses every setter with `FrozenError`, as a frozen Ruby
 object does. Freezing it, or cloning a frozen one, freezes its native
 value too, and every native setter refuses a frozen native value through
-magnus's `check_frozen` (magnus 0.9.3 `value.rs:1064-1072`), which works
+magnus's `check_frozen` (magnus 0.9.4 `value.rs:1064-1072`), which works
 like Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`. So
 even the private methods cannot reach a frozen `Url` through another
 Ruby object that holds the same native value. The Ruby class's check
@@ -185,8 +185,8 @@ error.
 
 ### Inputs url panics on
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into url runs under
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into url runs under
 `catch_unwind`, and the panics a Ruby caller can reach are refused
 first, with Ruby's classes and the panic's text, as the error rule in
 [`translation.md`](../translation.md) has it. Each is driven against the
@@ -1001,7 +1001,7 @@ the tests that call `quirks`: `test_set_empty_hostname`,
 The extension depends on url `=2.5.9` with its default features;
 form_urlencoded `=1.2.3`, the release url depends on, named because the
 native layer runs a `Serializer` over String targets and over url's
-`UrlQuery` itself; magnus 0.9.3 with its `bytes` feature, for a String's
+`UrlQuery` itself; magnus 0.9.4 with its `bytes` feature, for a String's
 bytes whatever its encoding, and its `rb-sys` feature, for `protect`;
 and rb-sys 0.9.130. It depends on nothing else.
 
@@ -1012,7 +1012,7 @@ let `Url.parse` and `Ferro::Idna` disagree about a domain, so
 lockfiles name differs between them, and a change to one gem's idna lock
 is a change to the other's in the same commit.
 
-The gem carries magnus 0.9.3 in `vendor/magnus_url`, patched, and its
+The gem carries magnus 0.9.4 in `vendor/magnus_url`, patched, and its
 `extconf.rb` keeps rb_sys's Makefile from passing, on Windows, RbConfig
 keys that differ only in case, as every Ferro gem does
 ([`repository.md`](../repository.md), "Builds").

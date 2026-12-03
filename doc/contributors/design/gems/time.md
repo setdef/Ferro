@@ -22,7 +22,7 @@ ferro-time applies them and the cases they leave to the gem.
 The gem binds time 0.3.55, the latest release, with time-core 0.1.9,
 whose `unit` module and leap-year functions time re-exports, and
 time-macros 0.2.32, which the `macros` feature builds and the gem
-carries for its macros ("Macros"). magnus 0.9.3 and
+carries for its macros ("Macros"). magnus 0.9.4 and
 rb-sys 0.9.130 are the versions every Ferro gem locks. Run
 `cargo metadata --format-version 1` in `gems/time` and open the directory
 of each package's `manifest_path` to read the source the gem builds.
@@ -259,8 +259,8 @@ the Ruby they run on.
 
 ## Panics
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so no input reachable from Ruby may reach a
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so no input reachable from Ruby may reach a
 panic in time. time documents its panics in each `# Panics` section:
 arithmetic past the representable range (`Date + Duration`,
 `Duration::days(i64::MAX)`, `to_offset` past `Date::MAX`), a NaN or
@@ -1486,7 +1486,7 @@ raises Ruby's `TypeError`, "exception class/object expected".
 The native layer raises an error by calling the Ruby class's `new` with
 its fields. `new` allocates the exception before it reads its arguments,
 and Ruby's collector scans the machine stack conservatively but not
-Rust's heap (magnus 0.9.3 `src/into_value.rs:154-158`). Arguments held in
+Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`). Arguments held in
 a `Vec<Value>` let a collection free a name String before `initialize`
 read it, which crashed the process after enough raised errors. So
 `failure.rs` keeps the arguments in a fixed array on the stack: no error
@@ -1728,7 +1728,7 @@ Beside the ports:
 
 ## Builds and dependencies
 
-The extension depends on time `=0.3.55`, magnus 0.9.3 with its `bytes`
+The extension depends on time `=0.3.55`, magnus 0.9.4 with its `bytes`
 feature, for reading a String's bytes whatever its encoding, rb-sys
 0.9.130, and the vendored time-macros, which brings proc-macro2 and
 num-conv ("Macros"), and on nothing else.
@@ -1742,7 +1742,7 @@ passes Cargo's flags, and `Ferro::Time::FEATURES` names it when built. A
 Rust test checks `FEATURES` against the `[features]` table, so a feature
 added there cannot be missing from it. The rest are dropped (below).
 
-The gem carries magnus 0.9.3 in `vendor/magnus_time`, patched to pass and read
+The gem carries magnus 0.9.4 in `vendor/magnus_time`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for

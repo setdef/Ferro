@@ -213,7 +213,7 @@ fn duration_float(ruby: &Ruby, name: Symbol, seconds: f64) -> Result<Value, Erro
 }
 
 /// `seconds_f32` or `saturating_seconds_f32` (`:579-747`). magnus takes
-/// the Float as Rust's `as f32` rounds it (magnus 0.9.3
+/// the Float as Rust's `as f32` rounds it (magnus 0.9.4
 /// `src/try_convert.rs:181-186`).
 fn duration_float32(ruby: &Ruby, name: Symbol, seconds: f32) -> Result<Value, Error> {
     let name = name.name()?;

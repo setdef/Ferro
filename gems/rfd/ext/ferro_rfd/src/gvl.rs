@@ -51,7 +51,7 @@
 //! The design is ferro-arboard's (`gems/arboard`;
 //! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"), whose author, Kerrick Long, licenses this copy as MIT with the rest
-//! of ferro-rfd. magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`, so
+//! of ferro-rfd. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so
 //! this module calls rb-sys directly.
 
 use std::ffi::c_void;
@@ -135,7 +135,7 @@ fn release_and_run<F: FnOnce() -> T, T>(
         // `longjmp`, either before the GVL is released
         // (`unblock_function_set`, `thread.c:328`) or after it is taken
         // back (`thread.c:1636-1638`). `protect` (magnus
-        // `src/rb_sys.rs:186-191`, `src/error.rs:449-510`) runs this
+        // `src/rb_sys.rs:186-191`, `src/error.rs:452-513`) runs this
         // closure under `rb_protect`, so the jump lands there and skips
         // only this closure and magnus's adapter, which hold raw pointers
         // and a `VALUE`, nothing with a destructor; `call` and everything

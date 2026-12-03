@@ -14,7 +14,7 @@
 //! Two rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call into
+//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
 //!   notify-rust runs under `catch_unwind` and raises
 //!   `Ferro::NotifyRust::Error` instead
 //!   (`doc/contributors/design/gems/notify_rust.md`, "Panics").

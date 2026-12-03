@@ -29,7 +29,7 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`, so this module
+//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
 //! calls rb-sys directly.
 
 use std::ffi::c_void;

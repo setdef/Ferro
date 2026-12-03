@@ -27,7 +27,7 @@ Every citation in this document is `file:line` at the version the lockfile
 pins: arboard 3.7.0, cited from the crate root (`src/lib.rs`,
 `src/common.rs`, `src/platform/...`); image 0.25.10 and clipboard-win
 5.4.3, which arboard uses on Linux and Windows; wl-clipboard-rs 0.9.4,
-arboard's Wayland client; and magnus 0.9.3 and rb-sys 0.9.130. Ruby's
+arboard's Wayland client; and magnus 0.9.4 and rb-sys 0.9.130. Ruby's
 source is cited at a tag, `v4.0.1` or `v4.0.9`, as each citation says.
 `cargo metadata --format-version 1` in `gems/arboard` gives each crate's
 `manifest_path`.
@@ -186,7 +186,7 @@ Rust's `Instant` cannot hold.
 ## Panics
 
 magnus turns a panic in a bound method into Ruby's `fatal`, which `rescue`
-cannot catch (magnus `src/error.rs:292-296`, `src/method.rs:340-345`).
+cannot catch (magnus `src/error.rs:295-299`, `src/method.rs:340-345`).
 Every call into arboard runs under `catch_unwind` (`capture` in `lib.rs`),
 inside the clipboard's lock, so a panic never poisons the lock, and a
 panic raises the base `Ferro::Arboard::Error` with the message `arboard
@@ -512,9 +512,9 @@ waits.
 
 ### Running without the GVL
 
-magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`, so `gvl.rs` calls
+magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so `gvl.rs` calls
 rb-sys's binding directly, inside magnus's public `protect` (magnus
-`src/rb_sys.rs:186-191`, `src/error.rs:449-510`, behind its `rb-sys`
+`src/rb_sys.rs:186-191`, `src/error.rs:452-513`, behind its `rb-sys`
 feature). With no flags, Ruby runs pending interrupts before releasing the
 GVL, proceeds even when the thread is marked as raising, and runs them
 again after taking it back (Ruby v4.0.9 `thread.c:319-343`, `:1636-1638`).
@@ -923,7 +923,7 @@ there as Cargo does. `FEATURES` leaves out `test-hooks`, which sits in the
 same table but is no option an app chooses ("Test hooks"); a Rust test
 checks that `FEATURES` names every other feature in the table.
 
-Beside arboard, the extension depends on magnus 0.9.3, with `bytes` (its
+Beside arboard, the extension depends on magnus 0.9.4, with `bytes` (its
 safe way to copy a String's bytes) and `rb-sys` (its public `protect`,
 which "Running without the GVL" uses; the feature adds no crate, since
 magnus depends on rb-sys already), and on rb-sys 0.9.130. The gem

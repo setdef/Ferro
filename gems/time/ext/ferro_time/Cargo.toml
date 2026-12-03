@@ -27,7 +27,7 @@ large-dates = ["time/large-dates", "time_macros/large-dates"]
 # rand, rand08, rand09, rand010, quickcheck, and wasm-bindgen reach only
 # Rust and are dropped; large-dates is offered at install, above.
 time = { version = "=0.3.55", features = ["std", "formatting", "parsing", "local-offset", "macros"] }
-magnus = { version = "0.9.3", features = ["bytes"] }
+magnus = { version = "0.9.4", features = ["bytes"] }
 rb-sys = "0.9.130"
 # time-macros 0.2.32, vendored and patched to run in the extension, so
 # the macros' module functions accept and refuse exactly what time's

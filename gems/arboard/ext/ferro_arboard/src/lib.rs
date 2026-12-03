@@ -18,7 +18,7 @@
 //! - An `arboard::Error` raises the matching `Ferro::Arboard::Error`
 //!   subclass with the crate's `Display` text.
 //! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
-//!   `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call into arboard
+//!   `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into arboard
 //!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead
 //!   (`doc/contributors/design/gems/arboard.md`, "Panics").
 

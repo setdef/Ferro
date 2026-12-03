@@ -29,7 +29,7 @@ The gem binds usage-lib 7.5.0, the latest release. To read it, run
 `cargo metadata --format-version 1` in `gems/usage_lib` and open the
 directory of usage-lib's `manifest_path`; `Cargo.lock` pins it, with
 tera 2.4.0, which renders the help and Markdown templates, and
-usage-argv 7.5.0. magnus 0.9.3, from the gem's
+usage-argv 7.5.0. magnus 0.9.4, from the gem's
 `vendor/magnus_usage_lib`, and rb-sys 0.9.130 are the versions every
 Ferro gem locks.
 
@@ -633,7 +633,7 @@ one that cannot be raises `EncodingError`. Text comes back as UTF-8. An
 A path is a String or an object that answers `to_path`, through
 `File.path`. magnus hands Rust a path's bytes on Unix, whatever the
 String's encoding, and elsewhere its text transcoded to UTF-8, which
-Rust hands Windows as UTF-16 (magnus 0.9.3
+Rust hands Windows as UTF-16 (magnus 0.9.4
 `src/try_convert.rs:343-364`). A path coming back is UTF-8 text where
 the path is valid UTF-8, and otherwise its bytes, as magnus converts it.
 `FileError`'s path is the exception: it is a String of the bytes the
@@ -646,8 +646,8 @@ as UTF-8 text on every system.
 
 ## Panics
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into usage-lib runs under
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into usage-lib runs under
 `catch_unwind`, and a caught panic raises `Ferro::UsageLib::Error` as
 `usage panicked: ...` (`ext/ferro_usage_lib/src/lib.rs`). The gem
 refuses first each input that makes usage-lib panic, as the error rule
@@ -1174,14 +1174,14 @@ it has a signature in both.
 ## Builds and dependencies
 
 The native crate depends on `usage-lib = "=7.5.0"`, indexmap 2.14.2
-("Readers and writers"), magnus 0.9.3, and rb-sys 0.9.130, and on
+("Readers and writers"), magnus 0.9.4, and rb-sys 0.9.130, and on
 nothing else. usage-lib's default features come from the native crate's
 `[features]` table, not the dependency line, so `--no-default-features`
 reaches them ("Cargo features"). usage-validation 7.5.0 and its
 dependencies, which `validation` adds, are in `Cargo.lock`, and the
 default build links none of them.
 
-The gem carries magnus 0.9.3 in `vendor/magnus_usage_lib`, patched to
+The gem carries magnus 0.9.4 in `vendor/magnus_usage_lib`, patched to
 pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same

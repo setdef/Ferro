@@ -19,7 +19,7 @@ crate-type = ["cdylib"]
 # sorts them and doc/contributors/design/gems/notify_rust.md, "Cargo features
 # and dependencies", says why.
 notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
-magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
+magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # chrono, notify-rust's own, to build the DateTime `schedule` takes

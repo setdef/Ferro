@@ -22,7 +22,7 @@ url = "=2.5.9"
 # Serializer over a String target (doc/contributors/design/gems/url.md,
 # "Builds and dependencies").
 form_urlencoded = "=1.2.3"
-magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
+magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 [features]

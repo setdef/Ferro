@@ -13,7 +13,7 @@
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
+//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into url runs under `catch_unwind` and raises `Ferro::Url::Error`
 //!   instead (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
 //! - Nothing of Ruby's is touched while a `Url`'s lock is held: no method

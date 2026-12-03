@@ -14,7 +14,7 @@
 //! Two rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
+//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into rfd runs under `catch_unwind` and raises `Ferro::Rfd::Error`
 //!   instead (`doc/contributors/design/gems/rfd.md`, "Panics and errors").
 //! - A call that shows a dialog runs with the GVL released (`gvl.rs`).

@@ -28,7 +28,7 @@ reaches three crates global-hotkey depends on, at the versions
 and `Modifiers` global-hotkey re-exports; bitflags 2.13.2, which
 generates `Modifiers`' methods; and crossbeam-channel 0.5.17, whose
 `Receiver` is the event channel. The X11 backend talks to the server
-through x11rb 0.13.2. magnus 0.9.3 and rb-sys 0.9.130 are the versions
+through x11rb 0.13.2. magnus 0.9.4 and rb-sys 0.9.130 are the versions
 every Ferro gem locks. Run `cargo metadata --format-version 1` in
 `gems/global_hotkey` and open the directory of each crate's
 `manifest_path` to read the source the lockfile pins.
@@ -254,15 +254,15 @@ that raises nothing, such as a trap handler that returns or
 same deadline.
 
 The wait goes through `rb_thread_call_without_gvl`, which always runs it,
-inside magnus's public `protect` (magnus 0.9.3 `src/rb_sys.rs:186-191`,
-`src/error.rs:449-510`, behind magnus's `rb-sys` feature, which adds no
+inside magnus's public `protect` (magnus 0.9.4 `src/rb_sys.rs:186-191`,
+`src/error.rs:452-513`, behind magnus's `rb-sys` feature, which adds no
 crate). Ruby runs pending interrupts before it releases the lock and
 again after it takes the lock back (`thread.c:319-343`, `:1636-1638` at
 v4.0.9). An interrupt that raises leaves with `longjmp`, which `protect`
 catches and returns as an `Err` for magnus to raise once the method's
 Rust values are dropped. The jump skips only the closure `protect` runs,
 which owns nothing, as magnus's `thread_check_ints` jumps over its
-closure (magnus 0.9.3 `src/thread.rs:404-410`).
+closure (magnus 0.9.4 `src/thread.rs:404-410`).
 
 `rb_thread_call_without_gvl2` is the wrong call here, though Ruby's
 comment recommends it for work that must not lose its result
@@ -818,8 +818,8 @@ crossbeam's `From` impls are inherited by the subclasses of
 
 ### Panics
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into global-hotkey,
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into global-hotkey,
 keyboard-types, bitflags, or crossbeam-channel runs under
 `catch_unwind`, the derived `Debug` and `Display` impls and the first
 read of a static channel included. A function that answers
@@ -1149,10 +1149,10 @@ barrier on Windows", traces.
 The extension depends on global-hotkey `=0.10.0` with no features;
 crossbeam-channel `0.5`, the channel crate global-hotkey already uses,
 for the wait's `Select` and cancel channel and for the handler's
-channel; magnus 0.9.3, with its `rb-sys` feature for `protect`; and
+channel; magnus 0.9.4, with its `rb-sys` feature for `protect`; and
 rb-sys 0.9.130. bitflags is a dev-dependency ("Debug and inspect").
 
-The gem carries magnus 0.9.3 in `vendor/magnus_global_hotkey`, patched
+The gem carries magnus 0.9.4 in `vendor/magnus_global_hotkey`, patched
 to pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same

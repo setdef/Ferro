@@ -10,7 +10,7 @@ members = ["ext/ferro_idna"]
 exclude = ["vendor"]
 resolver = "2"
 
-# magnus 0.9.3 as crates.io serves it, with two changes: it passes Ruby
+# magnus 0.9.4 as crates.io serves it, with two changes: it passes Ruby
 # 4.1's lengths and indices as rb_len_t, which RubyInstaller's Ruby makes
 # 64 bits where long is 32, and it reads a String's and an Array's length
 # from Ruby's structures, since rb-sys's compiled C returns them as long

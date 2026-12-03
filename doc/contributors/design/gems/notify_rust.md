@@ -36,7 +36,7 @@ these, at the versions the lockfile pins:
 | dbus, libdbus-sys | 0.9.12, 0.2.7 | Linux, features `d` and `d_vendored` |
 | tauri-winrt-notification | 0.8.1 | Windows |
 | image | 0.25.10 | Linux, feature `images` |
-| magnus, rb-sys | 0.9.3, 0.9.130 | every Ferro gem |
+| magnus, rb-sys | 0.9.4, 0.9.130 | every Ferro gem |
 
 Citations are `file:line` in notify-rust 4.19.0 unless they name another
 crate. notify-rust is `MIT OR Apache-2.0`, "Copyright (c) 2017 Hendrik
@@ -360,7 +360,7 @@ variant holds dbus 0.9.12's `ffidisp::Connection`
 (`src/xdg/dbus_rs/handle.rs:14-19`), whose state is `Cell`s and
 `RefCell`s around a raw pointer (dbus `src/ffidisp/connection.rs:16-24`),
 and the enum makes the whole type neither, whichever stack made the
-handle. magnus wraps only `Send` values (magnus 0.9.3
+handle. magnus wraps only `Send` values (magnus 0.9.4
 `src/typed_data.rs:415-418`), and any Ruby thread reaches a handle, so
 the handle cannot live in the Ruby object.
 
@@ -566,8 +566,8 @@ NS and Windows handles' waits ("A wait for the person on Linux", "A wait
 for the person on macOS and Windows").
 
 The work goes through `rb_thread_call_without_gvl`, which always runs it,
-inside magnus's `protect` (magnus 0.9.3 `src/rb_sys.rs:186-191`,
-`src/error.rs:449-510`). Ruby runs pending interrupts before releasing
+inside magnus's `protect` (magnus 0.9.4 `src/rb_sys.rs:186-191`,
+`src/error.rs:452-513`). Ruby runs pending interrupts before releasing
 the GVL and after taking it back (`thread.c:319-343`, `:1628-1638` at
 Ruby v4.0.9), and one that raises jumps out with `longjmp` over only the
 closure `protect` runs, which owns nothing; magnus raises it again once
@@ -1190,8 +1190,8 @@ from public code, and stay as assertions.
 
 ### Panics
 
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into notify-rust runs under
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into notify-rust runs under
 `catch_unwind`, and a caught panic raises the base `Error` with
 `notify-rust panicked: <message>`. Where notify-rust is known to panic:
 
@@ -1525,7 +1525,7 @@ server that owns that name answers.
 ### Dependencies
 
 The extension depends on notify-rust `=4.19.0` with `images` and
-`chrono`; magnus 0.9.3 with `bytes` and `rb-sys`, the latter for
+`chrono`; magnus 0.9.4 with `bytes` and `rb-sys`, the latter for
 `protect`; and rb-sys 0.9.130. Each further dependency is one of
 notify-rust's, at the version `Cargo.lock` pins for it, named so that
 the native layer can build a value notify-rust holds or answers:
@@ -1538,7 +1538,7 @@ the native layer can build a value notify-rust holds or answers:
 | futures-lite 2.6.1 | `d`, `d_vendored` | the home thread's executor |
 | zbus 6, a Linux dev-dependency | tests | a Rust test builds the error notify-rust wraps |
 
-The gem carries magnus 0.9.3 in `vendor/magnus_notify_rust`, patched to
+The gem carries magnus 0.9.4 in `vendor/magnus_notify_rust`, patched to
 pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same

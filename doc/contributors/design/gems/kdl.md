@@ -26,7 +26,7 @@ unpacks: run `cargo metadata --format-version 1` in `gems/kdl` and open
 the directory of kdl's `manifest_path`. `gems/kdl/Cargo.lock` pins the
 package's checksum (`082ddf81b2acd76fe04412655d17befedfff1837db772f8e74c38050d25ed670`),
 and the gem's tests read the same unpacked directory for the test cases
-kdl ships. magnus 0.9.3 and rb-sys 0.9.130 are the versions every Ferro gem
+kdl ships. magnus 0.9.4 and rb-sys 0.9.130 are the versions every Ferro gem
 locks. Citations are `file:line` in kdl 6.7.1 unless they name another
 crate.
 

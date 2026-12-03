@@ -139,7 +139,7 @@ impl Copied for NativeUrl {
 }
 
 /// The native URL `url` wraps, or `FrozenError` if `url` is frozen, through
-/// magnus 0.9.3's `check_frozen` (`value.rs:1064-1072`), which works like
+/// magnus 0.9.4's `check_frozen` (`value.rs:1064-1072`), which works like
 /// Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`. A frozen
 /// `Ferro::Url::Url` freezes its native URL, so this refuses a change however
 /// the native URL is reached (`doc/contributors/design/gems/url.md`,

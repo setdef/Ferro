@@ -233,13 +233,13 @@ file differs from the registry copy `Cargo.lock` pins by anything else
 
 ### magnus and rb-sys on Ruby 4.1
 
-Every gem carries magnus 0.9.3, patched this way, for Ruby 4.1 on
+Every gem carries magnus 0.9.4, patched this way, for Ruby 4.1 on
 Windows. Ruby 4.1 types the C API's String, Array, and MatchData lengths
 and indices as `rb_len_t`, which is `int64_t` where Ruby is built with
 `SIZEOF_RB_LEN_T` wider than `long`, and `long` elsewhere (Ruby's
 `include/ruby/internal/value.h`). RubyInstaller's 4.1 builds put
 `-DSIZEOF_RB_LEN_T=8` in `RbConfig::CONFIG["CPPFLAGS"]`, where `long` is
-32 bits. magnus 0.9.3 casts each length `as c_long`, so the copy adds a
+32 bits. magnus 0.9.4 casts each length `as c_long`, so the copy adds a
 crate-private alias, `Len`, which is `rb_sys::rb_len_t` from Ruby 4.1 on
 and `c_long` before, and casts to it; where `rb_len_t` is `long`,
 nothing changes.
@@ -256,7 +256,7 @@ plain `cargo` does; `test/tasks/test_rbconfig_env.rb` checks each gem's
 real Makefile. On RubyInstaller's Ruby 4.0 the same fix hands bindgen
 the `CPPFLAGS` Ruby builds its bundled extensions with.
 
-The two halves go together: with only the Makefile fixed, magnus 0.9.3
+The two halves go together: with only the Makefile fixed, magnus 0.9.4
 does not compile, and with only magnus fixed, a gem install passes Ruby
 32-bit lengths where it reads 64. The copy, its `[patch]`, and the
 `extconf.rb` change go when magnus and rb_sys release the fix.

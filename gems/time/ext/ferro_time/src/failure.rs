@@ -293,7 +293,7 @@ fn instance(ruby: &Ruby, path: &str, args: &[Arg]) -> Result<Exception, Error> {
     let class = ExceptionClass::try_convert(found)?;
     // `new` allocates the exception before it reads its arguments, and
     // Ruby's collector scans the machine stack conservatively but not
-    // Rust's heap (magnus 0.9.3 `src/into_value.rs:154-158`), so the
+    // Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`), so the
     // arguments stay in an array on the stack. A `Vec<Value>` let a
     // collection free them. Registering each with the collector instead
     // (`BoxValue`) edits a VM-wide list without a lock on Ruby 4.0.9

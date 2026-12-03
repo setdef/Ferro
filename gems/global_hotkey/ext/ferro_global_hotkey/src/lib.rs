@@ -16,7 +16,7 @@
 //! Two rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
+//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into global-hotkey runs under `catch_unwind` and fails with
 //!   `Ferro::GlobalHotkey::Error` instead
 //!   (`doc/contributors/design/gems/global_hotkey.md`, "Panics").

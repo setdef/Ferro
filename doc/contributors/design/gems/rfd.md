@@ -33,7 +33,7 @@ crates whose behavior the gem rests on, at the versions
 - windows-sys 0.61.2, which imports the task dialog;
 - gtk4 0.11.5 and glib 0.22.11, behind rfd's `gtk4`;
 - embed-resource 3.0.12, behind the gem's `common-controls-v6`;
-- magnus 0.9.3 and rb-sys 0.9.130, the versions every Ferro gem locks.
+- magnus 0.9.4 and rb-sys 0.9.130, the versions every Ferro gem locks.
 
 Citations are `file:line` in rfd 0.18.0 unless they name another crate.
 rfd is MIT, "Copyright (c) 2022 Bartłomiej Maryńczak" (its `LICENSE`),
@@ -220,7 +220,7 @@ converts to one implicitly, and anything else raises `TypeError`.
 A Rust `String` holds UTF-8 alone, so text that does not convert to it
 has no Rust counterpart. magnus converts a Ruby String when the replay
 hands it to rfd, transcoding one in another encoding and raising
-`EncodingError` for one it cannot (the gem's copy of magnus 0.9.3,
+`EncodingError` for one it cannot (the gem's copy of magnus 0.9.4,
 `vendor/magnus_rfd/src/r_string.rs:1209-1222`, `:1276-1284`). The replay comes after the
 terminal method has used the builder up, so each setter that keeps text
 for a `String`, and `new` on the tuple variants, runs the same
@@ -259,8 +259,8 @@ process.
 ## Panics and errors
 
 rfd has no error type: it reports nothing, and panics on a few inputs.
-magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into rfd and every poll of one of
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
+`src/error.rs:295-299`), so every call into rfd and every poll of one of
 its futures runs under `catch_unwind`, and a caught panic raises
 `Ferro::Rfd::Error`, a class the gem defines, with the message `rfd
 panicked: ` and the panic's text. Rust's panic hook still prints the
@@ -1074,13 +1074,13 @@ The extension depends on:
   parent;
 - objc2 0.6.5 and dispatch2 0.3.1 on macOS, rfd's dependencies, for the
   thread checks and the window lookup;
-- magnus 0.9.3 with `bytes`, for a String's bytes whatever its encoding,
+- magnus 0.9.4 with `bytes`, for a String's bytes whatever its encoding,
   and `rb-sys`, for `protect`, which adds no crate;
 - rb-sys 0.9.130;
 - embed-resource 3.0.12, an optional build dependency only
   `common-controls-v6` turns on.
 
-The gem carries magnus 0.9.3 in `vendor/magnus_rfd`, patched to pass and read
+The gem carries magnus 0.9.4 in `vendor/magnus_rfd`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for

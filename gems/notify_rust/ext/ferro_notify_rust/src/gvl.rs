@@ -60,7 +60,7 @@
 //! lock"), with the future wait of ferro-rfd's
 //! (`doc/contributors/design/gems/rfd.md`, "Futures"). Their author, Kerrick
 //! Long, licenses this copy as MIT OR Apache-2.0 with the rest of
-//! ferro-notify_rust. magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`,
+//! ferro-notify_rust. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`,
 //! so this module calls rb-sys directly.
 
 use std::ffi::c_void;
@@ -221,7 +221,7 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
         // `longjmp`, either before the GVL is released
         // (`unblock_function_set`, `thread.c:328`) or after it is taken
         // back (`thread.c:1636-1638`). `protect` (magnus
-        // `src/error.rs:449-510`) runs this closure under `rb_protect`, so
+        // `src/error.rs:452-513`) runs this closure under `rb_protect`, so
         // the jump lands there and skips only this closure and magnus's
         // adapter, which hold raw pointers and a `VALUE`, nothing with a
         // destructor; `call` and everything it owns live in the caller's

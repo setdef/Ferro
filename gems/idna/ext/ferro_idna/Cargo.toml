@@ -16,7 +16,7 @@ crate-type = ["cdylib"]
 # since std turns on alloc (doc/contributors/design/gems/idna.md, "Cargo
 # features").
 idna = "=1.1.0"
-magnus = { version = "0.9.3", features = ["bytes"] }
+magnus = { version = "0.9.4", features = ["bytes"] }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

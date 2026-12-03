@@ -9,7 +9,7 @@
 //! variant names.
 //!
 //! No panic reaches magnus, which would turn it into Ruby's uncatchable
-//! `fatal` (magnus 0.9.3 `src/error.rs:292-296`): every call into idna
+//! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
 //! the inputs idna is known to panic on are refused first
 //! (`doc/contributors/design/gems/idna.md`, "Inputs idna panics on").

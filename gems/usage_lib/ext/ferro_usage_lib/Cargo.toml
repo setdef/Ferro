@@ -39,7 +39,7 @@ usage-lib = { version = "=7.5.0", default-features = false }
 # (doc/contributors/design/gems/usage_lib.md, "Readers and writers"). The same
 # version usage-lib locks, so no crate is added.
 indexmap = "2.14.2"
-magnus = { version = "0.9.3", features = ["rb-sys"] }
+magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with
