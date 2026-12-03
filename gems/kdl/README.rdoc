@@ -200,8 +200,9 @@ and Ferro::Kdl::KdlDocument.from_str, which read a document;
 Ferro::Kdl::KdlDocument#to_s and Ferro::Kdl::KdlDocument#debug, which
 write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; and the
 crate's error; Ferro::Kdl::KdlValue, with its variants; and
-Ferro::Kdl::KdlIdentifier. Not bound yet: the document's nodes and its
-other methods, the crate's +KdlNode+, +KdlEntry+, +NodeKey+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
+Ferro::Kdl::KdlIdentifier; and Ferro::Kdl::NodeKey, the key of a node's
+entry. Not bound yet: the document's nodes and its other methods, the
+crate's +KdlNode+, +KdlEntry+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
 features, which read KDL version 1.0.0. Each is on the list for a later
 release, and CHANGELOG.md lists what each adds.
 
@@ -366,7 +367,8 @@ folder, with this README as its first page.
   Rust.
 - Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError,
   Ferro::Kdl::KdlDiagnostic, Ferro::Kdl::KdlValue, and
-  Ferro::Kdl::KdlIdentifier hold the entries for each method and field.
+  Ferro::Kdl::KdlIdentifier, and Ferro::Kdl::NodeKey hold the entries for
+  each method and field.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The kdl crate's {documentation}[https://docs.rs/kdl/6.7.1/kdl/]
   describes each item under the name the gem keeps, and its

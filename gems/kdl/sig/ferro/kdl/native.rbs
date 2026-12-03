@@ -13,6 +13,8 @@ module Ferro
       def self.document_hash: (Document document) -> Integer
       def self.text: (String text) -> String
       def self.i128: (Integer integer) -> Integer
+      def self.usize: (Integer integer) -> Integer
+      def self.node_key_debug: (node_key_parts key) -> String
       def self.value_to_s: (value_parts value) -> String
       def self.value_debug: (value_parts value) -> String
       def self.value_eq: (value_parts left, value_parts right) -> bool
@@ -51,6 +53,10 @@ module Ferro
       # declaration order (String 0, Integer 1, Float 2, Bool 3, Null 4) and
       # its field.
       type value_parts = [Integer, top]
+
+      # A NodeKey as the native layer reads it: Key is 0 and holds an
+      # Identifier, and Index is 1 and holds an Integer.
+      type node_key_parts = [Integer, top]
 
       # What a failed parse answers: the text, and one array of the fields of
       # each diagnostic, as the native layer reads them.

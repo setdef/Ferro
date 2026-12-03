@@ -93,6 +93,12 @@ module Ferro
       private def initialize_copy: (self original) -> void
     end
 
+    module NodeKey
+      # What the native layer reads this key as: the variant's number, `Key` 0
+      # and `Index` 1, and its field, from the variant's `native_parts`.
+      private def parts: () -> [Integer, top]
+    end
+
     module KdlValue
       # The class of Null, which no caller makes or names: a value with no
       # fields. Private to the gem.

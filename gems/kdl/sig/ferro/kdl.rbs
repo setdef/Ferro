@@ -58,7 +58,7 @@ module Ferro
   #     [docs.rs/crate/kdl/6.7.1/source](https://docs.rs/crate/kdl/6.7.1/source/)
   #
   # The crate's types keep their names: KdlDocument, KdlError,
-  # KdlDiagnostic, KdlValue, and KdlIdentifier. An entry that mirrors an item of the crate links to that
+  # KdlDiagnostic, KdlValue, KdlIdentifier, and NodeKey. An entry that mirrors an item of the crate links to that
   # item's file and lines at kdl 6.7.1, such as
   # [src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)
   # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
@@ -70,11 +70,11 @@ module Ferro
   # KdlDocument.from_str), printing it (KdlDocument#to_s and
   # KdlDocument#debug), comparing and copying it, and the crate's error and
   # its diagnostics, KdlError and KdlDiagnostic; KdlValue, with its five
-  # variants; and KdlIdentifier.
+  # variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
   # the document's nodes and its other methods, `KdlNode`, `KdlEntry`,
-  # `NodeKey`, the formatting types, the crate's `serde`
+  # the formatting types, the crate's `serde`
   # feature (its `de` and `se` modules), and its `v1` and `v1-fallback`
   # features, which read KDL version 1.0.0. The span of a document, which the
   # crate's `span` feature gives, is bound where a diagnostic holds one.
@@ -126,7 +126,7 @@ module Ferro
   #
   # Rust's tuple variants hold fields that have no names, so the variants
   # here that hold data (KdlValue::String, KdlValue::Integer,
-  # KdlValue::Float, and KdlValue::Bool) have no readers by name. Their
+  # KdlValue::Float, KdlValue::Bool, NodeKey::Key, and NodeKey::Index) have no readers by name. Their
   # pages leave out the methods that read the fields, `to_a` and
   # `deconstruct`, since the methods come from a module the documentation
   # does not show, and they work the same on every one of them:
@@ -163,7 +163,7 @@ module Ferro
   # and a length, or a Range, and no other class. A parameter takes a value of
   # another of the crate's types only where the crate has a `From` impl for
   # it: a KdlIdentifier is not a key for a node's entries in Rust, so it is
-  # not one in Ruby.
+  # not one in Ruby: NodeKey.from raises TypeError for one.
   #
   # ## Text arguments
   #
@@ -197,11 +197,12 @@ module Ferro
   #
   # TypeError
   # :   An argument that is not a String where text goes, or not of the class
-  #     a value or a KdlValue.from conversion takes.
+  #     a value or a conversion such as KdlValue.from or NodeKey.from takes.
   #
   # RangeError
   # :   An Integer that does not fit in 128 bits, where a KdlValue::Integer
-  #     is made, and a number below 0 or above `2**64 - 1` in a span. The
+  #     is made, and a number below 0 or above `2**64 - 1` in a span or a
+  #     NodeKey::Index. The
   #     Range `0..(2**64 - 1)` raises it too, with the text the crate's
   #     panic carries.
   #

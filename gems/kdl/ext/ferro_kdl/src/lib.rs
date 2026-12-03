@@ -24,6 +24,7 @@
 mod document;
 mod gvl;
 mod identifier;
+mod node_key;
 mod stack;
 mod value;
 
@@ -116,7 +117,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Native")?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;
-    identifier::define(ruby, native)
+    identifier::define(ruby, native)?;
+    node_key::define(ruby, native)
 }
 
 #[cfg(test)]

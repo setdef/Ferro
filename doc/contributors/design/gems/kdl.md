@@ -16,7 +16,7 @@ ferro-kdl applies them and the cases they leave to the gem.
 
 The gem is built in slices. The first reads a document, prints it, and
 binds the crate's error; the second adds the crate's value types, of which
-this document describes `KdlValue` and `KdlIdentifier` so far. Each item the slices so far
+this document describes `KdlValue`, `KdlIdentifier`, and `NodeKey` so far. Each item the slices so far
 leave unbound is unfinished work, tracked by setdef/Ferro#273, and "What
 this release does not bind yet" lists them.
 
@@ -45,7 +45,7 @@ not re-export, so the gem refers to neither.
 
 Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
 `eql?`, `hash`, `dup`, and `clone`; `KdlError`; `KdlDiagnostic`;
-`KdlValue`; and `KdlIdentifier`.
+`KdlValue`; `KdlIdentifier`; and `NodeKey`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
@@ -53,8 +53,7 @@ list is the crate's whole remaining surface:
 - `KdlDocument`'s other methods: `new`, `Default`, the span, the readers
   and the `&mut` accessors of the nodes and the format, `len`, the
   autoformat family, `clear_format`, `ensure_v2`, and `IntoIterator`;
-- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `NodeKey`, and the formatting
-  types `FormatConfig` and its builder;
+- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, and the formatting types `FormatConfig` and its builder;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -292,6 +291,21 @@ as the variant fields are, and magnus's conversion refuses a negative one or
 one beyond `usize`. The one panic is `0..=usize::MAX`, whose length does not
 fit (`protocol.rs:621-623`): the gem refuses it first with `RangeError` and
 the panic's text, and a Rust test drives the real panic to pin the text.
+
+## Node keys
+
+`NodeKey` derives `PartialEq` and `Eq` and no `Hash` (`node.rs:754-755`), so
+`==` compares the variant and the field and `eql?` and `hash` are Ruby's
+identity, as the equality rows have it. `Key` holds a frozen copy of the
+identifier it is given, which Rust's move leaves no one else to change, as
+the translation table's writer rule has it for a struct that wraps native
+state. `NodeKey.from` is the three `From` impls (`node.rs:763-779`), and takes
+no `KdlIdentifier`, as no impl does: `Key.new(identifier)` is how Rust
+spells the key of an identifier. `Key.new("a")` is a `TypeError` for the same
+reason, since the variant's field is a `KdlIdentifier` and Rust's tuple
+variant converts nothing. `Index` takes a `usize`, so a negative Integer or
+one beyond `2**64 - 1` is magnus's `RangeError`, and a Float is a
+`TypeError`, as for the fields of `KdlValue`.
 
 ## Panics
 
