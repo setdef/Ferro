@@ -247,6 +247,17 @@ pub fn define(ruby: &Ruby, time: RModule) -> Result<(), Error> {
     shared!(native, "offset_date_time", NOffsetDateTime);
     shared!(native, "utc_offset", NUtcOffset);
     shared!(native, "duration", NDuration);
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
+    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // Ractors").
+    let _ = <NDate as TypedData>::class(ruby);
+    let _ = <NTime as TypedData>::class(ruby);
+    let _ = <NPlain as TypedData>::class(ruby);
+    let _ = <NUtc as TypedData>::class(ruby);
+    let _ = <NTimestamp as TypedData>::class(ruby);
+    let _ = <NOffsetDateTime as TypedData>::class(ruby);
+    let _ = <NUtcOffset as TypedData>::class(ruby);
+    let _ = <NDuration as TypedData>::class(ruby);
     native.define_singleton_method("wrap_as", function!(wrap_as, 2))?;
     Ok(())
 }

@@ -586,6 +586,10 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
         .define_module("Parsing")?
         .define_class("Parsed", ruby.class_object())?;
     class.define_alloc_func::<NParsed>();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
+    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // Ractors").
+    let _ = <NParsed as magnus::TypedData>::class(ruby);
     class.define_method("initialize_copy", method!(initialize_copy, 1))?;
     class.define_private_method("_dump_data", method!(dump_data, 0))?;
     class.define_private_method("_load_data", method!(load_data, 1))?;

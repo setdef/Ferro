@@ -98,6 +98,10 @@ fn refuse_marshal(ruby: &Ruby, snapshot: &Snapshot) -> Result<Value, Error> {
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     let class = native.define_class("Snapshot", ruby.class_object())?;
     class.undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
+    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // Ractors").
+    let _ = <Snapshot as magnus::TypedData>::class(ruby);
     class.define_private_method("_dump_data", method!(refuse_marshal, 0))?;
     Ok(())
 }

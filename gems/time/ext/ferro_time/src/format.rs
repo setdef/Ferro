@@ -366,6 +366,10 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
     time.define_module("FormatDescription")?
         .define_class("FormatDescriptionV3", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
+    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // Ractors").
+    let _ = <NFormat as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "format_description_parse",
         function!(format_description_parse, 3),
