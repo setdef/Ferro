@@ -20,7 +20,10 @@ class TestPackageCheck < Minitest::Test
     # Compiled extensions are ignored as the repository ignores them: .bundle
     # on macOS, .so on Linux and Windows.
     write(".gitignore", "*.bundle\n*.so\n*.dll\nsecret.rb\ngenerated.txt\ntarget/\nCargo.lock.tmp\n")
-    git("init", "--quiet")
+    # No template: git's sample hooks and info files are about twenty
+    # files each test would create and teardown delete, on a disk the
+    # gate's other checks may be writing to.
+    git("init", "--quiet", "--template=")
     git("add", ".")
     @out = StringIO.new
   end
