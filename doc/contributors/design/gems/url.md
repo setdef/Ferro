@@ -435,10 +435,14 @@ the start (`fu:src/lib.rs:366-370`). So the native side runs the
 operation over a stand-in target of one byte or none, with the start at
 0, which gets the same `&` as the real one, and answers only the text
 pushed (`form_serialize_tail`); Ruby appends it with `<<`, in place, as
-`push_str` does, so n calls cost what they write. `clear` cuts with
-`bytesplice`, which raises `IndexError` for a start inside a character,
-where Rust's `truncate` panics, and Ruby turns that into the panic's
-`ArgumentError`. This path serves a target that is valid UTF-8; any
+`push_str` does, so n calls cost what they write. A tail that would
+make the String longer than this Ruby's Strings can be raises
+`ArgumentError`, "string sizes too big", before the append, as `<<` does
+for a String that shares nothing; Ruby 4.0 on Windows ends the process
+on a shared String of 2**31 - 1 bytes before it makes that check.
+`clear` cuts with `replace` of the kept prefix. A start inside a
+character leaves a prefix that is not valid, where Rust's `truncate`
+panics, and Ruby turns that into the panic's `ArgumentError`. This path serves a target that is valid UTF-8; any
 other String goes once through the native `form_serialize`, which takes
 and answers the whole text, converts it to UTF-8 as magnus does (and
 raises `EncodingError` for bytes that are not text), and so leaves the
