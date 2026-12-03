@@ -145,100 +145,6 @@ class TestRelease < Minitest::Test
     output("rev-parse", "HEAD").strip
   end
 
-  def test_the_tag_goes_on_the_release_commit_and_only_the_tag_is_pushed
-    with_origin do
-      release_commit = commit_release
-      write("gems/demo/notes.md", "after the release\n")
-      git("add", ".")
-      git("commit", "--quiet", "--message", "docs: a later commit")
-      git("push", "--quiet", "origin", "trunk")
-      trunk = output("rev-parse", "HEAD").strip
-
-      tagging_release.tag!
-
-      assert_equal [
-        ["git", "tag", "--annotate", "ferro-demo/v0.1.0", release_commit, "--message", "ferro-demo 0.1.0"],
-        ["git", "push", "origin", "refs/tags/ferro-demo/v0.1.0"],
-      ], @ran
-      assert_equal release_commit, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.0^{commit}", chdir: @origin], &:read).strip
-      assert_equal trunk, IO.popen(["git", "rev-parse", "trunk", chdir: @origin], &:read).strip
-    end
-  end
-
-  # A worktree's branch only names its unpushed commits (AGENTS.md,
-  # Committing), so a worktree at origin's trunk may tag, whatever its
-  # branch is called, and the release commit is found from its HEAD.
-  def test_a_worktree_branch_at_origins_trunk_may_tag
-    with_origin do
-      git("switch", "--quiet", "--create", "worktree-agent")
-      release_commit = commit_release
-      git("push", "--quiet", "origin", "HEAD:trunk")
-
-      tagging_release.tag!
-
-      assert_equal ["git", "tag", "--annotate", "ferro-demo/v0.1.0", release_commit, "--message", "ferro-demo 0.1.0"],
-        @ran.first
-      assert_equal release_commit, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.0^{commit}", chdir: @origin], &:read).strip
-    end
-  end
-
-  def test_a_worktree_branch_behind_origins_trunk_may_not_tag
-    with_origin do
-      git("switch", "--quiet", "--create", "worktree-agent")
-      commit_release
-
-      error = assert_raises(Release::Failure) { tagging_release.tag! }
-
-      assert_equal "trunk differs from origin's; pull or push it first", error.message
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_refuses_a_trunk_out_of_step_with_origin
-    with_origin do
-      commit_release
-
-      error = assert_raises(Release::Failure) { tagging_release.tag! }
-
-      assert_equal "trunk differs from origin's; pull or push it first", error.message
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_refuses_a_tag_origin_already_has
-    with_origin do
-      commit_release
-      git("push", "--quiet", "origin", "trunk")
-      git("push", "--quiet", "origin", "HEAD:refs/tags/ferro-demo/v0.1.0")
-
-      error = assert_raises(Release::Failure) { tagging_release.tag! }
-
-      assert_equal "origin already has ferro-demo/v0.1.0", error.message
-    end
-  end
-
-  def test_tagging_refuses_without_a_release_commit
-    with_origin do
-      error = assert_raises(Release::Failure) { tagging_release.tag! }
-
-      assert_includes error.message, %(trunk has no commit "chore(demo): release 0.1.0")
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_checks_what_a_full_release_checks
-    with_origin do
-      commit_release
-      git("push", "--quiet", "origin", "trunk")
-      write("gems/demo/stray.rb", "")
-
-      assert_equal "commit or stash your changes first", assert_raises(Release::Failure) { tagging_release.tag! }.message
-      FileUtils.rm(File.join(@root, "gems/demo/stray.rb"))
-      assert_equal "gems/demo/CHANGELOG.md has no section for 0.2.0",
-        assert_raises(Release::Failure) { tagging_release(version: "0.2.0").tag! }.message
-    end
-  end
-
   # A fix with its CHANGELOG entry, on top of a released 0.1.0 whose tag
   # origin has.
   private def commit_fix
@@ -351,7 +257,6 @@ class TestRelease < Minitest::Test
 
     assert_equal "ferro-demo/v1.0.0-beta.1", release.tag
     assert_equal File.join(@root, "pkg/ferro-demo-1.0.0.pre.beta.1.gem"), release.package
-    assert_equal "chore(demo): release 1.0.0-beta.1", release.release_subject
   end
 
   def test_a_dotted_version_keeps_its_dotted_tag_and_package
@@ -444,7 +349,7 @@ class TestRelease < Minitest::Test
 
       error = assert_raises(Release::Failure) { pushing_release.push! }
 
-      assert_equal "origin does not have ferro-demo/v0.1.0-pre.1; tag it with rake release:demo:tag first", error.message
+      assert_equal "origin does not have ferro-demo/v0.1.0-pre.1; tag it with rake release:demo:tag[0.1.0-pre.1,COMMIT] first", error.message
       assert_empty @ran
       assert_empty @asked
     end

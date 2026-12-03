@@ -24,20 +24,17 @@ require_relative "gem_version"
 # it runs the gate (the pre-push hook): a push the gate refuses then leaves
 # no tag behind for the next try to trip over.
 #
-# A release can also stop at the tag. Ferro publishes nothing to
-# RubyGems.org yet, but a pushed tag is enough for Bundler's git sources,
-# which is how Tokra uses a Ferro gem. #tag_commit! tags a trunk commit
-# whose CI run passed, at the version Cutter's preview of that run gives,
-# and the tag's own CI run releases it through Cutter
-# (doc/contributors/design/repository.md, "Versions and releases"). #tag!
-# tags the release commit a bump made (Bump) instead, so the tag names
-# exactly the release the CHANGELOG describes.
+# A release stops at the tag. Ferro publishes nothing to RubyGems.org yet,
+# but a pushed tag is enough for Bundler's git sources, which is how Tokra
+# uses a Ferro gem. #tag_commit! tags a trunk commit whose CI run passed, at
+# the version Cutter's preview of that run gives, and the tag's own CI run
+# releases it through Cutter (doc/contributors/design/repository.md,
+# "Releasing through Cutter").
 #
 # Publishing with #run! is the maintainer's step alone; agents may run
-# #tag_commit! and #tag! once the gate and CI pass for that commit
-# (AGENTS.md). #run! refuses a version that is already tagged, so a version
-# tagged first goes to RubyGems.org with #push!, also the maintainer's step
-# alone.
+# #tag_commit! once the gate and CI pass for that commit (AGENTS.md). #run!
+# refuses a version that is already tagged, so a version tagged first goes
+# to RubyGems.org with #push!, also the maintainer's step alone.
 #
 # The version is the SemVer string version.rb holds, <tt>1.0.0-beta.1</tt>,
 # and the tag and the CHANGELOG heading spell it that way. The built
@@ -92,11 +89,6 @@ class Release
     @stamp = stamp
   end
 
-  # The subject of the commit that released this version.
-  def release_subject
-    "chore(#{@scope}): release #{@version}"
-  end
-
   # The release's git tag.
   def tag
     "#{@name}/v#{@version}"
@@ -107,38 +99,16 @@ class Release
     File.join(@root, "pkg", "#{@name}-#{GemVersion.parse(@version).rubygems}.gem")
   end
 
-  # Raises Failure unless the repository is ready: on trunk, unless
-  # +any_branch+, with a clean tree, no tag for this version yet, and a
-  # CHANGELOG section for it.
-  def preflight!(any_branch: false)
+  # Raises Failure unless the repository is ready: on trunk, with a clean
+  # tree, no tag for this version yet, and a CHANGELOG section for it.
+  def preflight!
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip
-    raise Failure, "release from #{BRANCH}, not #{branch}" unless any_branch || branch == BRANCH
+    raise Failure, "release from #{BRANCH}, not #{branch}" unless branch == BRANCH
     raise Failure, "commit or stash your changes first" unless git("status", "--porcelain").empty?
     raise Failure, "#{tag} already exists" if tagged?
 
     changelog = Changelog.new(File.join(@root, @dir, "CHANGELOG.md"))
     raise Failure, "#{@dir}/CHANGELOG.md has no section for #{@version}" unless changelog.released?(@version)
-  end
-
-  # Tags the commit that released this version and pushes only the tag.
-  # Raises Failure, before running anything, unless #preflight! passes,
-  # trunk matches origin's, origin has no such tag either, and trunk holds
-  # the commit #release_subject names. The checkout's branch may have any
-  # name, as a worktree's has (AGENTS.md, Committing), so long as its HEAD
-  # is origin's trunk, where the release commit is looked for.
-  def tag!
-    preflight!(any_branch: true)
-    git("fetch", "--quiet", "origin", "refs/heads/#{BRANCH}")
-    unless git("rev-parse", "HEAD") == git("rev-parse", "FETCH_HEAD")
-      raise Failure, "#{BRANCH} differs from origin's; pull or push it first"
-    end
-    raise Failure, "origin already has #{tag}" unless git("ls-remote", "--tags", "origin", "refs/tags/#{tag}").empty?
-
-    commit = release_commit("HEAD") or raise Failure, "#{BRANCH} has no commit \"#{release_subject}\"; run rake bump:#{@scope}:... first"
-    [
-      ["git", "tag", "--annotate", tag, commit, "--message", "#{@name} #{@version}"],
-      ["git", "push", "origin", "refs/tags/#{tag}"],
-    ].each { |command| raise Failure, "#{command.join(' ')} failed" unless @runner.call(command, chdir: @root) }
   end
 
   # Tags +commit+ for Cutter to release as this version, and pushes only
@@ -186,7 +156,7 @@ class Release
   # tag's version first, as the tag's CI run built it. It needs no
   # particular branch and no clean tree.
   def push!
-    raise Failure, "origin does not have #{tag}; tag it with rake release:#{@scope}:tag first" if remote_tag.empty?
+    raise Failure, "origin does not have #{tag}; tag it with rake release:#{@scope}:tag[#{@version},COMMIT] first" if remote_tag.empty?
 
     number = GemVersion.parse(@version).rubygems
     if @published_versions.call(@name).any? { |published| Gem::Version.new(published) == Gem::Version.new(number) }
@@ -299,13 +269,6 @@ class Release
     return if built == wanted
 
     raise Failure, "#{package} holds version #{built}, not #{wanted}; does the tag's version.rb say #{@version}?"
-  end
-
-  # The newest commit on +ref+'s first-parent history, trunk's unless
-  # given, with the release subject, or nil.
-  private def release_commit(ref = BRANCH)
-    git("log", "--first-parent", "--format=%H %s", ref).lines.map { |line| line.chomp.split(" ", 2) }
-      .find { |_, subject| subject == release_subject }&.first
   end
 
   private def tagged?
