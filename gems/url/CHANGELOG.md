@@ -14,6 +14,11 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, `FormUrlencoded.byte_serialize`, `PathSegmentsMut#push`, and `PathSegmentsMut#extend` take a String of `2**31 - 1` bytes, the longest there, where each raised `ArgumentError`, and a `FormUrlencoded::Serializer` takes one as its target, where it ended the process.
+- On Windows with Ruby 4.0, a `FormUrlencoded::Serializer` whose target is a String of `2**31 - 1` bytes that another String shares raises `ArgumentError`, "string sizes too big", for an append that makes it longer, as Ruby does for one that shares nothing, where it ended the process.
+
 ## [0.11.2] - 2026-12-01
 
 ## [0.11.1] - 2026-12-01

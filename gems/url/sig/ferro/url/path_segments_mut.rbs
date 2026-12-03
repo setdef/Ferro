@@ -242,6 +242,10 @@ module Ferro
       # A frozen copy of `operation`, which the crate has just taken, so a
       # caller who changes a segment String or Array afterwards cannot change #debug.
       private def record: (operation operation) -> operation
+      # A frozen copy of `segment` as a String, frozen without String#freeze's
+      # resize, which raises for a String of 2**31 - 1 bytes on Ruby 4.0 on
+      # Windows.
+      private def frozen_copy: (Object segment) -> String
       # Ends this value's scope, as Rust's `Drop` does at the end of
       # Url#path_segments_mut's block.
       private def drop: () -> void

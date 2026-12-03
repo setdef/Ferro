@@ -63,10 +63,17 @@ module Ferro
         operation.map do |part|
           case part
           when Symbol then part
-          when Array then part.map { |segment| String(segment).dup.freeze }.freeze
-          else String(part).dup.freeze
+          when Array then part.map { |segment| frozen_copy(segment) }.freeze
+          else frozen_copy(part)
           end
         end.freeze
+      end
+
+      private def frozen_copy(segment)
+        # Ruby 4.0 on Windows, where a C long is 32 bits, raises ArgumentError
+        # in String#freeze of a String of 2**31 - 1 bytes, its longest, since
+        # it resizes the buffer. Kernel#freeze freezes the copy without that.
+        Kernel.instance_method(:freeze).bind_call(String(segment).dup)
       end
 
       private def drop

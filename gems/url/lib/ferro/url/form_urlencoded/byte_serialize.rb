@@ -20,7 +20,10 @@ module Ferro
         private_class_method :new
 
         def initialize(input) # :nodoc:
-          @bytes = Native.bytes(input).freeze
+          # Ruby 4.0 on Windows, where a C long is 32 bits, raises
+          # ArgumentError in String#freeze of a String of 2**31 - 1 bytes, its
+          # longest, since it resizes the buffer. Kernel#freeze does not.
+          @bytes = Kernel.instance_method(:freeze).bind_call(Native.bytes(input))
           @native = Native.form_byte_serialize(@bytes)
           @peeked = nil
           # A lambda rather than a block: Steep fails on a block given to
@@ -74,6 +77,11 @@ module Ferro
           # upper bound of form_urlencoded's size_hint is the length of the
           # bytes left (src/lib.rs:165-171), which #peek read before it took
           # the slice.
+
+          # String#byteslice of the whole of a String of 2**31 - 1 bytes, its
+          # longest on Ruby 4.0 on Windows, ends the process, and the whole
+          # of the bytes is the rest from the start.
+          return Native.form_byte_serialize(@bytes) if @unpeeked_from.zero?
 
           Native.form_byte_serialize((@bytes.byteslice(@unpeeked_from..) || "").freeze)
         end

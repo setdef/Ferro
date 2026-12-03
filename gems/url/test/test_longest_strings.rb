@@ -1,0 +1,165 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+
+# The Strings a caller passes that take the whole of a Ruby's String
+# length. Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
+# in String#byteslice of the whole of a String of 2**31 - 1 bytes, in
+# String#bytesplice and String#<< of one that another String shares, and
+# raises ArgumentError in String#freeze of one (longest_string_size, in
+# test_helper.rb), so the gem copies, slices, cuts, and freezes a caller's
+# String without them.
+#
+# Each test runs one child, since the fault ends the process, and the tests
+# run one after another, so the Strings of one child are gone before the
+# next begins. A child makes the one String of the test's length that it
+# needs, and holds the gem's copies of it beside it: the tests' comments say
+# how many.
+class TestLongestStrings < Minitest::Test
+  include UrlSuite
+
+  # Runs +script+ in a fresh Ruby that finds the gem through its load
+  # path, and returns the value its last expression writes as JSON. The
+  # child reads its program from standard input, as in_child does, and a
+  # child still running after CHILD_LIMIT seconds is killed and the test fails.
+  private def in_long_child(script)
+    child = <<~RUBY
+      $LOAD_PATH.unshift(#{LIB.dump})
+      require "ferro/url"
+      require "json"
+      Warning[:experimental] = false
+      value = eval(#{script.dump}, TOPLEVEL_BINDING)
+      $stdout.binmode.write(JSON.generate(value))
+    RUBY
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-") do |stdin, stdout, stderr, thread|
+      stdin.binmode.write(child)
+      stdin.close
+      output = Thread.new { stdout.binmode.read }
+      errors = Thread.new { stderr.read }
+      timed_out = !thread.join(CHILD_LIMIT)
+      Process.kill(:KILL, thread.pid) if timed_out
+      answer = output.value
+      messages = errors.value
+      flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{messages}" if timed_out
+      raise "the child Ruby failed: #{messages}" unless thread.value.success?
+
+      JSON.parse(answer)
+    end
+  end
+
+  # A String made from another shares its bytes with it, and Ruby 4.0 on
+  # Windows goes wrong in more calls on one of 2**31 - 1 bytes that is
+  # shared than on one that is not, so each target is both.
+  { "unshared bytes" => "", "shared bytes" => ".dup" }.each do |sharing, copy|
+    name = sharing.tr(" ", "_")
+
+    # A serializer whose target is not UTF-8 reads the target's first
+    # start_position bytes as text, here all of the target's, and replaces
+    # the target with the serializer's answer. The child holds the target,
+    # the text the native layer reads from it, and its answer: three Strings
+    # of the test's length at most.
+    define_method("test_a_serializer_over_the_longest_non_utf8_string_with_#{name}_reads_its_prefix") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        target = ("a" * #{size}).force_encoding(Encoding::US_ASCII)#{copy}
+        finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, #{size}).clear.finish
+        [finished.bytesize, finished.getbyte(0), finished.getbyte(#{size - 1})]
+      RUBY
+
+      assert_equal [size, 97, 97], answer
+    end
+
+    # Cutting a UTF-8 target back to its start cuts all of it. The child
+    # holds the one String of the test's length.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_cuts_all_of_it") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, 0).clear.finish.bytesize
+      RUBY
+
+      assert_equal 0, answer
+    end
+
+    # Cutting one back to its end cuts none of it. The child holds the one
+    # String of the test's length.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_cuts_none_of_it") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        kept = Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, #{size}).clear.finish
+        [kept.bytesize, kept.getbyte(#{size - 1})]
+      RUBY
+
+      assert_equal [size, 97], answer
+    end
+
+    # Appending nothing leaves a UTF-8 target as it is. The child holds the
+    # one String of the test's length.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_nothing") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, 0).extend_pairs([]).finish
+        [finished.bytesize, finished.getbyte(#{size - 1})]
+      RUBY
+
+      assert_equal [size, 97], answer
+    end
+
+    # Appending to a UTF-8 target of this Ruby's longest length gives what
+    # String#<< gives for the same call on a String that shares nothing: its
+    # ArgumentError where this Ruby's lengths are 32 bits, and the longer
+    # String where they are not. The child holds the one String of the
+    # test's length, and on a Ruby with wide lengths the longer one beside
+    # it while the append copies a shared target: two at most.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_a_tail") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        target = ("a" * #{size})#{copy}
+        serializer = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, 0)
+        begin
+          finished = serializer.extend_pairs([["b", "c"]]).finish
+          [finished.bytesize, finished.getbyte(#{size})]
+        rescue ArgumentError => error
+          [error.class.name, error.message, target.bytesize]
+        end
+      RUBY
+
+      expected = (size == (2 ** 31) - 1) ? ["ArgumentError", "string sizes too big", size] : [size + 4, 38]
+      assert_equal expected, answer
+    end
+  end
+
+  # byte_serialize holds a frozen copy of the input, which #peek and
+  # #size_hint slice for the bytes left. The child holds the input, the
+  # gem's copy of it, and the native layer's: three Strings of the test's
+  # length at most.
+  def test_a_byte_serialize_of_the_longest_string_peeks_and_gives_its_size_hint
+    size = longest_string_size
+    answer = in_long_child(<<~RUBY)
+      input = "a" * #{size}
+      input.setbyte(0, 32)
+      iterator = Ferro::Url::FormUrlencoded.byte_serialize(input)
+      [iterator.peek, iterator.size_hint, iterator.next]
+    RUBY
+
+    assert_equal ["+", [1, size], "+"], answer
+  end
+
+  # A segment pushed to a URL is kept, frozen, to show in #debug. The child
+  # holds the segment, the gem's copy of it, and the native layer's: three
+  # Strings of the test's length at most.
+  def test_a_path_segment_of_the_longest_string_is_pushed
+    size = longest_string_size
+    answer = in_long_child(<<~RUBY)
+      url = Ferro::Url::Url.parse("http://example.com/")
+      url.path_segments_mut { |segments| segments.push("a" * #{size}) }.equal?(url)
+      true
+    RUBY
+
+    assert answer
+  end
+end

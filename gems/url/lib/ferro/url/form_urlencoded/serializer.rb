@@ -132,22 +132,64 @@ module Ferro
           if operation.first == :clear
             truncate(target, start_position)
           else
-            target << Native.form_serialize_tail(target.bytesize > start_position, operation, encodings)
+            tail = Native.form_serialize_tail(target.bytesize > start_position, operation, encodings)
+            # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
+            # in String#<< of a String of 2**31 - 1 bytes, its longest, that
+            # another String shares, even when it appends nothing. A target
+            # with nothing to append is only checked, as the check << makes is,
+            # for being frozen.
+            tail.empty? ? target.replace(target) : append(target, tail)
           end
+        end
+
+        private def append(target, tail)
+          # String#<<, after the check it makes of a String that shares
+          # nothing: ArgumentError, with its message, where the result would
+          # be longer than this Ruby's Strings. On a String that another
+          # String shares, Ruby 4.0 on Windows ends the process before it
+          # makes that check. A result of 2 ** 31 bytes or more is too long
+          # only where lengths are 32 bits, which a request for a buffer of
+          # 2 ** 31 bytes shows by raising RangeError at once, before it
+          # allocates anything.
+          if target.bytesize + tail.bytesize >= 2 ** 31
+            begin
+              String.new(capacity: 2 ** 31)
+            rescue RangeError
+              raise ArgumentError, "string sizes too big"
+            end
+          end
+
+          target << tail
         end
 
         private def write_converted(target, start_position, operation, encodings)
           # The prefix converts as the target does, so a start inside one of
           # its characters raises here, with the target unchanged.
-          start_position = Native.text(target.byteslice(0, start_position).to_s).bytesize
-          target.replace(Native.form_serialize(target, start_position, operation, encodings))
+          #
+          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
+          # in String#byteslice of the whole of a String of 2**31 - 1 bytes,
+          # its longest, and in String#replace of one that Rust made. A prefix
+          # as long as the target is the target, and a String#dup of the
+          # answer, which shares its bytes, is one replace takes.
+          prefix = (start_position < target.bytesize) ? target.byteslice(0, start_position).to_s : target
+          start_position = Native.text(prefix).bytesize
+          target.replace(Native.form_serialize(target, start_position, operation, encodings).dup)
           @start_position = start_position
         end
 
         private def truncate(target, start_position)
-          target.bytesplice(start_position, target.bytesize - start_position, "")
-        rescue IndexError
-          raise ArgumentError, "assertion failed: self.is_char_boundary(new_len)"
+          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
+          # in String#bytesplice of a String of 2**31 - 1 bytes, its longest,
+          # that another String shares. String#replace of the prefix cuts the
+          # same bytes without it, and a cut inside a character leaves a
+          # prefix that is not valid, as bytesplice's IndexError says.
+          # Nothing to cut is only checked for being frozen.
+          return target.replace(target) if start_position == target.bytesize
+
+          prefix = target.byteslice(0, start_position).to_s
+          raise ArgumentError, "assertion failed: self.is_char_boundary(new_len)" unless prefix.valid_encoding?
+
+          target.replace(prefix)
         end
 
         private def encode(texts)
