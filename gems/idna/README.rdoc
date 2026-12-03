@@ -36,6 +36,13 @@ looking a host up, showing a sender's domain in a mail client without
 letting a look-alike label pass for a familiar one, or checking a name
 against a registry's rules for hyphens and length.
 
+ferro-idna converts domain names and does nothing around them. It parses
+no URL or host. It handles no IP address: an IPv4 address comes back as
+it went in, and an IPv6 address in brackets raises. It checks no name
+against the public suffix list. It judges no label a look-alike, except
+through the block you give
+<tt>Ferro::Idna::Uts46::Uts46#to_user_interface</tt>.
+
 Compared with other Ruby choices:
 
 [Ruby's +URI+]
@@ -50,21 +57,21 @@ Compared with other Ruby choices:
   {simpleidn's README}[https://github.com/mmriis/simpleidn#readme] says, it
   does not check the rules for right-to-left text, for joiners, or for
   label length. So it converts names that a browser, and
-  ferro-idna, refuse. "Example" shows them.
+  ferro-idna, refuse. "Converted and refused names" shows them.
 [The addressable gem]
   {addressable}[https://github.com/sporkmonger/addressable] parses URLs.
   Without the idn-ruby gem, its <tt>Addressable::IDNA</tt> module
   converts domain names in pure Ruby, and lets through the joiner and
-  bad Punycode that "Example" shows.
-[The idna crate, from Rust]
-  ferro-idna keeps the crate's module, function, and type names and its
-  behavior, so the crate's
-  {documentation on docs.rs}[https://docs.rs/idna/1.1.0/idna/] describes
-  the gem as well. The "Coming from Rust" section of the reference's
-  Ferro::Idna page lists where Ruby differs
-  ({Coming from Rust}[rdoc-ref:Ferro::Idna@Coming+from+Rust]).
+  bad Punycode that "Converted and refused names" shows.
 
-== Example
+If you know the idna crate from Rust, ferro-idna keeps the crate's
+module, function, and type names and its behavior, so the crate's
+{documentation on docs.rs}[https://docs.rs/idna/1.1.0/idna/] describes
+the gem as well. The "Coming from Rust" section of the reference's
+Ferro::Idna page lists where Ruby differs
+({Coming from Rust}[rdoc-ref:Ferro::Idna@Coming+from+Rust]).
+
+== Converted and refused names
 
 This script converts names a person might type to the form DNS looks
 up, and one such form back. +url_rules+ is the list of ASCII characters
@@ -256,8 +263,10 @@ characters a URL host cannot have, such as a space or <tt>%</tt>; an
 underscore is not among them.
 
 The URL deny list holds <tt>[</tt> and <tt>]</tt>, so an IPv6 address
-in brackets raises. A URL parser checks for one before it converts a
-host, and so should you:
+in brackets raises, though it is a valid host: it is an address, not a
+domain. A URL parser checks for brackets before it converts a host, and
+so should you. This sample marks the input that is not a domain, and
+shows the check that keeps it away from +lookup_name+:
 
 --
 SPDX-SnippetBegin
@@ -265,7 +274,18 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  lookup_name("[2001:db8::1]") # => nil  # Wrong: a valid address, but not a domain
+  lookup_name("[2001:db8::1]") # => nil  # The input is an IPv6 address, not a domain
+
+  def lookup_host(host)
+    if host.start_with?("[") && host.end_with?("]")
+      host # An IPv6 address is no domain: keep it as it is.
+    else
+      lookup_name(host)
+    end
+  end
+
+  lookup_host("[2001:db8::1]")  # => "[2001:db8::1]"
+  lookup_host("Bücher.example") # => "xn--bcher-kva.example"
 
 --
 SPDX-SnippetEnd
@@ -699,11 +719,23 @@ covers setup, tests, and sending a change.
 
 == License
 
-ferro-idna's code is under the MIT license or the Apache License 2.0, at
-your choice, as the idna crate is; the +LICENSES+ folder holds both
-texts. The copy of magnus, a Rust library for writing Ruby extensions,
-in its +vendor+ folder is under the MIT license, as magnus is. The code
-examples in this README are MIT-0, so you can paste them with no notice.
+Each file's SPDX header gives the license that covers it, and the
++LICENSES+ folder holds the text of every license a header gives. These
+cover the folder:
+
+[MIT or Apache-2.0]
+  ferro-idna's code, and the reference in its signature files, at your
+  choice, as the idna crate is.
+[MIT]
+  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
+  library for writing Ruby extensions, in the +vendor+ folder, as magnus
+  is.
+[CC-BY-SA-4.0]
+  This README and the CHANGELOG, which are prose.
+[MIT-0]
+  The code examples in this README, so you can paste them with no notice.
+[CC0-1.0]
+  The lockfile and the license metadata that go with the vendored code.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license. The
