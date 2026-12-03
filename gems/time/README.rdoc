@@ -390,6 +390,10 @@ and a <tt>saturating_</tt> method stops at the limit.
 
 === Convert to and from Ruby's Time
 
+This converts an OffsetDateTime to a Ruby +Time+ and a Ruby +Time+ to an
+OffsetDateTime. Watch the zone and the fraction: the +Time+ that comes
+back is in UTC, and one going in keeps nanoseconds and no finer fraction.
+
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
@@ -404,11 +408,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A Ruby +Time+ that comes back from ferro-time is in UTC. One going in
-keeps its seconds and nanoseconds since 1970 and drops any finer
-fraction, and on Windows drops more ("Compatibility" says how much). The
-example uses 123_456_700 nanoseconds, which every system keeps. A Ruby
-+Time+ compares with an OffsetDateTime, a UtcDateTime, or a Timestamp,
+A Ruby +Time+ going in keeps its seconds and nanoseconds since 1970, and
+on Windows drops more ("Compatibility" says how much). The example uses
+123_456_700 nanoseconds, which every system keeps. A Ruby +Time+ compares with an OffsetDateTime, a UtcDateTime, or a Timestamp,
 either way round. Arithmetic with Ruby's +Time+ on the left needs the
 refinement Ferro::Time::SystemTimeArithmetic, which adds <tt>+</tt> and
 <tt>-</tt> to +Time+ in the files that ask for it with +using+. In Rust
@@ -458,6 +460,10 @@ SPDX-SnippetEnd
 ++
 
 === Walk days and months
+
+Ferro::Time::Date#iter_to walks the dates from one to another, both
+included. Ferro::Time::Month.iter_from walks the months from one onward
+and never ends, so the example takes three:
 
 --
 SPDX-SnippetBegin
