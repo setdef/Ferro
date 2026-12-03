@@ -135,7 +135,8 @@ module Ferro
   # says. A ::Time keeps its nanoseconds, except on Windows, where a
   # `SystemTime` counts whole 100 ns intervals since 1601: a ::Time there keeps
   # only those, so 123_456_789 ns becomes 123_456_700, and one before 1601
-  # raises `RangeError`.
+  # raises `RangeError`. A comparison or a span between a ::Time and a value
+  # loses the same fraction first.
   #
   # Text comes in two forms, as in the crate. Every `parse` method, and
   # FormatDescription.parse_borrowed and parse_owned, read the String as

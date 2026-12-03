@@ -163,11 +163,10 @@ The years range is the crate's +large-dates+ feature, which widens it
 ("Installation" says how to choose it). One Ruby process loads one build.
 
 On Windows, a Ruby Time crosses into ferro-time as whole 100-nanosecond
-intervals since 1601, the unit the system's clock counts. A Time keeps
-only those, so <tt>Time.at(1_792_996_200, 123_456_789, :nsec)</tt> comes
-out as <tt>.1234567</tt> there and <tt>.123456789</tt> elsewhere, and a
-Time before 1601 raises +RangeError+. A comparison between a Ruby Time and
-a ferro-time value loses the same fraction first.
+intervals since 1601, so its finer fraction is lost and a Time before 1601
+raises +RangeError+. The
+{Arguments}[rdoc-ref:Ferro::Time@Arguments] section of the reference's
+Ferro::Time page gives the example.
 
 On Windows with Ruby 4.0, a program that uses Ractors can hang when a
 Ractor runs a garbage collection while the main Ractor has a thread

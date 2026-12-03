@@ -108,9 +108,10 @@ module Ferro
       # Timestamp, as `From<Timestamp>` does, or Ruby's ::Time, as
       # `From<SystemTime>` does, Ruby's ::Time standing for Rust's `SystemTime`.
       # A ::Time keeps its seconds and nanoseconds since the epoch and drops any
-      # finer fraction; on Windows, where a SystemTime counts whole 100 ns
-      # intervals, it keeps only those, so 123_456_789 ns becomes 123_456_700,
-      # and a ::Time before 1601 raises `RangeError` with std's message. Where a
+      # finer fraction; on Windows it keeps only whole 100 ns intervals, and a
+      # ::Time before 1601 raises `RangeError` with std's message (the
+      # [Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)
+      # says more). Where a
       # Rust program panics (stops with an error) because the result is outside
       # the supported range, this raises `RangeError` with the crate's message.
       # Mirrors time's
@@ -850,7 +851,8 @@ module Ferro
       # because the instant is outside `SystemTime`'s range (narrower on
       # Windows, where it starts in 1601), this raises `RangeError` with std's
       # message. On Windows the ::Time keeps only whole 100 ns intervals of the
-      # nanoseconds, as a SystemTime does. Mirrors time's
+      # nanoseconds (the [Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)
+      # says more). Mirrors time's
       # `From<UtcDateTime> for SystemTime`
       # ([src/interop/utcdatetime_systemtime.rs:71-84](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs#71-84)).
       #

@@ -31,9 +31,9 @@ module Ferro
     # answers the SignedDuration from it to `time`. Ruby's `+=` and `-=` are
     # Rust's `AddAssign` and `SubAssign`. Anything else goes to Ruby's ::Time#+
     # and ::Time#-, unchanged. The ::Time crosses as its whole seconds and
-    # nanoseconds since the epoch; on Windows, where a SystemTime counts whole
-    # 100 ns intervals, it keeps only those, so 123_456_789 ns becomes
-    # 123_456_700. Where std or the crate panics (stops with an
+    # nanoseconds since the epoch; on Windows it keeps only whole 100 ns
+    # intervals (the [Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)
+    # says more). Where std or the crate panics (stops with an
     # error: a result outside `SystemTime`'s range, which is narrower on
     # Windows, or a ::Time time's `From<SystemTime>` cannot convert), this
     # raises `RangeError` with the panic's text.
