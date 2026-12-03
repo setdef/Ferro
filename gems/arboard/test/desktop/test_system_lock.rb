@@ -6,7 +6,7 @@
 #++
 
 require "test_helper"
-require "open3"
+require "bounded_child"
 require "rbconfig"
 require "tmpdir"
 
@@ -37,6 +37,12 @@ class TestSystemLock < Minitest::Test
     end
   RUBY
 
+  # Seconds a child gets, well within the 60 the test watchdog allows a
+  # test (tasks/test_watchdog.rb), so that a child that hangs is ended and
+  # described by BoundedChild, not left to the watchdog, which sees none of
+  # a child's threads. A child that finishes takes about a second.
+  CHILD_LIMIT = 30
+
   # The exit status and the output of a child Ruby that runs +script+. It
   # runs from a file, since Ruby on Windows expands an <tt>-e</tt> argument as a
   # shell would (Ruby v4.0.10 <tt>win32/win32.c:1685-1859</tt>).
@@ -49,12 +55,12 @@ class TestSystemLock < Minitest::Test
         #{WORK}
         #{script}
       RUBY
-      output, status = Open3.capture2e(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), path)
-      [status, output]
+      BoundedChild.run(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), path, limit: CHILD_LIMIT)
     end
   end
 
   private def assert_finished(status, output)
+    refute_nil status, output
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
     assert_equal "finished\n", output
   end

@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+require "bounded_child"
+require "rbconfig"
+
+# A child that outlives its limit ends, and the failure says what it was
+# doing, so a hang the test watchdog cannot see into still has a cause to read.
+class TestBoundedChild < Minitest::Test
+  def test_a_child_that_finishes_gives_its_status_and_output
+    status, output = BoundedChild.run(RbConfig.ruby, "-e", "puts :done", limit: 30)
+
+    assert_predicate status, :success?
+    assert_equal "done\n", output
+  end
+
+  def test_a_child_that_outlives_its_limit_is_ended_and_reported
+    pid = nil
+    status, output = BoundedChild.run(RbConfig.ruby, "-e", "puts :started; $stdout.flush; sleep", limit: 2) do |child|
+      pid = child
+    end
+
+    assert_nil status
+    assert_includes output, "started\n"
+    assert_includes output, "did not finish within 2 s"
+    assert_raises(Errno::ESRCH) { Process.kill(0, pid) } unless Gem.win_platform?
+  end
+
+  def test_the_report_names_each_thread_of_a_child_on_linux
+    skip "reads /proc" unless RUBY_PLATFORM.include?("linux")
+
+    _status, output = BoundedChild.run(RbConfig.ruby, "-e", "Thread.new { sleep }; sleep", limit: 2)
+
+    threads = output.lines.grep(/^thread \d+ /)
+
+    assert_operator threads.size, :>=, 2, output
+    assert_match(/state=S/, threads.first)
+    assert_match(/wchan=/, threads.first)
+    assert_match(/syscall=/, threads.first)
+  end
+
+  def test_the_report_holds_rubys_own_account_of_a_child_on_linux
+    skip "Ruby's crash report is read on Linux only" unless RUBY_PLATFORM.include?("linux")
+
+    _status, output = BoundedChild.run(RbConfig.ruby, "-e", "sleep", limit: 2)
+
+    assert_includes output, "[BUG] Segmentation fault"
+  end
+end
