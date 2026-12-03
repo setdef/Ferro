@@ -21,11 +21,22 @@ class TestLongStrings < Minitest::Test
   # What each call holds of the String it is given, as the child prints it:
   # the length, the encoding, whether it is frozen, whether it is the
   # caller's own String, and its first and last bytes.
+  #
+  # The String's first and last bytes are 255 or 97 and the others zero.
+  # String#* of one zero byte takes a zeroed buffer from calloc and writes
+  # none of it (Ruby v4.0.10 string.c:2608-2620), so on Linux the child
+  # holds almost none of a String of 2 GiB made this way, where one of "a"
+  # holds all of it and takes a second to fill, and only a copy the call
+  # writes costs its length. Windows still counts the whole buffer against
+  # its commit limit.
   CHILD = <<~RUBY
     require "ferro/usage_lib"
     U = Ferro::UsageLib
     size = Integer(ARGV.fetch(0))
-    source = (ARGV.fetch(2) == "binary") ? "\\xFF".b * size : "a" * size
+    binary = ARGV.fetch(2) == "binary"
+    source = (binary ? "\\0".b : "\\0") * size
+    source.setbyte(0, binary ? 255 : 97)
+    source.setbyte(size - 1, binary ? 255 : 97)
     encoding = source.encoding
     held = case ARGV.fetch(1)
     when "named_source_name" then U::Miette::NamedSource.new(source, "x").name
