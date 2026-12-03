@@ -14,15 +14,44 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use magnus::{function, method, prelude::*, typed_data::Obj, Error, RModule, Ruby, Value};
+use magnus::{method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
 use usage::{
     SpecArg, SpecArgBuilder, SpecCommand, SpecCommandBuilder, SpecCommandEffect, SpecComplete,
     SpecDefaultIf, SpecDoubleDashChoices, SpecFlag, SpecFlagAction, SpecFlagBuilder,
 };
 
 use crate::from_ruby::FromRuby;
-use crate::model::{owned, RArg, RCommand, RFlag};
+use crate::model::{owned_as, wrap_in, RArg, RCommand, RFlag, Wraps};
 use crate::on;
+
+/// The instance variable a builder made by `Sub.builder` keeps `Sub` in, so
+/// that its `build` answers an instance of `Sub`, as the builder a subclass
+/// asks for builds the subclass's value
+/// (`doc/contributors/design/translation.md`, the rows for a class method on
+/// a subclass). A builder made by `SpecFlag.builder` keeps nothing, and `dup`
+/// carries what there is.
+const BUILT: &str = "@built";
+
+/// The class a builder's `build` answers an instance of: the one `builder` was
+/// called on, or `W`'s own.
+fn built_class<W: Wraps>(ruby: &Ruby, builder: Value) -> Result<RClass, Error> {
+    Ok(kept(builder)?.unwrap_or_else(|| <W as TypedData>::class(ruby)))
+}
+
+/// Keeps `class` in `builder` where it is not `W`'s own class.
+fn keep_built<W: Wraps>(ruby: &Ruby, builder: Value, class: RClass) -> Result<(), Error> {
+    if class.equal(<W as TypedData>::class(ruby))? {
+        return Ok(());
+    }
+    builder
+        .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))
+        .map(|_| ())
+}
+
+/// The class `builder` keeps, if it keeps one.
+fn kept(builder: Value) -> Result<Option<RClass>, Error> {
+    builder.funcall("instance_variable_get", (BUILT,))
+}
 
 /// Where a builder is: made, used up by `build`, or allocated by Ruby and
 /// never made (`dup`'s copy before `initialize_copy`).
@@ -145,18 +174,18 @@ impl RFlagBuilder {
 mod specflagbuilder_terminals {
     use super::*;
 
-    pub fn new(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn new(ruby: &Ruby, class: RClass) -> Result<Obj<RFlagBuilder>, Error> {
         let builder = on(ruby, SpecFlagBuilder::new)?;
-        Ok(ruby
-            .obj_wrap(RFlagBuilder(Builder::ready(builder)))
-            .as_value())
+        wrap_in(ruby, RFlagBuilder(Builder::ready(builder)), class)
     }
 
-    pub fn of_built(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecFlag::builder)?;
-        Ok(ruby
+        let object = ruby
             .obj_wrap(RFlagBuilder(Builder::ready(builder)))
-            .as_value())
+            .as_value();
+        keep_built::<RFlag>(ruby, object, class)?;
+        Ok(object)
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RFlagBuilder>) -> Result<Value, Error> {
@@ -166,7 +195,7 @@ mod specflagbuilder_terminals {
             rb_self.is_frozen(),
         )?;
         let value = on(ruby, move || builder.build())?;
-        Ok(owned::<RFlag>(ruby, value))
+        owned_as::<RFlag>(ruby, value, built_class::<RFlag>(ruby, rb_self.as_value())?)
     }
 
     pub fn initialize_copy(
@@ -175,9 +204,15 @@ mod specflagbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
+        let from = other;
         let other = <&RFlagBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecFlagBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
+        if let Some(class) = kept(from)? {
+            rb_self
+                .as_value()
+                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+        }
         Ok(())
     }
 
@@ -213,18 +248,18 @@ impl RArgBuilder {
 mod specargbuilder_terminals {
     use super::*;
 
-    pub fn new(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn new(ruby: &Ruby, class: RClass) -> Result<Obj<RArgBuilder>, Error> {
         let builder = on(ruby, SpecArgBuilder::new)?;
-        Ok(ruby
-            .obj_wrap(RArgBuilder(Builder::ready(builder)))
-            .as_value())
+        wrap_in(ruby, RArgBuilder(Builder::ready(builder)), class)
     }
 
-    pub fn of_built(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecArg::builder)?;
-        Ok(ruby
+        let object = ruby
             .obj_wrap(RArgBuilder(Builder::ready(builder)))
-            .as_value())
+            .as_value();
+        keep_built::<RArg>(ruby, object, class)?;
+        Ok(object)
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RArgBuilder>) -> Result<Value, Error> {
@@ -233,7 +268,7 @@ mod specargbuilder_terminals {
                 .0
                 .finish(ruby, "Ferro::UsageLib::SpecArgBuilder", rb_self.is_frozen())?;
         let value = on(ruby, move || builder.build())?;
-        Ok(owned::<RArg>(ruby, value))
+        owned_as::<RArg>(ruby, value, built_class::<RArg>(ruby, rb_self.as_value())?)
     }
 
     pub fn initialize_copy(
@@ -242,9 +277,15 @@ mod specargbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
+        let from = other;
         let other = <&RArgBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecArgBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
+        if let Some(class) = kept(from)? {
+            rb_self
+                .as_value()
+                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+        }
         Ok(())
     }
 
@@ -281,18 +322,18 @@ impl RCommandBuilder {
 mod speccommandbuilder_terminals {
     use super::*;
 
-    pub fn new(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn new(ruby: &Ruby, class: RClass) -> Result<Obj<RCommandBuilder>, Error> {
         let builder = on(ruby, SpecCommandBuilder::new)?;
-        Ok(ruby
-            .obj_wrap(RCommandBuilder(Builder::ready(builder)))
-            .as_value())
+        wrap_in(ruby, RCommandBuilder(Builder::ready(builder)), class)
     }
 
-    pub fn of_built(ruby: &Ruby) -> Result<Value, Error> {
+    pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecCommand::builder)?;
-        Ok(ruby
+        let object = ruby
             .obj_wrap(RCommandBuilder(Builder::ready(builder)))
-            .as_value())
+            .as_value();
+        keep_built::<RCommand>(ruby, object, class)?;
+        Ok(object)
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RCommandBuilder>) -> Result<Value, Error> {
@@ -302,7 +343,11 @@ mod speccommandbuilder_terminals {
             rb_self.is_frozen(),
         )?;
         let value = on(ruby, move || builder.build())?;
-        Ok(owned::<RCommand>(ruby, value))
+        owned_as::<RCommand>(
+            ruby,
+            value,
+            built_class::<RCommand>(ruby, rb_self.as_value())?,
+        )
     }
 
     pub fn initialize_copy(
@@ -311,9 +356,15 @@ mod speccommandbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
+        let from = other;
         let other = <&RCommandBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecCommandBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
+        if let Some(class) = kept(from)? {
+            rb_self
+                .as_value()
+                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+        }
         Ok(())
     }
 
@@ -352,7 +403,7 @@ macro_rules! builder_methods {
 fn init_specflagbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let class = usage.define_class("SpecFlagBuilder", ruby.class_object())?;
     class.define_alloc_func::<RFlagBuilder>();
-    class.define_singleton_method("new", function!(specflagbuilder_terminals::new, 0))?;
+    class.define_singleton_method("new", method!(specflagbuilder_terminals::new, 0))?;
     class.define_private_method(
         "initialize_copy",
         method!(specflagbuilder_terminals::initialize_copy, 1),
@@ -361,7 +412,7 @@ fn init_specflagbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     class.define_method("debug", method!(specflagbuilder_terminals::debug, 0))?;
     usage
         .const_get::<_, magnus::RClass>("SpecFlag")?
-        .define_singleton_method("builder", function!(specflagbuilder_terminals::of_built, 0))?;
+        .define_singleton_method("builder", method!(specflagbuilder_terminals::of_built, 0))?;
     builder_methods!(class, RFlagBuilder, [
         name/1(name: String),
         short/1(c: char),
@@ -426,7 +477,7 @@ fn init_specflagbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 fn init_specargbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let class = usage.define_class("SpecArgBuilder", ruby.class_object())?;
     class.define_alloc_func::<RArgBuilder>();
-    class.define_singleton_method("new", function!(specargbuilder_terminals::new, 0))?;
+    class.define_singleton_method("new", method!(specargbuilder_terminals::new, 0))?;
     class.define_private_method(
         "initialize_copy",
         method!(specargbuilder_terminals::initialize_copy, 1),
@@ -435,7 +486,7 @@ fn init_specargbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     class.define_method("debug", method!(specargbuilder_terminals::debug, 0))?;
     usage
         .const_get::<_, magnus::RClass>("SpecArg")?
-        .define_singleton_method("builder", function!(specargbuilder_terminals::of_built, 0))?;
+        .define_singleton_method("builder", method!(specargbuilder_terminals::of_built, 0))?;
     builder_methods!(class, RArgBuilder, [
         surface/1(surface: String),
         available_if/1(condition: String),
@@ -483,7 +534,7 @@ fn init_specargbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 fn init_speccommandbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let class = usage.define_class("SpecCommandBuilder", ruby.class_object())?;
     class.define_alloc_func::<RCommandBuilder>();
-    class.define_singleton_method("new", function!(speccommandbuilder_terminals::new, 0))?;
+    class.define_singleton_method("new", method!(speccommandbuilder_terminals::new, 0))?;
     class.define_private_method(
         "initialize_copy",
         method!(speccommandbuilder_terminals::initialize_copy, 1),
@@ -494,7 +545,7 @@ fn init_speccommandbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         .const_get::<_, magnus::RClass>("SpecCommand")?
         .define_singleton_method(
             "builder",
-            function!(speccommandbuilder_terminals::of_built, 0),
+            method!(speccommandbuilder_terminals::of_built, 0),
         )?;
     builder_methods!(class, RCommandBuilder, [
         surface/1(surface: String),

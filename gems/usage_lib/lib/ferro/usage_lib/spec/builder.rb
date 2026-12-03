@@ -20,7 +20,7 @@ module Ferro
       private_class_method :allocate
 
       def self.default
-        new
+        _ = new
       end
     end
 
@@ -32,7 +32,7 @@ module Ferro
       private_class_method :allocate
 
       def self.default
-        new
+        _ = new
       end
     end
 
@@ -44,7 +44,7 @@ module Ferro
       private_class_method :allocate
 
       def self.default
-        new
+        _ = new
       end
     end
 
