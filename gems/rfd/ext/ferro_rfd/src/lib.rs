@@ -257,6 +257,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("NoClone", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, as
+    // `Future` does: two Ractors making their first message builder at
+    // once would otherwise race to fill it.
+    let _ = <NoClone as magnus::TypedData>::class(ruby);
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     native.define_singleton_method("check_string", function!(dialogs::check_string, 1))?;
     native.define_singleton_method("check_path", function!(check_path, 1))?;

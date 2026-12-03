@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Ractors that each make their first `MessageDialog` or `AsyncMessageDialog` at once no longer hang the process.
+
 ## [0.7.5] - 2026-12-02
 
 ### Fixed

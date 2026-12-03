@@ -1056,6 +1056,13 @@ frozen-shareable object's data. Ruby's `Mutex` is the other thing that
 would keep `Ractor.make_shareable` from making one, which "Futures"
 says `freeze` drops.
 
+`Init_` resolves magnus's lazy class lookup for each wrapped type, `Future`
+and `NoClone`, on the main Ractor, so that Ractors which each make their
+first object at once never race for it ([ferro-arboard's
+design](arboard.md), "Ractors", has the hang). The test helper's
+`ClassLookups.watch` fails a test in which magnus looks a class up, so a
+wrapped type added later without the line fails the suite that wraps it.
+
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection
 while the main Ractor has another thread asleep and its main thread

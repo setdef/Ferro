@@ -11,6 +11,11 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require "tasks/class_lookups"
+
+# Fails each test in which magnus looks up a wrapped type's class, which
+# Init_ resolves so that Ractors never race for it.
+ClassLookups.watch
 
 # Dialogs wait for a person, so most of these tests drive what runs
 # without one: the builders, read back through rfd's own Debug text, the
