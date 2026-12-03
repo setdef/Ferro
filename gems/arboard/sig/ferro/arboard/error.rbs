@@ -218,10 +218,10 @@ module Ferro
       # and for a file list with no file at any of its paths. Some of those
       # images the crate would panic on, and ferro-arboard refuses them
       # before the crate sees them; Set#image lists the shapes on each
-      # system. A read raises it for
-      # an image another program copied in a format the crate cannot decode,
-      # for text another program copied that is not valid UTF-8, on Linux
-      # and Windows, and for such HTML, on Linux.
+      # system. A read raises it for an image another program copied in a
+      # format the crate cannot decode, for text another program copied that
+      # is not valid UTF-8, on Linux and Windows, and for such HTML, on
+      # Linux.
       #
       # The message keeps the crate's wording, typo included ("about the
       # be").

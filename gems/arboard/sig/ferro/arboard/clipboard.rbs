@@ -52,11 +52,11 @@ module Ferro
     # On Windows the clipboard is one object for the whole system, which one
     # thread at a time may open. The crate opens it for each call and closes
     # it after. A Get, Set, or Clear opens the clipboard only when you
-    # finish it, and closes it as that call returns. In Rust,
-    # building the crate's `Get`, `Set`, or `Clear` opens it, and it stays
-    # open until the builder is used or dropped; a Ruby builder lives until
-    # the garbage collector frees it, and holding the clipboard open that
-    # long would block every other program's copy and paste.
+    # finish it, and closes it as that call returns. In Rust, building the
+    # crate's `Get`, `Set`, or `Clear` opens it, and it stays open until
+    # the builder is used or dropped; a Ruby builder lives until the garbage
+    # collector frees it, and holding the clipboard open that long would
+    # block every other program's copy and paste.
     #
     # ### Threads, Ractors, and cost
     #
@@ -378,9 +378,8 @@ module Ferro
       # * height * 4` bytes of one). The clipboard keeps what it held,
       # except on Windows, where the crate empties it before it refuses
       # an image with a zero width or height and no bytes. Set#image lists
-      # each shape and who refuses it. Anything but
-      # an ImageData raises `TypeError`, and a negative `width` or `height`
-      # raises `RangeError`
+      # each shape and who refuses it. Anything but an ImageData raises
+      # `TypeError`, and a negative `width` or `height` raises `RangeError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
       # `set.image(image)` (Set#image).
       #
