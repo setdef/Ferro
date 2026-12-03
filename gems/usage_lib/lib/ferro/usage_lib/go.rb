@@ -38,7 +38,7 @@ module Ferro
           name, message = Native.go_value_type_from_str(Arguments.string(text))
           raise message.to_s unless name
 
-          _ = const_get(name, false)
+          _ = variant_named(name)
         end
 
         def debug

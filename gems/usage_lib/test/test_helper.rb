@@ -32,6 +32,20 @@ module UsageSuite
 
   U = Ferro::UsageLib
 
+  # Where the named subclasses of a subclass test live, so that each has a
+  # name of its own, as a subclass in a program does.
+  module Subclassed
+  end
+
+  # Two subclasses of +klass+, one named and one anonymous, which the
+  # constructors' tests call a class method on (the translation table's
+  # rows for a class method on a subclass).
+  private def subclasses_of(klass)
+    named = Class.new(klass)
+    Subclassed.const_set(:"Sub#{Subclassed.constants.size}", named)
+    [named, Class.new(klass)]
+  end
+
   # The spec in +kdl+, which must read.
   private def spec(kdl)
     U::Spec.from_str(kdl)

@@ -84,7 +84,10 @@ module Ferro
 
       module FieldlessEnum
         def variants_in_order
-          @variants_in_order ||= [] #: Array[Object]
+          root = enum_class
+          return (_ = root).variants_in_order unless root.equal?(self)
+
+          @variants_in_order #: Array[Object]
         end
 
         private def variants(*names)
@@ -96,12 +99,22 @@ module Ferro
           private_class_method :new
         end
 
+        private def enum_class
+          return self if @variants_in_order
+
+          (_ = superclass).__send__(:enum_class)
+        end
+
+        private def variant_named(name)
+          _ = enum_class.const_get(name, false)
+        end
+
         private def native_default
-          const_get(Native.enum_default(Arguments.path_of(self)), false)
+          variant_named(Native.enum_default(Arguments.path_of(enum_class)))
         end
 
         private def native_from_str(text)
-          const_get(Arguments.settle(Native.enum_from_str(Arguments.path_of(self), Arguments.string(text))), false)
+          variant_named(Arguments.settle(Native.enum_from_str(Arguments.path_of(enum_class), Arguments.string(text))))
         end
       end
 

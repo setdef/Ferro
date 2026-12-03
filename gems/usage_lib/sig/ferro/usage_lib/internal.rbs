@@ -480,6 +480,11 @@ module Ferro
       module FieldlessEnum : Class
         # The variants, in Rust's order.
         def variants_in_order: () -> Array[Object]
+        # The class that declared the variants: the receiver, or the nearest
+        # superclass that did.
+        private def enum_class: () -> Class
+        # The variant constant named `name`, found in #enum_class.
+        private def variant_named: (Symbol | String name) -> Object
         # Defines a frozen constant for each of `names`, in order.
         private def variants: (*Symbol names) -> void
         # The variant usage-lib gives when none is chosen (its `Default`).

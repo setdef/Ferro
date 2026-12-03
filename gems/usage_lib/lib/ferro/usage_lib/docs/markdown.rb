@@ -35,7 +35,7 @@ module Ferro
           variants :Compact, :Detailed
 
           def self.default
-            _ = const_get(Native.markdown_theme_default, false)
+            _ = variant_named(Native.markdown_theme_default)
           end
 
           def debug
