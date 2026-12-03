@@ -19,7 +19,7 @@ module Ferro
       private_class_method :new, :allocate
 
       def self.from_str(text)
-        Arguments.settle(Native.flag_from_str(Arguments.string(text)))
+        _ = Arguments.settle(Native.flag_from_str(self, Arguments.string(text)))
       end
 
       def env_names

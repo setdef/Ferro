@@ -314,7 +314,7 @@ module Ferro
       #
       # text
       # :   String.
-      def self.from_str: (String text) -> SpecFlag
+      def self.from_str: (String text) -> instance
       # The environment variables the flag reads, in precedence order: `env`,
       # then `env_fallback`, then `deprecated_env`, as an Enumerator of
       # Strings. Mirrors `SpecFlag::env_names`

@@ -59,8 +59,8 @@ module Ferro
       def self.span_debug: (Integer offset, Integer len) -> String
       def self.offset_debug: (Integer offset) -> String
       def self.named_source_debug: (String name, String source) -> String
-      def self.spec_from_str: (String text) -> answer[Spec]
-      def self.spec_parse_file: (String path) -> answer[Spec]
+      def self.spec_from_str: (singleton(Spec) klass, String text) -> answer[Spec]
+      def self.spec_parse_file: (singleton(Spec) klass, String path) -> answer[Spec]
       def self.config_value_text: (Spec::Config::SpecConfigValue::variant value, bool debug) -> String
       def self.config_value_from: (Object value) -> Spec::Config::SpecConfigValue::variant
       def self.config_base_text: (Spec::ConfigType::Base base, bool debug) -> String
@@ -70,13 +70,13 @@ module Ferro
       def self.config_type_default: () -> Spec::ConfigType::SpecConfigType::variant
       def self.config_type_simplified: (Spec::ConfigType::SpecConfigType kind) -> Spec::ConfigType::SpecConfigType::variant
       def self.config_type_is_optional: (Spec::ConfigType::SpecConfigType kind) -> bool
-      def self.spec_parse_spec: (String text) -> answer[Spec]
-      def self.spec_from_command: (SpecCommand cmd) -> Spec
+      def self.spec_parse_spec: (singleton(Spec) klass, String text) -> answer[Spec]
+      def self.spec_from_command: (singleton(Spec) klass, SpecCommand cmd) -> Spec
       def self.spec_resolve_mount_outputs: (Spec spec, Hash[String, String] outputs) -> answer[nil]
-      def self.spec_parse_script: (String path) -> answer[Spec]
-      def self.spec_parse_script_str: (String text) -> answer[Spec]
-      def self.spec_parse_str_with_path: (String text, String path) -> answer[Spec]
-      def self.spec_parse_str_with_path_and_env: (String text, String path, Hash[String, String] env) -> answer[Spec]
+      def self.spec_parse_script: (singleton(Spec) klass, String path) -> answer[Spec]
+      def self.spec_parse_script_str: (singleton(Spec) klass, String text) -> answer[Spec]
+      def self.spec_parse_str_with_path: (singleton(Spec) klass, String text, String path) -> answer[Spec]
+      def self.spec_parse_str_with_path_and_env: (singleton(Spec) klass, String text, String path, Hash[String, String] env) -> answer[Spec]
       def self.spec_to_s: (Spec spec) -> String
       def self.spec_is_true: (bool value) -> bool
       def self.spec_is_false: (bool value) -> bool
@@ -97,9 +97,9 @@ module Ferro
       def self.warning_kind_default: () -> WarningKind
       def self.flag_env_names: (SpecFlag flag) -> Array[String]
       def self.arg_env_names: (SpecArg arg) -> Array[String]
-      def self.flag_from_str: (String text) -> answer[SpecFlag]
-      def self.arg_from_str: (String text) -> answer[SpecArg]
-      def self.arg_from: (String text) -> SpecArg
+      def self.flag_from_str: (singleton(SpecFlag) klass, String text) -> answer[SpecFlag]
+      def self.arg_from_str: (singleton(SpecArg) klass, String text) -> answer[SpecArg]
+      def self.arg_from: (singleton(SpecArg) klass, String text) -> SpecArg
       def self.command_find_subcommand: (SpecCommand command, String name) -> SpecCommand?
       def self.command_effect_of: (SpecCommand command, Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
       def self.choices_matches: (SpecChoices choices, String value) -> bool

@@ -11,13 +11,15 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use magnus::{function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
+use magnus::{
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, Value,
+};
 use usage::spec::config::{SpecConfig, SpecConfigProp, SpecConfigValue};
 use usage::spec::config_type::{Base, SpecConfigType};
 
 use crate::failure::{classify, Failure};
 use crate::from_ruby::{instance, wrong_type, FromRuby};
-use crate::model::{at, owned, ToRuby};
+use crate::model::{at, owned_as, ToRuby};
 use crate::model::{RConfig, RConfigChoice, RConfigFile, RConfigProp, RConfigSource};
 use crate::{on, settle};
 
@@ -262,10 +264,10 @@ fn type_is_optional(ruby: &Ruby, kind: Value) -> Result<bool, Error> {
 
 /// `SpecConfig::new` and `is_empty` (`src/spec/config.rs:312-320`,
 /// `:396-404`).
-fn config_new(ruby: &Ruby, props: Value) -> Result<Value, Error> {
+fn config_new(ruby: &Ruby, class: RClass, props: Value) -> Result<Value, Error> {
     let props = BTreeMap::<String, SpecConfigProp>::from_ruby(ruby, props)?;
     let config = on(ruby, move || SpecConfig::new(props))?;
-    Ok(owned::<RConfig>(ruby, config))
+    owned_as::<RConfig>(ruby, config, class)
 }
 
 fn config_is_empty(ruby: &Ruby, rb_self: &RConfig) -> Result<bool, Error> {
@@ -275,9 +277,9 @@ fn config_is_empty(ruby: &Ruby, rb_self: &RConfig) -> Result<bool, Error> {
 
 /// `SpecConfigProp::new` and its builder methods that share no field's
 /// name, `deprecated_env` and `default_value` (`src/spec/config.rs:474-514`).
-fn prop_new(ruby: &Ruby) -> Result<Value, Error> {
+fn prop_new(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
     let prop = on(ruby, SpecConfigProp::new)?;
-    Ok(owned::<RConfigProp>(ruby, prop))
+    owned_as::<RConfigProp>(ruby, prop, class)
 }
 
 fn prop_build(
@@ -329,7 +331,7 @@ pub fn init(usage: RModule, native: RModule) -> Result<(), Error> {
         .const_get::<_, magnus::RClass>("Spec")?
         .const_get("Config")?;
     let config: magnus::RClass = config_module.const_get("SpecConfig")?;
-    config.define_singleton_method("new", function!(config_new, 1))?;
+    config.define_singleton_method("new", method!(config_new, 1))?;
     config.define_method("is_empty", method!(config_is_empty, 0))?;
     equal!(config, RConfig);
     let source: magnus::RClass = config_module.const_get("SpecConfigSource")?;
@@ -339,7 +341,7 @@ pub fn init(usage: RModule, native: RModule) -> Result<(), Error> {
     let choice: magnus::RClass = config_module.const_get("SpecConfigChoice")?;
     equal!(choice, RConfigChoice);
     let prop: magnus::RClass = config_module.const_get("SpecConfigProp")?;
-    prop.define_singleton_method("new", function!(prop_new, 0))?;
+    prop.define_singleton_method("new", method!(prop_new, 0))?;
     prop.define_method("deprecated_env", method!(prop_deprecated_env, 1))?;
     prop.define_method("default_value", method!(prop_default_value, 1))?;
     equal!(prop, RConfigProp);

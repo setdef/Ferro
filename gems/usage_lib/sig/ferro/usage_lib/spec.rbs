@@ -328,7 +328,7 @@ module Ferro
       #
       #     Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflg "-v"))
       #     # raises Ferro::UsageLib::Error::UsageErr::InvalidInput: Invalid usage config
-      def self.from_str: (String text) -> Spec
+      def self.from_str: (String text) -> instance
       # Reads the spec in the file at `path`, and each file its `include`
       # nodes name, found relative to `path`'s folder. A spec with no `bin`
       # takes the file's name for its #bin and #name. #sources lists every
@@ -369,7 +369,7 @@ module Ferro
       # The first line of that message is the operating system's text, such as
       # `No such file or directory (os error 2)` on Linux and macOS and
       # `The system cannot find the file specified. (os error 2)` on Windows.
-      def self.parse_file: (String | _ToPath path) -> Spec
+      def self.parse_file: (String | _ToPath path) -> instance
       # Reads the spec a script carries in its comments
       # (`# USAGE ...` lines), at `path`. Mirrors
       # `Spec::parse_script`
@@ -382,7 +382,7 @@ module Ferro
       #
       # path
       # :   String, or an object that answers `to_path`.
-      def self.parse_script: (String | _ToPath path) -> Spec
+      def self.parse_script: (String | _ToPath path) -> instance
       # Reads the spec a script's text carries in its comments. Mirrors
       # `Spec::parse_script_str`
       # ([src/spec/mod.rs:334-336](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#334-336)).
@@ -394,7 +394,7 @@ module Ferro
       #
       # text
       # :   String.
-      def self.parse_script_str: (String text) -> Spec
+      def self.parse_script_str: (String text) -> instance
       # Reads a spec from `text` as if from the file at `path`: relative
       # `include` paths are found from `path`'s folder, and diagnostics and
       # #sources name `path`. The file need not exist; usage-lib reads only the
@@ -420,7 +420,7 @@ module Ferro
       #
       #     spec = Ferro::UsageLib::Spec.parse_str_with_path(DEPLOY_SPEC, "/nowhere/deploy.usage.kdl")
       #     spec.sources # => ["/nowhere/deploy.usage.kdl"]
-      def self.parse_str_with_path: (String text, String | _ToPath path) -> Spec
+      def self.parse_str_with_path: (String text, String | _ToPath path) -> instance
       # As Spec.parse_str_with_path, reading `env` in place of the process
       # environment where an include's path holds a variable. Mirrors
       # `Spec::parse_str_with_path_and_env`
@@ -440,7 +440,7 @@ module Ferro
       #
       # env
       # :   Hash of String to String.
-      def self.parse_str_with_path_and_env: (String text, String | _ToPath path, Hash[String, String] env) -> Spec
+      def self.parse_str_with_path_and_env: (String text, String | _ToPath path, Hash[String, String] env) -> instance
       # Whether `value` is `true`. Mirrors `usage::spec::is_true`
       # ([src/spec/mod.rs:1714-1717](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#1714-1717)), which the crate's serializer
       # uses.
@@ -535,7 +535,7 @@ module Ferro
       #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
       #     run = Ferro::UsageLib::Spec.from(spec.cmd.subcommands["run"])
       #     [run.bin, run.about] # => ["run", "Deploy a version"]
-      def self.from: (SpecCommand cmd) -> Spec
+      def self.from: (SpecCommand cmd) -> instance
       # Reads a spec from KDL `text`, as Spec.from_str does. usage-lib marks it
       # deprecated (Rust's `#[deprecated]`) with no note, so each call warns
       # in the `:deprecated` category, which Ruby prints only when
@@ -549,7 +549,7 @@ module Ferro
       #
       # text
       # :   String.
-      def self.parse_spec: (String text) -> Spec
+      def self.parse_spec: (String text) -> instance
       # A new Spec holding usage-lib's default for each field (Rust's `Default`),
       # not frozen, for you to fill in with the writers.
       def self.default: () -> instance

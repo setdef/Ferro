@@ -54,12 +54,6 @@ pub trait ToRuby {
     /// A frozen copy, deeply: what a reader answers, as Rust's `&` lets a
     /// caller read a field and not write through it.
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error>;
-
-    /// A copy that is the caller's own, not frozen: what a function that
-    /// returns an owned value answers.
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        self.to_ruby(ruby)
-    }
 }
 
 /// A frozen String of `text`.
@@ -73,19 +67,11 @@ impl ToRuby for String {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         Ok(frozen_str(ruby, self))
     }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(ruby.str_new(self).as_value())
-    }
 }
 
 impl ToRuby for &str {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         Ok(frozen_str(ruby, self))
-    }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(ruby.str_new(self).as_value())
     }
 }
 
@@ -114,10 +100,6 @@ impl ToRuby for PathBuf {
         path.freeze();
         Ok(path)
     }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(path_text(ruby, self))
-    }
 }
 
 macro_rules! plain {
@@ -137,13 +119,6 @@ impl<T: ToRuby> ToRuby for Option<T> {
         self.as_ref()
             .map_or_else(|| Ok(ruby.qnil().as_value()), |value| value.to_ruby(ruby))
     }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        self.as_ref().map_or_else(
-            || Ok(ruby.qnil().as_value()),
-            |value| value.to_owned_ruby(ruby),
-        )
-    }
 }
 
 impl<A: ToRuby, B: ToRuby> ToRuby for (A, B) {
@@ -157,14 +132,6 @@ impl<A: ToRuby, B: ToRuby> ToRuby for (A, B) {
 impl<T: ToRuby> ToRuby for Vec<T> {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         list(ruby, self.iter())
-    }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        let array = ruby.ary_new();
-        for item in self {
-            array.push(item.to_owned_ruby(ruby)?)?;
-        }
-        Ok(array.as_value())
     }
 }
 
@@ -234,6 +201,29 @@ pub fn owned<W: Wraps>(ruby: &Ruby, value: W::Value) -> Value {
     ruby.obj_wrap(W::wrap(Held::new(value))).as_value()
 }
 
+/// `value` in an object of `class`, which is `T`'s class or a subclass of
+/// it, so that a constructor a subclass calls answers an instance of that
+/// subclass, as `Class#new` makes one
+/// (`doc/contributors/design/translation.md`, the rows for a class method on
+/// a subclass). A `class` that is not one raises `TypeError`, since
+/// `wrap_as` does not check.
+pub fn wrap_in<T: TypedData>(ruby: &Ruby, value: T, class: RClass) -> Result<Obj<T>, Error> {
+    let own = <T as TypedData>::class(ruby);
+    if !class.is_inherited(own) {
+        return Err(Error::new(
+            ruby.exception_type_error(),
+            format!("wrong argument type {class} (expected a subclass of {own})"),
+        ));
+    }
+    Ok(ruby.obj_wrap_as(value, class))
+}
+
+/// An object of `class`, `W`'s class or a subclass of it, holding `value`,
+/// the caller's own.
+pub fn owned_as<W: Wraps>(ruby: &Ruby, value: W::Value, class: RClass) -> Result<Value, Error> {
+    Ok(wrap_in(ruby, W::wrap(Held::new(value)), class)?.as_value())
+}
+
 /// usage's value in a Ruby object of class `W`, copied out.
 pub fn value_of<W: Wraps>(ruby: &Ruby, value: Value) -> Result<W::Value, Error> {
     unwrap_or_clone(ruby, <&W>::try_convert(value)?.held().get(ruby)?)
@@ -267,10 +257,6 @@ macro_rules! wrapped {
         impl ToRuby for $rust {
             fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
                 Ok(frozen(ruby, $wrapper(Held::new(cloned(ruby, self)?))))
-            }
-
-            fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-                Ok(owned::<$wrapper>(ruby, cloned(ruby, self)?))
             }
         }
 
@@ -370,10 +356,6 @@ impl ToRuby for SpecFlag {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         Ok(frozen(ruby, RFlag(Held::new(self.clone()))))
     }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(owned::<RFlag>(ruby, self.clone()))
-    }
 }
 
 impl ToRuby for Arc<SpecFlag> {
@@ -385,10 +367,6 @@ impl ToRuby for Arc<SpecFlag> {
 impl ToRuby for SpecArg {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         Ok(frozen(ruby, RArg(Held::new(self.clone()))))
-    }
-
-    fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(owned::<RArg>(ruby, self.clone()))
     }
 }
 
@@ -687,12 +665,12 @@ pub fn initialize_copy<W: Wraps>(ruby: &Ruby, rb_self: Obj<W>, other: Value) -> 
 /// `Default::default()`, as `Klass.default`
 /// (`doc/contributors/design/gems/usage_lib.md`, "Default, new, and
 /// constructors").
-pub fn default<W: Wraps>(ruby: &Ruby) -> Result<Value, Error>
+pub fn default<W: Wraps>(ruby: &Ruby, class: RClass) -> Result<Value, Error>
 where
     W::Value: Default,
 {
     let value = on(ruby, W::Value::default)?;
-    Ok(owned::<W>(ruby, value))
+    owned_as::<W>(ruby, value, class)
 }
 
 /// A builder method of usage's that takes `mut self` and one argument, and
@@ -872,21 +850,23 @@ fn flag_allow_hyphen_values(ruby: &Ruby, rb_self: &RFlag) -> Result<bool, Error>
 
 /// `impl FromStr for SpecFlag` and `for SpecArg`, and `From<&str> for
 /// SpecArg` (`src/spec/flag.rs:1259`, `src/spec/arg.rs:804-935`).
-fn flag_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+fn flag_from_str(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
     let found = crate::capture(move || text.parse::<SpecFlag>().map_err(|error| classify(&error)))
         .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
-    settle(ruby, found, |ruby, flag| flag.to_owned_ruby(ruby))
+    settle(ruby, found, |ruby, flag| {
+        owned_as::<RFlag>(ruby, flag, class)
+    })
 }
 
-fn arg_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+fn arg_from_str(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
     let found = crate::capture(move || text.parse::<SpecArg>().map_err(|error| classify(&error)))
         .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
-    settle(ruby, found, |ruby, arg| arg.to_owned_ruby(ruby))
+    settle(ruby, found, |ruby, arg| owned_as::<RArg>(ruby, arg, class))
 }
 
-fn arg_from(ruby: &Ruby, text: String) -> Result<Value, Error> {
+fn arg_from(ruby: &Ruby, class: RClass, text: String) -> Result<Value, Error> {
     let arg = on(ruby, move || SpecArg::from(text.as_str()))?;
-    arg.to_owned_ruby(ruby)
+    owned_as::<RArg>(ruby, arg, class)
 }
 
 /// `SpecCommand::all_subcommands` and `find_subcommand`
@@ -1342,7 +1322,7 @@ macro_rules! class {
     }};
     ($ruby:expr, $namespace:expr, $name:literal, $wrapper:ty, default) => {{
         let class = class!($ruby, $namespace, $name, $wrapper);
-        class.define_singleton_method("default", function!(default::<$wrapper>, 0))?;
+        class.define_singleton_method("default", method!(default::<$wrapper>, 0))?;
         class
     }};
 }
@@ -1353,74 +1333,74 @@ macro_rules! class {
 /// `SpecEnv::new`, `SpecChoices::new`, `SpecOutput::new`, `SpecUnknownEnv::new`,
 /// `SpecComplete::new`, `SpecMount::new` and `overriding_default`, and
 /// `SpecGroup::new`.
-fn example_new(ruby: &Ruby, code: Value) -> Result<Value, Error> {
+fn example_new(ruby: &Ruby, class: RClass, code: Value) -> Result<Value, Error> {
     let code = String::from_ruby(ruby, code)?;
     let value = on(ruby, move || SpecExample::new(code))?;
-    Ok(owned::<RExample>(ruby, value))
+    owned_as::<RExample>(ruby, value, class)
 }
 
-fn heading_new(ruby: &Ruby, title: Value, help: Value) -> Result<Value, Error> {
+fn heading_new(ruby: &Ruby, class: RClass, title: Value, help: Value) -> Result<Value, Error> {
     let (title, help) = (
         String::from_ruby(ruby, title)?,
         String::from_ruby(ruby, help)?,
     );
     let value = on(ruby, move || SpecHeading::new(title, help))?;
-    Ok(owned::<RHeading>(ruby, value))
+    owned_as::<RHeading>(ruby, value, class)
 }
 
-fn exit_code_new(ruby: &Ruby, code: Value, help: Value) -> Result<Value, Error> {
+fn exit_code_new(ruby: &Ruby, class: RClass, code: Value, help: Value) -> Result<Value, Error> {
     let (code, help) = (i64::from_ruby(ruby, code)?, String::from_ruby(ruby, help)?);
     let value = on(ruby, move || SpecExitCode::new(code, help))?;
-    Ok(owned::<RExitCode>(ruby, value))
+    owned_as::<RExitCode>(ruby, value, class)
 }
 
-fn env_new(ruby: &Ruby, name: Value) -> Result<Value, Error> {
+fn env_new(ruby: &Ruby, class: RClass, name: Value) -> Result<Value, Error> {
     let name = String::from_ruby(ruby, name)?;
     let value = on(ruby, move || SpecEnv::new(name))?;
-    Ok(owned::<REnv>(ruby, value))
+    owned_as::<REnv>(ruby, value, class)
 }
 
-fn choices_new(ruby: &Ruby, choices: Value) -> Result<Value, Error> {
+fn choices_new(ruby: &Ruby, class: RClass, choices: Value) -> Result<Value, Error> {
     let choices = Vec::<String>::from_ruby(ruby, choices)?;
     let value = on(ruby, move || SpecChoices::new(choices))?;
-    Ok(owned::<RChoices>(ruby, value))
+    owned_as::<RChoices>(ruby, value, class)
 }
 
-fn output_new(ruby: &Ruby, name: Value) -> Result<Value, Error> {
+fn output_new(ruby: &Ruby, class: RClass, name: Value) -> Result<Value, Error> {
     let name = String::from_ruby(ruby, name)?;
     let value = on(ruby, move || SpecOutput::new(name))?;
-    Ok(owned::<ROutput>(ruby, value))
+    owned_as::<ROutput>(ruby, value, class)
 }
 
-fn unknown_env_new(ruby: &Ruby, prefix: Value) -> Result<Value, Error> {
+fn unknown_env_new(ruby: &Ruby, class: RClass, prefix: Value) -> Result<Value, Error> {
     let prefix = String::from_ruby(ruby, prefix)?;
     let value = on(ruby, move || SpecUnknownEnv::new(prefix))?;
-    Ok(owned::<RUnknownEnv>(ruby, value))
+    owned_as::<RUnknownEnv>(ruby, value, class)
 }
 
-fn complete_new(ruby: &Ruby, name: Value) -> Result<Value, Error> {
+fn complete_new(ruby: &Ruby, class: RClass, name: Value) -> Result<Value, Error> {
     let name = String::from_ruby(ruby, name)?;
     let value = on(ruby, move || SpecComplete::new(name))?;
-    Ok(owned::<RComplete>(ruby, value))
+    owned_as::<RComplete>(ruby, value, class)
 }
 
-fn mount_new(ruby: &Ruby, run: Value) -> Result<Value, Error> {
+fn mount_new(ruby: &Ruby, class: RClass, run: Value) -> Result<Value, Error> {
     let run = String::from_ruby(ruby, run)?;
     let value = on(ruby, move || SpecMount::new(run))?;
-    Ok(owned::<RMount>(ruby, value))
+    owned_as::<RMount>(ruby, value, class)
 }
 
-fn mount_overriding_default(ruby: &Ruby, run: Value) -> Result<Value, Error> {
+fn mount_overriding_default(ruby: &Ruby, class: RClass, run: Value) -> Result<Value, Error> {
     let run = String::from_ruby(ruby, run)?;
     let value = on(ruby, move || SpecMount::overriding_default(run))?;
-    Ok(owned::<RMount>(ruby, value))
+    owned_as::<RMount>(ruby, value, class)
 }
 
-fn group_new(ruby: &Ruby, name: Value, members: Value) -> Result<Value, Error> {
+fn group_new(ruby: &Ruby, class: RClass, name: Value, members: Value) -> Result<Value, Error> {
     let name = String::from_ruby(ruby, name)?;
     let members = Vec::<String>::from_ruby(ruby, members)?;
     let value = on(ruby, move || SpecGroup::new(name, members))?;
-    Ok(owned::<RGroup>(ruby, value))
+    owned_as::<RGroup>(ruby, value, class)
 }
 
 /// `SpecOutput::default_output` (`src/spec/output.rs:211-214`), a builder
@@ -1446,7 +1426,7 @@ fn init_spec_and_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let spec: RClass = usage.const_get("Spec")?;
     spec.define_alloc_func::<RSpec>();
     spec.define_private_method("initialize_copy", method!(initialize_copy::<RSpec>, 1))?;
-    spec.define_singleton_method("default", function!(default::<RSpec>, 0))?;
+    spec.define_singleton_method("default", method!(default::<RSpec>, 0))?;
     readers!(
         spec,
         RSpec,
@@ -1872,7 +1852,7 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let spec: RClass = usage.const_get("Spec")?;
     let cmd_module = spec.define_module("Cmd")?;
     let choices = class!(ruby, usage, "SpecChoices", RChoices, default);
-    choices.define_singleton_method("new", function!(choices_new, 1))?;
+    choices.define_singleton_method("new", method!(choices_new, 1))?;
     readers!(
         choices,
         RChoices,
@@ -1904,7 +1884,7 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 
     let complete = class!(ruby, usage, "SpecComplete", RComplete, default);
     readers!(complete, RComplete, [name, type_]);
-    complete.define_singleton_method("new", function!(complete_new, 1))?;
+    complete.define_singleton_method("new", method!(complete_new, 1))?;
     builder_or_reader!(complete, RComplete, run: String);
     builder_or_reader!(complete, RComplete, delegate: String);
     builder_or_reader!(complete, RComplete, descriptions: bool);
@@ -1916,23 +1896,23 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 
     let example = class!(ruby, cmd_module, "SpecExample", RExample, default);
     readers!(example, RExample, [code]);
-    example.define_singleton_method("new", function!(example_new, 1))?;
+    example.define_singleton_method("new", method!(example_new, 1))?;
     builder_or_reader!(example, RExample, header: String);
     builder_or_reader!(example, RExample, help: String);
     builder_or_reader!(example, RExample, lang: String);
     writers!(example, RExample, [code, header, help, lang]);
     let heading = class!(ruby, cmd_module, "SpecHeading", RHeading, default);
-    heading.define_singleton_method("new", function!(heading_new, 2))?;
+    heading.define_singleton_method("new", method!(heading_new, 2))?;
     readers!(heading, RHeading, [title, help]);
     writers!(heading, RHeading, [title, help]);
 
     let exit_code = class!(ruby, usage, "SpecExitCode", RExitCode, default);
-    exit_code.define_singleton_method("new", function!(exit_code_new, 2))?;
+    exit_code.define_singleton_method("new", method!(exit_code_new, 2))?;
     readers!(exit_code, RExitCode, [code, help]);
     writers!(exit_code, RExitCode, [code, help]);
 
     let env = class!(ruby, usage, "SpecEnv", REnv, default);
-    env.define_singleton_method("new", function!(env_new, 1))?;
+    env.define_singleton_method("new", method!(env_new, 1))?;
     readers!(env, REnv, [name]);
     builder_or_reader!(env, REnv, help: String);
     builder_or_reader!(env, REnv, help_long: String);
@@ -1952,22 +1932,22 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 /// The smaller structs from `SpecGroup` on.
 fn init_the_rest_after_exit_code(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let group = class!(ruby, usage, "SpecGroup", RGroup, default);
-    group.define_singleton_method("new", function!(group_new, 2))?;
+    group.define_singleton_method("new", method!(group_new, 2))?;
     readers!(group, RGroup, [name, members, required, multiple]);
     writers!(group, RGroup, [name, members, required, multiple]);
     group.define_method("usage", method!(group_usage, 0))?;
     group.define_method("to_s", method!(group_to_s, 0))?;
 
     let mount = class!(ruby, usage, "SpecMount", RMount, default);
-    mount.define_singleton_method("new", function!(mount_new, 1))?;
-    mount.define_singleton_method("overriding_default", function!(mount_overriding_default, 1))?;
+    mount.define_singleton_method("new", method!(mount_new, 1))?;
+    mount.define_singleton_method("overriding_default", method!(mount_overriding_default, 1))?;
     readers!(mount, RMount, [run, synopsis, overrides_default]);
     writers!(mount, RMount, [run, synopsis, overrides_default]);
     mount.define_method("usage", method!(mount_usage, 0))?;
     mount.define_method("to_s", method!(mount_to_s, 0))?;
 
     let output = class!(ruby, usage, "SpecOutput", ROutput, default);
-    output.define_singleton_method("new", function!(output_new, 1))?;
+    output.define_singleton_method("new", method!(output_new, 1))?;
     readers!(output, ROutput, [name, default, hide, select]);
     builder_or_reader!(output, ROutput, framing: Framing);
     builder_or_reader!(output, ROutput, media_type: String);
@@ -1981,7 +1961,7 @@ fn init_the_rest_after_exit_code(ruby: &Ruby, usage: RModule) -> Result<(), Erro
     );
 
     let unknown_env = class!(ruby, usage, "SpecUnknownEnv", RUnknownEnv, default);
-    unknown_env.define_singleton_method("new", function!(unknown_env_new, 1))?;
+    unknown_env.define_singleton_method("new", method!(unknown_env_new, 1))?;
     readers!(unknown_env, RUnknownEnv, [prefix]);
     builder_or_reader!(unknown_env, RUnknownEnv, allow: String);
     writers!(unknown_env, RUnknownEnv, [prefix, allow]);
@@ -2136,9 +2116,9 @@ fn unstable_choices_env(choices: RClass) -> Result<(), Error> {
 fn init_native(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("flag_env_names", function!(flag_env_names, 1))?;
     native.define_singleton_method("arg_env_names", function!(arg_env_names, 1))?;
-    native.define_singleton_method("flag_from_str", function!(flag_from_str, 1))?;
-    native.define_singleton_method("arg_from_str", function!(arg_from_str, 1))?;
-    native.define_singleton_method("arg_from", function!(arg_from, 1))?;
+    native.define_singleton_method("flag_from_str", function!(flag_from_str, 2))?;
+    native.define_singleton_method("arg_from_str", function!(arg_from_str, 2))?;
+    native.define_singleton_method("arg_from", function!(arg_from, 2))?;
     native.define_singleton_method(
         "command_find_subcommand",
         function!(command_find_subcommand, 2),

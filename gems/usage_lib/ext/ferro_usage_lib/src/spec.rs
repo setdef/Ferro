@@ -9,14 +9,16 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
 
-use magnus::{function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
+use magnus::{
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, Value,
+};
 use usage::Spec;
 
 use crate::failure::{classify, Failure};
 use crate::from_ruby::FromRuby;
 use crate::held::{unwrap_or_clone, Held, Named};
 use crate::include_cycle::{self, Root};
-use crate::model::{owned, value_of, Wraps};
+use crate::model::{owned, owned_as, value_of, Wraps};
 use crate::stack::{self, Nested};
 use crate::Panic;
 use crate::{gvl, settle};
@@ -54,11 +56,21 @@ pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
     owned::<RSpec>(ruby, spec)
 }
 
+/// An object of `class`, a subclass of `Spec` or `Spec` itself, holding `spec`,
+/// the caller's own.
+fn wrap_spec_as(ruby: &Ruby, spec: Spec, class: RClass) -> Result<Value, Error> {
+    owned_as::<RSpec>(ruby, spec, class)
+}
+
 /// Reads a spec with the GVL released, since a read may read files and run a
 /// `mount`'s command (`doc/contributors/design/gems/usage_lib.md`, "The GVL").
-fn read(ruby: &Ruby, work: impl FnOnce() -> Result<Spec, Failure> + Send) -> Result<RArray, Error> {
+fn read(
+    ruby: &Ruby,
+    class: RClass,
+    work: impl FnOnce() -> Result<Spec, Failure> + Send,
+) -> Result<RArray, Error> {
     let outcome = gvl::released(ruby, stack::UNKNOWN, work)?;
-    settle(ruby, outcome, |ruby, spec| Ok(wrap_spec(ruby, spec)))
+    settle(ruby, outcome, |ruby, spec| wrap_spec_as(ruby, spec, class))
 }
 
 /// What a read does: refuses a spec whose includes lead back to a file being
@@ -75,8 +87,8 @@ fn checked(
 }
 
 /// `impl FromStr for Spec` (`src/spec/mod.rs:1650-1661`).
-fn spec_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_from_str(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         let root = Root::Text {
             text: &text,
             file: Path::new(""),
@@ -86,22 +98,22 @@ fn spec_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
 }
 
 /// `Spec::parse_file` (`src/spec/mod.rs:263-266`).
-fn spec_parse_file(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_parse_file(ruby: &Ruby, class: RClass, path: PathBuf) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         checked(&Root::File(&path), None, || Spec::parse_file(&path))
     })
 }
 
 /// `Spec::parse_script` (`src/spec/mod.rs:310-325`).
-fn spec_parse_script(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_parse_script(ruby: &Ruby, class: RClass, path: PathBuf) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         checked(&Root::Script(&path), None, || Spec::parse_script(&path))
     })
 }
 
 /// `Spec::parse_script_str` (`src/spec/mod.rs:334-336`).
-fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_parse_script_str(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         checked(&Root::ScriptText(&text), None, || {
             Spec::parse_script_str(&text)
         })
@@ -109,8 +121,13 @@ fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
 }
 
 /// `Spec::parse_str_with_path` (`src/spec/mod.rs:346-348`).
-fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_parse_str_with_path(
+    ruby: &Ruby,
+    class: RClass,
+    text: String,
+    path: PathBuf,
+) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         let root = Root::Text {
             text: &text,
             file: &path,
@@ -122,11 +139,12 @@ fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<
 /// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:357-365`).
 fn spec_parse_str_with_path_and_env(
     ruby: &Ruby,
+    class: RClass,
     text: String,
     path: PathBuf,
     env: HashMap<String, String>,
 ) -> Result<RArray, Error> {
-    read(ruby, move || {
+    read(ruby, class, move || {
         let root = Root::Text {
             text: &text,
             file: &path,
@@ -147,8 +165,8 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
 /// note, and bound as every deprecated item is
 /// (`doc/contributors/design/gems/usage_lib.md`, "The deprecated
 /// `parse_spec`"); Ruby warns.
-fn spec_parse_spec(ruby: &Ruby, text: String) -> Result<RArray, Error> {
-    read(ruby, move || {
+fn spec_parse_spec(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
+    read(ruby, class, move || {
         let root = Root::Text {
             text: &text,
             file: Path::new(""),
@@ -218,10 +236,10 @@ fn spec_resolve_mount_outputs(
 }
 
 /// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1696-1712`).
-fn spec_from_command(ruby: &Ruby, cmd: Value) -> Result<Value, Error> {
+fn spec_from_command(ruby: &Ruby, class: RClass, cmd: Value) -> Result<Value, Error> {
     let cmd = usage::SpecCommand::from_ruby(ruby, cmd)?;
     let spec = crate::over(ruby, cmd.levels(), move || Spec::from(cmd))?;
-    Ok(owned::<RSpec>(ruby, spec))
+    wrap_spec_as(ruby, spec, class)
 }
 
 /// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1714-1722`).
@@ -235,24 +253,24 @@ fn spec_is_false(value: bool) -> bool {
 
 pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
     usage.define_class("Spec", ruby.class_object())?;
-    native.define_singleton_method("spec_from_str", function!(spec_from_str, 1))?;
-    native.define_singleton_method("spec_parse_file", function!(spec_parse_file, 1))?;
-    native.define_singleton_method("spec_parse_script", function!(spec_parse_script, 1))?;
-    native.define_singleton_method("spec_parse_script_str", function!(spec_parse_script_str, 1))?;
+    native.define_singleton_method("spec_from_str", function!(spec_from_str, 2))?;
+    native.define_singleton_method("spec_parse_file", function!(spec_parse_file, 2))?;
+    native.define_singleton_method("spec_parse_script", function!(spec_parse_script, 2))?;
+    native.define_singleton_method("spec_parse_script_str", function!(spec_parse_script_str, 2))?;
     native.define_singleton_method(
         "spec_parse_str_with_path",
-        function!(spec_parse_str_with_path, 2),
+        function!(spec_parse_str_with_path, 3),
     )?;
     native.define_singleton_method(
         "spec_parse_str_with_path_and_env",
-        function!(spec_parse_str_with_path_and_env, 3),
+        function!(spec_parse_str_with_path_and_env, 4),
     )?;
     native.define_singleton_method("spec_to_s", function!(spec_to_s, 1))?;
-    native.define_singleton_method("spec_parse_spec", function!(spec_parse_spec, 1))?;
-    native.define_singleton_method("spec_from_command", function!(spec_from_command, 1))?;
-    let class: magnus::RClass = usage.const_get("Spec")?;
-    class.define_method("restamp", method!(spec_restamp, 0))?;
-    class.define_method("merge", method!(spec_merge, 1))?;
+    native.define_singleton_method("spec_parse_spec", function!(spec_parse_spec, 2))?;
+    native.define_singleton_method("spec_from_command", function!(spec_from_command, 2))?;
+    let spec: RClass = usage.const_get("Spec")?;
+    spec.define_method("restamp", method!(spec_restamp, 0))?;
+    spec.define_method("merge", method!(spec_merge, 1))?;
     native.define_singleton_method(
         "spec_resolve_mount_outputs",
         function!(spec_resolve_mount_outputs, 2),

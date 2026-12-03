@@ -248,14 +248,14 @@ module Ferro
       #
       # text
       # :   String.
-      def self.from_str: (String text) -> SpecArg
+      def self.from_str: (String text) -> instance
       # The argument `text` declares, as SpecArg.from_str reads it but without
       # its check. Mirrors `From<&str> for SpecArg`
       # ([src/spec/arg.rs:804-889](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#804-889)).
       #
       # text
       # :   String.
-      def self.from: (String text) -> SpecArg
+      def self.from: (String text) -> instance
       # The environment variables the argument reads, in precedence order, as
       # an Enumerator of Strings. Mirrors `SpecArg::env_names`
       # ([src/spec/arg.rs:218-225](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#218-225)).

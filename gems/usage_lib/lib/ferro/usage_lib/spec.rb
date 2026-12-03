@@ -38,37 +38,37 @@ module Ferro
       end
 
       def self.from(cmd)
-        Native.spec_from_command(cmd)
+        _ = Native.spec_from_command(self, cmd)
       end
 
       def self.parse_spec(text)
         warn("Ferro::UsageLib::Spec.parse_spec is deprecated, as usage's Spec::parse_spec is", category: :deprecated, uplevel: 1)
-        Arguments.settle(Native.spec_parse_spec(Arguments.string(text)))
+        _ = Arguments.settle(Native.spec_parse_spec(self, Arguments.string(text)))
       end
 
       def self.from_str(text)
-        Arguments.settle(Native.spec_from_str(Arguments.string(text)))
+        _ = Arguments.settle(Native.spec_from_str(self, Arguments.string(text)))
       end
 
       def self.parse_file(path)
-        Arguments.settle(Native.spec_parse_file(Arguments.path(path)))
+        _ = Arguments.settle(Native.spec_parse_file(self, Arguments.path(path)))
       end
 
       def self.parse_script(path)
-        Arguments.settle(Native.spec_parse_script(Arguments.path(path)))
+        _ = Arguments.settle(Native.spec_parse_script(self, Arguments.path(path)))
       end
 
       def self.parse_script_str(text)
-        Arguments.settle(Native.spec_parse_script_str(Arguments.string(text)))
+        _ = Arguments.settle(Native.spec_parse_script_str(self, Arguments.string(text)))
       end
 
       def self.parse_str_with_path(text, path)
-        Arguments.settle(Native.spec_parse_str_with_path(Arguments.string(text), Arguments.path(path)))
+        _ = Arguments.settle(Native.spec_parse_str_with_path(self, Arguments.string(text), Arguments.path(path)))
       end
 
       def self.parse_str_with_path_and_env(text, path, env)
-        Arguments.settle(
-          Native.spec_parse_str_with_path_and_env(Arguments.string(text), Arguments.path(path), Arguments.env(env)),
+        _ = Arguments.settle(
+          Native.spec_parse_str_with_path_and_env(self, Arguments.string(text), Arguments.path(path), Arguments.env(env)),
         )
       end
 
