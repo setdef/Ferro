@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-02
+
 ### Fixed
 
 - On Windows with Ruby 4.0, a `Literal` or `StringLiteral` of `2**31 - 1` bytes, the longest String there, is built, compared, and formatted into a sink, and `format_into` writes that many bytes into a String, where each ended the process or raised.
@@ -173,7 +175,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.5.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.5.3...HEAD
+[0.5.3]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.3
 [0.5.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.2
 [0.5.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.1
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.0
