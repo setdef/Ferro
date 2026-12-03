@@ -69,28 +69,27 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         # The variant's integer value, which a Rust caller reads with `as`
-        # (`ErrorPolicy::MarkErrors as isize` is 1): the variants count from 0 in the
-        # order the crate declares them, and the crate gives them no other
-        # numbers.
+        # (`ErrorPolicy::MarkErrors as isize` is 1), as for every enum ([the
+        # Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # ### Examples
         #
         #     Ferro::Idna::Uts46::ErrorPolicy::FailFast.to_i # => 0
         #     Ferro::Idna::Uts46::ErrorPolicy::MarkErrors.to_i # => 1
         def to_i: () -> Integer
-        # The value itself, as an Integer's `dup` answers itself: the value is
-        # frozen, so a copy could not differ from it. The crate marks the type
-        # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust
-        # copy equals its original too
+        # The value itself ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). In Rust the type is
+        # `Copy`
         # ([src/uts46.rs:392](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#392)).
         #
         # ### Example
         #
         #     Ferro::Idna::Uts46::ErrorPolicy::MarkErrors.dup.equal?(Ferro::Idna::Uts46::ErrorPolicy::MarkErrors) # => true
         def dup: () -> self
-        # The value itself, as #dup is. Asking for an unfrozen clone raises
-        # `ArgumentError`, as it does for an Integer, since every ErrorPolicy
-        # is frozen.
+        # The value itself, as #dup is; `clone(freeze: false)` raises
+        # `ArgumentError` ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
@@ -104,9 +103,9 @@ module Ferro
         #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::ErrorPolicy
         def clone: (?freeze: bool?) -> self
 
-        # The constant whose variant is named `name`. Marshal calls it to
-        # load a dumped value, so the value loads as the constant itself
-        # (#_dump), never as a second instance.
+        # The constant whose variant is named `name`. Marshal calls it to load a
+        # dumped value ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # name
         # :   String, a variant's name: `"FailFast"` or `"MarkErrors"`. Any
@@ -120,8 +119,9 @@ module Ferro
         #     # raises ArgumentError: no ErrorPolicy variant Nope
         def self._load: (String name) -> ErrorPolicy
 
-        # The variant's name, which Marshal writes for a dumped value, so the
-        # value loads as the same constant (ErrorPolicy._load).
+        # The variant's name. Marshal calls it to dump the value, so a dumped
+        # value loads as the same constant (ErrorPolicy._load; [the Frozen
+        # values section of Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # level
         # :   Integer, the depth limit Marshal passes, which a variant's name

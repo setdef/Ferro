@@ -123,10 +123,12 @@ module Ferro
   # *   An enum: each variant is a frozen constant, such as
   #     Uts46::Hyphens::Allow, and its class has no public `new`. A copy
   #     made with `Marshal` loads as the same constant. `to_i` answers the
-  #     integer a Rust caller reads with `as`.
+  #     integer a Rust caller reads with `as`
+  #     ([the Frozen values section](rdoc-ref:Ferro::Idna@Frozen+values)).
   # *   `Copy`, Rust's mark for a value copied bit for bit: `dup` and
   #     `clone` answer the value itself, which stays frozen and equal, as
-  #     for an AsciiDenyList, an enum's constants, and a Config.
+  #     for an AsciiDenyList, an enum's constants, and a Config
+  #     ([the Frozen values section](rdoc-ref:Ferro::Idna@Frozen+values)).
   # *   A type without `Clone`, which Rust code cannot copy: `dup` and
   #     `clone` raise `TypeError`, as on Uts46::Uts46 and Ferro::Idna::Idna;
   #     make another with `new`.
@@ -149,6 +151,48 @@ module Ferro
   # *   `Send` and `Sync`, a type's safety across threads: every value you
   #     configure the gem with is frozen and shareable between Ractors ([the
   #     Threads and Ractors section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
+  #
+  # ## Frozen values
+  #
+  # The option classes Uts46::Hyphens, Uts46::DnsLength, Uts46::ErrorPolicy,
+  # and Uts46::ProcessingSuccess are the crate's enums, and each has one
+  # instance for each variant, a constant. Uts46::AsciiDenyList and Config
+  # are the crate's `Copy` types. Every instance is frozen and shareable
+  # between Ractors, and the entries of these classes link here for the
+  # methods they share.
+  #
+  # `dup` and `clone`
+  # :   Answer the receiver itself, as an Integer's do: the value is
+  #     frozen, so a copy could not differ from it, and a Rust copy of a
+  #     `Copy` value equals its original. Ruby's `Object#dup` would answer an
+  #     unfrozen object that no Ractor may share. `clone(freeze: false)`
+  #     raises `ArgumentError`, as it does for an Integer, since every one of
+  #     these values is frozen.
+  #
+  # `to_i`
+  # :   On the four enum classes, and on each variant of
+  #     Uts46::ProcessingError: the integer a Rust caller reads with `as`.
+  #     The variants count from 0 in the order the crate declares them, and
+  #     the crate gives them no other numbers.
+  #
+  # `_dump` and `_load`
+  # :   On the four enum classes. Marshal calls them, so you need not.
+  #     `_dump` writes the variant's name, and `_load` answers the constant
+  #     of that name, so a copy made with Marshal is the constant itself,
+  #     never a second instance. `_load` raises `ArgumentError` for any other
+  #     name.
+  #
+  # ### Example
+  #
+  # One enum constant, copied each way:
+  #
+  #     hyphens = Ferro::Idna::Uts46::Hyphens
+  #     hyphens::Check.dup.equal?(hyphens::Check) # => true
+  #     hyphens::Check.to_i # => 2
+  #     Marshal.load(Marshal.dump(hyphens::Check)).equal?(hyphens::Check) # => true
+  #
+  #     hyphens::Check.clone(freeze: false)
+  #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::Hyphens
   #
   # ## Text arguments
   #

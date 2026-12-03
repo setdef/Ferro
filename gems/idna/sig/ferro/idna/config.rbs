@@ -265,25 +265,21 @@ module Ferro
       #     Ferro::Idna::Config.default.to_unicode("xn--a.example")
       #     # => ["\u{FFFD}.example", #<Ferro::Idna::Errors: Errors>]
       def to_unicode: (String domain) -> pair
-      # The configuration itself, as an Integer's `dup` answers itself: the
-      # value is frozen, so a copy could not differ from it. The crate marks
-      # `Config` `Copy` (Rust's mark for a value that copies bit for bit)
+      # The configuration itself ([the Frozen values section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). In Rust the type is
+      # `Copy`
       # ([src/deprecated.rs:132](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#132)),
-      # so Rust code copies one wherever it passes it, and the copy has the
-      # same flags. The crate defines no equality for `Config`, so Rust code
-      # cannot compare a copy with its original, and Ruby's `==` stays
-      # identity; answering the receiver keeps a copy `==` to it all the
-      # same. Ruby's `Object#dup` would answer an unfrozen object that no
-      # Ractor may share.
+      # The crate defines no equality for `Config`, so Ruby's `==` stays
+      # identity; answering the receiver keeps a copy `==` to its original.
       #
       # ### Example
       #
       #     config = Ferro::Idna::Config.default
       #     config.dup.equal?(config) # => true
       def dup: () -> self
-      # The configuration itself, as #dup is. Asking for an unfrozen clone
-      # raises `ArgumentError`, as it does for an Integer, since every Config
-      # is frozen.
+      # The configuration itself, as #dup is; `clone(freeze: false)` raises
+      # `ArgumentError` ([the Frozen values section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.

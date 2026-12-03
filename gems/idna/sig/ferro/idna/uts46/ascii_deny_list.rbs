@@ -162,21 +162,18 @@ module Ferro
         #     Ferro::Idna::Uts46::AsciiDenyList::STD3 == Ferro::Idna::Uts46::AsciiDenyList::URL # => false
         #     Ferro::Idna::Uts46::AsciiDenyList::URL == "URL" # => false
         def ==: (Object other) -> bool
-        # The deny list itself, as an Integer's `dup` answers itself: the
-        # value is frozen, so a copy could not differ from it. The crate marks
-        # the type `Copy` (Rust's mark for a value that copies bit for bit), so
-        # a Rust copy equals its original too
+        # The deny list itself ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). In Rust the type
+        # is `Copy`
         # ([src/uts46.rs:270](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#270)).
-        # Ruby's `Object#dup` would answer an unfrozen object that no
-        # Ractor may share.
         #
         # ### Example
         #
         #     Ferro::Idna::Uts46::AsciiDenyList::URL.dup.equal?(Ferro::Idna::Uts46::AsciiDenyList::URL) # => true
         def dup: () -> self
-        # The deny list itself, as #dup is. Asking for an unfrozen clone
-        # raises `ArgumentError`, as it does for an Integer, since every
-        # AsciiDenyList is frozen.
+        # The deny list itself, as #dup is; `clone(freeze: false)` raises
+        # `ArgumentError` ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.

@@ -98,28 +98,26 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         # The variant's integer value, which a Rust caller reads with `as`
-        # (`Hyphens::Check as isize` is 2): the variants count from 0 in the
-        # order the crate declares them, and the crate gives them no other
-        # numbers.
+        # (`Hyphens::Check as isize` is 2), as for every enum ([the Frozen
+        # values section of Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # ### Examples
         #
         #     Ferro::Idna::Uts46::Hyphens::Allow.to_i # => 0
         #     Ferro::Idna::Uts46::Hyphens::Check.to_i # => 2
         def to_i: () -> Integer
-        # The value itself, as an Integer's `dup` answers itself: the value is
-        # frozen, so a copy could not differ from it. The crate marks the type
-        # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust
-        # copy equals its original too
+        # The value itself ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). In Rust the type is
+        # `Copy`
         # ([src/uts46.rs:355](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#355)).
         #
         # ### Example
         #
         #     Ferro::Idna::Uts46::Hyphens::Allow.dup.equal?(Ferro::Idna::Uts46::Hyphens::Allow) # => true
         def dup: () -> self
-        # The value itself, as #dup is. Asking for an unfrozen clone raises
-        # `ArgumentError`, as it does for an Integer, since every Hyphens is
-        # frozen.
+        # The value itself, as #dup is; `clone(freeze: false)` raises
+        # `ArgumentError` ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
@@ -133,9 +131,9 @@ module Ferro
         #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::Hyphens
         def clone: (?freeze: bool?) -> self
 
-        # The constant whose variant is named `name`. Marshal calls it to
-        # load a dumped value, so the value loads as the constant itself
-        # (#_dump), never as a second instance.
+        # The constant whose variant is named `name`. Marshal calls it to load a
+        # dumped value ([the Frozen values section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # name
         # :   String, a variant's name: `"Allow"`, `"CheckFirstLast"`, or
@@ -143,14 +141,15 @@ module Ferro
         #
         # ### Examples
         #
-        #     Ferro::Idna::Uts46::Hyphens._load("Check").equal?(Ferro::Idna::Uts46::Hyphens::Check) # => true
+        #     Ferro::Idna::Uts46::Hyphens._load("Allow").equal?(Ferro::Idna::Uts46::Hyphens::Allow) # => true
         #
         #     Ferro::Idna::Uts46::Hyphens._load("Nope")
         #     # raises ArgumentError: no Hyphens variant Nope
         def self._load: (String name) -> Hyphens
 
-        # The variant's name, which Marshal writes for a dumped value, so the
-        # value loads as the same constant (Hyphens._load).
+        # The variant's name. Marshal calls it to dump the value, so a dumped
+        # value loads as the same constant (Hyphens._load; [the Frozen values
+        # section of Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)).
         #
         # level
         # :   Integer, the depth limit Marshal passes, which a variant's name

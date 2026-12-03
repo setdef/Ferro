@@ -100,8 +100,9 @@ module Ferro
           #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new("bad label").debug # => "ValidityError"
           def debug: () -> String
           # The variant's integer value, which a Rust caller reads with `as`
-          # (`ProcessingError::ValidityError as isize` is 0): the variants count from
-          # 0 in the order the crate declares them. The base class
+          # (`ProcessingError::ValidityError as isize` is 0), as for every enum
+          # ([the Frozen values section of
+          # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). The base class
           # ProcessingError has no #to_i, since no variant is the base.
           #
           # ### Example
@@ -143,8 +144,9 @@ module Ferro
           #     Ferro::Idna::Uts46::ProcessingError::SinkError.new.debug # => "SinkError"
           def debug: () -> String
           # The variant's integer value, which a Rust caller reads with `as`
-          # (`ProcessingError::SinkError as isize` is 1): the variants count from
-          # 0 in the order the crate declares them. The base class
+          # (`ProcessingError::SinkError as isize` is 1), as for every enum
+          # ([the Frozen values section of
+          # Ferro::Idna](rdoc-ref:Ferro::Idna@Frozen+values)). The base class
           # ProcessingError has no #to_i, since no variant is the base.
           #
           # ### Example
