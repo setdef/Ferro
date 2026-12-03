@@ -171,6 +171,19 @@ rule](#the-error-rule).
 | a `From` impl into a type of Rust's standard library (url's `From<Url> for String`, rfd's `From<FileHandle> for PathBuf`) | the conversion method Ruby's protocols call for that type, on the value converted: `to_s` for a `String`, `to_path` for a path, `to_i` for an integer (url's `Url#to_s`, rfd's `FileHandle#to_path`); it consumes nothing, since the Ruby value it returns is a copy |
 | `FromStr` (`X::from_str(s)`) or `TryFrom<T>` (`X::try_from(v)`) | class methods `X.from_str(s)` and `X.try_from(value)`, each answering the value, or raising the crate's error as the error rows have it where Rust returns `Err`; `try_from` takes the Ruby value for `T`, so `TryFrom<&str>` and `TryFrom<String>` are one method that takes a `String` |
 | a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
+| a class method that makes a value (`new`, `parse`, `from`, `from_str`, `try_from`, `from_iter`, `[]`, and `default` on a value type), on a class that holds a value or on a `Data` class | answers an instance of its receiver, so `Sub.new` answers a `Sub`, named or anonymous, and the value is wrapped in the receiver's class. No constructor raises an error that names something unrelated to the call, such as a class looked up by the receiver's name |
+| a class method that looks up one of a closed enum's predefined values (`from_str`, `from`, `try_from`, and `default` on an enum-like class) | answers that value whatever the receiver, since Rust's enum has no other values |
+| a method that derives a value from an instance (`to_owned`, `with`) | answers the crate's type, whatever the receiver's class |
+
+Ruby's own classes make a value in the receiver's class: `Class#new`,
+`Data`'s `new` and `[]`, `Time.at`, and `Array.[]` each answer an
+instance of a subclass that calls them, where `Encoding.find` answers the
+predefined `Encoding` whatever its receiver. Ruby 3.0 made the methods
+that derive a value from an instance, such as `Array#flatten` and
+`String#*`, answer the base class (Bug #6087, #10845), which is the third
+row. No document states a rule for class methods on a subclass, so the
+rows follow what those classes do ([setdef/Ferro#281](https://github.com/setdef/Ferro/issues/281)).
+A caller who does not subclass sees no difference.
 
 `Data` gives `==`, `eql?`, and `hash` by value, which the equality rows
 allow only where the crate derives what they follow. So a `Data` class

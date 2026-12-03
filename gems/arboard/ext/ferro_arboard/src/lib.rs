@@ -42,8 +42,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use magnus::{
-    function, method, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Symbol,
-    Value,
+    function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RArray, RClass, RModule,
+    RString, Ruby, Symbol, Value,
 };
 
 /// The Ruby `Ferro::Arboard::Clipboard`: one arboard clipboard.
@@ -716,8 +716,10 @@ const SYSTEM_GATE: Option<&lock::Gate> = None;
 
 impl Clipboard {
     /// `Clipboard.new`: arboard's `Clipboard::new` (`src/lib.rs:75-83`),
-    /// with the GVL released where opening can wait (`BLOCKS_ON_NEW`).
-    fn new(ruby: &Ruby) -> Result<Self, Error> {
+    /// with the GVL released where opening can wait (`BLOCKS_ON_NEW`). The
+    /// clipboard is an instance of the receiver, as `Class#new` makes one
+    /// (`Ruby::obj_wrap_as`), so a subclass gets an instance of itself.
+    fn new(ruby: &Ruby, class: RClass) -> Result<Obj<Self>, Error> {
         let outcome = if platform::BLOCKS_ON_NEW {
             gvl::without_gvl(
                 ruby,
@@ -729,10 +731,13 @@ impl Clipboard {
             Ok(capture(arboard::Clipboard::new))
         };
         settle(ruby, outcome).map(|clipboard| {
-            Self(Arc::new(lock::Lock::new(
-                platform::own(clipboard),
-                SYSTEM_GATE,
-            )))
+            ruby.obj_wrap_as(
+                Self(Arc::new(lock::Lock::new(
+                    platform::own(clipboard),
+                    SYSTEM_GATE,
+                ))),
+                class,
+            )
         })
     }
 
@@ -1058,7 +1063,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // Ractor's GVL, while the winner allocates and may wait at a GC barrier
     // for that same Ractor. Filled here, it never blocks again.
     let _ = <Clipboard as magnus::TypedData>::class(ruby);
-    class.define_singleton_method("new", function!(Clipboard::new, 0))?;
+    class.define_singleton_method("new", method!(Clipboard::new, 0))?;
     class.define_private_method("native_get_text", method!(Clipboard::native_get_text, 1))?;
     class.define_private_method("native_get_html", method!(Clipboard::native_get_html, 1))?;
     class.define_private_method("native_get_image", method!(Clipboard::native_get_image, 1))?;

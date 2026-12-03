@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Clipboard.new` on a subclass answers an instance of that subclass, where it answered a `Clipboard`.
+
 ## [0.7.4] - 2026-12-01
 
 ### Fixed

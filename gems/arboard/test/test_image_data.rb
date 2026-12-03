@@ -27,6 +27,18 @@ class TestImageData < Minitest::Test
     assert_predicate by_keyword, :frozen?
   end
 
+  class NamedImage < Ferro::Arboard::ImageData
+  end
+
+  def test_new_and_brackets_answer_an_instance_of_the_receiver
+    anonymous = Class.new(Ferro::Arboard::ImageData)
+
+    [NamedImage, anonymous].each do |subclass|
+      assert_instance_of subclass, subclass.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
+      assert_instance_of subclass, subclass[2, 1, RED_THEN_GREEN]
+    end
+  end
+
   # arboard derives only Debug and Clone for ImageData (src/common.rs:126),
   # so Rust code cannot compare two, and neither can Ruby code: `==`, `eql?`,
   # and `hash` are Ruby's identity, where Data's would compare the fields.
