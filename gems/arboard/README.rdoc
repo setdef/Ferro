@@ -40,13 +40,14 @@ Compared with other Ruby choices:
   writes HTML, images, and file lists, and keeps a copy out of clipboard
   history.
 [Running +pbcopy+, +xclip+, or <tt>clip.exe</tt> yourself]
-  {pbcopy}[https://ss64.com/mac/pbcopy.html] on macOS, +xclip+ on Linux,
-  and
+  {pbcopy}[https://ss64.com/mac/pbcopy.html] and +pbpaste+ on macOS,
+  +xclip+ on Linux, and
   {clip.exe}[https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/clip]
-  on Windows each works on one system, takes and gives bytes, and reports a failure
-  only by its exit status. ferro-arboard raises a class for each kind of
-  failure, such as Ferro::Arboard::Error::ContentNotAvailable for a
-  clipboard that holds no text.
+  on Windows (which writes the clipboard and cannot read it) each work on
+  one system and report a failure only by their exit status.
+  ferro-arboard raises a class for each kind of failure, such as
+  Ferro::Arboard::Error::ContentNotAvailable for a clipboard that holds
+  no text.
 [The arboard crate, from Rust]
   The gem keeps the crate's names, errors, messages, and behavior on each
   system, so the crate's
@@ -193,11 +194,10 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error.
-{Documentation}[rdoc-ref:README.rdoc@Documentation] says how to read the
-reference there:
+On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
+includes ends the install with an error.
+{Ruby 4.0 and macOS}[rdoc-ref:README.rdoc@Ruby+4.0+and+macOS] says why,
+and how to read the reference there:
 
   gem install --no-document ferro-arboard-0.7.4.gem
 
@@ -645,65 +645,97 @@ the gem binds, a description of each system's clipboard, how each Rust
 construct becomes Ruby, and every exception the gem raises. Then read
 Ferro::Arboard::Clipboard.
 
-Read it in a terminal, in your editor, or as HTML. A terminal or HTML
-build needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later
-(<tt>ruby -S rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, so there run <tt>gem install rdoc</tt> first.
-Every command here runs +rdoc+ and +ri+ as <tt>ruby -S rdoc</tt> and
-<tt>ruby -S ri</tt>, which run the ones that belong to your Ruby: macOS
-has an older +rdoc+ of its own, which reads no signature files.
+Read it in a terminal, in your editor, or as HTML.
 
-=== Finding the gem folder
-
-To build the reference yourself, start in the gem's folder. Go there
-with the first line for a gem installed with <tt>gem install</tt>, or the
-second for Bundler:
-
-  cd "$(gem contents ferro-arboard --show-install-dir)"
-  cd "$(bundle info ferro-arboard --path)"
-
-In PowerShell:
-
-  Set-Location (gem contents ferro-arboard --show-install-dir)
-  Set-Location (bundle info ferro-arboard --path)
-
-=== In a terminal
+=== In a terminal with ri
 
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
-documentation:
+documentation in a terminal:
 
   ruby -S ri Ferro::Arboard::Clipboard#get_text
 
-On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-installs the gem, into the <tt>doc/ferro-arboard-VERSION/ri</tt> folder of
-the folder <tt>gem env gemdir</tt> prints. Bundler builds nothing for any
-gem it installs, and neither does <tt>gem install --no-document</tt>, so
-build it once, from the gem's folder
-({Finding the gem folder}[rdoc-ref:README.rdoc@Finding+the+gem+folder]).
-This builds what +ri+ reads into <tt>.rdoc</tt> in your home folder if
-that exists, and otherwise into <tt>.local/share/rdoc</tt> there:
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of the
+Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
 
-  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads as
+it installs the gem, into the <tt>doc/ferro-arboard-VERSION/ri</tt>
+folder of the folder <tt>gem env gemdir</tt> prints. Bundler builds none,
+and neither does <tt>gem install --no-document</tt>; "Build the pages for
+ri and HTML" says how to build them.
 
 === In your editor
 
 Your editor shows the doc comments beside your code through a language
 server that reads RBS signatures, such as
-{Steep}[https://github.com/soutaro/steep]'s.
+{Steep}[https://github.com/soutaro/steep]'s. It needs no RDoc.
 
 === As HTML
 
-On Ruby 4.1 or later, <tt>gem rdoc ferro-arboard --rdoc</tt> builds it
-for a gem installed with <tt>gem install</tt>, into the
+On Ruby 4.1 or later, <tt>gem rdoc ferro-arboard --rdoc</tt> builds the
+HTML of a gem installed with <tt>gem install</tt>, into the
 <tt>doc/ferro-arboard-VERSION/rdoc</tt> folder of the folder
-<tt>gem env gemdir</tt> prints; open its <tt>index.html</tt>. On any Ruby,
-build it from the gem's folder
-({Finding the gem folder}[rdoc-ref:README.rdoc@Finding+the+gem+folder])
-into <tt>ferro-arboard-doc</tt> in your home folder, and open
-<tt>ferro-arboard-doc/index.html</tt> there:
+<tt>gem env gemdir</tt> prints. On any Ruby, "Build the pages for ri and
+HTML" builds it into <tt>ferro-arboard-doc</tt> in your home folder; open
+its +index.html+ afterward.
 
-  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+=== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in the line for how you
+installed the gem: <tt>gem install</tt> or Bundler. Each changes to the
+gem's folder and builds there. For +ri+, this builds the pages into
+<tt>.rdoc</tt> in your home folder if that exists, and otherwise into
+<tt>.local/share/rdoc</tt> there:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # gem install
+  cd "$(gem contents ferro-arboard --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  # Bundler
+  cd "$(bundle info ferro-arboard --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # gem install
+  cd "$(gem contents ferro-arboard --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  # Bundler
+  cd "$(bundle info ferro-arboard --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments: <tt>ruby -S rdoc
+--version</tt> prints your version, and <tt>gem install rdoc</tt>
+installs the latest. Ruby 4.0.10 includes RDoc 7.0.4, which fails on the
+gem's signature files. So on Ruby 4.0, install the gem with
+<tt>gem install --no-document</tt>, which otherwise ends with an error,
+install RDoc 8.1, and build the pages with the commands in "Build the
+pages for ri and HTML" rather than <tt>gem rdoc</tt>, which still fails.
+The commands print warnings that constants are already initialized, which
+you can ignore.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which starts the one of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+which reads the signature files as Ruby code and builds a reference with
+every class and nothing documented.
 
 === Changelog and crate documentation
 
