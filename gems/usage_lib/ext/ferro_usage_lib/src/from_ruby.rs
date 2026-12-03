@@ -55,6 +55,25 @@ pub fn instance(ruby: &Ruby, value: Value, path: &str) -> Result<Value, Error> {
     }
 }
 
+/// The name of `value`'s class in this gem: its own, or its nearest
+/// ancestor's when it is an instance of a subclass, named or anonymous, so
+/// that a subclass's instance is read as the variant it extends.
+pub fn gem_class_name(ruby: &Ruby, value: Value) -> Result<String, Error> {
+    let mut class: Option<Value> = Some(value.class().as_value());
+    while let Some(current) = class {
+        let name: Option<String> = current.funcall("name", ())?;
+        if let Some(name) = name.filter(|name| name.starts_with("Ferro::UsageLib::")) {
+            return Ok(name);
+        }
+        class = current.funcall("superclass", ())?;
+    }
+    Err(wrong_type(
+        ruby,
+        value,
+        "an instance of a Ferro::UsageLib class",
+    ))
+}
+
 /// The member `name` of `value`, a `Data` of this gem's.
 pub fn member<T: FromRuby>(ruby: &Ruby, value: Value, name: &str) -> Result<T, Error> {
     T::from_ruby(ruby, value.funcall(name, ())?)

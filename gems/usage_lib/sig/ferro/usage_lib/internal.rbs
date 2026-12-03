@@ -229,6 +229,10 @@ module Ferro
       # The class path of `klass` under Ferro::UsageLib, as the native layer
       # names it: `Error::UsageErr::InvalidFlag`.
       def self.path_of: (Module klass) -> String
+      # The class of `object` in this gem: its own, or its nearest
+      # ancestor's when `object` is an instance of a subclass, named or
+      # anonymous.
+      def self.gem_class: (Object object) -> Class
     end
   end
 end

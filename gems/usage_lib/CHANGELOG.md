@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** A class method that makes a value (`new`, `default`, `from`, `from_str`, `parse_file` and the other `Spec` readers, `builder`, `Warning.flag`, and the rest) on a subclass answers an instance of that subclass, named or anonymous, where `Spec`, `SpecFlag`, `SpecArg`, the other wrapped classes, the builders, and the renderers answered the parent, and `Warning.flag`, `command`, and `env` answered a `Warning`. `Sub.builder.build` answers a `Sub`. An enum's `default` and `from_str` on a subclass answer the enum's constant where they raised `ArgumentError` or `NameError`, and an error variant's `new` on a subclass answers the subclass with the fields it was given where it raised `TypeError`.
 
+### Fixed
+
+- An instance of a subclass of a `SpecConfigValue`, `ConfigType`, `SpecConfigType`, `ParseValue`, or `ValueOrigin` variant raised `TypeError` or answered an empty `debug`; it now works wherever its parent's instance does.
+
 ## [0.9.5] - 2026-12-02
 
 ### Fixed

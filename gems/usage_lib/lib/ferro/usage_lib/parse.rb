@@ -39,7 +39,7 @@ module Ferro
         end
 
         def self.parts(role)
-          name = (role.class == Unit) ? (_ = role).name : String(role.class.name).split("::").last
+          name = role.is_a?(Unit) ? (_ = role).name : String(Arguments.gem_class((_ = role)).name).split("::").last
           [name, *(role.is_a?(Data) ? (_ = role).deconstruct : [])]
         end
         private_class_method :parts
@@ -179,7 +179,7 @@ module Ferro
         end
 
         private def variant_name
-          Kernel.String(self.class.name).split("::").last
+          Kernel.String(Arguments.gem_class(self).name).split("::").last
         end
 
         private def hold(value)

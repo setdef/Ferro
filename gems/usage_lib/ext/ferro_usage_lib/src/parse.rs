@@ -23,7 +23,7 @@ use usage::parse::{ParseOutput, ParseValue, TokenBinding, TokenRole, ValueOrigin
 use usage::{Spec, SpecArg, SpecFlag, Warning, WarningKind};
 
 use crate::failure::{classify, classify_miette, Failure};
-use crate::from_ruby::{field_value, instance, wrong_type, FromRuby};
+use crate::from_ruby::{field_value, gem_class_name, instance, wrong_type, FromRuby};
 use crate::model::{at, list, map, RArg, RCommand, RFlag, ToRuby};
 use crate::spec::RSpec;
 use crate::stack::{dismantle_output, Nested};
@@ -61,7 +61,7 @@ impl ROutput {
 impl FromRuby for ParseValue {
     fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
         let value = instance(ruby, value, "Parse::ParseValue")?;
-        let class: String = value.class().funcall("name", ())?;
+        let class = gem_class_name(ruby, value)?;
         let variant = class.rsplit("::").next().unwrap_or_default().to_owned();
         let parts: RArray = value.funcall("deconstruct", ())?;
         parse_value(&variant, parts.entry(0)?)?
@@ -97,7 +97,7 @@ impl FromRuby for Warning {
 impl FromRuby for usage::error::UsageErr {
     fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
         let value = instance(ruby, value, "Error::UsageErr")?;
-        let class: String = value.class().funcall("name", ())?;
+        let class = gem_class_name(ruby, value)?;
         let path = class.trim_start_matches("Ferro::UsageLib::").to_owned();
         let fields = crate::failure::fields_from(value.funcall("native_fields", ())?)?;
         crate::failure::usage_err_of(&path, &fields).ok_or_else(|| {

@@ -18,7 +18,7 @@ use usage::spec::config::{SpecConfig, SpecConfigProp, SpecConfigValue};
 use usage::spec::config_type::{Base, SpecConfigType};
 
 use crate::failure::{classify, Failure};
-use crate::from_ruby::{instance, wrong_type, FromRuby};
+use crate::from_ruby::{gem_class_name, instance, wrong_type, FromRuby};
 use crate::model::{at, owned_as, ToRuby};
 use crate::model::{RConfig, RConfigChoice, RConfigFile, RConfigProp, RConfigSource};
 use crate::{on, settle};
@@ -34,7 +34,7 @@ fn variant(ruby: &Ruby, path: &str, parts: &[Value]) -> Result<Value, Error> {
 /// its parts, or `TypeError` when it is no variant of `path`.
 fn parts(ruby: &Ruby, value: Value, path: &str) -> Result<(String, RArray), Error> {
     let value = instance(ruby, value, path)?;
-    let name: String = value.class().funcall("name", ())?;
+    let name = gem_class_name(ruby, value)?;
     let short = name.rsplit("::").next().unwrap_or_default().to_owned();
     if value.respond_to("deconstruct", false)? {
         Ok((short, value.funcall("deconstruct", ())?))

@@ -106,6 +106,12 @@ module Ferro
       def self.path_of(klass)
         String(klass.name).delete_prefix("Ferro::UsageLib::")
       end
+
+      def self.gem_class(object)
+        klass = object.class
+        klass = (_ = klass).superclass until String(klass.name).start_with?("Ferro::UsageLib::")
+        klass
+      end
     end
   end
 end
