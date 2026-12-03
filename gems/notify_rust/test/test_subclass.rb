@@ -107,3 +107,44 @@ class TestImageSubclass < Minitest::Test
     end
   end
 end
+
+# An instance of a subclass of a Hint variant, named or anonymous, answers
+# the variant's methods as the variant's own instance does.
+class TestHintSubclass < Minitest::Test
+  include NotifySuite
+
+  NotifyRust = Ferro::NotifyRust
+  Hint = NotifyRust::Hint
+
+  VARIANTS = {
+    ActionIcons: [true],
+    Category: ["a"],
+    DesktopEntry: ["a"],
+    ImagePath: ["a"],
+    Resident: [true],
+    SoundFile: ["a"],
+    SoundName: ["a"],
+    SuppressSound: [true],
+    Transient: [true],
+    X: [1],
+    Y: [1],
+    Urgency: [NotifyRust::Urgency::Low],
+    Custom: %w[k v],
+    CustomInt: ["k", 1],
+  }.freeze
+
+  VARIANTS.each do |name, given|
+    define_method(:"test_hint_#{name.downcase}_instance_of_a_subclass_answers_the_variants_methods") do
+      variant = Hint.const_get(name, false)
+      parent = variant.new(*given)
+      [Class.new(variant), Class.new(variant) { def self.name = "Named#{superclass.name.split('::').last}" }].each do |subclass|
+        made = subclass.new(*given)
+
+        assert_equal parent.debug, made.debug
+        %i[as_bool as_i32 as_str].each do |reader|
+          assert_equal [parent.public_send(reader)], [made.public_send(reader)], reader.to_s
+        end
+      end
+    end
+  end
+end

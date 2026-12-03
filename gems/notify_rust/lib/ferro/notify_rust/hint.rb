@@ -184,7 +184,9 @@ module Ferro
       end
 
       private def to_native
-        name = self.class.name.split("::").last.to_sym
+        variant = self.class
+        variant = (_ = variant).superclass until String(variant.name).start_with?("Ferro::NotifyRust::Hint::")
+        name = String(variant.name).split("::").last.to_sym
         values = (_ = self).deconstruct.map { |value| value.is_a?(URGENCY) ? (_ = value).__send__(:to_native) : value }
         [name, *values]
       end
