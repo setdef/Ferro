@@ -92,14 +92,12 @@ features). There are no precompiled gems of it.
 
 Two limits to know:
 
-* On macOS, mac-notification-sys, the crate notify-rust uses, makes the
-  process report the app you chose as its bundle identifier, by replacing
-  the +bundleIdentifier+ method of +NSBundle+, and installs an object
-  of the crate's as the notification center's one delegate, which receives the
-  person's answers. A second copy of the crate in the process would replace both,
-  so notifications would come from the wrong app and their answers would
-  reach the wrong copy. So no other library in the process may link
-  notify-rust or mac-notification-sys.
+* On macOS, no other library in the process may link notify-rust or
+  mac-notification-sys, the crate notify-rust uses. A second copy of that
+  crate would make notifications come from the wrong app, and send the
+  person's answers to the wrong copy. The
+  {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the reference's
+  Ferro::NotifyRust page says why.
 * On Windows with Ruby 4.0, a program that uses Ractors can hang when a
   Ractor starts a garbage collection while the main Ractor has another
   thread asleep and its main thread waits in <tt>Ractor#value</tt>. The
@@ -441,15 +439,9 @@ Ferro::NotifyRust page lists each method.
 === macOS
 
 macOS shows a notification as coming from an installed app: Finder,
-unless you name another with NotifyRust.set_application, such as
-<tt>Ferro::NotifyRust.set_application("com.apple.Terminal")</tt>, once,
-before the first notification. Builder#reply adds a text field for
-the person's answer. This example prints <tt>Reply("...")</tt> with what
-the person typed.
-
-A plain +ruby+ process, left as Finder, is one the notification center
-does not know, so it never confirms delivery. There the same example
-prints <tt>Closed(Expired)</tt> after about two seconds:
+unless you name another with NotifyRust.set_application. Builder#reply
+adds a text field for the person's answer. This example prints
+<tt>Reply("...")</tt> with what the person typed:
 
 --
 SPDX-SnippetBegin
@@ -465,11 +457,17 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+A plain +ruby+ process, left as Finder, is one the notification center
+does not know, so it never confirms delivery, and there the example
+prints <tt>Closed(Expired)</tt> after a few seconds.
+
 macOS delivers the person's answer through the main thread's run loop,
 which a windowed app's event loop runs. A wait on the main thread runs
 that loop itself while it waits; a wait off the main thread finishes
-only while the main thread runs it. The {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the
-reference's Ferro::NotifyRust page says when +show+ sends, and which
+only while the main thread runs it. The
+{macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the reference's
+Ferro::NotifyRust page says why a plain +ruby+ gets no confirmation, how
+to name another app with +set_application+, when +show+ sends, and which
 parts of a notification macOS shows.
 
 === macOS's UserNotifications
@@ -508,8 +506,9 @@ Ruby in a bundle, and what the handle and the run loop do there.
 
 === Windows
 
-A toast comes from PowerShell unless you give your app's AppUserModelID
-with +app_id+:
+Windows shows a toast as coming from an app, which it knows by an
+AppUserModelID. Without one, the toast comes from PowerShell. To show it
+as your app's, give the app's ID with +app_id+:
 
 --
 SPDX-SnippetBegin
@@ -523,8 +522,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Every setter works on the handle, and Urgency::Critical makes the toast
-a reminder, which stays on screen until the person dismisses it.
+The {Windows}[rdoc-ref:Ferro::NotifyRust@Windows] section of the
+reference's Ferro::NotifyRust page says what an AppUserModelID is, which
+parts of a notification Windows shows, and what +show+ does with an ID.
 
 === Upgrading
 

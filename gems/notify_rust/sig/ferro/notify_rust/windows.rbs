@@ -13,9 +13,12 @@ module Ferro
       #   src/windows.rs:76-79
       #++
 
-      # Sets the app's `System.AppUserModel.ID`, which names the
-      # app a toast comes from. Without one, notify-rust shows toasts as
-      # PowerShell's. Defined only on Windows. Mirrors
+      # Sets the app's `System.AppUserModel.ID`, its AppUserModelID: the String
+      # Windows knows the app by, which names the app a toast comes from.
+      # Without one, notify-rust shows toasts as PowerShell's. What an
+      # AppUserModelID is, and what `show` does with one, is in the
+      # [Windows section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Windows).
+      # Defined only on Windows. Mirrors
       # `Notification::app_id`
       # ([src/notification.rs:207-212](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#207-212)).
       #
