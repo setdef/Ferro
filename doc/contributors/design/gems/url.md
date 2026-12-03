@@ -1055,6 +1055,18 @@ let `Url.parse` and `Ferro::Idna` disagree about a domain, so
 lockfiles name differs between them, and a change to one gem's idna lock
 is a change to the other's in the same commit.
 
+The Rust tests build url, form_urlencoded, and percent-encoding with
+`opt-level = 3` (`[profile.dev.package.<name>]` in the gem's `Cargo.toml`).
+`a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` runs url's
+per-byte encoding over 4 GiB. Unoptimized, the Rust suite took 19.6
+seconds, nearly all of it in that test; with the override it takes 4.3. An
+override changes only the `opt-level` of those packages, so
+`debug-assertions` and `overflow-checks` stay on in them (Cargo's
+profile defaults for `dev`, which `cargo test` inherits). It touches
+neither the release profile, which an installed gem builds with, nor any
+other gem's workspace, so the shared target directory holds a second
+build of those crates beside an unoptimized one.
+
 The gem carries magnus 0.9.4 in `vendor/magnus_url`, patched, and its
 `extconf.rb` keeps rb_sys's Makefile from passing, on Windows, RbConfig
 keys that differ only in case, as every Ferro gem does

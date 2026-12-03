@@ -35,3 +35,18 @@ magnus = { path = "vendor/magnus_url" }
 [profile.release]
 debug = false
 strip = false
+
+# Optimize the crates that encode and decode bytes, in the dev and test
+# profiles only. Their per-byte loops are slow unoptimized, and the Rust
+# tests that encode Strings of 4 GiB run them over every byte.
+# debug-assertions and overflow-checks stay on for them, and
+# the release profile above is untouched, so an installed gem builds as it
+# did (doc/contributors/design/gems/url.md, "Builds and dependencies").
+[profile.dev.package.url]
+opt-level = 3
+
+[profile.dev.package.form_urlencoded]
+opt-level = 3
+
+[profile.dev.package.percent-encoding]
+opt-level = 3
