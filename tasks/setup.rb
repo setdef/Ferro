@@ -9,6 +9,7 @@ require "fileutils"
 require "open3"
 require "shellwords"
 require "timeout"
+require "yaml"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
 # (doc/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
@@ -371,13 +372,19 @@ class Setup
       @out.puts "+ rm -rf vendor/bundle"
       FileUtils.rm_rf(bundle)
     end
-    configured = begin
-      File.read(File.join(@root, ".bundle", "config"))
-    rescue SystemCallError
-      ""
-    end
-    mise("bundle", "config", "set", "--local", "path", "vendor/bundle") unless configured.match?(%r{^BUNDLE_PATH: "vendor/bundle"\s*$})
-    mise("bundle", "config", "set", "--local", "frozen", "true") unless configured.match?(/^BUNDLE_FROZEN: "true"\s*$/)
+    configured = bundle_settings
+    mise("bundle", "config", "set", "--local", "path", "vendor/bundle") unless configured["BUNDLE_PATH"].to_s == "vendor/bundle"
+    mise("bundle", "config", "set", "--local", "frozen", "true") unless configured["BUNDLE_FROZEN"].to_s == "true"
+  end
+
+  # What .bundle/config holds, read as Bundler does, as YAML: Bundler 4.1
+  # writes a value without quotes where earlier ones quoted it, and the file
+  # may be absent or not a mapping.
+  private def bundle_settings
+    settings = YAML.safe_load_file(File.join(@root, ".bundle", "config"))
+    settings.is_a?(Hash) ? settings : {}
+  rescue SystemCallError, Psych::SyntaxError
+    {}
   end
 
   # The rest is for a clone a person works in, not for the gate.

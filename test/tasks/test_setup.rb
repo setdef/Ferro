@@ -244,6 +244,17 @@ class TestSetup < Minitest::Test
     refute(calls.any? { |call| call.include?("bundle config") })
   end
 
+  # Bundler 4.1 writes the same settings without quotes, which YAML reads
+  # as the same strings and, for frozen, as true.
+  def test_for_a_ci_runner_it_reads_a_bundle_configured_without_quotes_as_configured
+    FileUtils.mkdir_p(File.join(@repo, ".bundle"))
+    File.write(File.join(@repo, ".bundle/config"), "---\nBUNDLE_FROZEN: true\nBUNDLE_PATH: vendor/bundle\n")
+
+    run_setup({ "CI" => "true" })
+
+    refute(calls.any? { |call| call.include?("bundle config") })
+  end
+
   # .githooks/pre-push runs tasks/setup.rb --gate before every push. It
   # installs what the gate needs and nothing only a person's clone wants,
   # so a push writes no hook.
@@ -682,7 +693,7 @@ class TestSetup < Minitest::Test
 
   # It runs before the bundle exists, so it loads what Ruby ships. The
   # list is pinned: Gem::Specification.default_gem? misleads under Bundler.
-  DEFAULT_GEMS = %w[fileutils open3 shellwords timeout].freeze
+  DEFAULT_GEMS = %w[fileutils open3 shellwords timeout yaml].freeze
 
   def test_it_requires_only_default_gems
     required = File.read(SETUP).scan(/^require "(\w+)"/).flatten
