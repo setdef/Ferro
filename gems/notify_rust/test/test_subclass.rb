@@ -46,13 +46,13 @@ class TestImageSubclass < Minitest::Test
 
   NotifyRust = Ferro::NotifyRust
 
-  class NamedImage < NotifyRust::Image
-  end
-
   PIXEL = "\xFF\x00\x00".b
 
   def setup
     skip_unless_platform(:linux)
+    # Image exists on Linux alone, so the named subclass is made here and
+    # not in the class body, which every system loads.
+    self.class.const_set(:NamedImage, Class.new(NotifyRust::Image)) unless self.class.const_defined?(:NamedImage, false)
   end
 
   # The class methods of Image that make one, each as the lambda that
