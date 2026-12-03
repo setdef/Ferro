@@ -18,8 +18,9 @@ require "test_helper"
 # Each test runs one child, since the fault ends the process, and the tests
 # run one after another, so the Strings of one child are gone before the
 # next begins. A child makes the one String of the test's length that it
-# needs, and holds the gem's copies of it beside it: the tests' comments say
-# how many.
+# needs, of zero bytes (long_string_source), so that only the copies the
+# gem writes of it cost memory, and holds those beside it: the tests'
+# comments say how many.
 class TestLongestStrings < Minitest::Test
   include UrlSuite
 
@@ -66,7 +67,7 @@ class TestLongestStrings < Minitest::Test
     define_method("test_a_serializer_over_the_longest_non_utf8_string_with_#{name}_reads_its_prefix") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        target = ("a" * #{size}).force_encoding(Encoding::US_ASCII)#{copy}
+        target = #{long_string_source(size, 97, binary: false)}.force_encoding(Encoding::US_ASCII)#{copy}
         finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, #{size}).clear.finish
         [finished.bytesize, finished.getbyte(0), finished.getbyte(#{size - 1})]
       RUBY
@@ -79,7 +80,7 @@ class TestLongestStrings < Minitest::Test
     define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_cuts_all_of_it") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, 0).clear.finish.bytesize
+        Ferro::Url::FormUrlencoded::Serializer.for_suffix(#{long_string_source(size, 97, binary: false)}#{copy}, 0).clear.finish.bytesize
       RUBY
 
       assert_equal 0, answer
@@ -90,7 +91,7 @@ class TestLongestStrings < Minitest::Test
     define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_cuts_none_of_it") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        kept = Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, #{size}).clear.finish
+        kept = Ferro::Url::FormUrlencoded::Serializer.for_suffix(#{long_string_source(size, 97, binary: false)}#{copy}, #{size}).clear.finish
         [kept.bytesize, kept.getbyte(#{size - 1})]
       RUBY
 
@@ -102,7 +103,7 @@ class TestLongestStrings < Minitest::Test
     define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_nothing") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(("a" * #{size})#{copy}, 0).extend_pairs([]).finish
+        finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(#{long_string_source(size, 97, binary: false)}#{copy}, 0).extend_pairs([]).finish
         [finished.bytesize, finished.getbyte(#{size - 1})]
       RUBY
 
@@ -118,7 +119,7 @@ class TestLongestStrings < Minitest::Test
     define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_a_tail") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        target = ("a" * #{size})#{copy}
+        target = #{long_string_source(size, 97, binary: false)}#{copy}
         serializer = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, 0)
         begin
           finished = serializer.extend_pairs([["b", "c"]]).finish
@@ -140,7 +141,7 @@ class TestLongestStrings < Minitest::Test
   def test_a_byte_serialize_of_the_longest_string_peeks_and_gives_its_size_hint
     size = longest_string_size
     answer = in_long_child(<<~RUBY)
-      input = "a" * #{size}
+      input = #{long_string_source(size, 97, binary: false)}
       input.setbyte(0, 32)
       iterator = Ferro::Url::FormUrlencoded.byte_serialize(input)
       [iterator.peek, iterator.size_hint, iterator.next]
@@ -151,7 +152,8 @@ class TestLongestStrings < Minitest::Test
 
   # A segment pushed to a URL is kept, frozen, to show in #debug. The child
   # holds the segment, the gem's copy of it, and the native layer's: three
-  # Strings of the test's length at most.
+  # Strings of the test's length at most. The segment is "a", which url
+  # writes as it is, where it would write each zero byte as three.
   def test_a_path_segment_of_the_longest_string_is_pushed
     size = longest_string_size
     answer = in_long_child(<<~RUBY)
