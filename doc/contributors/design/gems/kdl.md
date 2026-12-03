@@ -595,6 +595,13 @@ shareable one. When a later slice gives a document native state that
 changes, it needs the `_dump_data`, `_load_data`, and `initialize_copy`
 hooks as ferro-url's `copy.rs` has them.
 
+`Init_` resolves magnus's lazy class lookup for each wrapped type, `Document`,
+`Entry`, `Identifier`, and `Node`, on the main Ractor, so that Ractors which
+each make their first object at once never race for it
+([ferro-arboard's design](arboard.md), "Ractors", has the hang). The test
+helper's `ClassLookups.watch` fails a test in which magnus looks a class up,
+so a wrapped type added later without the line fails the suite that wraps it.
+
 On Windows the Ractor tests run in a child Ruby, because of the Ruby 4.0
 bug [`arboard.md`](arboard.md), "Ruby 4.0's Ractor barrier on Windows",
 traces, and the gem's README describes it for users.

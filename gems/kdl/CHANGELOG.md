@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Ractors that each make their first `KdlDocument`, `KdlNode`, `KdlEntry`, or `KdlIdentifier` at once no longer hang the process.
+
 ## [0.1.2] - 2026-12-03
 
 ### Added

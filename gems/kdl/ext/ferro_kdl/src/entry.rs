@@ -278,6 +278,9 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native
         .define_class("Entry", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no
+    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    let _ = <Entry as magnus::TypedData>::class(ruby);
     native.const_set("ARGUMENT_OUT_OF_RANGE", ARGUMENT_OUT_OF_RANGE)?;
     native.const_set("NO_SUCH_PROPERTY", NO_SUCH_PROPERTY)?;
     native.define_singleton_method("entry_parse", function!(parse, 1))?;

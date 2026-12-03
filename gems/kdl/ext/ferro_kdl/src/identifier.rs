@@ -206,6 +206,9 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native
         .define_class("Identifier", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no
+    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    let _ = <Identifier as magnus::TypedData>::class(ruby);
     native.define_singleton_method("identifier_from", function!(from, 1))?;
     native.define_singleton_method("identifier_parse", function!(parse, 1))?;
     native.define_singleton_method("identifier_from_str", function!(from_str, 1))?;

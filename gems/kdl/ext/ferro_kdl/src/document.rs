@@ -248,6 +248,9 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native
         .define_class("Document", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no
+    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    let _ = <Document as magnus::TypedData>::class(ruby);
     native.define_singleton_method("parse", function!(parse, 1))?;
     native.define_singleton_method("parse_v2", function!(parse_v2, 1))?;
     native.define_singleton_method("from_str", function!(from_str, 1))?;
