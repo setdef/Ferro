@@ -173,16 +173,18 @@ rule](#the-error-rule).
 | a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
 | a class method that makes a value (`new`, `parse`, `from`, `from_str`, `try_from`, `from_iter`, `[]`, and `default` on a value type), on a class that holds a value or on a `Data` class | answers an instance of its receiver, so `Sub.new` answers a `Sub`, named or anonymous, and the value is wrapped in the receiver's class. No constructor raises an error that names something unrelated to the call, such as a class looked up by the receiver's name |
 | a class method that looks up one of a closed enum's predefined values (`from_str`, `from`, `try_from`, and `default` on an enum-like class) | answers that value whatever the receiver, since Rust's enum has no other values |
-| a method that derives a value from an instance (`to_owned`, `with`) | answers the crate's type, whatever the receiver's class |
+| a method that derives a value from an instance (`to_owned`, `with`) | where Ruby code makes the value, answers an instance of the receiver's class (`Data#with`, which is Ruby's own; `to_owned`, which answers the receiver; the builders of a frozen value, such as url's `ParseOptions`); where the native extension makes it (time's `Date#+`, url's `Url#join`), answers the crate's type |
 
 Ruby's own classes make a value in the receiver's class: `Class#new`,
 `Data`'s `new` and `[]`, `Time.at`, and `Array.[]` each answer an
 instance of a subclass that calls them, where `Encoding.find` answers the
-predefined `Encoding` whatever its receiver. Ruby 3.0 made the methods
-that derive a value from an instance, such as `Array#flatten` and
-`String#*`, answer the base class (Bug #6087, #10845), which is the third
-row. No document states a rule for class methods on a subclass, so the
-rows follow what those classes do ([setdef/Ferro#281](https://github.com/setdef/Ferro/issues/281)).
+predefined `Encoding` whatever its receiver. Ruby's methods that derive a
+value from an instance differ: `Data#with`, `dup`, and `clone` answer an
+instance of the receiver's class, where Ruby 3.0 made `Array#flatten` and
+`String#*` answer the base class (Bug #6087, #10845). The third row
+records what the gems' methods do. No document states a rule for class
+methods on a subclass, so the first two rows follow what Ruby's classes
+do ([setdef/Ferro#281](https://github.com/setdef/Ferro/issues/281)).
 A caller who does not subclass sees no difference.
 
 `Data` gives `==`, `eql?`, and `hash` by value, which the equality rows
