@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Modifiers.all` and `Modifiers.from_iter` on a subclass of `Modifiers` answer an instance of that subclass, where they answered a `Modifiers`.
+
 ## [0.9.7] - 2026-12-02
 
 ### Fixed

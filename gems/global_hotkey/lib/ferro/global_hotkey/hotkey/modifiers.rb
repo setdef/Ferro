@@ -218,7 +218,7 @@ module Ferro
           end
 
           def all
-            ALL
+            new(ALL.bits)
           end
 
           def all_named
@@ -256,9 +256,10 @@ module Ferro
             # check asks the object, so that a value that is not one is refused.
             raise TypeError, "wrong argument type #{iterator.class} (must respond to :each)" unless iterator.respond_to?(:each) # steep:ignore NoMethod
 
-            result = empty
+            # Each union answers a Modifiers, so the answer is made in the receiver.
+            result = Modifiers.empty
             iterator.each { |flags| result = result.union(flags) }
-            result
+            new(result.bits)
           end
         end
 

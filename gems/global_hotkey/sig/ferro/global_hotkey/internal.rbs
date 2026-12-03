@@ -122,8 +122,8 @@ module Ferro
         #   keyboard-types 0.8.3 src/modifiers.rs:1-55
         #++
 
-        # Every known flag, computed once and frozen, which Modifiers.all
-        # returns.
+        # Every known flag, computed once and frozen, whose bits Modifiers.all
+        # gives the receiver.
         ALL: Modifiers
 
         #--
