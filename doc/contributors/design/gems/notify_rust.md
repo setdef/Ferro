@@ -1316,6 +1316,14 @@ raises the `TypeError` Ruby raised before the hook existed. Ruby
 4.0 never calls the hooks for a Ractor, so the tests drive them directly
 on every Ruby.
 
+`Init_` resolves magnus's lazy class lookup for each wrapped type, the
+`Notification`, the `Image` on Linux, and each platform's handle, on the
+main Ractor, beside the code that defines its class, so that Ractors which
+each make their first object at once never race for it ([ferro-arboard's
+design](arboard.md), "Ractors", has the hang). The test helper's
+`ClassLookups.watch` fails a test in which magnus looks a class up, so a
+wrapped type added later without the line fails the suite that wraps it.
+
 On Windows the Ractor tests run in a child Ruby, for the Ruby 4.0.9
 scheduler bug [`arboard.md`](arboard.md), "Ruby 4.0's Ractor barrier on
 Windows", traces.
