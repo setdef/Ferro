@@ -12,6 +12,11 @@ require "minitest/autorun"
 require "rbconfig"
 require "tmpdir"
 require "tasks/desktop"
+require "tasks/class_lookups"
+
+# Fails each test in which magnus looks up a wrapped type's class, which
+# Init_ resolves so that Ractors never race for it.
+ClassLookups.watch
 
 # A clipboard is the session's, so only the desktop tests, in
 # test/desktop/, open one (doc/contributors/design/gate.md, "The tripwire").

@@ -821,7 +821,8 @@ each Ractor's first `Get` being the first `NoClone`; the threads at the
 hang were two waiting in the `OnceLock`, one waiting at the barrier inside
 the winner's `const_get`, and one that had started the barrier. A wrapped
 type added later needs the same line, which `test_class_lookups.rb`
-checks for each type that needs no clipboard to make.
+checks for each type that needs no clipboard to make, and which the test
+helper's `ClassLookups.watch` checks for the rest wherever a test wraps one.
 
 ## A clipboard's lifetime
 
