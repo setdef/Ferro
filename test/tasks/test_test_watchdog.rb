@@ -8,6 +8,7 @@
 require "test_helper"
 require "open3"
 require "rbconfig"
+require "tmpdir"
 
 # Tests the watchdog every test process loads, on a throwaway suite run in
 # its own process with a one-second limit.
@@ -16,9 +17,9 @@ class TestTestWatchdog < Minitest::Test
 
   # Four workers, so parallel tests run together on a machine with one core.
   # Four workers, so parallel tests run together on a machine with one core.
-  private def run_suite(body)
+  private def run_suite(body, env = {})
     script = %(require "tasks/test_watchdog"; require "minitest/autorun"; class TestFixture < Minitest::Test; #{body}; end)
-    Open3.capture2e({ "FERRO_TEST_TIMEOUT" => "1", "MT_CPU" => "4" }, RbConfig.ruby, "-I", ROOT, "-e", script, chdir: ROOT)
+    Open3.capture2e({ "FERRO_TEST_TIMEOUT" => "1", "MT_CPU" => "4" }.merge(env), RbConfig.ruby, "-I", ROOT, "-e", script, chdir: ROOT)
   end
 
   def test_a_hanging_test_fails_by_name_with_every_threads_backtrace
@@ -97,5 +98,36 @@ class TestTestWatchdog < Minitest::Test
 
     assert_predicate status, :success?, output
     assert_includes output, "3 runs, 3 assertions, 0 failures"
+  end
+
+  # Two test processes, as two gems' tests are in the gate, each hold the
+  # memory lock for 1.5 s inside a test, under a limit of 2 s. They must not
+  # hold it together, and the one that waits must not be ended for the wait,
+  # which with its own 1.5 s would pass the limit.
+  def test_one_process_waits_for_the_memory_lock_and_the_wait_is_not_its_tests_time
+    Dir.mktmpdir("ferro-memory-lock") do |dir|
+      log = File.join(dir, "log")
+      body = "def test_holds; TestWatchdog.exclusive_memory { " \
+        "File.write(#{log.dump}, \"in\\n\", mode: \"a\"); sleep 1.5; File.write(#{log.dump}, \"out\\n\", mode: \"a\") }; assert true; end"
+      env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock"), "FERRO_TEST_TIMEOUT" => "2" }
+
+      runs = Array.new(2) { Thread.new { run_suite(body, env) } }.map(&:value)
+
+      runs.each { |output, status| assert_predicate status, :success?, output }
+      assert_equal "in\nout\nin\nout\n", File.read(log)
+    end
+  end
+
+  # The lock is a file's, so a test process that ends while it holds the
+  # lock, killed at its limit, frees it for the next.
+  def test_a_process_ended_while_it_holds_the_memory_lock_frees_it
+    Dir.mktmpdir("ferro-memory-lock") do |dir|
+      env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
+      hung, = run_suite("def test_hangs; TestWatchdog.exclusive_memory { sleep 30 }; end", env)
+      output, status = run_suite("def test_takes_it; TestWatchdog.exclusive_memory { assert true }; end", env)
+
+      assert_includes hung, "TestFixture#test_hangs did not finish within 1 s"
+      assert_predicate status, :success?, output
+    end
   end
 end

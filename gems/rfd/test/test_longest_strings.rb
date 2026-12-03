@@ -25,7 +25,17 @@ class TestLongestStrings < Minitest::Test
   # path, and returns the value its last expression writes as JSON. The
   # child reads its program from standard input, as in_child does, and a
   # child still running after CHILD_LIMIT seconds is killed and the test fails.
-  private def in_long_child(script)
+  #
+  # A child that holds gigabytes (+gigabytes+) takes the lock that keeps two
+  # such children, in any gem's tests, from running at once
+  # (tasks/test_watchdog.rb); one that holds megabytes does not wait for it.
+  private def in_long_child(script, gigabytes: false)
+    return run_long_child(script) unless gigabytes
+
+    TestWatchdog.exclusive_memory { run_long_child(script) }
+  end
+
+  private def run_long_child(script)
     child = <<~RUBY
       $LOAD_PATH.unshift(#{LIB.dump})
       require "ferro/rfd"
@@ -70,7 +80,7 @@ class TestLongestStrings < Minitest::Test
   # encoding.
   def test_the_longest_text_string_is_taken_as_frozen_text
     size = longest_string_size
-    answer = in_long_child(<<~RUBY)
+    answer = in_long_child(<<~RUBY, gigabytes: true)
       source = #{long_string_source(size, 97, binary: false)}
       text = Ferro::Rfd.__send__(:string, source)
       [text.bytesize, text.encoding.name, text.frozen?, text.equal?(source), text.getbyte(0), text.getbyte(#{size - 1}),

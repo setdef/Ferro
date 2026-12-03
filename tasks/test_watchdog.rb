@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "fileutils"
 require "minitest"
 require "rbconfig"
 
@@ -26,6 +27,10 @@ require "rbconfig"
 # naming the test.
 #
 # The test tasks load it before Minitest (Minitest::TestTask#test_prelude).
+#
+# It also holds the lock that keeps a test's child process, which holds a
+# String of 2 GiB or more, from running beside another's, in any gem's
+# tests (doc/contributors/design/gate.md, "Tests that hold gigabytes").
 module TestWatchdog
   # Seconds a test may take.
   LIMIT = Float(ENV.fetch("FERRO_TEST_TIMEOUT", "60"))
@@ -42,10 +47,33 @@ module TestWatchdog
   # rather than -e, whose quoting differs on Windows.
   GUARD = File.expand_path("test_watchdog_guard.rb", __dir__)
 
+  # The file whose lock the test that holds gigabytes takes, shared by every
+  # test process of the gate's two runs (the pre-push hook sets the variable
+  # to one path for both), and by default one under this checkout's tmp/.
+  MEMORY_LOCK = ENV.fetch("FERRO_MEMORY_LOCK") { File.expand_path("../tmp/memory.lock", __dir__) }
+
   @running = {}
   @lock = Mutex.new
 
   class << self
+    # Runs the block, which starts a child process that holds a String of
+    # 2 GiB or more, while no other test process in the gate does the same:
+    # it waits for the lock first and holds it until the block ends, which
+    # ends with the child. The wait is not the test's time, so its limit
+    # starts again once the lock is taken.
+    def exclusive_memory(&)
+      test = @lock.synchronize { @running.dig(Thread.current, 0) }
+      FileUtils.mkdir_p(File.dirname(MEMORY_LOCK))
+      File.open(MEMORY_LOCK, File::RDWR | File::CREAT, 0o644) do |file|
+        unless file.flock(File::LOCK_EX | File::LOCK_NB)
+          finished if test
+          file.flock(File::LOCK_EX)
+          started(test) if test
+        end
+        yield
+      end
+    end
+
     # Starts the guard process and the watchdog thread.
     def start
       reader, @guard = IO.pipe

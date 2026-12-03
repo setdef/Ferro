@@ -66,13 +66,17 @@ module UrlSuite
   # and String#freeze go wrong on one of exactly that length, so a test of
   # that length is the test of the fault. A Ruby with 64-bit lengths has no
   # such limit, so the same test passes it 2**31, which it treats as any
-  # other. Asking for a buffer of 2**31 bytes raises RangeError at once on a
-  # Ruby whose lengths are 32 bits, before it allocates anything.
+  # other. Asking for a buffer of 2**62 bytes, more than any machine has, raises
+  # RangeError at once on a Ruby whose lengths are 32 bits, and NoMemoryError on
+  # one whose lengths are wider, before either allocates anything. (A buffer
+  # of 2**31 bytes would cost 2 GiB that the process keeps.)
   private def longest_string_size
-    String.new(capacity: 2 ** 31)
+    String.new(capacity: 2 ** 62)
     2 ** 31
   rescue RangeError
     (2 ** 31) - 1
+  rescue NoMemoryError
+    2 ** 31
   end
 
   # Ruby source for a String of +size+ bytes, binary or UTF-8, whose first

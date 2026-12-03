@@ -28,7 +28,17 @@ class TestLongestStrings < Minitest::Test
   # path, and returns the value its last expression writes as JSON. The
   # child reads its program from standard input, as in_child does, and a
   # child still running after CHILD_LIMIT seconds is killed and the test fails.
-  private def in_long_child(script)
+  #
+  # A child that holds gigabytes (+gigabytes+) takes the lock that keeps two
+  # such children, in any gem's tests, from running at once
+  # (tasks/test_watchdog.rb); one that holds megabytes does not wait for it.
+  private def in_long_child(script, gigabytes: false)
+    return run_long_child(script) unless gigabytes
+
+    TestWatchdog.exclusive_memory { run_long_child(script) }
+  end
+
+  private def run_long_child(script)
     child = <<~RUBY
       $LOAD_PATH.unshift(#{LIB.dump})
       require "ferro/url"
@@ -66,7 +76,7 @@ class TestLongestStrings < Minitest::Test
     # of the test's length at most.
     define_method("test_a_serializer_over_the_longest_non_utf8_string_with_#{name}_reads_its_prefix") do
       size = longest_string_size
-      answer = in_long_child(<<~RUBY)
+      answer = in_long_child(<<~RUBY, gigabytes: true)
         target = #{long_string_source(size, 97, binary: false)}.force_encoding(Encoding::US_ASCII)#{copy}
         finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, #{size}).clear.finish
         [finished.bytesize, finished.getbyte(0), finished.getbyte(#{size - 1})]
@@ -118,7 +128,7 @@ class TestLongestStrings < Minitest::Test
     # it while the append copies a shared target: two at most.
     define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_a_tail") do
       size = longest_string_size
-      answer = in_long_child(<<~RUBY)
+      answer = in_long_child(<<~RUBY, gigabytes: true)
         target = #{long_string_source(size, 97, binary: false)}#{copy}
         serializer = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, 0)
         begin
@@ -140,7 +150,7 @@ class TestLongestStrings < Minitest::Test
   # length at most.
   def test_a_byte_serialize_of_the_longest_string_peeks_and_gives_its_size_hint
     size = longest_string_size
-    answer = in_long_child(<<~RUBY)
+    answer = in_long_child(<<~RUBY, gigabytes: true)
       input = #{long_string_source(size, 97, binary: false)}
       input.setbyte(0, 32)
       iterator = Ferro::Url::FormUrlencoded.byte_serialize(input)
@@ -156,7 +166,7 @@ class TestLongestStrings < Minitest::Test
   # writes as it is, where it would write each zero byte as three.
   def test_a_path_segment_of_the_longest_string_is_pushed
     size = longest_string_size
-    answer = in_long_child(<<~RUBY)
+    answer = in_long_child(<<~RUBY, gigabytes: true)
       url = Ferro::Url::Url.parse("http://example.com/")
       url.path_segments_mut { |segments| segments.push("a" * #{size}) }.equal?(url)
       true

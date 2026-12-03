@@ -135,8 +135,14 @@ class TestWindows < Minitest::Test
     end
   RUBY
 
-  # The child's output and exit status, ended after a minute.
+  # The child's output and exit status, ended after a minute. A child can
+  # hold gigabytes, so it takes the lock that keeps two such children, in any
+  # gem's tests, from running at once (tasks/test_watchdog.rb).
   private def run_child(*sizes)
+    TestWatchdog.exclusive_memory { run_child_unlocked(*sizes) }
+  end
+
+  private def run_child_unlocked(*sizes)
     Dir.mktmpdir("ferro-arboard-child") do |dir|
       script = File.join(dir, "child.rb")
       File.write(script, CHILD)
@@ -201,13 +207,17 @@ class TestWindows < Minitest::Test
   LONGEST_NARROW_STRING = (2 ** 31) - 2
 
   # Whether this Ruby's Strings are longer than a 32-bit long holds. Asking
-  # for a buffer of 2**31 bytes raises RangeError at once on a Ruby whose
-  # lengths are 32 bits, before it allocates anything.
+  # for a buffer of 2**62 bytes, more than any machine has, raises RangeError
+  # at once on a Ruby whose lengths are 32 bits, and NoMemoryError on one whose
+  # lengths are wider, before either allocates anything. (A buffer of 2**31
+  # bytes would cost 2 GiB that the process keeps.)
   private def wide_strings?
-    String.new(capacity: 2 ** 31)
+    String.new(capacity: 2 ** 62)
     true
   rescue RangeError
     false
+  rescue NoMemoryError
+    true
   end
 
   # Skips unless the machine can commit +copies+ times a String of +size+

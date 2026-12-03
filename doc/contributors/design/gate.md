@@ -620,6 +620,52 @@ locks keep the shards' `cargo fetch` from racing each other or a build,
 and the gems' Rust tests from racing each other in `target/`. The whole
 gate, `bundle exec rake`, still runs its checks one at a time.
 
+### Tests that hold gigabytes
+
+Some tests check a String of 2 GiB, the shortest one a 32-bit long cannot
+hold, or of 2 GiB less a byte, the longest it can. Each makes it in a
+child process, since the fault it looks for ends the process. A String
+built from zero bytes (`String#*` of one) takes its buffer from calloc
+and writes none of it, so most children hold only what the gem writes,
+about 20 MB. Some hold the gem's copies of it: 2 to 8 GB in ferro-rfd's
+text case, ferro-url's non-UTF-8 prefix, append, byte_serialize and path
+segment cases, and ferro-arboard's Windows image tests. The gate starts
+each gem's tests in a rake of its own, and the hook runs the gate and the
+tests on Ruby 4.0 at once, so four of these children, and the test
+processes beside them, could hold that together, on top of the compiles.
+Runs of the hook measured 22 to 33 GB at their peak, more than a machine
+with 21 GB has, and the system ended test processes there. With the lock
+the peak was 14 GB, set by ferro-url's Rust tests and the Ruby tests'
+own processes.
+
+A test whose child holds gigabytes takes a lock first,
+`TestWatchdog.exclusive_memory` (`tasks/test_watchdog.rb`, which every
+test process loads), and holds it until the child ends. The lock is
+`flock` on a file, `tmp/memory.lock`, so it frees itself when its holder
+ends, killed or not. The hook gives both of its runs the one path
+(`FERRO_MEMORY_LOCK`), since the run on Ruby 4.0 has a checkout of its
+own. So at most one such child runs in the whole gate. The test's time
+limit does not run while it waits for the lock: the watchdog stops the
+test's clock and starts it again once the lock is taken, so the wait does
+not end the test that waits. A child that holds megabytes does not take
+the lock.
+
+The rule for a new test: one whose child holds 1 GB or more, whether it
+makes the String or the gem copies it, runs inside
+`TestWatchdog.exclusive_memory`, and the String it starts from is built
+from zero bytes where the test allows. Holding that much in the test
+process would keep it for the rest of that gem's tests, so the test
+starts a child. The sizes stay: a shorter String, on a Ruby with 64-bit
+lengths, would miss the boundary of a 32-bit length, which these tests
+exist to check. The lock does not reach a Rust test, which runs in its
+own process: ferro-url's Rust test of a 4 GiB String is outside it.
+
+A test process holds nothing for the check that a Ruby's lengths are wider
+than 32 bits: `String.new(capacity: 2 ** 62)` raises RangeError where a
+long is 32 bits and NoMemoryError where lengths are wider, and allocates
+nothing. Asking for 2**31 bytes gave the same answer but cost 2 GiB, which
+the process kept (on Ruby 4.0, for good), each time any test asked.
+
 ### Option sets beside the gate
 
 A gem's option sets build code that its default build leaves out

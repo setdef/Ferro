@@ -41,7 +41,10 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
 # clone (test/tasks/test_changelog_links.rb).
 FERRO_PUSH_REMOTE=${1:-}
 FERRO_PRE_PUSH=1
-export FERRO_PUSH_REMOTE FERRO_PRE_PUSH
+# The one lock that the tests holding gigabytes take, for the gate and the
+# run on Ruby 4.0 in its checkout of its own alike (tasks/test_watchdog.rb).
+FERRO_MEMORY_LOCK=$root/tmp/memory.lock
+export FERRO_PUSH_REMOTE FERRO_PRE_PUSH FERRO_MEMORY_LOCK
 
 zero=0000000000000000000000000000000000000000
 head=$(git rev-parse HEAD) || exit 1

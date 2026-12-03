@@ -35,13 +35,17 @@ class TestStringLengths < Minitest::Test
   end
 
   # Whether this Ruby's Strings are longer than a 32-bit long holds: asking
-  # for a buffer of 2**31 bytes raises RangeError at once on a Ruby whose
-  # lengths are 32 bits, before it allocates anything.
+  # for a buffer of 2**62 bytes, more than any machine has, raises RangeError
+  # at once on a Ruby whose lengths are 32 bits, and NoMemoryError on one whose
+  # lengths are wider, before either allocates anything. (A buffer of 2**31
+  # bytes would cost 2 GiB that the process keeps.)
   private def wide_strings?
-    String.new(capacity: 2 ** 31)
+    String.new(capacity: 2 ** 62)
     true
   rescue RangeError
     false
+  rescue NoMemoryError
+    true
   end
 
   # The script's prelude: the length, a Literal and a StringLiteral of each
