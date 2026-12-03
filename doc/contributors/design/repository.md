@@ -452,7 +452,11 @@ released version. The command runs on Cutter's runner, which has Ruby
 and no bundle, so the script needs only Ruby's standard library. Cutter
 then starts CI on that commit, since a push made with a run's token
 starts no workflow. A record that stops after the release is published
-fails the job, and running the job again records it.
+warns and passes the job, since the release is published whatever the
+record does, and the next run for `trunk` records it, as does running
+the tag run's job again. A run for `trunk` gives the record command the
+release's `CUTTER_VERSION` and `CUTTER_TAG_PREFIX`, as the tag's run
+does.
 
 A tag's run has its tag for its concurrency group, so that no push to
 `trunk` replaces it while it waits.
