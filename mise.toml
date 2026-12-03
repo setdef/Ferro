@@ -37,8 +37,8 @@ ruby.compile = false
 # RubyInstaller's build of Ruby's master instead. Ferro supports Ruby 4.0
 # too, and CI runs it on every system. A gem built on a Ruby preview
 # loads only on that preview (tasks/platform_gem.rb), so precompiled gems
-# are built on exactly this version; the Platform gems workflow reads it
-# from here.
+# are built on exactly this version; CI's precompiled job reads it from
+# here.
 ruby = { version = "4.1.0-preview1", os = ["linux", "macos"] }
 python = "3.12"
 # pre-commit runs a person's commit hook, which tasks/setup.rb installs

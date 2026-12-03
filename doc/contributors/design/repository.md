@@ -350,9 +350,7 @@ runs the gem's smoke script against the installed gem. The gate builds
 no precompiled gem, so trunk's runs build them: a fault only a
 precompiled build shows, such as a glibc symbol past 2.28, then turns
 trunk red, where at a tag it would stop the release and use its version
-up. The Platform gems workflow builds the same gems from a tag's sources
-when the maintainer dispatches it, or for each tag of either gem, and
-keeps them as artifacts; it publishes nothing.
+up.
 
 ### The public API and the native layer
 

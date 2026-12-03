@@ -1229,10 +1229,7 @@ ferro-url's, and a release tag's run puts those gems in the release
 which usage-lib's package holds below its top level, since the
 extension holds the kdl-rs, heck, and shell-words code those files
 cover while usage-lib declares `MIT` alone. A precompiled gem
-carries the default features. A release tagged before the rename,
-`ferro-usage-lib/vX.Y.Z`, builds only from the Platform gems workflow
-at its tag: dispatch that workflow on the tag itself, since the tooling of a later
-commit has no `gems/usage-lib`.
+carries the default features.
 
 ## Tests
 
