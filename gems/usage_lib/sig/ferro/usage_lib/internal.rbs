@@ -246,6 +246,10 @@ end
 module Ferro
   module UsageLib
     module ErrorVariant
+      # The class that declares the variant's fields: the receiver, or the
+      # nearest superclass that does, since a subclass declares none.
+      def variant_class: () -> Class
+
       # The kinds of the variant's fields, in Rust's order, by name; the names
       # of a tuple variant's fields are only for this table.
       def field_kinds: () -> Hash[Symbol, Symbol]

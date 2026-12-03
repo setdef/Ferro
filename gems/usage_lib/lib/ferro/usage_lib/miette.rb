@@ -52,7 +52,7 @@ module Ferro
 
         private_class_method def self.texts_of(error)
           if error.class.is_a?(ErrorVariant)
-            texts = Native.miette_texts(Arguments.path_of(error.class), error.__send__(:native_fields))
+            texts = Native.miette_texts(Arguments.path_of((_ = error.class).variant_class), error.__send__(:native_fields))
             return texts || [error.message, nil]
           end
 
