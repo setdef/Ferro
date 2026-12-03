@@ -5,13 +5,14 @@ module Ferro
   module Idna
     # A call into the idna crate panicked.
     #
-    # The crate has one error, Errors, and the gem raises it for what the
-    # crate returns: a domain that fails UTS #46. A panic is Rust's crash on
-    # a broken assumption, and one inside the crate would otherwise end the
-    # Ruby process, so the gem catches it and raises this class instead, with
-    # the message `idna panicked: ` and the crate's text. Rust also prints
-    # the panic on standard error. Errors is not a subclass of this class, so
-    # rescue the two separately ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
+    # The crate has one error, Errors, and the gem raises it for what the crate
+    # returns: a domain that fails UTS #46. A panic is Rust's crash on a broken
+    # assumption, and one inside the crate would otherwise end the Ruby process,
+    # so the gem catches it and raises this class instead, with the message
+    # `idna panicked: ` and the crate's text. Rust also prints the panic on
+    # standard error. Errors is not a subclass of this class, so rescue the two
+    # separately ([the Exceptions section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
     #
     # The inputs the crate is known to panic on never reach it. The gem
     # refuses them first with `ArgumentError` and the crate's panic message,

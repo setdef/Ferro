@@ -55,8 +55,8 @@ module Ferro
       def self.default: () -> Idna
 
       # Creates the converter for `config`, frozen. Raises `TypeError` for
-      # anything but a Config
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # anything but a Config ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Idna::new`
       # ([src/deprecated.rs:72-74](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#72-74)).
       #
@@ -85,26 +85,26 @@ module Ferro
       # nothing on failure. Any other failure leaves `out` as it was.
       #
       # `out` stays the same object, with the text appended in place and its
-      # encoding as it was. The gem reads `out` as text, as it reads
-      # `domain`, so an `out` in an encoding the gem cannot read raises
-      # `EncodingError` ([Text
-      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). The text goes on
-      # with `<<`, so the answer follows Ruby's rules for it: ASCII text
-      # leaves any ASCII-compatible `out` in its encoding, and an `out` that
-      # holds only ASCII takes UTF-8 for other text. A binary `out` takes the
-      # bytes as they are and stays binary. An `out` Ruby cannot append to,
-      # such as non-ASCII Latin-1 text given non-ASCII output, raises
-      # Encoding::CompatibilityError after the crate has run. A frozen `out`
-      # raises `FrozenError`, and an `out` that is not a String `TypeError`,
-      # both before the crate runs
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
-      # `Idna::to_ascii`
+      # encoding as it was. The gem reads `out` as text, as it reads `domain`,
+      # so an `out` in an encoding the gem cannot read raises `EncodingError`
+      # ([the Text arguments section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). The text goes on
+      # with `<<`, so the answer follows Ruby's rules for it: ASCII text leaves
+      # any ASCII-compatible `out` in its encoding, and an `out` that holds only
+      # ASCII takes UTF-8 for other text. A binary `out` takes the bytes as they
+      # are and stays binary. An `out` Ruby cannot append to, such as non-ASCII
+      # Latin-1 text given non-ASCII output, raises Encoding::CompatibilityError
+      # after the crate has run. A frozen `out` raises `FrozenError`, and an
+      # `out` that is not a String `TypeError`, both before the crate runs ([the
+      # Exceptions section of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
+      # Mirrors the crate's `Idna::to_ascii`
       # ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)),
       # which appends to a `&mut String`, a String the caller lends it to
       # change.
       #
       # It holds the GVL while the crate works, and its time grows with the
-      # length of `domain` and `out` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # length of `domain` and `out` ([the Cost section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.
@@ -156,14 +156,16 @@ module Ferro
       # error marked by U+FFFD, so a person can see where it went wrong.
       #
       # `out` is read and changed as for #to_ascii: the same object, with the
-      # text appended and its encoding as it was. A frozen `out` raises `FrozenError`, and an `out` that is
-      # not a String `TypeError`, both before the crate runs
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # text appended and its encoding as it was. A frozen `out` raises
+      # `FrozenError`, and an `out` that is not a String `TypeError`, both
+      # before the crate runs ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Idna::to_unicode`
       # ([src/deprecated.rs:107-128](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#107-128)).
       #
       # It holds the GVL while the crate works, and its time grows with the
-      # length of `domain` and `out` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # length of `domain` and `out` ([the Cost section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.

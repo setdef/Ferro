@@ -48,8 +48,8 @@ module Ferro
     #
     # Mirrors the idna crate's module `uts46`
     # ([src/uts46.rs](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs)),
-    # whose struct of the same name is Uts46::Uts46 ([The idna
-    # crate](rdoc-ref:Ferro::Idna@The+idna+crate)).
+    # whose struct of the same name is Uts46::Uts46 ([the idna crate section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@The+idna+crate)).
     #
     # ### Examples
     #
@@ -89,11 +89,13 @@ module Ferro
       #     (`idna panicked: assertion failed: bytes.is_ascii()`), and Rust
       #     prints the panic on standard error.
       #
-      # It converts `domain_name` to UTF-8 first ([Text
-      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)), and raises
+      # It converts `domain_name` to UTF-8 first ([the Text arguments section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)), and raises
       # `EncodingError` when it cannot, and `TypeError` for `nil` or a Symbol
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). It holds the GVL
-      # while it counts ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). It holds the GVL while
+      # it counts ([the Cost section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
       #
       # Mirrors the crate's `uts46::verify_dns_length`
       # ([src/uts46.rs:456-486](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#456-486)).

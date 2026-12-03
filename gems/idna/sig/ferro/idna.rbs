@@ -28,11 +28,11 @@ module Ferro
   # conversion, and its URI refuses the host
   # (`URI::InvalidURIError: URI must be ascii only`).
   #
-  # This module binds the idna crate one to one ([The idna
-  # crate](rdoc-ref:Ferro::Idna@The+idna+crate)). It implements IDNA as the
+  # This module binds the idna crate one to one ([the idna crate
+  # section](rdoc-ref:Ferro::Idna@The+idna+crate)). It implements IDNA as the
   # WHATWG URL Standard (https://url.spec.whatwg.org/#idna) defines it, and
-  # exposes the algorithms beneath: UTS #46 as Uts46, and Punycode (RFC 3492)
-  # as Punycode. Choose by what you do with the name:
+  # exposes the algorithms beneath: UTS #46 as Uts46, and Punycode (RFC 3492) as
+  # Punycode. Choose by what you do with the name:
   #
   # *   To look a name up, or to put it in a URL:
   #     Ferro::Idna.domain_to_ascii_cow with AsciiDenyList::URL, which runs the
@@ -106,7 +106,7 @@ module Ferro
   #     borrowed String, so Ferro::Idna.domain_to_ascii_cow and
   #     Ferro::Idna.domain_to_ascii_from_cow do the same thing.
   # *   `&[u8]` and `&str`, bytes and UTF-8 text: a String for both, read as
-  #     [Text arguments](rdoc-ref:Ferro::Idna@Text+arguments) says.
+  #     [the Text arguments section](rdoc-ref:Ferro::Idna@Text+arguments) says.
   # *   A `char`, one Unicode character: a String of one character, as
   #     `String#chars` answers them. A `Vec<char>` or a `&[char]`, a
   #     sequence of them, is an Array of those Strings wherever it crosses:
@@ -147,8 +147,8 @@ module Ferro
   #     raises Error (`idna panicked: ...`). Either is an exception you can
   #     rescue, and the process goes on.
   # *   `Send` and `Sync`, a type's safety across threads: every value you
-  #     configure the gem with is frozen and shareable between Ractors
-  #     ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
+  #     configure the gem with is frozen and shareable between Ractors ([the
+  #     Threads and Ractors section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
   #
   # ## Text arguments
   #
@@ -175,8 +175,8 @@ module Ferro
   #     read as UTF-8 raises `EncodingError`. These methods also take any
   #     object with `to_str`.
   #
-  # In both forms, `nil`, a Symbol, or another object raises `TypeError`
-  # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Every String the gem
+  # In both forms, `nil`, a Symbol, or another object raises `TypeError` ([the
+  # Exceptions section](rdoc-ref:Ferro::Idna@Exceptions)). Every String the gem
   # answers is a new, unfrozen String in UTF-8.
   #
   # The same Latin-1 String fares differently in the two forms:
@@ -257,21 +257,19 @@ module Ferro
   #     `clone(freeze: false)` on a value that cannot be unfrozen.
   #
   # EncodingError
-  # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds
-  #     an invalid byte (`invalid byte sequence in UTF-8`), or a binary String
-  #     with a byte over 127 (`expected utf-8, got ASCII-8BIT`) ([Text
-  #     arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Also its subclass
-  #     Encoding::CompatibilityError from Uts46::Uts46#process, when Ruby
-  #     cannot append the output to a String sink, and from
-  #     Ferro::Idna::Idna#to_ascii and #to_unicode, when it cannot append to
-  #     `out`: a non-empty String in an encoding that is not
-  #     ASCII-compatible, such as UTF-16LE, or one that holds non-ASCII text
-  #     in an encoding other than UTF-8 while the output is not ASCII. The
-  #     crate has run by then, the error takes the place of the answer or of
-  #     ValidityError, and the String Ruby could not append to keeps what it
-  #     held. Ruby appends to `ascii_sink` after `sink`, so
-  #     when the append to `ascii_sink` fails, `sink` already has its
-  #     output.
+  # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds an
+  #     invalid byte (`invalid byte sequence in UTF-8`), or a binary String with
+  #     a byte over 127 (`expected utf-8, got ASCII-8BIT`) ([the Text arguments
+  #     section](rdoc-ref:Ferro::Idna@Text+arguments)). Also its subclass
+  #     Encoding::CompatibilityError from Uts46::Uts46#process, when Ruby cannot
+  #     append the output to a String sink, and from Ferro::Idna::Idna#to_ascii
+  #     and #to_unicode, when it cannot append to `out`: a non-empty String in
+  #     an encoding that is not ASCII-compatible, such as UTF-16LE, or one that
+  #     holds non-ASCII text in an encoding other than UTF-8 while the output is
+  #     not ASCII. The crate has run by then, the error takes the place of the
+  #     answer or of ValidityError, and the String Ruby could not append to
+  #     keeps what it held. Ruby appends to `ascii_sink` after `sink`, so when
+  #     the append to `ascii_sink` fails, `sink` already has its output.
   #
   # FrozenError
   # :   A frozen String `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
@@ -313,10 +311,10 @@ module Ferro
   #
   # ## Threads and Ractors
   #
-  # Call the gem from any thread, and from any Ractor. Every call holds
-  # Ruby's global VM lock (the GVL) while the crate works, so no other Ruby
-  # thread runs until it returns; [Cost](rdoc-ref:Ferro::Idna@Cost) says for
-  # how long.
+  # Call the gem from any thread, and from any Ractor. Every call holds Ruby's
+  # global VM lock (the GVL) while the crate works, so no other Ruby thread runs
+  # until it returns; [the Cost section](rdoc-ref:Ferro::Idna@Cost) says for how
+  # long.
   #
   # Uts46::Uts46#to_user_interface and Uts46::Uts46#process call your block
   # or callable in the middle of the crate's work, on your thread. It runs as
@@ -342,15 +340,14 @@ module Ferro
   #
   # ## Cost
   #
-  # Every call holds the GVL while the crate works
-  # ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)). A
-  # call copies its input once and answers new Strings, and its time grows
-  # with the input's length. Measured with Ruby 4.1 on an x86-64 Linux
-  # machine, a domain such as `Bücher.example` takes under a microsecond. A
-  # megabyte of ASCII labels takes 2 milliseconds, a megabyte of labels such
-  # as `üüü` takes 7, and ten megabytes of those take 85, all of it with the
-  # lock held. A name DNS can look up has at most 253 bytes, so only
-  # unchecked input makes a long call.
+  # Every call holds the GVL while the crate works ([the Threads and Ractors
+  # section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)). A call copies its input
+  # once and answers new Strings, and its time grows with the input's length.
+  # Measured with Ruby 4.1 on an x86-64 Linux machine, a domain such as
+  # `Bücher.example` takes under a microsecond. A megabyte of ASCII labels takes
+  # 2 milliseconds, a megabyte of labels such as `üüü` takes 7, and ten
+  # megabytes of those take 85, all of it with the lock held. A name DNS can
+  # look up has at most 253 bytes, so only unchecked input makes a long call.
   #
   # Punycode can take time that grows with the square of a label's length,
   # so UTS #46 processing treats a label as an error past 1,000 non-ASCII
@@ -379,9 +376,10 @@ module Ferro
   module Idna
     # The version of ferro-idna, in the form `MAJOR.MINOR.PATCH`.
     #
-    # It follows this gem's API, not the crate's version. The version of
-    # the idna crate it binds is in the gemspec's `idna_version` metadata
-    # and in [The idna crate](rdoc-ref:Ferro::Idna@The+idna+crate).
+    # It follows this gem's API, not the crate's version. The version of the
+    # idna crate it binds is in the gemspec's `idna_version` metadata and in
+    # [the idna crate section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@The+idna+crate).
     #
     # ### Example
     #
@@ -415,20 +413,20 @@ module Ferro
     # addition to the domain to ASCII algorithm.
     #
     # It reads `domain`'s bytes, whatever its encoding, and bytes that are not
-    # UTF-8 are an error in the domain ([Text
-    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). An empty String, a
-    # lone `.`, a trailing dot, and an IPv4 address come back as they went
-    # in. AsciiDenyList::URL denies `[` and `]`, so an IPv6 address in
-    # brackets fails: check for one first, as a URL parser does.
+    # UTF-8 are an error in the domain ([the Text arguments section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). An empty String, a
+    # lone `.`, a trailing dot, and an IPv4 address come back as they went in.
+    # AsciiDenyList::URL denies `[` and `]`, so an IPv6 address in brackets
+    # fails: check for one first, as a URL parser does.
     #
-    # Raises Errors when the domain fails, and `TypeError` when `domain` is
-    # not a String or `ascii_deny_list` is not an AsciiDenyList
-    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
-    # `domain_to_ascii_cow`
+    # Raises Errors when the domain fails, and `TypeError` when `domain` is not
+    # a String or `ascii_deny_list` is not an AsciiDenyList ([the Exceptions
+    # section of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the
+    # crate's `domain_to_ascii_cow`
     # ([src/lib.rs:86-115](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#86-115)).
-    # In Rust it reads the domain where it lies and answers it unchanged
-    # without a copy when it can; in Ruby every call copies the domain once
-    # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    # In Rust it reads the domain where it lies and answers it unchanged without
+    # a copy when it can; in Ruby every call copies the domain once ([the Cost
+    # section of Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, the domain, read as bytes.
@@ -463,8 +461,9 @@ module Ferro
     #     # raises Ferro::Idna::Errors: Errors
     def self.domain_to_ascii_cow: (String domain, Uts46::AsciiDenyList ascii_deny_list) -> String
     # Does what domain_to_ascii_cow does, and answers the same results for the
-    # same arguments ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments),
-    # [Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
+    # same arguments ([the Text arguments section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments), [the Exceptions section
+    # of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
     #
     # The two differ only in Rust, where this one takes a value that is
     # either borrowed (read where it lies) or owned (handed over), and can
@@ -473,8 +472,8 @@ module Ferro
     # `domain_to_ascii_from_cow`
     # ([src/lib.rs:117-142](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#117-142)).
     #
-    # It costs what domain_to_ascii_cow does
-    # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    # It costs what domain_to_ascii_cow does ([the Cost section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, the domain, read as bytes.
@@ -499,16 +498,17 @@ module Ferro
     # passes into the answer, so check the answer before you put it in a
     # URL.
     #
-    # It converts `domain` to UTF-8 first, so a Latin-1 String works and
-    # one it cannot read raises `EncodingError` ([Text
-    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
-    # domain fails, and `TypeError` for `nil` or a Symbol
-    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
-    # `domain_to_ascii`
+    # It converts `domain` to UTF-8 first, so a Latin-1 String works and one it
+    # cannot read raises `EncodingError` ([the Text arguments section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
+    # domain fails, and `TypeError` for `nil` or a Symbol ([the Exceptions
+    # section of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the
+    # crate's `domain_to_ascii`
     # ([src/lib.rs:144-157](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#144-157)).
     #
-    # It holds the GVL while the crate works, and its time grows with the
-    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    # It holds the GVL while the crate works, and its time grows with the length
+    # of `domain` ([the Cost section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.
@@ -533,16 +533,17 @@ module Ferro
     # record-based protocols. It also rejects an empty String, a trailing
     # root dot, and a label over 63 bytes.
     #
-    # It converts `domain` to UTF-8 first ([Text
-    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
+    # It converts `domain` to UTF-8 first ([the Text arguments section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
     # domain fails, `EncodingError` when the gem cannot read it as UTF-8, and
-    # `TypeError` for `nil` or a Symbol
-    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # `TypeError` for `nil` or a Symbol ([the Exceptions section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
     # `domain_to_ascii_strict`
     # ([src/lib.rs:159-175](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#159-175)).
     #
-    # It holds the GVL while the crate works, and its time grows with the
-    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    # It holds the GVL while the crate works, and its time grows with the length
+    # of `domain` ([the Cost section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.
@@ -579,16 +580,17 @@ module Ferro
     # to illustrate them to the user. When the second item is an Errors, the
     # text must not be used in a network protocol.
     #
-    # It converts `domain` to UTF-8 first ([Text
-    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises
-    # `EncodingError` when the gem cannot read `domain` as UTF-8, and
-    # `TypeError` for `nil` or a Symbol
-    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # It converts `domain` to UTF-8 first ([the Text arguments section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). Raises `EncodingError`
+    # when the gem cannot read `domain` as UTF-8, and `TypeError` for `nil` or a
+    # Symbol ([the Exceptions section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
     # `domain_to_unicode`
     # ([src/lib.rs:177-198](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#177-198)).
     #
-    # It holds the GVL while the crate works, and its time grows with the
-    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    # It holds the GVL while the crate works, and its time grows with the length
+    # of `domain` ([the Cost section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.

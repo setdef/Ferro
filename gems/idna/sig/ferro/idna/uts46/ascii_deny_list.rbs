@@ -102,10 +102,11 @@ module Ferro
         # character it refuses, checking the characters in the crate's order
         # (`ASCII deny list must not contain letters.`), and `TypeError` for a
         # `deny_list` that is not text. It converts `deny_list` to UTF-8 first
-        # ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments),
-        # [Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). The crate panics on
-        # these lists, which would end a Rust program; the gem refuses them
-        # before they reach it. Mirrors the crate's `AsciiDenyList::new`
+        # ([the Text arguments section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments), [the Exceptions
+        # section of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). The crate
+        # panics on these lists, which would end a Rust program; the gem refuses
+        # them before they reach it. Mirrors the crate's `AsciiDenyList::new`
         # ([src/uts46.rs:277-323](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#277-323)).
         #
         # deny_glyphless

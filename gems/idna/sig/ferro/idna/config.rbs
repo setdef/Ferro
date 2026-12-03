@@ -193,8 +193,8 @@ module Ferro
       # The crate panics for `true`, which would end a Rust program; the gem
       # refuses it first and raises `ArgumentError` with the crate's message,
       # `IDNA 2008 rules are no longer supported`, for `true` and any other
-      # value Ruby counts as true
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # value Ruby counts as true ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Config::use_idna_2008_rules`
       # ([src/deprecated.rs:204-214](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#204-214)).
       #
@@ -214,16 +214,17 @@ module Ferro
       # (http://www.unicode.org/reports/tr46/#ToASCII) under this
       # configuration's flags, and answers a new String.
       #
-      # It converts `domain` to UTF-8 first ([Text
-      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when
+      # It converts `domain` to UTF-8 first ([the Text arguments section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when
       # the domain fails, `EncodingError` when the gem cannot read `domain` as
-      # UTF-8, and `TypeError` for `nil` or a Symbol
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # UTF-8, and `TypeError` for `nil` or a Symbol ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Config::to_ascii`
       # ([src/deprecated.rs:234-239](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#234-239)).
       #
       # It holds the GVL while the crate works, and its time grows with the
-      # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # length of `domain` ([the Cost section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.
@@ -242,15 +243,17 @@ module Ferro
       # Ferro::Idna.domain_to_unicode does: the text, and `nil` or an Errors
       # that is not raised, with each error marked by U+FFFD in the text.
       #
-      # It converts `domain` to UTF-8 first ([Text
-      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)), and raises
+      # It converts `domain` to UTF-8 first ([the Text arguments section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)), and raises
       # `EncodingError` when it cannot, and `TypeError` for `nil` or a Symbol
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Config::to_unicode`
       # ([src/deprecated.rs:241-247](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#241-247)).
       #
       # It holds the GVL while the crate works, and its time grows with the
-      # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # length of `domain` ([the Cost section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.

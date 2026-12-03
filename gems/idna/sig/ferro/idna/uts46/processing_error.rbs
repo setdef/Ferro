@@ -21,11 +21,11 @@ module Ferro
       #
       # Each of the idna crate's variants is a subclass: ValidityError, which
       # Uts46#process raises for a domain in error, and SinkError, which it
-      # raises when a sink's `write` raises. The crate
-      # gives the type no `Display` text (Rust's text for a person), so each
-      # message is the variant's name, its `Debug` text. It is not a subclass
-      # of Errors, which the other conversions raise
-      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
+      # raises when a sink's `write` raises. The crate gives the type no
+      # `Display` text (Rust's text for a person), so each message is the
+      # variant's name, its `Debug` text. It is not a subclass of Errors, which
+      # the other conversions raise ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
       #
       # `==` answers whether two errors are the same variant, whatever their
       # messages and backtraces, as the crate's `PartialEq` (Rust's trait

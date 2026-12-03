@@ -30,8 +30,8 @@ module Ferro
     #
     # Only a domain that fails raises this class. A panic inside the crate
     # raises Error, a separate class, and Uts46::Uts46#process raises
-    # Uts46::ProcessingError::ValidityError
-    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). `==` is Ruby's
+    # Uts46::ProcessingError::ValidityError ([the Exceptions section of
+    # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). `==` is Ruby's
     # Exception#==, since the crate defines no equality for `Errors`.
     #
     # Mirrors the crate's `Errors`
