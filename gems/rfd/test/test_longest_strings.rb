@@ -14,7 +14,10 @@ require "test_helper"
 # without them (longest_string_size, in test_helper.rb). Each test runs in a
 # child, since the fault ends the process, and the tests run one after
 # another. A child makes the one String of the test's length that it needs,
-# and holds the gem's copy of it beside it: two Strings of that length at most.
+# of zero bytes (long_string_source), and holds in memory only what the gem
+# writes of it: on Linux, nothing for the binary copy, which shares the
+# String's bytes, and one copy, 2 GiB, for text, which the native layer
+# checks.
 class TestLongestStrings < Minitest::Test
   include RfdSuite
 
@@ -47,19 +50,18 @@ class TestLongestStrings < Minitest::Test
     end
   end
 
-  { "binary" => '"\\xFF".b', "utf8" => '"a"' }.each do |kind, fill|
+  { "binary" => 255, "utf8" => 97 }.each do |kind, byte|
     # The bytes of a write are a frozen binary copy of the caller's String.
     define_method("test_the_longest_#{kind}_string_is_written_as_frozen_binary_bytes") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY)
-        source = #{fill} * #{size}
+        source = #{long_string_source(size, byte, binary: kind == 'binary')}
         encoding = source.encoding
         bytes = Ferro::Rfd.__send__(:bytes, source)
         [bytes.bytesize, bytes.encoding == Encoding::BINARY, bytes.frozen?, bytes.equal?(source), bytes.getbyte(0), bytes.getbyte(#{size - 1}),
          source.frozen?, source.encoding == encoding, source.bytesize]
       RUBY
 
-      byte = (kind == "binary") ? 255 : 97
       assert_equal [size, true, true, false, byte, byte, false, true, size], answer
     end
   end
@@ -69,7 +71,7 @@ class TestLongestStrings < Minitest::Test
   def test_the_longest_text_string_is_taken_as_frozen_text
     size = longest_string_size
     answer = in_long_child(<<~RUBY)
-      source = "a" * #{size}
+      source = #{long_string_source(size, 97, binary: false)}
       text = Ferro::Rfd.__send__(:string, source)
       [text.bytesize, text.encoding.name, text.frozen?, text.equal?(source), text.getbyte(0), text.getbyte(#{size - 1}),
        source.frozen?, source.bytesize]
