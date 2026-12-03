@@ -99,9 +99,8 @@ class TestReadme < Minitest::Test
     tag = README[%r{tag: "ferro-usage_lib/v([^"]+)"}, 1]
     changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
 
-    # The tag of a released version: a release commit names its own tag,
-    # and the commits before it the last one (the bump task changes no
-    # README, so it cannot name the version it is about to release).
+    # The tag of a released version: the commit that records a release
+    # names its own tag, and the commits before it the last one.
     assert_includes changelog, "## [#{tag}] - "
   end
 end

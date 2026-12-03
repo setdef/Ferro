@@ -394,7 +394,7 @@ class TestGateAffected < Minitest::Test
     assert_includes reach.checks("tasks/test_watchdog_guard.rb"), "test"
     assert_includes reach.checks("tasks/rbs_parity.rb"), "lint:rbs"
     assert_includes reach.checks("tasks/lint.rb"), "lint:rbs"
-    assert_empty reach.checks("tasks/bump.rb")
+    assert_empty reach.checks("tasks/release.rb")
   end
 
   # Which checks each lint tool's command runs in.

@@ -79,8 +79,6 @@ class Impact
   # TestGateAffected derives each file's checks from the Rakefile and fails
   # when this lists fewer.
   TASK_FILES = {
-    "tasks/bump.rb" => [],
-    "tasks/bumps.rake" => [],
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/changelog.rb" => [],
     "tasks/class_lookups.rb" => %w[test],

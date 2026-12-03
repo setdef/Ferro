@@ -205,7 +205,7 @@ class TestImpact < Minitest::Test
   # The release tooling runs in no check of the gate's, so a change to it
   # runs the tooling's tests and the checks every push runs.
   def test_a_task_file_no_check_runs_runs_only_the_repository_s_checks
-    %w[tasks/bump.rb tasks/bumps.rake tasks/changelog.rb tasks/release.rb tasks/releases.rake tasks/version_files.rb].each do |path|
+    %w[tasks/changelog.rb tasks/release.rb tasks/releases.rake tasks/version_files.rb].each do |path|
       assert_equal Impact::WHOLE, impact(path).tasks, path
     end
   end
@@ -216,7 +216,7 @@ class TestImpact < Minitest::Test
     result = impact("tasks/lint.rake")
 
     assert result.whole?("rubocop")
-    refute impact("tasks/bump.rb").whole?("rubocop")
+    refute impact("tasks/release.rb").whole?("rubocop")
     assert impact("tasks/gate.rake").whole?("rubocop")
   end
 

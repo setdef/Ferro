@@ -10,8 +10,8 @@ require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/gem_version"
 
 # Tests that each gem's README names its own gem's release tags and gem
-# files only at the version its version.rb has, which <tt>rake bump:<name></tt> keeps true at
-# each release.
+# files only at the version its version.rb has, which the record command
+# (tasks/version_files.rb) keeps true at each release.
 class TestReadmeVersions < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 

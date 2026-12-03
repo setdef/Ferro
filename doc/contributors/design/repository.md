@@ -396,11 +396,9 @@ a human step; AGENTS.md says who runs each release task.
 
 A release is a tag on a `trunk` commit whose CI run passed, and
 [Cutter](https://github.com/setdef/Cutter)'s release workflow publishes
-it from the tag's CI run. No commit has to land before the tag: a
-release commit had to reach a busy `trunk` and pass CI there before it
-could be tagged, and a later change to the gem's folder, or a red run,
-left it untaggable. Cutter tags nothing and commits nothing before the
-release, so a release waits on no commit, wherever `trunk` has moved.
+it from the tag's CI run. No commit has to land before the tag, since
+Cutter tags nothing and commits nothing before the release, so a
+release waits on no commit, wherever `trunk` has moved.
 
 CI's last job, `release`, calls Cutter's workflow, pinned by commit,
 with one line per gem in its `packages` input: the gem's tag prefix,
@@ -468,12 +466,6 @@ A gem's tags before its rename have another prefix, and Cutter counts
 only the tags with the prefix on the gem's line, as it counts no dotted
 `0.1.0.pre.N` tag. Every gem has a release tagged with the name it has
 now, so Cutter finds each gem's last release.
-
-A release commit that `rake bump:<name>:<level>` makes, tagged with
-`rake release:<name>:tag` and no arguments, still releases a gem the
-earlier way. Its tag's run files an issue at the release job,
-publishing nothing, since the CHANGELOG at a release commit lists nothing under
-Unreleased.
 
 ### The crate version a gem binds
 

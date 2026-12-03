@@ -119,9 +119,10 @@ class TestFerroGems < Minitest::Test
     end
   end
 
-  # A release moves the Unreleased link at the bottom of the gem's
-  # CHANGELOG.md (tasks/changelog.rb), so a gem without one cannot be
-  # released; ferro-global_hotkey's first release found that out.
+  # Cutter moves the Unreleased link at the bottom of the gem's
+  # CHANGELOG.md when it records a release (tasks/changelog.rb), so a gem
+  # without one cannot be released; ferro-global_hotkey's first release found
+  # that out.
   def test_every_registered_gem_has_an_unreleased_link_to_move
     FERRO_GEMS.each do |ferro_gem|
       content = File.read(File.join(ROOT, ferro_gem.dir, ferro_gem.changelog))

@@ -116,7 +116,7 @@ class Release
     raise Failure, "commit or stash your changes first" unless git("status", "--porcelain").empty?
     raise Failure, "#{tag} already exists" if tagged?
 
-    changelog = Changelog.new(File.join(@root, @dir, "CHANGELOG.md"), tag_prefix: "#{@name}/v")
+    changelog = Changelog.new(File.join(@root, @dir, "CHANGELOG.md"))
     raise Failure, "#{@dir}/CHANGELOG.md has no section for #{@version}" unless changelog.released?(@version)
   end
 
@@ -237,7 +237,7 @@ class Release
     raise Failure, "#{@name} has a tag of #{newest}, so #{@version} cannot follow it" if newest && newest > version
 
     path = File.join(@dir, "CHANGELOG.md")
-    changelog = Changelog.new(path, tag_prefix: "#{@name}/v")
+    changelog = Changelog.new(path)
     return if changelog.entries?(git("show", "#{sha}:#{path}"))
 
     raise Failure, "#{path} at #{sha[0, 7]} lists nothing under Unreleased, and Cutter releases only what it lists"
