@@ -127,6 +127,19 @@ since time's types are `Copy`. A subclass instance is shareable between
 Ractors as any other value is, because the data type's flags decide that,
 and not its class.
 
+The format description's classes are Ruby, so they take the receiver
+without the native layer. A `Component` variant checks that its modifier
+is the one for its variant, and a modifier value gives its name to the
+native layer, both by finding the variant's key in the registry of
+variants (`Arguments.variant_key`), from the class or the nearest
+ancestor the registry holds, where the class's name would be empty for an
+anonymous subclass and another for a named one. A modifier's `default`
+builds the receiver from the fields of the default
+(`Arguments.data_as`), as Rust's `default()` builds a new value; the
+class itself still answers the one value it always did. A closed enum's
+`default`, such as `Padding.default`, answers its variant whatever the
+receiver.
+
 ### Enums
 
 Unit-variant enums (`Month`, `Weekday`, the modifier enums, the ISO 8601

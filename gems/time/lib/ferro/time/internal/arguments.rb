@@ -21,6 +21,18 @@ module Ferro
           Native.wrap_as(value, receiver)
         end
 
+        def data_as(receiver, value)
+          return value if receiver.equal?(value.class)
+
+          receiver.__send__(:new, **value.to_h)
+        end
+
+        def variant_key(registry, klass)
+          registry.key(klass) ||
+            registry.key(klass.ancestors.find { |ancestor| registry.value?(ancestor) }) ||
+            raise(TypeError, "#{klass} is not a variant")
+        end
+
         def month(month)
           raise TypeError, "no implicit conversion of #{month.class} into Ferro::Time::Month" unless month.is_a?(Month)
 
@@ -192,7 +204,8 @@ module Ferro
         end
 
         def component_modifier(component_class, modifier)
-          expected = FormatDescription::Modifier.const_get(:CLASSES).fetch(component_class.name.to_s.split("::").last.to_s.to_sym)
+          key = variant_key(FormatDescription::Component.const_get(:CLASSES), component_class)
+          expected = FormatDescription::Modifier.const_get(:CLASSES).fetch(key)
           return if modifier.instance_of?(expected)
 
           raise TypeError, "no implicit conversion of #{modifier.class} into #{expected.name}"

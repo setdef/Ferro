@@ -183,7 +183,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -203,7 +203,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(case_sensitive: true)
@@ -225,7 +225,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(case_sensitive: true)
@@ -247,7 +247,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -269,7 +269,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, repr: MonthRepr::Numerical, case_sensitive: true)
@@ -297,7 +297,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -317,7 +317,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(case_sensitive: true)
@@ -339,7 +339,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(case_sensitive: true)
@@ -361,7 +361,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(one_indexed: true)
@@ -383,7 +383,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(one_indexed: true)
@@ -405,7 +405,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(repr: WeekdayRepr::Long, one_indexed: true, case_sensitive: true)
@@ -433,7 +433,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -453,7 +453,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -473,7 +473,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -493,7 +493,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, repr: WeekNumberRepr::Iso)
@@ -517,7 +517,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -543,7 +543,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -569,7 +569,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -595,7 +595,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -621,7 +621,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -647,7 +647,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -673,7 +673,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -699,7 +699,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, sign_is_mandatory: false)
@@ -725,7 +725,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -747,7 +747,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -769,7 +769,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, repr: YearRepr::Full, range: YearRange::Extended, iso_week_based: false, sign_is_mandatory: false)
@@ -805,7 +805,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -827,7 +827,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -849,7 +849,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero, is_12_hour_clock: false)
@@ -873,7 +873,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -893,7 +893,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(is_uppercase: true, case_sensitive: true)
@@ -917,7 +917,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -937,7 +937,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(digits: SubsecondDigits::OneOrMore)
@@ -957,7 +957,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(sign_is_mandatory: false, padding: Padding::Zero)
@@ -981,7 +981,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -1001,7 +1001,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(padding: Padding::Zero)
@@ -1038,7 +1038,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(sign_is_mandatory: false)
@@ -1060,7 +1060,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(sign_is_mandatory: false)
@@ -1082,7 +1082,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(sign_is_mandatory: false)
@@ -1104,7 +1104,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(sign_is_mandatory: false)
@@ -1126,7 +1126,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(precision: UnixTimestampPrecision::Second, sign_is_mandatory: false)
@@ -1150,7 +1150,7 @@ module Ferro
           private_class_method :new
 
           def self.default
-            DEFAULT
+            Arguments.data_as(self, DEFAULT)
           end
 
           DEFAULT = new(trailing_input: TrailingInput::Prohibit)

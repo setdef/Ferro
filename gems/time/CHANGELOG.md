@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** A class method that makes a value (`new`, `parse`, `from`, `try_from`, `from_hms`, `now`, `seconds`, and the rest) on a subclass of `Date`, `Time`, `PlainDateTime`, `UtcDateTime`, `OffsetDateTime`, `Timestamp`, `UtcOffset`, or `SignedDuration` answers an instance of that subclass, where it answered an instance of the class itself.
+- **Breaking:** A class method that makes a value (`new`, `parse`, `from`, `try_from`, `default`, `from_hms`, `now`, `seconds`, and the rest) on a subclass of `Date`, `Time`, `PlainDateTime`, `UtcDateTime`, `OffsetDateTime`, `Timestamp`, `UtcOffset`, `SignedDuration`, or one of the format description's modifier classes, such as `Modifier::Day`, answers an instance of that subclass, where it answered an instance of the class itself. `new` on a subclass of a `Component` variant, such as `Component::Day`, answers an instance of the subclass, where it raised `KeyError`.
 
 ## [0.5.3] - 2026-12-02
 

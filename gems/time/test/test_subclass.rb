@@ -193,4 +193,86 @@ class TestSubclass < Minitest::Test
       end
     end
   end
+
+  FD = T::FormatDescription
+  M = FD::Modifier
+
+  # A component's class and its modifier's share a name, Day for Day, in
+  # the gem's registries, which the tests read as the gem does.
+  COMPONENTS = FD::Component.const_get(:CLASSES)
+  MODIFIERS = M.const_get(:CLASSES)
+
+  NAMED_COMPONENTS = COMPONENTS.to_h do |key, klass|
+    [key, const_set(:"Named#{key}Component", Class.new(klass))]
+  end.freeze
+
+  NAMED_MODIFIERS = MODIFIERS.to_h do |key, klass|
+    [key, const_set(:"Named#{key}Modifier", Class.new(klass))]
+  end.freeze
+
+  # The modifier a component of +key+ takes: its default, or for Ignore, which
+  # time gives no default, a count.
+  private def modifier_for(key)
+    klass = MODIFIERS.fetch(key)
+    klass.respond_to?(:default) ? klass.default : klass.count(1)
+  end
+
+  # time's Component variants hold a modifier, and Component::Day.new(modifier)
+  # makes a variant, so on a subclass it answers a variant of that subclass
+  # whatever name the subclass has.
+  def test_a_component_variant_built_on_a_subclass_is_an_instance_of_it
+    COMPONENTS.each do |key, klass|
+      modifier = modifier_for(key)
+      [NAMED_COMPONENTS.fetch(key), Class.new(klass)].each do |subclass|
+        made = subclass.new(modifier)
+
+        assert_instance_of subclass, made, key
+        assert_equal klass.new(modifier).debug, made.debug, key
+      end
+    end
+  end
+
+  def test_a_component_variant_of_a_subclass_still_refuses_another_variants_modifier
+    subclass = Class.new(FD::Component::Day)
+
+    error = assert_raises(TypeError) { subclass.new(M::Hour.default) }
+    assert_equal "no implicit conversion of #{M::Hour} into #{M::Day}", error.message
+  end
+
+  # Day::default() is a Day, so Sub.default is a Sub, holding the fields the
+  # default holds.
+  def test_default_of_a_modifier_that_holds_fields_answers_an_instance_of_its_receiver
+    MODIFIERS.each do |key, klass|
+      next unless klass.respond_to?(:default)
+
+      [NAMED_MODIFIERS.fetch(key), Class.new(klass)].each do |subclass|
+        made = subclass.default
+
+        assert_instance_of subclass, made, key
+        assert_equal klass.default.to_h, made.to_h, key
+        assert_equal klass.default.debug, made.debug, key
+      end
+      assert_same klass.default, klass.default, key
+    end
+  end
+
+  def test_count_on_a_subclass_of_ignore_answers_an_instance_of_it
+    subclass = Class.new(M::Ignore)
+
+    assert_instance_of subclass, subclass.count(2)
+    assert_equal M::Ignore.count(2).debug, subclass.count(2).debug
+  end
+
+  # Padding, MonthRepr, and the other modifier enums are closed enums in
+  # Rust, so default answers their variant whatever the receiver.
+  def test_default_of_a_modifier_enum_answers_its_variant
+    enums = M.constants.map { |name| M.const_get(name) }.select do |klass|
+      klass.is_a?(Class) && !(klass < Data) && klass.respond_to?(:default)
+    end
+
+    refute_empty enums
+    enums.each do |klass|
+      assert_same klass.default, Class.new(klass).default, klass
+    end
+  end
 end

@@ -24,7 +24,7 @@ module Ferro
 
           private def encode
             kinds = self.class.const_get(:KINDS)
-            [self.class.name.to_s.split("::").last.to_s] + kinds.keys.map { |name| Arguments.encode_field(__send__(name)) }
+            [Arguments.variant_key(CLASSES, self.class).to_s] + kinds.keys.map { |name| Arguments.encode_field(__send__(name)) }
           end
         end
         private_constant :Value

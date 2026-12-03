@@ -1844,6 +1844,14 @@ module Ferro
       # an instance of its receiver, as `Class#new` does, so a subclass gets an
       # instance of itself. A value of the receiver's own class is not copied.
       def self.wrap_as: [T < Object] (Class receiver, T value) -> T
+      # `value`, a Data a class method made, as an instance of `receiver`, as
+      # `wrap_as` does for the values time made, built with the same
+      # fields.
+      def self.data_as: [T < Data] (Class receiver, T value) -> T
+      # The key of `registry` for `klass`, or for the nearest class `klass`
+      # inherits from that it holds, so a subclass finds the variant it
+      # extends whatever its name.
+      def self.variant_key: (Hash[Symbol, Module] registry, Module klass) -> Symbol
       # The number of `month`, refusing anything but a Month as Rust's type
       # checker would.
       def self.month: (Month month) -> Integer
