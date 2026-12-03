@@ -26,8 +26,8 @@ formatting, so printing the tree gives the text back. It is to KDL what
 
 This release reads a document, prints it, and raises the crate's
 error, with the position of each fault, for text that is not KDL. It
-also binds the crate's value type, so Ruby code can make a KDL value and
-compare it as the crate does. It does not bind the crate's nodes and
+also binds the crate's value and identifier types, so Ruby code can make a
+KDL value or a name and compare it as the crate does. It does not bind the crate's nodes and
 entries yet, so it cannot read a value out of a document or change one;
 "What this release binds" lists what is there and what is not.
 
@@ -199,9 +199,9 @@ Bound: Ferro::Kdl::KdlDocument.parse, Ferro::Kdl::KdlDocument.parse_v2,
 and Ferro::Kdl::KdlDocument.from_str, which read a document;
 Ferro::Kdl::KdlDocument#to_s and Ferro::Kdl::KdlDocument#debug, which
 write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; and the
-crate's error; and Ferro::Kdl::KdlValue, with its variants. Not bound
-yet: the document's nodes and its other methods, the crate's +KdlNode+,
-+KdlEntry+, +KdlIdentifier+, +NodeKey+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
+crate's error; Ferro::Kdl::KdlValue, with its variants; and
+Ferro::Kdl::KdlIdentifier. Not bound yet: the document's nodes and its
+other methods, the crate's +KdlNode+, +KdlEntry+, +NodeKey+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
 features, which read KDL version 1.0.0. Each is on the list for a later
 release, and CHANGELOG.md lists what each adds.
 
@@ -265,6 +265,33 @@ answers +nil+ to <tt><=></tt> and +false+ to <tt><</tt>. The
 Ferro::Kdl::KdlValue reference lists each rule
 ({Equality}[rdoc-ref:Ferro::Kdl::KdlValue@Equality] and
 {Ordering}[rdoc-ref:Ferro::Kdl::KdlValue@Ordering]).
+
+=== Make and change an identifier
+
+Ferro::Kdl::KdlIdentifier is the name of a node or a property. It keeps
+the name, +value+, apart from the text it was written as, +repr+, and
++to_s+ writes the written text while there is one:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  identifier = Ferro::Kdl::KdlIdentifier.parse("foo")
+  identifier.set_value("a b")
+  identifier.to_s      # => "foo"
+  identifier.clear_format
+  identifier.to_s      # => "\"a b\""
+
+--
+SPDX-SnippetEnd
+++
+
++KdlIdentifier.from+ makes one from a String, and +parse+ reads KDL
+text, raising Ferro::Kdl::KdlError for text that is not an identifier. The
+span of a parsed identifier is a Range of byte offsets, as a diagnostic's
+is.
 
 === Find what is wrong in a document
 
@@ -338,8 +365,8 @@ folder, with this README as its first page.
   shows, under "Coming from Rust", how the gem translates the crate's
   Rust.
 - Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError,
-  Ferro::Kdl::KdlDiagnostic, and Ferro::Kdl::KdlValue hold the entries for
-  each method and field.
+  Ferro::Kdl::KdlDiagnostic, Ferro::Kdl::KdlValue, and
+  Ferro::Kdl::KdlIdentifier hold the entries for each method and field.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The kdl crate's {documentation}[https://docs.rs/kdl/6.7.1/kdl/]
   describes each item under the name the gem keeps, and its

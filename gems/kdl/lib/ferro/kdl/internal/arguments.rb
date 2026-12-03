@@ -8,6 +8,10 @@
 module Ferro
   module Kdl
     module Arguments # :nodoc:
+      OFFSET_AND_LENGTH = 0
+      EXCLUSIVE_RANGE = 1
+      INCLUSIVE_RANGE = 2
+
       def self.error(input, fields)
         input = -input
         diagnostics = fields.map do |message, label, help, severity, offset, length|
@@ -34,6 +38,31 @@ module Ferro
 
         raise TypeError, "no implicit conversion of #{shown(value)} into true or false"
       end
+
+      def self.span(value)
+        case value
+        when ::Integer then [value, 0, OFFSET_AND_LENGTH]
+        when ::Array then pair(value)
+        when ::Range then range(value)
+        else raise TypeError, "no implicit conversion of #{shown(value)} into SourceSpan"
+        end
+      end
+
+      def self.pair(value)
+        raise ArgumentError, "a span as an Array takes an offset and a length, not #{value.size} items" unless value.size == 2
+
+        offset, length = value
+        [typed(::Integer, offset), typed(::Integer, length), OFFSET_AND_LENGTH]
+      end
+
+      def self.range(value)
+        first = _ = value.begin
+        last = _ = value.end
+        raise TypeError, "a span as a Range has both ends, not #{value}" if first.nil? || last.nil?
+
+        [typed(::Integer, first), typed(::Integer, last), value.exclude_end? ? EXCLUSIVE_RANGE : INCLUSIVE_RANGE]
+      end
+      private_class_method :pair, :range
 
       def self.shown(value)
         object = _ = value

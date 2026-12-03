@@ -66,6 +66,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | `Option<T>` | `T` or `nil` |
 | a tuple (the `(String, String)` pair form_urlencoded's `Parse` yields, the `(i32, Month, u8)` time's `Date::to_calendar_date` answers) | an `Array` of its items in order, each as the row for its type has it, made anew for each value and not frozen. A `Result` inside one is the value, not a raise (idna's `(String, Result<(), Errors>)` is `[text, nil]` or `[text, errors]`). Where a function takes one (url's pairs for `Url.parse_with_params`), the argument is an `Array` of that length, and another length raises `ArgumentError` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
+| a parameter `impl Into<T>` for a type `T` of the crate's (kdl's `impl Into<KdlValue>`, and `impl Into<SourceSpan>`, which is miette's) | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class; `T` itself is one of them, by Rust's `From<T> for T`. Another of the crate's types is accepted only where a `From` impl converts it |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -110,6 +111,21 @@ and the pieces it is given are Strings; a failed `write` is the
 `cause` of the error the crate's `Err` becomes
 ([ferro-idna's design](gems/idna.md), "Sinks"). A Ruby sink is given what
 the crate wrote only after the crate returns, in both gems.
+
+A parameter `impl Into<T>` accepts the types that have a `From` impl for
+`T`, which Rust checks when it compiles. Ruby checks when the call runs,
+so a value of any other class raises `TypeError` instead of being coerced
+by a guess. The alternative, taking only `T` itself, would make a Ruby
+caller write the conversion that Rust's generic signature leaves implicit,
+a difference Ruby does not force. A type of the crate's that has no `From`
+impl into `T` is no more accepted in Ruby than in Rust: kdl's
+`KdlIdentifier` is not `Into<NodeKey>`, so the gem's `NodeKey.from`
+refuses it, and `NodeKey::Key.new(identifier)` is Rust's
+`NodeKey::Key(identifier)`. Where `T` has a class in Ruby the conversion is
+its `from`, so `KdlValue.from` is what an `impl Into<KdlValue>` parameter
+takes. Where it has none (miette's `SourceSpan`, which kdl does not
+re-export), the conversion is a private helper of the gem
+([ferro-kdl's design](gems/kdl.md), "Conversions").
 
 A Ruby String is always owned, so a method that only makes a borrowing
 type owning changes nothing in Ruby; it is bound all the same, because a

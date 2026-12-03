@@ -1,0 +1,282 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlIdentifier, its methods, and their docs from
+    #   kdl 6.7.1 src/identifier.rs:7-173
+    #++
+
+    # A KDL identifier: the name of a node or of a property.
+    #
+    # An identifier holds its value, the name as text, and its repr, the text
+    # as the document wrote it, which is `nil` for an identifier that was not
+    # parsed. #to_s writes the repr when there is one, so a parsed identifier
+    # prints as it was read (`"foo/bar"` with its quotes, say), and
+    # otherwise writes the value, in quotes where KDL needs them. The
+    # crate gives the identifier two Strings, and the gem answers both:
+    # #value for the name, and #to_s for the KDL text ([Two Strings](rdoc-ref:Ferro::Kdl::KdlIdentifier@Two+Strings)).
+    #
+    # The crate has no constructor, so there is no `KdlIdentifier.new`: make
+    # one with KdlIdentifier.from, KdlIdentifier.parse, or
+    # KdlIdentifier.from_str.
+    #
+    # An identifier changes through its setters, and each setter answers
+    # `nil`, as a Rust method that returns `()` has nothing to give. A frozen
+    # identifier raises FrozenError from each, and `dup` makes an identifier
+    # that changes apart from the original.
+    #
+    # Mirrors the crate's `KdlIdentifier`
+    # ([src/identifier.rs:7-15](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#7-15)).
+    #
+    # ### Example
+    #
+    #     identifier = Ferro::Kdl::KdlIdentifier.from("foo bar")
+    #     identifier.value # => "foo bar"
+    #     identifier.to_s # => "\"foo bar\""
+    #
+    # ## Two Strings
+    #
+    # The crate's `Display` writes the repr or the quoted value, and its
+    # `From<KdlIdentifier> for String` gives the value alone. Both would be
+    # `to_s` in Ruby, and every other `to_s` in this gem is a `Display`, so
+    # #to_s is the `Display` and the `From` impl is #value, which answers the
+    # same text.
+    #
+    # ## Spans
+    #
+    # #span is a Range of byte offsets, `offset...offset + length`, as the
+    # span of a KdlDiagnostic is. The crate says the span is "properly
+    # initialized" for a parsed identifier and may be wrong after a document
+    # changes. #set_span takes what the crate's `impl Into<SourceSpan>` does:
+    # an Integer for an empty span at that offset, an Array of an offset and a
+    # length, or a Range, which is a span of its bytes (`2..4` is bytes 2, 3,
+    # and 4, and `2...4` is bytes 2 and 3). A Range whose end is before its
+    # start is empty. No other class is a span: a Float, a String, `nil`, and a
+    # Range with no start or end raise TypeError, an Array of another size
+    # raises ArgumentError, and a number below 0 or above `2**64 - 1`
+    # raises RangeError. So does the Range `0..(2**64 - 1)`, whose length does
+    # not fit, with the text the crate's panic carries.
+    class KdlIdentifier
+      # Makes an identifier from text, as the crate's `From<&str>` and
+      # `From<String>` do: its value is the text, it has no repr, and its span
+      # is empty. An identifier answers itself. This is also the conversion
+      # a parameter that takes an `impl Into<KdlIdentifier>` makes, in the
+      # releases that bind such methods
+      # ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Any text is a value, as `"foo bar"` is: #to_s quotes what KDL needs
+      # quoted.
+      #
+      # Mirrors the crate's `From<&str>` and `From<String>` for `KdlIdentifier`
+      # ([src/identifier.rs:139-159](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#139-159)).
+      #
+      # value
+      # :   String, read as UTF-8 text
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)), or a
+      #     KdlIdentifier. Anything else raises TypeError.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from("foo").repr # => nil
+      def self.from: (KdlIdentifier | String value) -> KdlIdentifier
+
+      # Parses KDL text into an identifier, which keeps the text as its repr.
+      #
+      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
+      # its `v1-fallback` feature, which this gem does not build. Raises
+      # KdlError for text that is not an identifier, such as `123` or text
+      # with a space in it. The call runs with Ruby's global VM lock released.
+      #
+      # Mirrors `KdlIdentifier::parse`
+      # ([src/identifier.rs:91-107](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#91-107)).
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.parse(%("foo\"bar")).value # => "foo\"bar"
+      #     Ferro::Kdl::KdlIdentifier.parse("123")
+      #     # raises Ferro::Kdl::KdlError: Failed to parse KDL document
+      def self.parse: (String text) -> KdlIdentifier
+
+      # Parses text into an identifier, as Rust's `FromStr` does for a
+      # `KdlIdentifier`: the same as KdlIdentifier.parse.
+      #
+      # Mirrors the crate's `FromStr` for `KdlIdentifier`
+      # ([src/identifier.rs:167-173](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#167-173)).
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from_str("foo").repr # => "foo"
+      def self.from_str: (String text) -> KdlIdentifier
+
+      # The identifier's name, as text, without quotes or escapes. A new
+      # String each time. The same text as the crate's
+      # `From<KdlIdentifier> for String`
+      # ([src/identifier.rs:161-165](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#161-165)),
+      # and as `value`
+      # ([src/identifier.rs:33-36](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#33-36)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.parse(%("a b")).value # => "a b"
+      def value: () -> String
+      # Sets the name, keeping the repr, so #to_s goes on writing the repr
+      # until #clear_format. Mirrors the crate's `set_value`
+      # ([src/identifier.rs:38-41](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#38-41)).
+      #
+      # value
+      # :   String, read as UTF-8 text. Anything else raises TypeError.
+      #
+      # ### Example
+      #
+      #     identifier = Ferro::Kdl::KdlIdentifier.parse("a")
+      #     identifier.set_value("b")
+      #     identifier.to_s # => "a"
+      def set_value: (String value) -> nil
+
+      # The text the identifier was written as, or `nil` for one that has no
+      # repr, which #to_s then writes as the quoted value. Mirrors the
+      # crate's `repr`
+      # ([src/identifier.rs:59-62](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#59-62)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.parse("foo").repr # => "foo"
+      def repr: () -> String?
+      # Sets the text #to_s writes, which the crate does not check against
+      # the value. Mirrors the crate's `set_repr`
+      # ([src/identifier.rs:64-67](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#64-67)).
+      #
+      # repr
+      # :   String, read as UTF-8 text. `nil` raises TypeError: #clear_format
+      #     removes the repr.
+      #
+      # ### Example
+      #
+      #     identifier = Ferro::Kdl::KdlIdentifier.from("foo")
+      #     identifier.set_repr(%("foo/bar"))
+      #     identifier.to_s # => "\"foo/bar\""
+      def set_repr: (String repr) -> nil
+
+      # The identifier's position in the text it was parsed from, as a Range
+      # of byte offsets that `String#byteslice` reads
+      # ([Spans](rdoc-ref:Ferro::Kdl::KdlIdentifier@Spans)). `0...0` for an
+      # identifier made by KdlIdentifier.from. The crate does not promise it
+      # is right once a document has changed. Mirrors the crate's `span`
+      # ([src/identifier.rs:43-51](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#43-51)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.parse("foo").span # => 0...3
+      def span: () -> Range[Integer]
+      # Sets the span from an Integer, an Array, or a Range
+      # ([Spans](rdoc-ref:Ferro::Kdl::KdlIdentifier@Spans)). Mirrors the
+      # crate's `set_span`
+      # ([src/identifier.rs:53-57](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#53-57)),
+      # whose `impl Into<SourceSpan>` parameter takes miette's conversions.
+      #
+      # span
+      # :   Integer, `[offset, length]`, or a Range of Integers.
+      #
+      # ### Examples
+      #
+      #     identifier = Ferro::Kdl::KdlIdentifier.from("a")
+      #     identifier.set_span([3, 4])
+      #     identifier.span # => 3...7
+      #     identifier.set_span(2..4)
+      #     identifier.span # => 2...5
+      def set_span: (Integer | [Integer, Integer] | Range[Integer] span) -> nil
+
+      # The length of #to_s in bytes. Mirrors the crate's `len`
+      # ([src/identifier.rs:69-72](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#69-72)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from("a b").len # => 5
+      def len: () -> Integer
+      # Whether #to_s is empty, which only an empty repr makes it, since the
+      # quoted value `""` has two bytes. Mirrors the crate's `is_empty`
+      # ([src/identifier.rs:74-77](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#74-77)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from("").is_empty # => false
+      def is_empty: () -> bool
+
+      # Removes the repr, so #to_s writes the value, unquoted where KDL allows
+      # it and quoted where it does not. Mirrors the crate's `clear_format`
+      # ([src/identifier.rs:79-84](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#79-84)).
+      #
+      # ### Example
+      #
+      #     identifier = Ferro::Kdl::KdlIdentifier.parse(%("a"))
+      #     identifier.clear_format
+      #     identifier.to_s # => "a"
+      def clear_format: () -> nil
+      # Formats the identifier, which for an identifier is #clear_format.
+      # Mirrors the crate's `autoformat`
+      # ([src/identifier.rs:86-89](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#86-89)).
+      def autoformat: () -> nil
+
+      # The identifier as KDL text: its repr, or its value written as a KDL
+      # string. A new String each time. Mirrors the crate's `Display`
+      # ([src/identifier.rs:129-137](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#129-137)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from(%(foo"bar)).to_s # => "\"foo\\\"bar\""
+      def to_s: () -> String
+      # The crate's `Debug` text for the identifier
+      # ([src/identifier.rs:9](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#9)),
+      # formatted by Rust so it cannot drift from the crate's. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from("a").debug
+      #     # => "KdlIdentifier { value: \"a\", repr: None, span: SourceSpan { offset: SourceOffset(0), length: 0 } }"
+      def debug: () -> String
+
+      # Whether `other` is a KdlIdentifier with the same value and the same
+      # repr, as the crate's `PartialEq` compares two. The span is left out
+      # of the comparison
+      # ([src/identifier.rs:17-22](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#17-22)),
+      # and so a parsed `foo`, which has a repr, is not `==` to
+      # KdlIdentifier.from("foo"), which has none.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.from("a") == Ferro::Kdl::KdlIdentifier.from("a") # => true
+      def ==: (Object other) -> bool
+      # Whether `other` is a KdlIdentifier that is #== to this one, so
+      # identifiers work as Hash keys and in a Set. The crate implements `Eq`
+      # and `Hash`.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # A hash of the value and the repr, by the crate's `Hash`, agreeing with
+      # #eql?
+      # ([src/identifier.rs:24-30](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#24-30)).
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

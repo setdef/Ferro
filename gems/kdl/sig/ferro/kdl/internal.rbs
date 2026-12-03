@@ -28,6 +28,18 @@ module Ferro
       def self.typed: [T] (Class | Module type, top value) -> T
       # `true` or `false`, as `bool` is; any other raises `TypeError`.
       def self.boolean: (top value) -> bool
+      OFFSET_AND_LENGTH: Integer
+      EXCLUSIVE_RANGE: Integer
+      INCLUSIVE_RANGE: Integer
+
+      # The three things `Native.identifier_set_span` takes for a span: an offset
+      # or a first number, a length or a last number, and how to read the two.
+      # `value` is an Integer, an `[offset, length]` Array, or a Range of
+      # Integers, as the crate's `impl Into<SourceSpan>` takes them; any other
+      # raises `TypeError`, an Array of another size `ArgumentError`.
+      def self.span: (top value) -> [Integer, Integer, Integer]
+      private def self.pair: (Array[top] value) -> [Integer, Integer, Integer]
+      private def self.range: (Range[top] value) -> [Integer, Integer, Integer]
       # How Ruby's `TypeError` messages show `value`: `nil`, `true`, and
       # `false` as themselves, anything else as its class.
       def self.shown: (top value) -> (String | Class)
@@ -114,6 +126,26 @@ module Ferro
       # The parts of `other`, or the `ArgumentError` Ruby's operators raise
       # for an operand of another class.
       private def comparable: (top other) -> [::Integer, top]
+    end
+
+    class KdlIdentifier
+      @native: Native::Identifier
+
+      # Holds `native`, the crate's value, which a setter replaces.
+      private def self.new: (Native::Identifier native) -> instance
+
+      def initialize: (Native::Identifier native) -> void
+
+      # The native value the identifier holds.
+      private attr_reader native: Native::Identifier
+
+      # Replaces the native value with `native`, frozen as every one is, and
+      # answers `nil`, as the crate's `&mut self` methods answer `()`.
+      private def swap: (Native::Identifier native) -> nil
+
+      # The identifier for `result`, which `Native.identifier_parse` and its
+      # sibling answer, or raises the KdlError it stands for.
+      private def self.settle: (Native::Identifier | Native::diagnosed result) -> KdlIdentifier
     end
 
     class KdlDocument

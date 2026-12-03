@@ -28,7 +28,8 @@ module Ferro
   #
   # This release reads and prints a document, and raises KdlError, with
   # each fault's position, for text that is not one. It also binds the
-  # crate's value type, KdlValue. The crate's other
+  # crate's value type, KdlValue, and its identifier type, KdlIdentifier.
+  # The crate's other
   # items, such as a document's nodes and the editing methods, are not
   # bound yet ([What this release binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
@@ -57,7 +58,7 @@ module Ferro
   #     [docs.rs/crate/kdl/6.7.1/source](https://docs.rs/crate/kdl/6.7.1/source/)
   #
   # The crate's types keep their names: KdlDocument, KdlError,
-  # KdlDiagnostic, and KdlValue. An entry that mirrors an item of the crate links to that
+  # KdlDiagnostic, KdlValue, and KdlIdentifier. An entry that mirrors an item of the crate links to that
   # item's file and lines at kdl 6.7.1, such as
   # [src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)
   # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
@@ -68,12 +69,12 @@ module Ferro
   # Bound: parsing a document (KdlDocument.parse, KdlDocument.parse_v2, and
   # KdlDocument.from_str), printing it (KdlDocument#to_s and
   # KdlDocument#debug), comparing and copying it, and the crate's error and
-  # its diagnostics, KdlError and KdlDiagnostic; and KdlValue, with its five
-  # variants.
+  # its diagnostics, KdlError and KdlDiagnostic; KdlValue, with its five
+  # variants; and KdlIdentifier.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
   # the document's nodes and its other methods, `KdlNode`, `KdlEntry`,
-  # `KdlIdentifier`, `NodeKey`, the formatting types, the crate's `serde`
+  # `NodeKey`, the formatting types, the crate's `serde`
   # feature (its `de` and `se` modules), and its `v1` and `v1-fallback`
   # features, which read KDL version 1.0.0. The span of a document, which the
   # crate's `span` feature gives, is bound where a diagnostic holds one.
@@ -107,6 +108,9 @@ module Ferro
   # *   `PartialOrd` without `Ord`, an ordering that two values may not have:
   #     `<=>`, which answers `nil` for such a pair, and `<`, `<=`, `>`, and
   #     `>=`, which answer `false` for it, with no Comparable.
+  # *   A parameter of the type `impl Into<T>`, where `T` is one of the crate's
+  #     types: the Ruby values that `T`'s `From` impls stand for
+  #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
   # *   A public-field struct, such as the crate's `KdlDiagnostic`: a `Data`
   #     class, which gives each field a reader.
   # *   Cargo features, options chosen when the crate compiles: the crate's
@@ -152,6 +156,15 @@ module Ferro
   # raises RangeError for an Integer outside 128 bits, as magnus, the gem's
   # bridge to Rust, does for any number that does not fit.
   #
+  # KdlIdentifier.from takes a String or a KdlIdentifier. The crate's
+  # `set_span` takes an `impl Into<SourceSpan>`, which miette, a crate kdl
+  # uses and does not re-export, converts from a `usize`, a pair of them, or
+  # a Range, so KdlIdentifier#set_span takes an Integer, an Array of an offset
+  # and a length, or a Range, and no other class. A parameter takes a value of
+  # another of the crate's types only where the crate has a `From` impl for
+  # it: a KdlIdentifier is not a key for a node's entries in Rust, so it is
+  # not one in Ruby.
+  #
   # ## Text arguments
   #
   # The crate parses a `&str`, which is UTF-8 text. KdlDocument.parse and its
@@ -169,9 +182,10 @@ module Ferro
   # the classes this section lists.
   #
   # KdlError
-  # :   The text is not a KDL document. It carries the text and a KdlDiagnostic
-  #     for each fault. Raised by KdlDocument.parse, KdlDocument.parse_v2, and
-  #     KdlDocument.from_str. The message is the crate's, `Failed to parse
+  # :   The text is not a KDL document or an identifier. It carries the text and
+  #     a KdlDiagnostic for each fault. Raised by KdlDocument.parse,
+  #     KdlDocument.parse_v2, KdlDocument.from_str, KdlIdentifier.parse, and
+  #     KdlIdentifier.from_str. The message is the crate's, `Failed to parse
   #     KDL document`, and `rescue Ferro::Kdl::KdlError` covers it.
   #
   # Error
@@ -187,7 +201,12 @@ module Ferro
   #
   # RangeError
   # :   An Integer that does not fit in 128 bits, where a KdlValue::Integer
-  #     is made.
+  #     is made, and a number below 0 or above `2**64 - 1` in a span. The
+  #     Range `0..(2**64 - 1)` raises it too, with the text the crate's
+  #     panic carries.
+  #
+  # FrozenError
+  # :   A setter called on a frozen KdlIdentifier.
   #
   # ArgumentError
   # :   A comparison of a KdlValue with a value that is not one, with `<`,
@@ -199,7 +218,8 @@ module Ferro
   # ## Threads and Ractors
   #
   # KdlDocument.parse, KdlDocument.parse_v2, KdlDocument.from_str, and
-  # KdlDocument#to_s run with Ruby's global VM lock released, so other Ruby
+  # KdlDocument#to_s, KdlIdentifier.parse, and KdlIdentifier.from_str run with
+  # Ruby's global VM lock released, so other Ruby
   # threads run while a long document is read or printed. They cannot be
   # interrupted: `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when
   # the call returns, since the crate has no way to stop one.

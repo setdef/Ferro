@@ -102,7 +102,7 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
 }
 
 /// `[input, diagnostics]` for the error kdl returned.
-fn failure(ruby: &Ruby, error: &KdlError) -> Value {
+pub fn failure(ruby: &Ruby, error: &KdlError) -> Value {
     let diagnostics = ruby.ary_from_iter(error.diagnostics.iter().map(|d| diagnostic(ruby, d)));
     ruby.ary_new_from_values(&[
         ruby.str_new(&error.input).as_value(),

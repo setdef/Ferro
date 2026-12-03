@@ -23,7 +23,28 @@ module Ferro
       def self.value_gt: (value_parts left, value_parts right) -> bool
       def self.value_ge: (value_parts left, value_parts right) -> bool
 
+      def self.identifier_from: (String text) -> Identifier
+      def self.identifier_parse: (String text) -> (Identifier | diagnosed)
+      def self.identifier_from_str: (String text) -> (Identifier | diagnosed)
+      def self.identifier_value: (Identifier identifier) -> String
+      def self.identifier_repr: (Identifier identifier) -> String?
+      def self.identifier_span: (Identifier identifier) -> [Integer, Integer]
+      def self.identifier_len: (Identifier identifier) -> Integer
+      def self.identifier_is_empty: (Identifier identifier) -> bool
+      def self.identifier_to_s: (Identifier identifier) -> String
+      def self.identifier_debug: (Identifier identifier) -> String
+      def self.identifier_eq: (Identifier left, Identifier right) -> bool
+      def self.identifier_hash: (Identifier identifier) -> Integer
+      def self.identifier_set_value: (Identifier identifier, String text) -> Identifier
+      def self.identifier_set_repr: (Identifier identifier, String text) -> Identifier
+      def self.identifier_set_span: (Identifier identifier, Integer first, Integer second, Integer shape) -> Identifier
+      def self.identifier_clear_format: (Identifier identifier) -> Identifier
+      def self.identifier_autoformat: (Identifier identifier) -> Identifier
+
       class Document
+      end
+
+      class Identifier
       end
 
       # A KdlValue as the native layer reads it: the variant's number in

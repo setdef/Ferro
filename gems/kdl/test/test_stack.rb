@@ -20,6 +20,19 @@ class TestStack < Minitest::Test
   # levels, and its other calls to at most 10,800 (its Drop, on Linux).
   DEPTH = 12_000
 
+  # An identifier, then a block comment of 20,000 levels, which kdl reads as
+  # more of the identifier and then as a value that no terminator follows:
+  # the parse recovers from that error through a check that reads the
+  # comment recursively, and answers a KdlError.
+  COMMENTED = <<~RUBY
+    text = 'a/*' + ('*a' * 10_000) + '*/'
+    begin
+      [PARSE.value]
+    rescue Ferro::Kdl::KdlError => error
+      [error.class.name]
+    end
+  RUBY
+
   CALLS = <<~RUBY
     text = ("a {" * #{DEPTH}) + ("}" * #{DEPTH})
     document = Ferro::Kdl::KdlDocument.parse(text)
@@ -43,6 +56,16 @@ class TestStack < Minitest::Test
     printed = in_child("Ferro::Kdl::KdlDocument.parse('/*' + ('*a' * 10_000) + '*/ node').to_s.bytesize")
 
     assert_equal 20_009, printed
+  end
+
+  # A parse that fails to find the end of an identifier reads what follows
+  # it as a comment would be read, recursing once for each level.
+  def test_an_identifier_followed_by_a_long_comment_is_read_on_the_main_thread
+    assert_equal ["Ferro::Kdl::KdlError"], in_child(COMMENTED.sub("PARSE", "Ferro::Kdl::KdlIdentifier.parse(text)"))
+  end
+
+  def test_an_identifier_followed_by_a_long_comment_is_read_on_another_thread
+    assert_equal ["Ferro::Kdl::KdlError"], in_child("Thread.new { #{COMMENTED.sub('PARSE', 'Ferro::Kdl::KdlIdentifier.from_str(text)')} }.value")
   end
 
   # The garbage collector frees a document on whichever thread it runs, here

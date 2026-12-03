@@ -72,6 +72,20 @@ class TestReadme < Minitest::Test
     ].each { |line| assert_includes README, line }
   end
 
+  def test_the_identifier_example
+    identifier = Kdl::KdlIdentifier.parse("foo")
+    identifier.set_value("a b")
+
+    assert_equal "foo", identifier.to_s
+    identifier.clear_format
+
+    assert_equal "\"a b\"", identifier.to_s
+    [
+      "identifier.to_s      # => \"foo\"",
+      %(identifier.to_s      # => "\\"a b\\""),
+    ].each { |line| assert_includes README, line }
+  end
+
   def test_the_value_with_no_order_answers_nil_and_false
     nan = Kdl::KdlValue.from(Float::NAN)
     one = Kdl::KdlValue.from(1.0)

@@ -23,6 +23,7 @@
 
 mod document;
 mod gvl;
+mod identifier;
 mod stack;
 mod value;
 
@@ -114,7 +115,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Kdl")?
         .define_module("Native")?;
     document::define(ruby, native)?;
-    value::define(ruby, native)
+    value::define(ruby, native)?;
+    identifier::define(ruby, native)
 }
 
 #[cfg(test)]

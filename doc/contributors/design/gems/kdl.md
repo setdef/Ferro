@@ -16,7 +16,7 @@ ferro-kdl applies them and the cases they leave to the gem.
 
 The gem is built in slices. The first reads a document, prints it, and
 binds the crate's error; the second adds the crate's value types, of which
-this document describes `KdlValue` so far. Each item the slices so far
+this document describes `KdlValue` and `KdlIdentifier` so far. Each item the slices so far
 leave unbound is unfinished work, tracked by setdef/Ferro#273, and "What
 this release does not bind yet" lists them.
 
@@ -44,8 +44,8 @@ not re-export, so the gem refers to neither.
 ## What this release does not bind yet
 
 Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
-`eql?`, `hash`, `dup`, and `clone`; `KdlError`; `KdlDiagnostic`; and
-`KdlValue`.
+`eql?`, `hash`, `dup`, and `clone`; `KdlError`; `KdlDiagnostic`;
+`KdlValue`; and `KdlIdentifier`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
@@ -53,8 +53,8 @@ list is the crate's whole remaining surface:
 - `KdlDocument`'s other methods: `new`, `Default`, the span, the readers
   and the `&mut` accessors of the nodes and the format, `len`, the
   autoformat family, `clear_format`, `ensure_v2`, and `IntoIterator`;
-- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `NodeKey`,
-  and the formatting types `FormatConfig` and its builder;
+- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `NodeKey`, and the formatting
+  types `FormatConfig` and its builder;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -237,6 +237,61 @@ another frozen variant equal to the original, as the tuple-variant row's
 siblings do, and `Null.dup` is another object equal to `Null`, not the
 constant. `Null` is an instance of a private class, `KdlValue::Unit`, since
 Ruby has no unit constant that includes a module otherwise.
+
+## Identifiers
+
+`KdlIdentifier` is a Ruby class that holds a native value nothing changes,
+`Native::Identifier`. A setter, which the crate spells `&mut self`, asks
+the native layer for a changed copy and replaces the one the Ruby object
+holds, so a frozen object refuses a setter with `FrozenError` as Ruby's
+assignment does, and `dup` shares the native value, which no one can change
+under the copy. The native value is `frozen_shareable` like a document's, and
+the object freezes each one it holds, so a frozen identifier is shareable and
+another Ractor shares it. A `&mut` accessor that hands out a place inside a
+node, which a later slice binds, will write the object back when its block
+ends. Each setter answers `nil`, as Rust's `()` has nothing to give.
+
+The crate gives `Display` and `From<KdlIdentifier> for String` for two
+different Strings, the repr or the quoted value and the bare value
+(`identifier.rs:129-137`, `:161-165`). Both would be `to_s` in Ruby, and
+every other type's `to_s` is its `Display`, so the `From` row's method is
+taken: `to_s` is `Display`, and `value` answers the `From` impl's text, which
+is also the crate's `value()`. Making `to_s` the `From` impl would give
+`Display` no Ruby name, and `to_str` would make an identifier convert
+implicitly wherever Ruby wants a String, which the crate does not promise.
+
+`KdlIdentifier.parse` and `from_str` run on a thread with the large stack and
+without the lock, as a document's parse does ("Stack overflow"). The
+identifier parser reads no child blocks, but `a/*` and 20,000 levels of
+comment ended a child Ruby with `SIGSEGV` on Windows before the parse ran on
+that thread, so a path of it recurses over a comment. Reading the source
+suggests which, and the reading is inferred, not traced: `/` and `*` are
+identifier characters, so the text is one identifier that no value terminator
+follows, and the recovery that skips ahead to a terminator (`badval`,
+`v2_parser.rs:835-839`) tests for one at each character, which reads a
+block comment from each `/*` (`node_space`, `:841-851`, `:890-892`). The call
+answers a `KdlError`, and `test_stack.rb` pins that, on the main thread and
+another.
+
+### Conversions
+
+The translation table's `impl Into<T>` row has one conversion per type of the
+crate's, and in this gem it is the type's `from`: `KdlValue.from` and
+`KdlIdentifier.from` take the Ruby values their `From` impls stand for,
+and themselves, by Rust's `From<T> for T`. Rust's `impl Into<T>` is `From`
+by a blanket impl, so a separate Ruby helper would repeat `from`, and the
+gem adds none for them. miette's `SourceSpan` has no class here, since kdl
+does not re-export it, so `set_span`'s parameter goes through
+`Arguments.span`. It reads an Integer as an offset with no length, an Array
+as `[offset, length]`, and a Range as a Range, and passes the native layer
+the numbers and which of miette's three conversions to make (`protocol.rs:
+585-640`): a pair, `Range<usize>`, or `RangeInclusive<usize>`. So the crate's
+own arithmetic gives the length of a Range, `5..2` is empty, and
+`2..4` is three bytes. The numbers are checked as Integers in Ruby first,
+as the variant fields are, and magnus's conversion refuses a negative one or
+one beyond `usize`. The one panic is `0..=usize::MAX`, whose length does not
+fit (`protocol.rs:621-623`): the gem refuses it first with `RangeError` and
+the panic's text, and a Rust test drives the real panic to pin the text.
 
 ## Panics
 
