@@ -18,14 +18,12 @@ require "test_helper"
 # as any other. Each String is made and used in a child Ruby, since the
 # fault ends the process (in_child ends one that outlives its limit).
 #
-# The tests run one at a time, each in one child, and a child holds at most
-# two Strings of that length, 4 GiB where Strings are wide, as measured on
-# Linux: the String a test gives an item and the copy the item keeps, or the
-# String write_into slices and, where lengths are wide, the slice. The two
-# that hold one are the comparison and the append. No test calls
-# format_into with an item of that length, which holds four copies, 8 GiB,
-# at once (the item's, the native description's, the native output's and
-# the answer's).
+# The tests run one at a time, each in one child. Each String is zero bytes
+# but for its ends (script), and the copies time's Ruby layer makes of one
+# write none of its bytes, so on Linux each child peaked at about 20 MB,
+# where a String of "a" took 2 GiB. No test calls format_into with an item
+# of that length, which writes four copies, 8 GiB, at once (the item's,
+# the native description's, the native output's and the answer's).
 class TestStringLengths < Minitest::Test
   include TimeSuite
 
@@ -46,12 +44,24 @@ class TestStringLengths < Minitest::Test
     false
   end
 
-  # The script's prelude: the length, and a Literal and a StringLiteral of
-  # each family, which Literal.new and StringLiteral.new copy from a String
-  # that is gone when they return.
+  # The script's prelude: the length, a Literal and a StringLiteral of each
+  # family, which Literal.new and StringLiteral.new copy from a String that
+  # is gone when they return, and a String of a length whose first and last
+  # bytes are +ends+ and whose others are zero. String#* of one zero byte
+  # takes a zeroed buffer from calloc and writes none of it (Ruby v4.0.10
+  # string.c:2608-2620), so on Linux the child holds almost none of a String
+  # of 2 GiB made this way, where one of "a" holds all of it and takes a
+  # second to fill, and only a copy time's Ruby layer writes costs its
+  # length. Windows still counts the whole buffer against its commit limit.
   private def script(body)
     <<~RUBY
       size = #{longest}
+      long = lambda do |length, ends, binary: false|
+        string = (binary ? "\\0".b : "\\0") * length
+        string.setbyte(0, ends)
+        string.setbyte(length - 1, ends)
+        string
+      end
       fd = Ferro::Time::FormatDescription
       literal = ->(family, source) { fd.const_get(family).const_get(:LITERALS).fetch(:Literal).new(source) }
       text = ->(family, source) { fd.const_get(family)::StringLiteral.new(source) }
@@ -61,9 +71,8 @@ class TestStringLengths < Minitest::Test
 
   { "binary" => 255, "utf8" => 97 }.each do |kind, byte|
     define_method("test_a_literal_of_the_longest_#{kind}_string_is_held_frozen_and_binary") do
-      source = (kind == "binary") ? '"\xFF".b * size' : '"a" * size'
       answer = in_child(script(<<~RUBY))
-        source = #{source}
+        source = long.(size, #{byte}, binary: #{kind == 'binary'})
         field = literal.(:BorrowedFormatItem, source).deconstruct.first
         [
           field.bytesize, field.encoding.to_s, field.frozen?, field.equal?(source), field.getbyte(0), field.getbyte(size - 1),
@@ -77,7 +86,7 @@ class TestStringLengths < Minitest::Test
 
   def test_a_string_literal_of_the_longest_string_is_held_frozen_and_utf8
     answer = in_child(script(<<~RUBY))
-      source = String.new("a" * size, encoding: Encoding::BINARY)
+      source = String.new(long.(size, 97), encoding: Encoding::BINARY)
       field = text.(:OwnedFormatItem, source).deconstruct.first
       [
         field.bytesize, field.encoding.to_s, field.frozen?, field.equal?(source), field.getbyte(size - 1),
@@ -95,7 +104,7 @@ class TestStringLengths < Minitest::Test
   %i[BorrowedFormatItem OwnedFormatItem].each do |family|
     define_method("test_a_#{family.to_s.downcase}_literal_of_the_longest_length_differs_from_a_string_literal_of_one_byte") do
       answer = in_child(script(<<~RUBY))
-        bytes = literal.(:#{family}, "a" * size)
+        bytes = literal.(:#{family}, long.(size, 97))
         GC.start
         string = text.(:#{family}, "a")
         [bytes == string, string == bytes, literal.(:#{family}, "a") == string, string == literal.(:#{family}, "a")]
@@ -116,7 +125,7 @@ class TestStringLengths < Minitest::Test
       sink = Object.new
       sink.instance_variable_set(:@sizes, [])
       def sink.write(piece) = @sizes << piece.bytesize
-      count = Ferro::Time.const_get(:Arguments).write_into(sink, "a" * size, [size], size, nil)
+      count = Ferro::Time.const_get(:Arguments).write_into(sink, long.(size, 97), [size], size, nil)
       [count, sink.instance_variable_get(:@sizes)]
     RUBY
 
@@ -129,7 +138,9 @@ class TestStringLengths < Minitest::Test
   # String starts with a character of two bytes, and keeps its encoding.
   def test_a_byte_appended_to_a_string_one_byte_short_of_the_longest_makes_the_longest
     answer = in_child(script(<<~RUBY))
-      output = ("a" * (size - 3)).prepend("\u00e9")
+      output = long.(size - 1, 97)
+      output.setbyte(0, 0xC3)
+      output.setbyte(1, 0xA9)
       GC.start
       count = Ferro::Time::Date::MIN.format_into(output, [literal.(:BorrowedFormatItem, "z")])
       [count, output.bytesize, output.encoding.to_s, output.getbyte(0), output.getbyte(size - 2), output.getbyte(size - 1)]
