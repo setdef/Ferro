@@ -661,3 +661,19 @@ kdl's `[features]` are `default = ["span", "serde"]`, `span`, `v1`, and
 
 With nothing offered, the gem defines no `FEATURES` constant and has no
 `[features]` table.
+
+## Precompiled gems
+
+CI builds the gem precompiled for `arm64-darwin`, `x86_64-linux-gnu`,
+`aarch64-linux-gnu`, and `x64-mingw-ucrt` in every run, as it builds
+ferro-url's and ferro-usage_lib's, and a release tag's run puts those
+gems in the release ([`repository.md`](../repository.md), "Precompiled
+gems"). The precompiled gem packs the source gem's files, so it carries
+`NOTICE` as the source gem does, and its `LICENSE-DEPENDENCIES.md`
+quotes the kdl crate's `NOTICE` again beside every other crate's. The
+extension is built in rb-sys's release profile, the profile "What a level
+costs" measured. kdl declares `Apache-2.0` and the crates it links
+declare their own, so no license text beyond the source gem's and
+`LICENSE-DEPENDENCIES.md` is added. The gem's smoke script parses a
+document, prints it back byte for byte, and raises kdl's error with a
+diagnostic for text that is not KDL.

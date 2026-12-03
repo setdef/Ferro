@@ -339,10 +339,15 @@ and on master on another. Ruby checks a prerelease's ABI and refuses to
 load such a gem built for another, except on Windows, so the gem is
 offered to prereleases it was not built for.
 
-CI's precompiled job builds ferro-url's and ferro-usage_lib's
-precompiled gems on macOS, on Linux for x86-64 and ARM64, and on
-Windows. A run for trunk builds both gems, and a run for a release tag
-builds the tagged gem alone, with the tag's version, for its release
+A gem has precompiled gems when the precompiled job's `Choose the gems`
+step in `.github/workflows/ci.yml` lists it, as it lists url, usage_lib,
+and kdl. Nothing else declares it: every gem's `FerroGem` already holds
+what the build and the check read (`extension`, `packaged`, and
+`smoke`), and `test/tasks/test_ci_release.rb` fails when the list names
+a gem that has none. CI's precompiled job builds the listed gems on
+macOS, on Linux for x86-64 and ARM64, and on Windows. A run for trunk
+builds every listed gem, and a run for a release tag builds the tagged
+gem alone, with the tag's version, for its release
 ("Releasing through Cutter"). After each build, `rake
 package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
 `cargo` or `rustc` on `PATH`, fails if RubyGems compiled anything, and

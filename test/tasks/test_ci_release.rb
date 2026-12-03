@@ -50,4 +50,21 @@ class TestCiRelease < Minitest::Test
   def test_cutter_is_pinned_by_commit
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end
+
+  # The precompiled job builds each gem its Choose the gems step lists, and
+  # a release tag of a gem not listed builds nothing, so a name that is no
+  # gem, or a gem with no smoke script to run against its installed
+  # precompiled gem, would fail every run.
+  def test_the_precompiled_job_lists_only_gems_it_can_build_and_check
+    step = @jobs.fetch("precompiled").fetch("steps").find { |candidate| candidate["name"] == "Choose the gems" }
+    listed = step.fetch("run")[/^\s*gems="([^"]*)"$/, 1].split
+
+    refute_empty listed
+    listed.each do |short_name|
+      ferro_gem = FERRO_GEMS.find { |candidate| candidate.short_name == short_name }
+
+      refute_nil ferro_gem, "the precompiled job lists #{short_name}, which is no gem"
+      refute_empty ferro_gem.smoke.to_s, "#{short_name} has no smoke script for its precompiled gem"
+    end
+  end
 end

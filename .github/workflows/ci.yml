@@ -456,11 +456,11 @@ jobs:
           GEM: ${{ steps.pins.outputs.gem }}
         run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"
 
-  # The precompiled gems of ferro-url and ferro-usage_lib, one per
+  # The precompiled gems of each gem the Choose the gems step lists, one per
   # platform, each built on its own platform with the Ruby mise.toml pins,
   # installed with no Rust on PATH, and loaded
   # (doc/contributors/design/repository.md, "Precompiled gems"). A run for
-  # trunk builds both, so a release finds no fault a run before it could
+  # trunk builds every listed gem, so a release finds no fault a run before it could
   # have shown; a run for a release tag builds the tagged gem alone, with
   # the tag's version, and keeps its gems for the release, and builds
   # nothing for a gem with no precompiled build. The job runs in every run,
@@ -507,7 +507,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          gems="url usage_lib"
+          gems="url usage_lib kdl"
           if [ "$REF_TYPE" = tag ]; then
             gem="${REF_NAME%%/v*}"
             gem="${gem#ferro-}"

@@ -16,6 +16,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - Ractors that each make their first `KdlDocument`, `KdlNode`, `KdlEntry`, or `KdlIdentifier` at once no longer hang the process.
 
+### Added
+
+- Precompiled gems for macOS on arm64, Linux on x86_64 and arm64 (glibc 2.28 or newer), and Windows on x64, which install with no Rust and carry `NOTICE` and `LICENSE-DEPENDENCIES.md`.
+
 ## [0.1.2] - 2026-12-03
 
 ### Added
