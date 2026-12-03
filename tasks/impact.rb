@@ -83,6 +83,7 @@ class Impact
     "tasks/bumps.rake" => [],
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/changelog.rb" => [],
+    "tasks/class_lookups.rb" => %w[test],
     "tasks/codes.rake" => [],
     "tasks/crate_watch.rb" => [],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],

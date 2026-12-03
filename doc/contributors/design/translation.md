@@ -572,6 +572,16 @@ Tokra's plugins, which decide where a Ferro object lives. `unsafe`
 beyond what magnus wrapping needs, such as marking an extension
 Ractor-safe or releasing the GVL, carries what AGENTS.md asks of it.
 
+magnus finds the Ruby class of each type a gem wraps the first time Ruby
+wraps one, with `Module#const_get` under a `OnceLock`. Ractors that each
+make their first object at once leave one to look the class up, which may
+wait at a GC barrier, while the rest wait in the lock without joining it,
+and the process hangs ([ferro-arboard's design](gems/arboard.md),
+"Ractors"). So `Init_` resolves that lookup for every type a gem wraps,
+on the main Ractor, and each gem's test helper calls
+`ClassLookups.watch` (`tasks/class_lookups.rb`), which fails a test in
+which magnus looks a class up.
+
 ## Ruby's `Time` and `Date`
 
 ferro-time binds the time crate as the module `Ferro::Time`, with the
