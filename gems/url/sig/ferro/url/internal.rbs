@@ -28,8 +28,8 @@ module Ferro
     # results back (doc/contributors/design/gems/url.md, "How the halves
     # divide the work"). Private to the gem.
     module Arguments
-      # The Url holding `native`.
-      def self.url: (Native::Url native) -> Url
+      # The Url holding `native`, an instance of `receiver`.
+      def self.url: (Native::Url native, ?singleton(Url) receiver) -> Url
       # The native URL `url` holds. Anything but a Url raises `TypeError`.
       def self.native: (Object url) -> Native::Url
       # The Host a native `[variant, value]` describes.

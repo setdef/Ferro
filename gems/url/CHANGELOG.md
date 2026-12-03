@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Url.parse`, `from_str`, `try_from`, `parse_with_params`, `from_file_path`, and `from_directory_path` on a subclass of `Url` answer an instance of that subclass, where they answered a `Url`.
+
 ### Fixed
 
 - A `FormUrlencoded::Serializer` call that makes a String of 2 GiB or more no longer asks Ruby for a buffer of 2 GiB first, which on a Ruby with wide Strings cost 2 GiB until a garbage collection.

@@ -11,8 +11,8 @@ require "socket"
 module Ferro
   module Url
     module Arguments # :nodoc:
-      def self.url(native)
-        url = Url.allocate
+      def self.url(native, receiver = Url)
+        url = receiver.allocate
         url.__send__(:initialize_native, native)
         url
       end

@@ -20,7 +20,7 @@ module Ferro
 
       class << self
         def parse(input)
-          Arguments.url(Native.url_parse(input))
+          Arguments.url(Native.url_parse(input), self)
         end
 
         def parse_with_params(input, iter)
@@ -43,11 +43,11 @@ module Ferro
         end
 
         def from_file_path(path)
-          Arguments.url(Native.url_from_path(Arguments.path(path), false))
+          Arguments.url(Native.url_from_path(Arguments.path(path), false), self)
         end
 
         def from_directory_path(path)
-          Arguments.url(Native.url_from_path(Arguments.path(path), true))
+          Arguments.url(Native.url_from_path(Arguments.path(path), true), self)
         end
       end
 
