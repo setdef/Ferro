@@ -27,7 +27,8 @@ module Ferro
   # the crate one to one ([The kdl crate](rdoc-ref:Ferro::Kdl@The+kdl+crate)).
   #
   # This release reads and prints a document, and raises KdlError, with
-  # each fault's position, for text that is not one. The crate's other
+  # each fault's position, for text that is not one. It also binds the
+  # crate's value type, KdlValue. The crate's other
   # items, such as a document's nodes and the editing methods, are not
   # bound yet ([What this release binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
@@ -55,8 +56,8 @@ module Ferro
   # *   Its source:
   #     [docs.rs/crate/kdl/6.7.1/source](https://docs.rs/crate/kdl/6.7.1/source/)
   #
-  # The crate's types keep their names: KdlDocument, KdlError, and
-  # KdlDiagnostic. An entry that mirrors an item of the crate links to that
+  # The crate's types keep their names: KdlDocument, KdlError,
+  # KdlDiagnostic, and KdlValue. An entry that mirrors an item of the crate links to that
   # item's file and lines at kdl 6.7.1, such as
   # [src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)
   # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
@@ -67,11 +68,12 @@ module Ferro
   # Bound: parsing a document (KdlDocument.parse, KdlDocument.parse_v2, and
   # KdlDocument.from_str), printing it (KdlDocument#to_s and
   # KdlDocument#debug), comparing and copying it, and the crate's error and
-  # its diagnostics, KdlError and KdlDiagnostic.
+  # its diagnostics, KdlError and KdlDiagnostic; and KdlValue, with its five
+  # variants.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
   # the document's nodes and its other methods, `KdlNode`, `KdlEntry`,
-  # `KdlIdentifier`, `KdlValue`, the formatting types, the crate's `serde`
+  # `KdlIdentifier`, `NodeKey`, the formatting types, the crate's `serde`
   # feature (its `de` and `se` modules), and its `v1` and `v1-fallback`
   # features, which read KDL version 1.0.0. The span of a document, which the
   # crate's `span` feature gives, is bound where a diagnostic holds one.
@@ -98,6 +100,13 @@ module Ferro
   #     Symbol named for the variant, `:Advice`, `:Warning`, or `:Error`. The
   #     crate does not re-export either type, so the gem gives neither a
   #     class.
+  # *   An enum with data in its variants, such as the crate's `KdlValue`:
+  #     a module that a class per variant includes, with a field by position
+  #     ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and a frozen
+  #     constant for a variant without one (KdlValue::Null).
+  # *   `PartialOrd` without `Ord`, an ordering that two values may not have:
+  #     `<=>`, which answers `nil` for such a pair, and `<`, `<=`, `>`, and
+  #     `>=`, which answer `false` for it, with no Comparable.
   # *   A public-field struct, such as the crate's `KdlDiagnostic`: a `Data`
   #     class, which gives each field a reader.
   # *   Cargo features, options chosen when the crate compiles: the crate's
@@ -108,6 +117,40 @@ module Ferro
   # *   `Send` and `Sync`, a type's safety across threads: a KdlDocument can
   #     be shared with another Ractor ([Threads and
   #     Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+  #
+  # ## Tuple variants
+  #
+  # Rust's tuple variants hold fields that have no names, so the variants
+  # here that hold data (KdlValue::String, KdlValue::Integer,
+  # KdlValue::Float, and KdlValue::Bool) have no readers by name. Their
+  # pages leave out the methods that read the fields, `to_a` and
+  # `deconstruct`, since the methods come from a module the documentation
+  # does not show, and they work the same on every one of them:
+  #
+  # `to_a`, `deconstruct`
+  # :   The fields, in an Array, in the order Rust declares them: `[text]`
+  #     for a KdlValue::String. Rust reaches them by position, with a pattern
+  #     such as `KdlValue::Integer(n)`, and so does Ruby's
+  #     `in KdlValue::Integer[n]`. The Array is frozen, and the same one on
+  #     every call. A variant without fields, KdlValue::Null, has neither.
+  #
+  # `dup`, `clone`, `Marshal`
+  # :   A copy is another frozen variant, equal to the original, as the
+  #     crate's `Clone` gives. A variant is frozen, and so is its field, so
+  #     another Ractor can share it.
+  #
+  # How variants compare is in the entry of the module that holds them, as
+  # [KdlValue's Equality](rdoc-ref:Ferro::Kdl::KdlValue@Equality) is.
+  #
+  # ## Conversions
+  #
+  # Where a method of the crate takes an `impl Into<T>` for one of the
+  # crate's types, Rust accepts every type that has a `From` impl for `T`. The gem
+  # takes the Ruby values that those impls stand for and converts them as
+  # `T.from` does, and raises TypeError for any other. KdlValue.from takes a
+  # String, an Integer, a Float, `true`, `false`, `nil`, or a KdlValue. It
+  # raises RangeError for an Integer outside 128 bits, as magnus, the gem's
+  # bridge to Rust, does for any number that does not fit.
   #
   # ## Text arguments
   #
@@ -139,7 +182,16 @@ module Ferro
   #     covers it alone.
   #
   # TypeError
-  # :   An argument that is not a String where text goes.
+  # :   An argument that is not a String where text goes, or not of the class
+  #     a value or a KdlValue.from conversion takes.
+  #
+  # RangeError
+  # :   An Integer that does not fit in 128 bits, where a KdlValue::Integer
+  #     is made.
+  #
+  # ArgumentError
+  # :   A comparison of a KdlValue with a value that is not one, with `<`,
+  #     `<=`, `>`, or `>=`.
   #
   # EncodingError
   # :   A String that is not valid UTF-8 text, and cannot be converted to it.

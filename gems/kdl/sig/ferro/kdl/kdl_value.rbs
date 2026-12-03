@@ -1,0 +1,376 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlValue, its variants, their docs, and its methods
+    #   from kdl 6.7.1 src/value.rs:3-243
+    #++
+
+    # A KDL value: the argument or property value of a node. It is a
+    # String, an Integer, a Float, a Bool, or Null, which are the variants
+    # KdlValue::String, KdlValue::Integer, KdlValue::Float, KdlValue::Bool,
+    # and the constant KdlValue::Null. Each class includes this module, so
+    # `value.is_a?(Ferro::Kdl::KdlValue)` asks whether a value is one of the
+    # five.
+    #
+    # Ruby's String, Integer, Float, `true`, `false`, and `nil` would hold
+    # none of the crate's methods, its text, its equality, or its ordering,
+    # and `nil` would stand for both Null and a missing value, so the variants
+    # are classes. KdlValue.from converts a Ruby value to one.
+    # Inside this module, `String`, `Integer`, and `Float` name the
+    # variants, and `::String`, `::Integer`, and `::Float` name Ruby's.
+    #
+    # A value is frozen, and so is its String, so another Ractor can share
+    # it and a Hash key stays as it was put in. Each variant that holds a
+    # field has it by position, as Rust code reads a tuple variant
+    # ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and Null has
+    # none.
+    #
+    # ## Equality
+    #
+    # #==, #eql?, and #hash are the crate's, which differ from Ruby's
+    # for Floats: NaN equals NaN and also equals `0.0`, an infinity equals
+    # the largest finite Float of its sign (`Float::MAX`). Values of two variants are never equal, so
+    # `KdlValue::Float.new(1.0)` does not equal `KdlValue::Integer.new(1)`,
+    # where Ruby's `1.0 == 1` is true. #hash agrees with #eql?, so such
+    # values are Hash keys and members of a Set.
+    #
+    # ## Ordering
+    #
+    # The crate orders a value by its variant first, in the order String,
+    # Integer, Float, Bool, Null, and then by the field: a String by its
+    # bytes, a Float by its number. Two values may have no order: two NaN
+    # Floats, or a NaN and another Float. #<=> answers `nil` for them, and
+    # #<, #<=, #>, and #>= answer `false`, as Rust's `lt`, `le`, `gt`, and
+    # `ge` do, where Ruby's Comparable would raise ArgumentError. The
+    # ordering is not Comparable (the crate's `PartialOrd` has no `Ord`
+    # beside it), so there is no `clamp` or `between?`, and `sort` of an
+    # Array that holds a NaN Float raises ArgumentError, as it does for
+    # Ruby's Floats. The order uses the number as it is, so it does not
+    # follow #==: `Float::NAN` equals NaN and has no order, and
+    # `Float::INFINITY` equals `Float::MAX` and sorts above it.
+    #
+    # ## Text
+    #
+    # #to_s writes the value as KDL does, not as Ruby does: a String is
+    # quoted unless it is a plain identifier (`"a b"`, but `ab`), true is
+    # `#true`, and NaN is `#nan`. Use #as_string for a String's text.
+    #
+    # Mirrors the crate's `KdlValue`
+    # ([src/value.rs:3-22](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#3-22)).
+    #
+    # ### Example
+    #
+    #     value = Ferro::Kdl::KdlValue.from("a b")
+    #     value.to_s # => "\"a b\""
+    #     value.as_string # => "a b"
+    #     Ferro::Kdl::KdlValue.from(nil) # => Ferro::Kdl::KdlValue::Null
+    module KdlValue : Object
+      # Null: the KDL null value, `#null`.
+      #
+      # It has no fields, so it has no #to_a, and the constant is the way to
+      # name it, as in `value == Ferro::Kdl::KdlValue::Null` or the pattern
+      # `in Ferro::Kdl::KdlValue::Null`.
+      #
+      # Mirrors the crate's `KdlValue::Null`
+      # ([src/value.rs:20-21](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#20-21)).
+      Null: Unit
+
+      # Converts a Ruby value to a KdlValue, as the crate's `From` impls
+      # for `KdlValue` do: a String to a KdlValue::String, an Integer to a
+      # KdlValue::Integer, a Float to a KdlValue::Float, `true` and `false`
+      # to a KdlValue::Bool, `nil` to Null (Rust's `None`), and a KdlValue
+      # to itself. A value of another class raises TypeError, and an Integer
+      # that does not fit in 128 bits raises RangeError.
+      #
+      # This is also the conversion a parameter of the crate's that takes an
+      # `impl Into<KdlValue>` makes, in the releases that bind such methods
+      # ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Mirrors the crate's `From` impls for `KdlValue`
+      # ([src/value.rs:203-243](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#203-243)).
+      #
+      # value
+      # :   KdlValue, String, Integer, Float, `true`, `false`, or `nil`.
+      #
+      # ### Examples
+      #
+      #     Ferro::Kdl::KdlValue.from(1.5).to_a # => [1.5]
+      #     Ferro::Kdl::KdlValue.from(:a)
+      #     # raises TypeError: no implicit conversion of Symbol into Ferro::Kdl::KdlValue
+      def self.from: (KdlValue | ::String | ::Integer | ::Float | bool | nil value) -> KdlValue
+
+      # Whether this is a KdlValue::String. Mirrors the crate's
+      # `is_string`
+      # ([src/value.rs:68-71](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#68-71)).
+      def is_string: () -> bool
+      # Whether this is a KdlValue::Integer. Mirrors the crate's
+      # `is_integer`
+      # ([src/value.rs:73-76](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#73-76)).
+      def is_integer: () -> bool
+      # Whether this is a KdlValue::Float. Mirrors the crate's `is_float`
+      # ([src/value.rs:78-81](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#78-81)).
+      def is_float: () -> bool
+      # Whether this is a KdlValue::Bool. Mirrors the crate's `is_bool`
+      # ([src/value.rs:83-86](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#83-86)).
+      def is_bool: () -> bool
+      # Whether this is Null. Mirrors the crate's `is_null`
+      # ([src/value.rs:88-91](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#88-91)).
+      def is_null: () -> bool
+
+      # The text of a KdlValue::String, a frozen String, and `nil` for any
+      # other variant, as Rust's `Option<&str>` is. Mirrors the crate's
+      # `as_string`
+      # ([src/value.rs:93-101](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#93-101)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from("a b").as_string # => "a b"
+      #     Ferro::Kdl::KdlValue.from(1).as_string # => nil
+      def as_string: () -> ::String?
+      # The number of a KdlValue::Integer, and `nil` for any other variant.
+      # Mirrors the crate's `as_integer`
+      # ([src/value.rs:103-111](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#103-111)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from(2**100).as_integer # => 1267650600228229401496703205376
+      def as_integer: () -> ::Integer?
+      # The number of a KdlValue::Float, and `nil` for any other variant.
+      # Mirrors the crate's `as_float`
+      # ([src/value.rs:113-120](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#113-120)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from(1.5).as_float # => 1.5
+      def as_float: () -> ::Float?
+      # `true` or `false` for a KdlValue::Bool, and `nil` for any other
+      # variant, so `false` and `nil` differ. Mirrors the crate's `as_bool`
+      # ([src/value.rs:122-129](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#122-129)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from(false).as_bool # => false
+      #     Ferro::Kdl::KdlValue.from(0).as_bool # => nil
+      def as_bool: () -> bool?
+
+      # The value as KDL writes it: a String in quotes unless it is a plain
+      # identifier, with `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, and `\f` written
+      # as escapes; an Integer in decimal; a Float as Rust prints it
+      # (`1.0`, `1.5e300`), or `#inf`, `#-inf`, or `#nan`; a Bool as `#true`
+      # or `#false`; and Null as `#null`. Answers a new, unfrozen String in
+      # UTF-8 each time. Mirrors the crate's `Display` for `KdlValue`
+      # ([src/value.rs:132-154](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#132-154)).
+      #
+      # ### Examples
+      #
+      #     Ferro::Kdl::KdlValue.from("a b").to_s # => "\"a b\""
+      #     Ferro::Kdl::KdlValue.from("ab").to_s # => "ab"
+      #     Ferro::Kdl::KdlValue.from(true).to_s # => "#true"
+      #     Ferro::Kdl::KdlValue.from(Float::NAN).to_s # => "#nan"
+      def to_s: () -> ::String
+      # The crate's `Debug` text for the value
+      # ([src/value.rs:4](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#4)),
+      # formatted by Rust so it cannot drift from the crate's. `inspect`
+      # stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from("a").debug # => "String(\"a\")"
+      #     Ferro::Kdl::KdlValue.from(nil).debug # => "Null"
+      def debug: () -> ::String
+
+      # Whether `other` is a KdlValue of the same variant with an equal
+      # field, as the crate's `PartialEq` compares two
+      # ([src/value.rs:36-46](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#36-46)):
+      # a Float equals another when they are equal after NaN becomes `0.0`
+      # and an infinity becomes `Float::MAX` of its sign. See
+      # [Equality](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
+      #
+      # other
+      # :   Object.
+      #
+      # ### Examples
+      #
+      #     nan = Ferro::Kdl::KdlValue.from(Float::NAN)
+      #     nan == nan # => true
+      #     Ferro::Kdl::KdlValue.from(1.0) == Ferro::Kdl::KdlValue.from(1) # => false
+      def ==: (Object other) -> bool
+      # Whether `other` is a KdlValue that is #== to this one, so values work
+      # as Hash keys and in a Set. The crate implements `Eq` and `Hash`.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its field, by the crate's `Hash`, agreeing
+      # with #eql?
+      # ([src/value.rs:48-65](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#48-65)).
+      # The crate hashes a Float by its integer part, so Floats that differ
+      # only in a fraction have one hash.
+      def hash: () -> ::Integer
+
+      # Compares as the crate's derived `PartialOrd::partial_cmp` does
+      # ([src/value.rs:4](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#4)):
+      # `-1`, `0`, or `1`, or `nil` where the crate answers `None`, for a pair
+      # of Floats of which one is NaN, and for `other` that is not a
+      # KdlValue. See [Ordering](rdoc-ref:Ferro::Kdl::KdlValue@Ordering).
+      #
+      # other
+      # :   Object.
+      #
+      # ### Examples
+      #
+      #     Ferro::Kdl::KdlValue.from("z") <=> Ferro::Kdl::KdlValue.from(0) # => -1
+      #     Ferro::Kdl::KdlValue.from(Float::NAN) <=> Ferro::Kdl::KdlValue.from(1.0) # => nil
+      def <=>: (Object other) -> ::Integer?
+      # Whether this value is less than `other`, as the crate's `lt` is:
+      # `false` for a pair with no order. `other` that is not a KdlValue
+      # raises ArgumentError, as Ruby's comparison operators do.
+      #
+      # other
+      # :   KdlValue.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue.from(1) < Ferro::Kdl::KdlValue.from(2) # => true
+      def <: (KdlValue other) -> bool
+      # Whether this value is less than `other` or equal to it in the
+      # ordering, as the crate's `le` is. Raises as #< does.
+      #
+      # other
+      # :   KdlValue.
+      def <=: (KdlValue other) -> bool
+      # Whether this value is greater than `other`, as the crate's `gt` is.
+      # Raises as #< does.
+      #
+      # other
+      # :   KdlValue.
+      def >: (KdlValue other) -> bool
+      # Whether this value is greater than `other` or equal to it in the
+      # ordering, as the crate's `ge` is. Raises as #< does.
+      #
+      # other
+      # :   KdlValue.
+      def >=: (KdlValue other) -> bool
+
+      # A text: the crate's `KdlValue::String`.
+      #
+      # Its one field is the text, a frozen String in UTF-8, converted from
+      # another encoding as KdlDocument.parse converts its text. Its fields
+      # and how it compares are in [Tuple
+      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      #
+      # Mirrors the crate's `KdlValue::String`
+      # ([src/value.rs:6-7](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#6-7)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue::String.new("hello").to_a # => ["hello"]
+      class String
+        include TupleVariant
+        include KdlValue
+
+        # Creates the variant from its field. Raises TypeError for anything
+        # but a String, and EncodingError for a String that is not text.
+        #
+        # value
+        # :   String.
+        def initialize: (::String value) -> void
+
+        private def native_parts: () -> [::Integer, ::String]
+      end
+
+      # A number that is not a float: the crate's `KdlValue::Integer`, a
+      # Rust `i128`.
+      #
+      # Its one field is an Integer from `-2**127` to `2**127 - 1`; one
+      # outside raises RangeError. Its fields and how it compares are in [Tuple
+      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      #
+      # Mirrors the crate's `KdlValue::Integer`
+      # ([src/value.rs:9-11](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#9-11)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue::Integer.new(2**127 - 1).to_s # => "170141183460469231731687303715884105727"
+      class Integer
+        include TupleVariant
+        include KdlValue
+
+        # Creates the variant from its field. Raises TypeError for anything
+        # but an Integer, and RangeError for one outside 128 bits.
+        #
+        # value
+        # :   Integer from `-2**127` to `2**127 - 1`.
+        def initialize: (::Integer value) -> void
+
+        private def native_parts: () -> [::Integer, ::Integer]
+      end
+
+      # A floating-point number: the crate's `KdlValue::Float`, a Rust
+      # `f64`.
+      #
+      # Its one field is a Float, which may be NaN or an infinity, as `#nan`,
+      # `#inf`, and `#-inf` are in KDL. An Integer is not a Float here, as it
+      # is not an `f64` in Rust, so KdlValue::Float.new(1) raises TypeError.
+      # Its fields and how it compares are in [Tuple
+      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants); how it equals and orders
+      # NaN and the infinities is in
+      # [Equality](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
+      #
+      # Mirrors the crate's `KdlValue::Float`
+      # ([src/value.rs:13-15](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#13-15)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue::Float.new(1.5).to_s # => "1.5"
+      class Float
+        include TupleVariant
+        include KdlValue
+
+        # Creates the variant from its field. Raises TypeError for anything
+        # but a Float.
+        #
+        # value
+        # :   Float.
+        def initialize: (::Float value) -> void
+
+        private def native_parts: () -> [::Integer, ::Float]
+      end
+
+      # A boolean: the crate's `KdlValue::Bool`.
+      #
+      # Its one field is `true` or `false`. Its fields and how it compares are
+      # in [Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      #
+      # Mirrors the crate's `KdlValue::Bool`
+      # ([src/value.rs:17-18](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#17-18)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue::Bool.new(true).to_s # => "#true"
+      class Bool
+        include TupleVariant
+        include KdlValue
+
+        # Creates the variant from its field. Raises TypeError for anything
+        # but `true` or `false`.
+        #
+        # value
+        # :   `true` or `false`.
+        def initialize: (bool value) -> void
+
+        private def native_parts: () -> [::Integer, bool]
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

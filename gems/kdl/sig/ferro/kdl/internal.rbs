@@ -22,6 +22,98 @@ module Ferro
       def self.error: (String input, Array[[String?, String?, String?, Symbol, Integer, Integer]] fields) -> KdlError
       # A frozen String for `text`, or `nil` for `nil`.
       def self.frozen: (String? text) -> String?
+      # `value` where it is a `type`, as Rust's type checker takes only a
+      # value of the field's type; any other raises `TypeError`, in Ruby's
+      # words.
+      def self.typed: [T] (Class | Module type, top value) -> T
+      # `true` or `false`, as `bool` is; any other raises `TypeError`.
+      def self.boolean: (top value) -> bool
+      # How Ruby's `TypeError` messages show `value`: `nil`, `true`, and
+      # `false` as themselves, anything else as its class.
+      def self.shown: (top value) -> (String | Class)
+    end
+
+    # What kdl's tuple variants share here, `KdlValue::String(String)` and
+    # the rest. Rust reaches their fields by position, with a pattern:
+    # `KdlValue::Integer(n) => ...`.
+    #
+    # So `new` takes the fields by position, #deconstruct and #to_a give them
+    # back, and no reader names them, since kdl names none
+    # (doc/contributors/design/translation.md): `n, = value.to_a` and the
+    # pattern `in KdlValue::Integer[n]` both read as Rust's does. Ruby's
+    # `Data` would name them in readers, keywords, `to_h`, and `with`, so each
+    # variant is a plain class, as the other Ferro gems' are. It is frozen,
+    # and so are its `dup`, its `clone`, and a `Marshal` copy, as a `Data`
+    # value's are, so a Ractor can share it. How a variant compares is its
+    # enum's: the crate's `PartialEq` for KdlValue, and NodeKey's derived
+    # one. RDoc shows no private module, so the methods' entries are the
+    # Kdl page's section "Tuple variants", which each variant's page links
+    # to. Private to the gem.
+    #
+    # ### Example
+    #
+    #     Ferro::Kdl::KdlValue::Integer.new(6000).to_a # => [6000]
+    module TupleVariant
+      @fields: Array[top]
+
+      # The variant's fields, in order, for Ruby's array patterns:
+      # `in KdlValue::Integer[n]`.
+      def deconstruct: () -> Array[top]
+      # The variant's fields, in order, as #deconstruct gives them.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlValue::String.new("v").to_a # => ["v"]
+      def to_a: () -> Array[top]
+      # The fields, for `Marshal`.
+      def marshal_dump: () -> Array[top]
+      # Builds the copy `Marshal` loads from `fields`, as `new` would,
+      # refusing a field `new` would refuse.
+      #
+      # fields
+      # :   Array, the fields in order.
+      def marshal_load: (Array[top] fields) -> void
+
+      # Keeps `fields`, each already frozen as Rust holds it, and freezes the
+      # variant.
+      private def hold: (*top fields) -> void
+      # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
+      private def initialize_copy: (self original) -> void
+    end
+
+    module KdlValue
+      # The class of Null, which no caller makes or names: a value with no
+      # fields. Private to the gem.
+      class Unit
+        include KdlValue
+
+        def initialize: () -> void
+        # `nil`: Null has no fields for `Marshal` to keep.
+        def marshal_dump: () -> nil
+        # Freezes the copy `Marshal` loads.
+        def marshal_load: (nil _nothing) -> void
+
+        private def native_parts: () -> [::Integer, nil]
+        # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
+        private def initialize_copy: (self original) -> void
+      end
+
+      # The variant numbers the native layer reads a value by, in the order the
+      # crate declares the variants.
+      STRING: ::Integer
+      INTEGER: ::Integer
+      FLOAT: ::Integer
+      BOOL: ::Integer
+      NULL: ::Integer
+
+      # What the native layer reads this value as: the variant's number and
+      # its field, from the variant's `native_parts`.
+      private def parts: () -> [::Integer, top]
+      # The field, where the variant's number is `tag`, and `nil` otherwise.
+      private def field: (::Integer tag) -> top
+      # The parts of `other`, or the `ArgumentError` Ruby's operators raise
+      # for an operand of another class.
+      private def comparable: (top other) -> [::Integer, top]
     end
 
     class KdlDocument

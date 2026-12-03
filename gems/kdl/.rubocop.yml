@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Inside module KdlValue, String, Integer, and Float name the variants
+# (doc/contributors/design/gems/kdl.md, "Values"), so a bare one in this
+# gem's Ruby may name the wrong class, as a bare Time or Date may anywhere
+# in module Ferro (doc/contributors/design/translation.md). The root
+# configuration lists Time and Date for every gem; RuboCop reads one
+# configuration for a file, the nearest, so this one lists the three more
+# for this gem alone, and repeats each setting of the root's that names a
+# path, since a path in an inherited file is read from this folder.
+# test/tasks/test_top_level_constants.rb checks the signatures.
+inherit_from: ../../.rubocop.yml
+
+Lint/ConstantResolution:
+  Only:
+    - Time
+    - Date
+    - String
+    - Integer
+    - Float
+  Include:
+    - "gems/kdl/lib/**/*.rb"
+
+Style/EndlessMethod:
+  Include:
+    - "gems/kdl/lib/**/*.rb"

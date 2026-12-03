@@ -14,10 +14,11 @@ gem does not bind yet. The rules every gem follows are in
 [`translation.md`](../translation.md); this document records how
 ferro-kdl applies them and the cases they leave to the gem.
 
-The gem is built in slices, and this document describes the first: reading
-a document, printing it, and the crate's error. Each item the first slice
-leaves unbound is unfinished work, tracked by setdef/Ferro#273, and
-"What this release does not bind yet" lists them.
+The gem is built in slices. The first reads a document, prints it, and
+binds the crate's error; the second adds the crate's value types, of which
+this document describes `KdlValue` so far. Each item the slices so far
+leave unbound is unfinished work, tracked by setdef/Ferro#273, and "What
+this release does not bind yet" lists them.
 
 ## Sources
 
@@ -43,7 +44,8 @@ not re-export, so the gem refers to neither.
 ## What this release does not bind yet
 
 Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
-`eql?`, `hash`, `dup`, and `clone`; `KdlError`; and `KdlDiagnostic`.
+`eql?`, `hash`, `dup`, and `clone`; `KdlError`; `KdlDiagnostic`; and
+`KdlValue`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
@@ -51,9 +53,8 @@ list is the crate's whole remaining surface:
 - `KdlDocument`'s other methods: `new`, `Default`, the span, the readers
   and the `&mut` accessors of the nodes and the format, `len`, the
   autoformat family, `clear_format`, `ensure_v2`, and `IntoIterator`;
-- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `KdlIdentifier`,
-  `KdlValue`, `NodeKey`, and the formatting types `FormatConfig` and its
-  builder;
+- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `NodeKey`,
+  and the formatting types `FormatConfig` and its builder;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -143,7 +144,8 @@ passes when its bytes are ASCII, and one that is not valid UTF-8 raises
 raises `TypeError`. The `input` of a `KdlError` is the converted text, so
 a span counts the bytes of that text and not of the String the caller
 passed. The Strings the gem answers are new and unfrozen, except those a
-`KdlError` and its diagnostics hold, which are frozen.
+`KdlError` and its diagnostics hold, and the text a `KdlValue::String`
+holds, which are frozen.
 
 ## Equality and copies
 
@@ -162,6 +164,79 @@ does not call `Clone`. This is the one place the first slice's design
 anticipates a later one: the slice that binds the methods that change a
 document gives each Ruby object a native value that no other object holds, and copies it
 in `initialize_copy`, as ferro-usage_lib and ferro-url do.
+
+## Values
+
+kdl's `KdlValue` is an enum with a tuple variant for each kind of value
+and a unit variant, `Null`, so it follows the tuple-variant row of the
+translation table: the module `KdlValue`, which a class per variant
+includes, and the constant `Null`. Ruby's String, Integer, Float,
+`true`, `false`, and `nil` were the other choice, and the crate's
+methods, its `Display`, its equality, and its ordering would have had
+nowhere to live without a refinement of a core class, and `nil` would have
+stood for both `Null` and the `None` that `get` answers for a missing
+entry. `KdlValue.new` does not exist, and a variant's `new` is how Rust's
+`KdlValue::Integer(1)` is spelled. Inside the module `String`, `Integer`,
+and `Float` name the variants, so the gem writes `::String`, `::Integer`,
+and `::Float` there, and `gems/kdl/.rubocop.yml` and
+`test/tasks/test_top_level_constants.rb` refuse a bare one in the gem's
+Ruby and signatures. RuboCop reads one configuration for a file, the
+nearest, and reads a path in an inherited one from the folder it is run
+from, so the gem's file repeats the root's two settings that name a path.
+
+The native layer reads a value as `[tag, field]`, the tag being the
+variant's place in the enum (`value.rs:4-22`), and rebuilds the crate's
+value to call the crate's methods on it: `Display`, `Debug`, `==`,
+`Hash`, `partial_cmp`, `lt`, `le`, `gt`, and `ge`. Nothing is
+reimplemented in Ruby. `is_*` and `as_*` are the exception, since they
+only read the variant and its field, which Ruby holds. `as_string` answers
+the frozen field itself and not a copy, as Rust's `Option<&str>` borrows.
+
+A variant checks its field's class before it holds it, and does not leave
+that to magnus. magnus converts a Float to Rust's `f64` from an Integer
+too, and an Integer from anything that answers `to_int` (`try_convert.rs`
+and `integer.rs:691-701` in the gem's vendored magnus), so `Float.new(1)`
+would hold `1.0` and `Integer.new(1.5)` would hold `1`. Rust's field takes
+only that type, so the gem raises `TypeError`. A String field goes
+through magnus's conversion, as every text in the gem does, so a String in
+another encoding is converted. An Integer outside `i128` raises magnus's
+`RangeError`, from the same conversion, which the native layer runs
+again each time it rebuilds the value, so the field is never one it
+cannot take.
+
+### Equality and order
+
+`PartialEq` is written by hand and normalizes: an infinity equals
+`f64::MAX` of its sign, and NaN equals `0.0` (`value.rs:26-46`). `Hash` is
+written to agree, and hashes a Float by its integer part
+(`value.rs:50-65`), so Floats with one integer part and different
+fractions have one hash, which `eql?` allows. `PartialOrd` is derived, so
+it compares the variants in declaration order and then the fields, with no
+normalizing: NaN has no order, and an infinity sorts above `f64::MAX` while
+equal to it. So `==` is true where `<=>` is `nil` (two NaNs) or not zero
+(`#inf` and `Float::MAX`). The translation table's `PartialOrd` row
+explains why the gem has no `Comparable`.
+
+Rust's test for the table is `value.rs`'s `the_pairs_table_is_what_kdl_computes`,
+and `test/test_value.rb` runs the same rows through the gem. The rows are
+in `test/fixtures/value_pairs.txt`, 529 pairs of 23 values that include
+both ends of `i128`, NaN, both infinities, `f64::MAX`, and `-0.0`, with
+what the crate answers for `==`, `partial_cmp`, `lt`, `le`, `gt`, and `ge`,
+so the gem's answers are the crate's, and a release that changes one fails
+the Rust test first.
+
+The four operators raise `ArgumentError` for an operand that is not a
+`KdlValue`, in the words Ruby's `Comparable` uses
+(`comparison of Ferro::Kdl::KdlValue::Integer with 1 failed`), since Rust
+would not compile the comparison and Ruby's operators raise.
+
+### Copies
+
+`KdlValue` derives `Clone` and not `Copy`, so `dup` and `clone` make
+another frozen variant equal to the original, as the tuple-variant row's
+siblings do, and `Null.dup` is another object equal to `Null`, not the
+constant. `Null` is an instance of a private class, `KdlValue::Unit`, since
+Ruby has no unit constant that includes a module otherwise.
 
 ## Panics
 

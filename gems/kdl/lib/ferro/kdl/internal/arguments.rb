@@ -20,6 +20,28 @@ module Ferro
       def self.frozen(text)
         text && -text
       end
+
+      def self.typed(type, value)
+        object = _ = value
+        return object if type === object
+
+        raise TypeError, "no implicit conversion of #{shown(value)} into #{type}"
+      end
+
+      def self.boolean(value)
+        object = _ = value
+        return object if true.equal?(object) || false.equal?(object)
+
+        raise TypeError, "no implicit conversion of #{shown(value)} into true or false"
+      end
+
+      def self.shown(value)
+        object = _ = value
+        case object
+        when nil, true, false then object.inspect
+        else object.class
+        end
+      end
     end
   end
 end

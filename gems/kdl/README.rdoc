@@ -26,9 +26,10 @@ formatting, so printing the tree gives the text back. It is to KDL what
 
 This release reads a document, prints it, and raises the crate's
 error, with the position of each fault, for text that is not KDL. It
-does not bind the crate's nodes, entries, and values yet, so it cannot
-read a value out of a document or change one; "What this release binds"
-lists what is there and what is not.
+also binds the crate's value type, so Ruby code can make a KDL value and
+compare it as the crate does. It does not bind the crate's nodes and
+entries yet, so it cannot read a value out of a document or change one;
+"What this release binds" lists what is there and what is not.
 
 It is for Ruby code that checks or reprints KDL it did not write:
 validating a configuration file and pointing at the line that is wrong,
@@ -198,9 +199,9 @@ Bound: Ferro::Kdl::KdlDocument.parse, Ferro::Kdl::KdlDocument.parse_v2,
 and Ferro::Kdl::KdlDocument.from_str, which read a document;
 Ferro::Kdl::KdlDocument#to_s and Ferro::Kdl::KdlDocument#debug, which
 write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; and the
-crate's error. Not bound yet: the document's nodes and its other methods,
-the crate's +KdlNode+, +KdlEntry+, +KdlIdentifier+, +KdlValue+, and
-formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
+crate's error; and Ferro::Kdl::KdlValue, with its variants. Not bound
+yet: the document's nodes and its other methods, the crate's +KdlNode+,
++KdlEntry+, +KdlIdentifier+, +NodeKey+, and formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
 features, which read KDL version 1.0.0. Each is on the list for a later
 release, and CHANGELOG.md lists what each adds.
 
@@ -230,6 +231,40 @@ A String in another encoding is converted to UTF-8 first, and one that is
 not valid text raises +EncodingError+. Anything but a String raises
 +TypeError+. The call runs with Ruby's global VM lock released, so other
 threads run while a long document is read.
+
+=== Make and compare a value
+
+A KDL value is a string, an integer, a float, a boolean, or null.
+Ferro::Kdl::KdlValue is the crate's +KdlValue+, with a class for each
+variant: Ferro::Kdl::KdlValue::String, Ferro::Kdl::KdlValue::Integer,
+Ferro::Kdl::KdlValue::Float, Ferro::Kdl::KdlValue::Bool, and the constant
+Ferro::Kdl::KdlValue::Null. +KdlValue.from+ picks the variant for a Ruby
+value, and +to_s+ writes the value as KDL does, not as Ruby does:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  value = Ferro::Kdl::KdlValue.from("a b")
+  value.to_s                                  # => "\"a b\""
+  value.as_string                             # => "a b"
+  Ferro::Kdl::KdlValue.from(true).to_s        # => "#true"
+  Ferro::Kdl::KdlValue.from(nil)              # => Ferro::Kdl::KdlValue::Null
+  Ferro::Kdl::KdlValue.from(1.0) == Ferro::Kdl::KdlValue.from(1) # => false
+
+--
+SPDX-SnippetEnd
+++
+
+An integer holds up to 128 bits, as the crate's does. Two values equal,
+hash, and order as the crate says, which differs from Ruby's for floats:
+NaN equals NaN, and a value with no order, such as NaN beside 1.0,
+answers +nil+ to <tt><=></tt> and +false+ to <tt><</tt>. The
+Ferro::Kdl::KdlValue reference lists each rule
+({Equality}[rdoc-ref:Ferro::Kdl::KdlValue@Equality] and
+{Ordering}[rdoc-ref:Ferro::Kdl::KdlValue@Ordering]).
 
 === Find what is wrong in a document
 
@@ -280,7 +315,8 @@ the reference's Ferro::Kdl page says more.
 
 The gem keeps the crate's names and translates what Ruby lacks the same
 way everywhere: a +Result+ becomes the value or an exception, a span is a
-Range of byte offsets, and a severity is a Symbol. The
+Range of byte offsets, a severity is a Symbol, and an enum's variants are
+classes. The
 {Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] section of the
 reference's Ferro::Kdl page lists each translation.
 
@@ -301,8 +337,9 @@ folder, with this README as its first page.
   what the release binds, lists every exception the gem raises, and
   shows, under "Coming from Rust", how the gem translates the crate's
   Rust.
-- Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError, and
-  Ferro::Kdl::KdlDiagnostic hold the entries for each method and field.
+- Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError,
+  Ferro::Kdl::KdlDiagnostic, and Ferro::Kdl::KdlValue hold the entries for
+  each method and field.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The kdl crate's {documentation}[https://docs.rs/kdl/6.7.1/kdl/]
   describes each item under the name the gem keeps, and its

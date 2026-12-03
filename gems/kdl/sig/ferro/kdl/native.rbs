@@ -11,9 +11,25 @@ module Ferro
       def self.document_debug: (Document document) -> String
       def self.document_eq: (Document left, Document right) -> bool
       def self.document_hash: (Document document) -> Integer
+      def self.text: (String text) -> String
+      def self.i128: (Integer integer) -> Integer
+      def self.value_to_s: (value_parts value) -> String
+      def self.value_debug: (value_parts value) -> String
+      def self.value_eq: (value_parts left, value_parts right) -> bool
+      def self.value_hash: (value_parts value) -> Integer
+      def self.value_cmp: (value_parts left, value_parts right) -> Integer?
+      def self.value_lt: (value_parts left, value_parts right) -> bool
+      def self.value_le: (value_parts left, value_parts right) -> bool
+      def self.value_gt: (value_parts left, value_parts right) -> bool
+      def self.value_ge: (value_parts left, value_parts right) -> bool
 
       class Document
       end
+
+      # A KdlValue as the native layer reads it: the variant's number in
+      # declaration order (String 0, Integer 1, Float 2, Bool 3, Null 4) and
+      # its field.
+      type value_parts = [Integer, top]
 
       # What a failed parse answers: the text, and one array of the fields of
       # each diagnostic, as the native layer reads them.

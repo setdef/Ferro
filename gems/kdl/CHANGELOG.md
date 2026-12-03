@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `KdlValue`, the crate's value type: the classes `KdlValue::String`, `::Integer` (128 bits), `::Float`, and `::Bool`, and the constant `KdlValue::Null`, with `is_*`, `as_*`, `to_s`, `debug`, `==`, `eql?`, `hash`, `<=>`, `<`, `<=`, `>`, `>=`, and `KdlValue.from`.
+
 ## [0.1.1] - 2026-12-02
 
 ### Fixed

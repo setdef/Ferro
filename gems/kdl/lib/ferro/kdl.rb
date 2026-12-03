@@ -12,6 +12,8 @@ require_relative "kdl/internal/identity"
 require_relative "kdl/kdl_diagnostic"
 require_relative "kdl/kdl_error"
 require_relative "kdl/internal/arguments"
+require_relative "kdl/internal/tuple_variant"
+require_relative "kdl/kdl_value"
 require_relative "kdl/kdl_document"
 
 module Ferro

@@ -24,8 +24,11 @@
 mod document;
 mod gvl;
 mod stack;
+mod value;
 
 use std::any::Any;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
@@ -53,6 +56,15 @@ impl Panic {
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+/// The hash of `value` by its own `Hash` impl, through std's default
+/// hasher, whose keys are fixed so that equal values hash alike. The number
+/// has 62 bits, so a Ruby Integer holds it without a Bignum.
+pub(crate) fn digest<T: Hash>(value: &T) -> i64 {
+    let mut hasher = DefaultHasher::new();
+    value.hash(&mut hasher);
+    i64::from_ne_bytes((hasher.finish() >> 2).to_ne_bytes())
 }
 
 /// The panic a caught payload carries.
@@ -101,7 +113,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Ferro")?
         .define_module("Kdl")?
         .define_module("Native")?;
-    document::define(ruby, native)
+    document::define(ruby, native)?;
+    value::define(ruby, native)
 }
 
 #[cfg(test)]

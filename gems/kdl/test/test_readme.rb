@@ -54,4 +54,30 @@ class TestReadme < Minitest::Test
     assert_empty problems.call(%(name "shop"))
     assert_includes README, %(# => ["1asdf: Expected integer"])
   end
+
+  def test_the_value_example
+    value = Kdl::KdlValue.from("a b")
+
+    assert_equal "\"a b\"", value.to_s
+    assert_equal "a b", value.as_string
+    assert_equal "#true", Kdl::KdlValue.from(true).to_s
+    assert_same Kdl::KdlValue::Null, Kdl::KdlValue.from(nil)
+    refute_equal Kdl::KdlValue.from(1.0), Kdl::KdlValue.from(1)
+    [
+      %(value.to_s                                  # => "\\"a b\\""),
+      %(value.as_string                             # => "a b"),
+      %(Ferro::Kdl::KdlValue.from(true).to_s        # => "#true"),
+      "Ferro::Kdl::KdlValue.from(nil)              # => Ferro::Kdl::KdlValue::Null",
+      "Ferro::Kdl::KdlValue.from(1.0) == Ferro::Kdl::KdlValue.from(1) # => false",
+    ].each { |line| assert_includes README, line }
+  end
+
+  def test_the_value_with_no_order_answers_nil_and_false
+    nan = Kdl::KdlValue.from(Float::NAN)
+    one = Kdl::KdlValue.from(1.0)
+
+    assert_equal nan, nan
+    assert_nil nan <=> one
+    refute_operator nan, :<, one
+  end
 end

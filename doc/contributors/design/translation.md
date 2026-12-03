@@ -244,9 +244,20 @@ an owned one. Ruby has one string class, so the gem binds the pair as one
 | a type's `==`, whatever the type is (an enum, a struct, an error, a `Data` class) | follows the crate's `PartialEq`: two values are equal where the derive finds them equal, by variant and fields, and no hidden state, message, or backtrace enters. Where the crate has no `PartialEq` (url's `Position`), `==` is Ruby's identity |
 | a type's `eql?` and `hash` | follow the crate only where it derives `Hash` as well as `Eq`, and stay Ruby's identity otherwise |
 | a type that derives `PartialOrd` and `Ord`, or implements both (global-hotkey's `HotKeyState`, `GlobalHotKeyEvent`, and `Code`, url's `Host`) | `include Comparable`, with `<=>` following the crate's order (declaration order for an enum, field order for a struct) and answering `nil` for a value of another class. `Comparable` defines `==` through `<=>`, so a type whose `==` is not its order's equality defines `==` itself, as the `==` row has it. A type with `PartialEq` and no `Ord` (time's `Weekday`) is not `Comparable` |
+| a type that implements `PartialOrd` and not `Ord` (kdl's `KdlValue`, whose floats may be NaN) | `<=>` answering what `partial_cmp` answers, `nil` where it answers `None` and for a value of another class, and `<`, `<=`, `>`, `>=` answering what Rust's `lt`, `le`, `gt`, `ge` answer, each a call into the crate, with no `Comparable`: a pair with no order answers `false` where `Comparable` would raise `ArgumentError`, and `clamp` and `between?`, which need `Ord`, do not exist. A value of another class raises `ArgumentError` from the four operators, as Ruby's own raise |
 | an error type that derives `PartialEq` (url's `ParseError`, idna's `ProcessingError`) | `==` compares as the derive does, by class and fields, not as `Exception#==`, which also compares messages and backtraces; `eql?` and `hash` as the row above. An error type that derives no `PartialEq` keeps `Exception#==`, Ruby's own `==` for an exception, and its `eql?` and `hash` stay Ruby's |
 | a `Copy` type's value | `dup` and `clone` answer the value itself, as for an `Integer`, so a copy stays frozen, shareable, and equal to its original; `clone(freeze: false)` raises `ArgumentError`, since the value cannot be unfrozen (ferro-idna's option enums, ferro-time's `Copy` types) |
 | a value of a type that implements neither `Copy` nor `Clone` that is not an exception class or a `Data` class | `dup` and `clone` raise `TypeError`, as Ruby raises for an object it cannot copy, whatever `freeze:` says (url's `ByteSerialize`, time's ISO 8601 `Config`) |
+
+A `PartialOrd` that is not an `Ord` has pairs with no order, and
+`Comparable` cannot say so: its `<` raises `ArgumentError` for a `<=>` that
+answers `nil`, where Rust's `lt` answers `false`. So the type keeps the
+crate's four methods as methods, and `include Comparable` is left out,
+which also leaves `clamp` and `between?` out, since Rust's `clamp` and
+`Ord::max` need `Ord`. A type whose `PartialEq` normalizes what its
+`PartialOrd` does not (kdl's `KdlValue` equals NaN to NaN and orders it
+nowhere) keeps both as the crate has them, so `==` is true where `<=>` is
+`nil` ([ferro-kdl's design](gems/kdl.md), "Values").
 
 Every Ruby object has identity equality, and a gem adds no equality the
 crate lacks, so where the crate has no `PartialEq`, two values built

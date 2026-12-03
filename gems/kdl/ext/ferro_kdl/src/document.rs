@@ -17,15 +17,13 @@
 //! (`stack.rs`), and the document is held in a `Tree`, which drops without
 //! recursion.
 
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use kdl::{KdlDiagnostic, KdlDocument, KdlError};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 
 use crate::stack::{self, Tree};
-use crate::{gvl, Panic};
+use crate::{digest, gvl, Panic};
 
 /// A parsed document. Nothing changes it after it is made, and kdl's
 /// document is `Send` and `Sync`, so a frozen one is shareable
@@ -173,11 +171,7 @@ fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
 fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
     raised(
         ruby,
-        stack::over(document.depth(), || {
-            let mut hasher = DefaultHasher::new();
-            document.kdl().hash(&mut hasher);
-            i64::from_ne_bytes((hasher.finish() >> 2).to_ne_bytes())
-        }),
+        stack::over(document.depth(), || digest(document.kdl())),
     )
 }
 
