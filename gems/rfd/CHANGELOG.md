@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, `FileHandle#write` takes data of `2**31 - 1` bytes, the longest String there, where it ended the process, and a title, file name, or other text of that length is taken, where it raised `ArgumentError`.
+
 ## [0.7.4] - 2026-12-01
 
 ### Fixed

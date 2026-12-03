@@ -38,7 +38,13 @@ module Ferro
       raise TypeError, "no implicit conversion of #{value.nil? ? 'nil' : value.class} into String" unless string
 
       Native.check_string(string)
-      -string
+      return string if string.frozen?
+
+      # Ruby 4.0 on Windows, where a C long is 32 bits, raises ArgumentError
+      # in String#-@, as in String#freeze, of a String of 2**31 - 1 bytes,
+      # its longest, since both resize the buffer. String.new copies the
+      # bytes and Kernel#freeze freezes the copy without that resize.
+      Kernel.instance_method(:freeze).bind_call(String.new(string, encoding: string.encoding))
     end
     private_class_method :string
 
@@ -62,7 +68,13 @@ module Ferro
       string = String.try_convert(value)
       raise TypeError, "no implicit conversion of #{value.nil? ? 'nil' : value.class} into String" unless string
 
-      string.b.freeze
+      # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+      # String#b of a String of 2**31 - 1 bytes, its longest, and raises
+      # ArgumentError in String#freeze of one. String.new with an encoding
+      # copies the same bytes to a plain String as String#b does, without
+      # the crash, and Kernel#freeze freezes it without the resize that
+      # raises.
+      Kernel.instance_method(:freeze).bind_call(String.new(string, encoding: Encoding::BINARY))
     end
     private_class_method :bytes
 

@@ -166,6 +166,21 @@ module RfdSuite
     end
   RUBY
 
+  # The longest String this Ruby holds, or the first one past 32 bits where
+  # its lengths are wider. Ruby 4.0 on Windows, where a C long is 32 bits,
+  # builds none past 2**31 - 1 bytes, and its String#b, String#byteslice,
+  # and String#freeze go wrong on one of exactly that length, so a test of
+  # that length is the test of the fault. A Ruby with 64-bit lengths has no
+  # such limit, so the same test passes it 2**31, which it treats as any
+  # other. Asking for a buffer of 2**31 bytes raises RangeError at once on a
+  # Ruby whose lengths are 32 bits, before it allocates anything.
+  private def longest_string_size
+    String.new(capacity: 2 ** 31)
+    2 ** 31
+  rescue RangeError
+    (2 ** 31) - 1
+  end
+
   # How long a child may run before it is killed, in seconds: well under
   # the watchdog's limit, so a dialog left open never outlives the test.
   CHILD_LIMIT = 30
