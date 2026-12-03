@@ -65,7 +65,10 @@ SPDX-SnippetEnd
 The notification appears, and the program waits. It prints
 <tt>default</tt> when the person clicks the notification itself,
 <tt>later</tt> for that button, or <tt>__closed</tt> when the
-notification closes without either.
+notification closes without either. A plain +ruby+ process on macOS
+prints <tt>__closed</tt> after a few seconds, since the notification
+center does not know the process and never confirms delivery (see
+macOS, under Usage).
 
 == Compatibility
 
