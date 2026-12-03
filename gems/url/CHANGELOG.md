@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-02
+
 ### Fixed
 
 - A `PathSegmentsMut` call or a `FormUrlencoded::Serializer` call on a `Url`'s query costs what url's call costs, where each copied the whole `Url`, so a loop that built a path or a query took time in the square of its length.
@@ -227,7 +229,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.4...HEAD
+[0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.3
 [0.11.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.2
 [0.11.1]: https://github.com/setdef/Ferro/commit/8075b19203297636d69d7e2c94f6caa5eee491d2
