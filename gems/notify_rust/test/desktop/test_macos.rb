@@ -224,4 +224,19 @@ class TestMacOSNotifications < Minitest::Test
       ["TypeError", "no implicit conversion of String into Ferro::NotifyRust::Notification"],
     ], outcome[1]
   end
+
+  # NotificationHandle.new makes a handle in the class it is called on, as
+  # Class#new does (doc/contributors/design/translation.md, "A class method
+  # that makes a value"), with and without a block.
+  def test_notification_handle_new_on_a_subclass_answers_an_instance_of_it
+    outcome, = in_child(<<~RUBY)
+      #{SWEEPER}
+      named = Class.new(Ferro::NotifyRust::NotificationHandle)
+      notification = Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump})
+      inside = named.new(notification) { |handle| handle.instance_of?(named) }
+      [named.new(notification).instance_of?(named), inside]
+    RUBY
+
+    assert_equal [true, true], outcome
+  end
 end

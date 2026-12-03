@@ -80,7 +80,7 @@ module Ferro
           raise TypeError, "no implicit conversion of #{notification.nil? ? 'nil' : notification.class} into Ferro::NotifyRust::Notification"
         end
 
-        handle = Native.notification_handle_new(notification)
+        handle = Native.notification_handle_new(self, notification)
         return scope(handle, :new) unless block_given?
 
         scope(handle, :new) { |held| yield held }

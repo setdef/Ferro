@@ -5,7 +5,7 @@ module Ferro
   module NotifyRust
     module Native
       def self.get_bundle_identifier_or_default: (String app_name) -> String
-      def self.notification_handle_new: (Notification notification) -> NotificationHandle
+      def self.notification_handle_new: (singleton(NotificationHandle) receiver, Notification notification) -> NotificationHandle
     end
   end
 end

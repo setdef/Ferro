@@ -156,6 +156,19 @@ class TestUserNotificationsInABundle < Minitest::Test
     assert_includes debug, %(summary: "#{TITLE} 2")
   end
 
+  # NotificationHandle.new makes a handle in the class it is called on, as
+  # Class#new does (doc/contributors/design/translation.md, "A class method
+  # that makes a value"), with and without a block.
+  def test_notification_handle_new_on_a_subclass_answers_an_instance_of_it
+    outcome = shown(<<~RUBY)
+      named = Class.new(Ferro::NotifyRust::NotificationHandle)
+      notification = Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump})
+      [named.new(notification).instance_of?(named), named.new(notification) { |handle| handle.instance_of?(named) }]
+    RUBY
+
+    assert_equal [true, true], outcome
+  end
+
   # update resends the notification under the handle's identifier
   # (src/macos/unusernotifications.rs:79-96), which it also records in the
   # notification the handle holds.

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** On a subclass, `Image.from_rgb`, `from_rgba`, and `open` (Linux) and `NotificationHandle.new` (macOS) answer an instance of that subclass, where they answered an `Image` or a `NotificationHandle`.
+- **Breaking:** `Image#dup` and `#clone` on an instance of a subclass answer an instance of that subclass, where they answered an `Image`.
+
 ## [0.10.5] - 2026-12-02
 
 ### Fixed

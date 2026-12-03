@@ -180,14 +180,16 @@ pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Ha
 
 /// `Native.notification_handle_new` (`nsusernotifications.rs:14-20`): a
 /// handle holding a copy of the notification, as `show` makes
-/// (`:268-273`); nothing is sent yet.
+/// (`:268-273`); nothing is sent yet. The handle is an instance of `class`,
+/// as `Class#new` makes one (`Ruby::obj_wrap_as`).
 fn notification_handle_new(
     ruby: &Ruby,
+    class: RClass,
     notification: Obj<Notification>,
 ) -> Result<Obj<Handle>, Error> {
     let copy = notification.copy(ruby)?;
     let outcome = crate::capture(move || notify_rust::NotificationHandle::new(copy));
-    Ok(ruby.obj_wrap(Handle::new(crate::settle(ruby, outcome)?)))
+    Ok(ruby.obj_wrap_as(Handle::new(crate::settle(ruby, outcome)?), class))
 }
 
 /// `#native_schedule_raw` (`src/notification.rs:530-537`).
@@ -403,7 +405,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
 
     native.define_singleton_method(
         "notification_handle_new",
-        function!(notification_handle_new, 1),
+        function!(notification_handle_new, 2),
     )?;
     native.define_singleton_method("set_application", function!(set_application, 1))?;
     native.define_singleton_method("mac_os_error_debug", function!(mac_os_error_debug, 3))?;

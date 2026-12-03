@@ -17,8 +17,8 @@
 use std::hash::{Hash, Hasher};
 
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol,
-    TypedData, Value,
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
+    Symbol, TypedData, Value,
 };
 use notify_rust::{CloseReason, ImageError};
 
@@ -82,9 +82,10 @@ impl Image {
         i64::from_ne_bytes(hasher.finish().to_ne_bytes())
     }
 
-    /// `#native_clone`: notify-rust's derived `Clone` (`src/image.rs:20`).
-    fn duplicate(ruby: &Ruby, rb_self: &Self) -> Obj<Self> {
-        ruby.obj_wrap(Self(rb_self.0.clone()))
+    /// `#native_clone`: notify-rust's derived `Clone` (`src/image.rs:20`),
+    /// in the receiver's class, as `Object#dup` makes a copy.
+    fn duplicate(ruby: &Ruby, rb_self: Obj<Self>) -> Obj<Self> {
+        ruby.obj_wrap_as(Self(rb_self.0.clone()), rb_self.class())
     }
 
     /// `#debug`: notify-rust's derived `Debug` (`src/image.rs:20`).
@@ -129,41 +130,57 @@ fn image_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     Ok(format!("{failure:?}"))
 }
 
-/// An `Image` for Ruby, or `ImageError`.
+/// An `Image` for Ruby, an instance of `class` as `Class#new` makes one
+/// (`Ruby::obj_wrap_as`), or `ImageError`.
 fn image_result(
     ruby: &Ruby,
+    class: RClass,
     made: Result<Result<notify_rust::Image, ImageError>, crate::Panic>,
 ) -> Result<Obj<Image>, Error> {
     match settle(ruby, made)? {
-        Ok(image) => Ok(ruby.obj_wrap(Image::new(image))),
+        Ok(image) => Ok(ruby.obj_wrap_as(Image::new(image), class)),
         Err(failure) => Err(image_error(ruby, &failure)),
     }
 }
 
 /// `Image.from_rgb` (`src/image.rs:60-65`).
-fn from_rgb(ruby: &Ruby, width: i32, height: i32, data: RString) -> Result<Obj<Image>, Error> {
+fn from_rgb(
+    ruby: &Ruby,
+    class: RClass,
+    width: i32,
+    height: i32,
+    data: RString,
+) -> Result<Obj<Image>, Error> {
     let bytes = data.to_bytes().to_vec();
     image_result(
         ruby,
+        class,
         capture(|| notify_rust::Image::from_rgb(width, height, bytes)),
     )
 }
 
 /// `Image.from_rgba` (`src/image.rs:67-72`).
-fn from_rgba(ruby: &Ruby, width: i32, height: i32, data: RString) -> Result<Obj<Image>, Error> {
+fn from_rgba(
+    ruby: &Ruby,
+    class: RClass,
+    width: i32,
+    height: i32,
+    data: RString,
+) -> Result<Obj<Image>, Error> {
     let bytes = data.to_bytes().to_vec();
     image_result(
         ruby,
+        class,
         capture(|| notify_rust::Image::from_rgba(width, height, bytes)),
     )
 }
 
 /// `Image.open` (`src/image.rs:74-78`). Decoding a file can take a while,
 /// so it runs with the GVL released.
-fn open(ruby: &Ruby, path: Value) -> Result<Obj<Image>, Error> {
+fn open(ruby: &Ruby, class: RClass, path: Value) -> Result<Obj<Image>, Error> {
     let path = path_from_ruby(path)?;
     let made = gvl::without_gvl(ruby, || notify_rust::Image::open(&path))?;
-    image_result(ruby, made.map_err(|payload| panic_of(&payload)))
+    image_result(ruby, class, made.map_err(|payload| panic_of(&payload)))
 }
 
 pub fn hint<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>, tag: RArray) -> Result<(), Error> {
@@ -387,9 +404,9 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     let image = notify_rust.define_class("Image", ruby.class_object())?;
     image.undef_default_alloc_func();
     let _ = <Image as TypedData>::class(ruby);
-    image.define_singleton_method("native_from_rgb", function!(from_rgb, 3))?;
-    image.define_singleton_method("native_from_rgba", function!(from_rgba, 3))?;
-    image.define_singleton_method("native_open", function!(open, 1))?;
+    image.define_singleton_method("native_from_rgb", method!(from_rgb, 3))?;
+    image.define_singleton_method("native_from_rgba", method!(from_rgba, 3))?;
+    image.define_singleton_method("native_open", method!(open, 1))?;
     image.define_private_method("native_equal", method!(Image::equal, 1))?;
     image.define_private_method("native_hash", method!(Image::hash, 0))?;
     image.define_private_method("native_clone", method!(Image::duplicate, 0))?;

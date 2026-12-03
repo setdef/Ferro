@@ -24,7 +24,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
 
 use magnus::rb_sys::{AsRawValue, FromRawValue};
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Symbol,
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, Symbol,
     TryConvert, TypedData, Value,
 };
 use notify_rust::error::MacOsError;
@@ -385,16 +385,18 @@ pub fn show_async<T: Holds + TypedData>(
 
 /// `Native.notification_handle_new` (`unusernotifications.rs:25-40`): sends
 /// a copy at once; notify-rust panics when the center refuses it, which
-/// raises `Error` with the panic's message.
+/// raises `Error` with the panic's message. The handle is an instance of
+/// `class`, as `Class#new` makes one (`Ruby::obj_wrap_as`).
 fn notification_handle_new(
     ruby: &Ruby,
+    class: RClass,
     notification: Obj<Notification>,
 ) -> Result<Obj<Handle>, Error> {
     let copy = notification.copy(ruby)?;
     refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
     let handle = gvl::without_gvl(ruby, move || notify_rust::NotificationHandle::new(copy))?
         .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
-    Ok(ruby.obj_wrap(Handle::new(handle)))
+    Ok(ruby.obj_wrap_as(Handle::new(handle), class))
 }
 
 /// `#native_schedule_raw` (`src/notification.rs:530-537`;
@@ -876,7 +878,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
 
     native.define_singleton_method(
         "notification_handle_new",
-        function!(notification_handle_new, 1),
+        function!(notification_handle_new, 2),
     )?;
     native.define_singleton_method("check_bundle", function!(check_bundle, 0))?;
     native.define_singleton_method("request_auth", function!(request_auth, 0))?;
