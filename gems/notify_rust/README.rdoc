@@ -112,8 +112,17 @@ Two limits to know:
 ferro-notify_rust is not on RubyGems.org, so
 <tt>gem install ferro-notify_rust</tt> and <tt>bundle add</tt> will not
 find it. Bundler installs it from its release tag in the Ferro
-repository. Add this line to your Gemfile, then run
-<tt>bundle install</tt>:
+repository. Installing compiles a Rust extension, so the machine you
+install on needs:
+
+* Rust and Cargo, 1.89 or newer (1.90 with +preview-macos-un+). On
+  Windows, use Rust's +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's
+  Ruby is a MinGW build, and rb-sys refuses the MSVC target for it.
+* libclang, which rb-sys's bindgen reads Ruby's headers with
+  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
+  command line tools on macOS, LLVM on Windows).
+
+Then add this line to your Gemfile and run <tt>bundle install</tt>:
 
 --
 SPDX-SnippetBegin
@@ -128,6 +137,25 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+To check that the install loads, print the gem's version. With Bundler,
+run this in your app's folder:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle exec ruby -e "require 'ferro/notify_rust'; puts Ferro::NotifyRust::VERSION"
+
+--
+SPDX-SnippetEnd
+++
+
+For a gem installed with <tt>gem install</tt>, leave out
+<tt>bundle exec</tt>. Either way the command prints the version you
+installed.
+
 https://github.com/setdef/Ferro/releases lists every release, each with
 its tag and its built source gem, with the gem's SHA-256, for a
 <tt>vendor/cache</tt> or <tt>gem install --local</tt>. Bundler needs the
@@ -135,16 +163,7 @@ its tag and its built source gem, with the gem's SHA-256, for a
 Bundler and <tt>gem install</tt> both compile the extension from source.
 On Ruby 4.0, <tt>gem install</tt> takes <tt>--no-document</tt>, as in
 <tt>gem install --no-document --local ferro-notify_rust-VERSION.gem</tt>;
-"Building the reference" says why.
-
-The machine you install on needs:
-
-* Rust and Cargo, 1.89 or newer (1.90 with +preview-macos-un+). On
-  Windows, use Rust's +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's
-  Ruby is a MinGW build, and rb-sys refuses the MSVC target for it.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
+"When the reference fails to build" says why.
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock. To build against newer ones
