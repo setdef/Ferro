@@ -12,10 +12,19 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 require "tasks/class_lookups"
+require "tasks/desktop"
 
 # Fails each test in which magnus looks up a wrapped type's class, which
 # Init_ resolves so that Ractors never race for it.
 ClassLookups.watch
+
+# GTK3's thread reads DISPLAY when it first runs, whenever the test that
+# asked for a dialog has ended, so a process that opens no dialog starts
+# without a display (test_platform.rb). The desktop tests keep theirs.
+unless Desktop.allowed?
+  ENV.delete("DISPLAY")
+  ENV.delete("WAYLAND_DISPLAY")
+end
 
 # Dialogs wait for a person, so most of these tests drive what runs
 # without one: the builders, read back through rfd's own Debug text, the

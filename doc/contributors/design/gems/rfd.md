@@ -1157,6 +1157,14 @@ killed and fails the test.
   those two builds run the same checks in `test/desktop`, which close
   the dialog (a window message on Windows, Escape under GTK3), and the
   core suite leaves them out there.
+- **No display in the core suite.** GTK3's one thread starts the first
+  time a dialog is asked for, and reads `DISPLAY` when it first runs
+  (`src/backend/gtk3/utils.rs:24-34`), which may be after the test that
+  started it has put `DISPLAY` back. Under Xvfb that thread then opened a
+  real dialog while the process exited, and the process crashed. So a
+  test process that is not a desktop run starts with `DISPLAY` and
+  `WAYLAND_DISPLAY` removed (`test/test_helper.rb`), and the desktop
+  tests keep theirs.
 
 Fiddle is a bundled gem that the Gemfile names, so the test process
 loads it for `BlockingSource` on Windows, and child processes, which run

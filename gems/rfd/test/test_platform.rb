@@ -23,6 +23,18 @@ class TestPlatform < Minitest::Test
     end
   end
 
+  # rfd's GTK3 backend starts its one GTK thread the first time a dialog is
+  # asked for, and the thread reads DISPLAY when it first runs, which may be
+  # after the test that started it has put the display back. A thread that
+  # then finds Xvfb opens a real dialog, and the process exits under it
+  # and crashes. So the core suite, which opens no dialog, has no display
+  # from the start (test/desktop's tests run apart, with one).
+  def test_the_core_suite_has_no_display_for_gtk3s_thread
+    skip "rfd's GTK3 backend only; this extension was built with #{FEATURES.inspect}" unless GTK3
+
+    assert_equal [nil, nil], [ENV["DISPLAY"], ENV["WAYLAND_DISPLAY"]]
+  end
+
   # The native layer refuses them elsewhere, so a call that bypasses the
   # builder cannot reach a method rfd lacks.
   def test_the_native_layer_refuses_the_macos_pickers_elsewhere
