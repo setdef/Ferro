@@ -168,12 +168,10 @@ raises +RangeError+. The
 {Arguments}[rdoc-ref:Ferro::Time@Arguments] section of the reference's
 Ferro::Time page gives the example.
 
-On Windows with Ruby 4.0, a program that uses Ractors can hang when a
-Ractor runs a garbage collection while the main Ractor has a thread
-asleep and its main thread waits in <tt>Ractor#value</tt>. The hang is in
-Ruby 4.0 and happens with no gem loaded. Ruby bug
-{#21537}[https://bugs.ruby-lang.org/issues/21537] reports a hang in the
-same Ractor scheduler barrier on Windows, which Ruby 4.1.0 fixes.
+On Windows with Ruby 4.0, a program that uses Ractors can hang in a
+garbage collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
 
 == Installation
 
