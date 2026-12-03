@@ -634,7 +634,7 @@ holds the rules for everyone who changes the repository.
 ferro-notify_rust's code is MIT OR Apache-2.0, as notify-rust's is. The
 copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. The code
 examples in this README are MIT-0, so you can paste them with no notice.
-The license texts are in LICENSES/.
+The README's prose is CC-BY-SA-4.0. The license texts are in LICENSES/.
 
 The libdbus that +d_vendored+ compiles is libdbus's source, which the
 libdbus-sys crate ships, under AFL-2.1 OR GPL-2.0-or-later. The gem does
