@@ -196,7 +196,7 @@ module Ferro
 
             def set_time_precision(time_precision)
               index = [TimePrecision::Hour, TimePrecision::Minute, TimePrecision::Second]
-                .index { |kind| time_precision.instance_of?(kind) }
+                .index { |kind| time_precision.is_a?(kind) }
               unless index
                 raise TypeError, "no implicit conversion of #{time_precision.class} into #{TimePrecision}"
               end

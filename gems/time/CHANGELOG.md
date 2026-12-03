@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** A class method that makes a value (`new`, `parse`, `from`, `try_from`, `default`, `from_hms`, `now`, `seconds`, and the rest) on a subclass of `Date`, `Time`, `PlainDateTime`, `UtcDateTime`, `OffsetDateTime`, `Timestamp`, `UtcOffset`, `SignedDuration`, or one of the format description's modifier classes, such as `Modifier::Day`, answers an instance of that subclass, where it answered an instance of the class itself. `new` on a subclass of a `Component` variant, such as `Component::Day`, answers an instance of the subclass, where it raised `KeyError`. `try_from` on a subclass of `Error::ComponentRange`, `ConversionRange`, `IndeterminateOffset`, `DifferentVariant`, or `InvalidVariant` answers an instance of the subclass, where it answered the argument.
 
+### Fixed
+
+- A `Component` variant's constructor and `Iso8601::Config#set_time_precision` refused an instance of a subclass of the modifier or precision they take; they now accept it.
+
 ## [0.5.3] - 2026-12-02
 
 ### Fixed

@@ -206,7 +206,7 @@ module Ferro
         def component_modifier(component_class, modifier)
           key = variant_key(FormatDescription::Component.const_get(:CLASSES), component_class)
           expected = FormatDescription::Modifier.const_get(:CLASSES).fetch(key)
-          return if modifier.instance_of?(expected)
+          return if modifier.is_a?(expected)
 
           raise TypeError, "no implicit conversion of #{modifier.class} into #{expected.name}"
         end

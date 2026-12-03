@@ -328,3 +328,31 @@ class TestSubclass < Minitest::Test
     assert_raises(TypeError) { subclass.try_from("x") }
   end
 end
+
+# An instance of a subclass goes where the class's own instance goes as an
+# argument, as a Ruby method that takes a Data value accepts its subclasses.
+class TestSubclassArguments < Minitest::Test
+  include TimeSuite
+
+  FD = T::FormatDescription
+  ISO = FD::WellKnown::Iso8601
+
+  def test_a_component_variant_takes_a_subclass_instance_of_its_modifier
+    [Class.new(FD::Modifier::Day), Class.new(FD::Modifier::Day) { def self.name = "NamedDay" }].each do |subclass|
+      modifier = subclass.default
+      made = FD::Component::Day.new(modifier)
+
+      assert_equal FD::Component::Day.new(FD::Modifier::Day.default).debug, made.debug
+    end
+  end
+
+  def test_a_time_precision_setter_takes_a_subclass_instance_of_a_precision
+    [ISO::TimePrecision::Hour, ISO::TimePrecision::Minute, ISO::TimePrecision::Second].each do |klass|
+      [Class.new(klass), Class.new(klass) { def self.name = "NamedPrecision" }].each do |subclass|
+        config = ISO::Config::DEFAULT.set_time_precision(subclass.new(decimal_digits: 3))
+
+        assert_equal ISO::Config::DEFAULT.set_time_precision(klass.new(decimal_digits: 3)).debug, config.debug
+      end
+    end
+  end
+end
