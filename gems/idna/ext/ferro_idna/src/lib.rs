@@ -162,6 +162,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("AsciiDenyList", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor. It is a
+    // OnceLock: two Ractors wrapping their first deny list at once would race
+    // to fill it, and the loser would block in the lock, holding its
+    // Ractor's GVL, while the winner looks the class up, which allocates and
+    // may wait at a GC barrier for that same Ractor
+    // (doc/contributors/design/gems/idna.md, "The GVL and Ractors").
+    let _ = <uts46::DenyList as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "ascii_deny_list_new",
         function!(uts46::ascii_deny_list_new, 2),

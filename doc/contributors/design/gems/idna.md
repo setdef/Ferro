@@ -458,6 +458,17 @@ state, the extension keeps no Ruby value in a static besides magnus's
 class lookups, and its one wrapped type holds a `Copy` value that nothing
 changes.
 
+`Init_` resolves magnus's lazy class lookup for the one wrapped type,
+`Native::AsciiDenyList`, on the main Ractor. The gem's Ruby makes the three
+deny list constants while it loads, which resolves the lookup too, so no
+Ractor that starts after `require` could race for it; the line holds for a
+Ractor that starts while `require` is still running, and for a gem that
+loads the extension alone
+([ferro-arboard's design](arboard.md), "Ractors", has the hang that
+Ractors racing for a lookup caused there). `test_class_lookups.rb` loads
+the extension alone and fails if the first deny list it wraps looks a
+class up.
+
 Every value of idna's that the gem holds is frozen when made, and
 shareable: deny lists, `Uts46` instances, enum values, `Config`, and
 `Idna`. So another Ractor receives the object itself, and nothing has to

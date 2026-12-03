@@ -10,6 +10,11 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "rbconfig"
+require "tasks/class_lookups"
+
+# Fails each test in which magnus looks up a wrapped type's class, which
+# Init_ resolves so that Ractors never race for it.
+ClassLookups.watch
 
 # What the idna tests share: the idna source the gem's Cargo.lock pins,
 # whose own test data are the answer key, and a child Ruby for the
