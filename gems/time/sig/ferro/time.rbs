@@ -231,8 +231,21 @@ module Ferro
   # *   **NoMethodError**: A method the crate's type lacks, such as `<` on a
   #     Weekday, which the crate leaves unordered.
   #
-  # The wrong rescue misses one of these:
+  # Rescuing Ferro::Time::Error alone misses the `RangeError` and the
+  # `TypeError`:
   #
+  #     # Wrong: the last two calls raise past this rescue.
+  #     def wrong_ordinal_date(year, ordinal)
+  #       Ferro::Time::Date.from_ordinal_date(year, ordinal).to_s
+  #     rescue Ferro::Time::Error => e
+  #       e.message
+  #     end
+  #
+  #     wrong_ordinal_date(2019, 366)  # => "ordinal was not in range"
+  #     wrong_ordinal_date(2**64, 1)   # raises RangeError: bignum too big to convert into 'long'
+  #     wrong_ordinal_date("2019", 1)  # raises TypeError: no implicit conversion of String into Integer
+  #
+  #     # Right: all three classes.
   #     def ordinal_date(year, ordinal)
   #       Ferro::Time::Date.from_ordinal_date(year, ordinal).to_s
   #     rescue Ferro::Time::Error, RangeError, TypeError => e
@@ -243,8 +256,6 @@ module Ferro
   #     ordinal_date(2019, 366)  # => "ordinal was not in range"
   #     ordinal_date(2**64, 1)   # => "bignum too big to convert into 'long'"
   #     ordinal_date("2019", 1)  # => "no implicit conversion of String into Integer"
-  #
-  # A rescue of Ferro::Time::Error alone would miss the last two.
   #
   # ## Cost
   #
