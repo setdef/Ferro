@@ -57,3 +57,24 @@ class TestSubclass < Minitest::Test
     assert_instance_of Url, Named.parse("https://example.com/a").join("b")
   end
 end
+
+# An instance of a subclass of a parse error variant, named or anonymous,
+# shows the variant's Display text, as the variant's own instance does.
+class TestParseErrorSubclass < Minitest::Test
+  include UrlSuite
+
+  VARIANTS = Ferro::Url::ParseError.constants
+    .map { |name| Ferro::Url::ParseError.const_get(name) }
+    .select { |value| value.is_a?(Class) }
+
+  VARIANTS.each do |variant|
+    define_method(:"test_#{variant.name.split('::').last.downcase}_subclass_instance_shows_the_variants_text") do
+      [Class.new(variant), Class.new(variant) { def self.name = "NamedVariant" }].each do |subclass|
+        error = subclass.new
+
+        assert_equal variant.new.message, error.message
+        assert_equal variant.new.debug, error.debug
+      end
+    end
+  end
+end

@@ -60,7 +60,8 @@ module Ferro
       end
 
       def initialize(message = nil)
-        super(message || MESSAGES[self.class.name.to_s.split("::").last.to_s.to_sym])
+        variants = self.class.ancestors.map { |klass| klass.name.to_s.split("::").last.to_s.to_sym }
+        super(message || MESSAGES[variants.find { |variant| MESSAGES.key?(variant) }])
       end
 
       class EmptyHost < ParseError

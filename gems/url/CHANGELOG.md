@@ -18,6 +18,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 - **Breaking:** `Url.parse`, `from_str`, `try_from`, `parse_with_params`, `from_file_path`, and `from_directory_path` on a subclass of `Url` answer an instance of that subclass, where they answered a `Url`.
 
+### Fixed
+
+- An instance of a subclass of a `ParseError` variant showed its class's name as its message; it now shows the variant's text.
+
 ## [0.12.0] - 2026-12-03
 
 ### Fixed
