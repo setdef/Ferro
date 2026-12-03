@@ -48,7 +48,7 @@ module Ferro
           private_class_method :allocate
 
           def self.new(spec)
-            Native.markdown_new(spec)
+            _ = Native.markdown_new(self, spec)
           end
 
           def debug

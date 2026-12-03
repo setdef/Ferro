@@ -188,7 +188,7 @@ module Ferro
           #
           # spec
           # :   Spec.
-          def self.new: (Spec spec) -> MarkdownRenderer
+          def self.new: (Spec spec) -> instance
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.

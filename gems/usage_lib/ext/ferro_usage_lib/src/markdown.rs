@@ -20,12 +20,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby,
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
     TryConvert, Value,
 };
 use usage::docs::markdown::{MarkdownRenderer, MarkdownTemplate, MarkdownTheme};
 
 use crate::failure::classify;
+use crate::model::wrap_in;
 use crate::read::{arg_of, command_of, flag_of, spec_of};
 use crate::stack::{self, Nested};
 use crate::{gvl, on, settle};
@@ -120,15 +121,16 @@ fn no_variant(ruby: &Ruby, enum_name: &str, name: &str) -> Error {
 
 /// `MarkdownRenderer::new` (`src/docs/markdown/renderer.rs:143-156`), with
 /// a copy of the spec, as Rust's takes the spec by value.
-fn new(ruby: &Ruby, spec: Value) -> Result<RMarkdown, Error> {
+fn new(ruby: &Ruby, class: RClass, spec: Value) -> Result<Obj<RMarkdown>, Error> {
     let spec = spec_of(ruby, spec)?;
     let levels = spec.levels();
-    crate::over(ruby, levels, move || {
+    let renderer = crate::over(ruby, levels, move || {
         RMarkdown(
             Mutex::new(MarkdownRenderer::new((*spec).clone())),
             AtomicUsize::new(levels),
         )
-    })
+    })?;
+    wrap_in(ruby, renderer, class)
 }
 
 /// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for another
@@ -306,7 +308,7 @@ pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
         .define_class("MarkdownRenderer", ruby.class_object())?;
     class.define_alloc_func::<RMarkdown>();
     class.define_private_method("initialize_copy", method!(initialize_copy, 1))?;
-    native.define_singleton_method("markdown_new", function!(new, 1))?;
+    native.define_singleton_method("markdown_new", function!(new, 2))?;
     native.define_singleton_method("markdown_debug", function!(debug, 1))?;
     native.define_singleton_method(
         "markdown_with_header_level",

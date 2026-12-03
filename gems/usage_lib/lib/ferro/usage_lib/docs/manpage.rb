@@ -21,7 +21,7 @@ module Ferro
           private_class_method :allocate
 
           def self.new(spec)
-            Native.manpage_new(spec)
+            _ = Native.manpage_new(self, spec)
           end
 
           def debug

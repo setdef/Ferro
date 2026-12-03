@@ -4,7 +4,7 @@
 module Ferro
   module UsageLib
     module Native
-      def self.markdown_new: (Spec spec) -> Docs::Markdown::MarkdownRenderer
+      def self.markdown_new: (singleton(Docs::Markdown::MarkdownRenderer) klass, Spec spec) -> Docs::Markdown::MarkdownRenderer
       def self.markdown_debug: (Docs::Markdown::MarkdownRenderer renderer) -> String
       def self.markdown_with_header_level: (Docs::Markdown::MarkdownRenderer renderer, Integer level) -> nil
       def self.markdown_with_multi: (Docs::Markdown::MarkdownRenderer renderer, bool index) -> nil

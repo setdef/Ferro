@@ -4,7 +4,7 @@
 module Ferro
   module UsageLib
     module Native
-      def self.manpage_new: (Spec spec) -> Docs::Manpage::ManpageRenderer
+      def self.manpage_new: (singleton(Docs::Manpage::ManpageRenderer) klass, Spec spec) -> Docs::Manpage::ManpageRenderer
       def self.manpage_debug: (Docs::Manpage::ManpageRenderer renderer) -> String
       def self.manpage_with_section: (Docs::Manpage::ManpageRenderer renderer, Integer section) -> nil
       def self.manpage_render: (Docs::Manpage::ManpageRenderer renderer) -> answer[String]
