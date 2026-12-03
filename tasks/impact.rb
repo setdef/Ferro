@@ -110,6 +110,7 @@ class Impact
     "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
+    "tasks/version_files.rb" => [],
   }.freeze
 
   # The checks a change to each exception file at the root reaches, which

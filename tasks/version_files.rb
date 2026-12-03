@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require_relative "gem_version"
+
+# The files besides its CHANGELOG that name one gem's version, and their
+# rewrite to another.
+#
+# A gem's version lives in five files: version.rb, which the gemspec
+# reads; the crate's Cargo.toml and the gem's Cargo.lock, which spell it
+# Cargo's way; the root Gemfile.lock, which records the path gem; and the
+# gem's README, whose install line names the release tag and whose
+# install steps name the gem's files. Edited by hand, one is always
+# missed, so every task that moves the version moves all five here.
+#
+# Versions are written as SemVer, <tt>1.0.0-beta.1</tt>, in version.rb and
+# the tag; Gemfile.lock and a gem file's name hold RubyGems' form,
+# <tt>1.0.0.pre.beta.1</tt> (GemVersion).
+class VersionFiles
+  # Raised when a file does not name the version where it should; the
+  # message says which.
+  class Failure < StandardError; end
+
+  # Where version.rb writes the version.
+  VERSION = /(?<=VERSION = ")[^"]+(?=")/
+
+  # [root] The repository root.
+  # [gem] The FerroGem whose files these are.
+  def initialize(root:, gem:)
+    @root = root
+    @gem = gem
+  end
+
+  # The version the gem has now, as version.rb writes it.
+  def current
+    GemVersion.parse(File.read(path(@gem.version_file))[VERSION] || raise(Failure, "#{@gem.version_file} has no VERSION"))
+  end
+
+  # The files #write! rewrites, relative to the repository root.
+  def files
+    [@gem.version_file, @gem.readme, File.join(@gem.crate, "Cargo.toml"), "Cargo.lock"]
+      .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"]
+  end
+
+  # Rewrites every file from the version the gem has now to +target+, a
+  # GemVersion. Raises Failure, part way, when a file does not name the
+  # version the gem has now; restoring what was written is the caller's.
+  def write!(target)
+    from = current
+    rewrite(@gem.version_file, VERSION, target.to_s, "VERSION")
+    manifest = File.join(@gem.crate, "Cargo.toml")
+    rewrite(manifest, /^version = "#{Regexp.escape(from.cargo)}"$/, %(version = "#{target.cargo}"), "version #{from.cargo}")
+    rewrite("Cargo.lock", /^(name = "#{Regexp.escape(@gem.extension_name)}"\nversion = )"#{Regexp.escape(from.cargo)}"$/,
+      %(\\1"#{target.cargo}"), "#{@gem.extension_name} #{from.cargo}")
+    write_gemfile_lock(from, target)
+    write_readme(target)
+  end
+
+  private def write_gemfile_lock(from, target)
+    gemfile_lock = File.join(@root, "Gemfile.lock")
+    text = File.read(gemfile_lock)
+    pattern = /^(\s+#{Regexp.escape(@gem.name)}) \(#{Regexp.escape(from.rubygems)}\)$/
+    raise Failure, "Gemfile.lock does not list #{@gem.name} #{from.rubygems}" unless text.match?(pattern)
+
+    File.write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
+  end
+
+  # Points each of the gem's own release tags in its README, the install
+  # line's and the release page's, and each of its gem file names, at
+  # +target+. Fails when it names no tag: a README that tells a user how to
+  # install the gem names the tag.
+  private def write_readme(target)
+    file = path(@gem.readme)
+    text = File.read(file)
+    unless text.match?(@gem.readme_tag)
+      raise Failure, "#{File.join(@gem.dir, @gem.readme)} has no #{@gem.tag_prefix}X.Y.Z; its install line names the release tag"
+    end
+
+    text = text.gsub(@gem.readme_tag, "#{@gem.tag_prefix}#{target}")
+    File.write(file, text.gsub(@gem.readme_gem_file) { |file_name| file_name.sub(Regexp.last_match(1), target.rubygems) })
+  end
+
+  # Replaces +pattern+ in the gem's file at +relative+, failing when the
+  # file does not hold +what+.
+  private def rewrite(relative, pattern, replacement, what)
+    file = path(relative)
+    text = File.read(file)
+    raise Failure, "#{File.join(@gem.dir, relative)} has no #{what}; keep it equal to the gem's version" unless text.match?(pattern)
+
+    File.write(file, text.sub(pattern, replacement))
+  end
+
+  private def path(relative)
+    File.join(@root, @gem.dir, relative)
+  end
+end
