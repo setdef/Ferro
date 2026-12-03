@@ -371,7 +371,7 @@ SPDX-License-Identifier: MIT-0
   (arrival.date + 1).to_s            # => "2026-10-29"
   # Wrong: 86_400 adds a day only because a number is seconds.
   (arrival.date + 86_400).to_s       # => "2026-10-30"
-  # Right: a Duration names its unit.
+  # Right: a Duration carries its unit.
   (arrival.date + Ferro::Time::Duration.days(1)).to_s # => "2026-10-30"
   arrival.date.replace_month(Ferro::Time::Month::November).replace_day(31)
   # raises Ferro::Time::Error::ComponentRange: day was not in range
@@ -544,9 +544,9 @@ Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
 The commands here run RDoc and +ri+ as <tt>ruby -S rdoc</tt> and
 <tt>ruby -S ri</tt>, which run the ones that belong to the Ruby on your
-+PATH+. A bare +rdoc+ can run another: macOS has an older +rdoc+ of its
-own, which cannot read signature files and builds a reference with no
-documentation in it, and in PowerShell +ri+ is an alias of
++PATH+. A bare +rdoc+ can run another: macOS has an older +rdoc+, which
+cannot read signature files and builds a reference with no documentation
+in it, and in PowerShell +ri+ is an alias of
 <tt>Remove-Item</tt>. Ruby 4.0 includes RDoc 7, which fails on the gem's
 signature files, so on Ruby 4.0 the <tt>gem install</tt> and <tt>gem
 rdoc</tt> forms do not work: install RDoc 8.1 with <tt>gem install
