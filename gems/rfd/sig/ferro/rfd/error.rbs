@@ -25,10 +25,11 @@ module Ferro
     # `rescue Ferro::Rfd::Error` covers these alone. Wrong arguments, and
     # arguments rfd would panic on, raise Ruby's classes, such as
     # `ArgumentError`. A dialog started on macOS from a thread rfd cannot show
-    # it from raises `ThreadError`, whose message is rfd's panic text,
-    # whether the gem refused the call first or caught the panic. A failed
-    # FileHandle#write raises an `Errno` class. [The Exceptions section of
-    # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists each.
+    # it from raises `ThreadError` with rfd's panic text as its message, the
+    # same whether the call is refused before rfd runs or rfd's panic is
+    # caught. A failed FileHandle#write raises an `Errno` class. [The
+    # Exceptions section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists
+    # each.
     #
     # rfd has no error type, so this class has no counterpart in rfd. It has
     # no subclasses.
