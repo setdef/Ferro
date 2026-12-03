@@ -394,6 +394,11 @@ class TestLinuxClipboard < Minitest::Test
     reader.join(10) ? reader.value.lines(chomp: true) : []
   end
 
+  # How long a collection may last and still not have waited for a
+  # clipboard manager: arboard waits 100 ms for one that never answers
+  # (src/platform/linux/x11.rs:787-797).
+  MANAGER_WAIT = 0.1
+
   # On X11, dropping a process's last clipboard offers its contents to a
   # clipboard manager and waits up to 100 ms for it (src/platform/linux/
   # x11.rs:770-797). Ruby drops a clipboard as it frees it during a garbage
@@ -401,11 +406,34 @@ class TestLinuxClipboard < Minitest::Test
   # of its own (doc/contributors/design/gems/arboard.md, "A clipboard's
   # lifetime"). A child process here leaves its only clipboard to the
   # collector while a manager that never answers waits; the collection that
-  # frees it, the one after which the manager was asked, must not last the
-  # 100 ms. A collection may miss the clipboard, so the child collects until
-  # the manager was asked, five times at most.
+  # frees it must not last the 100 ms.
+  #
+  # The bound is one-sided. Without the thread, that collection lasts the
+  # whole wait and more, since the manager never answers, so it is never
+  # shorter than MANAGER_WAIT. With it, the collection takes milliseconds
+  # on an idle machine and as long as the machine's load makes it, which
+  # may pass MANAGER_WAIT. So one collection under the bound proves the
+  # collector did not wait, and a slow one proves nothing. The test asks
+  # for a collection under the bound from a few children in turn, each with
+  # a clipboard of its own, and fails only if none gives one.
   def test_dropping_the_last_clipboard_waits_for_the_manager_off_the_collector
     skip "only X11 hands the contents to a clipboard manager" unless X11Events.x11?
+
+    collections = []
+    5.times do
+      collections << seconds_to_collect_the_last_clipboard
+      break if collections.last < MANAGER_WAIT
+    end
+
+    assert_operator collections.last, :<, MANAGER_WAIT,
+      "every collection that freed the clipboard waited for the clipboard manager: #{collections}"
+  end
+
+  # The seconds the collection takes that frees the only clipboard of a
+  # child process, while a clipboard manager that never answers is asked
+  # for it. A collection may miss the clipboard, so the child collects until
+  # the manager was asked, five times at most.
+  private def seconds_to_collect_the_last_clipboard
     lib = File.expand_path("../../lib", __dir__)
     script = <<~RUBY
       require "ferro/arboard"
@@ -427,7 +455,7 @@ class TestLinuxClipboard < Minitest::Test
 
         assert_kind_of Float, collected, "no collection freed the clipboard"
         assert_equal "asked for SAVE_TARGETS", manager.gets(chomp: true)
-        assert_operator collected, :<, 0.1, "the collection waited for the clipboard manager"
+        collected
       end
     end
   end
