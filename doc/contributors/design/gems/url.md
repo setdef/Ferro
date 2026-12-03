@@ -98,15 +98,46 @@ even the private methods cannot reach a frozen `Url` through another
 Ruby object that holds the same native value. The Ruby class's check
 raises first, with the receiver set.
 
-Every mutation runs under `catch_unwind`, on the native value, and a
-panic in the middle of a change leaves the `Url` as it was before, so a
-`Url` never holds broken offsets. The `Mutex` recovers from poisoning
-for the same reason: the value it guards is always whole.
+Every mutation runs under `catch_unwind`, on the native value. A panic
+in the middle of a change leaves the `Url` as it was before, and so does
+a change that leaves it longer than `u32::MAX`, so a `Url` never holds
+broken offsets. The `Mutex` recovers from poisoning for the same reason:
+the value it guards is always whole.
 
 A setter runs on the value with a copy taken before
 (`change_or_restore`), which goes back if url panics. The setters run
 url's parser over the caller's text, through code paths that the gem does
 not prove free of panics.
+
+A change can also break offsets with no panic. url keeps each offset as
+a `u32`, and some changes move offsets with plain `u32` arithmetic after
+checking one length: `restore_after_path` (`src/lib.rs:1803-1817`),
+which `set_path` and the drop of a `PathSegmentsMut` run, checks the
+path's new end, then adds to the query's and the fragment's offsets. A
+release build does not check that arithmetic, so a path that ends within
+`u32::MAX`, before a query and a fragment that carry the URL past it,
+wraps those offsets, and the `Url` answers wrong bytes or panics on
+later reads (setdef/Ferro#286). The setters of the port, host,
+password, username, and scheme adjust offsets the same way, and wrap
+only for a `Url` already within a few bytes of 4 GiB. Every offset is at
+most the serialization's length, so a serialization of at most
+`u32::MAX` bytes holds none that wrapped, and no check beyond its
+length is needed. After a change that ran on a copy,
+`change_or_restore` reads the length, and past `u32::MAX` it puts the
+copy back and raises `ParseError::Overflow`, as `Url.parse` does for a
+URL of that length, and as it does for url's panic at the same length. A
+change that took no copy cannot reach the check, since its length plus
+the most it adds stays within the bound, as the next paragraphs show.
+Tests drive it with a `Url` of 4 GiB each: through `set_path` and
+`path_segments_mut` in Ruby, where the gem is a release build and the
+offsets wrap, and through `set_fragment` in Rust, which makes the `Url`
+too long with no offset to wrap, since a debug build panics at the
+addition instead. Rust's tests of 4 GiB hold a lock, so that one runs at
+a time. Each of Ruby's runs in a child that ends before the next begins,
+under the gate's memory lock (`doc/contributors/design/gate.md`, "Tests
+that hold gigabytes"). It holds the `Url` and the gem's copy of it, about
+8 GB, and passes zero bytes, which url encodes to `%00`, so that the
+Strings the test builds cost almost nothing beside those.
 
 A `PathSegmentsMut` or `Serializer` operation copies nothing unless its
 result could pass 4 GiB (`change_within`). A caller runs these in a

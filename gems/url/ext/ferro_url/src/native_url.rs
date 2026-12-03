@@ -177,12 +177,27 @@ fn unknown(ruby: &Ruby, what: &str, name: &str) -> Error {
 }
 
 /// Runs `change` on `url` under `catch_unwind`, putting `url` back as it
-/// was before when `change` panics.
+/// was before when `change` panics, or leaves a serialization longer than
+/// `u32::MAX`, which raises as the `Overflow` url's `to_u32(..).unwrap()`
+/// panics with.
+///
+/// url keeps each offset as a `u32`, and some changes (`restore_after_path`,
+/// `src/lib.rs:1803-1817`, and the like) move offsets with plain `u32`
+/// arithmetic after checking only one length, so a release build wraps
+/// them past 4 GiB with no panic. Every offset is at most the
+/// serialization's length, so a serialization within `u32::MAX` holds none
+/// that wrapped, and this check is exact
+/// (`doc/contributors/design/gems/url.md`, "Url is an entity").
 fn change_or_restore<T>(url: &mut Url, change: impl FnOnce(&mut Url) -> T) -> Result<T, Panic> {
     let before = cloned(&*url)?;
     let outcome = capture(|| change(url));
     if outcome.is_err() {
         *url = before;
+        return outcome;
+    }
+    if url.as_str().len() > u32::MAX as usize {
+        *url = before;
+        return Err(Panic::overflow());
     }
     outcome
 }
@@ -1146,7 +1161,12 @@ mod tests {
     use crate::copy::Copied;
     use crate::form::{Encodings, Operation};
     use crate::Panic;
+    use std::sync::Mutex;
     use url::{ParseError, Position, Url};
+
+    /// Held by each test that makes a URL of 4 GiB, so that one runs at a
+    /// time and the test run holds the memory of one.
+    static FOUR_GIB: Mutex<()> = Mutex::new(());
 
     #[test]
     fn the_placeholder_is_a_url_and_a_copy_replaces_it() {
@@ -1409,6 +1429,7 @@ mod tests {
     fn a_change_to_4_gib_panics_with_the_overflow_the_gem_raises() {
         const PAIR: usize = 16 << 20;
         const PAIRS: usize = 256;
+        let _alone = FOUR_GIB.lock();
         let mut url = Url::parse("https://example.com/?q#top").expect("a URL");
         let name = "a".repeat(PAIR);
         let growth = Operation::AppendKeyOnly(name.clone()).growth() * PAIRS;
@@ -1425,6 +1446,27 @@ mod tests {
         );
         assert_eq!(panic.parse_error(), Some(ParseError::Overflow));
         assert_eq!(url.as_str(), "https://example.com/?q#top");
+    }
+
+    /// A change that leaves a serialization longer than `u32::MAX` with no
+    /// panic in url: `set_fragment` to a fragment of 4 GiB makes no offset
+    /// arithmetic that can wrap. `change_or_restore` puts the Url back and
+    /// answers the `Overflow` url's real panic gives. The wrap itself
+    /// (`restore_after_path`, `src/lib.rs:1803-1817`) is a release build's:
+    /// a debug build, which this test runs in, panics at the addition, so
+    /// the Ruby tests drive it through `set_path` and `path_segments_mut`.
+    #[test]
+    fn a_change_past_4_gib_with_no_panic_puts_the_url_back() {
+        let _alone = FOUR_GIB.lock();
+        let kept = "http://h/?q#frag";
+        let mut url = Url::parse(kept).expect("a URL");
+        let fragment = "a".repeat(u32::MAX as usize);
+        let panic = change_or_restore(&mut url, |url| url.set_fragment(Some(&fragment)))
+            .expect_err("a serialization past u32::MAX");
+        assert_eq!(panic.parse_error(), Some(ParseError::Overflow));
+        assert_eq!(url.as_str(), kept);
+        assert_eq!(url.query(), Some("q"));
+        assert_eq!(url.fragment(), Some("frag"));
     }
 
     #[test]

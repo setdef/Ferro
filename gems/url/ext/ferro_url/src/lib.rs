@@ -55,6 +55,13 @@ pub(crate) struct Panic(pub String);
 const OVERFLOW: &str = "called `Result::unwrap()` on an `Err` value: Overflow";
 
 impl Panic {
+    /// The panic url's `to_u32(..).unwrap()` raises for a URL of 4 GiB or
+    /// more, for a change the gem finds has left one that long
+    /// (`native_url.rs`, `change_or_restore`).
+    pub(crate) fn overflow() -> Self {
+        Self(OVERFLOW.to_owned())
+    }
+
     /// url's `ParseError` that this panic stands for, known by its whole
     /// message: `Overflow`, for a change whose result is 4 GiB or more,
     /// which no check before the call can foresee

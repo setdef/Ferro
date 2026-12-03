@@ -17,6 +17,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 ### Fixed
 
 - A `FormUrlencoded::Serializer` call that makes a String of 2 GiB or more no longer asks Ruby for a buffer of 2 GiB first, which on a Ruby with wide Strings cost 2 GiB until a garbage collection.
+- **Breaking:** A `Url` change after which the `Url` is longer than 4 GiB (`u32::MAX` bytes) raises `ParseError::Overflow` and leaves the `Url` as it was, such as `set_path` or a `PathSegmentsMut` call that passes it with a query or a fragment after the path, where url's offsets wrapped and later reads raised `Error` or answered the wrong bytes. A change that url accepted with its offsets whole, such as `set_fragment` to a fragment of 4 GiB, raises too, where it used to succeed.
 
 ## [0.11.4] - 2026-12-02
 
