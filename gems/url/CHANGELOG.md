@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- A `FormUrlencoded::Serializer` call that makes a String of 2 GiB or more no longer asks Ruby for a buffer of 2 GiB first, which on a Ruby with wide Strings cost 2 GiB until a garbage collection.
+
 ## [0.11.4] - 2026-12-02
 
 ### Fixed

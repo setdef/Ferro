@@ -142,6 +142,30 @@ class TestLongestStrings < Minitest::Test
       expected = (size == (2 ** 31) - 1) ? ["ArgumentError", "string sizes too big", size] : [size + 4, 38]
       assert_equal expected, answer
     end
+
+    # The append asks no buffer of 2**31 bytes or more of Ruby that it is
+    # given, as the check that its lengths are 32 bits does not: one that is
+    # given costs its size in memory, kept until a garbage collection.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_appends_a_tail_asking_no_buffer_it_is_given") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY, gigabytes: true)
+        given = []
+        String.singleton_class.prepend(Module.new do
+          define_method(:new) do |*arguments, **options|
+            super(*arguments, **options).tap { given << options[:capacity].to_i }
+          end
+        end)
+        target = #{long_string_source(size, 97, binary: false)}#{copy}
+        begin
+          Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, 0).extend_pairs([["b", "c"]]).finish
+        rescue ArgumentError
+          nil
+        end
+        given.max.to_i
+      RUBY
+
+      assert_operator answer, :<, 2 ** 31
+    end
   end
 
   # byte_serialize holds a frozen copy of the input, which #peek and

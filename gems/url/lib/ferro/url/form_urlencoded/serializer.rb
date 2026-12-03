@@ -149,13 +149,18 @@ module Ferro
           # String shares, Ruby 4.0 on Windows ends the process before it
           # makes that check. A result of 2 ** 31 bytes or more is too long
           # only where lengths are 32 bits, which a request for a buffer of
-          # 2 ** 31 bytes shows by raising RangeError at once, before it
-          # allocates anything.
+          # 2 ** 62 bytes, more than any machine has, shows by raising
+          # RangeError at once, where wider lengths raise NoMemoryError, and
+          # neither allocates anything. (One of 2 ** 31 bytes answers the
+          # same, but where lengths are wider it costs 2 GiB that the
+          # process keeps until a garbage collection.)
           if target.bytesize + tail.bytesize >= 2 ** 31
             begin
-              String.new(capacity: 2 ** 31)
+              String.new(capacity: 2 ** 62)
             rescue RangeError
               raise ArgumentError, "string sizes too big"
+            rescue NoMemoryError
+              nil
             end
           end
 
