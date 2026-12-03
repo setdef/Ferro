@@ -1100,6 +1100,13 @@ channel (Linux), or Win32 calls that fail off the window's thread
 Ractor's thread, touches only the wait's cancel channel, or on macOS the
 wait's flag, or on Linux the wait's flag, mutex, and condition variable.
 
+`Init_` resolves magnus's lazy class lookup for the one wrapped type,
+`Native::Manager`, on the main Ractor, so that Ractors which each make their
+first manager at once never race for it ([ferro-arboard's
+design](arboard.md), "Ractors", has the hang). The test helper's
+`ClassLookups.watch` fails a test in which magnus looks a class up, so a
+wrapped type added later without the line fails the suite that wraps it.
+
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
 object itself. `HotKeyState` and `Code` answer `_dump` and `_load` for

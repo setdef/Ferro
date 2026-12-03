@@ -143,6 +143,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("Manager", ruby.class_object())?
         .undef_default_alloc_func();
+    // Resolve magnus's lazy class lookup now, on the main Ractor. It is a
+    // OnceLock: two Ractors making their first manager at once would race to
+    // fill it, and the loser would block in the lock, holding its Ractor's
+    // GVL, while the winner looks the class up, which allocates and may wait
+    // at a GC barrier for that same Ractor
+    // (doc/contributors/design/gems/global_hotkey.md, "Ractors").
+    let _ = <manager::Manager as magnus::TypedData>::class(ruby);
     native.define_singleton_method("manager_new", function!(manager::manager_new, 0))?;
     native.define_singleton_method("manager_register", function!(manager::manager_register, 2))?;
     native.define_singleton_method(

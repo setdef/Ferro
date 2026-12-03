@@ -11,6 +11,11 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tasks/desktop"
+require "tasks/class_lookups"
+
+# Fails each test in which magnus looks up a wrapped type's class, which
+# Init_ resolves so that Ractors never race for it.
+ClassLookups.watch
 
 # A manager registers its hotkeys with the session on macOS and Windows,
 # so only the desktop tests, in test/desktop/, make one in the test process

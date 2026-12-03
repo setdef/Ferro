@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Ractors that each make their first `GlobalHotKeyManager` at once no longer hang the process.
+
 ### Changed
 
 - **Breaking:** `Modifiers.all` and `Modifiers.from_iter` on a subclass of `Modifiers` answer an instance of that subclass, where they answered a `Modifiers`.
