@@ -78,8 +78,14 @@ class TestClassLookups < Minitest::Test
     assert_includes output, "2 runs, 0 assertions, 0 failures"
   end
 
+  # The child turns garbage collection off around its Ractor: on Windows with
+  # Ruby 4.0, a collection that a Ractor starts there never finishes, the
+  # child hangs, and which child does depends on its heap (measured: a child
+  # that only had the repository on its load path hung, and one without did
+  # not; with GC.disable, none did). The test checks only that a lookup in a
+  # Ractor is not recorded, which no collection bears on.
   def test_a_lookup_in_another_ractor_is_not_recorded
-    output, status = run_suite('Ractor.new { Object.const_get("Ferro::Gem::Thing") }.value')
+    output, status = run_suite('GC.disable; Ractor.new { Object.const_get("Ferro::Gem::Thing") }.value')
 
     assert_predicate status, :success?, output
   end
