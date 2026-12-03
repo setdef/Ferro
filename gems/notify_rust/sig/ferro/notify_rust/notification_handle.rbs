@@ -237,8 +237,8 @@ module Ferro
       # kinds of closure. When the person acts on the notification instead, the
       # block is not called. Returns `nil`. Uses the handle up.
       #
-      # On macOS the wait shows a Close button, since it ends only when the
-      # person dismisses the notification or it goes away. Mirrors
+      # On macOS the notification shows a Close button, since the wait ends
+      # only when the person dismisses the notification or it goes away. Mirrors
       # `NotificationHandle::on_close`
       # ([src/xdg/mod.rs:240-288](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#240-288),
       # [src/macos/nsusernotifications.rs:108-139](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#108-139),

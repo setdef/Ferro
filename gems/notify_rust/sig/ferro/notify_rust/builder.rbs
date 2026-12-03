@@ -43,9 +43,9 @@ module Ferro
     #     notification.summary # => "Hi"
     #     notification.body = "everyone"
     module Builder
-      # Without `appname`, the field: the name of the current executable until
-      # you set another. With it, sets the field. Some desktops use it to
-      # group notifications.
+      # Called with no argument, returns the field: the name of the current
+      # executable until you set another. Called with one, sets the field. Some
+      # desktops use it to group notifications.
       #
       # On macOS this does nothing; use NotifyRust.set_application there.
       # Mirrors `Notification::appname`
@@ -62,8 +62,9 @@ module Ferro
       #
       #     notification.appname = "thunderbird"
       def appname=: (String appname) -> void
-      # Without `summary`, the field. With it, sets the summary: a single line
-      # that often acts as the notification's title. Put more in the body.
+      # Called with no argument, returns the field. Called with one, sets the
+      # summary: a single line that often acts as the notification's title. Put
+      # more in the body.
       # Mirrors `Notification::summary`
       # ([src/notification.rs:162-168](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#162-168)).
       #
@@ -78,9 +79,9 @@ module Ferro
       #
       #     notification.summary = "Firefox News"
       def summary=: (String summary) -> void
-      # Without `subtitle`, the field: `nil` until set. With it, sets the
-      # subtitle, which only macOS and Windows show; it is not part of the XDG
-      # specification. Mirrors `Notification::subtitle`
+      # Called with no argument, returns the field: `nil` until set. Called with
+      # one, sets the subtitle, which only macOS and Windows show; it is not
+      # part of the XDG specification. Mirrors `Notification::subtitle`
       # ([src/notification.rs:170-176](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#170-176)).
       #
       # ### Example
@@ -94,10 +95,10 @@ module Ferro
       #
       #     notification.subtitle = nil
       def subtitle=: (String? subtitle) -> void
-      # Without `body`, the field. With it, sets the body: the notification's
-      # text, where each line is a paragraph. A server that lists
-      # `body-markup` in NotifyRust.get_capabilities renders simple HTML
-      # markup (`<b>`, `<i>`, `<u>`), and one that lists `body-hyperlinks`
+      # Called with no argument, returns the field. Called with one, sets the
+      # body: the notification's text, where each line is a paragraph. A server
+      # that lists `body-markup` in NotifyRust.get_capabilities renders the
+      # tags `<b>`, `<i>`, and `<u>`, and one that lists `body-hyperlinks`
       # renders `<a href>` links; a server that lists neither shows the tags
       # as text, or drops them. NotifyRust.get_capabilities is Linux's, so
       # macOS and Windows show the body as plain text. Mirrors
@@ -115,9 +116,10 @@ module Ferro
       #
       #     notification.body = "Done."
       def body=: (String body) -> void
-      # Without `icon`, the field. With it, sets the icon: a name from the
-      # icon theme, usually those in `/usr/share/icons`, or an
-      # absolute path to a file. A `file://` URI works too.
+      # Called with no argument, returns the field. Called with one, sets the
+      # icon: a name from the icon theme, usually those in
+      # `/usr/share/icons`, or an absolute path to a file. A `file://` URI
+      # works too.
       #
       # macOS does not let you set the icon; you can pretend to be another app
       # with NotifyRust.set_application. Mirrors
@@ -166,10 +168,10 @@ module Ferro
       #
       #     Ferro::NotifyRust::Notification.new.sound_name("message-new-instant")
       def sound_name: (String name) -> self
-      # Without `timeout`, the field, a Timeout. With it, sets how long the
-      # notification lasts. Servers often ignore it, and macOS does. The
-      # argument is a Timeout, or a Numeric, which Timeout.from reads as
-      # notify-rust reads anything `Into<Timeout>`:
+      # Called with no argument, returns the field, a Timeout. Called with one,
+      # sets how long the notification lasts. Servers often ignore it, and
+      # macOS does. The argument is a Timeout, or a Numeric, which Timeout.from
+      # reads as notify-rust reads anything `Into<Timeout>`:
       #
       # | You pass | The timeout is |
       # |---|---|
@@ -203,10 +205,10 @@ module Ferro
       #
       #     notification.timeout = Ferro::NotifyRust::Timeout::Never
       def timeout=: (Timeout timeout) -> void
-      # Without `actions`, the field: the actions as a flat Array of
-      # identifier, label, identifier, label. Add one with #action.
+      # Called with no argument, returns the field: the actions as a flat Array
+      # of identifier, label, identifier, label. Add one with #action.
       #
-      # With `actions`, deprecated: "please use .action() only", as
+      # Called with an Array, deprecated: "please use .action() only", as
       # notify-rust says. It replaces every action with `actions`, that flat
       # Array of Strings, and returns the notification, as notify-rust's
       # setter does. Rust warns about a deprecated call when it compiles; this

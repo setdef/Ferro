@@ -81,9 +81,10 @@ module Ferro
       # Sends the notification again with the same id, so the server replaces
       # the one it shows; change it first with the Builder setters. Watch out
       # for differences between servers: on Plasma 5, change the appname too,
-      # so the old message is really replaced and not just amended. Raises
-      # Error::Zbus, or Error::Dbus through dbus-rs, when the call fails. notify-rust offers no way to cancel it, so an
-      # interrupt takes effect once it returns. Defined only on Linux.
+      # so the new message replaces the old one. Raises Error::Zbus, or
+      # Error::Dbus through dbus-rs, when the call fails. notify-rust offers no
+      # way to cancel it, so an interrupt takes effect once it returns. Defined
+      # only on Linux.
       # Mirrors
       # `NotificationHandle::update`
       # ([src/xdg/mod.rs:290-317](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#290-317)).

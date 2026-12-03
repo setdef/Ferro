@@ -376,8 +376,8 @@ module Ferro
     class MacOsError < StandardError
       @debug: String?
 
-      # Without `message`, mac-usernotifications's text for the variant; the
-      # base class takes the message it is given.
+      # Called with no argument, takes mac-usernotifications's text for the
+      # variant; the base class takes the message it is given.
       #
       def initialize: (?String? message) -> void
 

@@ -27,7 +27,9 @@ module Ferro
     # `in Timeout::Milliseconds[ms]` matches it. `==` compares by value, as
     # notify-rust's derived `PartialEq` does. notify-rust derives no `Hash`
     # for `Timeout` ([src/timeout.rs:13](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#13)), so `eql?` and `hash` are Ruby's
-    # identity, and a timeout is not a Hash key for its value.
+    # identity, and two equal Milliseconds are different Hash keys:
+    # `{ Timeout::Milliseconds.new(5) => 1 }[Timeout::Milliseconds.new(5)]`
+    # is `nil`.
     #
     # Timeout is `Copy` in notify-rust, so `dup` and `clone` answer the value
     # itself, as they do for an Integer.
