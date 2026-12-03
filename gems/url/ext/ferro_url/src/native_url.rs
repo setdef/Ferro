@@ -77,6 +77,19 @@ impl NativeUrl {
         let mut url = self.lock();
         change_or_restore(&mut url, change).unwrap_or_else(|panic| Err(Failure::Panic(panic)))
     }
+
+    /// Runs `change`, a `PathSegmentsMut` or `Serializer` operation that
+    /// lengthens the serialization by at most `growth` bytes, as `mutate`
+    /// does, but copies the `Url` first only when the result could reach
+    /// `LONGEST` (`change_within`).
+    pub fn grow<T>(
+        &self,
+        growth: usize,
+        change: impl FnOnce(&mut Url) -> Result<T, Failure>,
+    ) -> Result<T, Failure> {
+        let mut url = self.lock();
+        change_within(&mut url, growth, change).unwrap_or_else(|panic| Err(Failure::Panic(panic)))
+    }
 }
 
 /// The `Url` that `placeholder` copies, parsed once by `prepare`.
@@ -172,6 +185,44 @@ fn change_or_restore<T>(url: &mut Url, change: impl FnOnce(&mut Url) -> T) -> Re
         *url = before;
     }
     outcome
+}
+
+/// The longest serialization a `PathSegmentsMut` or `Serializer` operation
+/// can leave without a panic: url converts its offsets to `u32` through
+/// `to_u32(..).unwrap()` (`src/parser.rs:1751-1757`), and a `String` whose
+/// capacity would double past `isize::MAX` panics, which only a 32-bit
+/// system reaches first. `usize::MAX / 4` is `isize::MAX / 2`.
+const LONGEST: usize = {
+    let offsets = u32::MAX as usize;
+    let capacity = usize::MAX / 4;
+    if offsets < capacity {
+        offsets
+    } else {
+        capacity
+    }
+};
+
+/// Runs `change` on `url` under `catch_unwind`, as `change_or_restore`
+/// does, with the copy taken only when `url`'s length and `growth`, the most
+/// `change` can add to it, come to more than `LONGEST`.
+///
+/// A `PathSegmentsMut` or `Serializer` operation can panic only where url
+/// converts a length to `u32` (`src/lib.rs:1610`, `:1709`, `:1804`;
+/// `src/path_segments.rs:52`) and where a `String` grows, and none of those
+/// lengths passes the `Url`'s length before the change plus `growth`. So an
+/// operation within `LONGEST` cannot panic, and needs no copy to put back
+/// (`doc/contributors/design/gems/url.md`, "Url is an entity", gives the
+/// rest of the proof).
+fn change_within<T>(
+    url: &mut Url,
+    growth: usize,
+    change: impl FnOnce(&mut Url) -> T,
+) -> Result<T, Panic> {
+    if url.as_str().len().saturating_add(growth) <= LONGEST {
+        capture(|| change(url))
+    } else {
+        change_or_restore(url, change)
+    }
 }
 
 /// `Url::parse(input)` (`src/lib.rs:318-342`).
@@ -656,6 +707,26 @@ impl PathOperation {
         })
     }
 
+    /// The most the operation can lengthen the serialization by. url
+    /// writes a segment percent-encoded (`src/parser.rs:1180-1200`), three
+    /// bytes at most for each byte, and a few bytes more of its own around
+    /// it: the slash before it (`src/path_segments.rs:250-255`), and on a
+    /// `file:` URL a slash after a drive letter and one where it rewrites
+    /// the path's start (`src/parser.rs:1274-1290`, `:1352-1360`). The
+    /// other operations only cut.
+    pub fn growth(&self) -> usize {
+        const fn segment(text: &str) -> usize {
+            text.len().saturating_mul(3).saturating_add(8)
+        }
+        match self {
+            Self::None | Self::Clear | Self::PopIfEmpty | Self::Pop => 0,
+            Self::Push(text) => segment(text),
+            Self::Extend(texts) => texts
+                .iter()
+                .fold(0, |sum, text| sum.saturating_add(segment(text))),
+        }
+    }
+
     /// Runs the operation on `path`, through url's own method.
     pub fn apply(&self, path: &mut url::PathSegmentsMut<'_>) {
         match self {
@@ -687,7 +758,7 @@ impl PathOperation {
 fn url_path_segments_mut(ruby: &Ruby, url: Obj<NativeUrl>, operation: RArray) -> Result<(), Error> {
     let url = writable(&url)?;
     let operation = PathOperation::from_ruby(ruby, operation)?;
-    url.mutate(|url| {
+    url.grow(operation.growth(), |url| {
         let Ok(mut path) = url.path_segments_mut() else {
             return Err(Failure::Unit("url::Url::path_segments_mut"));
         };
@@ -833,7 +904,7 @@ fn url_query_pairs_mut(
     let url = writable(&url)?;
     let operation = form::Operation::from_ruby(ruby, operation)?;
     let encodings = Encodings::from_ruby(encodings)?;
-    url.mutate(|url| {
+    url.grow(query_growth(&operation, &encodings), |url| {
         let encode = encodings.encoder();
         let mut serializer = url.query_pairs_mut();
         if encodings.is_some() {
@@ -844,6 +915,16 @@ fn url_query_pairs_mut(
         encodings.finish().map_err(Failure::Message)
     })
     .map_err(|failure| failure.into_error(ruby))
+}
+
+/// The most a `Serializer` operation over a `UrlQuery` can lengthen the
+/// serialization by: the `?` that `query_pairs_mut` adds to a URL with no
+/// query (`src/lib.rs:1700-1718`), and what the operation writes, each text
+/// encoded as given or as the override encoded it.
+fn query_growth(operation: &form::Operation, encodings: &Encodings) -> usize {
+    1_usize
+        .saturating_add(operation.growth())
+        .saturating_add(encodings.growth())
 }
 
 /// A path from Ruby: its bytes on Unix.
@@ -1059,10 +1140,11 @@ pub fn define(native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        backward, change_or_restore, guard_debug_panic, past_the_end, placeholder, prepare,
-        slice_panic, NativeUrl, PathOperation, PARSES,
+        backward, change_or_restore, change_within, guard_debug_panic, past_the_end, placeholder,
+        prepare, query_growth, slice_panic, NativeUrl, PathOperation, LONGEST, PARSES,
     };
     use crate::copy::Copied;
+    use crate::form::{Encodings, Operation};
     use crate::Panic;
     use url::{ParseError, Position, Url};
 
@@ -1319,7 +1401,9 @@ mod tests {
     /// puts the serialization past `u32::MAX`, and putting the fragment
     /// back when the serializer drops reads its length through
     /// `to_u32(..).unwrap()` (`src/lib.rs:1610`). The pairs go in one at
-    /// a time, so only the serialization holds 4 GiB. The test runs on
+    /// a time, so only the serialization holds 4 GiB, and the change runs
+    /// as `NativeUrl::grow` runs one, with the growth the gem counts for
+    /// the pairs, so the copy it takes puts the Url back. The test runs on
     /// every system, and a system without the memory fails it.
     #[test]
     fn a_change_to_4_gib_panics_with_the_overflow_the_gem_raises() {
@@ -1327,7 +1411,8 @@ mod tests {
         const PAIRS: usize = 256;
         let mut url = Url::parse("https://example.com/?q#top").expect("a URL");
         let name = "a".repeat(PAIR);
-        let panic = change_or_restore(&mut url, |url| {
+        let growth = Operation::AppendKeyOnly(name.clone()).growth() * PAIRS;
+        let panic = change_within(&mut url, growth, |url| {
             let mut query = url.query_pairs_mut();
             for _ in 0..PAIRS {
                 query.append_key_only(&name);
@@ -1355,5 +1440,122 @@ mod tests {
         let changed = change_or_restore(&mut url, |url| url.set_path("/kept"));
         assert!(changed.is_ok());
         assert_eq!(url.as_str(), "https://example.com/kept");
+    }
+
+    /// A change whose result could pass `LONGEST` runs on a copy, so a
+    /// panic in it puts the Url back, as `change_or_restore` does.
+    #[test]
+    fn a_change_that_could_pass_the_longest_puts_the_url_back() {
+        let mut url = Url::parse("https://example.com/").expect("a URL");
+        let growth = LONGEST - url.as_str().len() + 1;
+        let outcome = change_within(&mut url, growth, |url| {
+            url.set_path("/changed");
+            panic!("mid-change");
+        });
+        assert!(outcome.is_err());
+        assert_eq!(url.as_str(), "https://example.com/");
+    }
+
+    /// A change whose result stays within `LONGEST` takes no copy, which is
+    /// what makes a loop of them cost what url's loop costs: so a panic in
+    /// it, which url's source rules out for the changes that run this way,
+    /// would leave the change half made.
+    #[test]
+    fn a_change_within_the_longest_takes_no_copy() {
+        let mut url = Url::parse("https://example.com/").expect("a URL");
+        let growth = LONGEST - url.as_str().len();
+        let outcome = change_within(&mut url, growth, |url| {
+            url.set_path("/changed");
+            panic!("mid-change");
+        });
+        assert!(outcome.is_err());
+        assert_eq!(url.as_str(), "https://example.com/changed");
+    }
+
+    /// Segments whose every byte url percent-encodes, and the segments
+    /// url rewrites (dots, drive letters, tabs), on special, `file:`, and
+    /// other URLs, with and without a path, query, or fragment.
+    const URLS: [&str; 10] = [
+        "http://h/",
+        "http://h/a/b?q#f",
+        "file:///",
+        "file:///C:",
+        "file:///C:/",
+        "file://host/",
+        "foo://h",
+        "foo://h/?q",
+        "foo:/",
+        "foo://h#f",
+    ];
+
+    #[test]
+    fn a_path_operation_lengthens_a_url_by_no_more_than_its_growth() {
+        let worst = "\u{10FFFF}".repeat(8);
+        let segments = [
+            "",
+            ".",
+            "..",
+            ".\t.",
+            "\t.",
+            "a/b\\c?d#e%",
+            " ",
+            &worst,
+            "C:",
+            "c|",
+            "C:/x",
+            "%2e%2e",
+        ];
+        for input in URLS {
+            for segment in segments {
+                let operations = [
+                    PathOperation::Push(segment.to_owned()),
+                    PathOperation::Extend(vec![
+                        segment.to_owned(),
+                        worst.clone(),
+                        segment.to_owned(),
+                    ]),
+                    PathOperation::None,
+                    PathOperation::Pop,
+                ];
+                for operation in operations {
+                    let mut url = Url::parse(input).expect("a URL");
+                    let before = url.as_str().len();
+                    operation.apply(&mut url.path_segments_mut().expect("a base"));
+                    let grew = url.as_str().len().saturating_sub(before);
+                    assert!(
+                        grew <= operation.growth(),
+                        "{input} grew {grew} > {} for {segment:?}",
+                        operation.growth()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_query_operation_lengthens_a_url_by_no_more_than_its_growth() {
+        let worst = "\u{10FFFF}".repeat(8);
+        let operations = [
+            Operation::None,
+            Operation::Clear,
+            Operation::AppendPair(worst.clone(), worst.clone()),
+            Operation::AppendKeyOnly(worst.clone()),
+            Operation::ExtendPairs(vec![
+                (worst.clone(), String::new()),
+                (String::new(), worst.clone()),
+            ]),
+            Operation::ExtendKeysOnly(vec![worst, " ".to_owned()]),
+        ];
+        let none = Encodings::none();
+        for input in URLS {
+            for operation in &operations {
+                let mut url = Url::parse(input).expect("a URL");
+                let before = url.as_str().len();
+                operation.apply(&mut url.query_pairs_mut());
+                let grew = url.as_str().len().saturating_sub(before);
+                let growth = query_growth(operation, &none);
+                assert!(grew <= growth, "{input} grew {grew} > {growth}");
+            }
+        }
     }
 }

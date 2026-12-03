@@ -89,14 +89,18 @@ module Ferro
     # `clone` copy the whole URL, and #==, #<=>, and #hash read the whole
     # serialization.
     #
-    # A method that changes the URL (each `set_` method, and each call on the
+    # Each `set_` method first copies the whole URL, so that it can put it
+    # back if the crate panics, whatever the change is, and so takes time in
+    # proportion to the URL's length, #set_port included. A call on the
     # PathSegmentsMut or FormUrlencoded::Serializer that #path_segments_mut
-    # and #query_pairs_mut give) first copies the whole URL, so that it can
-    # put it back if the crate panics, whatever the change is. Each such call
-    # takes time in proportion to the URL's length, #set_port included.
-    # Pushing 200 segments one call at a time copies the URL 200 times, where
-    # one PathSegmentsMut#extend of the same segments copies it once. So make
-    # many changes in one call where a method takes an Enumerable.
+    # and #query_pairs_mut give copies the URL only when its result could
+    # reach 4 GiB, the one case in which the crate can panic there. Otherwise
+    # it takes the time the crate's call takes: in proportion to what it
+    # writes and to the part of the URL after what it changes, which is the
+    # query and fragment for a path and the fragment for a query. So a loop
+    # that builds a path or a query one call at a time costs what it writes,
+    # plus that part of the URL once for each call, and one call with an
+    # Enumerable, such as PathSegmentsMut#extend, pays that part once.
     #
     # #path_segments and #query_pairs read a copy of the URL taken when you
     # call them. #path_segments splits the whole path at once, so on a path of

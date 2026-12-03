@@ -53,6 +53,34 @@ impl Operation {
         })
     }
 
+    /// The most the operation can lengthen its target by, with each text
+    /// encoded as its UTF-8: `byte_serialize` writes at most three bytes for
+    /// each byte (`src/lib.rs:135-163`), and a pair adds an `&` and an `=`,
+    /// a name alone an `&` (`src/lib.rs:347-385`). `clear` only cuts. With
+    /// an encoding override, `Encodings::growth` counts what it encodes.
+    pub fn growth(&self) -> usize {
+        const fn text(text: &str) -> usize {
+            text.len().saturating_mul(3)
+        }
+        const fn pair(name: &str, value: &str) -> usize {
+            text(name).saturating_add(text(value)).saturating_add(2)
+        }
+        const fn key(name: &str) -> usize {
+            text(name).saturating_add(1)
+        }
+        match self {
+            Self::None | Self::Clear => 0,
+            Self::AppendPair(name, value) => pair(name, value),
+            Self::AppendKeyOnly(name) => key(name),
+            Self::ExtendPairs(pairs) => pairs.iter().fold(0, |sum, (name, value)| {
+                sum.saturating_add(pair(name, value))
+            }),
+            Self::ExtendKeysOnly(names) => names
+                .iter()
+                .fold(0, |sum, name| sum.saturating_add(key(name))),
+        }
+    }
+
     /// Runs the operation on `serializer`, through `form_urlencoded`'s own
     /// method.
     pub fn apply<T: Target>(&self, serializer: &mut Serializer<'_, T>) {
@@ -113,9 +141,30 @@ impl Encodings {
         })
     }
 
+    /// No encoding override, for the tests that run an operation on a `Url`
+    /// without Ruby.
+    #[cfg(test)]
+    pub const fn none() -> Self {
+        Self {
+            given: false,
+            queue: RefCell::new(VecDeque::new()),
+            mismatch: RefCell::new(None),
+        }
+    }
+
     /// Whether there is an encoding override.
     pub const fn is_some(&self) -> bool {
         self.given
+    }
+
+    /// The most the encodings can add beyond what `Operation::growth`
+    /// counts: `form_urlencoded` writes each text as `encoder` answers it,
+    /// either a queued encoding or the text itself, which the operation
+    /// already counts, at most three bytes for each byte.
+    pub fn growth(&self) -> usize {
+        self.queue.borrow().iter().fold(0, |sum, (_, bytes)| {
+            sum.saturating_add(bytes.len().saturating_mul(3))
+        })
     }
 
     /// The override `form_urlencoded` calls: the next encoding, checked
@@ -305,6 +354,18 @@ mod tests {
             operation.apply(&mut serializer);
         }
         target
+    }
+
+    /// An override's answer can be longer than the text, and
+    /// `Encodings::growth` counts it, three bytes for each byte.
+    #[test]
+    fn an_override_writes_no_more_than_the_growth_counted() {
+        let operation = Operation::AppendPair("x".to_owned(), "y".to_owned());
+        let encoded = encodings(&[("x", &[0xFF; 8]), ("y", b" ")]);
+        let growth = operation.growth() + encoded.growth();
+        let written = serialize(&operation, &encoded).len();
+        assert_eq!(written, 26);
+        assert!(written <= growth, "{written} > {growth}");
     }
 
     #[test]

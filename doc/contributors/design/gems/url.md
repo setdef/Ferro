@@ -98,11 +98,51 @@ even the private methods cannot reach a frozen `Url` through another
 Ruby object that holds the same native value. The Ruby class's check
 raises first, with the receiver set.
 
-Every mutation runs under `catch_unwind`, on the native value, from a
-copy taken before (`change_or_restore`). If url panics in the middle of
-a change, the copy goes back, so a `Url` never holds broken offsets. The
-`Mutex` recovers from poisoning for the same reason: the value it guards
-is always whole.
+Every mutation runs under `catch_unwind`, on the native value, and a
+panic in the middle of a change leaves the `Url` as it was before, so a
+`Url` never holds broken offsets. The `Mutex` recovers from poisoning
+for the same reason: the value it guards is always whole.
+
+A setter runs on the value with a copy taken before
+(`change_or_restore`), which goes back if url panics. The setters run
+url's parser over the caller's text, through code paths that the gem does
+not prove free of panics.
+
+A `PathSegmentsMut` or `Serializer` operation copies nothing unless its
+result could pass 4 GiB (`change_within`). A caller runs these in a
+loop, to build a path or a query, and a copy costs the URL's length, so a
+loop of n operations that each copied would cost n times the URL's
+length, where url's loop costs what it writes. By url's and
+form_urlencoded's source, such an operation can panic in two ways only:
+where url converts a length with `to_u32(..).unwrap()`
+(`src/parser.rs:1751-1757`, called at `src/lib.rs:1610`, `:1709`,
+`:1804`, and `src/path_segments.rs:52`), and where a `String` grows past
+what its capacity can hold. form_urlencoded's `Serializer` writes through
+`byte_serialize`, `push`, and `truncate` at its start, which follows the
+query's `?` (`fu:src/lib.rs:135-163`, `:236-385`). url's
+`PathSegmentsMut` slices and cuts only after checking an offset against
+the serialization's length (`src/path_segments.rs:77-234`), and writes
+each segment through `parse_path` in its segment-setter context
+(`src/parser.rs:1172-1364`), which percent-encodes `/`, `\`, `?`, and
+`#` there as any other text. So each slice starts either after the `/`
+that begins every nonempty path of a URL `path_segments_mut` accepts,
+or at a length read before url wrote percent-encoded ASCII, and the
+`unwrap` in `pop_path` finds that `/` (`src/parser.rs:1403-1415`).
+
+So before the call the gem counts the most the operation can add: three
+bytes for each byte of each text, the most percent-encoding writes, with
+an encoding override's answers counted the same way, and a few bytes for
+each separator and slash (`Operation::growth`, `PathOperation::growth`).
+When the URL's length plus that count stays within `u32::MAX`, and on a
+32-bit system within `isize::MAX / 2`, where a `String` that doubles its
+capacity panics first, neither panic can happen, and the operation runs
+with no copy; otherwise it runs on a copy, as a setter does. Rust tests
+check each count against what url writes, for texts whose every byte it
+percent-encodes and for the segments url rewrites (dots, drive letters,
+tabs). The proof holds for url 2.5.9 and form_urlencoded 1.2.3. Before
+the gem binds a release that changes `PathSegmentsMut`, `parse_path`,
+`query_pairs_mut`, or form_urlencoded's `Serializer`, read the proof
+again: a panic there with no copy would leave the change half made.
 
 ## Nothing of Ruby's under a Url's lock
 
@@ -224,10 +264,13 @@ std's text with the `Debug` of url's `ParseError::Overflow`), raises
 `ParseError::Overflow` with url's text: the error url returns for a
 parse whose result would be as long. `Panic::into_error` in `lib.rs`
 is the one place a caught panic becomes a Ruby exception, so every call
-gets this. The Url is put back as it was, as for any panic.
+gets this. The Url is put back as it was, as for any panic: a change
+whose result could pass 4 GiB runs on a copy ("Url is an entity").
 `a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` drives the
 real panic, on every system: it appends 256 pairs of 16 MiB to a
-query, one at a time, so that only the serialization holds 4 GiB. A
+query, one at a time, so that only the serialization holds 4 GiB, and
+passes `change_within` the gem's count for those pairs, so
+`change_within` takes the copy. A
 system with less memory free than that fails it, since a test that
 skipped there would leave its branches uncovered on that system.
 

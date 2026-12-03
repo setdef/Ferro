@@ -34,13 +34,15 @@ module Ferro
     # `Ractor::Error`
     # ([the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
     #
-    # Each call copies the whole URL and rewrites its text from the path on,
-    # in time in proportion to the URL's length, with Ruby's global VM lock
-    # held ([the Cost section of
+    # Each call takes the URL's query and fragment off and puts them back, as
+    # the crate's value does when it is made and dropped, in time in
+    # proportion to what the call writes and to the length of the query and
+    # fragment, with Ruby's global VM lock held ([the Cost section of
     # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost)). It also keeps a frozen
     # copy of its segments for #debug as long as this value lives, so a
     # long-lived one that takes many calls holds memory for all of them: one
-    # #extend with every segment costs one rewrite and one record.
+    # #extend with every segment moves the query and fragment once and keeps
+    # one record.
     #
     # In Rust the value borrows the URL, which means no other code may use the
     # URL until the value is dropped (goes out of scope). The url crate ([the

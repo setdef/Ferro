@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- A `PathSegmentsMut` call or a `FormUrlencoded::Serializer` call on a `Url`'s query costs what url's call costs, where each copied the whole `Url`, so a loop that built a path or a query took time in the square of its length.
+
 ## [0.11.3] - 2026-12-02
 
 ### Fixed
