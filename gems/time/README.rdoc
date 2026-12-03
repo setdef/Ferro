@@ -408,8 +408,9 @@ SPDX-SnippetEnd
 
 A Ruby +Time+ going in keeps its seconds and nanoseconds since 1970, and
 on Windows drops more ("Compatibility" says how much). The example uses
-123_456_700 nanoseconds, which every system keeps. A Ruby +Time+ compares with an OffsetDateTime, a UtcDateTime, or a Timestamp,
-either way round. Arithmetic with Ruby's +Time+ on the left needs the
+123_456_700 nanoseconds, which every system keeps. A Ruby +Time+ compares
+with an OffsetDateTime, a UtcDateTime, or a Timestamp, either way round.
+Arithmetic with Ruby's +Time+ on the left needs the
 refinement Ferro::Time::SystemTimeArithmetic, which adds <tt>+</tt> and
 <tt>-</tt> to +Time+ in the files that ask for it with +using+. In Rust
 the crate's impl for +SystemTime+ works wherever the crate is a dependency;
