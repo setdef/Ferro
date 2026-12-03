@@ -76,7 +76,13 @@ module Ferro
       def initialize: (Config config) -> void
       # Appends UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII)
       # of `domain` to `out`, under the Config's flags, and answers `nil`;
-      # raises Errors when the domain fails.
+      # raises Errors when the domain fails. Mirrors the crate's
+      # `Idna::to_ascii`
+      # ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)),
+      # which appends to a `&mut String`, a String the caller lends it to
+      # change.
+      #
+      # ### When it fails
       #
       # When the crate rewrites the domain, it checks the DNS length, when its
       # Config asks, against all of `out`, the text you had there included,
@@ -84,27 +90,30 @@ module Ferro
       # through unchanged, the crate checks the domain alone and appends
       # nothing on failure. Any other failure leaves `out` as it was.
       #
+      # ### The String you pass as out
+      #
       # `out` stays the same object, with the text appended in place and its
-      # encoding as it was. The gem reads `out` as text, as it reads `domain`,
-      # so an `out` in an encoding the gem cannot read raises `EncodingError`
-      # ([the Text arguments section of
+      # encoding as it was. The gem reads `out` as text, as it reads
+      # `domain`, so an `out` in an encoding the gem cannot read raises
+      # `EncodingError` ([the Text arguments section of
       # Ferro::Idna](rdoc-ref:Ferro::Idna@Text+arguments)). The text goes on
-      # with `<<`, so the answer follows Ruby's rules for it: ASCII text leaves
-      # any ASCII-compatible `out` in its encoding, and an `out` that holds only
-      # ASCII takes UTF-8 for other text. A binary `out` takes the bytes as they
-      # are and stays binary. An `out` Ruby cannot append to, such as non-ASCII
-      # Latin-1 text given non-ASCII output, raises Encoding::CompatibilityError
-      # after the crate has run. A frozen `out` raises `FrozenError`, and an
-      # `out` that is not a String `TypeError`, both before the crate runs ([the
-      # Exceptions section of Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
-      # Mirrors the crate's `Idna::to_ascii`
-      # ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)),
-      # which appends to a `&mut String`, a String the caller lends it to
-      # change.
+      # with `<<`, so the answer follows Ruby's rules for it: ASCII text
+      # leaves any ASCII-compatible `out` in its encoding, and an `out` that
+      # holds only ASCII takes UTF-8 for other text. A binary `out` takes the
+      # bytes as they are and stays binary. An `out` Ruby cannot append to,
+      # such as non-ASCII Latin-1 text given non-ASCII output, raises
+      # Encoding::CompatibilityError after the crate has run. A frozen `out`
+      # raises `FrozenError`, and an `out` that is not a String `TypeError`,
+      # both before the crate runs ([the Exceptions section of
+      # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
+      #
+      # ### Cost
       #
       # It holds the GVL while the crate works, and its time grows with the
       # length of `domain` and `out` ([the Cost section of
       # Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
+      #
+      # ### Arguments
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.

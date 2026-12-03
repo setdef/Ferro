@@ -296,11 +296,28 @@ module Ferro
         #     # => ["xn--bcher-kva.example", nil]
         def to_user_interface: (String domain_name, AsciiDenyList ascii_deny_list, Hyphens hyphens, ?callable? output_as_unicode) ?{ (Array[String] label, Array[String] tld, bool is_bidi) -> boolish } -> pair
         # The lower-level function that #to_ascii, #to_unicode, and
-        # #to_user_interface are built on: it writes the output to `sink` and,
-        # optionally, the ToASCII form to `ascii_sink`, and answers a
-        # ProcessingSuccess. Each sink is a String, which it appends to, or any
-        # object that answers `write`, which it gives each piece the crate
-        # wrote.
+        # #to_user_interface are built on: it converts `domain_name`, writes
+        # the output to `sink` and, optionally, the ToASCII form to
+        # `ascii_sink`, and answers a ProcessingSuccess. It raises
+        # ProcessingError::ValidityError for a domain in error.
+        #
+        # Call it to get a display form and a lookup form in one pass, or to
+        # write the output to an IO or another object that answers `write`.
+        # Mirrors the crate's `Uts46::process`
+        # ([src/uts46.rs:693-1045](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#693-1045)).
+        #
+        # ### What it answers
+        #
+        # It answers ProcessingSuccess::Passthrough, when the caller must treat
+        # the input as the output (which is then ASCII), and leaves `sink` as
+        # it was; or ProcessingSuccess::WroteToSink, when the caller must treat
+        # what was written to `sink` as the output. If `ascii_sink` was given
+        # but did not receive output, the caller must treat what was written to
+        # `sink` also as the ToASCII output. Otherwise, if `ascii_sink`
+        # received output, the caller must treat what was written to
+        # `ascii_sink` as the ToASCII output.
+        #
+        # ### Choosing the output
         #
         # To perform the ToASCII operation, pass `->(*) { false }` as
         # `output_as_unicode`. To perform the ToUnicode operation, pass
@@ -309,26 +326,19 @@ module Ferro
         # converted to the Unicode form in general but potentially misleading
         # labels are converted to the Punycode form.
         #
-        # Answers ProcessingSuccess::Passthrough, when the caller must treat
-        # the input as the output (which is then ASCII), and leaves `sink`
-        # as it was; or ProcessingSuccess::WroteToSink, when the caller must
-        # treat what was written to `sink` as the output. If `ascii_sink` was
-        # given but did not receive output, the caller must treat what was
-        # written to `sink` also as the ToASCII output. Otherwise, if
-        # `ascii_sink` received output, the caller must treat what was written
-        # to `ascii_sink` as the ToASCII output.
+        # `output_as_unicode` is positional here, since the sinks follow it; it
+        # runs as it does for #to_user_interface, and a block given to this
+        # method is ignored, as Ruby ignores a block a method does not take.
         #
-        # Raises Uts46::ProcessingError::ValidityError when the input was in
-        # error and must not be used for DNS lookup or otherwise in a network
-        # protocol. If `error_policy` was ErrorPolicy::MarkErrors, the output
-        # written to `sink` may be displayed to the user as an illustration of
-        # where the error was or the errors were.
+        # ### A domain in error
         #
-        # Punycode processing is quadratic, so to avoid denial of service, the
-        # crate imposes length limits on Punycode, treating especially long
-        # inputs as being in error. These limits are well higher than the DNS
-        # length limits and are not more restrictive than the limits imposed by
-        # ICU4C ([the Cost section of Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
+        # Raises ValidityError when the input was in error and must not be used
+        # for DNS lookup or otherwise in a network protocol. If `error_policy`
+        # was ErrorPolicy::MarkErrors, the output written to `sink` may be
+        # displayed to the user as an illustration of where the error was or
+        # the errors were.
+        #
+        # ### Sinks
         #
         # The crate writes to any `core::fmt::Write` (Rust's trait for a text
         # destination), and here each sink is a String or any object that
@@ -358,14 +368,18 @@ module Ferro
         # empty, as the crate's `write_str` may be given no text. The crate's
         # processing is over before the first call, so the sink sees nothing
         # while the crate works, and an exception your callable raises
-        # comes out before any sink is written to. An exception a sink's
-        # `write` raises is raised as ProcessingError::SinkError, with the
-        # exception as its `cause`, as the crate's sink returns a `fmt::Error`
-        # (Rust's error for a failed write) that the crate reports as
-        # `SinkError`; the later pieces and the other sink are never written,
-        # and the failure takes the place of ValidityError. What the sink
-        # took before stays taken. An exception that is not a StandardError, a
-        # `throw` among them, leaves the call as it is.
+        # comes out before any sink is written to.
+        #
+        # ### When a sink fails
+        #
+        # An exception a sink's `write` raises is raised as
+        # ProcessingError::SinkError, with the exception as its `cause`, as the
+        # crate's sink returns a `fmt::Error` (Rust's error for a failed write)
+        # that the crate reports as `SinkError`; the later pieces and the other
+        # sink are never written, and the failure takes the place of
+        # ValidityError. What the sink took before stays taken. An exception
+        # that is not a StandardError, a `throw` among them, leaves the call as
+        # it is.
         #
         # The refusal of a String sink comes after the crate has run, and
         # before the method answers or raises ValidityError, so
@@ -374,21 +388,27 @@ module Ferro
         # `ascii_sink` is left as it was; when it is `ascii_sink`, `sink` has
         # already received its output.
         #
-        # `output_as_unicode` is positional here, since the sinks follow it; it
-        # runs as it does for #to_user_interface, and a block given to this
-        # method is ignored, as Ruby ignores a block a method does not take.
+        # ### Exceptions
         #
-        # Raises ValidityError for a domain in error; ProcessingError::SinkError
-        # for a sink whose `write` raises; `FrozenError` for a frozen String
-        # sink, and `TypeError` for a sink that is neither a String nor an
-        # object that answers `write`, both before the crate runs;
-        # `ArgumentError` for `nil` in place of `output_as_unicode`; and
-        # `TypeError` for a callable that does not answer `call`, a
-        # `domain_name` that is not a String, or an option that is not an
-        # instance of its class ([the Exceptions section of
-        # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
-        # `Uts46::process`
-        # ([src/uts46.rs:693-1045](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#693-1045)).
+        # Raises ValidityError for a domain in error;
+        # ProcessingError::SinkError for a sink whose `write` raises;
+        # `FrozenError` for a frozen String sink, and `TypeError` for a sink
+        # that is neither a String nor an object that answers `write`, both
+        # before the crate runs; `ArgumentError` for `nil` in place of
+        # `output_as_unicode`; and `TypeError` for a callable that does not
+        # answer `call`, a `domain_name` that is not a String, or an option
+        # that is not an instance of its class ([the Exceptions section of
+        # Ferro::Idna](rdoc-ref:Ferro::Idna@Exceptions)).
+        #
+        # ### Cost
+        #
+        # Punycode processing is quadratic, so to avoid denial of service, the
+        # crate imposes length limits on Punycode, treating especially long
+        # inputs as being in error. These limits are well higher than the DNS
+        # length limits and are not more restrictive than the limits imposed by
+        # ICU4C ([the Cost section of Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
+        #
+        # ### Arguments
         #
         # domain_name
         # :   String, the input domain name as UTF-8 bytes.
