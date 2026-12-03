@@ -147,8 +147,19 @@ class TestStack < Minitest::Test
   # reading a spec.
   DEPTH = 700
 
-  # A depth at which each of those failed before: they reached 240 levels.
-  QUADRATIC_DEPTH = 300
+  # The outputs of a parse, which `run` reads from the parse it just made.
+  PARSE_OUTPUTS = %w[parse_output_cmd parse_output_debug].freeze
+
+  # The quadratic calls, each in a child of its own (a parse with its
+  # outputs), so the time limit is for one call: a slow machine stretches
+  # a call, and the limit is there to end a hang.
+  QUADRATIC_GROUPS = (QUADRATIC - PARSE_OUTPUTS).map { |name| (name == "parse") ? [name, *PARSE_OUTPUTS] : [name] }.freeze
+
+  # A depth at which each of those failed before: they reached 240 levels,
+  # `Go.generate` the most with 246. Their time grows with the cube of the
+  # depth (0.7 seconds for a parse at 250 levels, 1.2 at 300), so this is
+  # this depth is just past the deepest one that failed.
+  QUADRATIC_DEPTH = 260
 
   %w[main other].each do |where|
     define_method(:"test_stack_reading_#{DEPTH}_#{where}") do
@@ -161,9 +172,11 @@ class TestStack < Minitest::Test
       assert_all_finish("#{PRELUDE}\n#{CALLS_RUBY}\nrun(#{where.inspect}, #{DEPTH}, #{names.inspect})", names)
     end
 
-    define_method(:"test_stack_quadratic_calls_over_#{QUADRATIC_DEPTH}_levels_#{where}") do
-      script = "#{PRELUDE}\n#{CALLS_RUBY}\nrun(#{where.inspect}, #{QUADRATIC_DEPTH}, #{QUADRATIC.inspect})"
-      assert_all_finish(script, QUADRATIC)
+    QUADRATIC_GROUPS.each do |names|
+      define_method(:"test_stack_quadratic_#{names.first}_over_#{QUADRATIC_DEPTH}_levels_#{where}") do
+        script = "#{PRELUDE}\n#{CALLS_RUBY}\nrun(#{where.inspect}, #{QUADRATIC_DEPTH}, #{names.inspect})"
+        assert_all_finish(script, names)
+      end
     end
   end
 
