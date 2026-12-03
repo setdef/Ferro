@@ -186,10 +186,21 @@ class TestImageData < Minitest::Test
   # first length that does not fit a 32-bit signed length, 2**31, which it
   # copies as any other. The child process ends in Ruby itself, so each
   # String is made and copied in one, and its answer is checked here.
+  #
+  # The String's first and last bytes are 255 or 97 and the others zero.
+  # String#* of one zero byte takes a zeroed buffer from calloc and writes
+  # none of it (Ruby v4.0.10 string.c:2608-2620), so on Linux the child
+  # holds almost none of a String of 2 GiB made this way, where one of "a"
+  # holds all of it and takes a second to fill, and only a copy ImageData
+  # writes costs its length. Windows still counts the whole buffer against
+  # its commit limit.
   CHILD = <<~RUBY
     require "ferro/arboard"
     size = Integer(ARGV.fetch(0))
-    source = (ARGV.fetch(1) == "binary") ? "\\xFF".b * size : "a" * size
+    binary = ARGV.fetch(1) == "binary"
+    source = (binary ? "\\0".b : "\\0") * size
+    source.setbyte(0, binary ? 255 : 97)
+    source.setbyte(size - 1, binary ? 255 : 97)
     encoding = source.encoding
     bytes = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: source).bytes
     puts [
