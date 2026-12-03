@@ -36,6 +36,17 @@ class TestCiRelease < Minitest::Test
     assert_equal (@jobs.keys - ["release"]).sort, @release.fetch("needs").sort
   end
 
+  # Cutter's release job files an issue for a stopped tag, and cannot start
+  # in a job that does not grant it.
+  def test_the_release_job_may_file_issues
+    assert_equal "write", @release.fetch("permissions").fetch("issues")
+  end
+
+  # Ferro releases by a pushed tag, so a run for trunk only previews.
+  def test_a_run_for_trunk_releases_nothing
+    assert_equal false, @release.fetch("with").fetch("release-without-tag")
+  end
+
   def test_cutter_is_pinned_by_commit
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end

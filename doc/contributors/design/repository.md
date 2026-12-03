@@ -411,8 +411,10 @@ releases a tag only when every other job of its run passed, a skipped
 job counting as failed: a release job for each gem would stop every
 release, and an `if:` that skipped the others would too.
 `test/tasks/test_ci_release.rb` fails when a gem has no line, or when the
-job does not need every other job. Cutter stops on a pull request's
-event, so that run skips the job.
+job does not need every other job, does not grant `issues: write`, or
+leaves a run for `trunk` free to release. Cutter stops on a pull request's
+event, so that run skips the job. The job sets `release-without-tag:
+false`, so a run for `trunk` only previews and only a pushed tag releases.
 
 Cutter takes the version from the gem's CHANGELOG at the tagged commit,
 by the rules of "The gem's version": before 1.0.0, an entry marked
@@ -422,7 +424,10 @@ judgment that an entry breaks something is the writer's, made when the
 entry is written. A run for `trunk` publishes nothing, and its summary
 says which version each gem would release as. Cutter stops a tag whose
 version is not that one, and a tag never moves, so a stopped tag uses
-its version up and the next release takes the one after it. `rake
+its version up and the next release takes the one after it. Cutter
+files an issue labeled `cutter` that says why it stopped, and the run
+passes, so the job's `published` output says whether a release went
+out, not the run's conclusion. `rake
 release:<name>:tag[X.Y.Z,COMMIT]` therefore refuses, before it tags, a
 version that is not three numbers (Cutter makes no prerelease), one
 below a tag of the gem here or on origin, a commit off origin's
@@ -468,8 +473,8 @@ now, so Cutter finds each gem's last release.
 
 A release commit that `rake bump:<name>:<level>` makes, tagged with
 `rake release:<name>:tag` and no arguments, still releases a gem the
-earlier way. Its tag's run stops at the release job, publishing
-nothing, since the CHANGELOG at a release commit lists nothing under
+earlier way. Its tag's run files an issue at the release job,
+publishing nothing, since the CHANGELOG at a release commit lists nothing under
 Unreleased.
 
 ### The crate version a gem binds

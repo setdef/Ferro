@@ -702,18 +702,22 @@ jobs:
   # the gem's version files to the version released
   # (doc/contributors/design/repository.md, "Versions and releases"). A
   # run for trunk publishes nothing, and its summary says which version
-  # each gem would release as. One job names every gem, since Cutter counts
+  # each gem would release as. A tag that a check stops files an issue
+  # and the run passes, so the job's published output says whether a
+  # release went out. One job names every gem, since Cutter counts
   # each other job of the run, a second release job too. Cutter stops on
   # any event but a push or a dispatch, so a pull request's run skips it.
   release:
     needs: [gate, options, precompiled, package]
     if: github.event_name != 'pull_request'
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
+      release-without-tag: false
       # Each gem's tag prefix and CHANGELOG; test/tasks/test_ci_release.rb
       # fails when a gem has no line.
       packages: |
