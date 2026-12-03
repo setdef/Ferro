@@ -67,17 +67,11 @@ module Ferro
 
       def self.tag_of(error) # :nodoc:
         inner = error.is_a?(MacOsError) ? (_ = error).to_a.first : error
-        outer = variant_name(error.class, MacOsError) if error.is_a?(MacOsError)
-        leaf = variant_name(inner.class, inner.is_a?(ApplicationError) ? ApplicationError : NotificationError)
+        outer = (error.class.name || "").split("::").last.to_sym if error.is_a?(MacOsError)
+        leaf = (inner.class.name || "").split("::").last.to_sym
         [outer, leaf, inner.is_a?(ApplicationError) ? (_ = inner).to_a.first : nil]
       end
       private_class_method :tag_of
-
-      def self.variant_name(klass, root) # :nodoc:
-        klass = (_ = klass).superclass until klass.equal?(root) || klass.superclass.equal?(root)
-        String(klass.name).split("::").last.to_sym
-      end
-      private_class_method :variant_name
 
       class Application < MacOsError
         def initialize(error)

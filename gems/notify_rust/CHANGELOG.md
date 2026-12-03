@@ -20,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An instance of a subclass of a `Hint` variant raised `TypeError` or `NoMethodError` from `debug`, `as_bool`, `as_i32`, and `as_str`; it now works as its parent's instance does.
-- On macOS, an instance of a subclass of a `MacOsError`, `ApplicationError`, or `NotificationError` variant raised `NoMethodError` from `debug`, or answered `nil` when the subclass had a name of its own; it now has its parent's `debug` text (a build with `preview-macos-un` also gives it its parent's message).
 
 ## [0.10.5] - 2026-12-02
 

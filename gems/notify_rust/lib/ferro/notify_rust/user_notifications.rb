@@ -188,9 +188,7 @@ module Ferro
       end
 
       def self.variant_of(error) # :nodoc:
-        klass = error.class
-        klass = (_ = klass).superclass until klass.equal?(MacOsError) || klass.superclass.equal?(MacOsError)
-        String(klass.name).split("::").last.to_sym
+        (error.class.name || "").split("::").last.to_sym
       end
       private_class_method :variant_of
 
