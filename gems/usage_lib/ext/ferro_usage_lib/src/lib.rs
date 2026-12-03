@@ -236,7 +236,33 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     sdk::init(native)?;
     go::init(native)?;
     macros::init(native)?;
+    resolve_classes(ruby);
     Ok(())
+}
+
+/// Resolves magnus's lazy class lookup for each wrapped type, on the main
+/// Ractor. It is a `OnceLock`: two Ractors wrapping their first object at
+/// once would race to fill it, and the loser would block in the lock,
+/// holding its Ractor's GVL, while the winner looks the class up, which
+/// allocates and may wait at a GC barrier for that same Ractor
+/// (`doc/contributors/design/gems/usage_lib.md`, "Ractors"). Filled here, it
+/// never blocks again. A wrapped type that is not listed here fails the test
+/// that first wraps one (`tasks/class_lookups.rb`).
+fn resolve_classes(ruby: &Ruby) {
+    use magnus::TypedData;
+    let _ = <NoClone as TypedData>::class(ruby);
+    let _ = <spec::RSpec as TypedData>::class(ruby);
+    let _ = <model::RFlag as TypedData>::class(ruby);
+    let _ = <model::RArg as TypedData>::class(ruby);
+    model::resolve_wrapped_classes(ruby);
+    let _ = <builder::RFlagBuilder as TypedData>::class(ruby);
+    let _ = <builder::RArgBuilder as TypedData>::class(ruby);
+    let _ = <builder::RCommandBuilder as TypedData>::class(ruby);
+    let _ = <parse::ROutput as TypedData>::class(ruby);
+    #[cfg(feature = "markdown")]
+    let _ = <markdown::RMarkdown as TypedData>::class(ruby);
+    #[cfg(feature = "manpage")]
+    let _ = <manpage::RManpage as TypedData>::class(ruby);
 }
 
 #[cfg(test)]

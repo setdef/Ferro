@@ -1118,6 +1118,15 @@ no marker, and one would keep it from being shareable, so `freeze` drops
 the marker. `Ractor.make_shareable` calls `freeze` before it looks at
 the parser's instance variables (`ractor.c`, `make_shareable_freeze`).
 
+`Init_` resolves magnus's lazy class lookup for each wrapped type on the
+main Ractor (`resolve_classes` in `ext/ferro_usage_lib/src/lib.rs`, and
+`resolve_wrapped_classes`, which the macro that makes the model's wrappers
+writes with them), so that Ractors which each make their first object at
+once never race for it ([ferro-arboard's design](arboard.md), "Ractors",
+has the hang). The test helper's `ClassLookups.watch` fails a test in which
+magnus looks a class up, so a wrapped type left out of the list fails the
+suite that wraps it.
+
 On Windows, the seven Ractor tests run their script in a child Ruby
 (`run_ractor_script` in `test/test_helper.rb`): two builder tests, the
 spec's `Change`, the manpage renderer's, and three parse tests. Elsewhere

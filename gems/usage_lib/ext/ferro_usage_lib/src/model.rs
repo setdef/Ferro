@@ -265,7 +265,13 @@ macro_rules! wrapped {
                 value_of::<$wrapper>(ruby, value)
             }
         }
-    )+};
+    )+
+
+    /// Resolves magnus's lazy class lookup for each type `wrapped!` makes
+    /// (`doc/contributors/design/gems/usage_lib.md`, "Ractors").
+    pub fn resolve_wrapped_classes(ruby: &Ruby) {
+        $(let _ = <$wrapper as TypedData>::class(ruby);)+
+    }};
 }
 
 wrapped! {
