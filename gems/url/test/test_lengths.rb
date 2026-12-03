@@ -16,9 +16,9 @@ require "objspace"
 # These check that read on every system, on Strings and Arrays in each
 # layout Ruby keeps them in, which ObjectSpace.dump reports: inside the
 # object (embedded), in a buffer of their own, and, for an Array, in a
-# buffer shared with another. A String or an Array long enough to tell
-# the two reads apart costs gigabytes, which ferro-arboard's Windows tests
-# spend (test/desktop/test_windows.rb).
+# buffer shared with another, and on Strings long enough to tell the two
+# reads apart. An Array that long costs gigabytes, which none of these
+# spend.
 #
 # The private Native hooks string_len, string_bytes, array_len, and
 # array_values exist only in the repository's build (the test-hooks
@@ -56,6 +56,29 @@ class TestLengths < Minitest::Test
       assert_equal kept, layout(string), "the fixture's layout"
       assert_equal string.bytesize, NATIVE.__send__(:string_len, string)
       assert_equal string.b, NATIVE.__send__(:string_bytes, string)
+    end
+  end
+
+  # The lengths that tell the two reads apart: rb-sys's long took 2**31
+  # bytes as a negative length and 2**32 + 8 as 8. A Ruby whose lengths are
+  # 32 bits builds neither, and raises RangeError for the length, so there
+  # the longest String it builds, 2**31 - 1 bytes, stands in. The Strings
+  # are zero bytes, which String#* takes zeroed from calloc and writes none
+  # of (Ruby v4.0.10 string.c:2608-2620), and the read copies nothing, so
+  # on Linux the test holds almost none of them in memory and takes no
+  # time to fill them; Windows counts each against its commit limit until
+  # String#clear frees it.
+  def test_strings_past_2_gib_and_past_4_gib_report_their_bytesize
+    [2 ** 31, (2 ** 32) + 8].each do |size|
+      string = begin
+        "\0".b * size
+      rescue RangeError
+        size = (2 ** 31) - 1
+        "\0".b * size
+      end
+      assert_equal size, NATIVE.__send__(:string_len, string)
+    ensure
+      string&.clear
     end
   end
 
