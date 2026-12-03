@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Ractors that each make their first `Get`, `Set`, or `Clear` at once no longer hang the process.
+
 ### Changed
 
 - **Breaking:** `Clipboard.new` on a subclass answers an instance of that subclass, where it answered a `Clipboard`.

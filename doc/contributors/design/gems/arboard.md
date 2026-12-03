@@ -810,11 +810,18 @@ through `_dump_data` and `_load_data` and moves none (Ruby v4.1.0-preview1
 `ractor.c`, `courier_hook_of` and `courier_capture`), so it refuses with
 `Ractor::Error`. A frozen clipboard crosses as itself.
 
-`Init_` resolves magnus's lazy class lookup for `Clipboard` on the main
-Ractor. It is a `OnceLock`: two Ractors wrapping their first clipboard at
-once would race to fill it, and the loser would block, holding its
-Ractor's GVL, while the winner allocates and may wait at a GC barrier for
-that same Ractor.
+`Init_` resolves magnus's lazy class lookup for each wrapped type, `Clipboard`
+and `NoClone`, on the main Ractor. It is a `OnceLock`: two Ractors wrapping
+their first object at once would race to fill it, and the loser would
+block, holding its Ractor's GVL, while the winner looks the class up with
+`Module#const_get`, which allocates and may wait at a GC barrier for that
+same Ractor. A Ruby 4.0.10 process with four Ractors that each made a
+`Clipboard` and called `get_text` hung that way about once in several hundred runs,
+each Ractor's first `Get` being the first `NoClone`; the threads at the
+hang were two waiting in the `OnceLock`, one waiting at the barrier inside
+the winner's `const_get`, and one that had started the barrier. A wrapped
+type added later needs the same line, which `test_class_lookups.rb`
+checks for each type that needs no clipboard to make.
 
 ## A clipboard's lifetime
 

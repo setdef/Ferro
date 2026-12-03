@@ -1057,11 +1057,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let class = arboard.define_class("Clipboard", ruby.class_object())?;
     class.undef_default_alloc_func();
-    // Resolve magnus's lazy class lookup now, on the main Ractor. It is a
-    // OnceLock: two Ractors wrapping their first clipboard at once would
-    // race to fill it, and the loser would block in the lock, holding its
-    // Ractor's GVL, while the winner allocates and may wait at a GC barrier
-    // for that same Ractor. Filled here, it never blocks again.
+    // Resolve magnus's lazy class lookup now, on the main Ractor, for each
+    // wrapped type. It is a OnceLock: two Ractors wrapping their first
+    // object at once would race to fill it, and the loser would block in
+    // the lock, holding its Ractor's GVL, while the winner looks the class
+    // up, which allocates and may wait at a GC barrier for that same
+    // Ractor. Filled here, it never blocks again. `NoClone` is resolved
+    // below, once its class exists.
     let _ = <Clipboard as magnus::TypedData>::class(ruby);
     class.define_singleton_method("new", method!(Clipboard::new, 0))?;
     class.define_private_method("native_get_text", method!(Clipboard::native_get_text, 1))?;
@@ -1085,6 +1087,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("NoClone", ruby.class_object())?
         .undef_default_alloc_func();
+    let _ = <NoClone as magnus::TypedData>::class(ruby);
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     #[cfg(feature = "test-hooks")]
     define_test_hooks(class, native)?;
