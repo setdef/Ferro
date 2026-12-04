@@ -645,7 +645,8 @@ The reference ships with the gem: an entry for every class, module, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder. Start at Ferro::Arboard, the overview. It holds the crate version
 the gem binds, a description of each system's clipboard, how each Rust
-construct becomes Ruby, and every exception the gem raises. Then read
+construct becomes Ruby, what a class method returns on a subclass of your
+own, and every exception the gem raises. Then read
 Ferro::Arboard::Clipboard.
 
 Read it in a terminal, in your editor, or as HTML.

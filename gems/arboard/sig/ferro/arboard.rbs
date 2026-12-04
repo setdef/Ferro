@@ -153,6 +153,59 @@ module Ferro
   #     on Linux drops the crate's clipboard on a separate thread
   #     (Clipboard).
   #
+  # ## Subclasses
+  #
+  # A class method that makes a value returns an instance of the class you
+  # call it on, as Ruby's `Class#new` does, so a subclass of your own, named
+  # or anonymous, gets its own instances:
+  #
+  # *   Clipboard.new, called on a subclass of Clipboard, returns an
+  #     instance of that subclass, which reads and writes the clipboard as a
+  #     Clipboard does.
+  # *   ImageData.new and `ImageData[]`, called on a subclass of ImageData,
+  #     return an instance of that subclass, frozen with its bytes as an
+  #     ImageData is.
+  # *   `new` on a subclass of one of Error's subclasses, such as
+  #     Error::ContentNotAvailable, returns an error with that class's
+  #     message and `debug` text.
+  #
+  # A value the gem makes for you has the gem's own class, whatever the
+  # class of the object you call: Clipboard#get_image returns an ImageData,
+  # Clipboard#get, Clipboard#set, and Clipboard#clear_with return a Get, a
+  # Set, and a Clear, on a subclass of Clipboard too, and a failure raises
+  # one of the classes [the Exceptions section of
+  # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions) lists. A copy keeps
+  # its class: `dup`, `clone`, and `with` on an instance of a subclass of
+  # ImageData return an instance of that subclass, and ImageData#to_owned_img
+  # returns the image itself. LinuxClipboardKind has its three constants as
+  # its only instances, so a subclass of it has none.
+  #
+  # ### Examples
+  #
+  #     class ReportClipboard < Ferro::Arboard::Clipboard
+  #     end
+  #
+  #     clipboard = ReportClipboard.new
+  #     clipboard.class # => ReportClipboard
+  #     clipboard.set_text("Sales up 12% this week")
+  #     clipboard.get_text # => "Sales up 12% this week"
+  #     clipboard.get.class # => Ferro::Arboard::Get
+  #
+  #     class Chart < Ferro::Arboard::ImageData
+  #     end
+  #
+  #     chart = Chart.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+  #     chart.class # => Chart
+  #     chart.with(height: 1).class # => Chart
+  #     clipboard.set_image(chart)
+  #     clipboard.get_image.class # => Ferro::Arboard::ImageData
+  #
+  #     class EmptyClipboard < Ferro::Arboard::Error::ContentNotAvailable
+  #     end
+  #
+  #     EmptyClipboard.new.message
+  #     # => "The clipboard contents were not available in the requested format or the clipboard is empty."
+  #
   # ## Exceptions
   #
   # A call into this gem raises an instance of one of the classes this

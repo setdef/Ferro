@@ -84,7 +84,9 @@ module Ferro
       #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       class ContentNotAvailable < Error
         # Creates the error, with `message`, or with the crate's message when
-        # `message` is `nil` or left out.
+        # `message` is `nil` or left out. Called on a subclass of this class,
+        # it gives the same message and #debug text ([the Subclasses section
+        # of Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
         #
         # message
         # :   String or `nil`, the error message.
@@ -132,7 +134,9 @@ module Ferro
       #     clipboard&.set_text("Sales up 12% this week")
       class ClipboardNotSupported < Error
         # Creates the error, with `message`, or with the crate's message when
-        # `message` is `nil` or left out.
+        # `message` is `nil` or left out. Called on a subclass of this class,
+        # it gives the same message and #debug text ([the Subclasses section
+        # of Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
         #
         # message
         # :   String or `nil`, the error message.
@@ -187,7 +191,9 @@ module Ferro
       #     end
       class ClipboardOccupied < Error
         # Creates the error, with `message`, or with the crate's message when
-        # `message` is `nil` or left out.
+        # `message` is `nil` or left out. Called on a subclass of this class,
+        # it gives the same message and #debug text ([the Subclasses section
+        # of Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
         #
         # message
         # :   String or `nil`, the error message.
@@ -236,7 +242,9 @@ module Ferro
       #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
       class ConversionFailure < Error
         # Creates the error, with `message`, or with the crate's message when
-        # `message` is `nil` or left out.
+        # `message` is `nil` or left out. Called on a subclass of this class,
+        # it gives the same message and #debug text ([the Subclasses section
+        # of Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
         #
         # message
         # :   String or `nil`, the error message.
@@ -288,6 +296,9 @@ module Ferro
         attr_reader description: String
 
         # Creates the error, with the crate's message around `description`.
+        # Called on a subclass of this class, it gives the same message and
+        # #debug text ([the Subclasses section of
+        # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
         #
         # description
         # :   String, what went wrong. The crate's field has no default, so

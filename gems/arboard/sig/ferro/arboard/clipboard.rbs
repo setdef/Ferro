@@ -184,6 +184,9 @@ module Ferro
       #
       # Mirrors the crate's `Clipboard::new`
       # ([src/lib.rs:75-83](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#75-83)).
+      # Called on a subclass of Clipboard, it returns an instance of that
+      # subclass ([the Subclasses section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
       #
       # ### Examples
       #

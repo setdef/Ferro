@@ -112,6 +112,9 @@ module Ferro
       # :bytes`), as Data's rules have it. It checks no size. Set#image
       # checks that when it writes the image: the table in Set#image lists
       # the shapes that raise Error::ConversionFailure, and who raises it.
+      # Called on a subclass of ImageData, `new` and `[]` return an instance
+      # of that subclass ([the Subclasses section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Subclasses)).
       #
       # width
       # :   Integer, the width in pixels.
