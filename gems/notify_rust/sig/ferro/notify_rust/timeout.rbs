@@ -62,8 +62,16 @@ module Ferro
       #++
 
       # Expires according to the server's default, whatever that might be.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout::Default.to_i # => -1
       Default: Unit
       # Does not expire: the person has to close it.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout::Never.to_i # => 0
       Never: Unit
 
       # Expires after `value` milliseconds.
@@ -83,6 +91,14 @@ module Ferro
         #
         # value
         # :   Integer from 0 to `2**32 - 1`, the milliseconds.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Timeout::Milliseconds.new(6000).to_i # => 6000
         def initialize: (Integer value) -> void
 
         private def to_native: () -> Integer

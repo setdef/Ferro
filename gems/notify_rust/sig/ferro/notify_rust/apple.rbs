@@ -110,6 +110,10 @@ module Ferro
       # notification
       # :   Notification.
       #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     notification = Ferro::NotifyRust::Notification.new.summary("Hi").action("ok", "OK")

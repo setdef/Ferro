@@ -121,14 +121,30 @@ module Ferro
 
       # Adds the notification to the list without lighting the screen or
       # playing a sound.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel::Passive.debug # => "Passive"
       Passive: InterruptionLevel
       # Presents the notification at once, lights the screen, and can play a
       # sound. The default.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel::Active.debug # => "Active"
       Active: InterruptionLevel
       # Presents the notification at once and breaks through Focus.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel::TimeSensitive.debug # => "TimeSensitive"
       TimeSensitive: InterruptionLevel
       # Presents the notification at once and breaks through mute and Do Not
       # Disturb. macOS requires a special entitlement for it.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel::Critical.debug # => "Critical"
       Critical: InterruptionLevel
 
       # The level an Urgency means: Passive for Low, Active for Normal, and
@@ -139,6 +155,10 @@ module Ferro
       # ([src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)), the conversion
       # Builder#urgency applies to an Urgency.
       #
+      # It returns one of InterruptionLevel's constants, whatever class you call
+      # it on ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::InterruptionLevel.from(Ferro::NotifyRust::Urgency::Critical)
@@ -147,6 +167,10 @@ module Ferro
 
       def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"TimeSensitive"`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel::Active.debug # => "Active"
       def debug: () -> String
 
       private def to_native: () -> Symbol
@@ -181,20 +205,48 @@ module Ferro
       private def self.from_native: (Symbol name) -> AuthorizationStatus
 
       # The person has not been asked yet.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::NotDetermined.debug # => "NotDetermined"
       NotDetermined: AuthorizationStatus
       # The person turned notifications off.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Denied.debug # => "Denied"
       Denied: AuthorizationStatus
       # The person allowed notifications.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Authorized.debug # => "Authorized"
       Authorized: AuthorizationStatus
       # Notifications arrive quietly, without the person having been asked.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Provisional.debug # => "Provisional"
       Provisional: AuthorizationStatus
       # An App Clip's short-lived permission.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Ephemeral.debug # => "Ephemeral"
       Ephemeral: AuthorizationStatus
       # A status macOS reported that mac-usernotifications does not know.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Unknown.debug # => "Unknown"
       Unknown: AuthorizationStatus
 
       def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"Denied"`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::AuthorizationStatus::Denied.debug # => "Denied"
       def debug: () -> String
 
       private def to_native: () -> Symbol
@@ -226,16 +278,36 @@ module Ferro
       private def self.from_native: (Symbol name) -> NotificationSettingStatus
 
       # This Mac or macOS version has no such setting.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationSettingStatus::NotSupported.debug # => "NotSupported"
       NotSupported: NotificationSettingStatus
       # The setting is off.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationSettingStatus::Disabled.debug # => "Disabled"
       Disabled: NotificationSettingStatus
       # The setting is on.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationSettingStatus::Enabled.debug # => "Enabled"
       Enabled: NotificationSettingStatus
       # A value macOS reported that mac-usernotifications does not know.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationSettingStatus::Unknown.debug # => "Unknown"
       Unknown: NotificationSettingStatus
 
       def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"Enabled"`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationSettingStatus::Disabled.debug # => "Disabled"
       def debug: () -> String
 
       private def to_native: () -> Symbol
@@ -269,35 +341,109 @@ module Ferro
       # AuthorizationStatus. Mirrors the field
       # `NotificationSettings::authorization_status`
       # ([src/settings.rs:73-74](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#73-74)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.authorization_status # => Ferro::NotifyRust::AuthorizationStatus::Authorized
       attr_reader authorization_status: AuthorizationStatus
       # Whether alert notifications (banners) are on, a
       # NotificationSettingStatus. Mirrors the field
       # `NotificationSettings::alert_enabled`
       # ([src/settings.rs:75-76](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#75-76)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.alert_enabled # => Ferro::NotifyRust::NotificationSettingStatus::Enabled
       attr_reader alert_enabled: NotificationSettingStatus
       # Whether badge updates are on, a NotificationSettingStatus.
       # Mirrors the field `NotificationSettings::badge_enabled`
       # ([src/settings.rs:77-78](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#77-78)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.badge_enabled # => Ferro::NotifyRust::NotificationSettingStatus::NotSupported
       attr_reader badge_enabled: NotificationSettingStatus
       # Whether notification sounds are on, a NotificationSettingStatus.
       # Mirrors the field `NotificationSettings::sound_enabled`
       # ([src/settings.rs:79-80](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#79-80)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.sound_enabled # => Ferro::NotifyRust::NotificationSettingStatus::Disabled
       attr_reader sound_enabled: NotificationSettingStatus
       # Whether notifications appear on the lock screen, a
       # NotificationSettingStatus. Mirrors the field
       # `NotificationSettings::lock_screen_enabled`
       # ([src/settings.rs:81-82](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#81-82)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.lock_screen_enabled # => Ferro::NotifyRust::NotificationSettingStatus::Enabled
       attr_reader lock_screen_enabled: NotificationSettingStatus
       # Whether notifications appear in Notification Center, a
       # NotificationSettingStatus. Mirrors the field
       # `NotificationSettings::notification_center_enabled`
       # ([src/settings.rs:83-84](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#83-84)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.notification_center_enabled # => Ferro::NotifyRust::NotificationSettingStatus::Enabled
       attr_reader notification_center_enabled: NotificationSettingStatus
 
       # Returns a new NotificationSettings, a frozen value whose members are
       # `authorization_status`, `alert_enabled`, `badge_enabled`,
       # `sound_enabled`, `lock_screen_enabled`, and
       # `notification_center_enabled`, in that order.
+      #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.frozen? # => true
       def self.new: (AuthorizationStatus authorization_status, NotificationSettingStatus alert_enabled,
                      NotificationSettingStatus badge_enabled, NotificationSettingStatus sound_enabled,
                      NotificationSettingStatus lock_screen_enabled, NotificationSettingStatus notification_center_enabled) -> instance
@@ -311,6 +457,16 @@ module Ferro
       # `NotificationSettings { authorization_status: Denied, ... }`.
       # Raises `TypeError` for a field that holds no status of its kind, which
       # Rust's type checker would refuse.
+      #
+      # ### Example
+      #
+      #     settings = Ferro::NotifyRust::NotificationSettings.new(
+      #       authorization_status: Ferro::NotifyRust::AuthorizationStatus::Authorized,
+      #       alert_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled, badge_enabled: Ferro::NotifyRust::NotificationSettingStatus::NotSupported,
+      #       sound_enabled: Ferro::NotifyRust::NotificationSettingStatus::Disabled, lock_screen_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled,
+      #       notification_center_enabled: Ferro::NotifyRust::NotificationSettingStatus::Enabled
+      #     )
+      #     settings.debug.start_with?("NotificationSettings { authorization_status: Authorized") # => true
       def debug: () -> String
     end
 
@@ -377,8 +533,17 @@ module Ferro
       @debug: String?
 
       # Called with no argument, takes mac-usernotifications's text for the
-      # variant; the base class takes the message it is given.
+      # variant; MacOsError itself takes the message it is given, or its
+      # class name. An error of a subclass of a variant, named or anonymous,
+      # has that variant's message and `debug` text ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
       #
+      # message
+      # :   String, the error message, or `nil`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::MacOsError::MainThreadNotRunning.new.message # => "Mainthread not running"
       def initialize: (?String? message) -> void
 
       # Whether `other` is an error of the same class with the same #debug
@@ -494,6 +659,7 @@ module Ferro
       #
       # ### Example
       #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("working").show
       #     handle.summary("done").update_async.value
       def update_async: () -> Future[nil]
 

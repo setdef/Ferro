@@ -138,8 +138,16 @@ module Ferro
       include HashByIdentity
 
       # The major version, an Integer.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::SPEC_VERSION.major # => 1
       attr_reader major: Integer
       # The minor version, an Integer.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::SPEC_VERSION.minor # => 2
       attr_reader minor: Integer
 
       # Returns a new Version, a frozen value whose members are `major` and
@@ -331,6 +339,10 @@ module Ferro
       # data
       # :   binary String.
       #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Image.from_rgb(1, 1, "\xFF\x00\x00".b) # one red pixel
@@ -348,6 +360,10 @@ module Ferro
       # data
       # :   binary String of `width * height * 4` bytes.
       #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Image.from_rgba(1, 1, "\x00\x00\xFF\x80".b) # one half-transparent blue pixel
@@ -360,6 +376,10 @@ module Ferro
       #
       # path
       # :   String, or an object with `to_path`.
+      #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
       #
       # ### Example
       #
@@ -376,19 +396,27 @@ module Ferro
       #
       #     Ferro::NotifyRust::Image.from_rgb(1, 1, "abc") == Ferro::NotifyRust::Image.from_rgb(1, 1, "abc") # => true
       def ==: (Object other) -> bool
+      # Whether `other` is an Image equal to this one, as #== says: notify-rust
+      # derives `Eq` and `Hash` too, so equal images are one Hash key.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgb(1, 1, "abc").eql?(Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")) # => true
       def eql?: (Object other) -> bool
       # A hash of the image, equal for equal images, so an Image works as a
       # Hash key and in a Set.
       #
       # ### Example
       #
-      #     { image => "avatar" }
+      #     image = Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")
+      #     { image => "avatar" }[Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")] # => "avatar"
       def hash: () -> Integer
       # A new Image equal to this one, as notify-rust's derived `Clone` makes
       # ([src/image.rs:20](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#20)). The copy is frozen, as every Image is.
       #
       # ### Example
       #
+      #     image = Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")
       #     copy = image.dup
       #     copy == image # => true
       #     copy.equal?(image) # => false
@@ -401,6 +429,7 @@ module Ferro
       #
       # ### Example
       #
+      #     image = Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")
       #     image.clone == image # => true
       def clone: (?freeze: bool?) -> Image
       # notify-rust's derived `Debug` text ([src/image.rs:20](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#20)),
@@ -447,6 +476,15 @@ module Ferro
         #
         # value
         # :   Ferro::NotifyRust::Image.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::ImageData.new(Ferro::NotifyRust::Image.from_rgb(1, 1, "abc")).to_a.first.class
+        #     # => Ferro::NotifyRust::Image
         def initialize: (Image value) -> void
       end
 
@@ -479,8 +517,16 @@ module Ferro
 
       # dbus-rs (https://docs.rs/dbus), which a build with `d` or `d_vendored`
       # has.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::DbusStack::Dbus.debug # => "Dbus"
       Dbus: DbusStack
       # zbus (https://docs.rs/zbus).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::DbusStack::Zbus.debug # => "Zbus"
       Zbus: DbusStack
 
       @name: :Dbus | :Zbus
@@ -550,7 +596,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new.hint(Ferro::NotifyRust::Hint::Resident.new(true))
       #     notification.hints = [Ferro::NotifyRust::Hint::Transient.new(true)]
+      #     notification.hints # => Set[Ferro::NotifyRust::Hint::Transient.new(true)]
       def hints=: (Enumerable[Hint] hints) -> void
       # Adds raw image data, as Hint::ImageData. notify-rust names the hint
       # for the server's specification version, which it asks the server for

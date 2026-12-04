@@ -37,8 +37,10 @@ module Ferro
     # This one shows a notification and prints `missed it` if it expires
     # unanswered. The next converts a code the notification server sends.
     #
-    #     notification.show.on_close do |reason|
-    #       puts "missed it" if reason == Ferro::NotifyRust::CloseReason::Expired
+    #     Ferro::NotifyRust::Notification.new.summary("Standup in 5 minutes").show do |handle|
+    #       handle.on_close do |reason|
+    #         puts "missed it" if reason == Ferro::NotifyRust::CloseReason::Expired
+    #       end
     #     end
     #
     #     Ferro::NotifyRust::CloseReason.from(2) # => Ferro::NotifyRust::CloseReason::Dismissed
@@ -52,10 +54,22 @@ module Ferro
       #++
 
       # The notification expired (timed out).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason.from(1) # => Ferro::NotifyRust::CloseReason::Expired
       Expired: Unit
       # The person dismissed the notification.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason.from(2) # => Ferro::NotifyRust::CloseReason::Dismissed
       Dismissed: Unit
       # The notification was closed programmatically.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason.from(3) # => Ferro::NotifyRust::CloseReason::CloseAction
       CloseAction: Unit
 
       # The platform reported a reason notify-rust does not know, or a
@@ -76,6 +90,14 @@ module Ferro
         #
         # raw_reason
         # :   Integer from 0 to `2**32 - 1`, the platform's code.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::CloseReason::Other.new(4).to_a # => [4]
         def initialize: (Integer raw_reason) -> void
 
         private def to_native: () -> Integer

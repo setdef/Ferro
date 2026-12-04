@@ -247,6 +247,69 @@ module Ferro
   # object itself; a Notification that is not frozen reaches it as a copy.
   # A handle and a Future stay with their Ractor.
   #
+  # ## Subclasses
+  #
+  # A class method that makes a value returns an instance of the class you
+  # call it on, as Ruby's `Class#new` does, so a subclass of your own, named
+  # or anonymous, gets its own instances:
+  #
+  # *   Notification.new and Notification.default, called on a subclass of
+  #     Notification, return an instance of that subclass, which builds and
+  #     shows a notification as a Notification does.
+  # *   Image.from_rgb, Image.from_rgba, and Image.open (Linux), called on a
+  #     subclass of Image, return an instance of that subclass, frozen and
+  #     equal to an Image of the same pixels.
+  # *   NotificationHandle.new (macOS), called on a subclass of
+  #     NotificationHandle, returns or yields an instance of that subclass.
+  # *   `new` on a subclass of a variant with data, such as
+  #     Hint::Category, Timeout::Milliseconds, or
+  #     NotificationResponse::Action, returns an instance of that subclass,
+  #     which answers the variant's methods, `debug` and the readers of
+  #     Hint among them, as the variant does.
+  # *   `new` on a subclass of ServerInformation or, with
+  #     `preview-macos-un`, NotificationSettings returns an instance of that
+  #     subclass, as `Data` does.
+  # *   `new` on a subclass of an error class, such as Error::Conversion,
+  #     ImageError::WrongDataSize, or MacOsError::Application, returns an
+  #     error of that subclass, with the message and `debug` text of the
+  #     class it extends.
+  #
+  # A class method that looks up one of a type's fixed values returns that
+  # value, whatever the class you call it on, since the Rust enum has no
+  # other values: Urgency.from and Urgency.try_from return Urgency::Low,
+  # Normal, or Critical, and InterruptionLevel.from (macOS with
+  # `preview-macos-un`) one of InterruptionLevel's constants. Error.from
+  # returns an Error::Msg, called on any subclass of Error. Urgency,
+  # DbusStack, and the other classes whose values are constants make no
+  # other instances, so a subclass of one has none.
+  #
+  # A value the gem makes for you has the gem's own class, whatever the
+  # class of the object you call: Builder#show returns a NotificationHandle,
+  # Builder#finalize a Notification, the waits yield a NotificationResponse,
+  # CloseReason, or String, and a failure raises one of the gem's error
+  # classes. A copy keeps its class: `dup` and `clone` on an instance of a
+  # subclass of Notification or Image return an instance of that subclass.
+  #
+  # ### Examples
+  #
+  #     class BuildNotification < Ferro::NotifyRust::Notification
+  #     end
+  #
+  #     notification = BuildNotification.new.summary("Build finished")
+  #     notification.class # => BuildNotification
+  #     notification.dup.class # => BuildNotification
+  #     notification.finalize.class # => Ferro::NotifyRust::Notification
+  #
+  #     class ExitCode < Ferro::NotifyRust::Hint::CustomInt
+  #     end
+  #
+  #     ExitCode.new("exit-code", 1).debug # => "CustomInt(\"exit-code\", 1)"
+  #
+  #     class Escalation < Ferro::NotifyRust::Urgency
+  #     end
+  #
+  #     Escalation.from(2) # => Ferro::NotifyRust::Urgency::Critical
+  #
   # ## Coming from Rust
   #
   # The API is notify-rust's, and
@@ -384,6 +447,11 @@ module Ferro
     #
     # It follows the gem's API, not notify-rust's. The gemspec's
     # `notify_rust_version` metadata gives the notify-rust release it binds.
+    #
+    # ### Example
+    #
+    #     Gem::Version.new(Ferro::NotifyRust::VERSION) >= Gem::Version.new("0.11.0") # => true
+    #     Gem.loaded_specs["ferro-notify_rust"].metadata["notify_rust_version"] # => "4.19.0"
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed

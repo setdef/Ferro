@@ -90,8 +90,15 @@ module Ferro
       #
       # ### Example
       #
+      # This one waits on one thread while the main thread closes the
+      # notification, which ends the wait. It prints `Closed(CloseAction)`.
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("click me").action("ok", "OK").show
       #     future = handle.wait_for_action_async { |response| puts response.debug }
-      #     Thread.new { future.value }
+      #     waiter = Thread.new { future.value }
+      #     sleep 0.5
+      #     handle.close_async.value
+      #     waiter.join
       def wait_for_action_async: () { (NotificationResponse response) -> void } -> Future[nil]
 
       #--

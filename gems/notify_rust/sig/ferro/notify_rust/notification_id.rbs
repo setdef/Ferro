@@ -66,6 +66,14 @@ module Ferro
         #
         # value
         # :   Integer from 0 to `2**32 - 1`, the identifier.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::NotificationId::Xdg.new(42).to_a # => [42]
         def initialize: (Integer value) -> void
 
         private def to_native: () -> [:Xdg, Integer]
@@ -87,6 +95,14 @@ module Ferro
         #
         # value
         # :   String, the identifier.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::NotificationId::Mac.new("my-app.status").to_a # => ["my-app.status"]
         def initialize: (String value) -> void
 
         private def to_native: () -> [:Mac, String]

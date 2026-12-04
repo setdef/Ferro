@@ -34,6 +34,7 @@ module Ferro
     #
     # ### Example
     #
+    #     id = Ferro::NotifyRust::Notification.new.summary("click me").action("ok", "OK").show.id
     #     Ferro::NotifyRust.handle_action(id) do |response|
     #       case response
     #       in Ferro::NotifyRust::ActionResponse::Custom[key] then puts "chose #{key}"
@@ -68,6 +69,14 @@ module Ferro
         #
         # key
         # :   String, the action's identifier.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::ActionResponse::Custom.new("ok").to_a # => ["ok"]
         def initialize: (String key) -> void
 
         private def to_native: () -> [:Custom, String]
@@ -89,6 +98,15 @@ module Ferro
         #
         # reason
         # :   CloseReason, why it closed.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::ActionResponse::Closed.new(Ferro::NotifyRust::CloseReason::Expired).to_a
+        #     # => [Ferro::NotifyRust::CloseReason::Expired]
         def initialize: (CloseReason reason) -> void
 
         private def to_native: () -> [:Closed, close_reason_tag]

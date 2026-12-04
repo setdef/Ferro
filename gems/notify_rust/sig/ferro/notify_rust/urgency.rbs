@@ -56,10 +56,22 @@ module Ferro
       include CopyValue
 
       # The behavior for `Low` urgency depends on the notification server.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency::Low.to_i # => 0
       Low: Urgency
       # The behavior for `Normal` urgency depends on the notification server.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency::Normal.to_i # => 1
       Normal: Urgency
       # A critical notification will not time out.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency::Critical.to_i # => 2
       Critical: Urgency
 
       @name: urgency_tag
@@ -85,6 +97,10 @@ module Ferro
       # :   String, the name.
       #
       #
+      # It returns one of Urgency's three constants, whatever class you call it
+      # on ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Urgency.try_from("NoRmaL") # => Ferro::NotifyRust::Urgency::Normal
@@ -97,6 +113,10 @@ module Ferro
       # value
       # :   Integer from 0 to `2**64 - 1`, or `nil`.
       #
+      #
+      # It returns one of Urgency's three constants, whatever class you call it
+      # on ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
       #
       # ### Example
       #

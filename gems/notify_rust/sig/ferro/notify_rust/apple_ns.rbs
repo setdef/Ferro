@@ -27,7 +27,10 @@ module Ferro
     # `MacOsError::Application(error)` reaches it: `to_a` gives it,
     # and
     # `in MacOsError::Application[ApplicationError::AlreadySet[name]]`
-    # matches it. The message is that error's. This tree is
+    # matches it. The message is that error's. An error of a subclass of a
+    # variant, named or anonymous, has that variant's message and `debug`
+    # text ([the Subclasses section of
+    # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)). This tree is
     # mac-notification-sys's, apart from notify-rust's Error, as notify-rust
     # keeps the two types apart. #debug answers the `Debug` text Rust formats;
     # `inspect` stays Ruby's. Defined only on macOS, without
@@ -48,8 +51,20 @@ module Ferro
       @error: ApplicationError | NotificationError
 
       # The error the variant holds, its one field, for Ruby's array patterns.
+      #
+      # ### Example
+      #
+      #     case Ferro::NotifyRust::MacOsError::Application.new(Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b"))
+      #     in Ferro::NotifyRust::MacOsError::Application[inner] then inner.message
+      #     end
+      #     # => "Application 'a.b' can only be set once."
       def deconstruct: () -> Array[ApplicationError | NotificationError]
       # The error the variant holds, as #deconstruct gives it.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::MacOsError::Application.new(Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b")).to_a.first.class
+      #     # => Ferro::NotifyRust::ApplicationError::AlreadySet
       def to_a: () -> Array[ApplicationError | NotificationError]
 
       # The error for the native layer's tag: the variant's name, the inner
@@ -80,6 +95,11 @@ module Ferro
         #
         # error
         # :   ApplicationError; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::MacOsError::Application.new(Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b")).message
+        #     # => "Application 'a.b' can only be set once."
         def initialize: (ApplicationError error) -> void
       end
 
@@ -94,6 +114,11 @@ module Ferro
         #
         # error
         # :   NotificationError; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::MacOsError::Notification.new(Ferro::NotifyRust::NotificationError::ScheduleInThePast.new).message
+        #     # => "Can not schedule notification in the past"
         def initialize: (NotificationError error) -> void
       end
     end
@@ -121,11 +146,25 @@ module Ferro
       #
       # name
       # :   String, the bundle identifier.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::ApplicationError::CouldNotSet.new("a.b").message
+      #     # => "Could not set application 'a.b', using default \"com.apple.Terminal\""
       def initialize: (?String name) -> void
       # The bundle identifier, the variant's one field, for Ruby's array
       # patterns.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b") => Ferro::NotifyRust::ApplicationError::AlreadySet[name]
+      #     name # => "a.b"
       def deconstruct: () -> [String]
       # The bundle identifier, as #deconstruct gives it.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b").to_a # => ["a.b"]
       def to_a: () -> [String]
       # mac-notification-sys's derived `Debug` text for this error, formatted
       # by Rust.
@@ -181,6 +220,10 @@ module Ferro
       #
       # message
       # :   String, the error message.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationError::UnableToSchedule.new.message # => "Could not schedule notification"
       def initialize: (?String? message) -> void
       # mac-notification-sys's derived `Debug` text for this error, formatted
       # by Rust.

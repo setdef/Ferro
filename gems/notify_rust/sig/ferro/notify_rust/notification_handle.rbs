@@ -149,9 +149,6 @@ module Ferro
     #
     # ### Examples
     #
-    # In the examples under each method, `handle` is the NotificationHandle
-    # that Builder#show returns, or yields to its block.
-    #
     # This one shows a notification with two actions and prints the
     # identifier of the one the person chose, or `__closed`.
     #
@@ -209,10 +206,12 @@ module Ferro
       #
       # ### Example
       #
-      #     handle.wait_for_action do |action|
-      #       case action
-      #       when "clicked_a" then puts "clicked \"action\""
-      #       when "__closed" then puts "the notification was closed"
+      #     Ferro::NotifyRust::Notification.new.summary("click me").action("clicked_a", "button a").show do |handle|
+      #       handle.wait_for_action do |action|
+      #         case action
+      #         when "clicked_a" then puts "clicked \"action\""
+      #         when "__closed" then puts "the notification was closed"
+      #         end
       #       end
       #     end
       def wait_for_action: () { (String action) -> void } -> nil
@@ -228,8 +227,10 @@ module Ferro
       #
       # ### Example
       #
-      #     handle.wait_for_response do |response|
-      #       puts "body clicked" if response.is_default_action
+      #     Ferro::NotifyRust::Notification.new.summary("click me").action("default", "Open").show do |handle|
+      #       handle.wait_for_response do |response|
+      #         puts "body clicked" if response.is_default_action
+      #       end
       #     end
       def wait_for_response: () { (NotificationResponse response) -> void } -> nil
       # Waits until the notification closes, then yields the CloseReason. A
@@ -246,8 +247,15 @@ module Ferro
       #
       # ### Example
       #
-      #     handle.on_close { |reason| puts "closed: #{reason.debug}" }
-      #     handle.on_close { puts "closed" }
+      #     Ferro::NotifyRust::Notification.new.summary("Time is running out").show do |handle|
+      #       handle.on_close { |reason| puts "closed: #{reason.debug}" }
+      #     end
+      #
+      # A block that takes no argument:
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Time is running out").show do |handle|
+      #       handle.on_close { puts "closed" }
+      #     end
       def on_close: () { (CloseReason reason) -> void } -> nil
 
       # Ends the handle's scope, at the end of the block of `by`, the call

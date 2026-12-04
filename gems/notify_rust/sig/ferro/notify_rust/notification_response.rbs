@@ -33,17 +33,19 @@ module Ferro
     #
     # ### Examples
     #
-    # Here `handle` is the NotificationHandle that Builder#show returns, or
-    # yields to its block. This one prints one line for whichever response
+    # This one shows a notification with a button and a reply field
+    # (macOS), and prints one line for whichever response
     # comes: `body clicked`, `button 'KEY' clicked`, `person replied: TEXT`,
     # or `closed: ` and the CloseReason's `debug` text.
     #
-    #     handle.wait_for_response do |response|
-    #       case response
-    #       in Ferro::NotifyRust::NotificationResponse::Default then puts "body clicked"
-    #       in Ferro::NotifyRust::NotificationResponse::Action[key] then puts "button '#{key}' clicked"
-    #       in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "person replied: #{text}"
-    #       in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
+    #     Ferro::NotifyRust::Notification.new.summary("Lunch?").action("default", "Open").action("later", "Later").show do |handle|
+    #       handle.wait_for_response do |response|
+    #         case response
+    #         in Ferro::NotifyRust::NotificationResponse::Default then puts "body clicked"
+    #         in Ferro::NotifyRust::NotificationResponse::Action[key] then puts "button '#{key}' clicked"
+    #         in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "person replied: #{text}"
+    #         in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
+    #         end
     #       end
     #     end
     module NotificationResponse : Object
@@ -59,6 +61,10 @@ module Ferro
       # without choosing a specific button (clicked the body, tapped the
       # banner). It is the D-Bus `"default"` action key, Apple's
       # `UNNotificationDefaultActionIdentifier`, and a body click on Windows.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Default.is_default_action # => true
       Default: Unit
 
       # The person invoked a named action button.
@@ -78,6 +84,14 @@ module Ferro
         # key
         # :   String, the action's identifier: what you passed
         #     Builder#action first.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::NotificationResponse::Action.new("ok").to_a # => ["ok"]
         def initialize: (String key) -> void
 
         private def to_native: () -> [:Action, String]
@@ -100,6 +114,14 @@ module Ferro
         #
         # text
         # :   String, what the person typed.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::NotificationResponse::Reply.new("On my way").to_a # => ["On my way"]
         def initialize: (String text) -> void
 
         private def to_native: () -> [:Reply, String]
@@ -121,6 +143,15 @@ module Ferro
         #
         # reason
         # :   CloseReason, why it closed.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::NotificationResponse::Closed.new(Ferro::NotifyRust::CloseReason::Dismissed).to_a
+        #     # => [Ferro::NotifyRust::CloseReason::Dismissed]
         def initialize: (CloseReason reason) -> void
 
         private def to_native: () -> [:Closed, close_reason_tag]

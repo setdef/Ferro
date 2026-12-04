@@ -561,7 +561,9 @@ folder, with this README as its first page. It documents every system's
 methods, whichever system you build it on. Start at Ferro::NotifyRust,
 the overview: it says what each system shows and which methods it has,
 what each build option changes, what threads and Ractors can rely on,
-and how the gem translates notify-rust's Rust. Then read Ferro::NotifyRust::Builder, which holds every setter.
+what a subclass of one of the gem's classes gets, and how the gem
+translates notify-rust's Rust. Then read Ferro::NotifyRust::Builder,
+which holds every setter.
 CHANGELOG.md, beside this README, lists each release's changes.
 notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.0] describes
 each item under the name the gem keeps, and its source is at

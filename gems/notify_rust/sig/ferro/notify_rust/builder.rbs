@@ -60,7 +60,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.appname = "thunderbird"
+      #     notification.appname # => "thunderbird"
       def appname=: (String appname) -> void
       # Called with no argument, returns the field. Called with one, sets the
       # summary: a single line that often acts as the notification's title. Put
@@ -77,7 +79,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.summary = "Firefox News"
+      #     notification.summary # => "Firefox News"
       def summary=: (String summary) -> void
       # Called with no argument, returns the field: `nil` until set. Called with
       # one, sets the subtitle, which only macOS and Windows show; it is not
@@ -93,7 +97,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new.subtitle("main")
       #     notification.subtitle = nil
+      #     notification.subtitle # => nil
       def subtitle=: (String? subtitle) -> void
       # Called with no argument, returns the field. Called with one, sets the
       # body: the notification's text, where each line is a paragraph. A server
@@ -114,7 +120,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.body = "Done."
+      #     notification.body # => "Done."
       def body=: (String body) -> void
       # Called with no argument, returns the field. Called with one, sets the
       # icon: a name from the icon theme, usually those in
@@ -135,7 +143,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.icon = "firefox"
+      #     notification.icon # => "firefox"
       def icon=: (String icon) -> void
       # Sets the icon to the executable's name, which for a Ruby program is
       # the Ruby interpreter's: `ruby`. macOS ignores the icon. Mirrors
@@ -204,7 +214,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.timeout = Ferro::NotifyRust::Timeout::Never
+      #     notification.timeout # => Ferro::NotifyRust::Timeout::Never
       def timeout=: (Timeout timeout) -> void
       # Called with no argument, returns the field: the actions as a flat Array
       # of identifier, label, identifier, label. Add one with #action.
@@ -231,7 +243,9 @@ module Ferro
       #
       # ### Example
       #
+      #     notification = Ferro::NotifyRust::Notification.new
       #     notification.actions = ["ok", "OK"]
+      #     notification.actions # => ["ok", "OK"]
       def actions=: (Array[String] actions) -> void
       # Adds an action: an `identifier` your program reads back, and the
       # `label` the person sees. The identifier `"default"` is the

@@ -79,6 +79,14 @@ module Ferro
         #
         # value
         # :   `true` or `false`; anything else raises `TypeError`.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::ActionIcons.new(true).as_bool # => true
         def initialize: (bool value) -> void
       end
 
@@ -99,6 +107,14 @@ module Ferro
         #
         # value
         # :   String, the category.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Category.new("email").to_a # => ["email"]
         def initialize: (String value) -> void
       end
 
@@ -120,6 +136,14 @@ module Ferro
         #
         # value
         # :   String, the desktop entry's name.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::DesktopEntry.new("firefox").as_str # => "firefox"
         def initialize: (String value) -> void
       end
 
@@ -139,6 +163,14 @@ module Ferro
         #
         # value
         # :   String, the path or URI.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::ImagePath.new("/tmp/chart.png").as_str # => "/tmp/chart.png"
         def initialize: (String value) -> void
       end
 
@@ -159,6 +191,14 @@ module Ferro
         #
         # value
         # :   `true` or `false`; anything else raises `TypeError`.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Resident.new(true).as_bool # => true
         def initialize: (bool value) -> void
       end
 
@@ -178,6 +218,14 @@ module Ferro
         #
         # value
         # :   String, the path.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::SoundFile.new("/usr/share/sounds/bell.oga").as_str # => "/usr/share/sounds/bell.oga"
         def initialize: (String value) -> void
       end
 
@@ -200,6 +248,14 @@ module Ferro
         #
         # value
         # :   String, the sound's name.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::SoundName.new("bell").as_str # => "bell"
         def initialize: (String value) -> void
       end
 
@@ -219,6 +275,14 @@ module Ferro
         #
         # value
         # :   `true` or `false`; anything else raises `TypeError`.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::SuppressSound.new(true).as_bool # => true
         def initialize: (bool value) -> void
       end
 
@@ -239,6 +303,14 @@ module Ferro
         #
         # value
         # :   `true` or `false`; anything else raises `TypeError`.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Transient.new(false).as_bool # => false
         def initialize: (bool value) -> void
       end
 
@@ -259,6 +331,14 @@ module Ferro
         #
         # value
         # :   Integer within a 32-bit signed range, the position.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::X.new(100).as_i32 # => 100
         def initialize: (Integer value) -> void
       end
 
@@ -279,6 +359,14 @@ module Ferro
         #
         # value
         # :   Integer within a 32-bit signed range, the position.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Y.new(1.5).as_i32 # => 1
         def initialize: (Integer value) -> void
       end
 
@@ -298,6 +386,14 @@ module Ferro
         #
         # value
         # :   Ferro::NotifyRust::Urgency.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Urgency.new(Ferro::NotifyRust::Urgency::Low).to_a # => [Ferro::NotifyRust::Urgency::Low]
         def initialize: (NotifyRust::Urgency value) -> void
       end
 
@@ -322,6 +418,15 @@ module Ferro
         #
         # value
         # :   String, its value.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::Custom.new("x-dunst-stack-tag", "volume").to_a
+        #     # => ["x-dunst-stack-tag", "volume"]
         def initialize: (String key, String value) -> void
       end
 
@@ -345,11 +450,23 @@ module Ferro
         #
         # value
         # :   Integer within a 32-bit signed range, its value.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::Hint::CustomInt.new("value", 42).to_a # => ["value", 42]
         def initialize: (String key, Integer value) -> void
       end
 
       # Only the notification server in notify-rust's `server` module uses it,
       # and notify-rust compiles none of that module.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Hint::Invalid.debug # => "Invalid"
       Invalid: Unit
 
       # The hint for a name and value as text, the way a command line passes

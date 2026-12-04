@@ -108,22 +108,27 @@ module Ferro
       end
 
       # A number did not parse. The message is `Parsing Error: `
-      # and Rust's reason.
+      # and Rust's reason. notify-rust makes it only while it reads the
+      # server's specification version for SPEC_VERSION, which falls back to
+      # 1.1 instead of returning it, so no call raises it; the class exists
+      # because notify-rust's `ErrorKind` has the variant.
       #
       # ### Example
       #
-      #     rescue Ferro::NotifyRust::Error::Parse => e
-      #       warn e.message # => "Parsing Error: invalid digit found in string"
+      #     Ferro::NotifyRust::Error::Parse.new("Parsing Error: invalid digit found in string").message
+      #     # => "Parsing Error: invalid digit found in string"
       class Parse < Error
       end
 
       # The notification server reported a specification version notify-rust
-      # could not read.
+      # could not read. notify-rust makes it only while it reads that version
+      # for SPEC_VERSION, which falls back to 1.1 instead of returning it, so
+      # no call raises it; the class exists because notify-rust's `ErrorKind`
+      # has the variant.
       #
       # ### Example
       #
-      #     rescue Ferro::NotifyRust::Error::SpecVersion => e
-      #       warn "odd server version: #{e.message}"
+      #     Ferro::NotifyRust::Error::SpecVersion.new("0.9").message # => "0.9"
       class SpecVersion < Error
         # notify-rust's `Debug` text for the error, which Rust formats from
         # the message where Ruby code made the exception.
@@ -151,6 +156,10 @@ module Ferro
         #
         # conversion
         # :   String, why the value could not be converted.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
         #
         # ### Example
         #
@@ -180,6 +189,10 @@ module Ferro
         #
         # message
         # :   String, the error message.
+        #
+        # Called on a subclass, it returns an instance of that subclass
+        # ([the Subclasses section of
+        # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
         #
         # ### Example
         #

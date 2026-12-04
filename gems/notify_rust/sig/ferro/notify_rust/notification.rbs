@@ -59,6 +59,10 @@ module Ferro
       # builds through `Default`. Mirrors `impl Default for Notification`
       # ([src/notification.rs:604-660](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#604-660)).
       #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Notification.default.summary # => ""
@@ -67,6 +71,10 @@ module Ferro
       # Creates an empty notification whose `appname` is the executable's
       # name. Mirrors `Notification::new`
       # ([src/notification.rs:129-137](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#129-137)).
+      #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
       #
       # ### Example
       #

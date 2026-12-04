@@ -39,16 +39,44 @@ module Ferro
       include ByIdentity
 
       # The product name of the server, a String.
+      #
+      # ### Example
+      #
+      #     info = Ferro::NotifyRust::ServerInformation.new(name: "dunst", vendor: "knopwob", version: "1.12", spec_version: "1.2")
+      #     info.name # => "dunst"
       attr_reader name: String
       # The vendor name, a String.
+      #
+      # ### Example
+      #
+      #     info = Ferro::NotifyRust::ServerInformation.new(name: "dunst", vendor: "knopwob", version: "1.12", spec_version: "1.2")
+      #     info.vendor # => "knopwob"
       attr_reader vendor: String
       # The server's version string.
+      #
+      # ### Example
+      #
+      #     info = Ferro::NotifyRust::ServerInformation.new(name: "dunst", vendor: "knopwob", version: "1.12", spec_version: "1.2")
+      #     info.version # => "1.12"
       attr_reader version: String
       # The specification version the server is compliant with, a String.
+      #
+      # ### Example
+      #
+      #     info = Ferro::NotifyRust::ServerInformation.new(name: "dunst", vendor: "knopwob", version: "1.12", spec_version: "1.2")
+      #     info.spec_version # => "1.2"
       attr_reader spec_version: String
 
       # Returns a new ServerInformation, a frozen value whose members are
       # `name`, `vendor`, `version`, and `spec_version`, in that order.
+      #
+      # Called on a subclass, it returns an instance of that subclass
+      # ([the Subclasses section of
+      # Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Subclasses)).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::ServerInformation.new("dunst", "knopwob", "1.12", "1.2").name # => "dunst"
       def self.new: (String name, String vendor, String version, String spec_version) -> instance
                   | (name: String, vendor: String, version: String, spec_version: String) -> instance
 
