@@ -26,7 +26,7 @@ use crate::node::{self, Node};
 use crate::node_key::key_of;
 use crate::place::{Holder, Loan, Reach, Spot};
 use crate::stack::{Root, Tree};
-use crate::{capture, quietly, value, Panic};
+use crate::{capture, loudly, quietly, value, Panic};
 
 /// The text `KdlNode::insert` panics with for a property whose name is not
 /// its key (`src/node.rs:603`).
@@ -316,14 +316,16 @@ fn sort_by(ruby: &Ruby, node: Obj<Node>, items: RArray, compare: Value) -> Resul
             if failure.borrow().is_some() {
                 return Ordering::Equal;
             }
-            let answer = items
-                .entry::<Value>(isize::try_from(mark(left)).unwrap_or(isize::MAX))
-                .and_then(|left| {
-                    let right =
-                        items.entry::<Value>(isize::try_from(mark(right)).unwrap_or(isize::MAX))?;
-                    compare.funcall::<_, _, Value>("call", (left, right))
-                })
-                .and_then(|answer| ordering_of(ruby, answer));
+            let answer = loudly(|| {
+                items
+                    .entry::<Value>(isize::try_from(mark(left)).unwrap_or(isize::MAX))
+                    .and_then(|left| {
+                        let right = items
+                            .entry::<Value>(isize::try_from(mark(right)).unwrap_or(isize::MAX))?;
+                        compare.funcall::<_, _, Value>("call", (left, right))
+                    })
+                    .and_then(|answer| ordering_of(ruby, answer))
+            });
             answer.unwrap_or_else(|error| {
                 failure.replace(Some(error));
                 Ordering::Equal
@@ -346,20 +348,21 @@ impl Key<'_> {
         if self.failure.borrow().is_some() {
             return Ordering::Equal;
         }
-        let answer = self
-            .value
-            .funcall::<_, _, Option<Value>>("<=>", (other.value,))
-            .and_then(|answer| {
-                if let Some(answer) = answer {
-                    return ordering_of(&Ruby::get_with(self.value), answer);
-                }
-                let left: Value = self.value.funcall("class", ())?;
-                let right: Value = other.value.funcall("class", ())?;
-                Err(Error::new(
-                    Ruby::get_with(self.value).exception_arg_error(),
-                    format!("comparison of {left} with {right} failed"),
-                ))
-            });
+        let answer = loudly(|| {
+            self.value
+                .funcall::<_, _, Option<Value>>("<=>", (other.value,))
+                .and_then(|answer| {
+                    if let Some(answer) = answer {
+                        return ordering_of(&Ruby::get_with(self.value), answer);
+                    }
+                    let left: Value = self.value.funcall("class", ())?;
+                    let right: Value = other.value.funcall("class", ())?;
+                    Err(Error::new(
+                        Ruby::get_with(self.value).exception_arg_error(),
+                        format!("comparison of {left} with {right} failed"),
+                    ))
+                })
+        });
         answer.unwrap_or_else(|error| {
             self.failure.replace(Some(error));
             Ordering::Equal
@@ -395,9 +398,11 @@ fn sort_by_key(ruby: &Ruby, node: Obj<Node>, items: RArray, key: Value) -> Resul
     let failure = RefCell::new(None);
     let outcome = quietly(|| {
         sorting.sort_by_key(|entry| {
-            let answer = items
-                .entry::<Value>(isize::try_from(mark(entry)).unwrap_or(isize::MAX))
-                .and_then(|item| key.funcall::<_, _, Value>("call", (item,)));
+            let answer = loudly(|| {
+                items
+                    .entry::<Value>(isize::try_from(mark(entry)).unwrap_or(isize::MAX))
+                    .and_then(|item| key.funcall::<_, _, Value>("call", (item,)))
+            });
             let value = answer.unwrap_or_else(|error| {
                 if failure.borrow().is_none() {
                     failure.replace(Some(error));

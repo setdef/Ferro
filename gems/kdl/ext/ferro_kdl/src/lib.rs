@@ -86,10 +86,23 @@ thread_local! {
 /// (`edit.rs`). The hook `init` installs prints every other panic as
 /// Rust's default hook would, as ferro-time's does. Each extension links
 /// its own copy of std, so the hook governs this gem's panics only.
+/// It puts back what it found, so a sort called from inside another's
+/// comparison leaves the outer one quiet.
 pub(crate) fn quietly<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
-    QUIET.with(|quiet| quiet.set(true));
+    let outer = QUIET.with(|quiet| quiet.replace(true));
     let result = capture(operation);
-    QUIET.with(|quiet| quiet.set(false));
+    QUIET.with(|quiet| quiet.set(outer));
+    result
+}
+
+/// Runs `operation`, a call into Ruby from inside `quietly`, with the hook
+/// printing again, then puts back what it found. The Ruby code may run
+/// anything on this thread, another Fiber's code included, and a panic
+/// there is not the one `quietly` expects.
+pub(crate) fn loudly<T>(operation: impl FnOnce() -> T) -> T {
+    let outer = QUIET.with(|quiet| quiet.replace(false));
+    let result = operation();
+    QUIET.with(|quiet| quiet.set(outer));
     result
 }
 
@@ -174,7 +187,39 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{capture, Panic};
+    use std::cell::Cell;
+
+    use super::{capture, loudly, quietly, Panic, QUIET};
+
+    fn quiet() -> bool {
+        QUIET.with(Cell::get)
+    }
+
+    /// The hook is quiet only inside `quietly`, which puts back what it
+    /// found: a sort inside another's comparison leaves the outer one
+    /// quiet, and the hook prints again once the outer one ends.
+    #[test]
+    fn quietly_puts_back_what_it_found() {
+        assert!(!quiet());
+        let inside = quietly(|| {
+            let nested = quietly(quiet);
+            (nested, quiet())
+        });
+        assert_eq!(inside, Ok((Ok(true), true)));
+        assert!(!quiet());
+        assert!(quietly::<()>(|| std::panic::resume_unwind(Box::new(()))).is_err());
+        assert!(!quiet());
+    }
+
+    /// Ruby code that a comparison calls runs with the hook printing, and
+    /// the comparison is quiet again once it returns.
+    #[test]
+    fn loudly_prints_inside_quietly_and_puts_back_what_it_found() {
+        let inside = quietly(|| (loudly(quiet), quiet()));
+        assert_eq!(inside, Ok((false, true)));
+        assert!(!loudly(quiet));
+        assert!(!quiet());
+    }
 
     #[test]
     fn capture_passes_values_through() {

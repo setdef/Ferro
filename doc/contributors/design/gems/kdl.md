@@ -449,7 +449,11 @@ rule's fourth bullet the caught panic, known by its whole text, raises
 `ArgumentError` with it. The gem catches that panic without printing it,
 through a panic hook that stays silent inside `quietly` (`lib.rs`), as
 ferro-time's does, and prints every other panic as Rust's default hook
-would. std finds only some such comparisons, so a Rust test and a Ruby
+would. `quietly` puts back the setting it found, so a sort called from
+inside another's comparison leaves the outer sort quiet, and each call
+into Ruby from a comparison runs with the hook printing (`loudly`), since
+that Ruby code can run anything on the thread, another Fiber's code
+included, and no panic there is the one `quietly` expects. std finds only some such comparisons, so a Rust test and a Ruby
 test try seeded comparisons until one panics.
 
 ## Errors

@@ -252,6 +252,31 @@ class TestEditing < Minitest::Test
     assert_equal "user-provided comparison function does not correctly implement a total order|31", output
     refute_includes errors, "panicked"
   end
+
+  # A sort inside another's comparison leaves the outer sort as quiet as it
+  # was, so the outer one's panic for a comparison that is not a total
+  # order prints nothing either.
+  def test_a_sort_inside_a_comparison_leaves_the_outer_sort_quiet
+    output, errors, status = run_child(<<~RUBY, CHILD_DEADLINE)
+      require "ferro/kdl"
+      node = Ferro::Kdl::KdlNode.parse("n " + (0...30).map(&:to_s).join(" "))
+      message = (1..500).lazy.filter_map do |seed|
+        random = Random.new(seed)
+        node.sort_by do |_left, _right|
+          Ferro::Kdl::KdlNode.parse("m 2 1").sort_by { |left, right| left.value.as_integer <=> right.value.as_integer }
+          [-1, 1].sample(random:)
+        end
+        nil
+      rescue ArgumentError => error
+        error.message
+      end.first
+      print message
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal "user-provided comparison function does not correctly implement a total order", output
+    refute_includes errors, "panicked"
+  end
 end
 
 #--
