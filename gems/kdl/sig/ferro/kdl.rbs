@@ -533,7 +533,9 @@ module Ferro
   # does, so a build with it has everything `v1` adds and FEATURES lists
   # both. It changes `parse` on KdlDocument, KdlNode, KdlEntry, and
   # KdlIdentifier, and `from_str` on KdlDocument, KdlEntry, and
-  # KdlIdentifier, which call `parse`. KdlNode.from_str does not fall back,
+  # KdlIdentifier, which call `parse`, and De.from_str, which parses with
+  # the crate's `FromStr` for a document, so it answers the data in KDL 1
+  # text. KdlNode.from_str does not fall back,
   # as the crate's `FromStr` for a node does not, so there it reads KDL
   # version 2.0.0 only, and KdlNode.parse differs from it
   # ([src/node.rs:812-818](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#812-818)).
@@ -549,7 +551,7 @@ module Ferro
   #     gem install ferro-kdl -- --features=v1-fallback
   #     bundle config set --local build.ferro-kdl "--features=v1-fallback"
   #
-  # Text in KDL 1 that `parse` reads this way costs what `parse_v1` costs,
+  # Text in KDL 1 that `parse` or De.from_str reads this way costs what `parse_v1` costs,
   # memory in proportion to the square of its nesting depth, so size text
   # you do not trust by that ([v1](rdoc-ref:Ferro::Kdl@v1)); a text KDL 2
   # reads costs what it did, and text that both versions read is read as

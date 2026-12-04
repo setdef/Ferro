@@ -84,6 +84,22 @@ class TestV1Fallback < Minitest::Test
     assert_equal error_of(Node, :from_str, "node true 1."), error_of(Node, :parse, "node true 1.")
   end
 
+  # De.from_str parses with the crate's `FromStr` (src/de.rs:395-399), so
+  # it reads KDL 1 as `parse` does, and fails with the error of the version
+  # `parse` would raise.
+  def test_de_from_str_reads_kdl_1_as_parse_does
+    assert_equal({ "node" => { "key" => false } }, Kdl::De.from_str("node true key=false\n"))
+    assert_equal({ "node" => true }, Kdl::De.from_str("node #true\n"))
+  end
+
+  def test_de_from_str_raises_the_error_of_the_version_parse_would_raise
+    ["node true 1.", "node 1."].each do |text|
+      error = assert_raises(Kdl::De::Error, text) { Kdl::De.from_str(text) }
+
+      assert_equal error_of(KdlDocument, :parse, text).diagnostics.first, error.diagnostic, text
+    end
+  end
+
   def test_a_node_reads_kdl_1_through_parse_and_not_through_from_str
     assert_equal Node.parse_v1("node true"), Node.parse("node true")
     assert_equal Value::Bool.new(true), Node.parse("node true")[0]

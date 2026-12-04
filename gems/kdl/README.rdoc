@@ -308,7 +308,9 @@ both: <tt>["v1", "v1-fallback"]</tt>. Choose it as you choose +v1+:
 
 It changes +parse+ on Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode,
 Ferro::Kdl::KdlEntry, and Ferro::Kdl::KdlIdentifier, and +from_str+ on the
-document, the entry, and the identifier, which call +parse+.
+document, the entry, and the identifier, which call +parse+, and
+Ferro::Kdl::De.from_str, which parses with kdl's +FromStr+ for a document,
+so it answers the data of KDL 1 text too.
 Ferro::Kdl::KdlNode.from_str is the exception: kdl's +FromStr+ for a node
 does not fall back, so it reads KDL 2 only, and a node's +parse+ and
 +from_str+ differ in this build.

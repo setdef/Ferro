@@ -1490,9 +1490,9 @@ the gem without it. `FEATURES` lists both, `["v1", "v1-fallback"]`, and
 `feature_sigs` gives the build the same files `v1` has, since it adds no
 method of its own.
 
-Nothing in the native layer changes. `parse` and `from_str` call the crate's
-`parse` and `FromStr`, so the crate's `cfg` decides what they do, and the
-gem keeps the behavior of each (the tests in `test_features.rb`, on both
+Nothing in the native layer changes. `parse`, `from_str`, and `De.from_str`
+call the crate's `parse`, `FromStr`, and `de::from_str`, so the crate's `cfg`
+decides what they do, and the gem keeps the behavior of each (the tests in `test_features.rb`, on both
 sides of the feature, and `test_v1_fallback.rb`, in a build with it):
 
 | Call | Without `v1-fallback` | With it |
@@ -1502,6 +1502,7 @@ sides of the feature, and `test_v1_fallback.rb`, in a build with it):
 | `KdlNode.from_str` | KDL 2 only | KDL 2 only (`:812-818`) |
 | `KdlEntry.parse`, `.from_str` | KDL 2 only (`src/entry.rs:204-214`) | KDL 2, then KDL 1; `from_str` calls `parse` (`:469-475`) |
 | `KdlIdentifier.parse`, `.from_str` | KDL 2 only (`src/identifier.rs:97-107`) | KDL 2, then KDL 1; `from_str` calls `parse` (`:167-173`) |
+| `De.from_str` | KDL 2 only, and `De::Error` for KDL 1 text | KDL 2, then KDL 1, since `de::from_str` parses with `FromStr` (`src/de.rs:395-399`), which calls `parse` for a document (`src/document.rs:521-527`) |
 
 KDL 1 text that KDL 2 reads is read as KDL 2: the fallback runs only when
 the first parse fails. When neither version reads the text, a document
@@ -1516,8 +1517,9 @@ runs each text through `parse` and `from_str`, which the two raise alike.
 
 The fallback runs on the same thread, without the GVL, as `parse` does, so
 it reads a document as deep as `parse_v1` does, and a KDL 1 document it
-reads costs `parse_v1`'s memory ("KDL 1"). A document that KDL 2 reads, or
-that neither version reads, costs a KDL 2 parse and, where KDL 2 fails, a
+reads costs `parse_v1`'s memory ("KDL 1"), through `De.from_str` as much as
+through `parse`. A document that KDL 2 reads, or that neither version reads,
+costs a KDL 2 parse and, where KDL 2 fails, a
 KDL 1 parse that fails. `test_v1_fallback.rb` reads 700 levels through
 `parse` on a Ruby thread and checks that the GVL is released.
 

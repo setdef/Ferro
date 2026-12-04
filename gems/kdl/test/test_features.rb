@@ -94,6 +94,18 @@ class TestFeatures < Minitest::Test
     end
   end
 
+  # De.from_str parses through the crate's `FromStr` (src/de.rs:395-399),
+  # which is `parse` (src/document.rs:521-527), so it falls back to KDL 1 in
+  # a build with `v1-fallback`, and raises De::Error for KDL 1 text in
+  # every other.
+  def test_de_from_str_falls_back_to_kdl_1_only_with_v1_fallback
+    if BUILT.include?("v1-fallback")
+      assert_equal({ "node" => true }, Kdl::De.from_str("node true"))
+    else
+      assert_raises(Kdl::De::Error) { Kdl::De.from_str("node true") }
+    end
+  end
+
   def test_kdl_2_is_read_as_kdl_2_in_every_build
     { Kdl::KdlDocument => "node #true", Kdl::KdlNode => "node #true", Kdl::KdlEntry => "key=#true" }.each do |type, text|
       assert_equal text, type.parse(text).to_s, type

@@ -105,6 +105,17 @@ module Ferro
       # Raises Error for text that is not a KDL document, with the position
       # and the KdlDiagnostic of the parse's first fault.
       #
+      # The crate parses the text with `FromStr`
+      # ([src/de.rs:395-399](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#395-399)),
+      # which is KdlDocument.parse
+      # ([src/document.rs:521-527](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#521-527)).
+      # In a build with the crate's `v1-fallback` feature, a text that KDL
+      # 2 does not read is read as KDL 1, so KDL 1 text is data there, and
+      # raises Error in every other build. Reading KDL 1 costs memory in
+      # proportion to the square of the nesting depth, about 0.5 KB times
+      # the depth squared, so size text you do not trust by memory
+      # ([v1-fallback](rdoc-ref:Ferro::Kdl@v1-fallback)).
+      #
       # text
       # :   String, the KDL text, read as UTF-8
       #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
