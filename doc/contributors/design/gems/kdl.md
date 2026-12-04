@@ -41,7 +41,8 @@ crate's `NOTICE` byte for byte as `NOTICE`, with a `NOTICE.license`
 beside it, since Apache-2.0 section 4(d) asks that a derived work carry
 the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
 reaches Ruby through miette's `SourceSpan` and `Severity`, which kdl does
-not re-export, so the gem refers to neither.
+not re-export, so the Ruby API refers to neither. The extension depends on
+miette 7.6.0 directly, for the reason "Errors" gives.
 
 ## What this release does not bind yet
 
@@ -74,13 +75,12 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 (`KdlEntry.from`). And the constructors ("Constructors"): `KdlDocument.new`
 and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`. And
 the formatting configuration ("Formatting configuration"): `FormatConfig`
-and `FormatConfigBuilder`, and `autoformat_config`.
+and `FormatConfigBuilder`, and `autoformat_config`. And `Debug` for the two
+error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
-  to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
   `v1-fallback` features.
 
@@ -674,13 +674,25 @@ does not render one. Everything the trait gives is in the fields, except
 that `labels()` answers `here` where `label` is `None`
 (`src/error.rs:113`); the RDoc of `KdlDiagnostic#label` says so.
 
-`Debug` for the two error types is not bound yet. It needs the value
-back in Rust, and a `KdlDiagnostic` takes miette's `SourceSpan` and
-`Severity` in its fields. The span builds from a pair of numbers without
-naming the type, but no variant of `Severity` can be built without
-naming it, so binding `Debug` needs either a dependency on miette, which
-this slice does not add, or a native object that holds the crate's error
-beside the Ruby fields. The choice is open; #273 tracks it.
+Both types derive `Debug` (`src/error.rs:36`, `:67`), and the derive
+prints miette's `SourceSpan` and `Severity`. So `debug` needs the value
+back in Rust. The native layer rebuilds the crate's struct from the Ruby
+fields and formats it (`ext/ferro_kdl/src/error.rs`), rather than holding
+the crate's error beside them, so a `KdlError` made by hand has `debug`
+too, and the text is Rust's for whatever the fields hold. The span's
+numbers go to the conversion `set_span` already uses (`span.rs`).
+Code builds a `Severity` only by its variant's path (miette 7.6.0
+`src/protocol.rs:186-198`), and a symbol that is none of the three
+variants' names raises `ArgumentError`.
+
+That is the reason for the one dependency the extension adds beyond kdl,
+magnus, and rb-sys: miette, at `=7.6.0`, the version `Cargo.lock` locks for
+kdl, with `default-features = false`, as the dependency line in kdl's
+`Cargo.toml` has it.
+Nothing but miette builds a `SourceSpan` or a `Severity`, and kdl does not
+re-export either. It adds no crate to `Cargo.lock` (39 packages before and
+after; `cargo tree` gains only the edge from `ferro_kdl` to miette), and
+it shows nowhere in the Ruby API.
 
 A `KdlError` with no diagnostics can exist: `try_parse` returns one when
 the parser answers no value and no error (`src/v2_parser.rs:34-39`). No

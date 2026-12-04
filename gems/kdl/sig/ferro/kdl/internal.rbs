@@ -20,6 +20,10 @@ module Ferro
       # read, and `fields` holds, for each diagnostic, its message, label,
       # help, severity, and the byte offset and length of its span.
       def self.error: (String input, Array[[String?, String?, String?, Symbol, Integer, Integer]] fields) -> KdlError
+      # The fields of `diagnostic` as the native layer rebuilds the crate's
+      # `KdlDiagnostic` from them: its input, its span as `span` reads it, its
+      # three optional texts, and its severity's name.
+      def self.diagnostic_fields: (KdlDiagnostic diagnostic) -> Native::diagnostic_fields
       # A frozen String for `text`, or `nil` for `nil`.
       def self.frozen: (String? text) -> String?
       # `value` where it is a `type`, as Rust's type checker takes only a

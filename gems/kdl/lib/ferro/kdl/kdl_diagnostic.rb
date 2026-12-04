@@ -21,6 +21,10 @@ module Ferro
       def to_s
         message || "Unexpected error"
       end
+
+      def debug
+        Native.diagnostic_debug(Arguments.diagnostic_fields(self))
+      end
     end
 
     #--

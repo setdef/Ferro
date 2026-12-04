@@ -17,6 +17,12 @@ crate-type = ["cdylib"]
 # (doc/contributors/design/gems/kdl.md, "Cargo features").
 kdl = { version = "=6.7.1", default-features = false, features = ["span"] }
 magnus = { version = "0.9.4", features = ["rb-sys"] }
+# Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
+# which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
+# derived `Debug` can print a value rebuilt from Ruby's fields
+# (doc/contributors/design/gems/kdl.md, "Errors"). It is the version and the
+# features kdl locks, so Cargo.lock gains no crate.
+miette = { version = "=7.6.0", default-features = false }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

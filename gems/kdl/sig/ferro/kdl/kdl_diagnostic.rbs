@@ -88,6 +88,29 @@ module Ferro
       # ([src/error.rs:88-96](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#88-96)):
       # the message, or `Unexpected error` where there is none.
       def to_s: () -> String
+
+      # The crate's derived `Debug` text for the diagnostic, as Rust's `{:?}`
+      # prints it
+      # ([src/error.rs:67](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#67)):
+      # formatted by Rust from this value's fields, so it cannot drift from
+      # the crate's. Rust's text shows miette's `SourceSpan` and `Severity`,
+      # the types a Ruby `span` and `severity` stand for. `inspect` stays
+      # Ruby's.
+      #
+      # A `severity` that is not `:Advice`, `:Warning`, or `:Error` raises
+      # `ArgumentError`, as miette's enum has no other variant, and a field
+      # of another type raises `TypeError`. A span that is not a Range of
+      # byte offsets is read as KdlNode#set_span reads one.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.debug
+      #       # => "KdlDiagnostic { input: \"foo 1.\", span: SourceSpan { offset: SourceOffset(4), length: 2 }, message: Some(\"Non-digit character found after the '.' of a float\"), label: Some(\"not float\"), help: None, severity: Error }"
+      #     end
+      def debug: () -> String
     end
 
     #--

@@ -21,6 +21,13 @@ module Ferro
         KdlError.new(input:, diagnostics:)
       end
 
+      def self.diagnostic_fields(diagnostic)
+        first, second, shape = span(diagnostic.span)
+        input = typed(::String, diagnostic.input)
+        severity = typed(::Symbol, diagnostic.severity).name
+        [input, first, second, shape, diagnostic.message, diagnostic.label, diagnostic.help, severity]
+      end
+
       def self.frozen(text)
         text && -text
       end

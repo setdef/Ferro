@@ -12,6 +12,7 @@
 //! hands the crate's `set_span` the Rust value miette converts.
 
 use magnus::{Error, Ruby};
+use miette::SourceSpan;
 
 /// The text miette's `RangeInclusive<usize>` conversion panics with
 /// (miette 7.6.0 `src/protocol.rs:621-623`) for `0..=usize::MAX`.
@@ -48,6 +49,17 @@ impl Span {
             }
             _ => Self::Inclusive(first, second),
         })
+    }
+
+    /// The `SourceSpan` miette makes from this span (miette 7.6.0
+    /// `src/protocol.rs:585-640`). An inclusive range over every `usize`
+    /// never gets here, since `of` refuses it.
+    pub fn source_span(self) -> SourceSpan {
+        match self {
+            Self::Pair(offset, length) => SourceSpan::from((offset, length)),
+            Self::Exclusive(start, end) => SourceSpan::from(start..end),
+            Self::Inclusive(start, end) => SourceSpan::from(start..=end),
+        }
     }
 }
 

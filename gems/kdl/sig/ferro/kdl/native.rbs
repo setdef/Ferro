@@ -209,6 +209,14 @@ module Ferro
       # What a failed parse answers: the text, and one array of the fields of
       # each diagnostic, as the native layer reads them.
       type diagnosed = [String, Array[[String?, String?, String?, Symbol, Integer, Integer]]]
+
+      # A diagnostic as the native layer rebuilds the crate's value from it:
+      # `input`, the span's three numbers, `message`, `label`, `help`, and
+      # the severity's name.
+      type diagnostic_fields = [String, Integer, Integer, Integer, String?, String?, String?, String]
+
+      def self.error_debug: (String input, Array[diagnostic_fields] diagnostics) -> String
+      def self.diagnostic_debug: (diagnostic_fields diagnostic) -> String
     end
   end
 end

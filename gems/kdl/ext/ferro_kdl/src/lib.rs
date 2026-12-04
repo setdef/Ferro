@@ -33,6 +33,7 @@ mod borrow;
 mod document;
 mod edit;
 mod entry;
+mod error;
 mod format_config;
 mod gvl;
 mod identifier;
@@ -178,6 +179,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Native")?;
     place::define(ruby, native)?;
     borrow::define(native)?;
+    error::define(native)?;
     edit::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;

@@ -151,4 +151,19 @@ class TestRactor < Minitest::Test
 
     assert_equal %w[refused refused], result
   end
+
+  def test_another_ractor_prints_the_debug_text_of_an_error_and_a_diagnostic
+    result = run_script(<<~RUBY)
+      error = begin
+        Ferro::Kdl::KdlDocument.parse("foo 1.")
+      rescue Ferro::Kdl::KdlError => failure
+        failure
+      end
+      Ractor.new(error) { |sent| [sent.debug, sent.diagnostics.first.debug] }.value
+    RUBY
+
+    assert_equal 2, result.size
+    assert_equal result[0], "KdlError { input: \"foo 1.\", diagnostics: [#{result[1]}] }"
+    assert_includes result[1], "SourceSpan { offset: SourceOffset(4), length: 2 }"
+  end
 end

@@ -71,6 +71,22 @@ module Ferro
       #     # => "Failed to parse KDL document"
       def initialize: (input: String, diagnostics: Array[KdlDiagnostic]) -> void
 
+      # The crate's derived `Debug` text for the error, as Rust's `{:?}`
+      # prints it
+      # ([src/error.rs:36](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#36)):
+      # the `input` and each diagnostic's KdlDiagnostic#debug text, so an
+      # error made with KdlError.new has it too. Rust formats it from the
+      # fields, so it cannot drift from the crate's. `inspect` stays Ruby's.
+      #
+      # A diagnostic that KdlDiagnostic#debug raises for makes this raise
+      # the same error.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlError.new(input: "", diagnostics: []).debug
+      #     # => "KdlError { input: \"\", diagnostics: [] }"
+      def debug: () -> String
+
       # Whether `other` is a KdlError with an equal `input` and equal
       # `diagnostics`, as the crate's derived `PartialEq` compares two
       # ([src/error.rs:36](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#36)).

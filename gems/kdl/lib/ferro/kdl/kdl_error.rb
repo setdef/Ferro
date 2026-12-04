@@ -24,6 +24,10 @@ module Ferro
         @diagnostics = diagnostics.dup.freeze
       end
 
+      def debug
+        Native.error_debug(input, diagnostics.map { |diagnostic| Arguments.diagnostic_fields(diagnostic) })
+      end
+
       def ==(other)
         other.is_a?(KdlError) && input == other.input && diagnostics == other.diagnostics
       end
