@@ -34,6 +34,26 @@ module Ferro
       # ([src/document.rs:377](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#377)),
       # which exists only with the crate's `v1` feature.
       #
+      # The crate's `From` impls from kdl 4.7.1's types (`kdlv1`), which the
+      # `v1` feature adds, are not bound: `From<kdlv1::KdlDocument>` for
+      # KdlDocument
+      # ([src/document.rs:458](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#458)),
+      # `From<kdlv1::KdlNode>` for KdlNode
+      # ([src/node.rs:391](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#391)),
+      # `From<kdlv1::KdlEntry>` for KdlEntry
+      # ([src/entry.rs:386](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#386)),
+      # `From<kdlv1::KdlIdentifier>` for KdlIdentifier
+      # ([src/identifier.rs:118](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#118)),
+      # `From<kdlv1::KdlValue>` for KdlValue
+      # ([src/value.rs:246](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#246)),
+      # and `From<kdlv1::KdlError>` for KdlError
+      # ([src/error.rs:121](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#121)).
+      # No Ferro gem binds kdl 4.7.1, which is not kdl's latest release, so
+      # no Ruby value holds a kdl 4.7.1 type and each impl is impossible to
+      # bind. A Rust caller converts a value it parsed with kdl 4.7.1; in
+      # Ruby, `parse_v1` is the parse and the conversion in one call, from
+      # KDL 1 text.
+      #
       # ### Example
       #
       #     document = Ferro::Kdl::KdlDocument.parse_v1("node true null\n")
@@ -141,7 +161,9 @@ module Ferro
       #
       # Mirrors `KdlNode::parse_v1`
       # ([src/node.rs:352](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#352)),
-      # which exists only with the crate's `v1` feature.
+      # which exists only with the crate's `v1` feature. It is the parse and
+      # the conversion from kdl 4.7.1's node, which is not bound, as
+      # KdlDocument.parse_v1 says.
       #
       # text
       # :   String, the KDL text, read as UTF-8.
@@ -184,7 +206,9 @@ module Ferro
       #
       # Mirrors `KdlEntry::parse_v1`
       # ([src/entry.rs:218](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#218)),
-      # which exists only with the crate's `v1` feature.
+      # which exists only with the crate's `v1` feature. It is the parse and
+      # the conversion from kdl 4.7.1's entry, which is not bound, as
+      # KdlDocument.parse_v1 says.
       #
       # text
       # :   String, the KDL text, read as UTF-8.
@@ -240,7 +264,9 @@ module Ferro
       #
       # Mirrors `KdlIdentifier::parse_v1`
       # ([src/identifier.rs:111](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#111)),
-      # which exists only with the crate's `v1` feature.
+      # which exists only with the crate's `v1` feature. It is the parse and
+      # the conversion from kdl 4.7.1's identifier, which is not bound, as
+      # KdlDocument.parse_v1 says.
       #
       # text
       # :   String, the KDL text, read as UTF-8.

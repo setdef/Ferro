@@ -1526,6 +1526,26 @@ RBS declares a method once, so each says what the crate's `parse` does with
 and without the feature, and the gem's README and the `Ferro::Kdl` page say
 how to choose it.
 
+### Converting from kdl 4.7.1's types
+
+A build with `v1` has six `From` impls from kdl 4.7.1's types, which kdl
+does not re-export (`src/lib.rs:189-215` names nothing of `kdlv1`):
+`From<kdlv1::KdlDocument>` (`src/document.rs:458`),
+`From<kdlv1::KdlNode>` (`src/node.rs:391`), `From<kdlv1::KdlEntry>`
+(`src/entry.rs:386`), `From<kdlv1::KdlIdentifier>` (`src/identifier.rs:118`),
+`From<kdlv1::KdlValue>` (`src/value.rs:246`), and `From<kdlv1::KdlError>`
+(`src/error.rs:121`). The gem binds none of them, by the row of
+[`translation.md`](../translation.md) for an impl converting into or from a
+type of another crate that the crate does not re-export. No Ferro gem binds
+kdl 4.7.1, which is not kdl's latest release, and magnus raises `TypeError`
+for a value that another extension wraps (ADR 003), so no Ruby value holds
+one of those types and each impl is impossible to bind. A Rust caller depends on kdl 4.7 itself and
+converts a value it parsed there. `parse_v1` on the four types is that parse
+and the conversion in one call (`src/document.rs:377-380`,
+`src/node.rs:352-355`, `src/entry.rs:218-221`, `src/identifier.rs:111-114`),
+and the RDoc of `KdlDocument.parse_v1` names the six impls and says so. The
+conversions of a value and of an error happen inside those calls.
+
 ### Converting between the versions
 
 `v1_to_v2` and `v2_to_v1` take a String and answer a String
