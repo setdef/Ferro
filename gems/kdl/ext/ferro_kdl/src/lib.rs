@@ -8,7 +8,8 @@
 //! crate's values: `Native::Document` (`document.rs`), `Native::Node`
 //! (`node.rs`), and `Native::Entry` (`entry.rs`), each at its place in a
 //! tree (`place.rs`), and
-//! `Native::Identifier` (`identifier.rs`).
+//! `Native::Identifier` (`identifier.rs`), and `Native::FormatConfig` and
+//! `Native::FormatConfigBuilder` (`format_config.rs`), which hold no place.
 //!
 //! These rules hold for every function:
 //!
@@ -32,6 +33,7 @@ mod borrow;
 mod document;
 mod edit;
 mod entry;
+mod format_config;
 mod gvl;
 mod identifier;
 mod node;
@@ -182,7 +184,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     identifier::define(ruby, native)?;
     node_key::define(ruby, native)?;
     node::define(ruby, native)?;
-    entry::define(ruby, native)
+    entry::define(ruby, native)?;
+    format_config::define(ruby, native)
 }
 
 #[cfg(test)]

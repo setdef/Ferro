@@ -1,0 +1,191 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: FormatConfig, its methods, and their docs from
+    #   kdl 6.7.1 src/fmt.rs:3-36
+    #++
+
+    # How the crate's `autoformat_config` formats a document or a node: how
+    # deeply to indent, what to indent with, whether to remove comments, and
+    # whether to keep the format of each entry. The `autoformat_config`
+    # methods that take one are not bound yet.
+    #
+    # A FormatConfig holds four fields, each with a reader and a writer. The
+    # crate marks the struct `#[non_exhaustive]`, so no code outside it writes
+    # one as a struct literal: FormatConfig.default makes one with every
+    # field at its default, and FormatConfig.builder starts a
+    # FormatConfigBuilder, which the crate offers for the same purpose. A
+    # FormatConfig is your own and not frozen, so you change a field with
+    # its writer, as `config.indent = "\t"`.
+    #
+    # The crate derives `Debug` for the struct and no `Clone` or
+    # `PartialEq`. So #debug answers the crate's text, `dup` and `clone`
+    # raise TypeError, and `==`, `eql?`, and `hash` are Ruby's own for the
+    # object: two configs with the same fields are different objects, as two
+    # Rust values that cannot be compared are. A config that is not frozen
+    # cannot be sent to another Ractor, since Rust can move such a value to
+    # another thread and cannot copy it. A frozen one is shared by every
+    # Ractor that has it, so freeze a config before you share it:
+    #
+    #     config = Ferro::Kdl::FormatConfig.default.freeze
+    #     Ractor.new(config) { |shared| shared.indent }.value # => "    "
+    #
+    # Mirrors the crate's `FormatConfig`
+    # ([src/fmt.rs:3-21](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#3-21)).
+    # The crate's struct borrows its `indent`, a `&str`, and Ruby has no
+    # borrow, so a config holds its own copy of the String.
+    #
+    # ### Example
+    #
+    #     config = Ferro::Kdl::FormatConfig.default
+    #     config.indent = "  "
+    #     config.debug
+    #     # => "FormatConfig { indent_level: 0, indent: \"  \", no_comments: false, entry_autoformate_keep: false }"
+    class FormatConfig
+      # Makes a config with every field at its default: an `indent_level` of
+      # `0`, an `indent` of four spaces, and `no_comments` and
+      # `entry_autoformate_keep` `false`. The config is your own and not
+      # frozen. Called on a subclass, it answers an instance of the
+      # subclass. The crate has no `new` for a `FormatConfig`, so there is no
+      # `FormatConfig.new`.
+      #
+      # Mirrors `Default` for `FormatConfig`
+      # ([src/fmt.rs:23-28](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#23-28)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.indent # => "    "
+      def self.default: () -> FormatConfig
+
+      # Starts a FormatConfigBuilder with the default configuration, as the
+      # crate's `FormatConfig::builder` does. It answers a
+      # FormatConfigBuilder whatever class receives the call.
+      #
+      # Mirrors `FormatConfig::builder`
+      # ([src/fmt.rs:30-35](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#30-35)).
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfig.builder.indent_level(1).build
+      #     config.indent_level # => 1
+      def self.builder: () -> FormatConfigBuilder
+
+      # How deeply to indent the overall node or document, in repetitions of
+      # #indent. Defaults to `0`.
+      #
+      # Mirrors the crate's field `indent_level`
+      # ([src/fmt.rs:8-11](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#8-11)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.indent_level # => 0
+      def indent_level: () -> Integer
+
+      # Sets #indent_level to an Integer from `0` to `2**64 - 1`. Raises
+      # TypeError for another class, such as a Float, and RangeError for an
+      # Integer outside that range, and changes nothing. Raises FrozenError
+      # on a frozen config.
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfig.default
+      #     config.indent_level = 2
+      #     config.indent_level # => 2
+      def indent_level=: (Integer indent_level) -> Integer
+
+      # The indentation to use at each level, a String. Defaults to four
+      # spaces.
+      #
+      # Mirrors the crate's field `indent`
+      # ([src/fmt.rs:13-14](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#13-14)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.indent # => "    "
+      def indent: () -> String
+
+      # Sets #indent to a String, read as UTF-8 text
+      # ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises
+      # TypeError for another class, and changes nothing. Raises FrozenError
+      # on a frozen config.
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfig.default
+      #     config.indent = "\t"
+      #     config.indent # => "\t"
+      def indent=: (String indent) -> String
+
+      # Whether to remove comments, `true` or `false`. Defaults to `false`.
+      #
+      # Mirrors the crate's field `no_comments`
+      # ([src/fmt.rs:16-17](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#16-17)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.no_comments # => false
+      def no_comments: () -> bool
+
+      # Sets #no_comments to `true` or `false`. Raises TypeError for
+      # anything else, and changes nothing. Raises FrozenError on a frozen
+      # config.
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfig.default
+      #     config.no_comments = true
+      #     config.no_comments # => true
+      def no_comments=: (bool no_comments) -> bool
+
+      # Whether to keep the formatting of each entry, `true` or `false`.
+      # Defaults to `false`. The crate spells the field `entry_autoformate_keep`,
+      # with the extra `e`, and so does the gem. Where it is `true`, the
+      # crate's `KdlNode::autoformat_config` calls KdlEntry#keep_format on
+      # each entry of the node before it formats the entry, so an entry
+      # keeps the text it was written with, `0x10` where it would print
+      # `16`.
+      #
+      # Mirrors the crate's field `entry_autoformate_keep`
+      # ([src/fmt.rs:19-20](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#19-20),
+      # [src/node.rs:312-314](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#312-314)).
+      # The crate's builder has no method for this field, so a
+      # FormatConfigBuilder cannot set it, and this writer is the way to.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.entry_autoformate_keep # => false
+      def entry_autoformate_keep: () -> bool
+
+      # Sets #entry_autoformate_keep to `true` or `false`. Raises TypeError
+      # for anything else, and changes nothing. Raises FrozenError on a
+      # frozen config.
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfig.default
+      #     config.entry_autoformate_keep = true
+      #     config.entry_autoformate_keep # => true
+      def entry_autoformate_keep=: (bool keep) -> bool
+
+      # The crate's derived `Debug` text for the config
+      # ([src/fmt.rs:6](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#6)),
+      # formatted by Rust.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfig.default.debug
+      #     # => "FormatConfig { indent_level: 0, indent: \"    \", no_comments: false, entry_autoformate_keep: false }"
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

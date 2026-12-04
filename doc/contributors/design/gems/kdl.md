@@ -72,13 +72,14 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `KdlNode`'s `push`, `insert`, `remove`, `retain`, `sort_by`,
 `sort_by_key`, and `IndexMut` (`[]=`), and `KdlEntry`'s `From` impls
 (`KdlEntry.from`). And the constructors ("Constructors"): `KdlDocument.new`
-and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`.
+and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`. And
+the formatting configuration ("Formatting configuration"): `FormatConfig`
+and `FormatConfigBuilder`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the formatting type `FormatConfig` and its builder, and the
-  `autoformat_config` methods that take one;
+- the `autoformat_config` methods that take a `FormatConfig`;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -527,6 +528,67 @@ calling `initialize`, so `new` is free to be the crate's constructor, and
 each class answers a subclass's instance the same way. `EntryIter` and
 `ChildrenIter` keep a private `new`, since the crate has no constructor for
 either.
+
+## Formatting configuration
+
+kdl's `FormatConfig<'a>` (`src/fmt.rs:3-21`) is `#[non_exhaustive]`, with
+four public fields and a derived `Debug` and no `Clone` or `PartialEq`,
+and `FormatConfigBuilder<'a>` (`:37-112`) is an owning builder with a
+derived `Debug` and `Default`. Both are `Send` and `Sync`, which
+`format_config.rs` asserts at compile time. A struct that is
+`#[non_exhaustive]` and that the crate takes back into itself is a class
+that wraps the native value, with a reader and a writer for each public
+field, as the translation table's row for it has it, so `FormatConfig` has
+`indent_level`, `indent`, `no_comments`, and `entry_autoformate_keep`, the
+last spelled as the crate spells it, and `=` writers for the same four.
+`FormatConfig.default` is `Default` and answers an instance of its receiver
+(the row for a class method that makes a value), `FormatConfig.builder`
+answers a `FormatConfigBuilder`, and `debug` is the crate's `Debug` text.
+The crate has no `new` for it, so `FormatConfig.new` and `allocate` are
+private.
+
+`FormatConfigBuilder` is the owning-builder row: `new` (with `initialize`,
+as the constructors have it), `default`, the six setters, `build`, and
+`debug`. Each setter changes the builder and answers it, `build` uses it up,
+and a later call on the used builder, `debug` included, raises `IOError`
+"Ferro::Kdl::FormatConfigBuilder consumed by build", as arboard's builders
+do. A frozen builder is not used up, as the consumed-value row has it, and
+every setter raises `FrozenError`. A `maybe_*` method takes `nil` for
+`None`, where `nil` keeps what the builder holds. The builder has no method
+for `entry_autoformate_keep`, so a builder cannot set it, and the writer is
+the way. Each parameter takes the crate's type and no conversion: an
+`indent_level` is an Integer (a Float raises `TypeError`, as the index of a
+`NodeKey::Index` does), a Boolean is `true` or `false`, and an `indent` is a
+String read as UTF-8 text.
+
+The native values own the four fields (`Native::FormatConfig` and
+`Native::FormatConfigBuilder`, one `Fields` struct), since the crate's
+struct borrows its `indent`, which Ruby cannot, and a struct literal of it
+is closed to code outside the crate. A call that needs the crate's value
+builds it with the crate's own builder, and sets `entry_autoformate_keep`
+by assignment to the public field. Each builder method that Ruby calls runs
+the crate's method on a builder made of the held fields, and holds what it
+builds. Nothing changes a native value once it is made: a writer makes a new
+one and the Ruby object holds that, as `KdlIdentifier` does, so a frozen
+native value is shareable between Ractors.
+
+Neither type has `Clone`, so `dup` and `clone` raise `TypeError`
+("can't copy Ferro::Kdl::FormatConfig: kdl's FormatConfig is not Clone"),
+and `==`, `eql?`, and `hash` are Ruby's identity, by the equality rows.
+Ractors follow the row for a value that is `Send` and `Sync` and not
+`Clone`: another Ractor is refused an unfrozen one, with the `TypeError` of
+`initialize_copy` on Ruby 4.0, and with `Ractor::Error` on Ruby 4.1, which
+copies a plain object field by field and refuses a typed data object with
+no Marshal hook, which the unfrozen native value is. `freeze` freezes the
+native value too, so a frozen one is shareable (`frozen_shareable`) and
+another Ractor gets the object itself. `NotClone`, a private module, holds
+the `freeze` of both classes, each of which defines its own
+`initialize_copy`, and `Init_` resolves magnus's class lookup for both native types.
+
+`FormatConfig.default` and `FormatConfigBuilder.new` and `.default` take
+their defaults from the crate (`FormatConfig::default`,
+`FormatConfigBuilder::new`, `FormatConfigBuilder::default`), and a Rust test
+pins the default and ports the crate's `builder` test (`src/fmt.rs:157-174`).
 
 ## Errors
 

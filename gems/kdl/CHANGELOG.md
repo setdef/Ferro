@@ -15,6 +15,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 ### Added
 
 - `KdlDocument.new` and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`, the crate's constructors.
+- `FormatConfig` and `FormatConfigBuilder`, the crate's formatting configuration and its builder.
 
 ### Changed
 

@@ -63,7 +63,8 @@ module Ferro
   #
   # The crate's types keep their names: KdlDocument, KdlNode, KdlEntry,
   # KdlError, KdlDiagnostic, KdlValue, KdlIdentifier, NodeKey,
-  # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat. An entry that mirrors an item of the crate links to that
+  # KdlDocumentFormat, KdlNodeFormat, KdlEntryFormat, FormatConfig, and
+  # FormatConfigBuilder. An entry that mirrors an item of the crate links to that
   # item's file and lines at kdl 6.7.1, such as
   # [src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)
   # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
@@ -88,12 +89,13 @@ module Ferro
   # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut;
   # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
   # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
-  # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
-  # five variants; KdlIdentifier; and NodeKey.
+  # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
+  # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier; and
+  # NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's
-  # `FormatConfig` and the `autoformat_config` methods that take one, the
+  # the
+  # `autoformat_config` methods that take a FormatConfig, the
   # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
   # `v1-fallback` features, which read KDL version 1.0.0.
   #
@@ -137,6 +139,10 @@ module Ferro
   # *   A `&` reference into a document, which Rust code reads and cannot
   #     change through, as `nodes()` and `children()` answer: a frozen copy
   #     ([Readers](rdoc-ref:Ferro::Kdl@Readers)).
+  # *   A builder whose methods take `mut self` and answer `Self`, such as
+  #     the crate's `FormatConfigBuilder`: an object whose methods change it
+  #     and answer it, so a chain reads as Rust's does, and whose last
+  #     method, `build`, uses it up.
   # *   A method that takes `&mut self` and answers `()`, such as
   #     `set_name` or `autoformat`: a method that changes the receiver in
   #     place and answers `nil` ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
@@ -412,7 +418,9 @@ module Ferro
   # KdlEntry that is not frozen is yours to change, so another Ractor sent
   # one gets a copy of it, and a change on either side stays on that side.
   # A frozen one (`Ractor.make_shareable(document)`, or anything a reader
-  # answers) is shared by reference.
+  # answers) is shared by reference. A FormatConfig and a
+  # FormatConfigBuilder have no `Clone` in the crate, so another Ractor is
+  # refused one that is not frozen, and shares one that is.
   #
   # ## Limits
   #

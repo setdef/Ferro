@@ -157,6 +157,21 @@ module Ferro
       def self.identifier_clear_format: (Identifier identifier) -> Identifier
       def self.identifier_autoformat: (Identifier identifier) -> Identifier
 
+      def self.format_config_default: () -> FormatConfig
+      def self.format_config_new: (Integer indent_level, String indent, bool no_comments, bool entry_autoformate_keep) -> FormatConfig
+      def self.format_config_fields: (FormatConfig config) -> [Integer, String, bool, bool]
+      def self.format_config_debug: (FormatConfig config) -> String
+      def self.format_config_builder_new: () -> FormatConfigBuilder
+      def self.format_config_builder_default: () -> FormatConfigBuilder
+      def self.format_config_builder_debug: (FormatConfigBuilder builder) -> String
+      def self.format_config_builder_maybe_indent_level: (FormatConfigBuilder builder, Integer? indent_level) -> FormatConfigBuilder
+      def self.format_config_builder_indent_level: (FormatConfigBuilder builder, Integer indent_level) -> FormatConfigBuilder
+      def self.format_config_builder_maybe_indent: (FormatConfigBuilder builder, String? indent) -> FormatConfigBuilder
+      def self.format_config_builder_indent: (FormatConfigBuilder builder, String indent) -> FormatConfigBuilder
+      def self.format_config_builder_maybe_no_comments: (FormatConfigBuilder builder, bool? no_comments) -> FormatConfigBuilder
+      def self.format_config_builder_no_comments: (FormatConfigBuilder builder, bool no_comments) -> FormatConfigBuilder
+      def self.format_config_builder_build: (FormatConfigBuilder builder) -> FormatConfig
+
       class Document
       end
 
@@ -167,6 +182,12 @@ module Ferro
       end
 
       class Identifier
+      end
+
+      class FormatConfig
+      end
+
+      class FormatConfigBuilder
       end
 
       # The place a native value held when Ruby 4.1 copied it for another

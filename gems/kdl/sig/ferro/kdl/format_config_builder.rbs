@@ -1,0 +1,190 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: FormatConfigBuilder, its methods, and their docs
+    #   from kdl 6.7.1 src/fmt.rs:37-112
+    #++
+
+    # A builder for FormatConfig. Each setter changes the builder and
+    # answers it, so a chain reads as the crate's does, and #build answers
+    # the FormatConfig.
+    #
+    # The crate's methods take `mut self` and answer `Self`, so a Rust
+    # builder is used up by each call. Ruby has no move, so each setter
+    # changes the builder you call it on and answers that same builder.
+    # #build takes `self` and answers another type, so it uses the builder
+    # up: any later call on the builder, #build and #debug included, raises
+    # IOError, as a closed IO does. A frozen builder is not used up, and
+    # refuses every setter with FrozenError. Setters can be repeated, and
+    # the last one wins.
+    #
+    # The crate derives `Debug` and `Default` for the builder, and no
+    # `Clone` or `PartialEq`. So #debug answers the crate's text, `dup`
+    # and `clone` raise TypeError, and `==` is Ruby's own for the object. An
+    # unfrozen builder cannot be sent to another Ractor, and a frozen one is
+    # shared, as for a FormatConfig.
+    #
+    # Mirrors the crate's `FormatConfigBuilder`
+    # ([src/fmt.rs:37-112](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#37-112)).
+    # The crate's builder borrows its indent, which Ruby has no way to do,
+    # so the builder holds its own copy of the String.
+    #
+    # ### Example
+    #
+    #     config = Ferro::Kdl::FormatConfigBuilder.new.indent_level(1).indent("\t").build
+    #     config.indent # => "\t"
+    class FormatConfigBuilder
+      # Makes a builder with the default configuration: the one
+      # FormatConfig.default holds. Called on a subclass, it answers an
+      # instance of the subclass.
+      #
+      # Mirrors `FormatConfigBuilder::new`
+      # ([src/fmt.rs:44-52](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#44-52)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.new.build.indent_level # => 0
+      def initialize: () -> void
+
+      # Makes a builder as FormatConfigBuilder.new does, as the crate's
+      # derived `Default` does. Called on a subclass, it answers an
+      # instance of the subclass.
+      #
+      # Mirrors `Default` for `FormatConfigBuilder`
+      # ([src/fmt.rs:38](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#40)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.default.build.indent # => "    "
+      def self.default: () -> FormatConfigBuilder
+
+      # Sets how deeply to indent, in repetitions of the indent, where
+      # `indent_level` is not `nil`, and changes nothing where it is `nil`.
+      # Answers the builder.
+      #
+      # indent_level
+      # :   An Integer from `0` to `2**64 - 1`, or `nil`. Raises TypeError for
+      #     another class, and RangeError for an Integer outside that range.
+      #
+      # Mirrors `FormatConfigBuilder::maybe_indent_level`
+      # ([src/fmt.rs:54-62](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#54-62)).
+      #
+      # ### Example
+      #
+      #     builder = Ferro::Kdl::FormatConfigBuilder.new.indent_level(2)
+      #     builder.maybe_indent_level(nil).build.indent_level # => 2
+      def maybe_indent_level: (Integer? indent_level) -> self
+
+      # Sets how deeply to indent the overall node or document, in
+      # repetitions of the indent. Defaults to `0`. Answers the builder.
+      #
+      # indent_level
+      # :   An Integer from `0` to `2**64 - 1`. Raises TypeError for another
+      #     class, and RangeError for an Integer outside that range.
+      #
+      # Mirrors `FormatConfigBuilder::indent_level`
+      # ([src/fmt.rs:64-70](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#64-70)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.new.indent_level(3).build.indent_level # => 3
+      def indent_level: (Integer indent_level) -> self
+
+      # Sets the indentation to use at each level where `indent` is not
+      # `nil`, and changes nothing where it is `nil`. Answers the builder.
+      #
+      # indent
+      # :   A String, read as UTF-8 text
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)), or `nil`.
+      #     Raises TypeError for another class.
+      #
+      # Mirrors `FormatConfigBuilder::maybe_indent`
+      # ([src/fmt.rs:72-84](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#72-84)).
+      #
+      # ### Example
+      #
+      #     builder = Ferro::Kdl::FormatConfigBuilder.new.indent("\t")
+      #     builder.maybe_indent(nil).build.indent # => "\t"
+      def maybe_indent: (String? indent) -> self
+
+      # Sets the indentation to use at each level. Defaults to four spaces.
+      # Answers the builder.
+      #
+      # indent
+      # :   A String, read as UTF-8 text
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises
+      #     TypeError for another class.
+      #
+      # Mirrors `FormatConfigBuilder::indent`
+      # ([src/fmt.rs:86-90](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#86-90)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.new.indent("  ").build.indent # => "  "
+      def indent: (String indent) -> self
+
+      # Sets whether to remove comments where `no_comments` is not `nil`, and
+      # changes nothing where it is `nil`. Answers the builder.
+      #
+      # no_comments
+      # :   `true`, `false`, or `nil`. Raises TypeError for anything else.
+      #
+      # Mirrors `FormatConfigBuilder::maybe_no_comments`
+      # ([src/fmt.rs:92-99](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#92-99)).
+      #
+      # ### Example
+      #
+      #     builder = Ferro::Kdl::FormatConfigBuilder.new.no_comments(true)
+      #     builder.maybe_no_comments(nil).build.no_comments # => true
+      def maybe_no_comments: (bool? no_comments) -> self
+
+      # Sets whether to remove comments. Defaults to `false`. Answers the
+      # builder.
+      #
+      # no_comments
+      # :   `true` or `false`. Raises TypeError for anything else.
+      #
+      # Mirrors `FormatConfigBuilder::no_comments`
+      # ([src/fmt.rs:101-106](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#101-106)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.new.no_comments(true).build.no_comments # => true
+      def no_comments: (bool no_comments) -> self
+
+      # Builds the FormatConfig, which is your own and not frozen, and uses
+      # the builder up: any later call on it raises IOError. A frozen builder
+      # is not used up and builds again.
+      #
+      # Mirrors `FormatConfigBuilder::build`
+      # ([src/fmt.rs:108-111](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#108-111)).
+      #
+      # ### Example
+      #
+      #     builder = Ferro::Kdl::FormatConfigBuilder.new
+      #     builder.build.class # => Ferro::Kdl::FormatConfig
+      #     builder.build # raises IOError
+      def build: () -> FormatConfig
+
+      # The crate's derived `Debug` text for the builder
+      # ([src/fmt.rs:38](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#40)),
+      # formatted by Rust. Raises IOError on a builder that #build used up.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::FormatConfigBuilder.new.debug
+      #     # => "FormatConfigBuilder(FormatConfig { indent_level: 0, indent: \"    \", no_comments: false, entry_autoformate_keep: false })"
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end
