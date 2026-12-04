@@ -75,7 +75,7 @@ Two technical limits decide what can be split between gems.
 The sources for the table are in Tokra's native layer design
 (`doc/contributors/design/native.md`, "Where each crate lives"), at the
 versions it read, which are not the versions the gems bind
-(ferro-global_hotkey binds global-hotkey 0.10.0): objc2 0.6.3 and 0.6.5
+(ferro-global_hotkey binds global-hotkey 0.11.0): objc2 0.6.3 and 0.6.5
 (`define_class.rs`), tao 0.37.2, wry 0.54.1 and 0.57.1 (commit 40a7032,
 "fix(macOS): panic when loading multiple dylibs"), muda 0.21.2,
 tray-icon 0.26.1, global-hotkey 0.9.0, mac-notification-sys 0.6.15, and

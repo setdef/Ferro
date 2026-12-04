@@ -46,7 +46,7 @@ module Ferro
       # so they come only while that run loop runs, as every macOS event does
       # (the "Run an event loop on macOS and Windows" section of the README).
       # Also on macOS, a media key held down without #repeat reports one press,
-      # where each auto-repeated key event of the system used to report another
+      # and the system's auto-repeated key events for it report none
       # ([src/platform_impl/macos/mod.rs:441-444](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#441-444)).
       #
       # ### Which modifiers the system sees

@@ -20,8 +20,8 @@ ferro-global_hotkey applies them and the cases they leave to the gem.
 
 ## Sources
 
-The gem binds global-hotkey 0.10.0, the latest release. Its dependency
-line in `ext/ferro_global_hotkey/Cargo.toml` is `=0.10.0`, so moving to
+The gem binds global-hotkey 0.11.0, the latest release. Its dependency
+line in `ext/ferro_global_hotkey/Cargo.toml` is `=0.11.0`, so moving to
 another release is a deliberate change of the binding. The API also
 reaches three crates global-hotkey depends on, at the versions
 `gems/global_hotkey/Cargo.lock` pins: keyboard-types 0.8.3, whose `Code`
@@ -33,7 +33,7 @@ every Ferro gem locks. Run `cargo metadata --format-version 1` in
 `gems/global_hotkey` and open the directory of each crate's
 `manifest_path` to read the source the lockfile pins.
 
-Citations are `file:line` in global-hotkey 0.10.0 unless they name
+Citations are `file:line` in global-hotkey 0.11.0 unless they name
 another crate. The backends live under `src/platform_impl/`, cited here
 as `macos/mod.rs`, `windows/mod.rs`, and `x11/mod.rs`. Ruby's source is
 cited at a tag, `v4.0.9` or `v4.1.0-preview1`; Apple's Carbon headers at
@@ -54,8 +54,8 @@ global-hotkey keeps state the operating system holds once per process,
 so no other library loaded into the same process may link it
 ([`repository.md`](../repository.md), "Which crates, in which gem"). On
 macOS each copy installs a Carbon handler on the application's event
-target (`macos/mod.rs:59-66`), and the handler answers `noErr` for every
-hot key event (`macos/mod.rs:310-345`), so Carbon gives no earlier
+target (`macos/mod.rs:69-76`), and the handler answers `noErr` for every
+hot key event (`macos/mod.rs:332-386`), so Carbon gives no earlier
 handler the event: the copy that installed its handler last takes every
 hotkey. That is why
 ferro-global_hotkey is global-hotkey's only home, and why the README
@@ -64,7 +64,7 @@ tells users that no other library in their process may link it.
 The same handler limits a process to one manager on macOS. While a
 manager lives, `InstallEventHandler` refuses to install the handler
 again, and global-hotkey returns `Error::OsError` with
-`std::io::Error::last_os_error()` (`macos/mod.rs:59-70`). That reads
+`std::io::Error::last_os_error()` (`macos/mod.rs:69-80`). That reads
 `errno`, not the `OSStatus` Carbon returned, so the error's text does
 not say why. The
 RDoc of `GlobalHotKeyManager.new` and the README say to keep one manager,
@@ -80,9 +80,9 @@ checks each argument's type before it calls a native function, so a
 wrong argument raises Ruby's `TypeError` before anything reaches the
 crate.
 
-Values cross as their parts. A `HotKey` crosses as its three public
-fields, `(mods bits, key name, id)`, and the native layer rebuilds the
-Rust literal `HotKey { mods, key, id }` for every call
+Values cross as their parts. A `HotKey` crosses as its four public
+fields, `(mods bits, key name, repeat, id)`, and the native layer
+rebuilds the Rust literal `HotKey { mods, key, repeat, id }` for every call
 (`ext/ferro_global_hotkey/src/hotkey.rs`), so a `HotKey` built by hand
 behaves as the same Rust literal would. A `Code` crosses as its name,
 keyboard-types' `Display` text, a `Modifiers` as its bits, and a
@@ -126,8 +126,8 @@ happens instead.
 
 A Rust manager cleans up when it goes out of scope. On macOS its `Drop`
 unregisters every hot key and removes the Carbon handler
-(`macos/mod.rs:297-308`); on Windows it destroys the hidden window, and
-with it every hotkey registered to it (`windows/mod.rs:26-30`); on Linux
+(`macos/mod.rs:312-330`); on Windows it destroys the hidden window, and
+with it every hotkey registered to it (`windows/mod.rs:29-33`); on Linux
 it tells the X11 thread to stop (`x11/mod.rs:95-99`). Ruby has no
 scope-based drop. The garbage collector frees the manager at some later
 point, so the RDoc and README say to call `unregister_all` when you are
@@ -161,8 +161,8 @@ dropped manager does not need. So the next `exhume` on any thread drops a
 macOS manager the collector freed, on whichever thread freed it and
 whether its maker still runs or not. That matters because global-hotkey
 installs its Carbon handler on the application's event target, for the
-whole process (`macos/mod.rs:59-70`), and removes it only in its `Drop`
-(`macos/mod.rs:297-308`). A manager never dropped would keep the handler,
+whole process (`macos/mod.rs:69-80`), and removes it only in its `Drop`
+(`macos/mod.rs:312-330`). A manager never dropped would keep the handler,
 and `GlobalHotKeyManager.new` would raise `OsError` for the rest of the
 process ("One copy per process"). Waiting for the maker to end would not do: under M:N scheduling, which
 every thread of a non-main Ractor runs under, a Ruby thread's end leaves
@@ -184,7 +184,7 @@ nothing calls into a stale handle.
 
 Posting `WM_CLOSE` to the window from the sweeping thread would close it
 without waiting for the owner, but global-hotkey keeps its `HWND`
-private (`windows/mod.rs:22-24`). The gem would have to find the window
+private (`windows/mod.rs:25-27`). The gem would have to find the window
 by enumerating the thread's windows, and a reused handle could close
 another program's window. The graveyard follows Tokra's `ThreadBound`
 (Tokra `ext/tokra/src/thread_bound.rs`), which forgets a value dropped
@@ -202,7 +202,7 @@ is caught like any other.
 ### The Windows manager and Send
 
 magnus requires every wrapped type to be `Send`. Windows' manager holds
-an `HWND`, a raw pointer (`windows/mod.rs:22-24`), so it is not, and the
+an `HWND`, a raw pointer (`windows/mod.rs:25-27`), so it is not, and the
 wrapper, `Platform` in `manager.rs`, asserts `Send` on Windows with a
 `SAFETY` comment. Another thread can do two things with the handle. It
 can call `register`, `unregister`, or their `_all` forms, which pass it
@@ -319,7 +319,7 @@ still in the channel
 On Linux `register`, `unregister`, `register_all`, and `unregister_all`
 send their work to global-hotkey's X11 thread and wait for its answer on
 a channel that is local to the crate's method (`x11/mod.rs:42-92`). The
-thread looks at its queue every 50 ms (`x11/mod.rs:296`, `:326`) and then
+thread looks at its queue every 50 ms (`x11/mod.rs:298`, `:328`) and then
 waits for the X server's replies, so a call takes up to about 50 ms, and
 has no limit when the X server stops answering. A forked child has no
 limit either, as "Forking" says. The work touches no Ruby object: the
@@ -410,7 +410,7 @@ things hold in the child:
 ### Carbon's lock
 
 On macOS each manager call reaches Carbon on the calling thread:
-`RegisterEventHotKey` (`macos/mod.rs:118`), `UnregisterEventHotKey`
+`RegisterEventHotKey` (`macos/mod.rs:127`), `UnregisterEventHotKey`
 (`:196`), `InstallEventHandler` in `new` (`:59`), `RemoveEventHandler` in
 the manager's `Drop` (`:304`), and Core Graphics' event tap for media
 keys. Apple documents `RegisterEventHotKey` as not thread safe
@@ -608,10 +608,10 @@ already has it, and the receiver is not an iterator.
 ### The event handler
 
 global-hotkey calls its handler on whatever thread saw the key: its X11
-thread on Linux (`x11/mod.rs:256-294`), the main thread inside the run
-loop on macOS (`macos/mod.rs:310-345`), and on Windows the window's
+thread on Linux (`x11/mod.rs:258-296`), the main thread inside the run
+loop on macOS (`macos/mod.rs:332-386`), and on Windows the window's
 thread for the press and a thread the crate spawns for the release
-(`windows/mod.rs:147-175`). Ruby code cannot run on a thread Ruby did
+(`windows/mod.rs:161-227`). Ruby code cannot run on a thread Ruby did
 not start, or on a Ruby thread without the lock, so the handler the gem
 installs runs no Ruby. It sends each event to a second static channel
 (`events.rs`, `HANDLER`), and `set_event_handler` starts one Ruby thread,
@@ -652,10 +652,10 @@ the panic unwinds global-hotkey's X11 thread, which drops its X
 connection, so the X server releases every grab, and later `register`
 calls return `Ok` because the thread no longer answers
 (`x11/mod.rs:48-52`). On macOS it unwinds out of an `extern "C"`
-callback (`macos/mod.rs:310`), which aborts the process. On Windows only
-a panic on the press aborts (`windows/mod.rs:147-157`); the release
-comes from a spawned thread (`windows/mod.rs:158-171`), where a panic
-ends only that thread. The gem ends delivery and keeps the process and
+callback (`macos/mod.rs:332`), which aborts the process. On Windows the
+press and the release both come from the window procedure, the press
+from `WM_HOTKEY` (`windows/mod.rs:187-204`) and the release from a 10 ms
+`WM_TIMER` (`:205-221`), so a panic on either aborts. The gem ends delivery and keeps the process and
 the grabs: keeping delivery alive would be resilience the crate lacks,
 and ending the process for a Ruby exception would be no Ruby behavior.
 The handler's RDoc says so.
@@ -663,7 +663,7 @@ The handler's RDoc says so.
 ## Linux and the X server
 
 global-hotkey's X11 thread connects when the manager is made
-(`x11/mod.rs:31-40`, `:230-231`). Without an X server, as under Wayland
+(`x11/mod.rs:31-40`, `:232-233`). Without an X server, as under Wayland
 with no XWayland, the thread cannot connect and stops, and every later
 call returns as if it had worked, since a call that gets no answer
 answers `Ok(())` (`x11/mod.rs:48-52`). global-hotkey's `tracing` feature
@@ -674,7 +674,7 @@ the README describe the failure instead.
 A manager holds its X11 connection, and a file descriptor, from `new`
 until Ruby frees the manager, which can be long after its last use. The
 crate's thread opens the connection and keeps it until the manager drops
-(`x11/mod.rs:31-40`, `:227-231`, `:95-99`), and the garbage collector frees
+(`x11/mod.rs:31-40`, `:229-233`, `:95-99`), and the garbage collector frees
 the manager whenever it next runs. When the connection fails, the thread returns an error that
 nobody reads (global-hotkey logs it only with the `tracing` feature), and
 every later call sends to a thread that has ended and answers `Ok(())`
@@ -689,12 +689,12 @@ and the RDoc of `GlobalHotKeyManager.new` says it.
 
 `register_all` and `unregister_all` go on through the rest of their
 hotkeys after one fails and answer the first error
-(`x11/mod.rs:301-319`), where macOS and Windows stop at the failure. The
+(`x11/mod.rs:303-321`), where macOS and Windows stop at the failure. The
 RDoc of each says so.
 
 `unregister` returns before the X server lets go of the keys.
 global-hotkey sends its ungrabs with `ignore_error` and waits for no
-answer (`x11/mod.rs:210-214`), and x11rb keeps a request in its write
+answer (`x11/mod.rs:211-215`), and x11rb keeps a request in its write
 buffer until a request that waits for a reply flushes it, which its event
 poll never does (x11rb 0.13.2 `src/rust_connection/mod.rs`,
 `poll_for_raw_event_with_sequence` and `flush_impl`). The keys stay
@@ -724,7 +724,7 @@ and a panic inside global-hotkey raises `Error` with
 no `debug`.
 
 global-hotkey never builds `Error::HotKeyParseError`: `HotKey::from_str`
-returns `hotkey::HotKeyParseError` (`src/hotkey.rs:147-152`). The class
+returns `hotkey::HotKeyParseError` (`src/hotkey.rs:179-184`). The class
 exists because the enum has the variant, so Ruby code can wrap a parse
 error as Rust code can. `Hotkey::HotKeyParseError` is a separate class,
 as the crate's are separate types, with `UnsupportedKey`, `EmptyToken`,
@@ -837,7 +837,7 @@ evaluates, so no crate code runs when Ruby reads them.
 No input reachable from Ruby is known to panic global-hotkey. The
 `Mutex` unwraps in the macOS backend panic only on a lock an earlier
 panic poisoned; `HotKey::new` shifts a `u32` left by 16
-(`src/hotkey.rs:99`), which drops high bits rather than panicking; and
+(`src/hotkey.rs:131`), which drops high bits rather than panicking; and
 integers convert through magnus, which raises `RangeError` outside a
 `u32`. The panics the gem refuses first are Rust's: the `Duration`
 and `Instant` conversions of "Timeouts and deadlines".
@@ -846,28 +846,54 @@ and `Instant` conversions of "Timeouts and deadlines".
 
 ### HotKey
 
-global-hotkey's `HotKey` has three public fields (`src/hotkey.rs:48-59`),
+global-hotkey's `HotKey` has four public fields (`src/hotkey.rs:52-62`),
 so a Rust struct literal can set any `id`. Ruby's counterpart is a
-`Data.define(:mods, :key, :id)`, and `HotKey.new` takes both of Rust's
-ways to make one. With an `id`, positional or keyword as Data's
-constructor takes it, it is the struct literal, and it keeps every field
-as given. Without one, it is `HotKey::new(mods, key)`
-(`src/hotkey.rs:84-101`), which turns the deprecated `SUPER` into `META`
-and computes the id, `mods.bits() << 16 | key as u32`. Fields given both
-positionally and by keyword raise `ArgumentError`, and so does a call
-with fewer than two positional arguments and no keyword, as `HotKey::new`
-takes two and Rust refuses a call with the wrong count. Ruby's own arity
-check cannot say that: the two forms of `new` have different arities, so
-`new(...)` passes its arguments to a private `construct` that counts
-them. Each path checks its
-fields: `mods` is a `Modifiers` (or `nil` without an `id`), `key` a
-`Code`, and `id` a `u32`, and anything else raises `TypeError` or
-`RangeError`, as a Rust literal of the wrong types would not compile. An
-`id` is an `Integer` or the call raises: magnus's `u32` conversion would
-cut a `Float` to an `Integer`, and take anything that answers `to_int`,
-where a Rust literal takes no number of another type, so
-`GlobalHotkey.u32` checks the class before it reaches the conversion, and
-`Modifiers`'s bits take the same check.
+`Data.define(:mods, :key, :repeat, :id)`, in the crate's field order, and
+`HotKey.new` takes both of Rust's ways to make one. With an `id`,
+positional or keyword as Data's constructor takes it, it is the struct
+literal, and it keeps every field as given. Without one, it is
+`HotKey::new_with_repeat(mods, key, repeat)` (`src/hotkey.rs:118-134`),
+which `HotKey::new(mods, key)` calls with `false` (`:106-108`): it turns
+the deprecated `SUPER` into `META` and computes the id,
+`mods.bits() << 16 | key as u32`. Fields given both positionally and by
+keyword raise `ArgumentError`, and so does a call with fewer than two
+positional arguments and no keyword, as `HotKey::new` takes two and Rust
+refuses a call with the wrong count, or with more than four. Ruby's own
+arity check cannot say that: the two forms of `new` have different
+arities, so `new(...)` passes its arguments to a private `construct`
+that counts them. Each path checks its fields: `mods` is a `Modifiers`
+(or `nil` without an `id`), `key` a `Code`, `repeat` `true` or `false`,
+and `id` a `u32`, and anything else raises `TypeError` or `RangeError`,
+as a Rust literal of the wrong types would not compile. An `id` is an
+`Integer` or the call raises: magnus's `u32` conversion would cut a
+`Float` to an `Integer`, and take anything that answers `to_int`, where
+a Rust literal takes no number of another type, so `GlobalHotkey.u32`
+checks the class before it reaches the conversion, and `Modifiers`'s
+bits take the same check. `repeat` gets the same treatment: magnus's
+`bool` conversion takes any Ruby value by its truthiness, where a Rust
+literal takes only a `bool`, so `construct` and `literal` check for
+`true` or `false` first, and the message is Ruby's wording of a wrong
+argument type, `wrong argument type Integer (expected true or false)`.
+
+`repeat` is the constructor's third positional argument, where the
+struct literal's field order puts it, and the literal's `id` is the
+fourth. Three other layouts were weighed and left. Keeping `id` third
+and adding `repeat` as a fourth positional argument would have made
+`new` disagree with `Data`'s own member order, which `to_h`,
+`deconstruct`, and `inspect` follow, and with the struct literal Rust
+writes. Making `repeat` keyword-only would have kept the old positional
+form working, and left the member out of the positional forms of a
+`Data` class. Dropping the positional `id` would have broken more for
+no gain. The gem is below 1.0.0 with no users, so the layout that has
+one order everywhere won, and the CHANGELOG marks the change breaking.
+A `repeat` left out, positionally or by keyword, is `false`, as
+`HotKey::new` makes it, where the literal would need it written, the
+same latitude the gem already gives `id`.
+
+`HotKey.new_with_repeat(mods, key, repeat)` is a class method that makes
+a value, so it answers an instance of its receiver, as `new` does
+(`translation.md`'s row for that case): it passes its arguments to
+`construct`, and a subclass's call builds a subclass instance.
 
 The override is `HotKey.new` itself, not `initialize`, since Steep
 mis-checks an `initialize` override on a Data class, and it builds the
@@ -891,7 +917,7 @@ Data's copies as they are too, and so does `GlobalHotKeyEvent`.
 ### A field and a method of one name
 
 `HotKey` has a public field `id` and a method `HotKey::id(&self)`
-(`src/hotkey.rs:57-58`, `:103-107`), and `GlobalHotKeyEvent` has public
+(`src/hotkey.rs:60-61`, `:135-139`), and `GlobalHotKeyEvent` has public
 fields `id` and `state` and methods of those names (`src/lib.rs:77-80`,
 `:91-100`). In each pair both take no argument, which Ruby cannot hold
 under one name. The translation table's row for that case applies as
@@ -909,9 +935,17 @@ class, as every method of the gem that takes a value of its types does.
 ### Equality
 
 Each `Data.define` class and each custom `==`, `eql?`, or `hash` in
-`lib/` follows the derives of global-hotkey 0.10.0, keyboard-types
-0.8.3, and bitflags 2.13.2. `HotKey` derives `PartialEq`, `Eq`, and
-`Hash` (`src/hotkey.rs:51`), so `Data`'s three methods are the derive's.
+`lib/` follows the derives of global-hotkey 0.11.0, keyboard-types
+0.8.3, and bitflags 2.13.2. `HotKey` writes `PartialEq`, `Eq`, and
+`Hash` by hand over `mods`, `key`, and `id`, and leaves `repeat` out
+(`src/hotkey.rs:64-80`; it derives only `Debug` and `Clone`, `Copy`, `:51`).
+Data's three methods compare every member, so `HotKey` defines `==`,
+`eql?`, and `hash` over those three, and `Data`'s are not the crate's.
+`==` and `eql?` are `false` for an object of another class, a subclass
+included, as Data's are and as Rust's `PartialEq` for one type is, and
+`hash` includes the class, so equal hotkeys of one class hash alike and a
+subclass's do not match its parent's. `eql?` asks `eql?` of each field,
+as Data's does.
 `Code` and `Modifiers` derive all of them (keyboard-types
 `src/code.rs:22`, `src/modifiers.rs:13`), and `Modifiers` defines `eql?`
 and `hash` by its bits. `GlobalHotKeyEvent` and `HotKeyState` derive
@@ -940,7 +974,7 @@ the keyboard-types snippet; the class's prose and methods are Ferro's.
 
 A code's order is its discriminant, which `to_i` answers and `<=>`
 compares, as keyboard-types derives `Ord`. global-hotkey puts it in the
-low bits of every id (`src/hotkey.rs:99`), and a test checks `to_i`
+low bits of every id (`src/hotkey.rs:131`), and a test checks `to_i`
 against `HotKey::new(None, code).id` for all 216 codes. A Marshal dump
 holds a code's name and loads as the same constant, so a copy from a
 child process keeps its identity, order, and hash.
@@ -1058,12 +1092,16 @@ so naming one warns when `Warning[:deprecated]` is on. Their RDoc
 shows each one with its deprecation and the warning Ruby gives, which the
 code generator writes for the three codes.
 global-hotkey's parser answers the deprecated codes for `"HYPER"`,
-`"SUPER"`, and `"TURBO"` (`src/hotkey.rs:374-376`), and Tauri's
+`"SUPER"`, and `"TURBO"` (`src/hotkey.rs:406-408`), and Tauri's
 global-shortcut plugin re-exports `Code` and `Modifiers` whole. Code
 inside the gem never refers to a deprecated constant, so parsing
 `"Super"` does not warn.
 
 ### Debug and inspect
+
+`HotKey#debug` shows `repeat` between `key` and `id`, as the derived `Debug`
+does (`src/hotkey.rs:51`), and so do the messages of the two errors that
+hold a hotkey, which print it with `{:?}`.
 
 Every bound type that derives or implements `Debug` has a `debug` method
 whose text Rust formats from a value it rebuilds, and `inspect` stays
@@ -1119,8 +1157,8 @@ is `Send` and `Sync` on the platform, which differs:
 | Platform | The crate's manager | A frozen one | An unfrozen one |
 |---|---|---|---|
 | Linux | `Send` and `Sync`, since it holds a crossbeam `Sender` (`x11/mod.rs:26-28`) | shareable; another Ractor gets the object itself | refused |
-| macOS | `Send` and `Sync`, by the crate's `unsafe impl`s (`macos/mod.rs:41-42`) | shareable; another Ractor gets the object itself | refused |
-| Windows | neither: it holds an `HWND`, a raw pointer (`windows/mod.rs:22-24`; `HWND` is `*mut c_void` in windows-sys 0.59) | none exists: `Ractor.make_shareable` raises `Ractor::Error` | refused |
+| macOS | `Send` and `Sync`, by the crate's `unsafe impl`s (`macos/mod.rs:47-48`) | shareable; another Ractor gets the object itself | refused |
+| Windows | neither: it holds an `HWND`, a raw pointer (`windows/mod.rs:25-27`; `HWND` is `*mut c_void` in windows-sys 0.59) | none exists: `Ractor.make_shareable` raises `Ractor::Error` | refused |
 
 The manager is not `Clone` (`src/lib.rs:135-137`), so no Rust caller can
 copy one, and the gem gives it no Marshal hooks, as the translation
@@ -1153,11 +1191,15 @@ barrier on Windows", traces.
 
 ## Builds and dependencies
 
-The extension depends on global-hotkey `=0.10.0` with no features;
+The extension depends on global-hotkey `=0.11.0` with no features;
 crossbeam-channel `0.5`, the channel crate global-hotkey already uses,
 for the wait's `Select` and cancel channel and for the handler's
 channel; magnus 0.9.4, with its `rb-sys` feature for `protect`; and
 rb-sys 0.9.130. bitflags is a dev-dependency ("Debug and inspect").
+global-hotkey 0.11.0's macOS backend adds block2 0.6 and objc2-foundation
+0.3 for its repeat timer (`src/platform_impl/macos/mod.rs:463-492`), which
+the lock resolves to block2 0.6.2 and the objc2-foundation 0.3.2 the
+backend already had; the gem adds no dependency of its own for them.
 
 The gem carries magnus 0.9.4 in `vendor/magnus_global_hotkey`, patched
 to pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
@@ -1250,11 +1292,11 @@ is not a pass.
 On a private desktop, posted messages arrive but `SendInput` fails, so
 the other Windows tests need no key press. They post
 `WM_HOTKEY` to the manager's hidden window, which they find by the class
-name `global_hotkey_app` (`windows/mod.rs:34`), and dispatch it from the
+name `global_hotkey_app` (`windows/mod.rs:37`), and dispatch it from the
 message loop of the thread that made the manager. The crate's window
-procedure sends the press, and its polling thread sends the release,
+procedure sends the press, and its release timer sends the release,
 which comes at once because `GetAsyncKeyState` reports F24 up
-(`windows/mod.rs:147-175`). The manager tests
+(`windows/mod.rs:161-227`). The manager tests
 (`test/desktop/test_windows_manager.rb`) ask Win32 whether a window still
 holds a hotkey by calling `RegisterHotKey` with no window, which Windows
 refuses with error 1409 while another window holds the same key and
@@ -1269,21 +1311,36 @@ documents no rule for when a posted key reaches the table
 `RegisterEventHotKey` fills (`CGEvent.h`, `CGEventTypes.h`; the macOS 27
 SDK's HIToolbox headers declare none of the hot key functions). So a
 child builds the `kEventClassKeyboard` event that global-hotkey's
-handler reads (`macos/mod.rs:310-345`, codes from `macos/ffi.rs:63-81`)
+handler reads (`macos/mod.rs:332-386`, codes from `macos/ffi.rs:63-81`)
 with `CreateEvent` and `SetEventParameter`, through Fiddle, and
 dispatches it with `SendEventToEventTarget`. The crate's handler and the
 gem's receiver and handler paths run for real, synchronously, with no
 permission. The dispatch's status is part of each assertion: `noErr`
 when a handler took the event, and `eventNotHandledErr` (-9874) in the
-test that makes no manager. `handler_forward` is the other way in, but
+test that makes no manager and in the one that dispatches an id nobody
+registered. global-hotkey 0.11.0's handler answers only the id of a hotkey
+the manager holds, and skips a press while the hotkey is already pressed
+(`macos/mod.rs:365-372`), so the tests register their hotkey first. The
+repeat tests register a second, repeating hotkey, press it, and run the
+main thread's run loop through CoreFoundation's `CFRunLoopRunInMode` in
+short slices: with the loop running the press repeats, a release ends the
+repeats, and with the loop not running the press is the only event, which
+is the condition the RDoc names. These tests, like the other desktop
+tests, run only under the gate. `handler_forward` is the other way in, but
 it skips the crate's handler and `send`, which the Carbon event runs.
 
 No test covers what needs a person or a permission:
 
+- a held key's repeats on Windows and X11 (`windows/mod.rs:82`,
+  `x11/mod.rs:269`), which need the system's own key repeat: the Windows
+  and X11 tests post one press, and the registration's `MOD_NOREPEAT` and
+  the X11 thread's `repeat` check are the crate's;
+- the macOS media-key swallow (`macos/mod.rs:441-444`), which needs the
+  event tap and so the Input Monitoring permission;
 - the window server's match of a pressed key against a registered hot
   key on macOS;
 - a media key's event tap once the process has the Accessibility or
-  Input Monitoring permission (`macos/mod.rs:203-243`); without it, a
+  Input Monitoring permission (`macos/mod.rs:218-258`); without it, a
   test checks `FailedToWatchMediaKeyEvent`, skipping where the process
   may watch input, since the tap would then take the session's media
   keys;
@@ -1296,7 +1353,7 @@ press the combination.
 
 ## What the gem does not bind
 
-The gem binds every public item of global-hotkey 0.10.0 and defers
+The gem binds every public item of global-hotkey 0.11.0 and defers
 nothing. global-hotkey has no `#[doc(hidden)]` item and no `#[deprecated]`
 item; its `#[allow(deprecated)]` lines silence keyboard-types'
 deprecations ("Deprecated items"). Its three backends sit behind one
@@ -1312,10 +1369,10 @@ call answers `Ok` (`src/platform_impl/no-op.rs`), and `PLATFORM` reads
 
 These have no Ruby counterpart:
 
-| global-hotkey 0.10.0 | Citation | Why |
+| global-hotkey 0.11.0 | Citation | Why |
 |---|---|---|
 | `Result<T>` | `src/error.rs:27-28` | an alias for a `Result`, which a Ruby method expresses by answering or raising |
-| feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:61-82`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
+| feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:80-101`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
 | feature `tracing` | `Cargo.toml` `[features]`; `x11/mod.rs:34-37` | dropped ([`cargo-features.md`](../cargo-features.md)): it logs only why the X11 thread stopped, to a tracing subscriber a Ruby process never has ("Linux and the X server") |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe, the values are shareable, and a manager is shareable where the crate's is `Sync` ("Ractors") |
 | `UnwindSafe` and `RefUnwindSafe` for the receiver | `crossbeam-channel src/channel.rs:739-740` | dropped: unwind safety is a Rust compiler's check on a value that crosses `catch_unwind`, and has no Ruby meaning |

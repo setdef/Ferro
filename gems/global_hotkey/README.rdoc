@@ -8,13 +8,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-global_hotkey%2F*&label=ferro-global_hotkey}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/global_hotkey/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-global--hotkey%200.10.0-blue}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-global--hotkey%200.11.0-blue}[https://docs.rs/global-hotkey/0.11.0/global_hotkey/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Global hotkeys for Ruby: register a hotkey such as Ctrl+Alt+R, and get an
 event each time someone presses or releases it, whichever program has
 focus. A hotkey is what many apps call a global keyboard shortcut.
-ferro-global_hotkey binds global-hotkey 0.10.0, the {Rust}[https://www.rust-lang.org/]
+ferro-global_hotkey binds global-hotkey 0.11.0, the {Rust}[https://www.rust-lang.org/]
 crate (library) that the {Tauri}[https://tauri.app/] project uses for
 hotkeys, on macOS, Windows, and Linux with an X11 server.
 
@@ -49,7 +49,7 @@ Compared with other Ruby choices:
 [The global-hotkey crate, from Rust]
   ferro-global_hotkey keeps the crate's names and its behavior on each
   platform, so the crate's
-  {documentation on docs.rs}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+  {documentation on docs.rs}[https://docs.rs/global-hotkey/0.11.0/global_hotkey/]
   describes the gem too, and the reference's
   {Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]
   section lists where Ruby differs.
@@ -299,7 +299,7 @@ SPDX-License-Identifier: MIT-0
   manager.register_all([record, pause]) # => nil
 
   manager.register(record)
-  # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
+  # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }
 
 --
 SPDX-SnippetEnd
@@ -417,6 +417,38 @@ handing each event to a <tt>Thread::Queue</tt> does. The entry for
 Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler says which call
 sets the handler, and what an exception in it does.
 
+=== Repeat while held
+
+A hotkey reports one press and one release by default, however long
+someone holds it. Ferro::GlobalHotkey::Hotkey::HotKey.new_with_repeat
+makes a hotkey that reports a press again for as long as it is held,
+as a held key types again, and then one release:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  volume_up = Hotkey::HotKey.new_with_repeat(Hotkey::Modifiers::CONTROL, Hotkey::Code::ArrowUp, true)
+  volume_up.repeat # => true
+  volume_up == Hotkey::HotKey.from_str("Ctrl+ArrowUp") # => true
+  manager.register(volume_up)
+
+--
+SPDX-SnippetEnd
+++
+
++repeat+ is no part of a hotkey's identity: the two hotkeys above are
+equal, have one id, and cannot both be registered. Windows and Linux
+repeat with the system's own key repeat. macOS repeats with a timer on
+the main thread's run loop, after the system's key repeat delay and then
+at its interval, so the repeats stop coming when that run loop does not
+run, as every macOS event does ("Run an event loop on macOS and
+Windows"). Also on macOS, a media key held down reports one press unless
+its hotkey repeats, and the system's auto-repeated key events for it
+report none.
+
 === Run an event loop on macOS and Windows
 
 On Linux, events arrive with no loop. On macOS and Windows the system
@@ -471,9 +503,9 @@ translates the crate's Rust.
 
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The global-hotkey crate's
-  {documentation}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+  {documentation}[https://docs.rs/global-hotkey/0.11.0/global_hotkey/]
   describes each item under the name the gem keeps, and its
-  {source}[https://docs.rs/crate/global-hotkey/0.10.0/source/] is what the
+  {source}[https://docs.rs/crate/global-hotkey/0.11.0/source/] is what the
   reference cites.
 - Your editor shows the doc comments beside your code through a language
   server that reads RBS signatures, such as
