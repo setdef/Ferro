@@ -161,8 +161,25 @@ module Ferro
         #     iter.peek # raises StopIteration
         def peek: () -> Date
         # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     t = Ferro::Time
+        #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
+        #     iter = jan[1].iter_to(jan[2])
+        #     iter.next_values.map(&:to_s) # => ["2019-01-01"]
+        #     iter.next_values.map(&:to_s) # => ["2019-01-02"]
+        #     iter.next_values # raises StopIteration
         def next_values: () -> [Date]
         # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     t = Ferro::Time
+        #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
+        #     iter = jan[1].iter_to(jan[2])
+        #     iter.peek_values.map(&:to_s) # => ["2019-01-01"]
+        #     iter.next.to_s # => "2019-01-01"
         def peek_values: () -> [Date]
         # Takes the iterator back to where it stood when it was made, or when
         # `dup` or `clone` copied it, and returns `self`, as Enumerator#rewind
@@ -332,6 +349,16 @@ module Ferro
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     t = Ferro::Time
+        #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
+        #     iter = jan[1].iter_to(jan[3])
+        #     iter == jan[1].iter_to(jan[3]) # => true
+        #     iter.next
+        #     iter == jan[1].iter_to(jan[3]) # => false
+        #     iter == jan[2].iter_to(jan[3]) # => true
         def ==: (Object other) -> bool
         # The text Rust's `{:?}` prints for the iterator, the crate's `Debug`,
         # derived from its fields.
@@ -404,6 +431,12 @@ module Ferro
         #
         # start
         # :   Month. Another class, such as the Integer 1, raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::November)
+        #     iter.first(3) # => [Ferro::Time::Month::November, Ferro::Time::Month::December, Ferro::Time::Month::January]
+        #     Ferro::Time::Iter::MonthIter.new(11) # raises TypeError
         def initialize: (Month start) -> void
         # Make the iterator go in reverse order: a new Rev from this iterator's
         # place. Mirrors time's `MonthIter::rev`
@@ -433,8 +466,20 @@ module Ferro
         #     iter.next # => Ferro::Time::Month::May
         def peek: () -> Month
         # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::December)
+        #     iter.next_values # => [Ferro::Time::Month::December]
+        #     iter.next_values # => [Ferro::Time::Month::January]
         def next_values: () -> [Month]
         # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::December)
+        #     iter.peek_values # => [Ferro::Time::Month::December]
+        #     iter.next # => Ferro::Time::Month::December
         def peek_values: () -> [Month]
         # Takes the iterator back to the month it stood at when it was made,
         # or when `dup` or `clone` copied it, and returns `self`, as
@@ -463,6 +508,10 @@ module Ferro
         # `[usize::MAX, nil]`: no end. Mirrors time's
         # `Iterator::size_hint`
         # ([src/iter/month_iter.rs:61-64](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#61-64)).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May).size_hint # => [2**64 - 1, nil]
         def size_hint: () -> [Integer, Integer?]
         # Raises `RangeError`: the iterator is infinite and cannot be counted,
         # where the crate panics (stops with an error)
@@ -481,6 +530,12 @@ module Ferro
         # where time panics
         # ([src/iter/month_iter.rs:77-79](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#77-79)),
         # after using the iterator up.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter.last # raises RangeError: `MonthIter` is infinite and has no last element
+        #     iter.next # raises IOError: Ferro::Time::Iter::MonthIter consumed by MonthIter#last
         def last: () -> bot
         # Whether the closure is truthy for every month, testing each of the
         # twelve once, from January, and stopping at the first falsy one. The
@@ -517,6 +572,12 @@ module Ferro
         # ([src/iter/month_iter.rs:97-100](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#97-100)),
         # which uses the iterator up. With an argument or a block,
         # Enumerable#max, which never ends.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter.max # => Ferro::Time::Month::December
+        #     iter.next # raises IOError: Ferro::Time::Iter::MonthIter consumed by MonthIter#max
         def max: () -> Month
                | () { (Month a, Month b) -> Integer } -> Month?
                | (Integer n) -> Array[Month]
@@ -525,6 +586,12 @@ module Ferro
         # ([src/iter/month_iter.rs:102-105](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#102-105)),
         # which uses the iterator up. With an argument or a block,
         # Enumerable#min, which never ends.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter.min # => Ferro::Time::Month::January
+        #     iter.next # raises IOError: Ferro::Time::Iter::MonthIter consumed by MonthIter#min
         def min: () -> Month
                | () { (Month a, Month b) -> Integer } -> Month?
                | (Integer n) -> Array[Month]
@@ -533,12 +600,23 @@ module Ferro
         # `Iterator::is_sorted`
         # ([src/iter/month_iter.rs:107-111](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#107-111)),
         # which uses the iterator up.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::January).is_sorted # => false
         def is_sorted: () -> bool
         # Whether `other` is a MonthIter at the same month, as the crate derives
         # `PartialEq` (Rust's `==`, generated from the fields).
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter == Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May) # => true
+        #     iter.next
+        #     iter == Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::June) # => true
         def ==: (Object other) -> bool
         # The text Rust's `{:?}` prints for the iterator, the crate's `Debug`,
         # derived from its fields.
@@ -608,28 +686,69 @@ module Ferro
         #
         # start
         # :   Weekday. Another class raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Saturday)
+        #     iter.first(3) # => [Ferro::Time::Weekday::Saturday, Ferro::Time::Weekday::Sunday, Ferro::Time::Weekday::Monday]
+        #     Ferro::Time::Iter::WeekdayIter.new(:saturday) # raises TypeError
         def initialize: (Weekday start) -> void
         # Make the iterator go in reverse order: a new Rev from this iterator's
         # place. Mirrors time's `WeekdayIter::rev`
         # ([src/iter/weekday_iter.rs:35-47](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#35-47)),
         # which takes the iterator by value, so this uses it up.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Tuesday)
+        #     rev = iter.rev
+        #     rev.first(3) # => [Ferro::Time::Weekday::Tuesday, Ferro::Time::Weekday::Monday, Ferro::Time::Weekday::Sunday]
+        #     iter.next # raises IOError: Ferro::Time::Iter::WeekdayIter consumed by WeekdayIter#rev
         def rev: () -> Rev
         # The next weekday. Never `nil`. Mirrors time's
         # `Iterator::next`
         # ([src/iter/weekday_iter.rs:53-58](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#53-58)).
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Sunday)
+        #     iter.next # => Ferro::Time::Weekday::Sunday
+        #     iter.next # => Ferro::Time::Weekday::Monday
         def next: () -> Weekday
         # The weekday #next would answer, which stays to come, as
         # Enumerator#peek does. It steps a copy of time's iterator, as a Rust
         # caller who clones the iterator and calls `next` on the clone.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Sunday)
+        #     iter.peek # => Ferro::Time::Weekday::Sunday
+        #     iter.next # => Ferro::Time::Weekday::Sunday
         def peek: () -> Weekday
         # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Sunday)
+        #     iter.next_values # => [Ferro::Time::Weekday::Sunday]
         def next_values: () -> [Weekday]
         # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Sunday)
+        #     iter.peek_values # => [Ferro::Time::Weekday::Sunday]
         def peek_values: () -> [Weekday]
         # Takes the iterator back to the weekday it stood at when it was made,
         # or when `dup` or `clone` copied it, and returns `self`, as
         # Enumerator#rewind goes back to the start. Raises `IOError` once a
         # method used the iterator up.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday)
+        #     iter.nth(2) # => Ferro::Time::Weekday::Sunday
+        #     iter.rewind.next # => Ferro::Time::Weekday::Friday
         def rewind: () -> self
         # The weekday `n` places ahead, skipping the `n` before it. Mirrors
         # time's `Iterator::nth`
@@ -647,12 +766,22 @@ module Ferro
         # `[usize::MAX, nil]`: no end. Mirrors time's
         # `Iterator::size_hint`
         # ([src/iter/weekday_iter.rs:60-63](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#60-63)).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday).size_hint # => [2**64 - 1, nil]
         def size_hint: () -> [Integer, Integer?]
         # Raises `RangeError`: the iterator is infinite and cannot be counted,
         # where the crate panics (stops with an error)
         # ([src/iter/weekday_iter.rs:72-74](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#72-74)),
         # after using the iterator up. With an argument or a block,
         # Enumerable#count, which never ends.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday)
+        #     iter.count # raises RangeError: `WeekdayIter` is infinite and cannot be counted
+        #     iter.next # raises IOError: Ferro::Time::Iter::WeekdayIter consumed by WeekdayIter#count
         def count: () -> bot
                  | (Weekday item) -> Integer
                  | () { (Weekday) -> boolish } -> Integer
@@ -660,6 +789,11 @@ module Ferro
         # where time panics
         # ([src/iter/weekday_iter.rs:76-78](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#76-78)),
         # after using the iterator up.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday).last
+        #     # raises RangeError: `WeekdayIter` is infinite and has no last element
         def last: () -> bot
         # Whether the closure is truthy for every weekday, testing each of the
         # seven once, from Monday, and stopping at the first falsy one.
@@ -669,6 +803,13 @@ module Ferro
         # Takes Rust's closure as `f`, a callable such as a lambda, or as a
         # block in its place; giving both, or neither, raises `ArgumentError`,
         # and an `f` that does not answer `call` raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday)
+        #     iter.all { |day| day.number_from_monday <= 7 } # => true
+        #     iter.all(-> (day) { day != Ferro::Time::Weekday::Sunday }) # => false
+        #     iter.next # => Ferro::Time::Weekday::Friday
         def all: (^(Weekday) -> boolish f) -> bool
                | () { (Weekday) -> boolish } -> bool
         # Whether the closure is truthy for some weekday, testing each of the
@@ -691,6 +832,13 @@ module Ferro
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday)
+        #     iter == Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday) # => true
+        #     iter.next
+        #     iter == Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Saturday) # => true
         def ==: (Object other) -> bool
         # The text Rust's `{:?}` prints for the iterator, the crate's `Debug`,
         # derived from its fields.
@@ -785,15 +933,40 @@ module Ferro
         # The item #next would answer, which stays to come, as
         # Enumerator#peek does. It steps a copy of time's iterator, as a Rust
         # caller who clones the iterator and calls `next` on the clone.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev.peek # => Ferro::Time::Month::March
+        #     rev.next # => Ferro::Time::Month::March
+        #     rev.peek # => Ferro::Time::Month::February
         def peek: () -> (Month | Weekday)
         # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev.next_values # => [Ferro::Time::Month::March]
+        #     rev.next_values # => [Ferro::Time::Month::February]
         def next_values: () -> [Month | Weekday]
         # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev.peek_values # => [Ferro::Time::Month::March]
         def peek_values: () -> [Month | Weekday]
         # Takes the iterator back to the item it stood at when MonthIter#rev
         # or WeekdayIter#rev made it, or when `dup` or `clone` copied it, and
         # returns `self`, as Enumerator#rewind goes back to the start. Raises
         # `IOError` once a method used the iterator up.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev.next # => Ferro::Time::Month::March
+        #     rev.next # => Ferro::Time::Month::February
+        #     rev.rewind.next # => Ferro::Time::Month::March
         def rewind: () -> self
         # The item `n` places back, skipping the `n` after it. Mirrors time's
         # `Iterator::nth`
@@ -813,6 +986,10 @@ module Ferro
         # `Iterator::size_hint`
         # ([src/iter/month_iter.rs:124-127](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#124-127),
         # [src/iter/weekday_iter.rs:107-110](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#107-110)).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev.size_hint # => [2**64 - 1, nil]
         def size_hint: () -> [Integer, Integer?]
         # Raises `RangeError`: the iterator is infinite and cannot be counted,
         # where the crate panics (stops with an error)
@@ -833,6 +1010,11 @@ module Ferro
         # ([src/iter/month_iter.rs:140-142](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#140-142),
         # [src/iter/weekday_iter.rs:123-125](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#123-125)),
         # after using the iterator up.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev.last
+        #     # raises RangeError: `Rev<MonthIter>` is infinite and has no last element
         def last: () -> bot
         # Whether the closure is truthy for every item, testing each month once
         # from January, or each weekday once from Monday, and stopping at the
@@ -843,6 +1025,12 @@ module Ferro
         # Takes Rust's closure as `f`, a callable such as a lambda, or as a
         # block in its place; giving both, or neither, raises `ArgumentError`,
         # and an `f` that does not answer `call` raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev.all { |month| month.length(2021) >= 28 } # => true
+        #     rev.all(-> (month) { month.length(2021) >= 30 }) # => false
         def all: (^(Month | Weekday) -> boolish f) -> bool
                | () { (Month | Weekday) -> boolish } -> bool
         # Whether the closure is truthy for some item, testing each month once
@@ -854,6 +1042,12 @@ module Ferro
         # Takes Rust's closure as `f`, a callable such as a lambda, or as a
         # block in its place; giving both, or neither, raises `ArgumentError`,
         # and an `f` that does not answer `call` raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Monday).rev
+        #     rev.any { |day| day == Ferro::Time::Weekday::Saturday } # => true
+        #     rev.any(-> (day) { day.number_from_monday > 7 }) # => false
         def any: (^(Month | Weekday) -> boolish f) -> bool
                | () { (Month | Weekday) -> boolish } -> bool
         # Whether `other` is a Rev of the same kind of iterator at the same
@@ -862,9 +1056,20 @@ module Ferro
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     rev = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev
+        #     rev == Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::March).rev # => true
+        #     rev == Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Monday).rev # => false
         def ==: (Object other) -> bool
         # The text Rust's `{:?}` prints for the iterator, the crate's `Debug`,
         # derived from its fields.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Monday).rev.debug
+        #     # => "Rev { iter: WeekdayIter { current: Monday } }"
         def debug: () -> String
 
         # The Month or Weekday numbered `number`, as this Rev's iterator
