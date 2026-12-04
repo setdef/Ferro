@@ -145,12 +145,12 @@ A spec's <tt>run=</tt> commands run through +sh+. On Windows, where none is
 found, usage-lib runs them with <tt>cmd /c</tt>, which runs a single
 command and no shell script.
 
-On Windows with Ruby 4.0, a program that uses Ractors can hang when a
-Ractor runs a garbage collection while the main Ractor has a thread asleep
-and its main thread waits in <tt>Ractor#value</tt>. The hang is in Ruby 4.0
-and happens with no gem loaded. Ruby bug
-{#21537}[https://bugs.ruby-lang.org/issues/21537] reports a hang in the
-same Ractor scheduler barrier on Windows, which Ruby 4.1.0 fixes.
+On Windows with Ruby 4.0, a program that uses Ractors can hang in a
+garbage collection, with or without any gem loaded: a garbage collection
+that a Ractor starts can wait forever for a main Ractor that sleeps, as
+Ruby bug {#21537}[https://bugs.ruby-lang.org/issues/21537] reports. Ruby
+4.1.0-preview1 and later carry the fix, so on Windows use Ractors only
+on Ruby 4.1.
 
 == Installation
 
@@ -179,13 +179,14 @@ several gems, and Bundler looks for a gemspec no more than one folder
 down, so +glob+ gives the path to this gem's gemspec.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem files, with the SHA-256 of each in the notes: the
-source gem, which <tt>gem install</tt> compiles as Bundler does, and a
-precompiled gem for each system the Compatibility section lists, which
-works on one Ruby each. Download the one for your system and compare its
-SHA-256 with the one in the "Gems" table of the release's notes. On Linux
-and macOS, <tt>shasum -a 256 FILE</tt> prints it, and in PowerShell
-<tt>Get-FileHash FILE</tt> does. Then run <tt>gem install</tt> on the file:
+also has the gem files, and a <tt>SHA256SUMS</tt> file that lists the
+SHA-256 of each: the source gem, which <tt>gem install</tt> compiles as
+Bundler does, and a precompiled gem for each system the Compatibility
+section lists, which works on one Ruby each. Download the one for your
+system and <tt>SHA256SUMS</tt>, and compare the gem file's SHA-256 with
+its line in <tt>SHA256SUMS</tt>. On Linux and macOS, <tt>shasum -a 256
+FILE</tt> prints it, and in PowerShell <tt>Get-FileHash FILE</tt> does.
+Then run <tt>gem install</tt> on the file:
 
   gem install ferro-usage_lib-0.10.0-x86_64-linux-gnu.gem
 
