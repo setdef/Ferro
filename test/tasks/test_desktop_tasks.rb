@@ -164,7 +164,8 @@ class TestDesktopTasks < Minitest::Test
     assert_equal names.sort, answers.fetch("with").keys.sort
     answers.fetch("with").each do |name, (commands, _)|
       assert_equal 1, commands.size, name
-      env, command = commands.first
+      env, *argv = commands.first
+      command = argv.join(" ")
       assert_equal({ "FERRO_DESKTOP" => "1" }, env)
       assert_includes command, "Desktop.skip_each_test_without_a_session"
     end
@@ -174,7 +175,8 @@ class TestDesktopTasks < Minitest::Test
     commands, = answers.fetch("core")
 
     assert_equal 1, commands.size
-    env, command = commands.first
+    env, *argv = commands.first
+    command = argv.join(" ")
     assert_equal({ "FERRO_DESKTOP" => nil }, env)
     refute_includes command, "Desktop.skip_each_test_without_a_session"
   end

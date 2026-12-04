@@ -8,6 +8,7 @@
 require "minitest/test_task"
 require_relative "beside"
 require_relative "desktop"
+require_relative "test_command"
 require_relative "test_shard"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
@@ -51,6 +52,11 @@ namespace :test do
   # --offline, which needs every platform's dependencies in Cargo's cache;
   # compiling downloads only this machine's.
   task tooling: "package:fetch"
+  # Started as an argument list, as each gem's tests are (tasks/test_command.rb).
+  Rake::Task["test:tooling"].clear_actions
+  task :tooling do
+    sh FileUtils::RUBY, *TestCommand.argv(tooling_tests), verbose: tooling_tests.verbose
+  end
 
   # The pre-push hook's runs start the tooling's tests in separate
   # processes, beside their other checks, each running a share of the
@@ -96,7 +102,7 @@ namespace :test do
             "(set #{Desktop::VARIABLE}=1 to run them; the gate does)"
           next
         end
-        sh Desktop.run_env(desktop), "#{FileUtils::RUBY} #{test_task.make_test_cmd}", verbose: test_task.verbose
+        sh Desktop.run_env(desktop), FileUtils::RUBY, *TestCommand.argv(test_task), verbose: test_task.verbose
       end
     end
 

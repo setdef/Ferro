@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require "test_helper"
+require "minitest/test_task"
+require "open3"
+require "rbconfig"
+require_relative "../../tasks/test_command"
+
+# Tests the argument list tasks/test.rake starts a gem's tests with. Minitest
+# writes the command as one string for a POSIX shell, escaping a filter's
+# | and * with a backslash, which cmd.exe on Windows does not read as an
+# escape: it passes the backslash on, so a filter such as N=/a|b/ matched
+# no test, and piped where it was not escaped. The list needs no shell.
+class TestTestCommand < Minitest::Test
+  # A test task whose filter and tests are as given, as rake's N and A
+  # variables set them.
+  private def task(filter)
+    test_task = Minitest::TestTask.new(:throwaway)
+    test_task.test_globs = []
+    test_task.extra_args = ["-i", filter]
+    test_task
+  end
+
+  def test_a_filter_with_shell_characters_reaches_the_tests_as_written
+    filter = "/test_a|test_b.*|\"quoted\" it's$/"
+
+    argv = TestCommand.argv(task(filter))
+
+    assert_equal ["-i", filter], argv.last(2)
+    assert_equal "--", argv[-3]
+  end
+
+  # The list starts the runner with the same program text Minitest wrote,
+  # so what loads the tests is unchanged.
+  def test_the_runner_is_the_program_text_minitest_wrote
+    argv = TestCommand.argv(task("/x/"))
+    runner = argv[argv.index("-e") + 1]
+
+    assert_includes runner, "minitest/autorun"
+  end
+
+  def test_a_started_ruby_gets_the_filter_as_written
+    filter = "/a|b*/"
+    out, status = Open3.capture2(RbConfig.ruby, "-e", "print ARGV.last", "--", *TestCommand.argv(task(filter)))
+
+    assert_predicate status, :success?
+    assert_equal filter, out
+  end
+end
