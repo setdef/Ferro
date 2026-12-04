@@ -74,7 +74,9 @@ module Ferro
 
       # Creates an error of the class it is called on, so
       # `ParseError::EmptyHost.new` returns an EmptyHost. Without a
-      # `message`, or with `nil`, a variant's message is the crate's.
+      # `message`, or with `nil`, a variant's message is the crate's, and so
+      # is that of a subclass of your own of a variant
+      # ([the Subclasses section of Ferro::Url](rdoc-ref:Ferro::Url@Subclasses)).
       #
       # message
       # :   String, the error message.
@@ -101,7 +103,9 @@ module Ferro
       # else raises TypeError (`wrong argument type String (expected
       # Ferro::Idna::Errors)`), as the crate has no other conversion into a
       # `ParseError` ([the Exceptions section of
-      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). It returns a
+      # ParseError::IdnaError whatever class you call it on, a subclass of
+      # ParseError included.
       #
       # errors
       # :   `Ferro::Idna::Errors`.

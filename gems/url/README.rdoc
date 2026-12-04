@@ -598,10 +598,12 @@ Each kind of documentation has a place:
   The doc comments on the RBS signatures in the gem's +sig+ folder
   document every class and method, and ship with the gem. Start at
   Ferro::Url, which says which release of the url crate the gem binds,
-  lists every class and every exception, and translates the crate's
-  Rust; then read Ferro::Url::Url. Read it with +ri+, as HTML, or in
-  your editor: a Ruby language server that reads RBS, such as Steep's,
-  shows the doc comments on the signatures beside the code you write.
+  lists every class and every exception, says under "Subclasses" what a
+  class method returns on a subclass of your own, and translates the
+  crate's Rust; then read Ferro::Url::Url. Read it with +ri+, as HTML,
+  or in your editor: a Ruby language server that reads RBS, such as
+  Steep's, shows the doc comments on the signatures beside the code you
+  write.
   "Build the reference" gives the commands for +ri+ and HTML.
 [CHANGELOG.md]
   Beside this README, it lists every change you can see, by version.

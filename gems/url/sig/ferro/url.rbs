@@ -376,6 +376,61 @@ module Ferro
   #     end
   #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
   #
+  # ## Subclasses
+  #
+  # A class method that makes a value returns an instance of the class you
+  # call it on, as Ruby's `Class#new` does, so a subclass of your own, named
+  # or anonymous, gets its own instances:
+  #
+  # *   Url.parse, Url.from_str, Url.try_from, Url.parse_with_params,
+  #     Url.from_file_path, and Url.from_directory_path, called on a
+  #     subclass of Url, return an instance of that subclass, equal to the
+  #     Url that Url itself returns.
+  # *   `new` on a subclass of a variant of Host or Origin, such as
+  #     Host::Domain, returns an instance of the subclass, and so do
+  #     FormUrlencoded::Serializer.new and
+  #     FormUrlencoded::Serializer.for_suffix on a subclass of
+  #     FormUrlencoded::Serializer.
+  # *   `new` on a subclass of a variant of ParseError, such as
+  #     ParseError::EmptyHost, returns an error with the variant's message,
+  #     `debug`, and `to_i`.
+  # *   ParseError.from returns a ParseError::IdnaError, whatever class you
+  #     call it on, since the crate's conversion has that one answer.
+  #
+  # A value the crate computes from another has the crate's type, whatever
+  # the class of the value it came from: Url#join on an instance of a
+  # subclass returns a Url, and so does ParseOptions#parse, whatever class
+  # you called Url.options on. `dup` and `clone` copy a Url and keep its
+  # class.
+  #
+  # An instance of a subclass of Url equals a Url with the same
+  # serialization, since Url#== compares serializations. Host#== and
+  # Origin#== compare classes too, so an instance of a subclass of a
+  # variant equals only another instance of that subclass.
+  #
+  # ### Examples
+  #
+  #     class ShopUrl < Ferro::Url::Url
+  #     end
+  #
+  #     cart = ShopUrl.parse("https://shop.example/cart")
+  #     cart.class # => ShopUrl
+  #     cart == Ferro::Url::Url.parse("https://shop.example/cart") # => true
+  #     cart.join("checkout").class # => Ferro::Url::Url
+  #     cart.dup.class # => ShopUrl
+  #     ShopUrl.options.parse("https://shop.example/").class # => Ferro::Url::Url
+  #
+  #     class ShopDomain < Ferro::Url::Host::Domain
+  #     end
+  #
+  #     ShopDomain.new("shop.example").to_s # => "shop.example"
+  #     ShopDomain.new("shop.example") == Ferro::Url::Host::Domain.new("shop.example") # => false
+  #
+  #     class MissingHost < Ferro::Url::ParseError::EmptyHost
+  #     end
+  #
+  #     MissingHost.new.message # => "empty host"
+  #
   # ## What the gem does not bind
   #
   # The gem binds every public item of url 2.5.9 and form_urlencoded 1.2.3.

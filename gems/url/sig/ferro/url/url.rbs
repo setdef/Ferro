@@ -165,6 +165,10 @@ module Ferro
       # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::parse`
       # ([src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)).
+      # Called on a subclass of Url, it returns an instance of that subclass,
+      # as [the Subclasses section of Ferro::Url](rdoc-ref:Ferro::Url@Subclasses)
+      # says, and so do Url.from_str, Url.try_from, Url.parse_with_params,
+      # Url.from_file_path, and Url.from_directory_path.
       #
       # input
       # :   String, read as UTF-8 text ([the Text arguments section of
@@ -195,6 +199,8 @@ module Ferro
       # that is not text raises only for an `input` that parses. Mirrors the
       # crate's `Url::parse_with_params`
       # ([src/lib.rs:344-384](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384)).
+      # Called on a subclass of Url, it returns an instance of that subclass
+      # ([the Subclasses section of Ferro::Url](rdoc-ref:Ferro::Url@Subclasses)).
       #
       # input
       # :   String, read as UTF-8 text ([the Text arguments section of
@@ -298,6 +304,8 @@ module Ferro
       # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_file_path`
       # ([src/lib.rs:2512-2568](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2512-2568)).
+      # Called on a subclass of Url, it returns an instance of that subclass
+      # ([the Subclasses section of Ferro::Url](rdoc-ref:Ferro::Url@Subclasses)).
       #
       # path
       # :   String, or an object with `to_path`, such as a Pathname. On Unix
@@ -340,6 +348,8 @@ module Ferro
       # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_directory_path`
       # ([src/lib.rs:2570-2606](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2570-2606)).
+      # Called on a subclass of Url, it returns an instance of that subclass
+      # ([the Subclasses section of Ferro::Url](rdoc-ref:Ferro::Url@Subclasses)).
       #
       # path
       # :   String, or an object with `to_path`, read as Url.from_file_path
