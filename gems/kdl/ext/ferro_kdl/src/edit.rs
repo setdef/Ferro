@@ -18,6 +18,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 
 use kdl::{KdlEntry, KdlNode, NodeKey};
+use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
 
 use crate::entry::{Entry, ARGUMENT_OUT_OF_RANGE};
@@ -231,17 +232,29 @@ fn return_retained(ruby: &Ruby, node: Obj<Node>, keep: Vec<bool>) -> Result<(), 
     })
 }
 
-/// The `Ordering` a Ruby comparison answered, as `<=>` answers one: the
-/// sign of an Integer, or `TypeError` for anything else.
-fn ordering_of(ruby: &Ruby, answer: Value) -> Result<Ordering, Error> {
-    if !answer.is_kind_of(ruby.class_integer()) {
-        let class: Value = answer.funcall("class", ())?;
-        return Err(Error::new(
-            ruby.exception_type_error(),
-            format!("no implicit conversion of {class} into Integer"),
-        ));
-    }
-    let sign: i64 = answer.funcall("<=>", (0,))?;
+/// The `Ordering` a Ruby comparison of `left` and `right` answered, read
+/// by Ruby's own `rb_cmpint` (`bignum.c`), as `Array#sort` reads its
+/// block's answer and `Array#sort_by` a key's `<=>` (`array.c`, `sort_1`
+/// and `sort_by_cmp`): the sign of an Integer, or else whether the answer
+/// is `> 0` or `< 0`, and `ArgumentError` in that Ruby's words for `nil`,
+/// naming `left` and `right`.
+fn ordering_of(ruby: &Ruby, answer: Value, left: Value, right: Value) -> Result<Ordering, Error> {
+    let mut sign = 0;
+    let nil = ruby.qnil().as_raw();
+    protect(|| {
+        // SAFETY: `rb_cmpint` takes three live Ruby values, which the
+        // caller holds on this stack, with the GVL, as magnus guarantees for
+        // any `&Ruby`. It may call `>` and `<` on `answer` and may raise
+        // (`bignum.c`, `rb_cmpint`; `compar.c`, `rb_cmperr`), so it runs
+        // under `protect` (magnus `src/rb_sys.rs:186-191`), where a raise
+        // jumps to `rb_protect` and skips only this closure and magnus's
+        // adapter, which hold an `i32` slot and `VALUE`s, nothing with a
+        // destructor.
+        #[allow(unsafe_code)]
+        let read = unsafe { rb_sys::rb_cmpint(answer.as_raw(), left.as_raw(), right.as_raw()) };
+        sign = read;
+        nil
+    })?;
     Ok(sign.cmp(&0))
 }
 
@@ -307,7 +320,8 @@ fn sorted(
 
 /// `KdlNode::sort_by` (`src/node.rs:736-741`), on a copy of the entries,
 /// with `compare`, which takes two of `items`, the frozen Ruby entries in
-/// their order before the sort, and answers an Integer as `<=>` does.
+/// their order before the sort, and answers what `Array#sort`'s block
+/// answers (`ordering_of`).
 fn sort_by(ruby: &Ruby, node: Obj<Node>, items: RArray, compare: Value) -> Result<(), Error> {
     let (mut sorting, spans) = marked(ruby, &node)?;
     let failure = RefCell::new(None);
@@ -322,9 +336,9 @@ fn sort_by(ruby: &Ruby, node: Obj<Node>, items: RArray, compare: Value) -> Resul
                     .and_then(|left| {
                         let right = items
                             .entry::<Value>(isize::try_from(mark(right)).unwrap_or(isize::MAX))?;
-                        compare.funcall::<_, _, Value>("call", (left, right))
+                        let answer = compare.funcall::<_, _, Value>("call", (left, right))?;
+                        ordering_of(ruby, answer, left, right)
                     })
-                    .and_then(|answer| ordering_of(ruby, answer))
             });
             answer.unwrap_or_else(|error| {
                 failure.replace(Some(error));
@@ -350,17 +364,9 @@ impl Key<'_> {
         }
         let answer = loudly(|| {
             self.value
-                .funcall::<_, _, Option<Value>>("<=>", (other.value,))
+                .funcall::<_, _, Value>("<=>", (other.value,))
                 .and_then(|answer| {
-                    if let Some(answer) = answer {
-                        return ordering_of(&Ruby::get_with(self.value), answer);
-                    }
-                    let left: Value = self.value.funcall("class", ())?;
-                    let right: Value = other.value.funcall("class", ())?;
-                    Err(Error::new(
-                        Ruby::get_with(self.value).exception_arg_error(),
-                        format!("comparison of {left} with {right} failed"),
-                    ))
+                    ordering_of(&Ruby::get_with(self.value), answer, self.value, other.value)
                 })
         });
         answer.unwrap_or_else(|error| {

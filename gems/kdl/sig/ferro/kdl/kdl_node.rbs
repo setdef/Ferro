@@ -723,10 +723,14 @@ module Ferro
       #
       # compare
       # :   A callable, or a block in its place, which gets two entries, as
-      #     frozen KdlEntry copies, and answers an Integer as `<=>` does:
-      #     negative, zero, or positive. Giving both, or neither, raises
-      #     ArgumentError, and an object that does not answer `call`
-      #     TypeError. An answer that is not an Integer raises TypeError.
+      #     frozen KdlEntry copies, and answers what Array#sort's block
+      #     answers, read as Array#sort reads it: an Integer by its sign,
+      #     negative, zero, or positive, as `<=>` answers, and any other
+      #     object by whether it is `> 0` or `< 0`, so a Float or a Rational
+      #     sorts too. `nil` raises ArgumentError, and an object that cannot
+      #     be compared with 0 raises what its `>` raises, each in the words
+      #     Array#sort raises. Giving both, or neither, raises ArgumentError,
+      #     and an object that does not answer `call` TypeError.
       #
       # Rust's sort panics for some comparisons that are not a total order;
       # then this raises ArgumentError with the panic's text (`user-provided
@@ -744,13 +748,13 @@ module Ferro
       #     node = Ferro::Kdl::KdlNode.parse("a 3 1 2")
       #     node.sort_by { |left, right| left.value.as_integer <=> right.value.as_integer }
       #     node.to_s # => "a 1 2 3"
-      def sort_by: (^(KdlEntry left, KdlEntry right) -> Integer compare) -> nil
-                 | () { (KdlEntry left, KdlEntry right) -> Integer } -> nil
+      def sort_by: (^(KdlEntry left, KdlEntry right) -> Comparable::_CompareToZero compare) -> nil
+                 | () { (KdlEntry left, KdlEntry right) -> Comparable::_CompareToZero } -> nil
 
       # Sorts the entries by the key `f` answers for each, keeping equal
-      # entries in their order. Keys compare by `<=>`, as Array#sort_by
-      # compares them; a pair whose `<=>` answers `nil` raises
-      # ArgumentError, as Array#sort_by does. Answers `nil`.
+      # entries in their order. Keys compare by `<=>`, whose answer is read
+      # as Array#sort_by reads it; a pair whose `<=>` answers `nil` raises
+      # ArgumentError in the words Array#sort_by raises. Answers `nil`.
       #
       # f
       # :   A callable, or a block in its place, which gets an entry, as a

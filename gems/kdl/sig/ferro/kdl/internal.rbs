@@ -221,7 +221,7 @@ module Ferro
 
       private def lend_each: [C] (Symbol method, ^(Integer index) -> C? read, ^(Integer index, C copy) -> void write) { (C copy) -> void } -> self
 
-      private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Integer | ^(KdlEntry) -> Comparable closure) -> nil
+      private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero | ^(KdlEntry) -> Comparable closure) -> nil
 
       @native: Native::Node
       private def self.new: (Native::Node native) -> instance

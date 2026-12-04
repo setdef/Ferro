@@ -334,6 +334,7 @@ The `Copy` row has three exceptions:
 | Rust | Ruby |
 |---|---|
 | a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`. A method whose closure is its last parameter takes a block in its place; giving both raises `ArgumentError`, as does giving neither where Rust requires the closure |
+| a closure answering `Ordering` (kdl's `KdlNode::sort_by`), or a key that is `Ord` (`sort_by_key`) | a callable answering what `Array#sort`'s block answers, read as `Array#sort` reads it, through Ruby's `rb_cmpint`: an Integer by its sign, any other object by whether it is `> 0` or `< 0`, and `nil` raising `ArgumentError`, in the words `Array#sort` uses on the Ruby that runs it. Keys compare by `<=>`, whose answer is read the same way, as `Array#sort_by` reads it ([ferro-kdl's design](gems/kdl.md), "Editing entries") |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
 | a method returning `impl Iterator`, an iterator type from Rust's standard library (url's `path_segments` answers std's `str::Split`), or one the crate defines that the next two rows do not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
 | an iterator type the crate defines, with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration` |
@@ -363,6 +364,16 @@ take one form only. A method that exists to hand a value to its closure
 (notify-rust's `wait_for_action`) takes the block alone. A builder setter
 that stores the closure (url's `encoding_override` and
 `syntax_violation_callback`) takes the callable alone.
+
+Rust's `Ordering` has three values and Ruby has no type for it: Ruby
+code answers a comparison as `<=>` does, and `Array#sort`, `min`, and
+`max` read a block's answer through `rb_cmpint`, which takes an Integer
+of any size, a Float, a Rational, or any object that compares with 0.
+Taking only an Integer would refuse a block `Array#sort` takes, and
+reading the answer through `rb_cmpint` itself, rather than repeating its
+rules, keeps the words of the Ruby that runs it for a refusal: Ruby's
+master adds the reason, `comparator returned nil` (`bignum.c`,
+`rb_cmpint`).
 
 A frozen, shareable value is not consumed because Rust's move of a value
 nothing can change cannot be told from a copy, and a frozen object cannot

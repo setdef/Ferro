@@ -28,6 +28,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - A change refused while its receiver lends a place, or because the receiver is frozen, no longer raises `SystemStackError` on a thread other than the main one when its argument or the block's copy nests deeply.
 - A `KdlNode#sort_by` or `#sort_by_key` called from inside another sort's block no longer makes the outer sort print a panic to standard error when it raises `ArgumentError` for a comparison that is not a total order.
+- `KdlNode#sort_by` reads its block's answer as `Array#sort` does, so a Float, a Rational, or any object that compares with 0 sorts, and `nil` raises `ArgumentError` instead of `TypeError`; both sorts raise in `Array#sort`'s words.
 
 ## [0.1.3] - 2026-12-04
 

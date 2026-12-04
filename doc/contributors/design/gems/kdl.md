@@ -438,9 +438,14 @@ the gem's own, with each entry's index as its span's offset, so the
 comparison finds the Ruby entry it stands for wherever the sort has
 moved it; the spans go back before the store. A block's error, or a
 `break`, stops calling Ruby, answers `Equal` from then on, and is raised
-once the sort returns, and nothing is stored. A sort's key compares by
-Ruby's `<=>`, as `Array#sort_by` compares keys, and a pair it cannot
-compare raises `ArgumentError` in Ruby's words.
+once the sort returns, and nothing is stored. The comparison's answer is
+read as `Array#sort` reads its block's answer, by Ruby's own `rb_cmpint`,
+so a Float or a Rational sorts as an Integer does and `nil` raises
+`ArgumentError` in the words of the Ruby that runs it (`translation.md`,
+the row for a closure answering `Ordering`). A sort's key compares by
+Ruby's `<=>`, whose answer is read the same way, as `Array#sort_by`
+compares keys. `rb_cmpint` can raise, so the native layer calls it under
+`rb_protect`, in an `unsafe` block whose `SAFETY` comment cites both.
 
 std's sort panics for some comparisons that are not a total order
 (`user-provided comparison function does not correctly implement a

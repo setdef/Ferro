@@ -205,19 +205,45 @@ class TestEditing < Minitest::Test
     assert_equal "n 1 2 3", node.to_s
   end
 
-  # A block that raises, or answers what is not an Integer, leaves the
-  # entries as they were, and the node free to change.
+  # A block that raises, or answers what Array#sort refuses, leaves the
+  # entries as they were, and the node free to change. Each refusal raises
+  # what Array#sort and Array#sort_by raise for the same answer.
   def test_a_failed_sort_changes_nothing
     node = KdlNode.parse("n 3 1 2")
+    entries = node.entries
+    refused = -> (&sort) { assert_raises(ArgumentError, &sort).message }
 
     assert_raises(RuntimeError) { node.sort_by { |_left, _right| raise "stopped" } }
-    assert_raises(TypeError) { node.sort_by { |_left, _right| nil } }
-    error = assert_raises(ArgumentError) { node.sort_by_key { |entry| (entry.value.as_integer == 1) ? "a" : 1 } }
-    assert_match(/\Acomparison of (String with Integer|Integer with String) failed\z/, error.message)
+    assert_equal refused.call { entries.sort { |_left, _right| nil } }, refused.call { node.sort_by { |_left, _right| nil } }
+    assert_equal refused.call { entries.sort { |_left, _right| "x" } }, refused.call { node.sort_by { |_left, _right| "x" } }
+    keys = [
+      refused.call { ["a", 1].sort { |left, right| left <=> right } },
+      refused.call { [1, "a"].sort { |left, right| left <=> right } },
+    ]
+
+    assert_includes keys, refused.call { node.sort_by_key { |entry| (entry.value.as_integer == 1) ? "a" : 1 } }
     assert_equal "n 3 1 2", node.to_s
     node.clear
 
     assert_equal "n", node.to_s
+  end
+
+  # A comparison may answer anything Array#sort's block may: an Integer of
+  # any size by its sign, and any other object by whether it is above or
+  # below 0, as Ruby's rb_cmpint reads it.
+  def test_a_comparison_answers_what_array_sorts_block_answers
+    node = KdlNode.parse("n 3 1 2")
+    difference = -> (left, right) { left.value.as_integer - right.value.as_integer }
+
+    node.sort_by { |left, right| difference.call(left, right) * 0.5 }
+
+    assert_equal "n 1 2 3", node.to_s
+    node.sort_by { |left, right| -difference.call(left, right) * (2 ** 70) }
+
+    assert_equal "n 3 2 1", node.to_s
+    node.sort_by { |left, right| Rational(difference.call(left, right), 3) }
+
+    assert_equal "n 1 2 3", node.to_s
   end
 
   # While a block of retain or a sort runs, a change to the node raises.
