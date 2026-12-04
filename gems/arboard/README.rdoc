@@ -272,8 +272,15 @@ to X11 if the compositor lacks it. On macOS, Windows, and an X11 desktop
 the feature changes nothing. Through Wayland, the Secondary selection raises
 Ferro::Arboard::Error::ClipboardNotSupported, a text read returns any
 text type the clipboard holds, and Ferro::Arboard::SetExtLinux#wait_until and
-Ferro::Arboard::SetExtLinux#wait_once return at once. The reference's
-entry for Ferro::Arboard::FEATURES lists each difference.
+Ferro::Arboard::SetExtLinux#wait_once return at once. A write can also
+return before the compositor has the new contents, so a read right after
+it, from your program or another, can miss them: it returns what the
+clipboard held before, or raises
+Ferro::Arboard::Error::ContentNotAvailable. Keep what you wrote instead of
+reading it back to check it. The
+{Platform behavior}[rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior]
+section of Ferro::Arboard::Clipboard says why, and the reference's entry
+for Ferro::Arboard::FEATURES lists each difference.
 
 == Usage
 
@@ -327,7 +334,13 @@ SPDX-SnippetEnd
 ++
 
 A String in another encoding is converted to UTF-8 first; the entry for
-Ferro::Arboard::Clipboard#set_text says what raises.
+Ferro::Arboard::Clipboard#set_text says what raises. In a build with
+Wayland support, on a Wayland desktop, a read right after a write can
+miss it, and return what the clipboard held before or raise
+Ferro::Arboard::Error::ContentNotAvailable;
+{Choosing Wayland support on Linux}[rdoc-ref:README.rdoc@Choosing+Wayland+support+on+Linux]
+says why. Under X11, and on macOS and Windows, these examples read back
+what they wrote.
 
 === Copy HTML
 

@@ -25,7 +25,11 @@ module Ferro
     # the write, in place of whatever the clipboard held, and returns
     # `nil`. The options exist only on the system that has them:
     # SetExtLinux, SetExtApple, and SetExtWindows. A Set opens nothing
-    # until its format method runs.
+    # until its format method runs. Through Wayland's protocol (a build
+    # with `wayland-data-control`, FEATURES), a format method can return
+    # before the compositor has the contents, so a read right after it can
+    # miss them ([the Platform behavior section of
+    # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
     #
     # A Set writes once. Its format method uses it up, even when the write
     # raises, and any later call on it, an option's included, raises
@@ -100,7 +104,9 @@ module Ferro
       # `EncodingError`, and a used Set raises `IOError`
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The write takes
-      # time that grows with the text, as Clipboard#set_text says.
+      # time that grows with the text, as Clipboard#set_text says, which
+      # also says why, through Wayland's protocol, a read right after it can
+      # miss the text.
       #
       # Mirrors the crate's `Set::text`
       # ([src/lib.rs:227-232](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#227-232)).

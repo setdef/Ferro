@@ -380,9 +380,12 @@ module Ferro
     # serves through XWayland. Through Wayland, the Secondary selection
     # raises Error::ClipboardNotSupported, a text read after `set_html`
     # with no alternative text returns the HTML, a text read after a file
-    # list returns the list's URIs, and SetExtLinux#wait_once returns at
-    # once. On macOS and Windows, and on Linux under X11, the feature
-    # changes nothing.
+    # list returns the list's URIs, SetExtLinux#wait_once returns at once,
+    # and a read right after a write can miss the write ([the Platform
+    # behavior section of
+    # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
+    # On macOS and Windows, and on Linux under X11, the feature changes
+    # nothing.
     #
     # To build the feature with Bundler, set it before `bundle install`:
     #

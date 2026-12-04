@@ -26,7 +26,11 @@ module Ferro
     # or holds no data of that format, but for #html on Windows, which
     # raises Error::Unknown
     # ([the Exceptions section of
-    # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
+    # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). Through
+    # Wayland's protocol (a build with `wayland-data-control`, FEATURES), a
+    # read right after a write can miss the write ([the Platform behavior
+    # section of
+    # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
     #
     # A Get reads once. Its format method uses it up, even when the read
     # raises, and any later call on it raises `IOError`, as a closed IO
@@ -86,8 +90,9 @@ module Ferro
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The read waits
       # for the program that owns the clipboard, with Ruby's global VM lock
-      # released. Clipboard#get_text says how long on each system, and what
-      # it returns after HTML or a file list.
+      # released. Clipboard#get_text says how long on each system, what it
+      # returns after HTML or a file list, and that through Wayland's
+      # protocol a read right after a write can miss the write.
       #
       # Mirrors the crate's `Get::text`
       # ([src/lib.rs:188-191](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#188-191)).

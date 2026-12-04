@@ -1050,6 +1050,22 @@ separate thread (`src/copy.rs:1043-1050`), so the `wait_once` test runs on
 X11 only. A read from the same process is served without a request
 (`x11.rs:307-308`), so that test reads from a subprocess.
 
+Through Wayland a write can return before the compositor has the new
+selection. wl-clipboard-rs reports the write done once a thread of its
+own has queued `set_selection` (wl-clipboard-rs `src/copy.rs:953-957`,
+`:1050-1061`), and the request leaves the connection's buffer only when
+that thread first dispatches (`src/copy.rs:567-570`). A read opens a
+connection of its own (`src/paste.rs:381-392`), so a read the compositor
+handles first sees the selection from before the write: it raises
+`ContentNotAvailable` or returns the earlier contents. Under sway, with
+the desktop tests looping on a loaded machine, about one iteration in a
+hundred failed so (#296). So `WaylandWrites` in `test_helper.rb` waits,
+after each native write under Wayland, until the threads the write
+started have dispatched. The gem cannot do that wait for its callers
+without adding what the crate lacks, so `Clipboard`'s RDoc ("Platform
+behavior") and the README tell a caller to keep what it wrote instead of
+reading it back.
+
 Each build's tests run against the real clipboard under both display
 protocols. CI's first Linux pass runs the default build under Xvfb. Its
 second pass runs the gem's tests under sway's headless compositor twice.

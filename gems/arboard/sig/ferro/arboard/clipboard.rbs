@@ -37,8 +37,8 @@ module Ferro
     # ### Platform behavior
     #
     # The arboard crate hides most of what differs between systems, but some
-    # of it shapes whether you open a clipboard for each copy or keep one
-    # open.
+    # of it shapes how you use a Clipboard: whether you keep one open, and
+    # whether you can read back what you just wrote.
     #
     # On Linux, under X11 and Wayland alike, your process holds what it
     # wrote and hands it to each program that pastes. Once your process's
@@ -49,6 +49,26 @@ module Ferro
     # any Clipboard in the process is open, the contents of the others stay
     # too. SetExtLinux#wait serves them until another program replaces
     # them.
+    #
+    # Through Wayland's protocol, which only a build with
+    # `wayland-data-control` (FEATURES) speaks, a write can return before
+    # the compositor has the new contents, so a read right after it can
+    # miss them. The crate's Wayland client, wl-clipboard-rs, makes the
+    # write on a thread of its own, and returns once that thread has queued
+    # its request to set the clipboard; the request goes to the compositor
+    # when that thread next runs, which can be after the write returns
+    # ([src/copy.rs:953-957](https://docs.rs/crate/wl-clipboard-rs/0.9.4/source/src/copy.rs#953-957),
+    # [:1050-1061](https://docs.rs/crate/wl-clipboard-rs/0.9.4/source/src/copy.rs#1050-1061),
+    # and [:567-570](https://docs.rs/crate/wl-clipboard-rs/0.9.4/source/src/copy.rs#567-570),
+    # in wl-clipboard-rs). A read opens a connection of its own
+    # ([src/paste.rs:381-392](https://docs.rs/crate/wl-clipboard-rs/0.9.4/source/src/paste.rs#381-392),
+    # in wl-clipboard-rs), and when the compositor answers it first, the
+    # read returns what the clipboard held before the write, or raises
+    # Error::ContentNotAvailable if that was empty or of another kind. It
+    # happens now and then, more often on a busy machine, to a read from
+    # your process or from another. So keep what you wrote instead of
+    # reading it back to check it. Under X11 a read in the process that
+    # wrote the clipboard is answered by that process, and sees the write.
     #
     # On Windows the clipboard is one object for the whole system, which one
     # thread at a time may open. The crate opens it for each call and closes
@@ -214,7 +234,11 @@ module Ferro
       # program offers only as Latin-1 is converted. Through Wayland's
       # protocol, which only a build with `wayland-data-control` (FEATURES)
       # speaks, this reads any text type: HTML written with no alternative
-      # text, and the `file://` URIs of a file list, read back as text.
+      # text, and the `file://` URIs of a file list, read back as text. A
+      # read through that protocol right after a write can miss the write,
+      # and return what the clipboard held before or raise
+      # Error::ContentNotAvailable ([the Platform behavior section of
+      # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
       #
       # This waits for the program that owns the clipboard, with Ruby's
       # global VM lock released, so other threads run meanwhile. On X11 the
@@ -265,7 +289,10 @@ module Ferro
       #
       # The crate copies the text once, so the time grows with its size: 10
       # MB takes milliseconds. On Linux your process then serves the text to
-      # each program that pastes it ([the Platform behavior section of
+      # each program that pastes it, and through Wayland's protocol (a build
+      # with `wayland-data-control`, FEATURES) this can return before the
+      # compositor has the text, so a read right after it can miss it ([the
+      # Platform behavior section of
       # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
       # The same as `set.text(text)` (Set#text).
       #
