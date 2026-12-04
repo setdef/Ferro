@@ -217,11 +217,12 @@ so the build uses the exact crate versions in the gem's
 several gems, and Bundler looks for gemspecs at most one folder down, so
 the +glob+ points it at this gem's folder.
 
-Without Bundler, download <tt>ferro-time-0.6.0.gem</tt> from the
-release's page on {GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.0],
-check its SHA-256 against the one the release notes list, and run
-<tt>gem install</tt> on it, which compiles the extension from source the
-same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.0.gem</tt>
+Without Bundler, download <tt>ferro-time-0.6.0.gem</tt> and the
+<tt>SHA256SUMS</tt> file beside it from the release's page on
+{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.0],
+check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>, and
+run <tt>gem install</tt> on it, which compiles the extension from source
+the same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.0.gem</tt>
 prints the checksum, and in PowerShell
 <tt>Get-FileHash ferro-time-0.6.0.gem</tt> does. Then install:
 
