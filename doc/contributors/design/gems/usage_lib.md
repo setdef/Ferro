@@ -254,7 +254,9 @@ copy of the crate's type whatever class `spec` has, as the table's row for a
 method that derives a value from an instance has it.
 
 `SpecFlag.builder` on a subclass answers a `SpecFlagBuilder` that keeps the
-subclass in an instance variable, so its `build` answers an instance of the
+subclass in an instance variable whose name has no `@` (`built`), so no Ruby
+code can read or set it, `inspect` does not show it, and a caller's own
+`@built` is another variable. Its `build` answers an instance of the
 subclass, and `dup` carries the variable. The builder classes' `new` and
 `default` answer an instance of their receiver, as the other constructors do.
 

@@ -14,7 +14,9 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use magnus::{method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
+use magnus::{
+    method, prelude::*, typed_data::Obj, Error, Object, RClass, RModule, Ruby, TypedData, Value,
+};
 use usage::{
     SpecArg, SpecArgBuilder, SpecCommand, SpecCommandBuilder, SpecCommandEffect, SpecComplete,
     SpecDefaultIf, SpecDoubleDashChoices, SpecFlag, SpecFlagAction, SpecFlagBuilder,
@@ -29,28 +31,28 @@ use crate::on;
 /// asks for builds the subclass's value
 /// (`doc/contributors/design/translation.md`, the rows for a class method on
 /// a subclass). A builder made by `SpecFlag.builder` keeps nothing, and `dup`
-/// carries what there is.
-const BUILT: &str = "@built";
+/// carries what there is. The name has no `@`, so no Ruby code can name it:
+/// `instance_variables` and `inspect` skip it, and a caller's own `@built`
+/// is a different variable (magnus `ReprValue::ivar_set`).
+const BUILT: &str = "built";
 
 /// The class a builder's `build` answers an instance of: the one `builder` was
 /// called on, or `W`'s own.
-fn built_class<W: Wraps>(ruby: &Ruby, builder: Value) -> Result<RClass, Error> {
+fn built_class<W: Wraps>(ruby: &Ruby, builder: impl Object) -> Result<RClass, Error> {
     Ok(kept(builder)?.unwrap_or_else(|| <W as TypedData>::class(ruby)))
 }
 
 /// Keeps `class` in `builder` where it is not `W`'s own class.
-fn keep_built<W: Wraps>(ruby: &Ruby, builder: Value, class: RClass) -> Result<(), Error> {
+fn keep_built<W: Wraps>(ruby: &Ruby, builder: impl Object, class: RClass) -> Result<(), Error> {
     if class.equal(<W as TypedData>::class(ruby))? {
         return Ok(());
     }
-    builder
-        .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))
-        .map(|_| ())
+    builder.ivar_set(BUILT, class)
 }
 
 /// The class `builder` keeps, if it keeps one.
-fn kept(builder: Value) -> Result<Option<RClass>, Error> {
-    builder.funcall("instance_variable_get", (BUILT,))
+fn kept(builder: impl Object) -> Result<Option<RClass>, Error> {
+    builder.ivar_get(BUILT)
 }
 
 /// Where a builder is: made, used up by `build`, or allocated by Ruby and
@@ -181,11 +183,9 @@ mod specflagbuilder_terminals {
 
     pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecFlag::builder)?;
-        let object = ruby
-            .obj_wrap(RFlagBuilder(Builder::ready(builder)))
-            .as_value();
+        let object = ruby.obj_wrap(RFlagBuilder(Builder::ready(builder)));
         keep_built::<RFlag>(ruby, object, class)?;
-        Ok(object)
+        Ok(object.as_value())
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RFlagBuilder>) -> Result<Value, Error> {
@@ -195,7 +195,7 @@ mod specflagbuilder_terminals {
             rb_self.is_frozen(),
         )?;
         let value = on(ruby, move || builder.build())?;
-        owned_as::<RFlag>(ruby, value, built_class::<RFlag>(ruby, rb_self.as_value())?)
+        owned_as::<RFlag>(ruby, value, built_class::<RFlag>(ruby, rb_self)?)
     }
 
     pub fn initialize_copy(
@@ -204,14 +204,12 @@ mod specflagbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
-        let from = other;
+        let from = Obj::<RFlagBuilder>::try_convert(other)?;
         let other = <&RFlagBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecFlagBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
-            rb_self
-                .as_value()
-                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+            rb_self.ivar_set(BUILT, class)?;
         }
         Ok(())
     }
@@ -255,11 +253,9 @@ mod specargbuilder_terminals {
 
     pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecArg::builder)?;
-        let object = ruby
-            .obj_wrap(RArgBuilder(Builder::ready(builder)))
-            .as_value();
+        let object = ruby.obj_wrap(RArgBuilder(Builder::ready(builder)));
         keep_built::<RArg>(ruby, object, class)?;
-        Ok(object)
+        Ok(object.as_value())
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RArgBuilder>) -> Result<Value, Error> {
@@ -268,7 +264,7 @@ mod specargbuilder_terminals {
                 .0
                 .finish(ruby, "Ferro::UsageLib::SpecArgBuilder", rb_self.is_frozen())?;
         let value = on(ruby, move || builder.build())?;
-        owned_as::<RArg>(ruby, value, built_class::<RArg>(ruby, rb_self.as_value())?)
+        owned_as::<RArg>(ruby, value, built_class::<RArg>(ruby, rb_self)?)
     }
 
     pub fn initialize_copy(
@@ -277,14 +273,12 @@ mod specargbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
-        let from = other;
+        let from = Obj::<RArgBuilder>::try_convert(other)?;
         let other = <&RArgBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecArgBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
-            rb_self
-                .as_value()
-                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+            rb_self.ivar_set(BUILT, class)?;
         }
         Ok(())
     }
@@ -329,11 +323,9 @@ mod speccommandbuilder_terminals {
 
     pub fn of_built(ruby: &Ruby, class: RClass) -> Result<Value, Error> {
         let builder = on(ruby, SpecCommand::builder)?;
-        let object = ruby
-            .obj_wrap(RCommandBuilder(Builder::ready(builder)))
-            .as_value();
+        let object = ruby.obj_wrap(RCommandBuilder(Builder::ready(builder)));
         keep_built::<RCommand>(ruby, object, class)?;
-        Ok(object)
+        Ok(object.as_value())
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RCommandBuilder>) -> Result<Value, Error> {
@@ -343,11 +335,7 @@ mod speccommandbuilder_terminals {
             rb_self.is_frozen(),
         )?;
         let value = on(ruby, move || builder.build())?;
-        owned_as::<RCommand>(
-            ruby,
-            value,
-            built_class::<RCommand>(ruby, rb_self.as_value())?,
-        )
+        owned_as::<RCommand>(ruby, value, built_class::<RCommand>(ruby, rb_self)?)
     }
 
     pub fn initialize_copy(
@@ -356,14 +344,12 @@ mod speccommandbuilder_terminals {
         other: Value,
     ) -> Result<(), Error> {
         rb_self.check_frozen()?;
-        let from = other;
+        let from = Obj::<RCommandBuilder>::try_convert(other)?;
         let other = <&RCommandBuilder>::try_convert(other)?;
         let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecCommandBuilder")?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
-            rb_self
-                .as_value()
-                .funcall::<_, _, Value>("instance_variable_set", (BUILT, class))?;
+            rb_self.ivar_set(BUILT, class)?;
         }
         Ok(())
     }

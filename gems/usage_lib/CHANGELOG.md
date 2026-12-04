@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A builder made by `Sub.builder` no longer shows `Sub` in `inspect` or `instance_variables`, and a builder subclass that sets its own `@built` no longer raises `TypeError` from `build`.
+
 ## [0.10.1] - 2026-12-04
 
 ### Added
