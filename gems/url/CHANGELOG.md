@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-04
+
 ### Added
 
 - Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
@@ -249,7 +251,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.12.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.15.0...HEAD
+[0.15.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.15.0
 [0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.12.0
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.3

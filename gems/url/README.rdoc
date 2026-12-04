@@ -196,7 +196,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.12.0",
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.15.0",
     glob: "gems/url/*.gemspec"
 
 --
@@ -214,17 +214,17 @@ points it at this gem's folder.
 
 A precompiled gem works on one Ruby. The Compatibility section of this
 README says which, and what happens on another. The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.12.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.15.0]
 on GitHub has a gem file for each system, and a <tt>SHA256SUMS</tt>
 file that lists the SHA-256 of each:
 
   System                       Gem file
-  Linux on x86_64, with glibc  ferro-url-0.12.0-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-url-0.12.0-aarch64-linux-gnu.gem
-  Linux on x86_64, with musl   ferro-url-0.12.0-x86_64-linux-musl.gem
-  Linux on arm64, with musl    ferro-url-0.12.0-aarch64-linux-musl.gem
-  macOS on arm64               ferro-url-0.12.0-arm64-darwin.gem
-  Windows on x64               ferro-url-0.12.0-x64-mingw-ucrt.gem
+  Linux on x86_64, with glibc  ferro-url-0.15.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-url-0.15.0-aarch64-linux-gnu.gem
+  Linux on x86_64, with musl   ferro-url-0.15.0-x86_64-linux-musl.gem
+  Linux on arm64, with musl    ferro-url-0.15.0-aarch64-linux-musl.gem
+  macOS on arm64               ferro-url-0.15.0-arm64-darwin.gem
+  Windows on x64               ferro-url-0.15.0-x64-mingw-ucrt.gem
 
 Download the gem file for your system and <tt>SHA256SUMS</tt>, and
 check that the SHA-256 this prints matches the gem file's line in
@@ -236,20 +236,20 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-url-0.12.0-x86_64-linux-gnu.gem
+  sha256sum ferro-url-0.15.0-x86_64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-url-0.12.0-arm64-darwin.gem
+  shasum -a 256 ferro-url-0.15.0-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-url-0.12.0-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-url-0.15.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file with <tt>gem install</tt>, here for Linux on
 x86_64 with glibc:
 
-  gem install ./ferro-url-0.12.0-x86_64-linux-gnu.gem
+  gem install ./ferro-url-0.15.0-x86_64-linux-gnu.gem
 
 In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
@@ -263,13 +263,13 @@ SPDX-SnippetEnd
 ++
 
 On Ruby 4.0, no precompiled gem applies. The release also has the
-source gem, <tt>ferro-url-0.12.0.gem</tt>, which <tt>gem install</tt>
+source gem, <tt>ferro-url-0.15.0.gem</tt>, which <tt>gem install</tt>
 compiles as Bundler does; check it against <tt>SHA256SUMS</tt> the same
 way. Install it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0
 fails while <tt>gem install</tt> builds the reference; "Build the
 reference" in the Documentation section says how to read it:
 
-  gem install --no-document ./ferro-url-0.12.0.gem
+  gem install --no-document ./ferro-url-0.15.0.gem
 
 === Require it
 
