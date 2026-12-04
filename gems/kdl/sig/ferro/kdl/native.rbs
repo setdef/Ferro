@@ -69,8 +69,8 @@ module Ferro
       def self.node_index_set: (Node node, Integer index, value_parts value) -> nil
       def self.node_key_set: (Node node, String key, value_parts value) -> nil
       def self.node_return_retained: (Node node, Array[bool] keep) -> nil
-      def self.node_sort_by: (Node node, Array[KdlEntry] entries, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero compare) -> nil
-      def self.node_sort_by_key: (Node node, Array[KdlEntry] entries, ^(KdlEntry) -> Comparable f) -> nil
+      def self.node_sort_by: (Node node, Array[KdlEntry] entries, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero compare) -> Array[Entry]
+      def self.node_sort_by_key: (Node node, Array[KdlEntry] entries, ^(KdlEntry) -> Comparable f) -> Array[Entry]
       def self.release: (Document | Node | Entry native) -> nil
       def self.node_entries_owned: (Node node) -> Array[Entry]
       def self.node_entry_owned: (Node node, node_key_parts key) -> Entry?

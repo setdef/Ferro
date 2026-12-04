@@ -172,22 +172,62 @@ module Ferro
       # The name of the method lending a place, as a refused change names it.
       private def borrower: (Symbol method) -> String
 
+      # Lends the place to the block of `method` for as long as the given
+      # block runs (Loan.during), refusing a frozen receiver.
+      private def on_loan: [T] (Symbol method) { (Loan loan, nil lent) -> T } -> T
+
       # Lends the place, yields the copy `read` makes, or answers nil
       # without yielding where it makes none, and stores the copy with
-      # `write` however the block ends.
+      # `write` however the block ends, which ends the loan.
       private def lend_copy: [C, T] (Symbol method, ^() -> C? read, ^(C copy) -> void write) { (C copy) -> T } -> T?
 
-      # Yields `copy` and stores it with `write` however the block ends.
-      private def give: [C, T] (C copy, ^(C copy) -> void write) { (C copy) -> T } -> T
+      # Stores `copy` with `write`, then freezes it, as Rust's move into the
+      # place leaves the caller nothing to change.
+      private def stored: [C] (^(C copy) -> void write, C copy) -> void
 
-      # Stores `copy`; a copy that cannot be stored ends the loan and
-      # raises, unless the block is already raising.
-      private def give_back: [C] (C copy, ^(C copy) -> void write, bool failing) -> void
+      # Yields `copy` and stores it with `store` however the block ends.
+      private def give: [C, T] (C copy, ^(C copy) -> void store) { (C copy) -> T } -> T
+
+      # Stores `copy` with `store`. A copy that cannot be stored, or a
+      # receiver frozen during the block, raises, unless the block is
+      # already raising, and leaves the copy as the block left it.
+      private def give_back: [C] (C copy, ^(C copy) -> void store, bool failing) -> void
 
       # Lends the place, yields the frozen value `read` answers, or answers
       # nil without yielding where it answers none, and stores what the
       # block answers with `write`.
       private def lend_value: [V, T] (Symbol method, ^() -> [bool, V] read, ^(T answer) -> void write) { (V value) -> T } -> T?
+    end
+
+    # A loan of a native value's place to the block of a `&mut` accessor
+    # (doc/contributors/design/gems/kdl.md, "The loan"). It lasts while
+    # the block given to `during` runs, and ends with the store `finish`
+    # runs or, when nothing stored, when that block ends, however it ends.
+    # Asynchronous exceptions wait while it starts, while a store runs,
+    # and while it is released, so none leaves it open.
+    class Loan
+      @native: Native::Document | Native::Node | Native::Entry
+      @open: bool
+
+      # Starts the loan with `lend`, yields it and what `lend` answered,
+      # and releases it once the block ends, unless a store ended it.
+      def self.during: [L, T] (Native::Document | Native::Node | Native::Entry native, ^() -> L lend) { (Loan loan, L lent) -> T } -> T
+
+      def initialize: (Native::Document | Native::Node | Native::Entry native) -> void
+
+      # Calls `lend`, which starts the loan, and marks it open.
+      def start: [L] (^() -> L lend) -> L
+
+      # Runs the store the block makes, which ends the loan once it is
+      # done, and marks it ended.
+      def finish: [T] () { () -> T } -> T
+
+      # Runs the store the block makes, which keeps the loan for the next
+      # item of an iteration.
+      def keep: [T] () { () -> T } -> T
+
+      # Ends the loan, if it is still open, with nothing stored.
+      def release: () -> void
     end
 
     module Snapshot
@@ -219,6 +259,9 @@ module Ferro
     class KdlNode
       include Owned
 
+      # Lends the place for the whole iteration, yields each copy `read`
+      # makes in turn, and stores it with `write` when that call ends,
+      # keeping the loan until the last one.
       private def lend_each: [C] (Symbol method, ^(Integer index) -> C? read, ^(Integer index, C copy) -> void write) { (C copy) -> void } -> self
 
       private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero | ^(KdlEntry) -> Comparable closure) -> nil
@@ -257,3 +300,4 @@ module Ferro
     end
   end
 end
+

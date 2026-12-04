@@ -525,4 +525,123 @@ class TestBorrows < Minitest::Test
     assert_equal 4, node.children.nodes.first.get(0).as_integer
     assert_equal 5, node.children.nodes.first.children.nodes.first.get(0).as_integer
   end
+
+  # iter_mut and iter_children_mut lend the node for the whole call, as
+  # EntryIterMut holds &mut for the whole iteration, so a change between
+  # two items, here from another thread, raises, and no item moves from
+  # the index it is lent from.
+  def test_iter_mut_holds_the_node_between_items
+    node = KdlNode.parse("a 1 2 3 { b; c; }")
+    refused = []
+    change = lambda do
+      node.insert(0, 0)
+      :changed
+    rescue RuntimeError => error
+      error.class
+    end
+    between = TracePoint.new(:c_return) do |trace|
+      refused << Thread.new(&change).value if %i[node_return_entry_at node_return_child_at].include?(trace.method_id)
+    end
+    seen = []
+
+    between.enable(target_thread: Thread.current) do
+      node.iter_mut { |entry| seen << entry.value.as_integer }
+      node.iter_children_mut { |child| seen << child.name.value }
+    end
+
+    assert_equal [1, 2, 3, "b", "c"], seen
+    assert_equal [RuntimeError] * 5, refused
+    assert_equal "a 1 2 3 { b; c; }", node.to_s
+  end
+
+  # A store that raises, as when a TracePoint raises before it runs, still
+  # ends the loan, so the node is free to change afterwards.
+  def test_a_store_that_raises_ends_the_loan
+    stores = {
+      node_return_entries: -> (node) { node.entries_mut(&:pop) },
+      node_return_value: -> (node) { node.get_mut(0) { |_value| KdlValue::Integer.new(5) } },
+      node_return_entry_at: -> (node) { node.iter_mut { |entry| entry.set_value(5) } },
+      node_return_retained: -> (node) { node.retain { |_entry| false } },
+    }
+
+    stores.each do |store, change|
+      node = KdlNode.parse("a 2 1")
+      failing = TracePoint.new(:c_call) { |trace| raise IOError, "in the store" if trace.method_id == store }
+
+      assert_raises(IOError) { failing.enable(target_thread: Thread.current) { change.call(node) } }
+      node.set_name("b")
+
+      assert_equal "b 2 1", node.to_s
+    end
+  end
+
+  # An exception another thread raises waits while a store runs, so the
+  # store completes, and is raised after it, with the node free to change.
+  def test_a_store_completes_before_another_threads_exception
+    node = KdlNode.parse("a 1 2")
+    main = Thread.current
+    late = TracePoint.new(:c_call) do |trace|
+      Thread.new { main.raise(IOError, "late") }.join if trace.method_id == :node_return_entries
+    end
+
+    error = assert_raises(IOError) { late.enable(target_thread: main) { node.entries_mut(&:pop) } }
+
+    assert_equal "late", error.message
+    assert_equal "a 1", node.to_s
+    node.set_name("b")
+
+    assert_equal "b 1", node.to_s
+  end
+
+  # An exception another thread raises while the loan starts waits until
+  # the loan is recorded, so the release after it ends the loan.
+  def test_an_exception_while_a_loan_starts_ends_the_loan
+    node = KdlNode.parse("a 1")
+    main = Thread.current
+    early = TracePoint.new(:c_return) do |trace|
+      Thread.new { main.raise(IOError, "early") }.join if trace.method_id == :lend
+    end
+
+    assert_raises(IOError) { early.enable(target_thread: main) { node.entries_mut { |_entries| flunk } } }
+    node.set_name("b")
+
+    assert_equal "b 1", node.to_s
+  end
+
+  # A block that freezes its lender leaves its copy unstored, and the
+  # store raises FrozenError, as Array#map! does, unless the block is
+  # already raising.
+  def test_a_lender_frozen_during_its_block_refuses_the_store
+    changes = [
+      -> (node) { node.entries_mut { |entries| node.freeze && entries.pop } },
+      -> (node) { node.get_mut(0) { node.freeze && KdlValue::Integer.new(5) } },
+      -> (node) { node.iter_mut { |entry| node.freeze && entry.set_value(5) } },
+      -> (node) { node.sort_by { |_left, _right| node.freeze && 0 } },
+      -> (node) { node.retain { |_entry| node.freeze && false } },
+    ]
+
+    changes.each do |change|
+      node = KdlNode.parse("a 2 1")
+
+      assert_same node, assert_raises(FrozenError) { change.call(node) }.receiver
+      assert_equal "a 2 1", node.to_s
+    end
+    node = KdlNode.parse("a 1")
+
+    assert_raises(IOError) { node.entries_mut { node.freeze && raise(IOError) } }
+    assert_equal "a 1", node.to_s
+  end
+
+  # A copy that cannot be stored is left as the block left it: nothing in
+  # it is frozen, the caller's own objects included.
+  def test_a_refused_copy_is_left_unfrozen
+    node = KdlNode.parse("a 1")
+    mine = +"2"
+    lent = nil
+
+    assert_raises(TypeError) { node.entries_mut { |entries| (lent = entries) << mine } }
+    refute_predicate mine, :frozen?
+    refute_predicate lent, :frozen?
+    assert_equal "a 1", node.to_s
+  end
 end

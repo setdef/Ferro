@@ -367,6 +367,18 @@ fn returned<R: Send>(
     node.0.change_node(ruby, reach, Loan::Ends, change)
 }
 
+/// Runs `change`, which stores what one call of an iterator's block had,
+/// keeping the loan of `node`'s place for the next call (`Loan::Kept`).
+fn kept<R: Send>(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    reach: Reach,
+    change: impl FnOnce(&mut KdlNode) -> R + Send,
+) -> Result<R, Error> {
+    node.check_frozen()?;
+    node.0.change_node(ruby, reach, Loan::Kept, change)
+}
+
 /// A copy of the entry a native `Entry` holds.
 fn entry_copy(ruby: &Ruby, entry: &Entry) -> Result<KdlEntry, Error> {
     let spot = entry.held().spot(ruby)?;
@@ -453,12 +465,12 @@ fn return_entry(
     })
 }
 
-/// Stores the copy `iter_mut`'s block had in the entry at `index`
-/// (`src/node.rs:534`), the one lent when the call began, since the loan
-/// refuses every other change.
+/// Stores the copy one call of `iter_mut`'s block had in the entry at
+/// `index` (`src/node.rs:534`), the one lent to that call, since the loan,
+/// which lasts the whole iteration, refuses every other change.
 fn return_entry_at(ruby: &Ruby, node: Obj<Node>, index: usize, entry: &Entry) -> Result<(), Error> {
     let entry = entry_copy(ruby, entry)?;
-    returned(ruby, node, Reach::Flat, |kdl| {
+    kept(ruby, node, Reach::Flat, |kdl| {
         if let Some(place) = kdl.entries_mut().get_mut(index) {
             *place = entry;
         }
@@ -482,12 +494,13 @@ fn child_owned_at(ruby: &Ruby, node: &Node, index: usize) -> Result<Option<Node>
     Ok(found.map(owned))
 }
 
-/// Stores the copy `iter_children_mut`'s block had in the child at `index`
-/// (`src/node.rs:546`). The child it replaces drops recursively, so the
+/// Stores the copy one call of `iter_children_mut`'s block had in the
+/// child at `index` (`src/node.rs:546`), keeping the loan, as
+/// `return_entry_at` does. The child it replaces drops recursively, so the
 /// change reaches deep.
 fn return_child_at(ruby: &Ruby, node: Obj<Node>, index: usize, child: &Node) -> Result<(), Error> {
     let child = node_copy(ruby, child)?;
-    returned(ruby, node, Reach::Deep, |kdl| {
+    kept(ruby, node, Reach::Deep, |kdl| {
         if let Some(place) = kdl
             .children_mut()
             .as_mut()

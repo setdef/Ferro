@@ -10,9 +10,9 @@
 //! `retain`, `sort_by`, and `sort_by_key` call Ruby's block. None of them
 //! runs Ruby under a native value's lock: `retain` gets the block's answers
 //! from Ruby first, since the crate's `retain` visits each entry once, in
-//! order, and the sorts sort a copy of the entries in a node of their own,
-//! then store it, as `entries_mut`'s block stores its Array
-//! (`borrow.rs`).
+//! order, and the sorts sort a copy of the entries in a node of their own
+//! and answer it, for Ruby to store as `entries_mut`'s block stores its
+//! Array (`borrow.rs`).
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -283,20 +283,21 @@ fn mark(entry: &KdlEntry) -> usize {
     entry.span().offset()
 }
 
-/// Puts back the spans `marked` took, and stores the sorted entries in
-/// `node`, ending the loan of its place to the sort's block. A panic in
-/// the sort is raised first: a stashed Ruby error, raised by the block, or
+/// Puts back the spans `marked` took, and answers the sorted entries, each
+/// in a tree of its own, for Ruby to store as `entries_mut`'s block stores
+/// its Array, ending the loan of the node's place to the sort's block once
+/// it has checked that the node is not frozen. A panic in the sort is
+/// raised first: a stashed Ruby error, raised by the block, or
 /// `ArgumentError` with std's text for a comparison that is not a total
 /// order, by the error rule's fourth bullet, since no check before the
 /// sort can find one.
 fn sorted(
     ruby: &Ruby,
-    node: Obj<Node>,
     outcome: Result<(), Panic>,
     failure: RefCell<Option<Error>>,
     sorting: &KdlNode,
     spans: &[(usize, usize)],
-) -> Result<(), Error> {
+) -> Result<RArray, Error> {
     if let Some(error) = failure.into_inner() {
         return Err(error);
     }
@@ -313,17 +314,15 @@ fn sorted(
             entry.set_span(span);
         }
     }
-    changed(ruby, node, Loan::Ends, move |kdl| {
-        *kdl.entries_mut() = entries;
-    })
+    Ok(ruby.ary_from_iter(entries.into_iter().map(owned)))
 }
 
 /// `KdlNode::sort_by` (`src/node.rs:736-741`), on a copy of the entries,
 /// with `compare`, which takes two of `items`, the frozen Ruby entries in
 /// their order before the sort, and answers what `Array#sort`'s block
 /// answers (`ordering_of`).
-fn sort_by(ruby: &Ruby, node: Obj<Node>, items: RArray, compare: Value) -> Result<(), Error> {
-    let (mut sorting, spans) = marked(ruby, &node)?;
+fn sort_by(ruby: &Ruby, node: &Node, items: RArray, compare: Value) -> Result<RArray, Error> {
+    let (mut sorting, spans) = marked(ruby, node)?;
     let failure = RefCell::new(None);
     let outcome = quietly(|| {
         sorting.sort_by(|left, right| {
@@ -346,7 +345,7 @@ fn sort_by(ruby: &Ruby, node: Obj<Node>, items: RArray, compare: Value) -> Resul
             })
         });
     });
-    sorted(ruby, node, outcome, failure, &sorting, &spans)
+    sorted(ruby, outcome, failure, &sorting, &spans)
 }
 
 /// A key a Ruby block answered for `sort_by_key`, which orders as Ruby's
@@ -399,8 +398,8 @@ impl Ord for Key<'_> {
 /// `KdlNode::sort_by_key` (`src/node.rs:745-751`), on a copy of the
 /// entries, with `key`, which takes one of `items` and answers a key that
 /// orders by `<=>`.
-fn sort_by_key(ruby: &Ruby, node: Obj<Node>, items: RArray, key: Value) -> Result<(), Error> {
-    let (mut sorting, spans) = marked(ruby, &node)?;
+fn sort_by_key(ruby: &Ruby, node: &Node, items: RArray, key: Value) -> Result<RArray, Error> {
+    let (mut sorting, spans) = marked(ruby, node)?;
     let failure = RefCell::new(None);
     let outcome = quietly(|| {
         sorting.sort_by_key(|entry| {
@@ -421,7 +420,7 @@ fn sort_by_key(ruby: &Ruby, node: Obj<Node>, items: RArray, key: Value) -> Resul
             }
         });
     });
-    sorted(ruby, node, outcome, failure, &sorting, &spans)
+    sorted(ruby, outcome, failure, &sorting, &spans)
 }
 
 /// Defines the functions on `Native` that edit a node's entries.

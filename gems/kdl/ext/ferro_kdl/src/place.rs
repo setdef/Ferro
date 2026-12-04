@@ -199,8 +199,14 @@ fn lent_message(method: &str) -> String {
 pub enum Loan {
     /// An ordinary change, which a loan refuses.
     Refused,
-    /// The change that ends the loan, storing what the block had.
+    /// The change that ends the loan, storing what the block had. The loan
+    /// ends only once the change is done, so a store that fails leaves it
+    /// to the lender to release, and no other loan can start between the
+    /// two.
     Ends,
+    /// A change that stores what one call of the block had and keeps the
+    /// loan for the next, as the mutable iterators store each item.
+    Kept,
     /// A change that starts a loan to the block of the method named, which
     /// a loan already running refuses.
     Starts(String),
@@ -377,10 +383,10 @@ impl Held {
     /// stack, into a tree of its own first.
     ///
     /// A loan of the place to a block refuses the change, unless the change
-    /// ends the loan, which it does before anything else, so the loan ends
-    /// even when the change fails. A change that starts a loan starts it
-    /// only once the change is done, under the same lock, so no other
-    /// change comes between the two.
+    /// stores what the block had, which ends the loan or keeps it once the
+    /// change is done. A change that starts a loan starts it only once the
+    /// change is done, under the same lock, so no other change comes
+    /// between the two.
     fn change<R: Send>(
         &self,
         reach: Reach,
@@ -391,15 +397,12 @@ impl Held {
     ) -> Result<R, Fault> {
         let mut guard = self.lock();
         let state = &mut *guard;
-        let starts = match loan {
-            Loan::Ends => {
-                state.lent = None;
-                None
-            }
+        let lent = match loan {
+            Loan::Kept => state.lent.clone(),
             Loan::Refused | Loan::Starts(_) if state.lent.is_some() => {
                 return Err(Fault::Lent(state.lent.clone().unwrap_or_default()));
             }
-            Loan::Refused => None,
+            Loan::Ends | Loan::Refused => None,
             Loan::Starts(method) => Some(method),
         };
         let spot = state.spot.as_mut().ok_or(Fault::Uninitialized)?;
@@ -416,7 +419,7 @@ impl Held {
         let outcome = run(tree, reach, change)
             .map_err(Fault::Panic)?
             .ok_or(Fault::Lost)?;
-        state.lent = starts;
+        state.lent = lent;
         drop(guard);
         Ok(outcome)
     }
@@ -708,19 +711,40 @@ mod tests {
             .unwrap();
     }
 
-    /// The change that stores the copy ends the loan before it runs, so a
-    /// panic in it leaves the object free to change, and `release` ends a
-    /// loan with nothing stored.
+    /// A store that fails leaves the loan running, for the lender to end
+    /// with `release`, so no other loan can start before the lender knows
+    /// its own has ended.
     #[test]
-    fn a_loan_ends_when_its_store_panics_or_it_is_released() {
+    fn a_loan_outlives_a_store_that_panics_until_it_is_released() {
         let held = held("a 1");
         held.lend("m".to_owned()).unwrap();
         let outcome = held.document_changed(Reach::Flat, Loan::Ends, |_| -> () {
             panic!("storing");
         });
         assert_eq!(outcome, Err(Fault::Panic(Panic("storing".to_owned()))));
-        held.lend("m".to_owned()).unwrap();
+        assert_eq!(held.lend("n".to_owned()), Err(Fault::Lent("m".to_owned())));
         held.release();
+        held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format)
+            .unwrap();
+    }
+
+    /// A store that keeps the loan changes the place and leaves every other
+    /// change refused, as the mutable iterators store each item.
+    #[test]
+    fn a_store_that_keeps_the_loan_leaves_other_changes_refused() {
+        let held = held("a 1");
+        held.lend("m".to_owned()).unwrap();
+        held.document_changed(Reach::Flat, Loan::Kept, |document| {
+            document.nodes_mut().clear();
+        })
+        .unwrap();
+        assert_eq!(text(&held.place().unwrap()), "");
+        assert_eq!(
+            held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format),
+            Err(Fault::Lent("m".to_owned()))
+        );
+        held.document_changed(Reach::Flat, Loan::Ends, |_| ())
+            .unwrap();
         held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format)
             .unwrap();
     }

@@ -797,10 +797,11 @@ module Ferro
       # #iter answers, an EntryIter of frozen copies.
       #
       # Rust's `EntryIterMut` holds the node for as long as the iterator
-      # lives, which Ruby cannot see end, so the node is lent only while a
-      # call of the block runs: while it runs, a change to the node raises
-      # RuntimeError. Raises FrozenError on a frozen node when given a
-      # block.
+      # lives, which is the call here: until the call ends, a change to the
+      # node, from the block or another thread, raises RuntimeError, so no
+      # entry moves from the place it is lent from. A block that freezes
+      # the node makes the store raise FrozenError. Raises FrozenError on a
+      # frozen node when given a block.
       #
       # Mirrors `KdlNode::iter_mut`
       # ([src/node.rs:534](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#534)).
@@ -835,8 +836,8 @@ module Ferro
       # Answers the node. Without a block, answers what #iter_children
       # answers, a ChildrenIter of frozen copies.
       #
-      # While a call of the block runs, a change to the node raises
-      # RuntimeError. Raises FrozenError on a frozen node when given a
+      # Until the call ends, a change to the node raises RuntimeError, as
+      # for #iter_mut. Raises FrozenError on a frozen node when given a
       # block.
       #
       # Mirrors `KdlNode::iter_children_mut`

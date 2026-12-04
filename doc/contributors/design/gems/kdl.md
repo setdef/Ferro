@@ -323,7 +323,8 @@ These choices inside the decision were made while building it:
   already raising, whose exception goes on unchanged.
 - The copy is frozen deeply once stored, items and their native values
   included, so an entry the caller put into the Array is frozen too, as
-  Rust's move into the `Vec` leaves the caller nothing to change.
+  Rust's move into the `Vec` leaves the caller nothing to change. A copy
+  that is not stored is not frozen ("The loan").
 - `ensure_children` makes the children before it lends them, as the
   crate's does, so it changes the node without a block too, and raises
   `FrozenError` on a frozen node either way.
@@ -334,24 +335,28 @@ These choices inside the decision were made while building it:
 
 `KdlNode::iter_mut` and `iter_children_mut` (`src/node.rs:534`, `:546`)
 return `EntryIterMut` and `ChildrenIterMut` (`:495`, `:517`), which hold
-the node for as long as the iterator lives. Ruby cannot see an iterator's
-life end: an external `next` would leave the node lent until the caller
-reached `StopIteration`, and an abandoned Enumerator's paused fiber never
-runs its `ensure`. So given a block, each method lends one item at a
-time, a copy in a tree of its own, and stores it in its place when that
-call of the block ends, however it ends, through the loan below; the node
-is lent only while a call runs, and a change to it from the block raises
-`RuntimeError` naming `iter_mut` or `iter_children_mut`. Writing each
-item back at the following `next` was weighed and lost, since it loses
-the last item's change when the caller stops early. The next item is read
-after the last one is stored, so a block sees its predecessors' changes
-in the node, and a `break` or a raise leaves the items after it unlent.
-The method answers the node, as `each` answers its receiver, since the
-block has no one value to answer. Without a block, each answers what
-`iter` and `iter_children` answer, frozen copies, as a `&mut` accessor
-without a block is a reader. The store replaces the item at the index it
-was lent from, which the loan keeps in place, and `iter_children_mut`'s
-store changes a child, so it reaches deep like `nodes_mut`'s.
+`&mut` to the node for as long as the iterator lives. Ruby cannot see an
+iterator's life end: an external `next` would leave the node lent until
+the caller reached `StopIteration`, and an abandoned Enumerator's paused
+fiber never runs its `ensure`. So each method takes a block, the
+iterator's life, and lends the node once for the whole call, through the
+loan below: a change to the node from the block or from another thread
+raises `RuntimeError` naming `iter_mut` or `iter_children_mut` until the
+call ends, however it ends. Each call of the block gets one item, a copy
+in a tree of its own, and the copy is stored in its place when that call
+ends, however it ends, by a store that keeps the loan (`Loan::Kept`), so
+the next item is read after the last one is stored and a block sees its
+predecessors' changes in the node. No item moves from the index it was
+lent from while the call runs, so none is lent twice or skipped. Lending
+and releasing for each item was the first build, and lost: another
+thread's change between two items shifted the indexes. Writing each item
+back at the following `next` lost too, since it loses the last item's
+change when the caller stops early. A `break` or a raise leaves the
+items after it unlent. The method answers the node, as `each` answers its
+receiver, since the block has no one value to answer. Without a block,
+each answers what `iter` and `iter_children` answer, frozen copies, as a
+`&mut` accessor without a block is a reader. `iter_children_mut`'s store
+changes a child, so it reaches deep like `nodes_mut`'s.
 The crate has no test of either method.
 
 ### The loan
@@ -363,7 +368,7 @@ The loan lives in the native value's state, beside the place, under the
 same lock as every change (`Held`, `place.rs`), so a check in Ruby that a
 thread switch could separate from the change does not decide it. The
 accessor lends the place, reads the copy, yields it, and stores it
-through a function that ends the loan and changes the place under one
+through a function that changes the place and ends the loan under one
 lock (`Loan::Ends`), so no change can come between the block's end and
 the store. `ensure_children` makes the children and starts its loan
 under one lock too (`Loan::Starts`). The message names the accessor,
@@ -373,6 +378,35 @@ Reading the lender is not a change, and reads it as it was before the
 block, as a frozen copy a reader answered does. In a nested edit each
 lender refuses changes until its own block ends, which Ruby's stack of
 blocks ends inner first, as Rust's borrows end.
+
+A loan ends exactly once. A store ends it only once the store is done, so
+a store that fails, as a copy of another class does, leaves the loan to
+the accessor, which releases it in `ensure` unless its store completed
+(`Loan`, `lib/ferro/kdl/internal/loan.rb`). Ruby delivers an
+asynchronous exception, from `Thread#raise`, `Thread#kill`, `Timeout`, or
+Ctrl-C, at almost any point, so the accessor starts the loan and marks it
+started, runs each store and marks it done, and releases a loan still
+open, each inside `Thread.handle_interrupt(Object => :never)`: such an
+exception waits until that step is done and arrives after it, with the
+loan ended by the store or released. One that arrived between the loan's
+start and the `ensure` that releases it would leave the lender refusing
+every change for good, and one between a store and its mark would leave
+the release to end a loan another thread had started since. The block
+itself runs with the caller's handling of such exceptions. A block
+that never ends cannot release its loan: one suspended in a Fiber that is
+never resumed, as `enum_for(:iter_mut).next` leaves it, or a sort whose
+comparison suspends in an `Enumerator`'s Fiber, keeps the lender refusing
+changes for as long as the lender lives, since Ruby runs no `ensure` of an
+abandoned Fiber. The RDoc says so.
+
+A store first checks that the Ruby receiver is not frozen, so a block
+that freezes its lender, as `Ractor.make_shareable` does, raises
+`FrozenError` naming the lender and stores nothing, as `Array#map!`
+raises for an Array frozen during its block, unless the block is already
+raising, whose exception goes on unchanged. The copy is frozen only once
+it is stored: a copy refused with `TypeError` or `FrozenError` is left as
+the block left it, so an object of the caller's that the block put in a
+lent Array is never frozen by a store that refused it.
 
 The copies `get_mut`, `nodes_mut`, `entries_mut`, `entry_mut`, and
 `ensure_children` lend are each in a tree of their own from the start, so the node's tree is not
@@ -436,7 +470,10 @@ order, and then runs the crate's `retain` with those answers, since
 crate's `sort_by` and `sort_by_key` on a copy of the entries in a node of
 the gem's own, with each entry's index as its span's offset, so the
 comparison finds the Ruby entry it stands for wherever the sort has
-moved it; the spans go back before the store. A block's error, or a
+moved it; the spans go back before the sorted entries return to Ruby,
+which stores them as `entries_mut`'s store does, after the same check
+that the node was not frozen during the block ("The loan"). A block's
+error, or a
 `break`, stops calling Ruby, answers `Equal` from then on, and is raised
 once the sort returns, and nothing is stored. The comparison's answer is
 read as `Array#sort` reads its block's answer, by Ruby's own `rb_cmpint`,

@@ -223,8 +223,11 @@ module Ferro
           return _ = children
         end
 
-        copy = KdlDocument.__send__(:new, Native.node_lend_ensured_children(native, borrower(:ensure_children)))
-        give(copy, -> (document) { Native.node_return_ensured_children(native, (_ = document).__send__(:native)) }, &)
+        lend = -> { Native.node_lend_ensured_children(native, borrower(:ensure_children)) }
+        write = -> (document) { Native.node_return_ensured_children(native, (_ = document).__send__(:native)) }
+        Loan.during(native, lend) do |loan, lent|
+          give(KdlDocument.__send__(:new, lent), -> (copy) { loan.finish { stored(write, copy) } }, &)
+        end
       end
 
       def format_mut(&)
@@ -282,15 +285,13 @@ module Ferro
 
       def retain(keep = nil, &block)
         keep = Arguments.closure("keep", keep, block)
-        writable!
-        Native.lend(native, borrower(:retain))
-        answers = nil
-        begin
+        on_loan(:retain) do |loan|
           answers = entries.map { |entry| keep.call(entry) ? true : false }
-        ensure
-          Native.release(native) if answers.nil?
+          loan.finish do
+            writable!
+            Native.node_return_retained(native, answers)
+          end
         end
-        Native.node_return_retained(native, _ = answers)
       end
 
       def sort_by(compare = nil, &block)
@@ -302,18 +303,16 @@ module Ferro
       end
 
       private def sort(method, closure)
-        writable!
-        Native.lend(native, borrower(method))
-        sorted = false
-        begin
-          if method == :sort_by
+        on_loan(method) do |loan|
+          sorted = if method == :sort_by
             Native.node_sort_by(native, entries, _ = closure)
           else
             Native.node_sort_by_key(native, entries, _ = closure)
           end
-          sorted = true
-        ensure
-          Native.release(native) unless sorted
+          loan.finish do
+            writable!
+            Native.node_return_entries(native, sorted)
+          end
         end
         nil
       end
@@ -355,21 +354,13 @@ module Ferro
       end
 
       private def lend_each(method, read, write)
-        writable!
-        index = 0
-        loop do
-          found = false
-          lend_copy(
-            method,
-            -> { read.call(index) },
-            -> (copy) { write.call(index, _ = copy) }
-          ) do |copy|
-            found = true
-            yield copy
+        on_loan(method) do |loan|
+          index = 0
+          while (copy = read.call(index))
+            at = index
+            give(copy, -> (item) { loan.keep { stored(write.curry[at], item) } }) { |item| yield item }
+            index += 1
           end
-          break unless found
-
-          index += 1
         end
         self
       end

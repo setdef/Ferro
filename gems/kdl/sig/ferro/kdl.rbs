@@ -233,10 +233,9 @@ module Ferro
   #     are, and store what the block answers in the place, which must be
   #     of the place's class, or `nil` where the place is an `Option`.
   #
-  # KdlNode#iter_mut and KdlNode#iter_children_mut lend each entry or child
-  # in turn, a copy of your own, and store it when that call of the block
-  # ends, so the node is lent only while a call runs, and a change to it
-  # from the block raises RuntimeError.
+  # KdlNode#iter_mut and KdlNode#iter_children_mut lend the node for the
+  # whole call, and yield each entry or child in turn, a copy of your own,
+  # which they store when that call of the block ends.
   #
   # Blocks nest as Rust's borrows do, so a change reaches through two
   # levels and more:
@@ -259,7 +258,18 @@ module Ferro
   # iterates, so no change made during the block is lost when the copy is
   # stored over it. Rust's borrow checker refuses the same code when it
   # compiles. Reading the lender during the block is allowed, and reads
-  # the value as it was before the block.
+  # the value as it was before the block. A block that freezes its lender
+  # makes the store raise FrozenError and stores nothing, as Array#map!
+  # raises for an Array frozen during its block, unless the block is
+  # already raising. A copy that is not stored is left unfrozen.
+  #
+  # The loan ends when the block ends, however it ends, an exception that
+  # another thread raises included, which waits until the store is done.
+  # A block that never ends keeps it: a block suspended in a Fiber that is
+  # never resumed, such as `node.enum_for(:iter_mut).next` leaves, or a
+  # sort's block suspended inside an Enumerator, leaves the lender refusing
+  # every change for as long as it lives, since Ruby never runs the rest of
+  # an abandoned Fiber.
   #
   # ## Tuple variants
   #

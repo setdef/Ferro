@@ -34,50 +34,50 @@ module Ferro
         "#{self.class.inspect}##{method}"
       end
 
-      private def lend_copy(method, read, write, &)
+      private def on_loan(method, &)
         writable!
-        Native.lend(@native, borrower(method))
-        copy = nil
-        begin
-          copy = read.call
-        ensure
-          Native.release(@native) if copy.nil?
-        end
-        copy.nil? ? nil : give(copy, write, &)
+        Loan.during(@native, -> { Native.lend(@native, borrower(method)) }, &)
       end
 
-      private def give(copy, write)
+      private def lend_copy(method, read, write, &)
+        on_loan(method) do |loan|
+          copy = read.call
+          give(copy, -> (lent) { loan.finish { stored(write, lent) } }, &) if copy
+        end
+      end
+
+      private def stored(write, copy)
+        write.call(copy)
+        Owned.seal(_ = copy)
+      end
+
+      private def give(copy, store)
         outer = $!
         begin
           yield copy
         ensure
-          give_back(copy, write, !$!.equal?(outer))
+          give_back(copy, store, !$!.equal?(outer))
         end
       end
 
-      private def give_back(copy, write, failing)
-        write.call(copy)
+      private def give_back(copy, store, failing)
+        writable!
+        store.call(copy)
       rescue TypeError, FrozenError
-        Native.release(@native)
         raise unless failing
-      ensure
-        Owned.seal(_ = copy)
       end
 
       private def lend_value(method, read, write)
-        writable!
-        Native.lend(@native, borrower(method))
-        stored = false
-        begin
+        on_loan(method) do |loan|
           present, value = read.call
-          return nil unless present
+          next nil unless present
 
           answer = yield value
-          write.call(answer)
-          stored = true
+          loan.finish do
+            writable!
+            write.call(answer)
+          end
           answer
-        ensure
-          Native.release(@native) unless stored
         end
       end
     end
