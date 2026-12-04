@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Binds global-hotkey 0.11.0, up from 0.10.0. On macOS, a media key held down reports one press unless its hotkey repeats, where each of the system's auto-repeated key events reported another. On Windows, the release of a held hotkey is noticed every 10 ms, where it was every 50 ms.
 - **Breaking:** `Hotkey::HotKey` has a fourth member, `repeat`, between `key` and `id`, so `to_h`, `deconstruct`, `deconstruct_keys`, and `inspect` show it, `HotKey.new` and `#with` take it, and a hotkey's `debug` text, and the messages of `Error::AlreadyRegistered` and `Error::FailedToUnRegister`, read `repeat: false` between `key` and `id`.
+- On macOS, a second `GlobalHotKeyManager` made while the first lives no longer raises `Error::OsError`.
 - **Breaking:** The positional form of `HotKey.new` with an id is `HotKey.new(mods, key, repeat, id)`, the order of the crate's fields, where it was `HotKey.new(mods, key, id)`. A third positional argument is now `repeat`, so an Integer there raises `TypeError`.
 
 ### Fixed

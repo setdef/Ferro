@@ -118,8 +118,7 @@ module Ferro
   #
   # One process holds one copy of the crate's state: no other library in
   # the process may link global-hotkey, or on macOS the copy that started
-  # last takes every hotkey. On macOS, keep one manager for the process:
-  # a second one, made while the first lives, raises Error::OsError.
+  # last takes every hotkey.
   #
   # ## Threads and Ractors
   #

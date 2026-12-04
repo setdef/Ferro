@@ -54,21 +54,22 @@ global-hotkey keeps state the operating system holds once per process,
 so no other library loaded into the same process may link it
 ([`repository.md`](../repository.md), "Which crates, in which gem"). On
 macOS each copy installs a Carbon handler on the application's event
-target (`macos/mod.rs:69-76`), and the handler answers `noErr` for every
-hot key event (`macos/mod.rs:332-386`), so Carbon gives no earlier
-handler the event: the copy that installed its handler last takes every
-hotkey. That is why
+target (`macos/mod.rs:69-76`), and the handler of an earlier release answers `noErr` for every
+hot key event, so Carbon gives no earlier handler the event: such a copy
+that installed its handler last takes every hotkey. The handler of
+0.11.0 answers only the ids its manager holds (`macos/mod.rs:332-386`). That is why
 ferro-global_hotkey is global-hotkey's only home, and why the README
 tells users that no other library in their process may link it.
 
-The same handler limits a process to one manager on macOS. While a
-manager lives, `InstallEventHandler` refuses to install the handler
-again, and global-hotkey returns `Error::OsError` with
-`std::io::Error::last_os_error()` (`macos/mod.rs:69-80`). That reads
+A process may hold several managers on macOS. global-hotkey passes each
+manager's state to `InstallEventHandler` as the handler's data
+(`macos/mod.rs:69-76`), so a second install is not the same handler and
+Carbon takes it, and the handler answers only the ids its own manager
+holds (`macos/mod.rs:365-367`). When `InstallEventHandler` does refuse,
+global-hotkey returns `Error::OsError` with
+`std::io::Error::last_os_error()` (`macos/mod.rs:78-80`). That reads
 `errno`, not the `OSStatus` Carbon returned, so the error's text does
-not say why. The
-RDoc of `GlobalHotKeyManager.new` and the README say to keep one manager,
-and the desktop tests share one on macOS.
+not say why.
 
 ## How the halves divide the work
 

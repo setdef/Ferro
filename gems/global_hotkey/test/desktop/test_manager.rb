@@ -209,16 +209,13 @@ class TestManager < Minitest::Test
     assert_equal 1, peak, "two calls were inside Carbon's lock at once"
   end
 
-  # Carbon refuses to install the same handler twice, so while one manager
-  # lives, a second fails to install its own (macos/mod.rs:66-80).
-  def test_macos_has_one_manager_at_a_time
+  # global-hotkey passes each manager's state to Carbon as its handler's data
+  # (macos/mod.rs:69-76), so a second manager, made while the first lives,
+  # installs a handler of its own where Carbon refused the same handler twice.
+  def test_macos_a_second_manager_installs_its_own_handler
     skip_unless_platform(:macos)
 
-    error = assert_raises(Error::OsError) { GlobalHotkey::GlobalHotKeyManager.new }
-    assert_match(/\(os error \d+\)\z/, error.message)
-    io_error, = error.to_a
-    assert_kind_of SystemCallError, io_error
-    assert_equal error.message[/\(os error (\d+)\)\z/, 1].to_i, io_error.errno
+    assert_instance_of GlobalHotkey::GlobalHotKeyManager, GlobalHotkey::GlobalHotKeyManager.new
   end
 
   # A manager the garbage collector frees runs global-hotkey's Drop, which

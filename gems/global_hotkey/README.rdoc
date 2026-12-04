@@ -137,11 +137,9 @@ arrives.
 On macOS, registering a hotkey asks for no permission, but the media keys,
 such as Play/Pause, need the Accessibility or Input Monitoring permission.
 
-The crate keeps its state once for each process, which sets two limits.
+The crate keeps its state once for each process, which sets a limit.
 No other library loaded in the process may contain a copy of
 global-hotkey: on macOS, the copy that started last takes every hotkey.
-And on macOS, a process keeps one GlobalHotKeyManager: a second one, made
-while the first lives, raises Ferro::GlobalHotkey::Error::OsError.
 
 On Windows, Ruby 4.0 can hang a program that uses Ractors: while the main
 Ractor's main thread waits in <tt>Ractor#value</tt> and another of its

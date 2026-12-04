@@ -131,8 +131,8 @@ module Ferro
       # its errors differently, and describes code 13 as
       # `The data is invalid. (os error 13)`.
       #
-      # GlobalHotKeyManager.new raises it on macOS for a second manager while
-      # the first lives, with the message and `Errno` class of the process's
+      # GlobalHotKeyManager.new raises it on macOS when Carbon refuses the
+      # handler, with the message and `Errno` class of the process's
       # last system error, such as `Undefined error: 0 (os error 0)` and
       # `Errno::NOERROR`, which do not say why, and on Windows when
       # the hidden window cannot be made. On Windows,
