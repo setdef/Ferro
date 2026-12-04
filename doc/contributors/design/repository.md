@@ -327,7 +327,29 @@ Linux extension needs at least the glibc it was linked against, so the
 Linux gems are built in PyPA's `manylinux_2_28` image (glibc 2.28), the
 image Fledge builds its glibc runtimes in, and the build fails if the
 extension needs a newer symbol (`.github/scripts/manylinux-gem.sh`).
-There is no musl gem.
+
+The musl gems are built the same way, natively, in the Alpine image
+Fledge builds its musl apps in (`ruby:4.1.0-preview1-alpine3.24`, by the
+digest of Fledge's `images.alpine-ruby`), whose Ruby is the one
+`mise.toml` pins, so the gem loads on that Ruby and nothing it did not
+build. CI runs the image with `docker run` on a runner of each
+architecture, and not as a job container, since GitHub's JavaScript
+actions cannot run in an Alpine container on an ARM runner. The image
+has no compiler, so `.github/scripts/musl-gem.sh` installs Alpine's
+build packages and libclang for bindgen, and the Rust `mise.toml` pins
+through the rustup-init for the musl host, checked against a SHA-256 the
+script holds. rb-sys links such an extension against the dynamic libc
+(`-C target-feature=-crt-static`), but rustup's musl toolchains link C
+statically by default, and Cargo stops with "cannot produce cdylib" for
+such a target unless `RUSTFLAGS` carries the flag too, so the script
+sets it there. Where manylinux checks a glibc floor, the musl build
+checks that the gem installs and loads in a second container of the same
+image that holds no compiler, no Rust, and no git, as a user on Alpine
+installs it. The script takes its container tool from `CONTAINER`
+(docker unless set), so a machine with only rootless Podman builds the
+gem as CI does. Alpine's packages are not pinned by version, since the
+digest fixes the branch they come from and Alpine serves each package's
+newest build only.
 
 A precompiled gem's platform has no darwin version, and has glibc on
 Linux, and a gem built on a Ruby preview or on Ruby's master admits
@@ -345,7 +367,8 @@ and kdl. Nothing else declares it: every gem's `FerroGem` already holds
 what the build and the check read (`extension`, `packaged`, and
 `smoke`), and `test/tasks/test_ci_release.rb` fails when the list names
 a gem that has none. CI's precompiled job builds the listed gems on
-macOS, on Linux for x86-64 and ARM64, and on Windows. A run for trunk
+macOS, on Linux for x86-64 and ARM64 with glibc and with musl, and on
+Windows. A run for trunk
 builds every listed gem, and a run for a release tag builds the tagged
 gem alone, with the tag's version, for its release
 ("Releasing through Cutter"). After each build, `rake
