@@ -18,41 +18,94 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # A program installed under several names, as a multicall binary is,
+    # runs a different command for each name. A `view` in the spec names one
+    # of them: its #root is the path of the command that name runs, and its
+    # #bin the name. Spec#for_view answers the spec that program has, with
+    # that command at its root, and Spec#view_for_program finds the view a
+    # program's name selects. In a spec, a view's name defaults to its id,
+    # and its bin to its name.
+    #
+    # ### Example
+    #
+    # `deploy` is also installed as `deploy-rollback`, which runs `deploy
+    # rollback`:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC + %(view "rollback" bin="deploy-rollback" root="rollback"\n))
+    #     view = spec.views["rollback"]
+    #     [view.id, view.name, view.bin, view.root] # => ["rollback", "rollback", "deploy-rollback", "rollback"]
+    #     spec.view_for_program("/usr/local/bin/deploy-rollback") # => "rollback"
+    #     spec.for_view("rollback").bin # => "deploy-rollback"
     class SpecView
       include Model::Owned
       # A new SpecView holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers. Every
+      # String is empty, which a spec's `view` refuses, so set #id, #name,
+      # #bin, and #root before you add it to Spec#views.
+      #
+      # ### Example
+      #
+      #     view = Ferro::UsageLib::SpecView.default
+      #     [view.id, view.root, view.all_globals, view.globals] # => ["", "", false, []]
+      #     view.id = view.name = "rollback"
+      #     view.bin = "deploy-rollback"
+      #     view.root = "rollback"
+      #     view.to_s # => "view rollback bin=deploy-rollback root=rollback\n"
       def self.default: () -> instance
       # Stable identifier used to select the view: a String. Mirrors the field
       # `SpecView::id`
       # ([src/spec/view.rs:19](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#19)).
       attr_accessor id: String
-      # Program name shown in prose: a String. Mirrors the field
-      # `SpecView::name`
+      # Program name shown in prose: a String. A spec's `view` sets it to #id
+      # when it gives no `name`. Mirrors the field `SpecView::name`
       # ([src/spec/view.rs:21](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#21)).
       attr_accessor name: String
-      # Executable name used in usage lines: a String. Mirrors the field
-      # `SpecView::bin`
+      # Executable name used in usage lines: a String. A spec's `view` sets
+      # it to #name when it gives no `bin`. Mirrors the field `SpecView::bin`
       # ([src/spec/view.rs:23](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#23)).
       attr_accessor bin: String
-      # Command path promoted to the view's root: a String. Mirrors the field
-      # `SpecView::root`
+      # Command path promoted to the view's root, its names separated by
+      # spaces: a String. Mirrors the field `SpecView::root`
       # ([src/spec/view.rs:25](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#25)).
       attr_accessor root: String
       # Carry every root global into the promoted command: `true` or `false`.
-      # Mirrors the field `SpecView::all_globals`
+      # A spec writes it `globals=#true`. Mirrors the field
+      # `SpecView::all_globals`
       # ([src/spec/view.rs:27](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#27)).
       attr_accessor all_globals: bool
-      # Root-global selectors to carry when `Self::all_globals` is false: an
-      # Array of Strings. Mirrors the field `SpecView::globals`
+      # Root-global selectors, such as `"--verbose"`, to carry when
+      # #all_globals is `false`: an Array of Strings. A spec writes them in
+      # `global` nodes. Mirrors the field `SpecView::globals`
       # ([src/spec/view.rs:29](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#29)).
       attr_accessor globals: Array[String]
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC + %(view "rollback" root="rollback"\n))
+      #     spec.views["rollback"].debug
+      #     # => "SpecView { id: \"rollback\", name: \"rollback\", bin: \"rollback\", root: \"rollback\", all_globals: false, globals: [] }"
       def debug: () -> String
-      # The view as a spec writes it. Mirrors `impl Display for SpecView`
-      # ([src/spec/view.rs:81-90](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#81-90)),
+      # The view as a spec writes it: a `view` node that leaves out a name
+      # equal to #id, a bin equal to #name, and globals it does not carry.
+      # The KDL library usage-lib uses writes the node with a newline at its
+      # end, and with no space or indent around its children.
+      # Mirrors `impl Display for SpecView`
+      # ([src/spec/view.rs:81-106](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/view.rs#81-106)),
       # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      # The view carries the root's `--verbose`:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC + <<~KDL)
+      #       view "rollback" bin="deploy-rollback" root="rollback" {
+      #         global "--verbose"
+      #       }
+      #     KDL
+      #     spec.views["rollback"].to_s # => "view rollback bin=deploy-rollback root=rollback{\nglobal \"--verbose\"\n}\n"
       def to_s: () -> String
     end
 
@@ -68,7 +121,11 @@ module Ferro
       # SPDX-SnippetComment: SpecView, usage-lib 7.5.0 src/spec/view.rs:15-90
       #++
 
-      # Rust's module `usage::spec::view`.
+      # Rust's module `usage::spec::view`, which holds SpecView.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::View::SpecView.equal?(Ferro::UsageLib::SpecView) # => true
       module View
         # The same class as Ferro::UsageLib::SpecView.
         SpecView: singleton(SpecView)

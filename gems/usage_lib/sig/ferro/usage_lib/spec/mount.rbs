@@ -17,19 +17,68 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # Some commands are known only at run time, such as the tasks of a task
+    # runner or the plugins a user installed. A command's `mount` names a
+    # shell command that prints their spec. Reading the spec runs nothing; a
+    # parse runs the command when the command line reaches a word the
+    # mounting command does not know ([the Specs that run commands section
+    # of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+    #
+    # ### Example
+    #
+    # `deploy plugin` takes the commands `deploy-plugins --usage` prints,
+    # given here in place of running it:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       cmd "plugin" {
+    #         mount run="deploy-plugins --usage"
+    #       }
+    #     KDL
+    #     spec.cmd.subcommands["plugin"].mounts.map(&:run) # => ["deploy-plugins --usage"]
+    #
+    #     outputs = { "deploy-plugins --usage" => %(cmd "notify" help="Tell the team") }
+    #     parser = Ferro::UsageLib::Parser.new(spec).with_mount_outputs(outputs)
+    #     parser.parse(%w[deploy plugin notify]).cmd.name # => "notify"
     class SpecMount
       include Model::Owned
       # A new SpecMount holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers: an empty
+      # #run, which a spec's `mount` refuses, no #synopsis, and
+      # #overrides_default `false`.
+      #
+      # ### Example
+      #
+      #     mount = Ferro::UsageLib::SpecMount.default
+      #     [mount.run, mount.synopsis, mount.overrides_default] # => ["", nil, false]
       def self.default: () -> instance
       # A mount that runs `run` for the spec of the commands under it, with no
       # synopsis, as usage-lib's `SpecMount::new`
       # ([src/spec/mount.rs:30-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#30-36))
-      # makes it. It is not frozen.
+      # makes it. It is not frozen. Its discovered commands do not outrank
+      # Spec#default_subcommand; .overriding_default makes one that does.
+      # Making it runs nothing.
+      #
+      # run
+      # :   String, a shell command.
+      #
+      # ### Example
+      #
+      #     mount = Ferro::UsageLib::SpecMount.new("deploy-plugins --usage")
+      #     [mount.run, mount.overrides_default] # => ["deploy-plugins --usage", false]
       def self.new: (String run) -> instance
-      # usage-lib's `SpecMount::overriding_default`
-      # ([src/spec/mount.rs:39-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#39-45)): a mount whose discovered
-      # commands outrank the spec's default subcommand.
+      # A mount that runs `run`, as .new makes it, whose discovered commands
+      # outrank the spec's default subcommand. Mirrors usage-lib's
+      # `SpecMount::overriding_default`
+      # ([src/spec/mount.rs:38-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#38-45)).
+      #
+      # run
+      # :   String, a shell command.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecMount.overriding_default("deploy-plugins --usage").overrides_default # => true
       def self.overriding_default: (String run) -> instance
       # The shell command whose output is the spec of the commands to mount,
       # such as `"deploy-plugins --usage"`. A parse runs it when it needs them
@@ -39,25 +88,44 @@ module Ferro
       # by this text. Mirrors the field `SpecMount::run`
       # ([src/spec/mount.rs:13](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#13)).
       attr_accessor run: String
-      # Display-only arguments for this unresolved mount; never executes
-      # discovery: a String, or `nil`. Mirrors the field `SpecMount::synopsis`
-      # ([src/spec/mount.rs:16](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#16)).
+      # The arguments help shows for the mount before its commands are known,
+      # such as `"[PLUGIN] [ARGS]..."`; showing them runs nothing: a String,
+      # or `nil`. Mirrors the field `SpecMount::synopsis`
+      # ([src/spec/mount.rs:14-16](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#14-16)).
       attr_accessor synopsis: String?
       # Whether a discovered command may take precedence over
-      # `Spec::default_subcommand`(crate::Spec::default_subcommand): `true` or
-      # `false`. Mirrors the field `SpecMount::overrides_default`
-      # ([src/spec/mount.rs:25](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#25)).
+      # Spec#default_subcommand: `true` or `false`. It is `false` by default,
+      # since discovery runs a process: with a default subcommand declared,
+      # every word that is not a known command would run the mount's command
+      # before the parse fell back to the default. Mirrors the field
+      # `SpecMount::overrides_default`
+      # ([src/spec/mount.rs:17-25](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#17-25)).
       attr_accessor overrides_default: bool
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecMount.new("deploy-plugins --usage").debug
+      #     # => "SpecMount { run: \"deploy-plugins --usage\", synopsis: None, overrides_default: false }"
       def debug: () -> String
-      # The mount's usage text. Mirrors `SpecMount::usage`
-      # ([src/spec/mount.rs:76-94](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#76-94)).
+      # The mount's usage text: `mount:` and its #run. Mirrors
+      # `SpecMount::usage`
+      # ([src/spec/mount.rs:76-78](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#76-78)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecMount.new("deploy-plugins --usage").usage # => "mount:deploy-plugins --usage"
       def usage: () -> String
       # The mount's usage text, as #usage computes it, not the KDL that
       # declares it. Mirrors `impl Display for SpecMount`
-      # ([src/spec/mount.rs:95-100](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#95-100)),
+      # ([src/spec/mount.rs:95-99](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#95-99)),
       # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      #     mount = Ferro::UsageLib::SpecMount.new("deploy-plugins --usage")
+      #     "#{mount}" # => "mount:deploy-plugins --usage"
       def to_s: () -> String
     end
 
@@ -73,7 +141,11 @@ module Ferro
       # SPDX-SnippetComment: SpecMount, usage-lib 7.5.0 src/spec/mount.rs:10-100
       #++
 
-      # Rust's module `usage::spec::mount`.
+      # Rust's module `usage::spec::mount`, which holds SpecMount.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Mount::SpecMount.equal?(Ferro::UsageLib::SpecMount) # => true
       module Mount
         # The same class as Ferro::UsageLib::SpecMount.
         SpecMount: singleton(SpecMount)

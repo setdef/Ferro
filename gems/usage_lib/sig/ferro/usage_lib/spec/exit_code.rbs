@@ -18,10 +18,38 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # A script that runs your program can tell "a check failed" from "the
+    # program broke" only by the exit status, and only if you document what
+    # each one means. A spec's `exit_code` nodes at its root document the
+    # program's statuses, and a command's add to them or refine them, one
+    # status at a time. The man page's EXIT STATUS section and the Markdown
+    # reference list them, and Ferro::UsageLib.effective_exit_codes answers
+    # the ones in force for a command. A spec accepts a status from 0 to
+    # 255 with a description that is not empty, since a POSIX shell reports
+    # only the low byte; .new and the writers check neither.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       exit_code 0 "Deployed"
+    #       exit_code 1 "The deploy failed"
+    #     KDL
+    #     spec.exit_codes.map { |exit_code| [exit_code.code, exit_code.help] } # => [[0, "Deployed"], [1, "The deploy failed"]]
+    #
+    #     Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nexit_code 256 "Too big"))
+    #     # raises Ferro::UsageLib::Error::UsageErr::InvalidInput: Invalid usage config
     class SpecExitCode
       include Model::Owned
       # A new SpecExitCode holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers: status
+      # `0` and empty help.
+      #
+      # ### Example
+      #
+      #     exit_code = Ferro::UsageLib::SpecExitCode.default
+      #     [exit_code.code, exit_code.help] # => [0, ""]
       def self.default: () -> instance
       # The exit status `code`, which means `help`, as usage-lib's
       # `SpecExitCode::new`
@@ -29,12 +57,26 @@ module Ferro
       # makes it. It is not frozen. Raises `RangeError` for a `code` outside a
       # 64-bit signed Integer, from -2**63 to 2**63 - 1.
       #
+      # code
+      # :   Integer.
+      #
+      # help
+      # :   String.
+      #
       # ### Example
       #
       #     exit_code = Ferro::UsageLib::SpecExitCode.new(2, "The deploy failed")
       #     [exit_code.code, exit_code.help] # => [2, "The deploy failed"]
       #     Ferro::UsageLib::SpecExitCode.new(2**63, "Too big")
       #     # raises RangeError
+      #
+      # On a subclass it answers the subclass ([the Subclasses section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Subclasses)):
+      #
+      #     class DeployExitCode < Ferro::UsageLib::SpecExitCode
+      #     end
+      #
+      #     DeployExitCode.new(2, "The deploy failed").class # => DeployExitCode
       def self.new: (Integer code, String help) -> instance
       # The exit status, such as `0` or `2`. Mirrors the field
       # `SpecExitCode::code`
@@ -46,25 +88,57 @@ module Ferro
       attr_accessor help: String
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecExitCode.new(2, "The deploy failed").debug
+      #     # => "SpecExitCode { code: 2, help: \"The deploy failed\" }"
       def debug: () -> String
     end
 
     # The exit codes in force for the command `path` ends at, under `spec`:
-    # the spec's, each replaced by a code of the same number the path's
-    # commands declare, nearest last. Mirrors
-    # `usage::effective_exit_codes`
-    # ([src/spec/exit_code.rs:89-97](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/exit_code.rs#89-97)).
+    # the spec's own codes in their order, each replaced by a code of the
+    # same status that a command on the path declares, the nearest command
+    # winning, then the statuses only the path's commands declare, in the
+    # order they declare them. An empty path answers the spec's codes.
+    # Mirrors `usage::effective_exit_codes`
+    # ([src/spec/exit_code.rs:88-114](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/exit_code.rs#88-114)).
     #
     # spec
     # :   Spec.
     #
     # path
     # :   Array of SpecCommand, from below the root.
+    #
+    # ### Example
+    #
+    # `deploy run` refines status 1 and adds status 3:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       exit_code 0 "Deployed"
+    #       exit_code 1 "The deploy failed"
+    #       cmd "run" {
+    #         exit_code 3 "No such version"
+    #         exit_code 1 "The health check failed"
+    #       }
+    #     KDL
+    #     run = spec.cmd.subcommands["run"]
+    #     codes = Ferro::UsageLib.effective_exit_codes(spec, [run])
+    #     codes.map { |exit_code| [exit_code.code, exit_code.help] }
+    #     # => [[0, "Deployed"], [1, "The health check failed"], [3, "No such version"]]
+    #     Ferro::UsageLib.effective_exit_codes(spec, []).map(&:code) # => [0, 1]
     def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
     # The same as .effective_exit_codes. Mirrors
     # `usage::effective_exit_codes_ref`
     # ([src/spec/exit_code.rs:99-115](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/exit_code.rs#99-115)),
     # whose path is by reference, which an Array of Ruby objects always is.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nexit_code 0 "Deployed"\ncmd "run"))
+    #     run = spec.cmd.subcommands["run"]
+    #     Ferro::UsageLib.effective_exit_codes_ref(spec, [run]).map(&:help) # => ["Deployed"]
     def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
 
     #--
@@ -79,13 +153,28 @@ module Ferro
       # SPDX-SnippetComment: SpecExitCode and effective_exit_codes, usage-lib 7.5.0 src/spec/exit_code.rs:29-115
       #++
 
-      # Rust's module `usage::spec::exit_code`.
+      # Rust's module `usage::spec::exit_code`, which holds SpecExitCode and
+      # the functions that fold a command's exit codes into the spec's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::ExitCode::SpecExitCode.equal?(Ferro::UsageLib::SpecExitCode) # => true
       module ExitCode
         # The same class as Ferro::UsageLib::SpecExitCode.
         SpecExitCode: singleton(SpecExitCode)
         # The same as Ferro::UsageLib.effective_exit_codes.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nexit_code 0 "Deployed"))
+        #     Ferro::UsageLib::Spec::ExitCode.effective_exit_codes(spec, []).map(&:help) # => ["Deployed"]
         def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
         # The same as Ferro::UsageLib.effective_exit_codes_ref.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nexit_code 0 "Deployed"))
+        #     Ferro::UsageLib::Spec::ExitCode.effective_exit_codes_ref(spec, []).map(&:code) # => [0]
         def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
       end
 

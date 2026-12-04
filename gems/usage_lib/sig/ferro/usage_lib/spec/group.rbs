@@ -18,15 +18,59 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # Each flag can say which others it conflicts with, but "one of these is
+    # required" is a rule about the set, which no single flag can state. A
+    # command's `group` node states it, with clap's two properties. A group
+    # with neither is "at most one of these", `required` alone is "exactly
+    # one", and `required` with `multiple` is "at least one". A member is a
+    # flag's dashed spelling, such as `--env`, or a positional argument's
+    # bare name. A spec's group names at least two members.
+    #
+    # ### Example
+    #
+    # `deploy run` deploys to an environment or to one host, never both:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       cmd "run" {
+    #         flag "--env <env>"
+    #         flag "--host <host>"
+    #         group "target" "--env" "--host" required=#true
+    #       }
+    #     KDL
+    #     spec.cmd.subcommands["run"].groups.map(&:members) # => [["--env", "--host"]]
+    #
+    #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run --host web1]).cmd.name # => "run"
+    #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run])
+    #     # raises Ferro::UsageLib::Miette::Error: Missing one of the required flags in group target: --env, --host
     class SpecGroup
       include Model::Owned
       # A new SpecGroup holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers: an empty
+      # name, no members, and neither required nor multiple.
+      #
+      # ### Example
+      #
+      #     group = Ferro::UsageLib::SpecGroup.default
+      #     [group.name, group.members, group.required, group.multiple] # => ["", [], false, false]
       def self.default: () -> instance
       # A group named `name` of the flags `members`, which may not be given
       # together and need not be given at all, as usage-lib's `SpecGroup::new`
       # ([src/spec/group.rs:50-60](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#50-60))
-      # makes it. It is not frozen.
+      # makes it. It is not frozen. It takes any number of members, though a
+      # spec refuses a group of fewer than two.
+      #
+      # name
+      # :   String.
+      #
+      # members
+      # :   Array of Strings, selectors such as `"--env"`.
+      #
+      # ### Example
+      #
+      #     group = Ferro::UsageLib::SpecGroup.new("target", %w[--env --host])
+      #     [group.members, group.required, group.multiple] # => [["--env", "--host"], false, false]
       def self.new: (String name, Array[String] members) -> instance
       # What this group is called: a String. Mirrors the field
       # `SpecGroup::name`
@@ -39,21 +83,41 @@ module Ferro
       # Whether at least one member has to be given: `true` or `false`.
       # Mirrors the field `SpecGroup::required`
       # ([src/spec/group.rs:41](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#41)).
+      # usage-lib's builder method `SpecGroup::required`, which takes no
+      # argument, sets it to `true`; here that is `group.required = true`.
       attr_accessor required: bool
       # Whether more than one member may be given: `true` or `false`. Mirrors
       # the field `SpecGroup::multiple`
       # ([src/spec/group.rs:44](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#44)).
+      # usage-lib's builder method `SpecGroup::multiple`, which takes no
+      # argument, sets it to `true`; here that is `group.multiple = true`.
       attr_accessor multiple: bool
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecGroup.new("target", %w[--env --host]).debug
+      #     # => "SpecGroup { name: \"target\", members: [\"--env\", \"--host\"], required: false, multiple: false }"
       def debug: () -> String
-      # The group's usage text. Mirrors `SpecGroup::usage`
-      # ([src/spec/group.rs:129-150](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#129-150)).
+      # The group's usage text: `group:` and its name. It names no member.
+      # Mirrors `SpecGroup::usage`
+      # ([src/spec/group.rs:129-131](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#129-131)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecGroup.new("target", %w[--env --host]).usage # => "group:target"
+      #     Ferro::UsageLib::SpecGroup.default.usage # => "group:"
       def usage: () -> String
       # The group's usage text, as #usage computes it, not the KDL that
       # declares it. Mirrors `impl Display for SpecGroup`
-      # ([src/spec/group.rs:151-160](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#151-160)),
+      # ([src/spec/group.rs:151-155](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#151-155)),
       # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      #     group = Ferro::UsageLib::SpecGroup.new("target", %w[--env --host])
+      #     "#{group}" # => "group:target"
       def to_s: () -> String
     end
 
@@ -69,7 +133,11 @@ module Ferro
       # SPDX-SnippetComment: SpecGroup, usage-lib 7.5.0 src/spec/group.rs:29-160
       #++
 
-      # Rust's module `usage::spec::group`.
+      # Rust's module `usage::spec::group`, which holds SpecGroup.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Group::SpecGroup.equal?(Ferro::UsageLib::SpecGroup) # => true
       module Group
         # The same class as Ferro::UsageLib::SpecGroup.
         SpecGroup: singleton(SpecGroup)

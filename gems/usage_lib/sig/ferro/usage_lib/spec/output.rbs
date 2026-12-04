@@ -18,15 +18,64 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # A spec describes what a command reads, and its `output` nodes describe
+    # what it writes, so that a script, a generated client, or an agent knows
+    # how to read it. Three things about an output are kept apart: its #name
+    # is the word a user types, its #media_type says what the bytes are, and
+    # its #framing says how a consumer reads the stream. A command's `select`
+    # names a flag whose value picks an output, and an output's own `select=`
+    # names a flag whose presence picks it; #select_argv answers the words
+    # either way. Reading the spec fills the value flag's choices with the
+    # outputs' names, so writing the spec back out writes those choices.
+    #
+    # ### Example
+    #
+    # `deploy status` prints a table by default, one JSON document for
+    # `--json`, or a stream of events:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       cmd "status" {
+    #         flag "--format <format>"
+    #         flag "--json"
+    #         output "table" default=#true help="A table for people"
+    #         output "json" media_type="application/json" framing="json" select="--json"
+    #         output "events" framing="jsonl"
+    #         select "--format"
+    #       }
+    #     KDL
+    #     status = spec.cmd.subcommands["status"]
+    #     status.outputs.map(&:name) # => ["table", "json", "events"]
+    #     status.outputs.map { |output| output.select_argv(status).argv }
+    #     # => [["--format", "table"], ["--json"], ["--format", "events"]]
+    #     status.flags.first.arg.choices.choices # => ["table", "json", "events"]
     class SpecOutput
       include Model::Owned
       # A new SpecOutput holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers: an empty
+      # name, which a spec's `output` refuses, Framing::Text, and every
+      # other field `nil` or `false`.
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.default
+      #     [output.name, output.framing, output.media_type, output.default] # => ["", Ferro::UsageLib::Framing::Text, nil, false]
       def self.default: () -> instance
       # An output named `name`, with usage-lib's defaults for the rest, as usage-lib's
       # `SpecOutput::new`
       # ([src/spec/output.rs:184-189](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#184-189))
-      # makes it. It is not frozen.
+      # makes it. It is not frozen. Its framing is Framing::Text whatever the
+      # name says, so an output named `json` is text until you set #framing.
+      #
+      # name
+      # :   String.
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json")
+      #     output.framing # => Ferro::UsageLib::Framing::Text
+      #     output.framing(Ferro::UsageLib::Framing::Json).framing # => Ferro::UsageLib::Framing::Json
       def self.new: (String name) -> instance
       # The token a user types for it, such as `human` or `json`: a String. Mirrors the field
       # `SpecOutput::name`
@@ -38,10 +87,25 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json")
+      #     output.media_type # => nil
+      #     output.media_type("application/json").equal?(output) # => true
+      #     output.media_type # => "application/json"
       def media_type: () -> String? | (String media_type) -> self
       # The media type of the bytes, independent of their stream framing: a
       # String, or `nil`. Mirrors the field `SpecOutput::media_type`
       # ([src/spec/output.rs:152](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#152)).
+      #
+      # ### Example
+      #
+      # Only the writer takes `nil`, which clears the field:
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json").media_type("application/json")
+      #     output.media_type = nil
+      #     output.media_type # => nil
       def media_type=: (String? value) -> String?
       # With no argument, the field `framing`, which #framing= sets. With one,
       # usage-lib's builder method `SpecOutput::framing`
@@ -49,10 +113,21 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("events").framing(Ferro::UsageLib::Framing::Jsonl)
+      #     output.framing.is_streaming # => true
       def framing: () -> Framing | (Framing framing) -> self
       # The wire format, which is what a consumer keys off: a Framing. Mirrors
       # the field `SpecOutput::framing`
       # ([src/spec/output.rs:155](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#155)).
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json")
+      #     output.framing = Ferro::UsageLib::Framing::Json
+      #     output.framing # => Ferro::UsageLib::Framing::Json
       def framing=: (Framing value) -> Framing
       # With no argument, the field `help`, which #help= sets. With one,
       # usage-lib's builder method `SpecOutput::help`
@@ -60,10 +135,21 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("table").help("A table for people")
+      #     output.help # => "A table for people"
       def help: () -> String? | (String help) -> self
       # Sets what the output holds, for help pages and the reference, or `nil`
       # for none. Mirrors the field `SpecOutput::help`
       # ([src/spec/output.rs:157](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#157)).
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("table")
+      #     output.help = "A table for people"
+      #     output.help # => "A table for people"
       def help=: (String? value) -> String?
       # With no argument, the field `schema`, which #schema= sets. With one,
       # usage-lib's builder method `SpecOutput::schema`
@@ -71,10 +157,24 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      # usage-lib keeps the text as it is, and does not check that it is JSON:
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json").schema(%({"type": "object"}))
+      #     output.schema # => "{\"type\": \"object\"}"
       def schema: () -> String? | (String schema) -> self
       # A JSON Schema for what is written, carried verbatim: a String, or
-      # `nil`. Mirrors the field `SpecOutput::schema`
-      # ([src/spec/output.rs:165](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#165)).
+      # `nil`. usage-lib never parses it, so a malformed schema reads without
+      # an error. Mirrors the field `SpecOutput::schema`
+      # ([src/spec/output.rs:158-165](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#158-165)).
+      #
+      # ### Example
+      #
+      #     output = Ferro::UsageLib::SpecOutput.new("json")
+      #     output.schema = "not JSON"
+      #     output.schema # => "not JSON"
       def schema=: (String? value) -> String?
       # What the command writes when nothing selects otherwise: `true` or
       # `false`. Mirrors the field `SpecOutput::default`
@@ -86,6 +186,16 @@ module Ferro
       # ([src/spec/output.rs:211-214](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#211-214)),
       # which takes the output and answers it changed; this changes the output
       # and answers it, and a frozen output raises `FrozenError`.
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::SpecOutput.new("table").default_output.default # => true
+      #
+      # An output a spec's reader answers is frozen:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\noutput "table"))
+      #     spec.outputs.first.default_output
+      #     # raises FrozenError: can't modify frozen Ferro::UsageLib::SpecOutput
       def default_output: () -> self
       # Declared to be taken away: a command that inherits a CLI-wide output
       # it cannot produce redeclares the name with `hide=#true`: `true` or
@@ -98,19 +208,65 @@ module Ferro
       attr_accessor select: String?
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecOutput.new("json").debug
+      #     # => "SpecOutput { name: \"json\", media_type: None, framing: Text, help: None, schema: None, default: false, hide: false, select: None }"
       def debug: () -> String
       # The words that pick this output on `cmd`'s command line, as a
       # Selector::Value or Selector::Present, or `nil` when no flag selects
-      # it. Mirrors `SpecOutput::select_argv`
-      # ([src/spec/output.rs:220-224](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#220-224)).
+      # it. The output's own #select comes first, as a Selector::Present;
+      # otherwise `cmd`'s SpecCommand#select makes a Selector::Value with
+      # this output's name. A command with no selecting flag writes an
+      # output whenever it runs, and answers `nil`. Mirrors
+      # `SpecOutput::select_argv`
+      # ([src/spec/output.rs:216-234](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#216-234)).
       #
       # cmd
       # :   SpecCommand.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       bin "deploy"
+      #       cmd "status" {
+      #         flag "--format <format>"
+      #         flag "--json"
+      #         output "table"
+      #         output "json" select="--json"
+      #         select "--format"
+      #       }
+      #       cmd "rollback" {
+      #         output "log"
+      #       }
+      #     KDL
+      #     status = spec.cmd.subcommands["status"]
+      #     table, json = status.outputs
+      #     table.select_argv(status) # => Ferro::UsageLib::Selector::Value.new("--format", "table")
+      #     json.select_argv(status) # => Ferro::UsageLib::Selector::Present.new("--json")
+      #
+      #     rollback = spec.cmd.subcommands["rollback"]
+      #     rollback.outputs.first.select_argv(rollback) # => nil
       def select_argv: (SpecCommand cmd) -> Selector?
     end
 
     # How an output's records are framed: Text, the default, Json, or Jsonl.
     # Mirrors usage-lib's `Framing` ([src/spec/output.rs:79-116](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#79-116)).
+    #
+    # The framing tells a consumer the shape of what it reads. A Json output
+    # is read to the end and parsed once, so a generated client answers one
+    # value. A Jsonl output arrives a line at a time and may never end, so
+    # a client reads it as it comes and holds none of it back. The variants
+    # are ordered as listed.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\noutput "events" framing="jsonl"))
+    #     framing = spec.outputs.first.framing
+    #     framing # => Ferro::UsageLib::Framing::Jsonl
+    #     framing.is_streaming # => true
+    #     framing > Ferro::UsageLib::Framing::Text # => true
     class Framing
       extend Model::FieldlessEnum
       include Model::Variant
@@ -135,21 +291,54 @@ module Ferro
       Jsonl: Framing
       # The default, Text. Mirrors usage-lib's `Default`, the value Rust gives
       # when none is chosen.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Framing.default # => Ferro::UsageLib::Framing::Text
       def self.default: () -> Framing
-      # The variant whose word is `text`, or Error::EnumParseError. Mirrors
-      # its `FromStr`, which Rust's `str::parse` calls to read text.
+      # The variant whose word is `text`: `"text"`, `"json"`, or `"jsonl"`.
+      # Any other word raises Error::EnumParseError, `"ndjson"` included,
+      # though it names the same format as `"jsonl"` ([the Exceptions
+      # section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+      # Mirrors its `FromStr`
+      # ([src/spec/output.rs:93-97](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#93-97)),
+      # which Rust's `str::parse` calls to read text.
       #
       # text
       # :   String.
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::Framing.from_str("jsonl") # => Ferro::UsageLib::Framing::Jsonl
+      #
+      #     Ferro::UsageLib::Framing.from_str("ndjson")
+      #     # raises Ferro::UsageLib::Error::EnumParseError: invalid enum value `ndjson`
       def self.from_str: (String text) -> Framing
-      # The variant's word. Mirrors its `Display`, the text Rust's `{}`
-      # formatting prints.
+      # The variant's word, as a spec's `framing=` writes it. Mirrors its
+      # `Display`
+      # ([src/spec/output.rs:93-97](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#93-97)),
+      # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Framing::Json.to_s # => "json"
       def to_s: () -> String
-      # The variant's word. Mirrors `Framing::as_str`.
+      # The variant's word, the same text as #to_s. Mirrors `Framing::as_str`
+      # ([src/spec/output.rs:100-106](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#100-106)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Framing::Jsonl.as_str # => "jsonl"
       def as_str: () -> String
-      # Whether records stream one at a time, as Jsonl's do. Mirrors
+      # Whether a consumer has to read the output a line at a time rather
+      # than to the end: `true` for Jsonl alone. Mirrors
       # `Framing::is_streaming`
       # ([src/spec/output.rs:107-112](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#107-112)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Framing::Jsonl.is_streaming # => true
+      #     Ferro::UsageLib::Framing::Json.is_streaming # => false
       def is_streaming: () -> bool
     end
 
@@ -157,12 +346,32 @@ module Ferro
     # Mirrors usage-lib's `Selector`
     # ([src/spec/output.rs:118-143](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#118-143)),
     # whose two variants, each with named fields, are these two classes.
+    #
+    # A consumer that runs a command for one of its outputs needs the words
+    # that pick it, whichever way the spec spells them. SpecOutput#select_argv
+    # answers a Selector, and #argv the words to append to the command line.
+    # Two selectors with the same words are `==`, but each is its own Hash
+    # key, as usage-lib's `Selector` has no `Hash`.
+    #
+    # ### Example
+    #
+    #     selector = Ferro::UsageLib::Selector::Value.new("--format", "json")
+    #     selector.flag # => "--format"
+    #     selector.argv # => ["--format", "json"]
+    #     selector == Ferro::UsageLib::Selector::Value.new(flag: "--format", value: "json") # => true
     module Selector
       include Model::HashByIdentity
 
       # A flag and the value that picks the output:
       # `--format json`. Its `flag` is what Rust's
       # `Selector::flag` answers.
+      #
+      # ### Example
+      #
+      #     case Ferro::UsageLib::Selector::Value.new("--format", "json")
+      #     in Ferro::UsageLib::Selector::Value[flag, value] then [flag, value]
+      #     end
+      #     # => ["--format", "json"]
       class Value < Data
         include Selector
         # The flag whose value names the output, a String, such as `"--format"`.
@@ -173,12 +382,27 @@ module Ferro
         attr_reader value: String
         # Returns a new Value, a frozen value whose members are `flag` and
         # `value`, in that order.
+        #
+        # flag
+        # :   String, with its leading dashes.
+        #
+        # value
+        # :   String.
+        #
+        # ### Example
+        #
+        #     selector = Ferro::UsageLib::Selector::Value.new("--format", "jsonl")
+        #     [selector.flag, selector.value, selector.frozen?] # => ["--format", "jsonl", true]
         def self.new: (String flag, String value) -> instance
                     | (flag: String, value: String) -> instance
       end
 
       # A flag whose presence picks the output. Its `flag` is what Rust's
       # `Selector::flag` answers.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Selector::Present.new("--json").argv # => ["--json"]
       class Present < Data
         include Selector
         # The boolean flag whose presence picks the output, a String, such as
@@ -186,47 +410,115 @@ module Ferro
         # ([src/spec/output.rs:123-124](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#123-124)).
         attr_reader flag: String
         # Returns a new Present, a frozen value whose member is `flag`.
+        #
+        # flag
+        # :   String, with its leading dashes.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Selector::Present.new(flag: "--json").flag # => "--json"
         def self.new: (String flag) -> instance
                     | (flag: String) -> instance
       end
 
-      # The words to append to a command line, as an Array of Strings. Mirrors
-      # `Selector::argv`.
+      # The words to append to a command line, as an Array of Strings: the
+      # flag and the value, or the flag alone. Mirrors `Selector::argv`
+      # ([src/spec/output.rs:127-133](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#127-133)).
+      #
+      # ### Example
+      #
+      #     selector = Ferro::UsageLib::Selector::Value.new("--format", "json")
+      #     ["deploy", "status", *selector.argv] # => ["deploy", "status", "--format", "json"]
       def argv: () -> Array[String]
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Selector::Present.new("--json").debug # => "Present { flag: \"--json\" }"
       def debug: () -> String
       # The members, for the native layer.
       private def native_parts: () -> Array[String]
     end
 
-    # The outputs in force for the command `path` ends at, under `spec`.
+    # The outputs in force for the command `path` ends at, under `spec`:
+    # the spec's, then each command's on the path, where an output of the
+    # same name replaces the one before it, nearest last. An output with
+    # `hide=#true` takes its name away. An output's #select is `nil` when
+    # its flag is not on that command or a global of a command above it.
     # Mirrors `usage::effective_outputs`
-    # ([src/spec/output.rs:360-362](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#360-362)).
+    # ([src/spec/output.rs:349-392](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#349-392)).
     #
     # spec
     # :   Spec.
     #
     # path
-    # :   Array of SpecCommand.
+    # :   Array of SpecCommand, from below the root.
+    #
+    # ### Example
+    #
+    # Every `deploy` command writes a log or JSON, but `deploy rollback`
+    # cannot write JSON:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       output "log" default=#true
+    #       output "json" framing="json"
+    #       cmd "run"
+    #       cmd "rollback" {
+    #         output "json" hide=#true
+    #       }
+    #     KDL
+    #     run, rollback = spec.cmd.subcommands.values_at("run", "rollback")
+    #     Ferro::UsageLib.effective_outputs(spec, [run]).map(&:name) # => ["log", "json"]
+    #     Ferro::UsageLib.effective_outputs(spec, [rollback]).map(&:name) # => ["log"]
     def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
     # The same as .effective_outputs. Mirrors `usage::effective_outputs_ref`
     # ([src/spec/output.rs:364-392](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#364-392)),
     # whose path is by reference, which an Array of Ruby objects always is.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\noutput "log"\ncmd "run"))
+    #     run = spec.cmd.subcommands["run"]
+    #     Ferro::UsageLib.effective_outputs_ref(spec, [run]).map(&:name) # => ["log"]
     def self.effective_outputs_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
-    # The flag that selects an output for the command `path` ends at, or
-    # `nil`. Mirrors `usage::effective_select`
-    # ([src/spec/output.rs:395-398](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#395-398)).
+    # The flag whose value selects an output for the command `path` ends
+    # at, or `nil`: the nearest `select` on the path, or the spec's, kept
+    # only when the command at the end of the path has that flag. Mirrors
+    # `usage::effective_select`
+    # ([src/spec/output.rs:394-410](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#394-410)).
     #
     # spec
     # :   Spec.
     #
     # path
-    # :   Array of SpecCommand.
+    # :   Array of SpecCommand, from below the root.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       cmd "status" {
+    #         flag "--format <format>"
+    #         output "table"
+    #         output "json"
+    #         select "--format"
+    #       }
+    #       cmd "rollback"
+    #     KDL
+    #     status, rollback = spec.cmd.subcommands.values_at("status", "rollback")
+    #     Ferro::UsageLib.effective_select(spec, [status]) # => "--format"
+    #     Ferro::UsageLib.effective_select(spec, [rollback]) # => nil
     def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
     # The same as .effective_select. Mirrors `usage::effective_select_ref`
     # ([src/spec/output.rs:400-410](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#400-410)),
     # whose path is by reference, which an Array of Ruby objects always is.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     Ferro::UsageLib.effective_select_ref(spec, []) # => nil
     def self.effective_select_ref: (Spec spec, Array[SpecCommand] path) -> String?
 
     #--
@@ -241,7 +533,13 @@ module Ferro
       # SPDX-SnippetComment: SpecOutput, Framing, Selector, and the effective outputs, usage-lib 7.5.0 src/spec/output.rs:79-666
       #++
 
-      # Rust's module `usage::spec::output`.
+      # Rust's module `usage::spec::output`, which holds SpecOutput,
+      # Framing, Selector, and the functions that fold a command's outputs
+      # into the spec's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Output::Framing.equal?(Ferro::UsageLib::Framing) # => true
       module Output
         # The same class as Ferro::UsageLib::SpecOutput.
         SpecOutput: singleton(SpecOutput)
@@ -249,23 +547,51 @@ module Ferro
         Framing: singleton(Framing)
         # The same class as Ferro::UsageLib::Selector.
         Selector: singleton(Selector)
-        # Whether `spec` or any command of `path` declares an output. Mirrors
+        # Whether `spec` or any command of `path` declares an output, so a
+        # consumer can skip outputs altogether when none does. Mirrors
         # `usage::spec::output::has_outputs`
-        # ([src/spec/output.rs:662-666](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#662-666)).
+        # ([src/spec/output.rs:661-666](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/output.rs#661-666)).
         #
         # spec
         # :   Spec.
         #
         # path
         # :   Array of SpecCommand.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\ncmd "status" {\n  output "table"\n}))
+        #     status = spec.cmd.subcommands["status"]
+        #     Ferro::UsageLib::Spec::Output.has_outputs(spec, [status]) # => true
+        #     Ferro::UsageLib::Spec::Output.has_outputs(spec, []) # => false
         def self.has_outputs: (Spec spec, Array[SpecCommand] path) -> bool
         # The same as Ferro::UsageLib.effective_outputs.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\noutput "log"))
+        #     Ferro::UsageLib::Spec::Output.effective_outputs(spec, []).map(&:name) # => ["log"]
         def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
         # The same as Ferro::UsageLib.effective_outputs_ref.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Spec::Output.effective_outputs_ref(spec, []) # => []
         def self.effective_outputs_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
         # The same as Ferro::UsageLib.effective_select.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Spec::Output.effective_select(spec, []) # => nil
         def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
         # The same as Ferro::UsageLib.effective_select_ref.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Spec::Output.effective_select_ref(spec, []) # => nil
         def self.effective_select_ref: (Spec spec, Array[SpecCommand] path) -> String?
       end
 
