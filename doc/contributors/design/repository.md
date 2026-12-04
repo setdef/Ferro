@@ -439,8 +439,12 @@ job counting as failed: a release job for each gem would stop every
 release, and an `if:` that skipped the others would too.
 `test/tasks/test_ci_release.rb` fails when a gem has no line, or when the
 job does not need every other job, does not grant `issues: write`, or
-leaves a run for `trunk` free to release. Cutter stops on a pull request's
-event, so that run skips the job. The job sets `release-without-tag:
+leaves a run for `trunk` free to release. The job runs unless the run was
+cancelled (`if: ${{ !cancelled() }}`), since GitHub skips a job that needs
+a failed one, and a skipped job would leave a tag's stopped release with
+no issue: with it, Cutter's own check of the run's jobs stops the release
+and files the issue. Cutter stops on a pull request's event, so that run
+skips the job. The job sets `release-without-tag:
 false`, so a run for `trunk` only previews and only a pushed tag releases.
 
 Cutter takes the version from the gem's CHANGELOG at the tagged commit,

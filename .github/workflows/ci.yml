@@ -742,11 +742,14 @@ jobs:
   # each gem would release as. A tag that a check stops files an issue
   # and the run passes, so the job's published output says whether a
   # release went out. One job names every gem, since Cutter counts
-  # each other job of the run, a second release job too. Cutter stops on
-  # any event but a push or a dispatch, so a pull request's run skips it.
+  # each other job of the run, a second release job too. The job runs
+  # unless the run was cancelled, since GitHub skips a job that needs a
+  # failed one, and then Cutter files no issue for a tag that never
+  # released. Cutter stops on any event but a push or a dispatch, so a
+  # pull request's run skips it.
   release:
     needs: [gate, options, precompiled, package]
-    if: github.event_name != 'pull_request'
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write

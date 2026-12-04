@@ -47,6 +47,15 @@ class TestCiRelease < Minitest::Test
     assert_equal false, @release.fetch("with").fetch("release-without-tag")
   end
 
+  # GitHub skips a job whose needs include a failed job, and a skipped
+  # release job files no issue for a tag that never released. Cutter's own
+  # check of the run's jobs stops the release and files it, so the job runs
+  # unless the run was cancelled. A pull request's run still skips it, since
+  # Cutter stops on that event.
+  def test_the_release_job_runs_after_a_failed_job_but_not_for_a_pull_request
+    assert_equal "${{ !cancelled() && github.event_name != 'pull_request' }}", @release.fetch("if")
+  end
+
   def test_cutter_is_pinned_by_commit
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end
