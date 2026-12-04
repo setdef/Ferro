@@ -18,14 +18,14 @@ module Ferro
       # UTS 46 checks Unicode, but which ASCII characters a domain may hold
       # depends on who asks. DNS proper allows letters, digits, and hyphens; a
       # URL also allows the underscore and much else, and the WHATWG URL
-      # Standard forbids a short list of delimiters. Writing that check
-      # yourself, after the conversion, costs a second pass and misses the
-      # cases the crate's internals could skip.
+      # Standard forbids a short list of delimiters. Checking the output
+      # yourself, after the conversion, costs a second pass over it.
       #
-      # A deny list is that check, handed to the crate. Pick one of the three
-      # constants, or build one with AsciiDenyList.new. Upper-case ASCII is
-      # always on the list internally, since UTS 46 maps it to lower case
-      # first. Ferro::Idna::AsciiDenyList is this same class.
+      # A deny list is that check, handed to the crate, which can then skip
+      # some checks it would otherwise make. Pick one of the three constants,
+      # or build one with AsciiDenyList.new. Upper-case ASCII is always on the
+      # list internally, since UTS 46 maps it to lower case first.
+      # Ferro::Idna::AsciiDenyList is this same class.
       #
       # A deny list is frozen and shareable between Ractors, and `dup` and
       # `clone` answer it itself. Two deny lists are `==` when they deny the
