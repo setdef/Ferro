@@ -27,7 +27,7 @@ module Ferro
       end
 
       def self.from(value)
-        return value if value.is_a?(KdlEntry)
+        return (value.is_a?(self) ? value : wrap((_ = value).__send__(:native).dup)) if value.is_a?(KdlEntry)
 
         return new(value) unless value.is_a?(::Array)
 

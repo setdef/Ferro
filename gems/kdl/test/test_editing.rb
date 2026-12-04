@@ -172,6 +172,24 @@ class TestEditing < Minitest::Test
     assert_instance_of subclass, subclass.from(1)
   end
 
+  # From<T> for T hands a value back, so a subclass given an instance of its
+  # base answers an instance of itself, a copy that changes apart from the
+  # entry it was made from (translation.md, the row for a class method that
+  # makes a value).
+  def test_kdl_entry_from_a_base_entry_on_a_subclass_answers_a_copy_in_the_subclass
+    subclass = Class.new(KdlEntry)
+    entry = KdlEntry.parse("key=1")
+    copy = subclass.from(entry)
+
+    assert_instance_of subclass, copy
+    assert_equal entry, copy
+    copy.set_value(KdlValue.from(2))
+
+    assert_equal KdlValue.from(1), entry.value
+    assert_same copy, subclass.from(copy)
+    assert_same copy, KdlEntry.from(copy)
+  end
+
   # retain's block gets each entry once, in order, as a frozen copy, and
   # keeps those it answers truthy for.
   def test_retain_keeps_what_the_block_answers_true_for

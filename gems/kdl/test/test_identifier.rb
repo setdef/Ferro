@@ -84,6 +84,18 @@ class TestIdentifier < Minitest::Test
     assert_same identifier, Identifier.from(identifier)
   end
 
+  def test_from_a_base_identifier_on_a_subclass_answers_an_instance_of_the_subclass
+    subclass = Class.new(Identifier)
+    identifier = Identifier.from("a b")
+    copy = subclass.from(identifier)
+
+    assert_instance_of subclass, copy
+    assert_equal identifier, copy
+    assert_equal %("a b"), copy.to_s
+    assert_same copy, subclass.from(copy)
+    assert_same copy, Identifier.from(copy)
+  end
+
   def test_from_refuses_what_no_from_impl_stands_for
     [1, nil, :a, 1.5, [], true, Object.new].each do |wrong|
       assert_raises(TypeError, wrong.inspect) { Identifier.from(wrong) }

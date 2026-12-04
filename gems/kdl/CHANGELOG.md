@@ -23,6 +23,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Fixed
 
+- `KdlIdentifier.from` and `KdlEntry.from`, called on a subclass with an instance of the base class, answer an instance of the subclass, a copy for an entry, as every other constructor does, where they answered the instance given.
 - `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
 
 ## [0.2.0] - 2026-12-04

@@ -64,7 +64,10 @@ module Ferro
     class KdlIdentifier
       # Makes an identifier from text, as the crate's `From<&str>` and
       # `From<String>` do: its value is the text, it has no repr, and its span
-      # is empty. An identifier answers itself. This is also the conversion
+      # is empty. An instance of the receiver answers itself, and an
+      # identifier of a class above the receiver's, on a subclass, answers
+      # an instance of the subclass with the same value, since the crate's
+      # `From<T> for T` hands back a value of the same type. This is also the conversion
       # a parameter that takes an `impl Into<KdlIdentifier>` makes, in the
       # releases that bind such methods
       # ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).

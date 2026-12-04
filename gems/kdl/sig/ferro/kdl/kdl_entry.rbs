@@ -82,8 +82,11 @@ module Ferro
       # value
       # :   What KdlValue.from takes, for an argument; an Array of a name,
       #     which KdlIdentifier.from takes, and a value, for a property, as
-      #     Rust's `(K, V)` tuple; or a KdlEntry, which it answers itself,
-      #     by Rust's `From<T> for T`. Raises TypeError for another class,
+      #     Rust's `(K, V)` tuple; or a KdlEntry, which an instance of the
+      #     receiver answers itself, by Rust's `From<T> for T`, and an
+      #     entry of a class above the receiver's, on a subclass, answers
+      #     an instance of the subclass, a copy that changes apart from
+      #     the entry. Raises TypeError for another class,
       #     and ArgumentError for an Array of another length
       #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
       #

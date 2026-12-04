@@ -17,7 +17,7 @@ module Ferro
 
     class KdlIdentifier
       def self.from(value)
-        return value if value.is_a?(KdlIdentifier)
+        return (value.is_a?(self) ? value : wrap((_ = value).__send__(:native))) if value.is_a?(KdlIdentifier)
 
         wrap(Native.identifier_from(value))
       end
