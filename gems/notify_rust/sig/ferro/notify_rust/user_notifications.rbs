@@ -17,7 +17,7 @@ module Ferro
     # Checks that the process is part of an application bundle with a bundle
     # identifier, which `UNUserNotificationCenter` needs: returns `nil`, or
     # raises MacOsError::NoBundleIdentifier. A Ruby started as `ruby` is not;
-    # [macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)
+    # [the macOS with preview-macos-un section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)
     # says how a bundle can wrap one. Defined only on macOS,
     # in a build with `preview-macos-un`. Mirrors notify-rust's
     # re-export of `check_bundle` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41);
@@ -464,43 +464,8 @@ module Ferro
       #
       #     Ferro::NotifyRust::Notification.new.interruption_level(Ferro::NotifyRust::InterruptionLevel::Passive)
       def interruption_level: (InterruptionLevel level) -> self
-      # Sets the InterruptionLevel from `urgency` and returns the
-      # notification: an Urgency maps Low to Passive, Normal to Active, and
-      # Critical to TimeSensitive, as notify-rust maps them; an
-      # InterruptionLevel is set as it is. Defined on macOS only in a build
-      # with `preview-macos-un`. Mirrors
-      # `Notification::urgency`, which takes
-      # `impl Into<InterruptionLevel>`
-      # ([src/notification.rs:445-459](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#445-459),
-      # [src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)).
-      #
-      # urgency
-      # :   Urgency, or InterruptionLevel.
-      #
-      # ### Example
-      #
-      #     Ferro::NotifyRust::Notification.new.urgency(Ferro::NotifyRust::Urgency::Critical)
-
       def urgency: (InterruptionLevel urgency) -> self
                  | ...
-      # Sets the identifier the notification is sent under, and returns the
-      # notification: sending again under the same identifier replaces the one
-      # macOS shows. `id` is a NotificationId, or what NotificationId.from
-      # takes: an Integer becomes NotificationId::Xdg, sent as its digits, and
-      # a String NotificationId::Mac. In a build with
-      # `preview-macos-un` this replaces the Integer-only `id` of
-      # other builds. Mirrors `Notification::id`, which takes
-      # `impl Into<NotificationId>`
-      # ([src/notification.rs:502-512](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#502-512)).
-      #
-      # id
-      # :   NotificationId, String, or Integer from 0 to
-      #     `2**32 - 1`.
-      #
-      # ### Example
-      #
-      #     Ferro::NotifyRust::Notification.new.summary("Volume 40%").id("volume").show
-
       def id: (String | NotificationId id) -> self
             | ...
 

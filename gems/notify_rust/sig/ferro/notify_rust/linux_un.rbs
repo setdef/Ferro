@@ -14,45 +14,49 @@ module Ferro
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
 
-      # The NotificationId the notification was sent under:
-      # NotificationId::Mac holding the request's identifier, which macOS made
-      # up unless Builder#id set one. Defined only on macOS, in a build with
-      # `preview-macos-un`, and on Linux. Mirrors
-      # `NotificationHandle::id`
-      # ([src/macos/unusernotifications.rs:61-64](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#61-64)).
+      # The notification's identifier. Defined only on Linux, and on macOS in
+      # a build with `preview-macos-un`.
       #
-      # ### Example
+      # *   On Linux, the Integer id the server gave the notification. Mirrors
+      #     `NotificationHandle::id`
+      #     ([src/xdg/mod.rs:319-327](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#319-327)).
+      # *   On macOS with `preview-macos-un`, the NotificationId::Mac the
+      #     notification was sent under, holding the request's identifier,
+      #     which macOS made up unless Builder#id set one. Mirrors
+      #     `NotificationHandle::id`
+      #     ([src/macos/unusernotifications.rs:61-64](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#61-64)).
       #
-      #     Ferro::NotifyRust::Notification.new.summary("Hi").show.id
-      #     # => #<Ferro::NotifyRust::NotificationId::Mac ...>
-
-      # The id the server gave the notification. Defined only on Linux.
-      # Mirrors `NotificationHandle::id`
-      # ([src/xdg/mod.rs:319-327](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#319-327)).
+      # ### Examples
       #
-      # ### Example
+      # On Linux:
       #
       #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show
       #     handle.id # => 7
+      #
+      # On macOS with `preview-macos-un`, where Builder#id set the identifier:
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").id("greeting").show
+      #     handle.id # => Ferro::NotifyRust::NotificationId::Mac.new("greeting")
       def id: () -> (Integer | NotificationId::Mac)
-      # Asks the notification center to remove the notification and returns
-      # `nil` at once, before it is gone. The handle stays usable, as
-      # notify-rust's `close` borrows it here. Mirrors
-      # `NotificationHandle::close`
-      # ([src/macos/unusernotifications.rs:98-101](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#98-101)).
+      # Closes the notification and returns `nil`. Defined only on Linux, and
+      # on macOS in a build with `preview-macos-un`.
+      #
+      # *   On Linux it closes the notification on the server. notify-rust
+      #     ignores the server's error, so this does too. It takes the handle,
+      #     as notify-rust's takes `self`, so it uses the handle up;
+      #     #close_async borrows it instead. Mirrors
+      #     `NotificationHandle::close`
+      #     ([src/xdg/mod.rs:197-221](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#197-221)).
+      # *   On macOS with `preview-macos-un` it asks the notification center to
+      #     remove the notification and returns at once, before it is gone.
+      #     The handle stays usable, as notify-rust's `close` borrows it there.
+      #     Mirrors `NotificationHandle::close`
+      #     ([src/macos/unusernotifications.rs:98-101](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#98-101)).
       #
       # ### Example
       #
-      #     handle.close
-
-      # Closes the notification on the server. notify-rust ignores the
-      # server's error, so this does too. It takes the handle, as
-      # notify-rust's takes `self`, so it uses the handle up; #close_async
-      # borrows it instead. Defined only on Linux. Mirrors
-      # `NotificationHandle::close`
-      # ([src/xdg/mod.rs:197-221](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#197-221)).
-      #
-      # ### Example
+      # This one shows a notification that stays until it is closed, on a
+      # server that honors the hints and the timeout, then closes it.
       #
       #     handle = Ferro::NotifyRust::Notification.new
       #       .summary("oh no")
@@ -64,32 +68,29 @@ module Ferro
       #     # ... and then later
       #     handle.close
       def close: () -> nil
-      # Sends the notification again, changed through the handle's setters,
-      # under the same identifier, so macOS replaces the one it shows, and
-      # returns `nil`. It blocks on the main thread's run loop, as
-      # Builder#show does, with Ruby's global VM lock released. Raises
-      # Error::MacUserNotifications. A frozen handle raises `FrozenError`.
-      # Mirrors `NotificationHandle::update`
-      # ([src/macos/unusernotifications.rs:79-88](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#79-88)).
+      # Sends the notification again, changed through the handle's setters
+      # (see Builder), so the one already shown is replaced, and returns `nil`.
+      # A frozen handle raises `FrozenError`. Defined only on Linux, and on
+      # macOS in a build with `preview-macos-un`.
+      #
+      # *   On Linux it sends with the same id, so the server replaces the
+      #     notification. Watch out for differences between servers: on Plasma
+      #     5, change the appname too, so the new message replaces the old
+      #     one. Raises Error::Zbus, or Error::Dbus through dbus-rs, when the
+      #     call fails. notify-rust offers no way to cancel it, so an interrupt
+      #     takes effect once it returns. Mirrors `NotificationHandle::update`
+      #     ([src/xdg/mod.rs:290-317](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#290-317)).
+      # *   On macOS with `preview-macos-un` it sends under the same
+      #     identifier, so macOS replaces the one it shows. It blocks on the
+      #     main thread's run loop, as Builder#show does there, with Ruby's
+      #     global VM lock released, and raises Error::MacUserNotifications.
+      #     Mirrors `NotificationHandle::update`
+      #     ([src/macos/unusernotifications.rs:79-88](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#79-88)).
       #
       # ### Example
       #
-      #     handle = Ferro::NotifyRust::Notification.new.summary("1%").show
-      #     handle.summary("50%")
-      #     handle.update
-
-      # Sends the notification again with the same id, so the server replaces
-      # the one it shows; change it first with the Builder setters. Watch out
-      # for differences between servers: on Plasma 5, change the appname too,
-      # so the new message replaces the old one. Raises Error::Zbus, or
-      # Error::Dbus through dbus-rs, when the call fails. notify-rust offers no
-      # way to cancel it, so an interrupt takes effect once it returns. Defined
-      # only on Linux.
-      # Mirrors
-      # `NotificationHandle::update`
-      # ([src/xdg/mod.rs:290-317](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#290-317)).
-      #
-      # ### Example
+      # This one shows a score, then corrects it in place a second and a half
+      # later.
       #
       #     handle = Ferro::NotifyRust::Notification.new.summary("Latest News").body("Bayern Dortmund 3:2").show
       #     sleep 1.5

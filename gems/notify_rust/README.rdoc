@@ -302,7 +302,8 @@ copy:
                                      clicking the notification itself.
 [+timeout+] How long it stays: Timeout::Default, Timeout::Never, an
             Integer of milliseconds, or any other Numeric of seconds.
-            Servers may ignore it, and macOS does. An Integer is
+            Servers may ignore it, and macOS does unless the gem is
+            installed with +preview-macos-un+. An Integer is
             milliseconds, so seconds take a Float.
 [+sound_name+] The name of a sound to play with it: a name from the
                freedesktop.org sound theme on Linux, such as
@@ -317,7 +318,9 @@ copy:
             script's, and macOS ignores it.
             {Builder#appname}[rdoc-ref:Ferro::NotifyRust::Builder#appname]
 [+id+] A number that makes the notification replace the one the server
-       knows by that number. Linux uses it, and macOS ignores it.
+       knows by that number. Linux uses it, and macOS and Windows ignore
+       it; installed with +preview-macos-un+, macOS takes a String too,
+       and replaces the notification shown under it.
        {Builder#id}[rdoc-ref:Ferro::NotifyRust::Builder#id]
 
 Called with no argument, a setter named for a field returns the field, as

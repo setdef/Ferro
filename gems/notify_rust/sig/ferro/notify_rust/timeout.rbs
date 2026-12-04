@@ -20,7 +20,9 @@ module Ferro
     #
     # A timeout is one of three things: Default, expire as the server decides;
     # Never, stay until the person closes it; or Milliseconds, expire after that
-    # many. On macOS notify-rust ignores the timeout.
+    # many. On macOS notify-rust ignores the timeout, unless the gem was built
+    # with `preview-macos-un`, where Milliseconds removes the notification
+    # when it passes.
     #
     # Milliseconds holds its count by position, as Rust's
     # `Timeout::Milliseconds(ms)` does: `to_a` gives it, and
@@ -66,8 +68,8 @@ module Ferro
 
       # Expires after `value` milliseconds.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

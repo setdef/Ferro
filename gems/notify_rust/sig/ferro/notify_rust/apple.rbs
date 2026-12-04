@@ -41,7 +41,7 @@ module Ferro
     # mac-notification-sys's message and `Debug` text, since notify-rust
     # exports no name for that error in this build. Defined only on macOS.
     # Mirrors mac-notification-sys's `set_application`
-    # ([src/lib.rs:146-158](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#146-158)), which notify-rust re-exports
+    # ([src/lib.rs:146-158](https://docs.rs/crate/mac-notification-sys/0.6.15/source/src/lib.rs#146-158)), which notify-rust re-exports
     # ([src/macos/mod.rs:16-21](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#16-21)).
     #
     # ### Example
@@ -53,7 +53,7 @@ module Ferro
     # releases Ruby's global VM lock while the script runs. In a build with
     # `preview-macos-un` it warns, as set_application does. Defined
     # only on macOS. Mirrors mac-notification-sys's
-    # `get_bundle_identifier_or_default` ([src/lib.rs:119-123](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#119-123)).
+    # `get_bundle_identifier_or_default` ([src/lib.rs:119-123](https://docs.rs/crate/mac-notification-sys/0.6.15/source/src/lib.rs#119-123)).
     #
     # app_name
     # :   String, such as `"Safari"`.
@@ -78,8 +78,9 @@ module Ferro
     #   notify-rust 4.19.0 src/notification.rs:395-443
     #++
 
-    # On Linux and Windows a handle reaches the notification it showed, as
-    # Rust's Deref and DerefMut do: every Builder method acts on it.
+    # On Linux, Windows, and macOS with `preview-macos-un`, a handle reaches
+    # the notification it showed, as Rust's Deref and DerefMut do: every
+    # Builder method acts on it.
     class NotificationHandle
       #--
       # SPDX-SnippetBegin
@@ -171,18 +172,25 @@ module Ferro
       #   application functions, src/lib.rs:119-158
       #++
 
-      # mac-usernotifications's derived `Debug` text for this error, such as
-      # `"NoBundleIdentifier"`, formatted by Rust; `nil` for the
-      # base class, which stands for no variant.
-
-      # mac-notification-sys's derived `Debug` text for this error, formatted
-      # by Rust, such as
-      # `Application(AlreadySet("com.apple.Safari"))`.
+      # The derived `Debug` text of the error, formatted by Rust. `inspect`
+      # stays Ruby's. Defined only on macOS.
       #
-      # ### Example
+      # *   Without `preview-macos-un`, mac-notification-sys's, such as
+      #     `Application(AlreadySet("com.apple.Safari"))`.
+      # *   With `preview-macos-un`, mac-usernotifications's, such as
+      #     `NoBundleIdentifier`; `nil` for MacOsError itself, which stands
+      #     for no variant.
+      #
+      # ### Examples
+      #
+      # Without `preview-macos-un`:
       #
       #     Ferro::NotifyRust::MacOsError::Notification.new(Ferro::NotifyRust::NotificationError::UnableToDeliver.new).debug
       #     # => "Notification(UnableToDeliver)"
+      #
+      # With `preview-macos-un`:
+      #
+      #     Ferro::NotifyRust::MacOsError::NoBundleIdentifier.new.debug # => "NoBundleIdentifier"
       def debug: () -> String?
 
       #--

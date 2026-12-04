@@ -18,10 +18,11 @@ module Ferro
     # takes a string the caller picks. Code that keeps identifiers for both
     # needs one type for either.
     #
-    # Xdg holds a number and Mac a string. notify-rust uses Mac only with its
-    # `preview-macos-un` feature, which ferro-notify_rust does not
-    # build, so Notification#id takes an Integer everywhere; this type is here
-    # because notify-rust exports it on every platform.
+    # Xdg holds a number and Mac a string. notify-rust exports the type on
+    # every platform, and uses it on macOS in a build with its
+    # `preview-macos-un` feature, where Builder#id takes one, or a String,
+    # and NotificationHandle#id answers a Mac. Elsewhere Builder#id takes an
+    # Integer, and NotificationHandle#id on Linux answers an Integer.
     #
     # Each variant holds its identifier by position, as Rust's pattern
     # `NotificationId::Xdg(id)` reaches it: `to_a` gives it, and
@@ -51,8 +52,8 @@ module Ferro
 
       # An XDG / D-Bus numeric identifier (Linux).
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -72,8 +73,8 @@ module Ferro
 
       # A macOS `UNNotificationRequest` string identifier.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

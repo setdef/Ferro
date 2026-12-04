@@ -54,8 +54,8 @@ module Ferro
       # The person clicked a named action button, or the notification body,
       # whose key is `"default"`.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -75,8 +75,8 @@ module Ferro
 
       # The notification closed without any action being taken.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

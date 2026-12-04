@@ -170,7 +170,8 @@ module Ferro
       def sound_name: (String name) -> self
       # Called with no argument, returns the field, a Timeout. Called with one,
       # sets how long the notification lasts. Servers often ignore it, and
-      # macOS does. The argument is a Timeout, or a Numeric, which Timeout.from
+      # macOS does unless the gem was built with `preview-macos-un`, where a
+      # Milliseconds timeout removes the notification when it passes. The argument is a Timeout, or a Numeric, which Timeout.from
       # reads as notify-rust reads anything `Into<Timeout>`:
       #
       # | You pass | The timeout is |
@@ -242,19 +243,38 @@ module Ferro
       #
       #     Ferro::NotifyRust::Notification.new.action("clicked_a", "button a")
       def action: (String identifier, String label) -> self
-      # Sets an id ahead of time, so the notification replaces the one the
-      # server knows by that id. NotificationHandle#update is the easier way
-      # to change a notification you showed. On macOS notify-rust ignores it,
-      # unless the gem was built with `preview-macos-un`, whose
-      # `id` also takes a String or a NotificationId. The id is an Integer
-      # from 0 to `2**32 - 1`: `nil` or a String raises `TypeError`, a negative
-      # Integer or one over the range raises `RangeError`, and a Float is cut
-      # to its integer part. Mirrors `Notification::id`
-      # ([src/notification.rs:489-500](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#489-500)).
+      # Sets an id ahead of time, so the notification replaces the one shown
+      # under that id, and returns the notification.
+      # NotificationHandle#update is the easier way to change a notification
+      # you showed.
       #
-      # ### Example
+      # *   On Linux and Windows, and on macOS without `preview-macos-un`, the
+      #     id is an Integer from 0 to `2**32 - 1`: `nil` or a String raises
+      #     `TypeError`, a negative Integer or one over the range raises
+      #     `RangeError`, and a Float is cut to its integer part. Linux sends
+      #     it to the server; macOS and Windows ignore it. Mirrors
+      #     `Notification::id`
+      #     ([src/notification.rs:489-500](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#489-500)).
+      # *   On macOS with `preview-macos-un`, the id is the identifier the
+      #     notification is sent under, and sending again under the same
+      #     identifier replaces the one macOS shows. It is a NotificationId,
+      #     or what NotificationId.from takes: a String becomes
+      #     NotificationId::Mac, and an Integer NotificationId::Xdg, sent as
+      #     its digits. Mirrors `Notification::id`, which takes
+      #     `impl Into<NotificationId>` there
+      #     ([src/notification.rs:502-512](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#502-512)).
+      #
+      # id
+      # :   Integer from 0 to `2**32 - 1`; on macOS with `preview-macos-un`,
+      #     also a String or a NotificationId.
+      #
+      # ### Examples
       #
       #     Ferro::NotifyRust::Notification.new.summary("Volume 40%").id(42).show
+      #
+      # On macOS with `preview-macos-un`:
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Volume 40%").id("volume").show
       def id: (Integer id) -> self
       # A copy of the notification, a new Notification. Mirrors
       # `Notification::finalize`
@@ -268,21 +288,23 @@ module Ferro
       # Shows a copy of the notification and returns its NotificationHandle,
       # or, given a block, yields the handle and returns the block's value.
       #
-      # On Linux it sends the notification to the server over D-Bus, and on
-      # Windows shows a toast, before it returns. On macOS notify-rust sends
-      # when the handle drops, or when one of its waits sends and waits first;
-      # Ruby has no point where a handle drops, so without a block `show`
-      # sends at once, and with one it sends when the block ends, unless a
-      # wait inside it already did.
+      # On Linux it sends the notification to the server over D-Bus, on
+      # Windows shows a toast, and on macOS with `preview-macos-un` sends it to
+      # the notification center, before it returns. On macOS without
+      # `preview-macos-un`, notify-rust sends when the handle drops, or when
+      # one of its waits sends and waits first; Ruby has no point where a
+      # handle drops, so without a block `show` sends at once, and with one it
+      # sends when the block ends, unless a wait inside it already did.
       #
       # The block is the handle's scope, as a File.open block is the file's:
       # Rust drops the handle at the end of its scope, so when the block ends,
       # by an exception too, the handle is used up, and any later call on it
-      # raises `IOError`. On Linux and Windows the handle a `show` without a
-      # block returns stays usable until a call that takes it, as
-      # notify-rust's does. On macOS a `show` without a block uses the handle
-      # up at once, since that is when it sends, so the handle it returns
-      # raises `IOError` too; wait inside a block there.
+      # raises `IOError`. On Linux, Windows, and macOS with `preview-macos-un`,
+      # the handle a `show` without a block returns stays usable until a call
+      # that takes it, as notify-rust's does. On macOS without
+      # `preview-macos-un`, a `show` without a block uses the handle up at
+      # once, since that is when it sends, so the handle it returns raises
+      # `IOError` too; wait inside a block there.
       #
       # Showing releases Ruby's global VM lock. On Linux an interrupt (Ctrl-C,
       # `Thread#raise`, `Timeout`) ends the wait for the server;

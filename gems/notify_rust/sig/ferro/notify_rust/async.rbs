@@ -104,28 +104,21 @@ module Ferro
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
 
-      # Sends a copy of the notification to the notification center, as
-      # Builder#show does, when the Future's `value` runs, and finishes with
-      # its NotificationHandle. The wait for the center ends on an interrupt,
-      # and needs no run loop. Defined only on macOS, in a build with
-      # `preview-macos-un`, and on Linux, in a build with `z`. Mirrors
-      # `Notification::show_async`
-      # ([src/notification.rs:574-580](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#574-580)).
+      # A Future that sends a copy of the notification, as Builder#show does,
+      # when its `value` runs, and finishes with its NotificationHandle.
+      # Defined only on Linux, in a build with notify-rust's `z` feature, the
+      # default, and on macOS, in a build with `preview-macos-un`.
       #
-      # ### Example
-      #
-      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
-
-      # Sends a copy of the notification to the server, as Builder#show does,
-      # when the Future's `value` runs, and finishes with its
-      # NotificationHandle. Defined only on Linux, in a build with notify-rust's
-      # `z` feature, the default. Mirrors
-      # `Notification::show_async`
-      # ([src/notification.rs:547-554](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#547-554)).
-      #
-      # Close or drop every notification handle before the process forks, as
-      # Builder#show says: in a child forked while a handle lives, the wait
-      # for the server lasts until an interrupt or the process's exit ends it.
+      # *   On Linux it sends to the server. Mirrors `Notification::show_async`
+      #     ([src/notification.rs:547-554](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#547-554)).
+      #     Close or drop every notification handle before the process forks,
+      #     as Builder#show says: in a child forked while a handle lives, the
+      #     wait for the server lasts until an interrupt or the process's exit
+      #     ends it.
+      # *   On macOS with `preview-macos-un` it sends to the notification
+      #     center. The wait for the center ends on an interrupt, and needs no
+      #     run loop. Mirrors `Notification::show_async`
+      #     ([src/notification.rs:574-580](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#574-580)).
       #
       # ### Example
       #
@@ -148,27 +141,26 @@ module Ferro
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
 
-      # As #close, as a Future whose `value` returns `nil` once the
-      # notification center has removed it. Mirrors
-      # `NotificationHandle::close_async`
-      # ([src/macos/unusernotifications.rs:103-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#103-107)).
-      #
-      # ### Example
-      #
-      #     handle.close_async.value
-
       # A Future that closes the notification, as #close does, when its
-      # `value` runs. It borrows the handle, as notify-rust's does, so the
-      # handle stays usable, and a wait on another thread through #wait_for_action_async
-      # ends with CloseReason::CloseAction. The Future raises `IOError` if the
-      # handle is used up before `value` runs. Defined only on Linux, in a
-      # build with notify-rust's `z` feature, the default. Mirrors
-      # `NotificationHandle::close_async`
-      # ([src/xdg/mod.rs:223-238](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#223-238)).
+      # `value` runs, and returns `nil`. It borrows the handle, as
+      # notify-rust's does, so the handle stays usable. Defined only on Linux,
+      # in a build with notify-rust's `z` feature, the default, and on macOS,
+      # in a build with `preview-macos-un`.
+      #
+      # *   On Linux a wait on another thread through #wait_for_action_async
+      #     ends with CloseReason::CloseAction, and the Future raises `IOError`
+      #     if the handle is used up before `value` runs. Mirrors
+      #     `NotificationHandle::close_async`
+      #     ([src/xdg/mod.rs:223-238](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#223-238)).
+      # *   On macOS with `preview-macos-un`, `value` returns once the
+      #     notification center has removed the notification. Mirrors
+      #     `NotificationHandle::close_async`
+      #     ([src/macos/unusernotifications.rs:103-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#103-107)).
       #
       # ### Example
       #
-      #     handle.close_async.value
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Copying").show
+      #     handle.close_async.value # => nil
       def close_async: () -> Future[nil]
       #--
       # SPDX-SnippetEnd

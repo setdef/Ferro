@@ -166,9 +166,10 @@ module Ferro
         def debug: () -> String?
       end
 
-      # No D-Bus implementation was compiled in. ferro-notify_rust always
-      # builds zbus, so this does not happen; the class exists because
-      # notify-rust's `ErrorKind` has the variant.
+      # No D-Bus implementation was compiled in. Every build of
+      # ferro-notify_rust on Linux has zbus or dbus-rs, since notify-rust
+      # refuses to compile with neither, so notify-rust does not raise this;
+      # the class exists because notify-rust's `ErrorKind` has the variant.
       #
       # ### Example
       #

@@ -12,15 +12,30 @@ module Ferro
       #   notify-rust 4.19.0 src/notification.rs:395-443
       #++
 
-      # Sets the Urgency: Low, Normal, or Critical.
+      # Sets the Urgency, Low, Normal, or Critical, and returns the
+      # notification. Defined only on Linux, Windows, and macOS in a build
+      # with `preview-macos-un`.
       #
-      # On Linux it is a hint to the server. The specification says a server
-      # should not time out a Critical notification; what a Low or Normal
-      # urgency changes is the server's choice. On Windows it picks the toast's scenario: Low
-      # and Normal show a standard toast, and Critical a reminder that stays
-      # on screen until the person dismisses it. Defined only on Linux and
-      # Windows. Mirrors `Notification::urgency`
-      # ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#395-443)).
+      # *   On Linux it is a hint to the server. The specification says a
+      #     server should not time out a Critical notification; what a Low or
+      #     Normal urgency changes is the server's choice.
+      # *   On Windows it picks the toast's scenario: Low and Normal show a
+      #     standard toast, and Critical a reminder that stays on screen until
+      #     the person dismisses it.
+      #
+      #     Both mirror `Notification::urgency`
+      #     ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#395-443)).
+      # *   On macOS with `preview-macos-un` it sets the InterruptionLevel,
+      #     and takes an InterruptionLevel too, as notify-rust's takes
+      #     `impl Into<InterruptionLevel>`: an Urgency maps Low to Passive,
+      #     Normal to Active, and Critical to TimeSensitive, as
+      #     InterruptionLevel.from says. Mirrors `Notification::urgency`
+      #     ([src/notification.rs:445-459](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#445-459),
+      #     [src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)).
+      #
+      # urgency
+      # :   Urgency, or on macOS with `preview-macos-un` an Urgency or an
+      #     InterruptionLevel.
       #
       # ### Example
       #

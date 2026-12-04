@@ -26,7 +26,8 @@ module Ferro
     # when the user dismisses them, for example, by clicking on the
     # notification."
     #
-    # Pass one to Notification#urgency (Linux and Windows) or to
+    # Pass one to Builder#urgency (Linux, Windows, and macOS with
+    # `preview-macos-un`) or to
     # Hint::Urgency. On macOS notify-rust deprecates this type, since macOS
     # has no urgency without notify-rust's `preview-macos-un`
     # feature, so referring to it warns when `Warning[:deprecated]`

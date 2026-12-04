@@ -61,8 +61,8 @@ module Ferro
       # The platform reported a reason notify-rust does not know, or a
       # reserved one.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

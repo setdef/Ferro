@@ -39,7 +39,7 @@ module Ferro
   # NotifyRust.request_auth, NotifyRust.get_notification_settings, and a
   # handle that updates and closes. That backend serves only a process that is
   # part of a signed application bundle
-  # ([macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
+  # ([the macOS with preview-macos-un section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
   #
   # ## Platforms
   #
@@ -54,7 +54,7 @@ module Ferro
   #
   # notify-rust sends to the XDG notification server over the D-Bus session
   # bus, through zbus, or through dbus-rs in a build that has it
-  # ([Build options](rdoc-ref:Ferro::NotifyRust@Build+options)). Any
+  # ([the Build options section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Build+options)). Any
   # desktop's server works (GNOME Shell's, KDE Plasma's, dunst, mako), and
   # which hints, actions, and timeouts it honors is the server's choice. The
   # XDG notification specification
@@ -186,7 +186,7 @@ module Ferro
   #
   # *   `preview-macos-un` replaces the macOS backend with
   #     `UNUserNotificationCenter`
-  #     ([macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
+  #     ([the macOS with preview-macos-un section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
   # *   `d` adds dbus-rs, which links the system's libdbus-1, as a second way
   #     to reach the Linux notification server, and `d_vendored` does the
   #     same with a libdbus compiled from the source the libdbus-sys crate
@@ -292,7 +292,7 @@ module Ferro
   # *   Items the gem leaves out: Notification.at_bus, which notify-rust
   #     hides, and Image's conversions from the image crate's types, for
   #     which Image.open stands.
-  # *   `Send` and `Sync`: [Threads and Ractors](rdoc-ref:Ferro::NotifyRust@Threads+and+Ractors).
+  # *   `Send` and `Sync`: [the Threads and Ractors section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Threads+and+Ractors).
   #
   # ### Tuple variants
   #
@@ -387,7 +387,7 @@ module Ferro
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed
-    # ([Build options](rdoc-ref:Ferro::NotifyRust@Build+options)): `["z"]`,
+    # ([the Build options section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Build+options)): `["z"]`,
     # notify-rust's default, zbus, for the default build,
     # `["z", "preview-macos-un"]` for one installed with
     # `--features=preview-macos-un`, notify-rust's

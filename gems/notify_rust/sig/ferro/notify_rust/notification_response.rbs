@@ -63,8 +63,8 @@ module Ferro
 
       # The person invoked a named action button.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -77,7 +77,7 @@ module Ferro
         #
         # key
         # :   String, the action's identifier: what you passed
-        #     Notification#action first.
+        #     Builder#action first.
         def initialize: (String key) -> void
 
         private def to_native: () -> [:Action, String]
@@ -86,8 +86,8 @@ module Ferro
       # The person submitted an inline text reply. Only notify-rust's macOS
       # backends produce it; on other platforms it never comes.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -107,8 +107,8 @@ module Ferro
 
       # The notification closed without any action being taken.
       #
-      # Its fields, and how it compares, are in [Tuple
-      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      # Its fields, and how it compares, are in [the Tuple variants section
+      # of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
