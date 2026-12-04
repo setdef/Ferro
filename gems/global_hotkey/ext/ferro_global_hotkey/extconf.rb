@@ -7,6 +7,8 @@
 
 require "mkmf"
 require "rb_sys/mkmf"
+require "digest"
+require "tmpdir"
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
@@ -33,8 +35,30 @@ require "rb_sys/mkmf"
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
+# gcc-ar, which archives the C code that rb-sys's build script compiles,
+# fails on a path of 260 characters or more, as MinGW's tools have no
+# long-path support (Git and Rust do). The longest path it gets is 79
+# characters below ./target (target/release/build/rb-sys-<hash>/out/cc/
+# libcompiled-<hash>.a), so a folder as deep as Bundler's for a git source
+# can fail with "unable to copy file" (setdef/Ferro #300). rb_sys's
+# Makefile builds in ./target unless RB_SYS_CARGO_TARGET_DIR names
+# another folder (rb_sys 0.9.130, mkmf.rb). So where ./target is more than
+# 100 characters, which leaves twice that room, and the installer named
+# no folder, Cargo builds in a short folder of the temporary folder named
+# for the build folder, which the install removes with its other
+# artifacts (rubygems_clean_dirs)
+# (doc/contributors/design/repository.md, "Long paths on Windows").
+short_target = nil
+if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pwd, "target").size > 100
+  candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
+  short_target = candidate if candidate.size <= 100 && candidate.match?(%r{\A[\w:/.~-]+\z})
+end
 create_rust_makefile("ferro/global_hotkey/ferro_global_hotkey") do |r|
   r.extra_cargo_args += ["--locked"]
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
+  if short_target
+    r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
+    r.rubygems_clean_dirs += [short_target]
+  end
 end

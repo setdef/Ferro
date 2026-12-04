@@ -286,6 +286,64 @@ ferro-url's test hooks read every layout of String and Array through it
 pass it Strings of 2 GiB and of more than 4 GiB
 (`gems/arboard/test/desktop/test_windows.rb`).
 
+### Long paths on Windows
+
+A gem built under a deep folder fails to compile on Windows, though Git
+and Rust handle the same path. `gcc-ar`, the archiver of the MinGW
+toolchain that builds Ruby's gems there, fails on a path of 260
+characters or more, and rb-sys's build script archives with it the C
+helpers it compiles (see "magnus and rb-sys on Ruby 4.1"). The archive is
+`target/release/build/rb-sys-<16 hex digits>/out/cc/libcompiled-<number>.a`,
+where the number has up to 20 digits: 86 characters below the extension's
+folder, `ext/<crate>`, and 79 below `target`. Cargo and rustc write longer
+paths without trouble (the same build wrote one of 298 characters), so
+that archive alone limits the folder.
+
+Bundler builds a git source in
+`<BUNDLE_PATH>/ruby/<version>/bundler/gems/Ferro-<12 hex digits>/gems/<name>/ext/<crate>`,
+and RubyGems builds a source gem in
+`<GEM_HOME>/gems/<name>-<version>/ext/<crate>`, so a long `BUNDLE_PATH`,
+`GEM_HOME`, or application folder reaches the limit. The build then
+stops with `ar.exe: unable to copy file '<path>'; reason: No such file or
+directory`, followed by rb-sys's `Failed to setup stable API` (issue 300).
+With RubyInstaller's Ruby 4.1.0+6 and rb_sys 0.9.130, a git source of
+ferro-usage_lib whose archive path was 259 characters built, one of 266
+failed, and a source gem installed with an archive path of 265 failed.
+
+rb_sys's Makefile builds in `target`, a folder of the extension's folder,
+unless `RB_SYS_CARGO_TARGET_DIR` sets another (rb_sys 0.9.130,
+`mkmf.rb:90`), and `--target-dir` always follows that variable
+(`mkmf.rb:221`). Each gem's `extconf.rb` therefore changes it, on Windows
+only. When `target` in the build folder is more than 100 characters long
+and the installer set no `RB_SYS_CARGO_TARGET_DIR`, `extconf.rb` writes
+`ferro-<8 hex digits>` in the temporary folder into the Makefile as that
+variable, where the digits come from a SHA-256 of the build folder, and
+adds the folder to `rubygems_clean_dirs`. Cargo then builds there, and the
+Makefile's install rule removes the folder after it installs the
+extension (`mkmf.rb:110` and `:147`).
+
+The threshold is 100 because the archive is 79 characters below `target`:
+a `target` of 100 characters leaves room for 158, twice what rb-sys needs,
+for a build script of another crate that archives C code, which no
+measurement covers. A shallower folder builds as it did, and so does a
+build on another system.
+
+The folder's name is a function of the build folder, so two builds in
+different folders, as two gems always are, never share one, and a build
+repeated in the same folder reuses the folder it made. A build that
+fails leaves the folder behind, since only an install that succeeds
+removes it. `extconf.rb` leaves `target` where it is, though deep, when
+the temporary folder with the name added is more than 100 characters, or
+holds a character other than a letter, digit, or one of `_ : / . ~ -`,
+since make passes the folder to Cargo unquoted. An installer who needs
+another folder sets `RB_SYS_CARGO_TARGET_DIR`.
+
+The change is a copy in each gem's `extconf.rb`, since an installed gem
+holds only the gem's files. `test/tasks/test_short_target.rb` writes each
+gem's real Makefile with its real `extconf.rb`, on every system, with
+`Gem.win_platform?` answering true, and checks the folder, the threshold,
+the cases that keep `target`, and the clean-up line.
+
 ### Precompiled gems
 
 A gem may also be built precompiled, for one platform and one Ruby, so
