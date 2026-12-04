@@ -19,9 +19,38 @@ module Ferro
         # `new` raises `TypeError`. usage-lib has the variant only with its
         # `cli-help` feature, which brings Tera, so a build without it does
         # not define the class (Ferro::UsageLib::FEATURES).
+        #
+        # Mirrors usage-lib's `UsageErr::TeraError`
+        # ([src/error.rs:88-90](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#88-90)).
+        #
+        # ### Example
+        #
+        # A Markdown template with an unclosed tag, which `DEPLOY_SPEC` ([the
+        # examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples))
+        # renders through:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+        #     renderer.with_template(Ferro::UsageLib::Docs::Markdown::MarkdownTemplate::Spec, "# {{ spec.bin")
+        #
+        #     error = begin
+        #       renderer.render_spec
+        #     rescue Ferro::UsageLib::Error::UsageErr::TeraError => e
+        #       e
+        #     end
+        #     error.message.lines.first(2) # => ["error: Unexpected end of input\n", " --> spec_template.md.tera:1:14\n"]
+        #     error.to_a # => [nil]
         class TeraError < UsageErr
           # Creates the error from its fields, with usage-lib's message for
-          # them.
+          # them, which no Ruby value can give: it raises `TypeError` for any
+          # argument, `nil` included.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::TeraError.new(nil)
+          #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::TeraError has no Rust value for these fields
+          #     Ferro::UsageLib::Error::UsageErr::TeraError.new("unexpected end of template")
+          #     # raises TypeError: wrong argument type String (expected NilClass)
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods
         end

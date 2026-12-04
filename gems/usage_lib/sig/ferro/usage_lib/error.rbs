@@ -89,6 +89,13 @@ module Ferro
       #     end
       class EnumParseError < StandardError
         # Creates the error from its fields, with usage-lib's message for them.
+        #
+        # ### Example
+        #
+        # The word goes into the message as it is, an empty one included:
+        #
+        #     Ferro::UsageLib::Error::EnumParseError.new("maybe").message # => "invalid enum value `maybe`"
+        #     Ferro::UsageLib::Error::EnumParseError.new("").message # => "invalid enum value ``"
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
@@ -144,6 +151,9 @@ module Ferro
         # argument it conflicts with, or beside another member of a group
         # that takes one. The message is `` Invalid flag `TOKEN`: REASON ``.
         #
+        # Mirrors `UsageErr::InvalidFlag`
+        # ([src/error.rs:21-27](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#21-27)).
+        #
         # ### Example
         #
         # A flag left without its value stops the parse, so the
@@ -162,6 +172,24 @@ module Ferro
         class InvalidFlag < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          # It takes every field by name, and a pattern reads them back by
+          # name:
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::InvalidFlag.new(
+          #       token: "--env", reason: "requires an argument",
+          #       span: Ferro::UsageLib::Miette::SourceSpan.from([17, 5]), input: "deploy run 1.4.0 --env"
+          #     )
+          #     error.message # => "Invalid flag `--env`: requires an argument"
+          #     case error
+          #     in { token:, reason: } then "#{token} #{reason}"
+          #     end
+          #     # => "--env requires an argument"
+          #
+          #     Ferro::UsageLib::Error::UsageErr::InvalidFlag.new(token: "--env", reason: "requires an argument")
+          #     # raises ArgumentError: missing keywords: :span, :input
           def initialize: (token: String, reason: String, span: ::Ferro::UsageLib::Miette::SourceSpan, input: String) -> void
           include ErrorVariant::StructMethods
           # The word, as it was typed.
@@ -175,29 +203,103 @@ module Ferro
         end
 
         # A required flag was not given. Its field is the flag's name; the
-        # message is `Missing required flag: --NAME <NAME>`.
+        # message is `Missing required flag: --NAME <NAME>`, with the flag's
+        # name for the value too, whatever name the spec gives the value.
+        #
+        # Mirrors `UsageErr::MissingFlag`
+        # ([src/error.rs:29-30](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#29-30)).
+        #
+        # ### Example
+        #
+        # A flag whose value the spec calls `<target>`:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--env <target>" required=#true
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy]).errors
+        #     # => [#<Ferro::UsageLib::Error::UsageErr::MissingFlag: Missing required flag: --env <env>>]
         class MissingFlag < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          # The field is the flag's name, without dashes:
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env")
+          #     error.message # => "Missing required flag: --env <env>"
+          #     error.to_a # => ["env"]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
-        # A flag that cannot repeat was given twice. Its field is the flag's
-        # name; the message is
-        # `Flag --NAME cannot be used multiple times`.
+        # A flag that cannot repeat was given twice, in a command whose
+        # `args_override_self` is `#false`; by default the later value
+        # replaces the earlier one, and nothing is wrong
+        # ([src/parse.rs:4931-4961](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#4931-4961)).
+        # Its field is the flag's name; the message is
+        # `Flag --NAME cannot be used multiple times`, whichever spelling
+        # the command line used.
+        #
+        # Mirrors `UsageErr::DuplicateFlag`
+        # ([src/error.rs:32-33](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#32-33)).
+        #
+        # ### Example
+        #
+        # A `--verbose` flag given twice as `-v`, with and without
+        # `args_override_self #false`:
+        #
+        #     strict = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       args_override_self #false
+        #       flag "-v --verbose"
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(strict).explain(%w[deploy -v -v]).errors.map(&:message)
+        #     # => ["Flag --verbose cannot be used multiple times"]
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy -v -v rollback]).errors # => []
         class DuplicateFlag < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::DuplicateFlag.new("verbose")
+          #     error.message # => "Flag --verbose cannot be used multiple times"
+          #     error.to_a # => ["verbose"]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A required group had none of its members given. The message is
         # `Missing one of the required flags in group GROUP: MEMBERS`.
+        #
+        # Mirrors `UsageErr::MissingGroup`
+        # ([src/error.rs:35-41](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#35-41)).
+        #
+        # ### Example
+        #
+        # A deploy that takes its version from a file or a tag, and needs one:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--version-file <file>"
+        #       flag "--tag <tag>"
+        #       group "source" "--version-file" "--tag" required=#true
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy]).errors.map(&:message)
+        #     # => ["Missing one of the required flags in group source: --version-file, --tag"]
         class MissingGroup < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::MissingGroup.new(group: "source", members: "--version-file, --tag")
+          #     error.message # => "Missing one of the required flags in group source: --version-file, --tag"
+          #     error.members.split(", ") # => ["--version-file", "--tag"]
           def initialize: (group: String, members: String) -> void
           include ErrorVariant::StructMethods
           # The group's name.
@@ -209,35 +311,121 @@ module Ferro
         # The spec is wrong at a place in its text. Its fields are the
         # message, a Miette::SourceSpan, and the Miette::NamedSource it points
         # into; the error's message is `Invalid usage config`.
+        #
+        # Mirrors `UsageErr::InvalidInput`
+        # ([src/error.rs:43-44](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#43-44)).
+        #
+        # ### Example
+        #
+        # The message says only that the spec is wrong; the first field says
+        # how:
+        #
+        #     error = begin
+        #       Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "--env <env>" colour="red"))
+        #     rescue Ferro::UsageLib::Error::UsageErr::InvalidInput => e
+        #       e
+        #     end
+        #     error.message # => "Invalid usage config"
+        #     error.to_a.first # => "unsupported flag key colour"
         class InvalidInput < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     text = %(bin "deploy"\nflg "-v")
+          #     source = Ferro::UsageLib::Miette::NamedSource.new("deploy.usage.kdl", text)
+          #     span = Ferro::UsageLib::Miette::SourceSpan.from(13...16)
+          #     error = Ferro::UsageLib::Error::UsageErr::InvalidInput.new("unsupported key flg", span, source)
+          #     error.message # => "Invalid usage config"
+          #     error.to_a.first # => "unsupported key flg"
           def initialize: (String text, ::Ferro::UsageLib::Miette::SourceSpan span, ::Ferro::UsageLib::Miette::NamedSource source) -> void
           include ErrorVariant::TupleMethods
         end
 
         # The spec is wrong. Its field says how; the message is
-        # `Invalid usage spec: ...`.
+        # `Invalid usage spec: ...`. usage-lib raises it where it brings in a
+        # mounted spec, in Spec#resolve_mount_outputs or a parse, and finds a
+        # repeatable clause's flag spelled as another flag of its command
+        # ([src/spec/mod.rs:249-253](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#249-253)).
+        #
+        # Mirrors `UsageErr::InvalidSpec`
+        # ([src/error.rs:46-47](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#46-47)).
+        #
+        # ### Example
+        #
+        # The error usage-lib raises for a clause flag `--to` on a command that
+        # has a `--to` flag already:
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::InvalidSpec.new(
+        #       %(clause flag spelling "--to" conflicts with another flag on this command)
+        #     )
+        #     error.message # => "Invalid usage spec: clause flag spelling \"--to\" conflicts with another flag on this command"
+        #     error.is_a?(Ferro::UsageLib::Error::UsageErr) # => true
         class InvalidSpec < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::InvalidSpec.new("a clause flag conflicts").to_a
+          #     # => ["a clause flag conflicts"]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A required argument was not given. Its field is the argument's name;
         # the message is `Missing required arg: <NAME>`.
+        #
+        # Mirrors `UsageErr::MissingArg`
+        # ([src/error.rs:49-50](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#49-50)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     error = Ferro::UsageLib::Parser.new(spec).explain(%w[deploy run]).errors.first
+        #     error.class # => Ferro::UsageLib::Error::UsageErr::MissingArg
+        #     error.to_a # => ["version"]
+        #
+        # `rollback`'s argument is optional, so leaving it out is no mistake:
+        #
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy rollback]).errors # => []
         class MissingArg < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::MissingArg.new("version").message # => "Missing required arg: <version>"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
-        # One instance of a repeatable clause lacks a required argument.
+        # One instance of a repeatable clause lacks a required argument. The
+        # message is
+        # `Missing required arg <ARG> in clause CLAUSE instance INSTANCE`.
+        #
+        # Mirrors `UsageErr::MissingClauseArg`
+        # ([src/error.rs:52-57](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#52-57)).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::MissingClauseArg.new(clause: "target", instance: 2, arg: "host")
+        #     case error
+        #     in { clause:, instance:, arg: } then "#{clause} #{instance} needs a #{arg}"
+        #     end
+        #     # => "target 2 needs a host"
         class MissingClauseArg < UsageErr
           # Creates the error from its fields, with usage-lib's message for
-          # them.
+          # them. `instance` is not below zero.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::MissingClauseArg.new(clause: "target", instance: 2, arg: "host")
+          #     error.message # => "Missing required arg <host> in clause target instance 2"
+          #
+          #     Ferro::UsageLib::Error::UsageErr::MissingClauseArg.new(clause: "target", instance: -1, arg: "host")
+          #     # raises RangeError
           def initialize: (clause: String, instance: Integer, arg: String) -> void
           include ErrorVariant::StructMethods
           # The clause's name.
@@ -252,44 +440,150 @@ module Ferro
         # fields are the command and the subcommands it offers, in one String;
         # the message is
         # `` `COMMAND` needs a subcommand: one of ... ``.
+        #
+        # Mirrors `UsageErr::MissingSubcommand`
+        # ([src/error.rs:59-65](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#59-65)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       cmd "db" subcommand_required=#true {
+        #         cmd "seed"
+        #         cmd "migrate"
+        #       }
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy db]).errors.map(&:message)
+        #     # => ["`db` needs a subcommand: one of migrate, seed"]
         class MissingSubcommand < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::MissingSubcommand.new("db", "migrate, seed")
+          #     error.message # => "`db` needs a subcommand: one of migrate, seed"
+          #     error.to_a # => ["db", "migrate, seed"]
           def initialize: (String text, String text2) -> void
           include ErrorVariant::TupleMethods
         end
 
         # An argument that only follows `--` was given before it.
-        # Its field is the argument's name.
+        # Its field is the argument's name; the message is
+        # `` Argument <NAME> can only be set after a `--` separator ``.
+        #
+        # Mirrors `UsageErr::ArgRequiresDoubleDash`
+        # ([src/error.rs:67-68](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#67-68)).
+        #
+        # ### Example
+        #
+        # Hooks to run after a deploy, which follow `--` so that no hook's
+        # name reads as a flag:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       arg "[hooks]..." double_dash="required"
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy notify]).errors.map(&:message)
+        #     # => ["Argument <hooks> can only be set after a `--` separator"]
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy -- notify]).errors # => []
         class ArgRequiresDoubleDash < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::ArgRequiresDoubleDash.new("hooks").message
+          #     # => "Argument <hooks> can only be set after a `--` separator"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A help flag was given. Its field, and the message, is the help page.
+        # Parser#explain answers it in Parse::ParseOutput#errors. Parser#parse
+        # raises a Miette::Error with the page as its message, which holds a
+        # Miette::MietteError, not this error
+        # ([src/parse.rs:784-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#784-797)).
+        #
+        # Mirrors `UsageErr::Help`
+        # ([src/error.rs:70-71](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#70-71)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     help = Ferro::UsageLib::Parser.new(spec).explain(%w[deploy rollback --help]).errors.first
+        #     help.class # => Ferro::UsageLib::Error::UsageErr::Help
+        #     help.message.lines.first # => "Undo the last deploy\n"
+        #
+        #     # Wrong: a parse's error holds the page's text, not this error.
+        #     page = begin
+        #       Ferro::UsageLib::Parser.new(spec).parse(%w[deploy rollback --help])
+        #     rescue Ferro::UsageLib::Miette::Error => e
+        #       e
+        #     end
+        #     page.downcast_ref(Ferro::UsageLib::Error::UsageErr::Help) # => nil
+        #     page.message == help.message # => true
         class Help < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::Help.new("Usage: deploy rollback [steps]").message
+          #     # => "Usage: deploy rollback [steps]"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A version flag was given. Its field, and the message, is the version
-        # text.
+        # text. As for Help, Parser#explain answers it, and Parser#parse
+        # raises a Miette::Error with its text.
+        #
+        # Mirrors `UsageErr::Version`
+        # ([src/error.rs:73-74](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#73-74)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy --version]).errors
+        #     # => [#<Ferro::UsageLib::Error::UsageErr::Version: 1.2.0>]
         class Version < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::Version.new("1.2.0").message # => "1.2.0"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # usage-lib's diagnostics module failed. Its field is the
         # Miette::MietteError; the message is `Invalid usage config: ...`.
+        #
+        # Mirrors `UsageErr::Miette`
+        # ([src/error.rs:76-77](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#76-77)).
+        #
+        # ### Example
+        #
+        #     cause = Ferro::UsageLib::Miette::MietteError.new("no source for the span")
+        #     error = Ferro::UsageLib::Error::UsageErr::Miette.new(cause)
+        #     error.message # => "Invalid usage config: no source for the span"
+        #     error.to_a.first.message # => "no source for the span"
         class Miette < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          # It takes a Miette::MietteError, not a message:
+          #
+          #     Ferro::UsageLib::Error::UsageErr::Miette.new(Ferro::UsageLib::Miette::MietteError.new("no source")).message
+          #     # => "Invalid usage config: no source"
+          #
+          #     # Wrong: a String is no Miette::MietteError.
+          #     Ferro::UsageLib::Error::UsageErr::Miette.new("no source")
+          #     # raises TypeError: wrong argument type String (expected Ferro::UsageLib::Miette::MietteError)
           def initialize: (::Ferro::UsageLib::Miette::MietteError error) -> void
           include ErrorVariant::TupleMethods
         end
@@ -298,27 +592,81 @@ module Ferro
         # system's error (Rust's `io::Error`): on Unix the `SystemCallError`
         # of its code, such as `Errno::ENOENT`, and elsewhere an `IOError`
         # with Rust's text. The message is that error's text.
+        #
+        # Mirrors `UsageErr::IO`
+        # ([src/error.rs:79-80](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#79-80)).
+        #
+        # ### Example
+        #
+        # The message is Rust's text for the error's code, as on Linux and
+        # macOS; Windows words it differently:
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::IO.new(Errno::ENOENT.new("deploy.usage.kdl"))
+        #     error.message # => "No such file or directory (os error 2)"
         class IO < UsageErr
           # Creates the error from its fields, with usage-lib's message for
-          # them.
+          # them. usage-lib's message comes from the error's code alone, so
+          # the message of `io_error` is not in it.
+          #
+          # ### Example
+          #
+          #     missing = Errno::ENOENT.new("deploy.usage.kdl")
+          #     Ferro::UsageLib::Error::UsageErr::IO.new(missing).to_a.first.equal?(missing) # => true
+          #
+          #     Ferro::UsageLib::Error::UsageErr::IO.new("No such file")
+          #     # raises TypeError: wrong argument type String (expected SystemCallError or IOError)
           def initialize: (SystemCallError | IOError io_error) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A word named no variant of an enum. Its field is the
         # Error::EnumParseError, whose message this error has.
+        #
+        # Mirrors `UsageErr::Strum`
+        # ([src/error.rs:82-83](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#82-83)).
+        #
+        # ### Example
+        #
+        #     cause = Ferro::UsageLib::Error::EnumParseError.new("maybe")
+        #     error = Ferro::UsageLib::Error::UsageErr::Strum.new(cause)
+        #     error.message # => "invalid enum value `maybe`"
+        #     error.is_a?(Ferro::UsageLib::Error::EnumParseError) # => false
         class Strum < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     cause = Ferro::UsageLib::Error::EnumParseError.new("maybe")
+          #     Ferro::UsageLib::Error::UsageErr::Strum.new(cause).to_a.first.message # => "invalid enum value `maybe`"
           def initialize: (::Ferro::UsageLib::Error::EnumParseError error) -> void
           include ErrorVariant::TupleMethods
         end
 
         # Output that should be UTF-8 was not. Its field is the bytes, a
-        # binary String, which Rust's `FromUtf8Error` holds.
+        # binary String, which Rust's `FromUtf8Error` holds. The message is
+        # Rust's, which says where the bytes stop being UTF-8.
+        #
+        # Mirrors `UsageErr::FromUtf8Error`
+        # ([src/error.rs:85-86](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#85-86)).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::FromUtf8Error.new("deploy \xFF".b)
+        #     error.message # => "invalid utf-8 sequence of 1 bytes from index 7"
+        #     error.to_a # => ["deploy \xFF".b]
         class FromUtf8Error < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          # `bytes` must not be UTF-8, since Rust's `FromUtf8Error` holds
+          # bytes that are not:
+          #
+          #     Ferro::UsageLib::Error::UsageErr::FromUtf8Error.new("\xFF".b).message # => "invalid utf-8 sequence of 1 bytes from index 0"
+          #     Ferro::UsageLib::Error::UsageErr::FromUtf8Error.new("deploy")
+          #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::FromUtf8Error has no Rust value for these fields
           def initialize: (String bytes) -> void
           include ErrorVariant::TupleMethods
         end
@@ -327,9 +675,28 @@ module Ferro
         # Ruby value, so it reads as `nil`; the message is
         # `Failed to parse KDL document: ` and the first problem the parser
         # found. Only usage-lib makes one: `new` raises `TypeError`.
+        #
+        # Mirrors `UsageErr::KdlError`
+        # ([src/error.rs:92-93](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#92-93)).
+        #
+        # ### Example
+        #
+        #     error = begin
+        #       Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "-v --verbose" {))
+        #     rescue Ferro::UsageLib::Error::UsageErr::KdlError => e
+        #       e
+        #     end
+        #     error.message # => "Failed to parse KDL document: No closing '}' for child block"
+        #     error.to_a # => [nil]
         class KdlError < UsageErr
           # Creates the error from its fields, with usage-lib's message for
-          # them.
+          # them, which no Ruby value can give: it raises `TypeError` for any
+          # argument, `nil` included.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::KdlError.new(nil)
+          #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::KdlError has no Rust value for these fields
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods
         end
@@ -342,9 +709,29 @@ module Ferro
         # On Unix the path keeps the bytes of a name that is not UTF-8, in the
         # filesystem's encoding, as `Dir` gives that name; the message holds
         # usage-lib's text for them.
+        #
+        # Mirrors `UsageErr::FileError`
+        # ([src/error.rs:95-100](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#95-100)).
+        #
+        # ### Example
+        #
+        # A spec file that is not there:
+        #
+        #     error = begin
+        #       Ferro::UsageLib::Spec.parse_file("deploy.usage.kdl")
+        #     rescue Ferro::UsageLib::Error::UsageErr::FileError => e
+        #       e
+        #     end
+        #     error.message.lines.last # => "File: deploy.usage.kdl"
+        #     error.to_a.last # => "deploy.usage.kdl"
         class FileError < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::FileError.new(Errno::ENOENT.new, "deploy.usage.kdl")
+          #     error.message.lines.last # => "File: deploy.usage.kdl"
           def initialize: (SystemCallError | IOError io_error, String path) -> void
           include ErrorVariant::TupleMethods
         end
@@ -352,17 +739,50 @@ module Ferro
         # A `run=` script could not be run, exited with a failure,
         # or wrote what usage-lib could not read. Its field, and the message,
         # holds the shell and the script.
+        #
+        # Mirrors `UsageErr::ShellError`
+        # ([src/error.rs:102-105](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#102-105)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Sh.sh("exit 3")
+        #     # raises Ferro::UsageLib::Error::UsageErr::ShellError: exited with code 3
         class ShellError < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::ShellError.new("exited with code 3\nsh -c exit 3").to_a
+          #     # => ["exited with code 3\nsh -c exit 3"]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
-        # A variadic argument got fewer values than its `var_min`.
+        # A variadic argument got fewer values than its `var_min`. The
+        # message is
+        # `Variadic argument <NAME> requires at least MIN value(s), got GOT`.
+        #
+        # Mirrors `UsageErr::VarArgTooFew`
+        # ([src/error.rs:107-112](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#107-112)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       arg "<servers>..." var_min=2
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy web1]).errors.map(&:message)
+        #     # => ["Variadic argument <servers> requires at least 2 value(s), got 1"]
         class VarArgTooFew < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::VarArgTooFew.new(name: "servers", min: 2, got: 1)
+          #     error.message # => "Variadic argument <servers> requires at least 2 value(s), got 1"
+          #     error.min - error.got # => 1
           def initialize: (name: String, min: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
           # The argument's name.
@@ -373,10 +793,38 @@ module Ferro
           attr_reader got: Integer
         end
 
-        # A variadic argument got more values than its `var_max`.
+        # A variadic argument got more values than its `var_max`, from its
+        # environment variable or its default. On the command line, a word
+        # past `var_max` stops the parse with a Miette::Error instead
+        # ([src/parse.rs:3765-3783](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#3765-3783)).
+        # The message is
+        # `Variadic argument <NAME> accepts at most MAX value(s), got GOT`.
+        #
+        # Mirrors `UsageErr::VarArgTooMany`
+        # ([src/error.rs:114-119](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#114-119)).
+        #
+        # ### Example
+        #
+        # Servers from `DEPLOY_SERVERS`, split at commas:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       arg "[servers]..." var_max=2 env="DEPLOY_SERVERS" delimiter=","
+        #     KDL
+        #     parser = Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_SERVERS" => "web1,web2,web3" })
+        #     parser.explain(%w[deploy]).errors.map(&:message)
+        #     # => ["Variadic argument <servers> accepts at most 2 value(s), got 3"]
+        #
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy web1 web2 web3])
+        #     # raises Ferro::UsageLib::Miette::Error: unexpected word: web3
         class VarArgTooMany < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::VarArgTooMany.new(name: "servers", max: 2, got: 3).message
+          #     # => "Variadic argument <servers> accepts at most 2 value(s), got 3"
           def initialize: (name: String, max: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
           # The argument's name.
@@ -387,10 +835,28 @@ module Ferro
           attr_reader got: Integer
         end
 
-        # A variadic flag got fewer values than its `var_min`.
+        # A variadic flag got fewer values than its `var_min`. The message is
+        # `Variadic flag --NAME requires at least MIN value(s), got GOT`.
+        #
+        # Mirrors `UsageErr::VarFlagTooFew`
+        # ([src/error.rs:121-126](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#121-126)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--server <server>" var=#true var_min=2
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy --server web1]).errors.map(&:message)
+        #     # => ["Variadic flag --server requires at least 2 value(s), got 1"]
         class VarFlagTooFew < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::VarFlagTooFew.new(name: "server", min: 2, got: 1).message
+          #     # => "Variadic flag --server requires at least 2 value(s), got 1"
           def initialize: (name: String, min: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
           # The flag's name.
@@ -401,10 +867,28 @@ module Ferro
           attr_reader got: Integer
         end
 
-        # A variadic flag got more values than its `var_max`.
+        # A variadic flag got more values than its `var_max`. The message is
+        # `Variadic flag --NAME accepts at most MAX value(s), got GOT`.
+        #
+        # Mirrors `UsageErr::VarFlagTooMany`
+        # ([src/error.rs:128-133](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#128-133)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--server <server>" var=#true var_max=1
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy --server web1 --server web2]).errors.map(&:message)
+        #     # => ["Variadic flag --server accepts at most 1 value(s), got 2"]
         class VarFlagTooMany < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::VarFlagTooMany.new(name: "server", max: 1, got: 2).message
+          #     # => "Variadic flag --server accepts at most 1 value(s), got 2"
           def initialize: (name: String, max: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
           # The flag's name.
@@ -415,37 +899,101 @@ module Ferro
           attr_reader got: Integer
         end
 
-        # A path was not a file name usage-lib could read. Its field is the path.
+        # A path was not a file name usage-lib could read. Its field is the
+        # path; the message is `Invalid file path: PATH`. usage-lib raises it
+        # where it takes the `bin` of a spec that has none from its file's name,
+        # and that name is not UTF-8.
+        #
+        # Mirrors `UsageErr::InvalidPath`
+        # ([src/error.rs:135-136](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#135-136)).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::InvalidPath.new("/srv/deploy/..")
+        #     error.message # => "Invalid file path: /srv/deploy/.."
         class InvalidPath < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::InvalidPath.new("/srv/deploy/..").to_a # => ["/srv/deploy/.."]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A view the spec does not declare, or declares wrongly. Its field
-        # says how.
+        # says how; the message is `Invalid spec view: ...`.
+        #
+        # Mirrors `UsageErr::InvalidView`
+        # ([src/error.rs:138-139](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#138-139)).
+        #
+        # ### Example
+        #
+        # `DEPLOY_SPEC` declares no views:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     spec.for_view("ops")
+        #     # raises Ferro::UsageLib::Error::UsageErr::InvalidView: Invalid spec view: spec declares no view named `ops`
         class InvalidView < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::InvalidView.new("spec declares no view named `ops`").message
+          #     # => "Invalid spec view: spec declares no view named `ops`"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
-        # A command's `output` and `select` declarations disagree. Its field
-        # says how.
+        # A command's `output` and `select` declarations disagree, with each
+        # other or with the flags around them. Its field says how; the
+        # message is `Invalid output declaration: ...`.
+        #
+        # Mirrors `UsageErr::InvalidOutput`
+        # ([src/error.rs:141-146](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#141-146)).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::InvalidOutput.new("`select` lists no flag")
+        #     error.message # => "Invalid output declaration: `select` lists no flag"
         class InvalidOutput < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::InvalidOutput.new("`select` lists no flag").to_a # => ["`select` lists no flag"]
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A value its declaration refuses. The message is
         # `Invalid value for NAME: VALUE: REASON`.
+        #
+        # Mirrors `UsageErr::InvalidValue`
+        # ([src/error.rs:148-153](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#148-153)).
+        #
+        # ### Example
+        #
+        # A flag with `bool_value`, which takes `=true` or `=false`:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--dry-run" bool_value=#true
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy --dry-run=maybe]).errors.map(&:message)
+        #     # => ["Invalid value for dry-run: maybe: expected `true` or `false`"]
         class InvalidValue < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     error = Ferro::UsageLib::Error::UsageErr::InvalidValue.new(name: "dry-run", value: "maybe", reason: "expected `true` or `false`")
+          #     error.message # => "Invalid value for dry-run: maybe: expected `true` or `false`"
+          #     error.value # => "maybe"
           def initialize: (name: String, value: String, reason: String) -> void
           include ErrorVariant::StructMethods
           # The flag's or argument's name.
@@ -457,28 +1005,91 @@ module Ferro
         end
 
         # A shell usage-lib cannot write completions for. Its field is the shell's
-        # name.
+        # name; the message is `Unsupported shell: NAME`.
+        #
+        # Mirrors `UsageErr::UnsupportedShell`
+        # ([src/error.rs:155-156](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#155-156)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Complete.complete_init("tcsh", "usage")
+        #     # raises Ferro::UsageLib::Error::UsageErr::UnsupportedShell: Unsupported shell: tcsh
         class UnsupportedShell < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::UnsupportedShell.new("tcsh").message # => "Unsupported shell: tcsh"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A mount whose command Parser#with_mount_outputs gave no output for.
-        # Its field is the command.
+        # Its field is the command; the message is
+        # `No injected output was provided for mount command: COMMAND`.
+        #
+        # Mirrors `UsageErr::MissingMountOutput`
+        # ([src/error.rs:158-159](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#158-159)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       cmd "plugin" {
+        #         mount run="deploy-plugins --usage"
+        #       }
+        #     KDL
+        #     error = begin
+        #       Ferro::UsageLib::Parser.new(spec).with_mount_outputs({}).parse(%w[deploy plugin notify])
+        #     rescue Ferro::UsageLib::Miette::Error => e
+        #       e
+        #     end
+        #     error.downcast_ref(Ferro::UsageLib::Error::UsageErr::MissingMountOutput).to_a # => ["deploy-plugins --usage"]
         class MissingMountOutput < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Error::UsageErr::MissingMountOutput.new("deploy-plugins --usage").message
+          #     # => "No injected output was provided for mount command: deploy-plugins --usage"
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
         # Variables under the spec's `unknown_env` prefix that nothing
-        # declares, all at once.
+        # declares, all at once. The message is
+        # `Unknown environment variable under PREFIX: NAME`, or
+        # `variables` and every name, comma-separated, for several.
+        #
+        # Mirrors `UsageErr::UnknownEnv`
+        # ([src/error.rs:161-168](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#161-168)).
+        #
+        # ### Example
+        #
+        # Two misspelled variables, reported together:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       unknown_env prefix="DEPLOY_"
+        #       flag "--env <env>" env="DEPLOY_ENV"
+        #     KDL
+        #     env = { "DEPLOY_ENVV" => "production", "DEPLOY_TOKN" => "secret" }
+        #     Ferro::UsageLib::Parser.new(spec).with_env(env).explain(%w[deploy]).errors.map(&:message)
+        #     # => ["Unknown environment variables under DEPLOY_: DEPLOY_ENVV, DEPLOY_TOKN"]
         class UnknownEnv < UsageErr
           # Creates the error from its fields, with usage-lib's message for
           # them.
+          #
+          # ### Example
+          #
+          # The message says `variable` for one name and `variables` for any other number:
+          #
+          #     Ferro::UsageLib::Error::UsageErr::UnknownEnv.new(prefix: "DEPLOY_", names: ["DEPLOY_ENVV"]).message
+          #     # => "Unknown environment variable under DEPLOY_: DEPLOY_ENVV"
+          #     Ferro::UsageLib::Error::UsageErr::UnknownEnv.new(prefix: "DEPLOY_", names: []).message
+          #     # => "Unknown environment variables under DEPLOY_: "
           def initialize: (prefix: String, names: Array[String]) -> void
           include ErrorVariant::StructMethods
           # The prefix.
