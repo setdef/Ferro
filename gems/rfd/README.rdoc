@@ -162,9 +162,10 @@ repository holds several gems, and Bundler looks for a gemspec only one
 folder down, so +glob+ points it at this gem's.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also carries the gem file, with its SHA-256 in the notes. To install
-from it, check the SHA-256, then run <tt>gem install</tt> on the file,
-which compiles the extension from source the same way:
+also carries the gem file, and a <tt>SHA256SUMS</tt> file that lists its
+SHA-256. To install from it, check the gem file's SHA-256 against that
+list, then run <tt>gem install</tt> on the file, which compiles the
+extension from source the same way:
 
   gem install ferro-rfd-0.7.6.gem
 
