@@ -14,14 +14,23 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Added
 
-- `KdlDocument.new` and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`, the crate's constructors.
-- `FormatConfig` and `FormatConfigBuilder`, the crate's formatting configuration and its builder.
-- `KdlDocument#autoformat_config` and `KdlNode#autoformat_config`, which format by a `FormatConfig`; an `indent_level` the crate cannot add one to raises `RangeError` instead of panicking or wrapping.
-- `KdlError#debug` and `KdlDiagnostic#debug`, the crate's derived `Debug`.
 - `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
 - The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
 - The crate's `v1` feature, offered at install (`gem install ferro-kdl -- --features=v1`), which links kdl 4.7.1 and its dependencies (miette 5, thiserror 1, and once_cell): `parse_v1` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`, defined only in that build, and `Ferro::Kdl::FEATURES`, which lists what the build has. Precompiled gems carry the defaults, without it. A KDL 1 parse's memory grows with the square of the nesting depth, about 0.5 KB times the depth squared.
 - `KdlDocument.v1_to_v2` and `KdlDocument.v2_to_v1`, which convert a document's text between KDL 1 and KDL 2, and `ensure_v1` on `KdlDocument`, `KdlNode`, and `KdlEntry`, which rewrites a tree in KDL 1's syntax in place, answering `nil`; each exists only in a build with `v1`. `ensure_v1` cuts an Integer in an entry with no format to 64 bits, as the crate does.
+
+### Fixed
+
+- `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
+
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- `KdlDocument.new` and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`, the crate's constructors.
+- `FormatConfig` and `FormatConfigBuilder`, the crate's formatting configuration and its builder.
+- `KdlDocument#autoformat_config` and `KdlNode#autoformat_config`, which format by a `FormatConfig`; an `indent_level` the crate cannot add one to raises `RangeError` instead of panicking or wrapping.
+- `KdlError#debug` and `KdlDiagnostic#debug`, the crate's derived `Debug`.
 
 ### Changed
 
@@ -29,7 +38,6 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Fixed
 
-- `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
 - A change refused while its receiver lends a place, or because the receiver is frozen, no longer raises `SystemStackError` on a thread other than the main one when its argument or the block's copy nests deeply.
 - A `KdlNode#sort_by` or `#sort_by_key` called from inside another sort's block no longer makes the outer sort print a panic to standard error when it raises `ArgumentError` for a comparison that is not a total order.
 - `KdlNode#iter_mut` and `#iter_children_mut` lend the node for the whole call, so a change from another thread between two items raises `RuntimeError` instead of moving the items, which lent one twice or skipped one.
@@ -87,7 +95,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.1.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.2.0
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.2
