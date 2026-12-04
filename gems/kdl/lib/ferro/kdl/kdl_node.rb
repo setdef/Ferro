@@ -354,7 +354,6 @@ module Ferro
         )
       end
 
-      # Lends the items one at a time, each for one call of the block.
       private def lend_each(method, read, write)
         writable!
         index = 0
