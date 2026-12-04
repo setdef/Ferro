@@ -52,7 +52,17 @@ module Ferro
     class SpecFlag
       include Model::Owned
       # A new SpecFlag holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers. It has
+      # no name and no spelling, so it prints as an empty String until you
+      # give it one.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlag.default
+      #     flag.to_s # => ""
+      #     flag.name = "verbose"
+      #     flag.long = ["verbose"]
+      #     flag.to_s # => "--verbose"
       def self.default: () -> instance
       # Internal name for the flag (derived from long/short if not set): a
       # String. Mirrors the field `SpecFlag::name`
@@ -310,30 +320,79 @@ module Ferro
       # The flag a spec's `flag` line declares in `text`, such as `"-f
       # --force"`. Mirrors `impl FromStr for SpecFlag`
       # ([src/spec/flag.rs:1259-1404](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#1259-1404)),
-      # which Rust's `str::parse` calls to read text; raises Error::UsageErr
-      # for text that declares no flag.
+      # which Rust's `str::parse` calls to read text; raises
+      # Error::UsageErr::InvalidFlag for a word that is no flag, such as a
+      # bare name or a short flag of more than one character. An empty
+      # String reads as a flag with no spelling.
       #
       # text
       # :   String.
+      #
+      # ### Examples
+      #
+      #     verbose = Ferro::UsageLib::SpecFlag.from_str("-v --verbose")
+      #     verbose.short # => ["v"]
+      #     verbose.long # => ["verbose"]
+      #     verbose.arg # => nil
+      #
+      #     Ferro::UsageLib::SpecFlag.from_str("--env=<env>").require_equals # => true
+      #
+      #     # Wrong: a short flag is one character.
+      #     Ferro::UsageLib::SpecFlag.from_str("-ve")
+      #     # raises Ferro::UsageLib::Error::UsageErr::InvalidFlag: Invalid flag `-ve`: short flags must be a single character (use -- for long flags)
       def self.from_str: (String text) -> instance
       # The environment variables the flag reads, in precedence order: `env`,
       # then `env_fallback`, then `deprecated_env`, as an Enumerator of
       # Strings. Mirrors `SpecFlag::env_names`
       # ([src/spec/flag.rs:339-346](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#339-346)).
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     env = spec.cmd.find_subcommand("run").flags.first
+      #     env.env_names.to_a # => ["DEPLOY_ENV"]
+      #
+      #     env = env.dup
+      #     env.env_fallback = ["RACK_ENV"]
+      #     env.env_names.to_a # => ["DEPLOY_ENV", "RACK_ENV"]
       def env_names: () -> Enumerator[String, Array[String]]
       # Whether the flag's value may start with a dash: its argument's
-      # `double_dash` is SpecDoubleDashChoices::Automatic. Mirrors
+      # `double_dash` is SpecDoubleDashChoices::Automatic. A flag that takes
+      # no value answers `false`. Mirrors
       # `SpecFlag::allow_hyphen_values`
       # ([src/spec/flag.rs:896-900](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#896-900)).
+      #
+      # ### Example
+      #
+      # A spec's `allow_hyphen_values=#true` sets the argument's
+      # `double_dash`:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(%(flag "--offset <hours>" allow_hyphen_values=#true))
+      #     offset = spec.cmd.flags.first
+      #     offset.allow_hyphen_values # => true
+      #     offset.arg.double_dash # => Ferro::UsageLib::SpecDoubleDashChoices::Automatic
+      #
+      #     Ferro::UsageLib::SpecFlag.from_str("--env <env>").allow_hyphen_values # => false
       def allow_hyphen_values: () -> bool
       # The flag's usage text, as SpecFlag.usage computes it, such as `"-e
       # --env <env>"`, not the KDL that declares it. Mirrors `impl Display for
       # SpecFlag`
       # ([src/spec/flag.rs:1644-1648](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#1644-1648)),
       # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlag.from_str("-v --verbose").to_s # => "-v --verbose"
+      #     Ferro::UsageLib::SpecFlag.from_str("--env=<env>").to_s # => "--env=<env>"
       def to_s: () -> String
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      # `Debug`, which Rust derives from the fields), every field, so it runs
+      # to about a thousand characters. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     verbose = Ferro::UsageLib::SpecFlag.from_str("--verbose")
+      #     verbose.debug.start_with?(%(SpecFlag { name: "verbose", usage: "--verbose", help: None,)) # => true
       def debug: () -> String
       # Whether `other` is a flag with the same name, as usage-lib compares them
       # (its `PartialEq`, Rust's `==`). The other fields play no part, so two
@@ -352,14 +411,40 @@ module Ferro
       #     verbose == "verbose" # => false
       def ==: (Object other) -> bool
       # As #==, so flags of one name are one Hash key.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     flags = [Ferro::UsageLib::SpecFlag.from_str("-v --verbose"), Ferro::UsageLib::SpecFlag.from_str("--verbose")]
+      #     flags.uniq.size # => 1
       def eql?: (Object other) -> bool
       # A hash code of the flag's name, from Rust's `Hash`.
+      #
+      # ### Example
+      #
+      #     verbose = Ferro::UsageLib::SpecFlag.from_str("-v --verbose")
+      #     verbose.hash == Ferro::UsageLib::SpecFlag.from_str("--verbose").hash # => true
       def hash: () -> Integer
     end
 
     # What a flag does when given: sets its value, or prints help or the
     # version. Mirrors usage-lib's `SpecFlagAction`
     # ([src/spec/flag.rs:23-62](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#23-62)).
+    #
+    # A spec chooses one with a `flag`'s `action`, in the words #as_str
+    # gives, and SpecFlag#action holds it. Each is a frozen constant, so
+    # compare with `==`. usage-lib reads the word only inside a spec, so
+    # the class has no `from_str`.
+    #
+    # ### Example
+    #
+    # A `-h` that always prints the short help page:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(%(flag "-h --help" action="help_short"))
+    #     spec.cmd.flags.first.action # => Ferro::UsageLib::SpecFlagAction::HelpShort
+    #     Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC).cmd.flags.first.action # => Ferro::UsageLib::SpecFlagAction::Set
     class SpecFlagAction
       extend Model::FieldlessEnum
       include Model::Variant
@@ -392,16 +477,46 @@ module Ferro
       # ([src/spec/flag.rs:32](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#32)).
       Version: SpecFlagAction
       # The default action, Set. Mirrors usage-lib's `Default`, the value Rust
-      # gives when none is chosen.
+      # gives when none is chosen
+      # ([src/spec/flag.rs:23-27](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#23-27)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagAction.default # => Ferro::UsageLib::SpecFlagAction::Set
+      #     Ferro::UsageLib::SpecFlag.default.action # => Ferro::UsageLib::SpecFlagAction::Set
       def self.default: () -> SpecFlagAction
       # The action's word in a spec. Mirrors
       # `SpecFlagAction::as_str`
       # ([src/spec/flag.rs:47-58](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#47-58)).
+      #
+      # ### Example
+      #
+      # The word is in snake case, where the constant's name is not:
+      #
+      #     Ferro::UsageLib::SpecFlagAction::HelpShort.as_str # => "help_short"
+      #     Ferro::UsageLib::SpecFlagAction::HelpShort.name # => "HelpShort"
       def as_str: () -> String
     end
 
     # A flag that `requires_if` names: required when this one has `value`.
-    # Mirrors usage-lib's `SpecRequiresIf` ([src/spec/flag.rs:64-71](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#64-71)).
+    # Mirrors usage-lib's `SpecRequiresIf` ([src/spec/flag.rs:59-71](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#59-71)).
+    #
+    # A spec declares one with a `requires_if` child of the `flag` whose
+    # value activates it, which SpecFlag#requires_if holds. Only a value
+    # the flag was given explicitly counts, not a default.
+    #
+    # ### Example
+    #
+    # A deploy to production needs `--confirm`:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       flag "--env <env>" {
+    #         requires_if "production" "--confirm"
+    #       }
+    #       flag "--confirm"
+    #     KDL
+    #     spec.cmd.flags.first.requires_if
+    #     # => [Ferro::UsageLib::SpecRequiresIf.new(value: "production", requires: "--confirm")]
     class SpecRequiresIf < Data
       include Model::HashByIdentity
 
@@ -413,16 +528,53 @@ module Ferro
       attr_reader requires: String
       # Returns a new SpecRequiresIf, a frozen value whose members are `value`
       # and `requires`, in that order.
+      #
+      # value
+      # :   String.
+      #
+      # requires
+      # :   String.
+      #
+      # ### Example
+      #
+      #     rule = Ferro::UsageLib::SpecRequiresIf.new("production", "--confirm")
+      #     rule.requires # => "--confirm"
+      #     rule == Ferro::UsageLib::SpecRequiresIf.new(value: "production", requires: "--confirm") # => true
       def self.new: (String value, String requires) -> instance
                   | (value: String, requires: String) -> instance
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecRequiresIf.new("production", "--confirm").debug
+      #     # => "SpecRequiresIf { value: \"production\", requires: \"--confirm\" }"
       def debug: () -> String
     end
 
     # A default that applies when `selector` matches, as `default_if` declares
     # it. Mirrors usage-lib's `SpecDefaultIf`
-    # ([src/spec/flag.rs:85-96](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#85-96)).
+    # ([src/spec/flag.rs:73-96](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#73-96)).
+    #
+    # A spec declares one with a `default_if` child of the flag it gives a
+    # default to, which SpecFlag#default_if holds: two words when the other
+    # flag only has to be present, three when it has to have a value. The
+    # first that matches applies. A value given on the command line or in
+    # the environment for this flag wins over it, and it is a default, so
+    # it activates no SpecRequiresIf.
+    #
+    # ### Example
+    #
+    # A `--quiet` that `--json` turns on:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       flag "--json"
+    #       flag "--quiet" {
+    #         default_if "--json" "true"
+    #       }
+    #     KDL
+    #     spec.cmd.flags.last.default_if
+    #     # => [Ferro::UsageLib::SpecDefaultIf.new(selector: "--json", when: nil, value: "true")]
     class SpecDefaultIf < Data
       include Model::HashByIdentity
 
@@ -440,10 +592,35 @@ module Ferro
       attr_reader value: String
       # Returns a new SpecDefaultIf, a frozen value whose members are
       # `selector`, `when`, and `value`, in that order.
+      #
+      # selector
+      # :   String.
+      #
+      # when
+      # :   String, or `nil`.
+      #
+      # value
+      # :   String.
+      #
+      # ### Example
+      #
+      # `nil` stands for presence, and has to be given:
+      #
+      #     pretty = Ferro::UsageLib::SpecDefaultIf.new("--output", "json", "pretty")
+      #     pretty.when # => "json"
+      #     Ferro::UsageLib::SpecDefaultIf.new("--json", nil, "true").when # => nil
+      #
+      #     Ferro::UsageLib::SpecDefaultIf.new(selector: "--json", value: "true")
+      #     # raises ArgumentError: missing keyword: :when
       def self.new: (String selector, String? when, String value) -> instance
                   | (selector: String, when: String?, value: String) -> instance
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecDefaultIf.new("--output", "json", "pretty").debug
+      #     # => "SpecDefaultIf { selector: \"--output\", when: Some(\"json\"), value: \"pretty\" }"
       def debug: () -> String
     end
 
@@ -459,7 +636,12 @@ module Ferro
       # SPDX-SnippetComment: SpecFlag and its companions, usage-lib 7.5.0 src/spec/flag.rs:23-1660
       #++
 
-      # Rust's module `usage::spec::flag`.
+      # Rust's module `usage::spec::flag`. Its constants are the classes of
+      # the same names directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Flag::SpecFlag.equal?(Ferro::UsageLib::SpecFlag) # => true
       module Flag
         # The same class as Ferro::UsageLib::SpecFlag.
         SpecFlag: singleton(SpecFlag)

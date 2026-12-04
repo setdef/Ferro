@@ -19,15 +19,56 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # A spec declares a completer with `complete`, at its top level or in a
+    # command, with the name of the argument it completes, or inside an
+    # `arg` node, without one. It gives one of `run`, `type`, and
+    # `delegate`; Spec.from_str refuses a second. Spec#complete and SpecCommand#complete hold the
+    # named ones, by name in lowercase, and Spec#completer finds the one for
+    # an argument.
+    #
+    # ### Examples
+    #
+    # The completer of the `<version>` argument of `deploy run`, which lists
+    # the repository's tags:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       complete "version" run="git tag --list"
+    #     KDL
+    #     spec.complete["version"].run # => "git tag --list"
+    #
+    # The same completer, made in Ruby:
+    #
+    #     tags = Ferro::UsageLib::SpecComplete.new("version").run("git tag --list")
+    #     tags.run # => "git tag --list"
     class SpecComplete
       include Model::Owned
       # A new SpecComplete holding usage-lib's default for each field (Rust's
       # `Default`), not frozen, for you to fill in with the writers.
+      #
+      # ### Example
+      #
+      #     complete = Ferro::UsageLib::SpecComplete.default
+      #     complete.name # => ""
+      #     complete.run # => nil
+      #     complete.descriptions # => false
       def self.default: () -> instance
       # A completer for the argument or flag value named `name`, with no
       # command yet, as usage-lib's `SpecComplete::new`
       # ([src/spec/complete.rs:31-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/complete.rs#31-36))
       # makes it. It is not frozen; give it a command with #run or #delegate.
+      # It keeps `name` as given, where reading a spec's `complete` turns the
+      # name to lowercase, and Spec#completer looks an argument up by its
+      # name in lowercase.
+      #
+      # name
+      # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecComplete.new("Version").name # => "Version"
+      #     Ferro::UsageLib::Spec.from_str(%(complete "Version" run="git tag")).complete.keys # => ["version"]
       def self.new: (String name) -> instance
       # The name of the argument or flag value the completer is for, in
       # lowercase, as a spec's `complete "<name>"` gives it. Mirrors the field
@@ -40,10 +81,26 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      # The builder method changes the receiver and answers it:
+      #
+      #     tags = Ferro::UsageLib::SpecComplete.new("version")
+      #     tags.run # => nil
+      #     tags.run("git tag --list").equal?(tags) # => true
+      #     tags.run # => "git tag --list"
       def run: () -> String? | (String run) -> self
       # Sets the shell command whose output lists the words to offer, one per
       # line, or `nil` for none. Mirrors the field `SpecComplete::run`
       # ([src/spec/complete.rs:14](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/complete.rs#14)).
+      #
+      # ### Example
+      #
+      #     tags = Ferro::UsageLib::SpecComplete.new("version")
+      #     tags.run = "git tag --list"
+      #     tags.run = nil
+      #     tags.run # => nil
       def run=: (String? value) -> String?
       # With no argument, the field `descriptions`, which #descriptions= sets.
       # With one, usage-lib's builder method `SpecComplete::descriptions`
@@ -51,11 +108,23 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      #     tags = Ferro::UsageLib::SpecComplete.new("version").run("deploy-tags")
+      #     tags.descriptions # => false
+      #     tags.descriptions(true).descriptions # => true
       def descriptions: () -> bool | (bool descriptions) -> self
       # Sets whether each line #run prints carries a description after the
       # word, which the shell shows beside it. Mirrors the field
       # `SpecComplete::descriptions`
       # ([src/spec/complete.rs:16](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/complete.rs#16)).
+      #
+      # ### Example
+      #
+      #     tags = Ferro::UsageLib::SpecComplete.new("version")
+      #     tags.descriptions = true
+      #     tags.descriptions # => true
       def descriptions=: (bool value) -> bool
       # A named kind of value to complete, from `type=`, such as `"path"` or
       # `"none"`, or `nil`. A completer gives one of #run, #delegate, and
@@ -69,13 +138,31 @@ module Ferro
       # which sets the field and answers this object, changed. Rust tells the
       # two apart by syntax; Ruby has one name for both, so the number of
       # arguments does.
+      #
+      # ### Example
+      #
+      #     branch = Ferro::UsageLib::SpecComplete.new("branch").delegate("git checkout")
+      #     branch.delegate # => "git checkout"
       def delegate: () -> String? | (String delegate) -> self
       # A command whose shell completion answers for this argument: a String,
-      # or `nil`. Mirrors the field `SpecComplete::delegate`
-      # ([src/spec/complete.rs:26](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/complete.rs#26)).
+      # or `nil`. The shell completes a word of the argument as it would
+      # after that command line and the words the argument already holds.
+      # Mirrors the field `SpecComplete::delegate`
+      # ([src/spec/complete.rs:19-26](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/complete.rs#19-26)).
+      #
+      # ### Example
+      #
+      #     branch = Ferro::UsageLib::SpecComplete.new("branch")
+      #     branch.delegate = "git checkout"
+      #     branch.delegate # => "git checkout"
       def delegate=: (String? value) -> String?
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecComplete.new("version").run("git tag").debug
+      #     # => "SpecComplete { name: \"version\", run: Some(\"git tag\"), descriptions: false, type_: None, delegate: None }"
       def debug: () -> String
     end
 
@@ -91,7 +178,12 @@ module Ferro
       # SPDX-SnippetComment: SpecComplete, usage-lib 7.5.0 src/spec/complete.rs:9-56
       #++
 
-      # Rust's module `usage::spec::complete`.
+      # Rust's module `usage::spec::complete`. Its constant is the class of
+      # the same name directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Complete::SpecComplete.equal?(Ferro::UsageLib::SpecComplete) # => true
       module Complete
         # The same class as Ferro::UsageLib::SpecComplete.
         SpecComplete: singleton(SpecComplete)

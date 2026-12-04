@@ -52,7 +52,18 @@ module Ferro
     class SpecCommand
       include Model::Owned
       # A new SpecCommand holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers. Its name
+      # and path are empty until you set them, or until Spec#restamp sets the
+      # path of a command you put in a spec.
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommand.default
+      #     rollback.name # => ""
+      #     rollback.full_cmd # => []
+      #     rollback.name = "rollback"
+      #     rollback.help = "Undo the last deploy"
+      #     rollback.help # => "Undo the last deploy"
       def self.default: () -> instance
       # Full command path from root (e.g., "git", "remote", "add"): an Array
       # of Strings. Mirrors the field `SpecCommand::full_cmd`
@@ -66,10 +77,16 @@ module Ferro
       # The usage string of `command`, computed from its other fields as
       # usage-lib's `SpecCommand::usage` does
       # ([src/spec/cmd.rs:825-827](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#825-827), which answers
-      # [:826-892](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#833-899)). The instance method #usage reads the field of
+      # [src/spec/cmd.rs:836-899](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#836-899)). The instance method #usage reads the field of
       # the same name, which holds what usage-lib stored when it read the value
       # and does not follow a later change through a writer; this answers for
       # the value as it is now.
+      #
+      # The line starts with the command's path. One or two visible flags
+      # and arguments are written out; more become `[FLAGS]` or `[ARGS]…`
+      # (`<FLAGS>` or `<ARGS>…` when one is required). A command with
+      # subcommands ends with `[SUBCOMMAND]`, or `<SUBCOMMAND>` when one is
+      # required.
       #
       # It is a class method that takes the command, because Ruby cannot hold
       # a field reader and a method of one name that both take no argument,
@@ -79,6 +96,19 @@ module Ferro
       #
       # command
       # :   SpecCommand.
+      #
+      # ### Example
+      #
+      # A writer changes the command, and the stored field keeps the text
+      # usage-lib wrote when it read the spec:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     Ferro::UsageLib::SpecCommand.usage(spec.cmd) # => "[-v --verbose] [SUBCOMMAND]"
+      #
+      #     run = spec.cmd.find_subcommand("run").dup
+      #     run.args = []
+      #     run.usage # => "run [--env <env>] <version>"
+      #     Ferro::UsageLib::SpecCommand.usage(run) # => "run [--env <env>]"
       def self.usage: (SpecCommand command) -> String
       # Nested subcommands indexed by name: a Hash of String names to
       # SpecCommand values. Mirrors the field `SpecCommand::subcommands`
@@ -329,26 +359,80 @@ module Ferro
       # ([src/spec/cmd.rs:245](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#245)).
       attr_accessor complete: Hash[String, SpecComplete]
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      # `Debug`, which Rust derives from the fields), every field of the
+      # command and of each command, flag, and argument under it, so it runs
+      # to thousands of characters. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     rollback = spec.cmd.find_subcommand("rollback")
+      #     rollback.debug.start_with?(%(SpecCommand { full_cmd: ["rollback"], usage: "rollback [steps]",)) # => true
       def debug: () -> String
-      # Every command under this one, depth first, as an Array of SpecCommand.
-      # Mirrors `SpecCommand::all_subcommands`
+      # Every command under this one, depth first, as an Array of SpecCommand:
+      # each subcommand, followed by the commands under it. A command with
+      # no subcommands answers an empty Array. Mirrors
+      # `SpecCommand::all_subcommands`
       # ([src/spec/cmd.rs:1139-1146](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1139-1146)).
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       bin "deploy"
+      #       cmd "db" {
+      #         cmd "migrate"
+      #         cmd "seed"
+      #       }
+      #       cmd "run"
+      #     KDL
+      #     spec.cmd.all_subcommands.map(&:full_cmd) # => [["db"], ["db", "migrate"], ["db", "seed"], ["run"]]
+      #     spec.cmd.find_subcommand("run").all_subcommands # => []
       def all_subcommands: () -> Array[SpecCommand]
       # The worst effect any use of the command could have, from its effect
       # and every flag's and argument's: a SpecCommandEffect, or `nil` when
-      # none declares one. Mirrors `SpecCommand::max_effect`
+      # none declares one. Use it when you have a spec but no parsed command
+      # line. Mirrors `SpecCommand::max_effect`
       # ([src/spec/effect.rs:99-106](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#99-106)).
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       cmd "run" effect="write" {
+      #         flag "--force" effect="destructive"
+      #         arg "<version>"
+      #       }
+      #     KDL
+      #     spec.cmd.find_subcommand("run").max_effect # => Ferro::UsageLib::SpecCommandEffect::Destructive
+      #     Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC).cmd.max_effect # => nil
       def max_effect: () -> SpecCommandEffect?
-      # The subcommand `name` or an alias of one names, or `nil`. Mirrors
+      # The subcommand `name` or an alias of one names, or `nil`. A name
+      # matches exactly, case included, and hidden aliases count. A
+      # subcommand's name wins over another subcommand's alias. Mirrors
       # `SpecCommand::find_subcommand`
       # ([src/spec/cmd.rs:1148-1176](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1148-1176)).
       #
       # name
       # :   String.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       cmd "rollback" {
+      #         alias "undo"
+      #         alias "rb" hide=#true
+      #       }
+      #     KDL
+      #     spec.cmd.find_subcommand("undo").name # => "rollback"
+      #     spec.cmd.find_subcommand("rb").name # => "rollback"
+      #     spec.cmd.find_subcommand("Rollback") # => nil
+      #     spec.cmd.find_subcommand("roll") # => nil
       def find_subcommand: (String name) -> SpecCommand?
       # The worst effect a use of the command with `flags` and `args` could
-      # have: a SpecCommandEffect, or `nil`. Mirrors
+      # have: the greatest of the command's effect, each flag's and its
+      # value's, and each argument's, as a SpecCommandEffect. Pass only what
+      # the command line gave; a default or an environment value can only
+      # raise the answer. `nil` means no one declared an effect, which is
+      # unknown, not safe: ask before running. Mirrors
       # `SpecCommand::effect_of`
       # ([src/spec/effect.rs:72-97](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#72-97)).
       #
@@ -357,6 +441,23 @@ module Ferro
       #
       # args
       # :   Array of SpecArg.
+      #
+      # ### Example
+      #
+      # `--force` makes a write destructive:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       cmd "run" effect="write" {
+      #         flag "--force" effect="destructive"
+      #         arg "<version>"
+      #       }
+      #     KDL
+      #     run = spec.cmd.find_subcommand("run")
+      #     run.effect_of([], run.args) # => Ferro::UsageLib::SpecCommandEffect::Write
+      #     run.effect_of(run.flags, run.args) # => Ferro::UsageLib::SpecCommandEffect::Destructive
+      #
+      #     deploy_run = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC).cmd.find_subcommand("run")
+      #     deploy_run.effect_of(deploy_run.flags, deploy_run.args) # => nil
       def effect_of: (Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
     end
 
@@ -374,6 +475,11 @@ module Ferro
 
       # Rust's module `usage::spec::cmd`, which holds SpecExample
       # and SpecHeading, as the crate root does not re-export them.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Cmd::SpecCommand.equal?(Ferro::UsageLib::SpecCommand) # => true
+      #     Ferro::UsageLib.const_defined?(:SpecExample) # => false
       module Cmd
         #--
         # SPDX-SnippetBegin
@@ -392,16 +498,52 @@ module Ferro
         # `RangeError` for an Integer out of range, and `FrozenError` on a
         # frozen object ([the Exceptions section of
         # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        #
+        # A spec declares one with `example`, at its top level or in a
+        # command, and Spec#examples and SpecCommand#examples hold them. One a
+        # reader answers is frozen.
+        #
+        # ### Examples
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       example "deploy run 1.4.0" header="Deploy a release" lang="sh"
+        #     KDL
+        #     example = spec.examples.first
+        #     example.code # => "deploy run 1.4.0"
+        #     example.header # => "Deploy a release"
+        #     example.frozen? # => true
+        #
+        # The same example, made in Ruby with the builder methods:
+        #
+        #     Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0").header("Deploy a release").lang("sh").lang
+        #     # => "sh"
         class SpecExample
           include Model::Owned
           # A new SpecExample holding usage-lib's default for each field (Rust's
           # `Default`), not frozen, for you to fill in with the writers.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Spec::Cmd::SpecExample.default.debug
+          #     # => "SpecExample { code: \"\", header: None, help: None, lang: \"\" }"
           def self.default: () -> instance
           # An example that runs `code`, with no header or help and an empty
           # language, as usage-lib's `SpecExample::new`
           # ([src/spec/cmd.rs:333-338](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#333-338))
           # makes it. It is not frozen; set the rest with #header, #help, and
           # #lang.
+          #
+          # code
+          # :   String.
+          #
+          # ### Example
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy rollback 2")
+          #     [example.code, example.header, example.lang] # => ["deploy rollback 2", nil, ""]
+          #
+          #     Ferro::UsageLib::Spec::Cmd::SpecExample.new(nil)
+          #     # raises TypeError: no implicit conversion of NilClass into String
           def self.new: (String code) -> instance
           # The command line the example runs, as help pages and the Markdown
           # reference show it. Mirrors the field `SpecExample::code`
@@ -413,10 +555,31 @@ module Ferro
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
+          #
+          # ### Example
+          #
+          # The builder method changes the receiver and answers it, and
+          # raises `FrozenError` on a frozen example:
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.header # => nil
+          #     example.header("Deploy a release").equal?(example) # => true
+          #     example.header # => "Deploy a release"
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nexample "deploy run 1.4.0"))
+          #     spec.examples.first.header("Deploy a release")
+          #     # raises FrozenError: can't modify frozen Ferro::UsageLib::Spec::Cmd::SpecExample
           def header: () -> String? | (String header) -> self
           # Sets the heading shown above the example, or `nil` for none.
           # Mirrors the field `SpecExample::header`
           # ([src/spec/cmd.rs:326](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#326)).
+          #
+          # ### Example
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.header = "Deploy a release"
+          #     example.header = nil
+          #     example.header # => nil
           def header=: (String? value) -> String?
           # With no argument, the field `help`, which #help= sets. With one,
           # usage-lib's builder method `SpecExample::help`
@@ -424,10 +587,21 @@ module Ferro
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
+          #
+          # ### Example
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.help("Deploys 1.4.0 to staging").help # => "Deploys 1.4.0 to staging"
           def help: () -> String? | (String help) -> self
           # Sets the prose shown with the example, or `nil` for none. Mirrors
           # the field `SpecExample::help`
           # ([src/spec/cmd.rs:327](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#327)).
+          #
+          # ### Example
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.help = "Deploys 1.4.0 to staging"
+          #     example.help # => "Deploys 1.4.0 to staging"
           def help=: (String? value) -> String?
           # With no argument, the field `lang`, which #lang= sets. With one,
           # usage-lib's builder method `SpecExample::lang`
@@ -435,28 +609,86 @@ module Ferro
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
+          #
+          # ### Example
+          #
+          # A language is an empty String, not `nil`, until you give one:
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.lang # => ""
+          #     example.lang("sh").lang # => "sh"
           def lang: () -> String | (String lang) -> self
           # Sets the language the Markdown reference marks the example's code
           # block with, for syntax highlighting, such as `"sh"`; an empty
           # String for none. Mirrors the field `SpecExample::lang`
           # ([src/spec/cmd.rs:328](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#328)).
+          #
+          # ### Example
+          #
+          #     example = Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0")
+          #     example.lang = "sh"
+          #     example.lang # => "sh"
+          #
+          #     # Wrong: no language is an empty String.
+          #     example.lang = nil
+          #     # raises TypeError: no implicit conversion of NilClass into String
           def lang=: (String value) -> String
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Spec::Cmd::SpecExample.new("deploy run 1.4.0").help("Deploys to staging").debug
+          #     # => "SpecExample { code: \"deploy run 1.4.0\", header: None, help: Some(\"Deploys to staging\"), lang: \"\" }"
           def debug: () -> String
         end
         # A spec's help heading, with its help. Mirrors usage-lib's `SpecHeading`
         # ([src/spec/cmd.rs:364-378](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#364-378)).
+        #
+        # A spec declares one with a `heading` child of a command, its title
+        # and a `help` property, and SpecCommand#headings holds them. A flag or
+        # an argument whose `help_heading` is the title is listed under it.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       cmd "run" {
+        #         heading "Deploy options" help="How the deploy behaves"
+        #         flag "--env <env>" help_heading="Deploy options"
+        #       }
+        #     KDL
+        #     heading = spec.cmd.find_subcommand("run").headings.first
+        #     heading.title # => "Deploy options"
+        #     heading.help # => "How the deploy behaves"
         class SpecHeading
           include Model::Owned
           # A new SpecHeading holding usage-lib's default for each field (Rust's
           # `Default`), not frozen, for you to fill in with the writers.
+          #
+          # ### Example
+          #
+          #     heading = Ferro::UsageLib::Spec::Cmd::SpecHeading.default
+          #     [heading.title, heading.help] # => ["", ""]
+          #     heading.title = "Deploy options"
+          #     heading.title # => "Deploy options"
           def self.default: () -> instance
           # A heading titled `title` whose help is `help`, as usage-lib's
           # `SpecHeading::new`
           # ([src/spec/cmd.rs:372-377](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#372-377))
           # makes it. It is not frozen.
+          #
+          # title
+          # :   String.
+          #
+          # help
+          # :   String.
+          #
+          # ### Example
+          #
+          #     heading = Ferro::UsageLib::Spec::Cmd::SpecHeading.new("Deploy options", "How the deploy behaves")
+          #     heading.title # => "Deploy options"
+          #     heading.frozen? # => false
           def self.new: (String title, String help) -> instance
           # The heading's title, as flags and arguments name it in their
           # `help_heading` to be listed under it. Mirrors the field
@@ -470,6 +702,11 @@ module Ferro
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Spec::Cmd::SpecHeading.new("Deploy options", "How the deploy behaves").debug
+          #     # => "SpecHeading { title: \"Deploy options\", help: \"How the deploy behaves\" }"
           def debug: () -> String
         end
 

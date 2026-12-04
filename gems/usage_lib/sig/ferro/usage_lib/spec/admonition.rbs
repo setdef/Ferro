@@ -10,8 +10,29 @@ module Ferro
     # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.5.0 src/spec/admonition.rs:4-32
     #++
 
-    # A note or a warning in a flag's or an argument's help. Mirrors usage-lib's
+    # A note or a warning in a flag's or an argument's help.
+    #
+    # Some help needs a caution set apart from the description: a flag that
+    # pages someone, an argument that also changes the database. Written into
+    # the help text, it reads as one more sentence.
+    #
+    # A spec declares one with a `note` or `warning` child of a `flag` or
+    # `arg`, and each renderer presents it as its kind. Read them from
+    # SpecFlag#admonitions and SpecArg#admonitions, or make one with
+    # SpecAdmonition.note and SpecAdmonition.warning. Mirrors usage-lib's
     # `SpecAdmonition` ([src/spec/admonition.rs:11-32](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#11-32)).
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       flag "--env <env>" {
+    #         note "Reads DEPLOY_ENV when not given"
+    #         warning "production pages the on-call engineer"
+    #       }
+    #     KDL
+    #     spec.cmd.flags.first.admonitions.map(&:kind)
+    #     # => [Ferro::UsageLib::SpecAdmonitionKind::Note, Ferro::UsageLib::SpecAdmonitionKind::Warning]
+    #     spec.cmd.flags.first.admonitions.last.text # => "production pages the on-call engineer"
     class SpecAdmonition < Data
       include Model::HashByIdentity
 
@@ -22,25 +43,70 @@ module Ferro
       attr_reader text: String
       # Returns a new SpecAdmonition, a frozen value whose members are `kind`
       # and `text`, in that order.
+      #
+      # kind
+      # :   SpecAdmonitionKind.
+      #
+      # text
+      # :   String.
+      #
+      # ### Example
+      #
+      # Positional and keyword members make the same value, which compares
+      # by its members:
+      #
+      #     kind = Ferro::UsageLib::SpecAdmonitionKind::Warning
+      #     warning = Ferro::UsageLib::SpecAdmonition.new(kind, "Pages on-call")
+      #     warning == Ferro::UsageLib::SpecAdmonition.new(kind: kind, text: "Pages on-call") # => true
+      #     warning.frozen? # => true
       def self.new: (SpecAdmonitionKind kind, String text) -> instance
                   | (kind: SpecAdmonitionKind, text: String) -> instance
-      # A note with `text`. Mirrors `SpecAdmonition::note`.
+      # A note with `text`, the admonition a spec's `note` declares. Mirrors
+      # `SpecAdmonition::note`
+      # ([src/spec/admonition.rs:19-24](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#19-24)).
       #
       # text
       # :   String.
+      #
+      # ### Example
+      #
+      #     note = Ferro::UsageLib::SpecAdmonition.note("Reads DEPLOY_ENV when not given")
+      #     note.kind # => Ferro::UsageLib::SpecAdmonitionKind::Note
+      #     note.text # => "Reads DEPLOY_ENV when not given"
       def self.note: (String text) -> SpecAdmonition
-      # A warning with `text`. Mirrors `SpecAdmonition::warning`.
+      # A warning with `text`, the admonition a spec's `warning` declares.
+      # Mirrors `SpecAdmonition::warning`
+      # ([src/spec/admonition.rs:26-31](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#26-31)).
       #
       # text
       # :   String.
+      #
+      # ### Example
+      #
+      #     warning = Ferro::UsageLib::SpecAdmonition.warning("production pages the on-call engineer")
+      #     warning.kind # => Ferro::UsageLib::SpecAdmonitionKind::Warning
       def self.warning: (String text) -> SpecAdmonition
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecAdmonition.note("Reads DEPLOY_ENV").debug
+      #     # => "SpecAdmonition { kind: Note, text: \"Reads DEPLOY_ENV\" }"
       def debug: () -> String
     end
 
     # Whether an admonition is a Note or a Warning. Mirrors usage-lib's
     # `SpecAdmonitionKind` ([src/spec/admonition.rs:4-9](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/admonition.rs#4-9)).
+    # usage-lib gives it no default and does not read it from text, so a
+    # spec's `note` and `warning` choose the kind.
+    #
+    # ### Example
+    #
+    #     kind = Ferro::UsageLib::SpecAdmonition.warning("Pages on-call").kind
+    #     kind == Ferro::UsageLib::SpecAdmonitionKind::Warning # => true
+    #     kind.name # => "Warning"
+    #     kind.frozen? # => true
     class SpecAdmonitionKind
       extend Model::FieldlessEnum
       include Model::Variant
@@ -66,7 +132,12 @@ module Ferro
       # SPDX-SnippetComment: SpecAdmonition and SpecAdmonitionKind, usage-lib 7.5.0 src/spec/admonition.rs:4-32
       #++
 
-      # Rust's module `usage::spec::admonition`.
+      # Rust's module `usage::spec::admonition`. Its constants are the classes
+      # of the same names directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Admonition::SpecAdmonition.equal?(Ferro::UsageLib::SpecAdmonition) # => true
       module Admonition
         # The same class as Ferro::UsageLib::SpecAdmonition.
         SpecAdmonition: singleton(SpecAdmonition)

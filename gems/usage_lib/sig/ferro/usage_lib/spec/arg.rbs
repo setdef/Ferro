@@ -40,7 +40,15 @@ module Ferro
     class SpecArg
       include Model::Owned
       # A new SpecArg holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers. It has
+      # an empty name and is optional.
+      #
+      # ### Example
+      #
+      #     arg = Ferro::UsageLib::SpecArg.default
+      #     arg.to_s # => "[]"
+      #     arg.name = "steps"
+      #     arg.to_s # => "[steps]"
       def self.default: () -> instance
       # Name of the argument (used in help text): a String. Mirrors the field
       # `SpecArg::name`
@@ -74,6 +82,16 @@ module Ferro
       #
       # arg
       # :   SpecArg.
+      #
+      # ### Example
+      #
+      # A writer changes the argument, and the stored field keeps the text
+      # usage-lib wrote when it read the argument:
+      #
+      #     version = Ferro::UsageLib::SpecArg.from_str("<version>")
+      #     version.required = false
+      #     version.usage # => "<version>"
+      #     Ferro::UsageLib::SpecArg.usage(version) # => "[version]"
       def self.usage: (SpecArg arg) -> String
       # Short help text shown in command listings: a String, or `nil`. Mirrors
       # the field `SpecArg::help`
@@ -247,8 +265,26 @@ module Ferro
       # fixed-arity list that mixes required and optional placeholders with
       # Error::UsageErr::InvalidInput.
       #
+      # `<name>` is required and `[name]` optional; a bare name is required.
+      # A trailing `...` takes any number of values. Several placeholders,
+      # such as `<start> <end>`, make one argument that takes exactly that
+      # many values, named by the first.
+      #
       # text
       # :   String.
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::SpecArg.from_str("<version>").required # => true
+      #     Ferro::UsageLib::SpecArg.from_str("[steps]").required # => false
+      #     Ferro::UsageLib::SpecArg.from_str("[hosts]...").to_s # => "[hosts]…"
+      #
+      #     range = Ferro::UsageLib::SpecArg.from_str("<from> <to>")
+      #     range.name # => "from"
+      #     range.value_names # => ["from", "to"]
+      #
+      #     Ferro::UsageLib::SpecArg.from_str("<from> [to]")
+      #     # raises Ferro::UsageLib::Error::UsageErr::InvalidInput: Invalid usage config
       def self.from_str: (String text) -> instance
       # The argument `text` declares, as SpecArg.from_str reads it but without
       # its check. Mirrors `From<&str> for SpecArg`
@@ -256,32 +292,105 @@ module Ferro
       #
       # text
       # :   String.
+      #
+      # ### Example
+      #
+      # Placeholders that mix required and optional, which SpecArg.from_str
+      # refuses, make an optional argument:
+      #
+      #     Ferro::UsageLib::SpecArg.from("<version>").to_s # => "<version>"
+      #     Ferro::UsageLib::SpecArg.from("<from> [to]").to_s # => "[from] [to]"
       def self.from: (String text) -> instance
-      # The environment variables the argument reads, in precedence order, as
-      # an Enumerator of Strings. Mirrors `SpecArg::env_names`
+      # The environment variables the argument reads, in precedence order:
+      # `env`, then `env_fallback`, then `deprecated_env`, as an Enumerator
+      # of Strings. Mirrors `SpecArg::env_names`
       # ([src/spec/arg.rs:218-225](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#218-225)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArg.from_str("<version>")
+      #     version.env_names.to_a # => []
+      #
+      #     version.env = "DEPLOY_VERSION"
+      #     version.env_fallback = ["VERSION"]
+      #     version.deprecated_env = ["APP_VERSION"]
+      #     version.env_names.to_a # => ["DEPLOY_VERSION", "VERSION", "APP_VERSION"]
       def env_names: () -> Enumerator[String, Array[String]]
       # The argument's usage text, as SpecArg.usage computes it, such as
       # `"<version>"`, not the KDL that declares it. Mirrors `impl Display for
       # SpecArg`
       # ([src/spec/arg.rs:1167-1171](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#1167-1171)),
       # the text Rust's `{}` formatting prints.
+      #
+      # ### Example
+      #
+      # A bare name reads as a required argument, and `...` prints as one
+      # character, an ellipsis:
+      #
+      #     Ferro::UsageLib::SpecArg.from_str("version").to_s # => "<version>"
+      #     Ferro::UsageLib::SpecArg.from_str("[hosts]...").to_s # => "[hosts]…"
       def to_s: () -> String
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      # `Debug`, which Rust derives from the fields), every field, so it runs
+      # to hundreds of characters. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArg.from_str("<version>")
+      #     version.debug.start_with?(%(SpecArg { name: "version", sigil: None, value_names: [], usage: "<version>",)) # => true
       def debug: () -> String
       # Whether `other` is an argument with the same name, as usage-lib compares
-      # them (its `PartialEq`, Rust's `==`).
+      # them (its `PartialEq`, Rust's `==`). The other fields play no part.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArg.from_str("<version>")
+      #     version == Ferro::UsageLib::SpecArg.from_str("[version]...") # => true
+      #     version == Ferro::UsageLib::SpecArg.from_str("<steps>") # => false
+      #     version == "version" # => false
       def ==: (Object other) -> bool
       # As #==, so arguments of one name are one Hash key.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     values = { Ferro::UsageLib::SpecArg.from_str("<version>") => "1.4.0" }
+      #     values[Ferro::UsageLib::SpecArg.from_str("[version]")] # => "1.4.0"
       def eql?: (Object other) -> bool
       # A hash code of the argument's name, from Rust's `Hash`.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArg.from_str("<version>")
+      #     version.hash == Ferro::UsageLib::SpecArg.from_str("[version]").hash # => true
       def hash: () -> Integer
     end
 
     # An argument or flag required when `selector` has `value`:
     # `required_if_eq`. Mirrors usage-lib's `SpecRequiredIfEq`
     # ([src/spec/arg.rs:18-23](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#18-23)).
+    #
+    # A spec declares one with a `required_if_eq` child of an `arg`, which
+    # SpecArg#required_if_eq holds, and several, all of which have to match,
+    # with `required_if_eq_all`.
+    #
+    # ### Example
+    #
+    # The `deploy run` version, required only for production:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       flag "--env <env>"
+    #       arg "[version]" {
+    #         required_if_eq "--env" "production"
+    #       }
+    #     KDL
+    #     spec.cmd.args.first.required_if_eq
+    #     # => [Ferro::UsageLib::SpecRequiredIfEq.new(selector: "--env", value: "production")]
     class SpecRequiredIfEq < Data
       include Model::HashByIdentity
 
@@ -293,17 +402,53 @@ module Ferro
       attr_reader value: String
       # Returns a new SpecRequiredIfEq, a frozen value whose members are
       # `selector` and `value`, in that order.
+      #
+      # selector
+      # :   String.
+      #
+      # value
+      # :   String.
+      #
+      # ### Example
+      #
+      #     condition = Ferro::UsageLib::SpecRequiredIfEq.new("--env", "production")
+      #     condition == Ferro::UsageLib::SpecRequiredIfEq.new(selector: "--env", value: "production") # => true
+      #     condition.frozen? # => true
+      #
+      #     Ferro::UsageLib::SpecRequiredIfEq.new("--env")
+      #     # raises ArgumentError: missing keyword: :value
       def self.new: (String selector, String value) -> instance
                   | (selector: String, value: String) -> instance
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecRequiredIfEq.new("--env", "production").debug
+      #     # => "SpecRequiredIfEq { selector: \"--env\", value: \"production\" }"
       def debug: () -> String
     end
 
-    # Where an argument stands toward `--`: anywhere (Automatic,
-    # the default), Optional, only after it (Required), or keeping
-    # `--` as a value (Preserve). Mirrors usage-lib's
+    # How an argument treats `--`: once the argument begins, every word is
+    # taken as if `--` came first (Automatic); `--` may be given (Optional,
+    # the default); `--` has to come before it (Required); or `--` is kept
+    # as a value (Preserve, for an argument that takes several values).
+    # Mirrors usage-lib's
     # `SpecDoubleDashChoices` ([src/spec/arg.rs:24-43](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#24-43)).
+    #
+    # A spec chooses one with an `arg`'s `double_dash`, which
+    # SpecArg#double_dash holds. Each is a frozen constant, so compare with
+    # `==`; `inspect` shows Ruby's form, and #to_s the spec's word.
+    #
+    # ### Example
+    #
+    # A `deploy exec` command whose words go to a remote shell only after
+    # `--`:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(%(arg "<command>..." double_dash="required"))
+    #     command = spec.cmd.args.first
+    #     command.double_dash == Ferro::UsageLib::SpecDoubleDashChoices::Required # => true
+    #     command.double_dash.to_s # => "required"
     class SpecDoubleDashChoices
       extend Model::FieldlessEnum
       include Model::Variant
@@ -328,17 +473,39 @@ module Ferro
       # ([src/spec/arg.rs:35](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#35)).
       Preserve: SpecDoubleDashChoices
       # The default, Optional. Mirrors usage-lib's `Default`, the value Rust gives
-      # when none is chosen.
+      # when none is chosen
+      # ([src/spec/arg.rs:25-31](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#25-31)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecDoubleDashChoices.default # => Ferro::UsageLib::SpecDoubleDashChoices::Optional
+      #     Ferro::UsageLib::SpecArg.from_str("<version>").double_dash # => Ferro::UsageLib::SpecDoubleDashChoices::Optional
       def self.default: () -> SpecDoubleDashChoices
       # The variant whose word is `text`, such as `"required"`, or
       # Error::EnumParseError. Mirrors its `FromStr`, which Rust's
-      # `str::parse` calls to read text.
+      # `str::parse` calls to read text
+      # ([src/spec/arg.rs:38-43](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#38-43)).
+      # The word is in lowercase, as a spec writes it.
       #
       # text
       # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecDoubleDashChoices.from_str("required") # => Ferro::UsageLib::SpecDoubleDashChoices::Required
+      #
+      #     # Wrong: the constant's name is not the word.
+      #     Ferro::UsageLib::SpecDoubleDashChoices.from_str("Required")
+      #     # raises Ferro::UsageLib::Error::EnumParseError: invalid enum value `Required`
       def self.from_str: (String text) -> SpecDoubleDashChoices
       # The variant's word, such as `"required"`. Mirrors its `Display`, the
-      # text Rust's `{}` formatting prints.
+      # text Rust's `{}` formatting prints
+      # ([src/spec/arg.rs:38-43](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#38-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecDoubleDashChoices::Automatic.to_s # => "automatic"
+      #     Ferro::UsageLib::SpecDoubleDashChoices::Automatic.name # => "Automatic"
       def to_s: () -> String
     end
 
@@ -354,7 +521,12 @@ module Ferro
       # SPDX-SnippetComment: SpecArg and its companions, usage-lib 7.5.0 src/spec/arg.rs:16-1183
       #++
 
-      # Rust's module `usage::spec::arg`.
+      # Rust's module `usage::spec::arg`. Its constants are the classes of
+      # the same names directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Arg::SpecArg.equal?(Ferro::UsageLib::SpecArg) # => true
       module Arg
         # The same class as Ferro::UsageLib::SpecArg.
         SpecArg: singleton(SpecArg)

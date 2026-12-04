@@ -23,15 +23,62 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
+    # ### Examples
+    #
+    # The places `deploy run --env` deploys to:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     choices = spec.cmd.find_subcommand("run").flags.first.arg.choices
+    #     choices.choices # => ["staging", "production"]
+    #     choices.matches("production") # => true
+    #     choices.matches("moon") # => false
+    #
+    # A choice with details, which a `choice` node declares: its help and
+    # another spelling:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       arg "<env>" {
+    #         choices "staging" {
+    #           choice "production" help="Live servers" {
+    #             alias "prod"
+    #           }
+    #         }
+    #       }
+    #     KDL
+    #     choices = spec.cmd.args.first.choices
+    #     choices.choices # => ["staging", "production"]
+    #     choices.values # => ["staging", "production", "prod"]
+    #     choices.matches("prod") # => true
     class SpecChoices
       include Model::Owned
       # A new SpecChoices holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers: no
+      # values, strict, and no command.
+      #
+      # ### Example
+      #
+      #     choices = Ferro::UsageLib::SpecChoices.default
+      #     [choices.choices, choices.strict, choices.run] # => [[], true, nil]
       def self.default: () -> instance
       # Choices of the values in `choices`, strict, with no run command, as
       # usage-lib's `SpecChoices::new`
       # ([src/spec/choices.rs:77-82](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#77-82))
-      # makes them. They are not frozen.
+      # makes them. They are not frozen. An empty Array makes choices that
+      # match nothing, which Spec.from_str refuses in a `choices` node.
+      #
+      # choices
+      # :   Array of String.
+      #
+      # ### Example
+      #
+      #     envs = Ferro::UsageLib::SpecChoices.new(["staging", "production"])
+      #     envs.strict # => true
+      #     envs.matches("staging") # => true
+      #     Ferro::UsageLib::SpecChoices.new([]).values # => []
       def self.new: (Array[String] choices) -> instance
       # The values the spec lists, an Array of Strings, in its order. Mirrors
       # the field `SpecChoices::choices`
@@ -70,45 +117,122 @@ module Ferro
       #
       # choices
       # :   SpecChoices.
+      #
+      # ### Example
+      #
+      #     regions = Ferro::UsageLib::SpecChoices.new([])
+      #     Ferro::UsageLib::SpecChoices.run(regions) # => nil
+      #     regions.run = "deploy-regions --list"
+      #     Ferro::UsageLib::SpecChoices.run(regions) # => "deploy-regions --list"
       def self.run: (SpecChoices choices) -> String?
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      # A build with `unstable_choices_env` (FEATURES) prints the `env`
+      # field too.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecChoices.new(["staging", "production"]).debug.start_with?(%(SpecChoices { choices: ["staging", "production"], details: [], ignore_case: false, strict: true,)) # => true
       def debug: () -> String
-      # The declared values, as an Array of Strings, without running `run`.
-      # Mirrors `SpecChoices::values`
-      # ([src/spec/choices.rs:207-209](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#207-209)).
+      # The values a help page lists, as an Array of Strings: the declared
+      # values, leaving out a hidden choice, then each alias that is not
+      # hidden. A build with `unstable_choices_env` (FEATURES) adds the
+      # values the #env variable holds. It never runs `run`. Mirrors
+      # `SpecChoices::values`
+      # ([src/spec/choices.rs:205-209](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#205-209)).
+      #
+      # ### Example
+      #
+      #     envs = Ferro::UsageLib::SpecChoices.new(["staging"])
+      #     envs.details = [Ferro::UsageLib::SpecChoice.new("canary", nil, true, [])]
+      #     envs.choices = ["staging", "canary"]
+      #     envs.values # => ["staging"]
       def values: () -> Array[String]
-      # Whether `value` is one of the declared values, without running `run`.
-      # Mirrors `SpecChoices::matches`
-      # ([src/spec/choices.rs:257-259](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#257-259)).
+      # Whether `value` is one of the declared values, hidden ones included,
+      # or an alias of one, compared without regard to ASCII case when
+      # #ignore_case is `true`. A build with `unstable_choices_env`
+      # (FEATURES) also accepts the values the #env variable holds. It never
+      # runs `run`, so a value only `run` prints does not match. Mirrors
+      # `SpecChoices::matches`
+      # ([src/spec/choices.rs:255-259](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#255-259)).
       #
       # value
       # :   String.
+      #
+      # ### Example
+      #
+      #     envs = Ferro::UsageLib::SpecChoices.new(["staging", "production"])
+      #     envs.matches("Production") # => false
+      #     envs.ignore_case = true
+      #     envs.matches("Production") # => true
+      #
+      #     envs.run = "echo canary"
+      #     envs.matches("canary") # => false
       def matches: (String value) -> bool
       # Runs the choices' `run` command, with `env` added to its environment,
-      # and returns the values it printed, one per line, as an Array of
-      # Strings; empty when the choices name no command. Raises
-      # Error::UsageErr::ShellError when the command fails. Releases the GVL
-      # while the command runs. Mirrors
+      # and returns the values it printed, one per line, trimmed, blank lines
+      # skipped, as an Array of Strings; empty when the choices name no
+      # command. Raises Error::UsageErr::ShellError when the command fails.
+      # Releases the GVL while the command runs. Mirrors
       # `SpecChoices::values_from_run`
-      # ([src/spec/choices.rs:217-227](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#217-227)).
+      # ([src/spec/choices.rs:211-227](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#211-227)).
+      #
+      # It runs `sh -c` with the command, as the user running your program
+      # ([the Specs that run commands section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # env
       # :   Hash of String to String, or `nil`.
+      #
+      # ### Example
+      #
+      #     regions = Ferro::UsageLib::SpecChoices.new([])
+      #     regions.run = %(printf '%s\\n\\n%s\\n' "$PRIMARY" eu-west)
+      #     regions.values_from_run({ "PRIMARY" => "us-east" }) # => ["us-east", "eu-west"]
+      #
+      #     Ferro::UsageLib::SpecChoices.new(["staging"]).values_from_run(nil) # => []
+      #
+      #     regions.run = "exit 3"
+      #     regions.values_from_run(nil)
+      #     # raises Ferro::UsageLib::Error::UsageErr::ShellError: exited with code 3
       def values_from_run: (Hash[String, String]? env) -> Array[String]
-      # Every value the choices offer, the declared ones and what `run`
-      # prints, without repeats. Mirrors
+      # Every value the choices offer, without repeats: #values, then what
+      # `run` prints, run as #values_from_run runs it, with `env` added to its
+      # environment. Raises Error::UsageErr::ShellError when the command
+      # fails. Mirrors
       # `SpecChoices::resolved_values`
-      # ([src/spec/choices.rs:229-241](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#229-241)).
+      # ([src/spec/choices.rs:227-241](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#227-241)).
       #
       # env
       # :   Hash of String to String, or `nil`.
+      #
+      # ### Example
+      #
+      #     envs = Ferro::UsageLib::SpecChoices.new(["staging"])
+      #     envs.run = "printf 'production\\nstaging\\n'"
+      #     envs.resolved_values(nil) # => ["staging", "production"]
       def resolved_values: (Hash[String, String]? env) -> Array[String]
     end
 
     # One choice with details: its help, whether it is hidden, and its
     # aliases. Mirrors usage-lib's `SpecChoice`
     # ([src/spec/choices.rs:56-66](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#56-66)).
+    #
+    # A spec declares one with a `choice` node inside `choices`, and
+    # SpecChoices#details holds them; its value also joins
+    # SpecChoices#choices.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       arg "<env>" {
+    #         choices "staging" {
+    #           choice "production" help="Live servers"
+    #         }
+    #       }
+    #     KDL
+    #     spec.cmd.args.first.choices.details
+    #     # => [Ferro::UsageLib::SpecChoice.new(value: "production", help: "Live servers", hide: false, aliases: [])]
     class SpecChoice < Data
       include Model::HashByIdentity
 
@@ -125,19 +249,70 @@ module Ferro
       attr_reader aliases: Array[SpecChoiceAlias]
       # Returns a new SpecChoice, a frozen value whose members are `value`,
       # `help`, `hide`, and `aliases`, in that order.
+      #
+      # value
+      # :   String.
+      #
+      # help
+      # :   String, or `nil`.
+      #
+      # hide
+      # :   `true` or `false`.
+      #
+      # aliases
+      # :   Array of SpecChoiceAlias.
+      #
+      # ### Example
+      #
+      #     prod = Ferro::UsageLib::SpecChoiceAlias.new("prod", false)
+      #     production = Ferro::UsageLib::SpecChoice.new("production", "Live servers", false, [prod])
+      #     production.aliases.map(&:value) # => ["prod"]
+      #     production.frozen? # => true
       def self.new: (String value, String? help, bool hide, Array[SpecChoiceAlias] aliases) -> instance
                   | (value: String, help: String?, hide: bool, aliases: Array[SpecChoiceAlias]) -> instance
       # usage-lib's default
       # ([src/spec/choices.rs:57](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#57))
       # (Rust's `Default`): an empty value, no help, not hidden, no aliases.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecChoice.default
+      #     # => Ferro::UsageLib::SpecChoice.new(value: "", help: nil, hide: false, aliases: [])
+      #     Ferro::UsageLib::SpecChoice.default.with(value: "production").value # => "production"
       def self.default: () -> SpecChoice
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecChoice.new("production", "Live servers", false, []).debug
+      #     # => "SpecChoice { value: \"production\", help: Some(\"Live servers\"), hide: false, aliases: [] }"
       def debug: () -> String
     end
 
     # Another word for a choice, and whether help hides it. Mirrors usage-lib's
     # `SpecChoiceAlias` ([src/spec/choices.rs:67-73](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#67-73)).
+    #
+    # A spec declares one with an `alias` node inside a `choice`, and
+    # SpecChoice#aliases holds them. A parse accepts a hidden alias, and
+    # help leaves it out.
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       arg "<env>" {
+    #         choices "staging" {
+    #           choice "production" {
+    #             alias "prod"
+    #             alias "live" hide=#true
+    #           }
+    #         }
+    #       }
+    #     KDL
+    #     choices = spec.cmd.args.first.choices
+    #     choices.details.first.aliases.map(&:hide) # => [false, true]
+    #     choices.values # => ["staging", "production", "prod"]
+    #     choices.matches("live") # => true
     class SpecChoiceAlias < Data
       include Model::HashByIdentity
 
@@ -148,13 +323,32 @@ module Ferro
       attr_reader hide: bool
       # Returns a new SpecChoiceAlias, a frozen value whose members are
       # `value` and `hide`, in that order.
+      #
+      # value
+      # :   String.
+      #
+      # hide
+      # :   `true` or `false`.
+      #
+      # ### Example
+      #
+      #     live = Ferro::UsageLib::SpecChoiceAlias.new(value: "live", hide: true)
+      #     live == Ferro::UsageLib::SpecChoiceAlias.new("live", true) # => true
       def self.new: (String value, bool hide) -> instance
                   | (value: String, hide: bool) -> instance
       # usage-lib's derived `Default` ([src/spec/choices.rs:68](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#68)): an
       # empty value, not hidden.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecChoiceAlias.default # => Ferro::UsageLib::SpecChoiceAlias.new(value: "", hide: false)
       def self.default: () -> SpecChoiceAlias
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecChoiceAlias.new("live", true).debug # => "SpecChoiceAlias { value: \"live\", hide: true }"
       def debug: () -> String
     end
 
@@ -170,7 +364,12 @@ module Ferro
       # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.5.0 src/spec/choices.rs:10-270
       #++
 
-      # Rust's module `usage::spec::choices`.
+      # Rust's module `usage::spec::choices`. Its constants are the classes of
+      # the same names directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Choices::SpecChoices.equal?(Ferro::UsageLib::SpecChoices) # => true
       module Choices
         # The same class as Ferro::UsageLib::SpecChoices.
         SpecChoices: singleton(SpecChoices)

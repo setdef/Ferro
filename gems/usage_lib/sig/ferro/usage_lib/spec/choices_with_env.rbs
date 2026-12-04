@@ -12,8 +12,20 @@ module Ferro
       #++
 
       # The environment variable the choices read values from, or `nil`.
-      # Mirrors the field `SpecChoices::env`
+      # SpecChoices#values and SpecChoices#matches take each word of its
+      # value, split at commas and whitespace, as one more value. A spec
+      # gives it with `choices env="..."`. Mirrors the field
+      # `SpecChoices::env`
       # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#26-28)).
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(%(arg "<env>" { choices "staging" env="DEPLOY_ENVS"; }))
+      #     choices = spec.cmd.args.first.choices
+      #     choices.env # => "DEPLOY_ENVS"
+      #
+      #     ENV["DEPLOY_ENVS"] = "production, canary"
+      #     choices.values # => ["staging", "production", "canary"]
       def env: () -> String?
       # The environment variable the choices read values from, or `nil`:
       # usage-lib's method `SpecChoices::env`
@@ -25,15 +37,38 @@ module Ferro
       #
       # choices
       # :   SpecChoices.
+      #
+      # ### Example
+      #
+      #     choices = Ferro::UsageLib::SpecChoices.new(["staging"])
+      #     Ferro::UsageLib::SpecChoices.env(choices) # => nil
+      #     choices.env = "DEPLOY_ENVS"
+      #     Ferro::UsageLib::SpecChoices.env(choices) # => "DEPLOY_ENVS"
       def self.env: (SpecChoices choices) -> String?
       # Writes the field `env`, a String or `nil`. Defined only in a build
       # with `unstable_choices_env` (FEATURES), as Rust compiles the field
       # only then ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#26-28)).
+      #
+      # ### Example
+      #
+      #     choices = Ferro::UsageLib::SpecChoices.new(["staging"])
+      #     choices.env = "DEPLOY_ENVS"
+      #     choices.env = nil
+      #     choices.env # => nil
       def env=: (String? value) -> String?
       # Sets `env`, a String or `nil`, and answers `nil`. Defined only in a
       # build with `unstable_choices_env` (FEATURES). Mirrors
       # `SpecChoices::set_env`
       # ([src/spec/choices.rs:98-101](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#98-101)).
+      #
+      # env
+      # :   String, or `nil`.
+      #
+      # ### Example
+      #
+      #     choices = Ferro::UsageLib::SpecChoices.new(["staging"])
+      #     choices.set_env("DEPLOY_ENVS") # => nil
+      #     choices.env # => "DEPLOY_ENVS"
       def set_env: (String? env) -> nil
 
       #--
@@ -54,6 +89,16 @@ module Ferro
       # `SpecArgBuilder::choices_env`
       # ([src/spec/builder.rs:799-803](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#799-803)). Defined only when the gem
       # is built with usage-lib's `unstable_choices_env` feature (FEATURES).
+      # The argument gets choices if it has none.
+      #
+      # env
+      # :   String.
+      #
+      # ### Example
+      #
+      #     arg = Ferro::UsageLib::SpecArg.builder.name("env").choices_env("DEPLOY_ENVS").build
+      #     arg.choices.env # => "DEPLOY_ENVS"
+      #     arg.choices.choices # => []
       def choices_env: (String env) -> self
 
       #--

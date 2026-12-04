@@ -20,10 +20,41 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    #
+    # A spec declares a clause with `clause` inside a command, holding its
+    # `arg` and `flag` nodes. It needs a name and at least one argument, and
+    # its separator cannot be empty or start with `-`. A clause without a
+    # separator holds one required argument that takes one value.
+    #
+    # ### Example
+    #
+    # A `deploy` command that deploys several versions in one line, each
+    # with an `--env`, separated by `then`:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       clause "release" separator="then" {
+    #         flag "--env <env>"
+    #         arg "<version>"
+    #       }
+    #     KDL
+    #     clause = spec.cmd.clause
+    #     clause.name # => "release"
+    #     clause.usage # => "[<version> [then <version>]…]"
+    #     clause.args.map(&:name) # => ["version"]
     class SpecClause
       include Model::Owned
       # A new SpecClause holding usage-lib's default for each field (Rust's
-      # `Default`), not frozen, for you to fill in with the writers.
+      # `Default`), not frozen, for you to fill in with the writers. It has
+      # no name and no arguments, which Spec.from_str refuses in a `clause`
+      # node.
+      #
+      # ### Example
+      #
+      #     clause = Ferro::UsageLib::SpecClause.default
+      #     clause.name # => ""
+      #     clause.separator # => nil
+      #     Ferro::UsageLib::SpecClause.usage(clause) # => ""
       def self.default: () -> instance
       # The clause's name, which ParseOutput#clauses and
       # ParseOutput#clause_flags key its instances by. Mirrors the field
@@ -69,11 +100,36 @@ module Ferro
       # `SpecClause::usage(&clause)` is the call
       # `SpecClause.usage(clause)`.
       #
+      # A clause with a separator reads as its arguments, then as many
+      # more instances as you like after the separator. One without a
+      # separator reads as its argument, optional and repeatable. A clause
+      # with no arguments answers an empty String.
+      #
       # clause
       # :   SpecClause.
+      #
+      # ### Example
+      #
+      # A writer changes the clause, and the stored field keeps the text
+      # usage-lib wrote when it read the clause:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       clause "release" separator="then" {
+      #         arg "<version>"
+      #       }
+      #     KDL
+      #     clause = spec.cmd.clause.dup
+      #     clause.separator = nil
+      #     clause.usage # => "[<version> [then <version>]…]"
+      #     Ferro::UsageLib::SpecClause.usage(clause) # => "[version]…"
       def self.usage: (SpecClause clause) -> String
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecClause.default.debug
+      #     # => "SpecClause { name: \"\", separator: None, flags: [], args: [], help: None, help_long: None, usage: \"\" }"
       def debug: () -> String
     end
 
@@ -89,7 +145,12 @@ module Ferro
       # SPDX-SnippetComment: SpecClause, usage-lib 7.5.0 src/spec/clause.rs:10-115
       #++
 
-      # Rust's module `usage::spec::clause`.
+      # Rust's module `usage::spec::clause`. Its constant is the class of the
+      # same name directly under Ferro::UsageLib.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Clause::SpecClause.equal?(Ferro::UsageLib::SpecClause) # => true
       module Clause
         # The same class as Ferro::UsageLib::SpecClause.
         SpecClause: singleton(SpecClause)
