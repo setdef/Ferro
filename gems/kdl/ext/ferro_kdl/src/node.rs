@@ -370,6 +370,20 @@ fn entry_copy(ruby: &Ruby, entry: &Entry) -> Result<KdlEntry, Error> {
     found.ok_or_else(|| lost(ruby))
 }
 
+/// A copy of the node a native `Node` holds, made on a large stack when
+/// its tree is deep, since `Clone` recurses.
+pub fn node_copy(ruby: &Ruby, node: &Node) -> Result<KdlNode, Error> {
+    let spot = node.spot(ruby)?;
+    let found = raised(ruby, stack::over(spot.depth(), || spot.node().cloned()))?;
+    found.ok_or_else(|| lost(ruby))
+}
+
+/// A node in a tree of its own, holding `node`: what a block borrows, so
+/// the document's tree is not shared while the block runs.
+pub fn owned(node: KdlNode) -> Node {
+    Node::holding(Spot::top(Tree::new(Root::Node(node))))
+}
+
 /// A copy of the document a native `Document` holds, made on a large stack
 /// when its tree is deep, since `Clone` recurses.
 fn document_copy(ruby: &Ruby, document: &Document) -> Result<KdlDocument, Error> {
@@ -587,5 +601,24 @@ mod tests {
         assert_eq!(format!("{children:?}"), "ChildrenIter(Some(Iter([])))");
         let lone: KdlNode = "a".parse().unwrap();
         assert_eq!(format!("{:?}", lone.iter_children()), "ChildrenIter(None)");
+    }
+
+    /// The crate's insert-node example (`examples/insert-node.rs`), with the
+    /// node parsed rather than made by `KdlNode::new`, which this slice does
+    /// not bind: what it prints, which the Ruby test of the same steps
+    /// through the gem's blocks compares with.
+    #[test]
+    fn the_insert_node_example_prints_this() {
+        let input = "\nwords {\n    apple  // one a day keeps the doctor away\n    orange\n}\n    ";
+        let mut document: kdl::KdlDocument = input.parse().unwrap();
+        let words = document.get_mut("words").unwrap();
+        let nodes = words.children_mut().as_mut().unwrap().nodes_mut();
+        nodes.push("banana".parse().unwrap());
+        nodes.sort_by(|x, y| x.name().value().cmp(y.name().value()));
+        words.autoformat();
+        assert_eq!(
+            document.to_string(),
+            "words {\n    apple\n    banana\n    orange\n}\n    "
+        );
     }
 }

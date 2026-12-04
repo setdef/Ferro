@@ -120,6 +120,64 @@ module Ferro
         Native.document_ensure_v2(native)
       end
 
+      def get_mut(name, &)
+        return get(name) unless block_given?
+
+        lend_copy(
+          :get_mut,
+          lambda {
+            node = Native.document_get_owned(native, name)
+            node && KdlNode.__send__(:new, node)
+          },
+          -> (copy) { Native.document_return_node(native, name, (_ = copy).__send__(:native)) },
+          &
+        )
+      end
+
+      def get_arg_mut(name, &)
+        return get_arg(name) unless block_given?
+
+        lend_value(
+          :get_arg_mut,
+          lambda {
+            value = get_arg(name)
+            [!value.nil?, value]
+          },
+          -> (value) { Native.document_return_arg(native, name, (_ = Arguments.typed(KdlValue, value)).__send__(:parts)) },
+          &
+        )
+      end
+
+      def nodes_mut(&)
+        return nodes unless block_given?
+
+        _ = lend_copy(
+          :nodes_mut,
+          -> { Native.document_nodes_owned(native).map { |node| KdlNode.__send__(:new, node) } },
+          lambda { |copy|
+            Native.document_return_nodes(native, (_ = copy).map { |node| Arguments.typed(KdlNode, node).__send__(:native) })
+          },
+          &
+        )
+      end
+
+      def format_mut(&)
+        return format unless block_given?
+
+        lend_value(
+          :format_mut,
+          lambda {
+            current = format
+            [!current.nil?, current]
+          },
+          lambda { |format|
+            format = Arguments.typed(KdlDocumentFormat, format)
+            Native.document_return_format(native, format.leading, format.trailing)
+          },
+          &
+        )
+      end
+
       def len
         Native.document_len(native)
       end

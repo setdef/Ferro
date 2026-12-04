@@ -22,7 +22,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `KdlNode#set_name`, `#set_ty`, `#set_span`, `#set_children`, `#clear_children`, `#set_format`, `#clear_format`, `#clear_format_recursive`, `#autoformat`, `#autoformat_no_comments`, `#ensure_v2`, and `#clear`, which change the node in place and answer `nil`.
 - `KdlEntry#set_name`, `#set_value`, `#set_ty`, `#set_span`, `#set_format`, `#clear_format`, `#keep_format`, `#autoformat`, and `#ensure_v2`, which change the entry in place and answer `nil`.
 - `KdlNode#name_mut`, `#ty_mut`, `#entries_mut`, `#entry_mut`, `#get_mut`, `#children_mut`, `#ensure_children`, and `#format_mut`, and `KdlEntry#name_mut`, `#value_mut`, `#ty_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
-- A change to a node or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
+- `KdlDocument#get_mut`, `#get_arg_mut`, `#nodes_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
+- A change to a document, a node, or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
 - Precompiled gems for macOS on arm64, Linux on x86_64 and arm64 (glibc 2.28 or newer), and Windows on x64, which install with no Rust and carry `NOTICE` and `LICENSE-DEPENDENCIES.md`.
 
 ## [0.1.2] - 2026-12-03

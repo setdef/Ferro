@@ -25,6 +25,12 @@ module Ferro
       def self.document_autoformat: (Document document) -> nil
       def self.document_autoformat_no_comments: (Document document) -> nil
       def self.document_ensure_v2: (Document document) -> nil
+      def self.document_get_owned: (Document document, String name) -> Node?
+      def self.document_nodes_owned: (Document document) -> Array[Node]
+      def self.document_return_node: (Document document, String name, Node node) -> nil
+      def self.document_return_nodes: (Document document, Array[Node] nodes) -> nil
+      def self.document_return_arg: (Document document, String name, value_parts value) -> nil
+      def self.document_return_format: (Document document, String leading, String trailing) -> nil
       def self.node_parse: (String text) -> (Node | diagnosed)
       def self.node_from_str: (String text) -> (Node | diagnosed)
       def self.node_name: (Node node) -> Identifier

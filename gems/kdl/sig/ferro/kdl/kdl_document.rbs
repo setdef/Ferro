@@ -388,6 +388,104 @@ module Ferro
       #     document.to_s # => "a b\n"
       def ensure_v2: () -> nil
 
+      # Lends the first node named `name`, as #get finds it, to the block as
+      # a KdlNode of your own, not frozen, and stores it in that node's
+      # place when the block ends, however it ends. Answers what the block
+      # answers, and the node is frozen afterwards. Where no node has the
+      # name, answers `nil` and does not call the block. Without a block,
+      # answers a frozen copy, as #get does.
+      #
+      # name
+      # :   String, the node's name.
+      #
+      # While the block runs, a change to the document raises RuntimeError
+      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
+      # FrozenError on a frozen document. Copying the node and storing it
+      # recurse over its levels, on a large stack when it nests deeply.
+      #
+      # Mirrors `KdlDocument::get_mut`
+      # ([src/document.rs:85](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#85)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("words { apple; }\n")
+      #     document.get_mut("words") do |words|
+      #       words.ensure_children { |children| children.nodes_mut { |nodes| nodes << Ferro::Kdl::KdlNode.parse("pear") } }
+      #     end
+      #     document.get("words").children.nodes.size # => 2
+      def get_mut: (String name) -> KdlNode?
+                 | [T] (String name) { (KdlNode node) -> T } -> T?
+
+      # Yields the first argument of the first node named `name`, as
+      # #get_arg finds it, a frozen KdlValue, and stores what the block
+      # answers, a KdlValue, in its place. Answers what the block answers.
+      # Where there is no such argument, answers `nil` and does not call the
+      # block. Without a block, answers the value, as #get_arg does.
+      #
+      # name
+      # :   String, the node's name.
+      #
+      # Raises TypeError, storing nothing, when the block answers anything
+      # but a KdlValue. While the block runs, a change to the document
+      # raises RuntimeError.
+      #
+      # Mirrors `KdlDocument::get_arg_mut`
+      # ([src/document.rs:149](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#149)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("count 1\n")
+      #     document.get_arg_mut("count") { |count| Ferro::Kdl::KdlValue::Integer.new(count.as_integer + 1) }
+      #     document.get_arg("count").as_integer # => 2
+      def get_arg_mut: (String name) -> KdlValue?
+                     | (String name) { (KdlValue value) -> KdlValue } -> KdlValue?
+
+      # Lends the document's nodes to the block as an Array of your own, not
+      # frozen, of KdlNode copies that are yours too, and stores the Array
+      # as the nodes when the block ends, however it ends: add, remove,
+      # reorder, and change its nodes as Rust code changes the `Vec`.
+      # Answers what the block answers, and the Array and each node in it
+      # are frozen afterwards. Without a block, answers a frozen copy, as
+      # #nodes does.
+      #
+      # Raises TypeError for an item of the Array that is not a KdlNode, and
+      # then stores nothing. While the block runs, a change to the document
+      # raises RuntimeError. Copying the nodes and storing them recurse over
+      # their levels, on a large stack when the document nests deeply.
+      #
+      # Mirrors `KdlDocument::nodes_mut`
+      # ([src/document.rs:192](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#192)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("b\na\n")
+      #     document.nodes_mut { |nodes| nodes.sort_by! { |node| node.name.value } }
+      #     document.to_s # => "a\nb\n"
+      #     document.nodes_mut << document.nodes.first # raises FrozenError
+      def nodes_mut: () -> Array[KdlNode]
+                   | [T] () { (Array[KdlNode] nodes) -> T } -> T
+
+      # Yields the document's format, a frozen KdlDocumentFormat, and stores
+      # what the block answers, a KdlDocumentFormat, as the format. Answers
+      # what the block answers. Where the document has no format, answers
+      # `nil` and does not call the block. Without a block, answers the
+      # format, as #format does.
+      #
+      # Raises TypeError, storing nothing, when the block answers another
+      # class. While the block runs, a change to the document raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlDocument::format_mut`
+      # ([src/document.rs:202](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#202)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a\n")
+      #     document.format_mut { |format| format.with(leading: "// top\n") }
+      #     document.to_s # => "// top\na\n"
+      def format_mut: () -> KdlDocumentFormat?
+                    | () { (KdlDocumentFormat format) -> KdlDocumentFormat } -> KdlDocumentFormat?
+
       # The length of the document's text, in bytes: the `bytesize` of
       # #to_s, which the crate prints to count. The call runs with Ruby's
       # global VM lock released, as #to_s does.

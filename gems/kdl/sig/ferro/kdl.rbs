@@ -30,10 +30,11 @@ module Ferro
   # fault's position, for text that is not one, reads a document's nodes
   # (KdlNode), their entries (KdlEntry), and the values in them (KdlValue),
   # and changes each in place with the crate's setters and formatting
-  # methods, and a node's or an entry's parts through blocks that the
-  # crate's `&mut` accessors become. It also binds the crate's identifier
-  # type, KdlIdentifier. The crate's other items, such as a document's
-  # `&mut` accessors, are not bound yet ([What this release
+  # methods, and a document's, a node's, or an entry's parts through
+  # blocks that the crate's `&mut` accessors become. It also binds the
+  # crate's identifier type, KdlIdentifier. The crate's other items, such
+  # as the methods that add and remove a node's entries, are not bound yet
+  # ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
   # ### Example
@@ -81,15 +82,14 @@ module Ferro
   # a node, or an entry in place, the setters, `clear_format`,
   # `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
   # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
-  # the `&mut` accessors of a node and an entry, such as
-  # KdlNode#entries_mut and KdlEntry#value_mut
+  # the `&mut` accessors of a document, a node, and an entry, such as
+  # KdlDocument#nodes_mut, KdlNode#entries_mut, and KdlEntry#value_mut
   # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows));
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the constructors, a document's `&mut` accessors (such as `nodes_mut`
-  # and `get_mut`), the iterators that lend a node's entries and children
+  # the constructors, the iterators that lend a node's entries and children
   # (`iter_mut` and `iter_children_mut`), the node's `IndexMut`, the
   # methods that add, remove, and sort a node's entries, the crate's
   # `FormatConfig` and the `autoformat_config` methods that take one, the
@@ -217,16 +217,18 @@ module Ferro
   # holds the place as:
   #
   # A part the gem wraps in a class, or a list
-  # :   KdlNode#name_mut, KdlNode#entries_mut, KdlNode#entry_mut,
-  #     KdlNode#ensure_children, KdlEntry#name_mut, and KdlEntry#ty_mut
+  # :   KdlDocument#get_mut, KdlDocument#nodes_mut, KdlNode#name_mut,
+  #     KdlNode#entries_mut, KdlNode#entry_mut, KdlNode#ensure_children,
+  #     KdlEntry#name_mut, and KdlEntry#ty_mut
   #     yield a copy of the part that is yours, not frozen (an Array of
   #     copies for a `Vec`). Change it as you would the Rust value; when
   #     the block ends, however it ends, the gem stores the copy in the
   #     place and freezes it. Where the crate answers `None`, the method
   #     answers `nil` and does not call the block.
   # A part Ruby holds as a frozen value
-  # :   KdlNode#ty_mut, KdlNode#get_mut, KdlNode#children_mut,
-  #     KdlNode#format_mut, KdlEntry#value_mut, and KdlEntry#format_mut
+  # :   KdlDocument#get_arg_mut, KdlDocument#format_mut, KdlNode#ty_mut,
+  #     KdlNode#get_mut, KdlNode#children_mut, KdlNode#format_mut,
+  #     KdlEntry#value_mut, and KdlEntry#format_mut
   #     yield the value, frozen, as KdlValue and the format classes always
   #     are, and store what the block answers in the place, which must be
   #     of the place's class, or `nil` where the place is an `Option`.
@@ -352,8 +354,9 @@ module Ferro
   #     `<=`, `>`, or `>=`.
   #
   # RuntimeError
-  # :   A change to a node or an entry while it lends a place to the block
-  #     of one of its `&mut` accessors, such as KdlNode#entries_mut
+  # :   A change to a document, a node, or an entry while it lends a place
+  #     to the block of one of its `&mut` accessors, such as
+  #     KdlNode#entries_mut
   #     ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)), from any thread. The
   #     message names the accessor.
   #

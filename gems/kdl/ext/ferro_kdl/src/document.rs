@@ -20,13 +20,15 @@
 //! a change makes the tree the object's own first (`place.rs`).
 
 use kdl::{KdlDiagnostic, KdlDocument, KdlDocumentFormat, KdlError};
-use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
+use magnus::{
+    function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
+};
 
-use crate::node::Node;
+use crate::node::{self, Node};
 use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
-use crate::{capture, digest, gvl, Panic};
+use crate::{capture, digest, gvl, value, Panic};
 
 /// A document: one that was parsed, or the children of a node, at its
 /// place in the tree it came from (`place.rs`). A change copies a tree that
@@ -340,6 +342,99 @@ fn ensure_v2(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
     changed(ruby, document, Reach::Deep, KdlDocument::ensure_v2)
 }
 
+/// Ends the loan of `document`'s place to a block and runs `change`, which
+/// stores what the block had through the crate's `&mut` accessor, under
+/// one lock (`borrow.rs`).
+fn returned<R: Send>(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    reach: Reach,
+    change: impl FnOnce(&mut KdlDocument) -> R + Send,
+) -> Result<R, Error> {
+    document.check_frozen()?;
+    document.0.change_document(ruby, reach, Loan::Ends, change)
+}
+
+/// The node `get_mut` lends for `name` (`src/document.rs:85`), the one the
+/// crate's `get` finds, as a copy in a tree of its own, made on a large
+/// stack when the tree is deep.
+fn get_owned(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, Error> {
+    let spot = document.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    let found = raised(
+        ruby,
+        stack::over(spot.depth(), move || kdl.get(&name).cloned()),
+    )?;
+    Ok(found.map(node::owned))
+}
+
+/// The document's nodes as `nodes_mut` lends them (`src/document.rs:192`):
+/// a copy of each, in a tree of its own.
+fn nodes_owned(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
+    let spot = document.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    let copies = raised(ruby, stack::over(spot.depth(), || kdl.nodes().to_vec()))?;
+    Ok(ruby.ary_from_iter(copies.into_iter().map(node::owned)))
+}
+
+/// Stores the copy `get_mut`'s block had in the node the crate's `get_mut`
+/// finds for `name` (`src/document.rs:85`), the one it found when the
+/// block began, since the loan refuses every other change. The node it
+/// replaces drops recursively, so the change reaches deep.
+fn return_node(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    name: String,
+    copy: &Node,
+) -> Result<(), Error> {
+    let copy = node::node_copy(ruby, copy)?;
+    returned(ruby, document, Reach::Deep, move |kdl| {
+        if let Some(place) = kdl.get_mut(&name) {
+            *place = copy;
+        }
+    })
+}
+
+/// Stores the nodes `nodes_mut`'s block had (`src/document.rs:192`), a copy
+/// of each.
+fn return_nodes(ruby: &Ruby, document: Obj<Document>, nodes: RArray) -> Result<(), Error> {
+    let nodes = nodes
+        .into_iter()
+        .map(|item| node::node_copy(ruby, &*Obj::<Node>::try_convert(item)?))
+        .collect::<Result<Vec<_>, _>>()?;
+    returned(ruby, document, Reach::Deep, |kdl| *kdl.nodes_mut() = nodes)
+}
+
+/// Stores the value `get_arg_mut`'s block answered in the value the crate's
+/// `get_arg_mut` finds for `name` (`src/document.rs:149`).
+fn return_arg(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    name: String,
+    value: (usize, Value),
+) -> Result<(), Error> {
+    let value = value::value_of(value)?;
+    returned(ruby, document, Reach::Flat, move |kdl| {
+        if let Some(place) = kdl.get_arg_mut(&name) {
+            *place = value;
+        }
+    })
+}
+
+/// Stores the format `format_mut`'s block answered (`src/document.rs:202`).
+fn return_format(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    leading: String,
+    trailing: String,
+) -> Result<(), Error> {
+    returned(ruby, document, Reach::Flat, |kdl| {
+        if let Some(place) = kdl.format_mut() {
+            *place = KdlDocumentFormat { leading, trailing };
+        }
+    })
+}
+
 /// Defines `Native::Document` and the functions on `Native`.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // Ruby allocates a document only for a copy, which holds no value until
@@ -378,6 +473,12 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         function!(autoformat_no_comments, 1),
     )?;
     native.define_singleton_method("document_ensure_v2", function!(ensure_v2, 1))?;
+    native.define_singleton_method("document_get_owned", function!(get_owned, 2))?;
+    native.define_singleton_method("document_nodes_owned", function!(nodes_owned, 1))?;
+    native.define_singleton_method("document_return_node", function!(return_node, 3))?;
+    native.define_singleton_method("document_return_nodes", function!(return_nodes, 2))?;
+    native.define_singleton_method("document_return_arg", function!(return_arg, 3))?;
+    native.define_singleton_method("document_return_format", function!(return_format, 3))?;
     Ok(())
 }
 

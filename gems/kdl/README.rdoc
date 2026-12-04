@@ -31,9 +31,10 @@ annotations, children, and positions, and binds the crate's value and
 identifier types, so Ruby code can make a KDL value or a name and compare
 it as the crate does. It changes a document, a node, or an entry in place
 with the crate's setters and its formatter, which lays a document out
-with one node to a line. It cannot yet reach into a document to change
-one of its nodes; "What this release binds" lists what is there and what
-is not.
+with one node to a line, and reaches into a document to change one of its
+nodes through blocks, as Rust code reaches in through a <tt>&mut</tt>
+reference. It cannot yet add or remove a node's entries one at a time;
+"What this release binds" lists what is there and what is not.
 
 It is for Ruby code that reads, checks, tidies, or reprints KDL it did
 not write: reading another tool's configuration file, validating one and
@@ -266,10 +267,10 @@ node and over a document's nodes; and the methods that change a
 document, a node, or an entry in place: the setters, +clear_format+,
 +clear_format_recursive+, +autoformat+, +autoformat_no_comments+,
 +keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+;
-and the <tt>&mut</tt> accessors of a node and an entry, such as
-+entries_mut+ and +value_mut+. Not bound yet: the constructors, a
-document's <tt>&mut</tt> accessors (such as +nodes_mut+ and +get_mut+),
-a node's +iter_mut+, +iter_children_mut+, and <tt>[]=</tt>, the methods
+and the <tt>&mut</tt> accessors of a document, a node, and an entry,
+such as +nodes_mut+, +get_mut+, and +value_mut+. Not bound yet: the
+constructors, a node's +iter_mut+, +iter_children_mut+, and
+<tt>[]=</tt>, the methods
 that add, remove, and sort a node's entries, the crate's +FormatConfig+,
 its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
 KDL version 1.0.0. Each is on the list for a later release, and
@@ -368,6 +369,8 @@ SPDX-License-Identifier: MIT-0
   node.to_s # => "(number)year 2024"
 
   document.get("package").set_name("pkg") # raises FrozenError
+  document.get_mut("package") { |package| package.set_name("pkg") }
+  document.to_s # => "pkg {\n    name my-pkg\n    edition 2024\n}\n"
 
   node.entry_mut(0) do |entry|
     entry.value_mut { Ferro::Kdl::KdlValue::Integer.new(2026) }
@@ -380,12 +383,12 @@ SPDX-SnippetEnd
 ++
 
 What a reader answers is a frozen copy, so changing it raises
-+FrozenError+ rather than changing a copy that is then lost. The crate's
-<tt>&mut</tt> accessors of a node and an entry, such as +entry_mut+ and
-+value_mut+, take a block, lend it the part they name, and store what the
-block changed; while the block runs, any other change to the node raises
-+RuntimeError+ ({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A document's
-accessors, such as the crate's +get_mut+, are not bound yet. A parsed
++FrozenError+ rather than changing a copy that is then lost; the crate's
+<tt>&mut</tt> accessors, such as +get_mut+, +entry_mut+, and +value_mut+,
+are how to change a part of a document. Each takes a block, lends it the
+part it names, and stores what the block changed; while the block runs,
+any other change to the lender raises +RuntimeError+
+({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A parsed
 entry prints the text its value was read as, so after +set_value+ call
 +clear_format+ or +autoformat+ to print the new value
 ({Changes}[rdoc-ref:Ferro::Kdl@Changes]).

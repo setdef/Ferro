@@ -63,8 +63,9 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
 `ensure_v2`, and `clear`; on `KdlEntry`, `set_name`, `set_value`,
 `set_ty`, `set_span`, `set_format`, `clear_format`, `keep_format`,
-`autoformat`, and `ensure_v2`. And the `&mut` accessors of a node and
-an entry ("Borrows"): `KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
+`autoformat`, and `ensure_v2`. And the `&mut` accessors ("Borrows"):
+`KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and `format_mut`,
+`KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
 `entry_mut`, `get_mut`, `children_mut`, `ensure_children`, and
 `format_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
 `format_mut`.
@@ -74,8 +75,7 @@ list is the crate's whole remaining surface:
 
 - what makes a document, a node, or an entry, or lends a `&mut`
   reference into one: the constructors, `Default`, `KdlEntry`'s `From`
-  impls, `KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and
-  `format_mut`, `KdlNode`'s `iter_mut` and `iter_children_mut`,
+  impls, `KdlNode`'s `iter_mut` and `iter_children_mut`,
   `push`, `insert`, `remove`, `retain`, the sorts, and `IndexMut`;
 - the formatting type `FormatConfig` and its builder, and the
   `autoformat_config` methods that take one;
@@ -284,13 +284,14 @@ what Ruby holds the place as:
 - A place the gem wraps in a class, or a `Vec`, lends a copy that is the
   caller's, unfrozen, an Array of copies for a `Vec`, and the gem stores
   the copy in the place when the block ends, however it ends, and
-  freezes it: `KdlNode`'s `name_mut`, `entries_mut`, `entry_mut`, and
-  `ensure_children`, and `KdlEntry`'s `name_mut` and `ty_mut`.
+  freezes it: `KdlDocument`'s `get_mut` and `nodes_mut`, `KdlNode`'s
+  `name_mut`, `entries_mut`, `entry_mut`, and `ensure_children`, and
+  `KdlEntry`'s `name_mut` and `ty_mut`.
 - A place Ruby holds as a frozen value, a `KdlValue`, a format's `Data`
   class, or an `Option<T>` the crate lends whole, yields that value and
-  stores what the block answers: `KdlNode`'s `ty_mut`, `get_mut`,
-  `children_mut`, and `format_mut`, and `KdlEntry`'s `value_mut` and
-  `format_mut`.
+  stores what the block answers: `KdlDocument`'s `get_arg_mut` and
+  `format_mut`, `KdlNode`'s `ty_mut`, `get_mut`, `children_mut`, and
+  `format_mut`, and `KdlEntry`'s `value_mut` and `format_mut`.
 
 `KdlNode::ty_mut` lends `&mut Option<KdlIdentifier>` (`src/node.rs:108`)
 and `KdlEntry::ty_mut` lends `Option<&mut KdlIdentifier>`
@@ -343,11 +344,26 @@ block, as a frozen copy a reader answered does. In a nested edit each
 lender refuses changes until its own block ends, which Ruby's stack of
 blocks ends inner first, as Rust's borrows end.
 
-The copies `entries_mut`, `entry_mut`, and `ensure_children` lend are
-each in a tree of their own from the start, so the node's tree is not
+The copies `get_mut`, `nodes_mut`, `entries_mut`, `entry_mut`, and
+`ensure_children` lend are each in a tree of their own from the start, so the node's tree is not
 shared while the block runs, and the store changes it in place rather
 than copying it ("How a change reaches a tree"). The store clones the
 copy into the place, so the frozen copy keeps reading what it held.
+
+A copy of a node, which `get_mut` and `nodes_mut` lend, and the store
+of one recurse over its levels, so both run on the large stack when the
+tree is deep, and the store recounts the document's levels ("The levels
+of a changed tree").
+
+`test_compliance.rb` runs the crate's own compliance test as the crate
+runs it (`tests/compliance.rs:117-230`): it normalizes each of the
+suite's documents with an expected file through `nodes_mut`,
+`ensure_children`, `children_mut`, `entries_mut`, `value_mut`, and
+`name_mut`, and compares the text with the expected file, so every
+store is checked against what Rust's references change. The crate's
+`examples/insert-node.rs` says in a comment that `autoformat` keeps a
+node's comment, but kdl 6.7.1 drops it, which a Rust test in `node.rs`
+pins, and `test_borrows.rb` expects what the crate prints.
 
 Another Ractor sent a lender during its block gets a copy through
 `Native::Snapshot`, which holds the place and no loan, so the copy

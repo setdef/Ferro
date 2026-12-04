@@ -311,4 +311,67 @@ class TestBorrows < Minitest::Test
 
     assert_equal %(n x raw key=2 other=3\n), node.to_s
   end
+
+  # The crate's insert-node example (examples/insert-node.rs), through three
+  # levels of blocks: the document lends a node, the node its children, and
+  # the children their nodes, which a sort reorders. It prints what the same
+  # steps print in Rust (node.rs, the_insert_node_example_prints_this):
+  # autoformat drops the comment the example's own output still shows.
+  def test_a_document_lends_a_node_its_children_and_their_nodes
+    document = KdlDocument.parse("\nwords {\n    apple  // one a day keeps the doctor away\n    orange\n}\n    ")
+
+    document.get_mut("words") do |words|
+      words.ensure_children do |children|
+        children.nodes_mut do |nodes|
+          nodes << KdlNode.parse("banana")
+          nodes.sort_by! { |node| node.name.value }
+        end
+      end
+      words.autoformat
+    end
+
+    assert_equal "words {\n    apple\n    banana\n    orange\n}\n    ", document.to_s
+  end
+
+  def test_a_documents_accessors_without_a_block_answer_frozen_copies
+    document = KdlDocument.parse("a 1\n")
+
+    [
+      document.get_mut("a"),
+      document.get_arg_mut("a"),
+      document.nodes_mut,
+      document.nodes_mut.first,
+      document.format_mut,
+].each { |copy| assert_predicate copy, :frozen? }
+    assert_nil document.get_mut("z")
+    assert_nil(document.get_mut("z") { flunk })
+    assert_nil(document.get_arg_mut("z") { flunk })
+    assert_raises(FrozenError) { document.nodes_mut << KdlNode.parse("b") }
+  end
+
+  def test_get_arg_mut_and_format_mut_store_what_the_block_answers
+    document = KdlDocument.parse("count 1\n")
+
+    document.get_arg_mut("count") { |count| KdlValue::Integer.new(count.as_integer + 1) }
+    document.format_mut { |format| format.with(leading: "// counts\n") }
+
+    assert_equal KdlValue::Integer.new(2), document.get_arg("count")
+    assert_equal "// counts\n", document.format.leading
+    assert_raises(TypeError) { document.get_arg_mut("count") { 3 } }
+    assert_raises(TypeError) { document.nodes_mut { |nodes| nodes << "b" } }
+    assert_equal 1, document.nodes.size
+  end
+
+  def test_a_change_to_a_lending_document_raises_runtime_error
+    document = KdlDocument.parse("a 1\n")
+
+    error = assert_raises(RuntimeError) do
+      document.nodes_mut { |_nodes| document.set_span(1) }
+    end
+
+    assert_equal "can't change the receiver of Ferro::Kdl::KdlDocument#nodes_mut during its block", error.message
+    document.set_span(2)
+
+    assert_equal 2...2, document.span
+  end
 end

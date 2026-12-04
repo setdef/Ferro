@@ -122,6 +122,11 @@ class TestReadme < Minitest::Test
 
     assert_equal "(number)year 2024", node.to_s
     assert_raises(FrozenError) { document.get("package").set_name("pkg") }
+    document.get_mut("package") { |package| package.set_name("pkg") }
+
+    assert_equal "pkg {\n    name my-pkg\n    edition 2024\n}\n", document.to_s
+    assert_includes README, %(document.get_mut("package") { |package| package.set_name("pkg") })
+    assert_includes README, %(document.to_s # => "pkg {\\n    name my-pkg\\n    edition 2024\\n}\\n")
     node.entry_mut(0) do |entry|
       entry.value_mut { Kdl::KdlValue::Integer.new(2026) }
       entry.clear_format
