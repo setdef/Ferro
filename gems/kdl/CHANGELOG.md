@@ -22,6 +22,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `KdlNode#iter_mut` and `#iter_children_mut`, which lend each entry or child to a block in turn and store it when that call ends, and answer what `#iter` and `#iter_children` answer without one.
 - A change to a document, a node, or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
 - `KdlNode#push`, `#insert`, `#remove`, `#retain`, `#sort_by`, `#sort_by_key`, and `#[]=`, which raise `ArgumentError` or `IndexError` with the crate's text where the crate panics, and `KdlEntry.from`.
+- Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
 
 ## [0.1.3] - 2026-12-04
 
