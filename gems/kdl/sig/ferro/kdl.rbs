@@ -34,9 +34,9 @@ module Ferro
   # blocks that the crate's `&mut` accessors become. It also binds the
   # crate's identifier type, KdlIdentifier, reads a document as Ruby's
   # data, Hashes, Arrays, and scalars (De), and writes such data as KDL
-  # (Se). The crate's other items are not
-  # bound yet ([What this release
-  # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
+  # (Se). It makes a document, a node, or an entry from nothing with the
+  # crate's constructors, and formats a document by a FormatConfig. [What
+  # the gem binds](rdoc-ref:Ferro::Kdl@What+the+gem+binds) lists each item.
   #
   # ### Example
   #
@@ -72,7 +72,7 @@ module Ferro
   # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
   # caller would not.
   #
-  # ## What this release binds
+  # ## What the gem binds
   #
   # Bound: parsing a document (KdlDocument.parse, KdlDocument.parse_v2, and
   # KdlDocument.from_str), printing it (KdlDocument#to_s and

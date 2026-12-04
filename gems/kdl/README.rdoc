@@ -24,7 +24,7 @@ spelled. The kdl crate parses a document into a tree that remembers its
 formatting, so printing the tree gives the text back. It is to KDL what
 {toml_edit}[https://crates.io/crates/toml_edit] is to TOML.
 
-This release reads a document, prints it, and raises the crate's
+The gem reads a document, prints it, and raises the crate's
 error, with the position of each fault, for text that is not KDL. It
 reads a document's nodes and the values in them, with their names, type
 annotations, children, and positions, and binds the crate's value and
@@ -34,8 +34,10 @@ with the crate's setters and its formatter, which lays a document out
 with one node to a line, and reaches into a document to change one of its
 nodes through blocks, as Rust code reaches in through a <tt>&mut</tt>
 reference, and adds, removes, keeps, and sorts a node's entries. It
-cannot yet make a document, a node, or an entry from nothing; "What
-this release binds" lists what is there and what is not.
+makes a document, a node, or an entry from nothing with the crate's
+constructors, formats a document by a configuration, and reads and writes
+Ruby's data as KDL through the crate's serde modules. "What the gem binds"
+lists each item.
 
 It is for Ruby code that reads, checks, tidies, or reprints KDL it did
 not write: reading another tool's configuration file, validating one and
@@ -352,7 +354,7 @@ The names follow the crate's. Ferro::Kdl::KdlDocument is the crate's
 +KdlEntry+, Ferro::Kdl::KdlError its
 +KdlError+, and Ferro::Kdl::KdlDiagnostic its +KdlDiagnostic+.
 
-=== What this release binds
+=== What the gem binds
 
 Bound: Ferro::Kdl::KdlDocument.parse, Ferro::Kdl::KdlDocument.parse_v2,
 and Ferro::Kdl::KdlDocument.from_str, which read a document;

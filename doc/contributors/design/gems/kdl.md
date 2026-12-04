@@ -10,19 +10,15 @@ ferro-kdl binds kdl, the crate that reads and writes KDL documents and
 keeps their formatting. This document explains the gem to the people who
 change it: how its Ruby and Rust halves divide the work, why each
 translation from Rust is the one it is, where the traps are, and what the
-gem does not bind yet. The rules every gem follows are in
+gem does not bind. The rules every gem follows are in
 [`translation.md`](../translation.md); this document records how
 ferro-kdl applies them and the cases they leave to the gem.
 
-The gem is built in slices. The first reads a document, prints it, and
-binds the crate's error; the second adds the crate's value types,
-`KdlValue`, `KdlIdentifier`, and `NodeKey`; the third reads a document's
-tree; the fourth binds the crate's `&mut` API, starting with the methods
-that change a value in place; the fifth reads a document as Ruby's data
-through the crate's `de` module, and writes Ruby's data as KDL through
-its `se` module. Each item the slices so far leave unbound
-is unfinished work, tracked by setdef/Ferro#273, and "What this release
-does not bind yet" lists them.
+The gem was built in slices, each recorded on setdef/Ferro#273: reading
+and printing a document, with the crate's error; the value types; the tree's
+readers; the `&mut` API; the constructors and the formatting configuration;
+the `de` and `se` modules; and the `v1` and `v1-fallback` features. "What the
+gem binds" lists the result.
 
 ## Sources
 
@@ -47,7 +43,7 @@ not re-export, so the Ruby API refers to neither. The extension depends on
 miette 7.6.0 directly, for the reason "Errors" gives, and on serde 1.0.229,
 for the reasons "Deserializing" and "Serializing" give.
 
-## What this release does not bind yet
+## What the gem binds
 
 Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
 `eql?`, `hash`, `dup`, `clone`, and the readers `nodes`, `get`, `get_arg`,
@@ -96,8 +92,10 @@ and `KdlEntry` (`src/document.rs:413`, `src/node.rs:373`,
 `src/entry.rs:291`), and `Ferro::Kdl::FEATURES`. In a build with
 `v1-fallback` ("Falling back to KDL 1"), every `parse` and the `from_str` of
 all but `KdlNode` falls back to KDL 1.
-That is every public item of kdl 6.7.1 that Ruby can reach: the crate has
-nothing left to bind.
+The gem leaves out the six `From` impls from kdl 4.7.1's types, which are
+impossible to bind ("Converting from kdl 4.7.1's types"). `detect_v1` and
+`detect_v2` are `pub(crate)`, so they are outside the crate's public API
+("Cargo features").
 
 The gem's own code builds a wrapper around a native value with a private
 `wrap` class method on each of the four classes, not with `new`, which is
@@ -110,7 +108,10 @@ Ruby owns the public API (`lib/ferro/kdl`, with its RDoc and RBS in
 and the functions on `Ferro::Kdl::Native`, which Ruby calls and which the
 gem keeps private. `KdlDocument` is a plain Ruby class holding one
 `Native::Document`, so Ruby builds every exception, where its class is
-defined, and the native layer needs no Ruby class beyond the native values it wraps (`Native::Document`, `Native::Node`, `Native::Entry`, and `Native::Identifier`) and `Native::Snapshot`, which copies one for another Ractor ("Ractors"). The
+defined, and the native layer needs no Ruby class beyond the native values it wraps
+(`Native::Document`, `Native::Node`, `Native::Entry`, `Native::Identifier`,
+`Native::FormatConfig`, and `Native::FormatConfigBuilder`) and
+`Native::Snapshot`, which copies one for another Ractor ("Ractors"). The
 native functions that can fail answer the document, or `[input,
 diagnostics]` for the crate's `Err`, and `KdlDocument.settle` raises the
 `KdlError`. A function named `to_s`, `hash`, or `debug` on `Native` would
@@ -1300,10 +1301,12 @@ fault is on a thread Ruby does not know, which no tag catches.
 ## The GVL
 
 `parse`, `parse_v2`, `from_str`, and `to_s` of a document and of a node,
-a document's `len` and `is_empty`, which print it to count its bytes,
-`De.from_str`, and the serialization and print of `Se.to_string` and
-`Se.to_document`, run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
-long enough for a large one to stall every other Ruby thread, which the
+the `parse` and `from_str` of an entry and of an identifier, a document's
+`len` and `is_empty`, which print it to count its bytes, `De.from_str`, and
+the serialization and print of `Se.to_string` and `Se.to_document`, run with
+the GVL released (`gvl.rs`), as do `parse_v1`, `v1_to_v2`, and `v2_to_v1` in
+a build with `v1`. Parsing and printing take time in proportion to the
+document, long enough for a large one to stall every other Ruby thread, which the
 GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
 diagnostics after it returns. `debug`, `==`, and `hash` keep the GVL,
@@ -1351,8 +1354,9 @@ unfrozen document and changes each side apart, and shares a shareable
 one; `test_changes.rb` drives the hooks directly, since a Ractor's copy
 calls only one pair of them on any one Ruby.
 
-`Init_` resolves magnus's lazy class lookup for each wrapped type, `Document`,
-`Entry`, `Identifier`, and `Node`, on the main Ractor, so that Ractors which
+`Init_` resolves magnus's lazy class lookup for each wrapped type,
+`Document`, `Entry`, `FormatConfig`, `FormatConfigBuilder`, `Identifier`,
+`Node`, and `Snapshot`, on the main Ractor, so that Ractors which
 each make their first object at once never race for it
 ([ferro-arboard's design](arboard.md), "Ractors", has the hang). The test
 helper's `ClassLookups.watch` fails a test in which magnus looks a class up,
@@ -1435,10 +1439,16 @@ identifier argument). `test_parse.rb` pins the three, and the other 85 raise
 ## Cargo features
 
 kdl's `[features]` are `default = ["span", "serde"]`, `span`, `v1`, and
-`v1-fallback` (`Cargo.toml:46-53`); `serde` is the feature Cargo makes
-for the optional dependency of that name. The gem's dependency line takes
-`default-features = false` and `features = ["span", "serde"]`.
+`v1-fallback` (`Cargo.toml:46-53`); `serde` and `kdlv1` are the features
+Cargo makes for the optional dependencies of those names (`Cargo.toml:75-78`).
+The gem's dependency line takes `default-features = false` and
+`features = ["span", "serde"]`.
 
+- `kdlv1` is the feature Cargo makes for kdl's optional dependency on kdl
+  4.7.1, which no feature lists with `dep:` (`Cargo.toml:52`, `:75-78`).
+  Only `v1` turns it on, and no code in kdl is gated on it, so it is
+  dropped, by `cargo-features.md`'s sorting, as rfd's features of that kind
+  are. The gem's `v1` is what compiles kdl 4.7.1.
 - `span` is built in. It adds `span` and `set_span` on four types and the
   span fields of what the parser makes, which Ruby reaches, and it
   excludes nothing. It stays on the dependency line, so

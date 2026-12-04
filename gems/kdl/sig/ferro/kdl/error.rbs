@@ -13,8 +13,14 @@ module Ferro
     # so rescue the two separately
     # ([Exceptions](rdoc-ref:Ferro::Kdl@Exceptions)).
     #
-    # No input is known to make kdl panic in the calls this release binds, so
-    # this class is for a panic nobody foresaw.
+    # The gem refuses the inputs it knows make kdl panic before the call,
+    # and raises the error Ruby raises for the failure: IndexError or
+    # KeyError for an argument or a property a node lacks (KdlNode#[]),
+    # IndexError for KdlNode#insert, #remove, and #[]= past the end,
+    # ArgumentError for a sort whose comparison is not a total order, and
+    # RangeError for a span of `0..=usize::MAX`, for an `indent_level` that
+    # overflows, and for printing a node without format more than 16,384
+    # levels down. So this class is for a panic nobody foresaw.
     #
     # ### Example
     #

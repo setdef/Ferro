@@ -26,7 +26,7 @@ Every feature is one of three kinds.
 | Kind | Rule | Features |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
-| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; arboard's `wl-clipboard-rs`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, usage-lib's `miette` and `clap`, and rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`, `wayland-backend`, `wayland-client`, and `wayland-protocols` |
+| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; arboard's `wl-clipboard-rs`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, usage-lib's `miette` and `clap`, and rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`, `wayland-backend`, `wayland-client`, and `wayland-protocols`, and kdl's `kdlv1` |
 | **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | the offered-features table |
 
 A dropped feature is translated away, like a lifetime: no flag reaches
@@ -68,11 +68,24 @@ build is the crate's default features plus every built-in one, so
   crate, which rfd's code reads only under `gtk3`, `xdg-portal`, or
   `wayland`, and those turn it on ([ferro-rfd's
   design](gems/rfd.md), "Backends and Cargo features").
+- kdl's `kdlv1` is the feature Cargo makes for its optional dependency on
+  kdl 4.7.1, which no feature lists with `dep:` (kdl 6.7.1 `Cargo.toml:52`,
+  `:75-78`).
+  Only `v1` turns it on, and no code in kdl's `src/` is gated on
+  `feature = "kdlv1"`: the `v1` code names the crate directly
+  ([ferro-kdl's design](gems/kdl.md), "Cargo features").
 
 ### Features that change or replace behavior
 
 One build cannot hold both sides of these.
 
+- kdl's `v1` adds `parse_v1`, `v1_to_v2`, `v2_to_v1`, and `ensure_v1`,
+  and changes what `KdlEntry::autoformat` writes for a kept format
+  (`src/entry.rs:184-185`). Its `v1-fallback` makes every `parse`, and the
+  `FromStr` of all types but `KdlNode`, read KDL 1 where KDL 2 fails
+  (`src/document.rs:347-369`, `src/node.rs:812-818`), so a text that
+  raised `KdlError` is data ([ferro-kdl's design](gems/kdl.md), "Cargo
+  features").
 - usage-lib's `validation` evaluates expressions its default build
   refuses, and its `unstable_choices_env` reads choices from the
   environment.
@@ -142,6 +155,8 @@ the features wanted; rfd's `wayland` is such a case.
 | ferro-usage_lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | replaces the defaults |
 | ferro-usage_lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
 | ferro-usage_lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
+| ferro-kdl | `--features=v1` | reads KDL version 1.0.0: `parse_v1` on the four types that parse, `v1_to_v2`, `v2_to_v1`, and `ensure_v1`; links kdl 4.7.1 and its dependencies, and a KDL 1 parse's memory grows with the square of the nesting depth ([ferro-kdl's design](gems/kdl.md), "Cargo features") | coexists, and changes behavior |
+| ferro-kdl | `--features=v1-fallback` | implies `v1`, and every `parse`, and `from_str` but `KdlNode`'s, reads KDL 1 where KDL 2 fails ([ferro-kdl's design](gems/kdl.md), "Falling back to KDL 1") | coexists, and changes behavior |
 | ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
 | ferro-notify_rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify_rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |

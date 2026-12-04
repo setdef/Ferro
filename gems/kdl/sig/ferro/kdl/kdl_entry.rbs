@@ -325,10 +325,17 @@ module Ferro
       # the text of its value and the spaces before it, and answers `nil`.
       # An entry without a format stays without one.
       #
+      # In a build with the crate's `v1` feature, #autoformat still rewrites
+      # a kept entry as KDL version 2.0.0, as #ensure_v2 does, so a String
+      # that a bare identifier can write loses its quotes
+      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      #
       # Raises FrozenError on a frozen entry.
       #
       # Mirrors `KdlEntry::keep_format`
-      # ([src/entry.rs:166](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#166)).
+      # ([src/entry.rs:166](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#166)),
+      # whose documentation says that v1 entries are still updated to v2
+      # ([src/entry.rs:164-165](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#164-165)).
       #
       # ### Example
       #
@@ -342,6 +349,12 @@ module Ferro
       # format goes, unless #keep_format marked it, in which case the text
       # of its value and the spaces before it stay and the rest goes. Its
       # name is autoformatted too.
+      #
+      # In a build with the crate's `v1` feature, a kept entry is first
+      # rewritten as KDL version 2.0.0, as #ensure_v2 does, so a String that
+      # a bare identifier can write loses its quotes, where a build without
+      # it keeps the text the entry was read with
+      # ([src/entry.rs:184-185](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#184-185)).
       #
       # Raises FrozenError on a frozen entry.
       #

@@ -18,9 +18,11 @@ Gem::Specification.new do |spec|
     ferro-kdl reads KDL, a document language for configuration and data
     exchange, and writes it back exactly as it was read, with its comments,
     spacing, and number formats kept. It binds the Rust kdl crate one to
-    one. This release parses a document and prints it, and raises the
-    crate's own error, with the span of each fault, for text that is not
-    KDL.
+    one: it reads, changes, and makes documents, nodes, and entries, formats
+    a document, reads and writes Ruby's data as KDL through the crate's
+    serde modules, and raises the crate's own error, with the span of each
+    fault, for text that is not KDL. The crate's v1 and v1-fallback features,
+    which read KDL version 1, are offered at install.
   DESCRIPTION
   spec.licenses = ["Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/kdl"
