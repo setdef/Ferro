@@ -86,13 +86,11 @@ module Ferro
     # it: an interrupt takes effect when the call returns, and the process
     # does not exit until a thread in such a call finishes.
     #
-    # On Windows, Ruby 4.0.0 through 4.0.10 can hang a program that uses
-    # Ractors, with no gem loaded: while the main Ractor's main thread
-    # waits in `Ractor#value` and another of its threads sleeps, a garbage
-    # collection that another Ractor starts never finishes. Ruby 4.1.0-preview1
-    # and later schedule threads on Windows as Linux and macOS do, which does
-    # not hang this way. So on Windows, use Ractors only on Ruby 4.1.0-preview1
-    # or later.
+    # On Windows with Ruby 4.0, a program that uses Ractors can hang in a
+    # garbage collection that a Ractor starts, with or without any gem
+    # loaded. Ruby bug [#21537](https://bugs.ruby-lang.org/issues/21537)
+    # reports it, and Ruby 4.1 has the fix, so on Windows, use Ractors on
+    # Ruby 4.1 or later.
     #
     # Do not use a Clipboard in a child that `fork` makes. On Linux, the
     # crate's X11 connection and the thread that serves it are the

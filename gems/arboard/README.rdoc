@@ -138,11 +138,11 @@ Ferro::Arboard::Clipboard is freed, or the process exits, it may be gone.
 {Keeping a copy after your program exits, on Linux}[rdoc-ref:README.rdoc@Keeping+a+copy+after+your+program+exits-2C+on+Linux]
 shows how to keep it.
 
-On Windows, a program that uses Ractors can hang on Ruby 4.0. The
-"Threads, Ractors, and cost" section of the Ferro::Arboard::Clipboard
-entry
-({Threads, Ractors, and cost}[rdoc-ref:Ferro::Arboard::Clipboard@Threads-2C+Ractors-2C+and+cost])
-gives the versions it affects.
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection that a Ractor starts, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
 
 == Installation
 
