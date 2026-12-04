@@ -7,6 +7,6 @@
 
 module Ferro
   module NotifyRust
-    VERSION = "0.10.5"
+    VERSION = "0.11.0"
   end
 end

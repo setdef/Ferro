@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS, an instance of a subclass of a `MacOsError`, `ApplicationError`, or `NotificationError` variant raised `NoMethodError` from `debug`, or answered `nil` when the subclass had a name of its own; it now has its parent's `debug` text (a build with `preview-macos-un` also gives it its parent's message).
+
+## [0.11.0] - 2026-12-04
+
 ### Changed
 
 - **Breaking:** On a subclass, `Image.from_rgb`, `from_rgba`, and `open` (Linux) and `NotificationHandle.new` (macOS) answer an instance of that subclass, where they answered an `Image` or a `NotificationHandle`.
@@ -20,7 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An instance of a subclass of a `Hint` variant raised `TypeError` or `NoMethodError` from `debug`, `as_bool`, `as_i32`, and `as_str`; it now works as its parent's instance does.
-- On macOS, an instance of a subclass of a `MacOsError`, `ApplicationError`, or `NotificationError` variant raised `NoMethodError` from `debug`, or answered `nil` when the subclass had a name of its own; it now has its parent's `debug` text (a build with `preview-macos-un` also gives it its parent's message).
 
 ## [0.10.5] - 2026-12-02
 
@@ -213,7 +218,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.5...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.0...HEAD
+[0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.0
 [0.10.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.5
 [0.10.4]: https://github.com/setdef/Ferro/commit/f37031166f38e2ef871e6c1e548ead182ca2eefb
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.3
