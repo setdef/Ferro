@@ -26,7 +26,8 @@ module Ferro
     # does a panic inside the crate, Rust's way of failing, with the message
     # `global-hotkey panicked: ...`; the gem catches it, where it would
     # otherwise end the Ruby process. Hotkey::HotKeyParseError is no
-    # subclass of this class ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+    # subclass of this class ([the Exceptions section of
+    # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
     #
     # ### Methods of a variant with a field
     #
@@ -103,7 +104,8 @@ module Ferro
       # It is the same call as OsError.new, which is Rust's
       # `Error::OsError(io_error)`, and raises `TypeError` for anything
       # but a `SystemCallError` or an `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # The subclasses of this class inherit it, and answer an OsError too.
       #
@@ -143,9 +145,9 @@ module Ferro
       # Build one from a `SystemCallError` or an `IOError` with OsError.new,
       # Rust's `Error::OsError(io_error)`, or with Error.from, Rust's
       # `From<io::Error>` impl for the crate's `Error`. Its
-      # methods, `new`, `to_a`, `deconstruct`, and `debug`, are in [Methods
-      # of a variant with a
-      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # methods, `new`, `to_a`, `deconstruct`, and `debug`, are in
+      # [the Methods of a variant with a field section of
+      # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # The crate's variant is transparent: its message is the I/O error's,
       # and has no source error, so the exception's `cause` is `nil`. Mirrors
       # the crate's `Error::OsError`
@@ -184,8 +186,9 @@ module Ferro
       # raises the Hotkey::HotKeyParseError itself. The class exists because
       # the crate's `Error` has the variant, so Ruby code can wrap a parse
       # error in an Error as Rust code can. Its methods, `new`, `to_a`,
-      # `deconstruct`, and `debug`, are in [Methods of a variant with a
-      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # `deconstruct`, and `debug`, are in
+      # [the Methods of a variant with a field section of
+      # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::HotKeyParseError`
       # ([src/error.rs:15-16](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#15-16)).
       #
@@ -218,8 +221,8 @@ module Ferro
       #
       # GlobalHotKeyManager#register and GlobalHotKeyManager#register_all
       # raise it. Its methods, `new`, `to_a`, `deconstruct`, and `debug`, are
-      # in [Methods of a variant with a
-      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # in [the Methods of a variant with a field section of
+      # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::FailedToRegister`
       # ([src/error.rs:17-18](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#17-18)).
       #
@@ -245,8 +248,8 @@ module Ferro
       # cannot map, registered or not: a key the crate has no X keysym for,
       # such as Fn, or one the server's keyboard map has no key code for,
       # such as F24 where the map stops at F12. Its methods, `new`, `to_a`, `deconstruct`,
-      # and `debug`, are in [Methods of a variant with a
-      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # and `debug`, are in [the Methods of a variant with a field section of
+      # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::FailedToUnRegister`
       # ([src/error.rs:19-20](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#19-20)).
       #
@@ -262,8 +265,8 @@ module Ferro
         include HotKeyField
       end
 
-      # A registration holds the hotkey's keys: one of this manager, or one
-      # of another program. The field is the Hotkey::HotKey you tried to
+      # A registration holds the hotkey's keys: one of this manager, of
+      # another manager in this process, or of another program. The field is the Hotkey::HotKey you tried to
       # register, and the message shows it as Rust prints it with `{:?}`,
       # its debugging format (Hotkey::HotKey#debug). On macOS the crate
       # registers each hotkey exclusively, so Carbon refuses one that another
@@ -271,8 +274,8 @@ module Ferro
       #
       # GlobalHotKeyManager#register and GlobalHotKeyManager#register_all
       # raise it. Its methods, `new`, `to_a`, `deconstruct`, and `debug`, are
-      # in [Methods of a variant with a
-      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # in [the Methods of a variant with a field section of
+      # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::AlreadyRegistered`
       # ([src/error.rs:21-22](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#21-22)).
       #

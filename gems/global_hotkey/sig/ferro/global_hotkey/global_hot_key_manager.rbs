@@ -22,8 +22,8 @@ module Ferro
     # system sends a GlobalHotKeyEvent for each press and release until you
     # unregister it; read them from GlobalHotKeyEvent.receiver. Events come
     # only while the platform's event loop runs, which on macOS and Windows
-    # is yours to run ([Platforms and event
-    # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)): on
+    # is yours to run ([the Platforms and event loops section of
+    # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)): on
     # Windows, on the thread that made the manager; on macOS, on the main
     # thread, which has to make the manager.
     #
@@ -45,7 +45,9 @@ module Ferro
     # work every 50 ms, so a call takes up to about 50 ms, with Ruby's global
     # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
     # Windows each call is one system call that waits for nothing, and holds
-    # the GVL. On macOS, the section "Carbon's lock" says what a call waits for.
+    # the GVL. On macOS, [the Carbon's lock section of
+    # Ferro::GlobalHotkey::GlobalHotKeyManager](rdoc-ref:Ferro::GlobalHotkey::GlobalHotKeyManager@Carbon-27s+lock)
+    # says what a call waits for.
     #
     # On Linux the call runs on a thread of the gem's, so Ctrl-C, a signal's
     # handler, `Thread#raise`, `Thread#kill`, and `Timeout` end it, and so
@@ -127,15 +129,22 @@ module Ferro
       # hotkeys, and on Linux it starts the thread that talks to the X
       # server.
       #
+      # A process can hold several managers at once, on every platform:
+      # each registers its own hotkeys, a hotkey one of them holds is
+      # Error::AlreadyRegistered to the others, and the events of all of
+      # them arrive on the one channel GlobalHotKeyEvent.receiver reads.
+      #
       # Raises Error::OsError when the system refuses
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On macOS
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On macOS
       # that includes a refusal of Carbon's `InstallEventHandler`. The crate builds the error from
       # the process's last system error (`errno`), not from Carbon's result
       # ([src/platform_impl/macos/mod.rs:78-80](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#78-80)),
-      # so its message can be `Undefined error: 0 (os error 0)` or `Operation
-      # timed out (os error 60)`, and says nothing of why. On Linux, a manager made with no X
-      # server raises nothing, and its calls do nothing ([Platforms and event
-      # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
+      # so its message is the text of whatever error the process saw last,
+      # such as `Undefined error: 0 (os error 0)`, and says nothing of why. On Linux, a manager made with no X
+      # server raises nothing, and its calls do nothing
+      # ([the Platforms and event loops section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
       #
       # On Linux a manager holds its X11 connection, and a file descriptor,
       # until Ruby frees it, which can be long after the last use, so a
@@ -150,24 +159,30 @@ module Ferro
       #
       # ### Example
       #
-      # With the manager of the setup alive, on macOS:
+      # With the manager of the setup alive and holding `record`, a second
+      # manager registers hotkeys of its own:
       #
-      #     Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      #     # raises Ferro::GlobalHotkey::Error::OsError on macOS, with a message such as: Undefined error: 0 (os error 0)
+      #     manager.register(record)
+      #     other = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+      #     other.register(pause) # => nil
+      #
+      #     other.register(record)
+      #     # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }
       def initialize: () -> void
       # Registers `hotkey` with the system, which then sends an event for
       # each press and release of its keys, and answers `nil`.
       #
       # Raises Error::AlreadyRegistered when a registration holds the same
       # keys: one of this manager, for the same hotkey or another with the same
-      # keys, or another program's. On macOS the crate registers each hotkey
+      # keys, one of another manager in this process, or another program's. On macOS the crate registers each hotkey
       # exclusively, so Carbon refuses one that another app holds
       # exclusively. Raises Error::FailedToRegister when the system has no key
       # code for `hotkey`'s key, such as F24 on macOS
       # (`Unknown scancode for F24`), or a key the X server's keyboard map
       # lacks (`Unable to find keycode for key: F24`), and Error::OsError when
       # the system call fails. A `hotkey` that is not a Hotkey::HotKey raises
-      # `TypeError` ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # `TypeError` ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # On Linux this and the other three methods wait for the crate's X11
       # thread, which looks for work every 50 ms and then asks the X server,
@@ -186,8 +201,9 @@ module Ferro
       # arrives once the call is inside Carbon takes effect when it returns,
       # with the hotkey registered all the same. On Windows the call is one
       # system call that waits for nothing else, and it keeps the GVL. A
-      # forked child must not use a manager it inherited ("Threads, Ractors,
-      # and cost" and "Carbon's lock" above say why).
+      # forked child must not use a manager it inherited: the Threads,
+      # Ractors, and cost section and the Carbon's lock section of
+      # GlobalHotKeyManager say why.
       #
       # Mirrors the crate's `GlobalHotKeyManager::register`
       # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#146-148)), and its backends
@@ -224,7 +240,8 @@ module Ferro
       # code for, such as F24 where the map stops at F12, as #register raises
       # Error::FailedToRegister for it. A `hotkey` that is not a
       # Hotkey::HotKey raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # On Linux this manager stops reporting the hotkey at once, but the X
       # server releases the keys later: the crate sends the ungrab without
@@ -266,7 +283,8 @@ module Ferro
       # `hotkeys` is an Array: anything else, even a Set or a single
       # Hotkey::HotKey, raises `TypeError`, and so does an Array that holds
       # anything but hotkeys, before the crate registers any
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On Linux
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On Linux
       # the call takes up to about 50 ms, as #register does, for all of them
       # at once.
       #
@@ -297,7 +315,8 @@ module Ferro
       # X server cannot map included: stopping there on macOS and Windows,
       # going on through the rest on Linux. `hotkeys` is
       # checked as #register_all checks it, and raises `TypeError` the same
-      # way ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # way ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # Mirrors the crate's `GlobalHotKeyManager::unregister_all`
       # ([src/lib.rs:159-162](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#159-162)), and its backends

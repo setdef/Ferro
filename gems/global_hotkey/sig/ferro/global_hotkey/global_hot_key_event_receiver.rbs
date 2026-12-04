@@ -97,7 +97,8 @@ module Ferro
       class TryRecvError < StandardError
         # Converts a RecvError into the TryRecvError that stands for it:
         # answers, and does not raise, a new TryRecvError::Disconnected with
-        # crossbeam-channel's message. Anything but a RecvError raises
+        # crossbeam-channel's message, whatever class you call it on.
+        # Anything but a RecvError raises
         # `TypeError`. Mirrors crossbeam-channel's `From<RecvError>`, Rust's
         # conversion between the two types
         # ([src/err.rs:301-307](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#301-307)).
@@ -285,7 +286,8 @@ module Ferro
       class RecvTimeoutError < StandardError
         # Converts a RecvError into the RecvTimeoutError that stands for it:
         # answers, and does not raise, a new RecvTimeoutError::Disconnected
-        # with crossbeam-channel's message. Anything but a RecvError raises
+        # with crossbeam-channel's message, whatever class you call it on.
+        # Anything but a RecvError raises
         # `TypeError`. Mirrors crossbeam-channel's `From<RecvError>`, Rust's
         # conversion between the two types
         # ([src/err.rs:338-344](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#338-344)).
@@ -488,6 +490,8 @@ module Ferro
         #
         # ### Example
         #
+        #     events = receiver.try_iter
+        #     # A hotkey fires.
         #     events.peek # => the event
         #     events.next # => the same event
         def peek: () -> GlobalHotKeyEvent
@@ -514,6 +518,8 @@ module Ferro
         #
         # ### Example
         #
+        #     events = receiver.try_iter
+        #     # A hotkey fires.
         #     events.peek_values # => [the event]
         #     events.next_values # => [the same event]
         def peek_values: () -> [GlobalHotKeyEvent]
@@ -576,7 +582,8 @@ module Ferro
       def dup: () -> instance
       # Takes the next event without waiting, or raises
       # TryRecvError::Empty when none waits
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Holds
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Holds
       # Ruby's global VM lock for a moment only. Mirrors crossbeam-channel's
       # `Receiver::try_recv`
       # ([src/channel.rs:743-788](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#743-788)).
@@ -593,8 +600,9 @@ module Ferro
       def try_recv: () -> GlobalHotKeyEvent
       # Waits for the next event and answers it, for as long as it takes.
       # The wait releases Ruby's global VM lock, and an interrupt, such as
-      # Ctrl-C or `Timeout`, ends it ([Waits and
-      # interrupts](rdoc-ref:Ferro::GlobalHotkey::GlobalHotKeyEventReceiver@Waits+and+interrupts)).
+      # Ctrl-C or `Timeout`, ends it
+      # ([the Waits and interrupts section of
+      # Ferro::GlobalHotkey::GlobalHotKeyEventReceiver](rdoc-ref:Ferro::GlobalHotkey::GlobalHotKeyEventReceiver@Waits+and+interrupts)).
       # Never raises RecvError, since the crate's channel never closes.
       # Mirrors crossbeam-channel's `Receiver::recv`
       # ([src/channel.rs:790-844](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#790-844)).
@@ -615,7 +623,8 @@ module Ferro
       # 1.8e19), which no Rust `Duration` holds, raises `ArgumentError` with
       # the text Rust gives for it, and anything but a number, such as a
       # String or `nil`, raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Below
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Below
       # that, a timeout too long for the system clock to add to the present
       # waits until an event or an interrupt, as crossbeam-channel's does, so
       # `1.8e19` (about 570 billion years) waits that long or forever. Mirrors
@@ -655,7 +664,8 @@ module Ferro
       # infinite, or too far off for the system clock raises `RangeError`,
       # with the text Rust gives for it, and anything but a number, a Time
       # included, raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # Mirrors crossbeam-channel's `Receiver::recv_deadline`
       # ([src/channel.rs:891-957](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#891-957)). Its `Instant` is Rust's reading of

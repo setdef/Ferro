@@ -340,12 +340,14 @@ class KeyboardTypesCodes
             # The Code named exactly `string`, such as `"KeyA"` or `"F19"`, as
             # keyboard-types' `FromStr` reads it
             # ([src/code.rs:716-942](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#716-942)).
+            # It answers a constant of Code, whatever class you call it on.
             # Case counts, and nothing else matches: `"keya"`, `"A"`, and `""`
             # raise UnrecognizedCodeError. HotKey.from_str, which reads `"a"`
             # and `"Esc"` too, is the reader for text people type. A `string`
             # that is no String and has no `to_str`, such as a Symbol, raises
             # `TypeError`
-            # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+            # ([the Exceptions section of
+            # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
             #
             # string
             # :   String, the code's name.
@@ -366,7 +368,8 @@ class KeyboardTypesCodes
             # ([src/lib.rs:43-47](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/lib.rs#43-47)),
             # and global-hotkey re-exports `Code`, so Rust code calls
             # `Code::default()` with nothing else to import. `Default` is Rust's
-            # value for a type when none is given.
+            # value for a type when none is given. It answers that constant,
+            # whatever class you call it on.
             #
             # ### Example
             #

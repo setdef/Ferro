@@ -44,7 +44,8 @@ module Ferro
       # which starts after the key repeat delay
       # ([src/platform_impl/macos/mod.rs:463-492](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#463-492)),
       # so they come only while that run loop runs, as every macOS event does
-      # (the "Run an event loop on macOS and Windows" section of the README).
+      # ([the Platforms and event loops section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
       # Also on macOS, a media key held down without #repeat reports one press,
       # and the system's auto-repeated key events for it report none
       # ([src/platform_impl/macos/mod.rs:441-444](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#441-444)).
@@ -119,7 +120,9 @@ module Ferro
         attr_reader key: Code
         # Whether holding this hotkey repeats its pressed events, `true` or
         # `false`. HotKey.new and HotKey.from_str make hotkeys that do not
-        # repeat, and HotKey.new_with_repeat makes one that does ([Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
+        # repeat, and HotKey.new_with_repeat makes one that does
+        # ([the Repeat section of
+        # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
         # It does not affect `==`, `eql?`, `hash`, or #id. Mirrors the crate's
         # `repeat` field
         # ([src/hotkey.rs:57-59](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#57-59)).
@@ -153,11 +156,17 @@ module Ferro
         # ([src/hotkey.rs:103-133](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#103-133)):
         # `nil` for `mods` means no modifiers, the deprecated Modifiers::SUPER
         # becomes Modifiers::META, and the id is computed (#id). With an
-        # `id`, this is the struct literal ([The id](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@The+id)),
+        # `id`, this is the struct literal ([The id section of
+        # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@The+id)),
         # which keeps every field as given, `SUPER` included, and takes no
         # `nil`. Only Shift, Control, Alt, and Meta in `mods` reach the
-        # system ([Which modifiers the system
-        # sees](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
+        # system ([the Which modifiers the system sees section of
+        # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
+        #
+        # Called on a subclass of HotKey, it answers an instance of that
+        # subclass, as do HotKey.new_with_repeat, HotKey.from_str, and
+        # HotKey.try_from ([the Subclasses section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Subclasses)).
         #
         # Pass the fields by position, in the order of the crate's fields,
         # `(mods, key, repeat, id)`, or by keyword, `(mods:, key:, repeat:,
@@ -170,7 +179,8 @@ module Ferro
         # `repeat` that is not `true` or `false` raises `TypeError`; an
         # `id` that is not an Integer, a Float included, raises `TypeError`; and
         # an id outside 0 to 4294967295 raises `RangeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # mods
         # :   Modifiers, or `nil` for none when there is no `id`.
@@ -219,8 +229,11 @@ module Ferro
         # modifiers, the deprecated Modifiers::SUPER becomes Modifiers::META,
         # and the id is computed (#id), the same for any `repeat`. A `repeat`
         # that is not `true` or `false` raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). How a hold
-        # repeats, and what it needs on macOS, is in [Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat).
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). How a hold
+        # repeats, and what it needs on macOS, is in
+        # [the Repeat section of
+        # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat).
         #
         # mods
         # :   Modifiers, or `nil` for none.
@@ -245,7 +258,8 @@ module Ferro
         # Parses `string` into a hotkey, as the crate's `FromStr` does
         # ([src/hotkey.rs:179-184](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#179-184),
         # [src/hotkey.rs:202-490](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#202-490)),
-        # and computes the id as HotKey.new does.
+        # and computes the id as HotKey.new does. Called on a subclass of
+        # HotKey, it answers an instance of that subclass.
         #
         # The crate splits the text at each `+`. Text with no `+` is the key
         # alone, read as it is: `""`, `" Q "`, and `"Shift"` each raise
@@ -270,7 +284,8 @@ module Ferro
         # first, invalid bytes raise `EncodingError`, and an object that is
         # not a String and has no `to_str`, such as `nil` or a Symbol,
         # raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # string
         # :   String, the hotkey's text.
@@ -298,7 +313,8 @@ module Ferro
         #     # raises TypeError: no implicit conversion of nil into String
         def self.from_str: (String string) -> HotKey
         # Parses `value` as HotKey.from_str does, with the same results and
-        # exceptions. Mirrors the crate's `TryFrom<&str>` and
+        # exceptions, and on a subclass of HotKey answers an instance of
+        # that subclass. Mirrors the crate's `TryFrom<&str>` and
         # `TryFrom<String>`, Rust's conversions from either kind of string
         # ([src/hotkey.rs:186-200](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#186-200)),
         # which Ruby, with one kind of String, spells once.
@@ -320,7 +336,8 @@ module Ferro
         # Rust's fully qualified call `HotKey::id(&hotkey)` spells it. Both
         # answer the same number: the method only reads the field, and a
         # HotKey is frozen. A `hotkey` that is no HotKey raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # hotkey
         # :   HotKey.
@@ -355,7 +372,8 @@ module Ferro
         # of the wrong class raises `TypeError`, an id outside 0 to
         # 4294967295 raises `RangeError`, and a field name HotKey lacks, or
         # an argument by position, raises `ArgumentError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
         # fields it answers the hotkey itself.
         #
         # This is Rust's struct update syntax, `HotKey { id: 3, ..hotkey }`,
@@ -382,7 +400,8 @@ module Ferro
         def with: (?mods: Modifiers, ?key: Code, ?repeat: bool, ?id: Integer) -> HotKey
         # Whether `other` is a hotkey of this class with the same #mods, #key,
         # and #id, whatever its #repeat, as the crate's `PartialEq` compares
-        # them ([Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
+        # them ([the Repeat section of
+        # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
         #
         # ### Example
         #
@@ -392,9 +411,26 @@ module Ferro
         # Whether `other` is `==` to this hotkey with each field `eql?`, so a
         # hotkey that repeats and one that does not are one Hash key, as in
         # the crate's `Hash`, which leaves #repeat out.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     actions = { Hotkey::HotKey.from_str("ctrl+alt+KeyR") => :toggle_recording }
+        #     held = Hotkey::HotKey.new_with_repeat(Hotkey::Modifiers::CONTROL | Hotkey::Modifiers::ALT, Hotkey::Code::KeyR, true)
+        #     held.eql?(actions.keys.first) # => true
+        #     actions[held] # => :toggle_recording
         def eql?: (Object? other) -> bool
         # A hash of the class, #mods, #key, and #id, the fields `==` compares,
         # as the crate's `Hash` does.
+        #
+        # ### Example
+        #
+        #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+        #     record.hash == Hotkey::HotKey.new_with_repeat(record.mods, record.key, true).hash # => true
+        #     record.hash == record.with(id: 7).hash # => false
         def hash: () -> Integer
         # Whether `modifiers` and `key` match this hotkey: `key` is #key, and
         # the Shift, Control, Alt, and Meta flags of `modifiers` are exactly
@@ -402,7 +438,8 @@ module Ferro
         # Caps Lock still matches, but a flag other than those four in #mods
         # never matches. A `modifiers` that is not a Modifiers, or a `key`
         # that is not a Code, raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
         # the crate's `HotKey::matches`
         # ([src/hotkey.rs:141-148](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#141-148)).
         #

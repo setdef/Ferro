@@ -22,8 +22,9 @@ module Ferro
     # the same as Hotkey::HotKey#id, and its #state, pressed or released.
     # Read events from GlobalHotKeyEvent.receiver, or have
     # GlobalHotKeyEvent.set_event_handler call your block with each one.
-    # Events arrive only while the system's event loop runs ([Platforms and
-    # event loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
+    # Events arrive only while the system's event loop runs
+    # ([the Platforms and event loops section of
+    # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
     # An event can be shared with other Ractors.
     #
     # Two events are `==` when their ids and states are, and they sort by
@@ -92,8 +93,11 @@ module Ferro
       # Integer, raises `TypeError`, and an `id` outside 0 to 4294967295
       # raises `RangeError`, since the crate's two fields are a `u32` and a
       # `HotKeyState`, and a Rust literal of other types would not compile.
-      # `with` checks the fields it changes the same way
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # Called on a subclass of GlobalHotKeyEvent, it answers an instance of
+      # that subclass; the events the system delivers are
+      # GlobalHotKeyEvents. `with` checks the fields it changes the same way
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # id
       # :   Integer from 0 to 4294967295, the hotkey's id.
@@ -141,7 +145,8 @@ module Ferro
       # qualified call `GlobalHotKeyEvent::id(&event)` spells it. Both answer
       # the same number: the method only reads the field, and an event is
       # frozen. An `event` that is no GlobalHotKeyEvent raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # event
       # :   GlobalHotKeyEvent.
@@ -159,7 +164,8 @@ module Ferro
       # event, for the method of the name the field #state keeps on the
       # instance, and answers the same HotKeyState. An `event` that is no
       # GlobalHotKeyEvent raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # event
       # :   GlobalHotKeyEvent.
@@ -180,7 +186,8 @@ module Ferro
       # Proc or a Method, with the event. Giving both raises `ArgumentError`,
       # and a handler that does not answer `call` raises `TypeError`. `nil`,
       # or neither, means no handler, and events keep going to the receiver,
-      # as Rust's `None` does ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # as Rust's `None` does ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # ### Only the first call counts
       #
@@ -295,7 +302,8 @@ module Ferro
       # raises `TypeError`, an `id` outside 0 to 4294967295 raises
       # `RangeError`, and a field name the event lacks, or an argument by
       # position, raises `ArgumentError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
+      # ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
       # fields it answers the event itself.
       #
       # This is Rust's struct update syntax, which the compiler type-checks;

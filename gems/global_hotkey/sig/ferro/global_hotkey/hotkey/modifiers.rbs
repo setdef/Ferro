@@ -25,14 +25,18 @@ module Ferro
       # combinations of the modifier keys. HotKey takes one for its
       # modifiers, and of the fourteen flags the system sees only SHIFT,
       # CONTROL, ALT, and META in a hotkey
-      # ([Which modifiers the system
-      # sees](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
+      # ([the Which modifiers the system sees section of
+      # Ferro::GlobalHotkey::Hotkey::HotKey](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
       #
       # There is no `new`: take a constant, combine constants, or build a
       # value from its bits with Modifiers.from_bits and its siblings. Two
       # values are `==` and `eql?` when their bits are, so a value works as a
       # Hash key, and `dup` and `clone` answer the value itself. A
-      # Modifiers can be shared with other Ractors.
+      # Modifiers can be shared with other Ractors. Each class method that
+      # makes a value, called on a subclass of Modifiers, answers an instance
+      # of that subclass, while the operators answer a Modifiers ([the
+      # Subclasses section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Subclasses)).
       #
       # The examples on this page start from
       # `Modifiers = Ferro::GlobalHotkey::Hotkey::Modifiers`.
@@ -194,7 +198,8 @@ module Ferro
           # which takes a `&'static str` and the flags type, and takes no
           # other types: it would not compile. Here a `name` that is not a String,
           # or a `value` that is not a Modifiers, raises `TypeError`
-          # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The
+          # ([the Exceptions section of
+          # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The
           # name is frozen, as a `&'static str` is constant: a frozen String
           # is kept, and any other is copied, so the one you pass stays as it
           # was.
@@ -434,7 +439,8 @@ module Ferro
         # `bits` is an Integer from 0 to 4294967295. One outside that range
         # raises `RangeError`, and anything that is not an Integer raises
         # `TypeError`, a Float, a String, and `nil` included
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The same
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The same
         # holds for
         # Modifiers.from_bits_truncate and Modifiers.from_bits_retain.
         #
@@ -498,7 +504,8 @@ module Ferro
         # `""` included. HYPER and SUPER come back without a warning. A
         # `name` that is no String and has no `to_str`, such as a Symbol,
         # raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
         # bitflags' `from_name` ([src/public.rs:194-226](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#194-226)).
         #
         # name
@@ -520,7 +527,8 @@ module Ferro
         # Enumerator, or a Modifiers, whose #each yields its flags. Raises
         # `TypeError` for an `iterator` that does not answer `each`, and for a
         # yielded value that is not a Modifiers
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # Mirrors bitflags' `FromIterator`, which Rust code calls as
         # `Modifiers::from_iter(flags)` or reaches through `collect()`: it
@@ -582,7 +590,8 @@ module Ferro
         # Whether every flag in `other` is set here. Another class for
         # `other`, an Integer included, raises `TypeError`, as for each
         # method of this class that takes another Modifiers
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
+        # ([the Exceptions section of
+        # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
         # bitflags' `contains` ([src/public.rs:242-244](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#242-244)).
         #
         # other

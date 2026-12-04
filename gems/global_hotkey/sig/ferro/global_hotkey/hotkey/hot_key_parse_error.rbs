@@ -24,7 +24,8 @@ module Ferro
       # Ferro::GlobalHotkey::Hotkey::HotKeyParseError` covers all three.
       # This class is no subclass of Error, as the crate's `HotKeyParseError`
       # is a separate type, so `rescue Ferro::GlobalHotkey::Error` misses
-      # it ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      # it ([the Exceptions section of
+      # Ferro::GlobalHotkey](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # ### Methods of each variant
       #
@@ -84,8 +85,9 @@ module Ferro
         # A part is no key the crate reads; the field is that part, as
         # written. Text with no `+`, the empty String included, is a key
         # alone, so it raises this when it is no key, even a modifier's
-        # name. Its methods are in [Methods of each
-        # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
+        # name. Its methods are in
+        # [the Methods of each variant section of
+        # Ferro::GlobalHotkey::Hotkey::HotKeyParseError](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::UnsupportedKey`
         # ([src/hotkey.rs:40-41](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#40-41)).
         #
@@ -104,8 +106,9 @@ module Ferro
 
         # A part between two `+` signs, or before the first or after the
         # last, is empty once trimmed of spaces; the field is the whole
-        # text. Its methods are in [Methods of each
-        # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
+        # text. Its methods are in
+        # [the Methods of each variant section of
+        # Ferro::GlobalHotkey::Hotkey::HotKeyParseError](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::EmptyToken`
         # ([src/hotkey.rs:42-43](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#42-43)).
         #
@@ -122,8 +125,8 @@ module Ferro
 
         # The text has a part after its key, a key before a modifier, or
         # only modifiers; the field is the whole text. Its methods are in
-        # [Methods of each
-        # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
+        # [the Methods of each variant section of
+        # Ferro::GlobalHotkey::Hotkey::HotKeyParseError](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::InvalidFormat`
         # ([src/hotkey.rs:44-45](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#44-45)).
         #
