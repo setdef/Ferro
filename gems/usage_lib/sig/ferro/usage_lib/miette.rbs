@@ -83,18 +83,20 @@ module Ferro
       #
       #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
       #
-      #     begin
+      #     error = begin
       #       Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run])
       #     rescue Ferro::UsageLib::Miette::Error => e
-      #       e.message # => "Missing required arg: <version>"
-      #       e.downcast_ref(Ferro::UsageLib::Miette::MietteError) # => #<Ferro::UsageLib::Miette::MietteError: Missing required arg: <version>>
+      #       e
       #     end
+      #     error.message # => "Missing required arg: <version>"
+      #     error.downcast_ref(Ferro::UsageLib::Miette::MietteError) # => #<Ferro::UsageLib::Miette::MietteError: Missing required arg: <version>>
       #
-      #     begin
+      #     error = begin
       #       Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run 1.4.0 --env])
       #     rescue Ferro::UsageLib::Miette::Error => e
-      #       e.downcast_ref(Ferro::UsageLib::Error::UsageErr::InvalidFlag)&.token # => "--env"
+      #       e
       #     end
+      #     error.downcast_ref(Ferro::UsageLib::Error::UsageErr::InvalidFlag)&.token # => "--env"
       class Error < StandardError
         # An error holding `error`, any exception, as Rust's holds any Rust
         # error. Its message is `error`'s, and #downcast_ref answers `error`. Mirrors `Error::new`
@@ -293,11 +295,15 @@ module Ferro
       #
       # ### Example
       #
-      #     begin
+      #     error = begin
       #       Ferro::UsageLib::Miette.bail("Nothing to deploy")
       #     rescue Ferro::UsageLib::Miette::Error => e
-      #       e.message # => "Nothing to deploy"
+      #       e
       #     end
+      #     error.message # => "Nothing to deploy"
+      #
+      #     Ferro::UsageLib::Miette.bail("Nothing to deploy")
+      #     # raises Ferro::UsageLib::Miette::Error: Nothing to deploy
       #
       # message
       # :   String.

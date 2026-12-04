@@ -1424,13 +1424,14 @@ module Ferro
         #     output = Ferro::UsageLib::Parser.new(spec).explain_refused(%w[deploy run])
         #     output.errors.map(&:message) # => ["Missing required arg: <version>"]
         #
-        #     begin
+        #     refused = begin
         #       Ferro::UsageLib::Parser.new(spec).explain_refused(%w[deploy run 1.4.0 --force extra])
         #     rescue Ferro::UsageLib::Parse::Refused => e
-        #       e.tokens.map(&:word) # => ["deploy", "run", "1.4.0", "--force", "extra"]
-        #       e.tokens[3].roles.first.reason # => "no declaration takes this word"
-        #       e.tokens[4].roles # => [Ferro::UsageLib::Parse::TokenRole::Unread]
+        #       e
         #     end
+        #     refused.tokens.map(&:word) # => ["deploy", "run", "1.4.0", "--force", "extra"]
+        #     refused.tokens[3].roles.first.reason # => "no declaration takes this word"
+        #     refused.tokens[4].roles # => [Ferro::UsageLib::Parse::TokenRole::Unread]
         def explain_refused: (Array[String] input) -> ParseOutput
         # Freezes the parser. Another Ractor receives a frozen parser as it is,
         # where it refuses one that is not frozen (Ractor::Error on Ruby 4.1,

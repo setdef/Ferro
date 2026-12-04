@@ -46,11 +46,12 @@ module Ferro
     #
     #     text = %(bin "deploy"\nflag "-v --verbose" {)
     #
-    #     begin
+    #     error = begin
     #       Ferro::UsageLib::Spec.from_str(text)
     #     rescue Ferro::UsageLib::Error::UsageErr => e
-    #       e.message # => "Failed to parse KDL document: No closing '}' for child block"
+    #       e
     #     end
+    #     error.message # => "Failed to parse KDL document: No closing '}' for child block"
     #
     #     # Wrong: Ferro::UsageLib::Error covers a panic, not a spec usage-lib refuses.
     #     begin
@@ -81,12 +82,13 @@ module Ferro
       #
       # ### Example
       #
-      #     begin
+      #     error = begin
       #       Ferro::UsageLib::SpecCommandEffect.from_str("maybe")
       #     rescue Ferro::UsageLib::Error::EnumParseError => e
-      #       e.message # => "invalid enum value `maybe`"
-      #       e.to_a    # => ["maybe"]
+      #       e
       #     end
+      #     error.message # => "invalid enum value `maybe`"
+      #     error.to_a    # => ["maybe"]
       class EnumParseError < StandardError
         # Creates the error from its fields, with usage-lib's message for them.
         #
