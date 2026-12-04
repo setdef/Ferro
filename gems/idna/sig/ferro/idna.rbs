@@ -279,8 +279,9 @@ module Ferro
   #     Symbol `:Allow`
   #     (`wrong argument type Symbol (expected Ferro::Idna::Uts46::Hyphens)`),
   #     a sink that is neither a String nor an object that answers `write`,
-  #     an `out` that is not a String, a callable that does not answer `call`, anything but a Config
-  #     for Ferro::Idna::Idna.new, and anything but an Array of one-character
+  #     an `out` that is not a String, a callable that does not answer
+  #     `call`, anything but a Config for Ferro::Idna::Idna.new, and
+  #     anything but an Array of one-character
   #     Strings for Punycode.encode. Also `dup` or `clone` of a Uts46::Uts46
   #     or a Ferro::Idna::Idna (`allocator undefined for
   #     Ferro::Idna::Uts46::Uts46`), which the crate does not let Rust code
@@ -384,19 +385,20 @@ module Ferro
   # Every call holds the GVL while the crate works ([the Threads and Ractors
   # section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)). A call copies its input
   # once and answers new Strings, and its time grows with the input's length.
-  # Measured with Ruby 4.1 on an x86-64 Linux machine, a domain such as
-  # `Bücher.example` takes under a microsecond. A megabyte of ASCII labels takes
-  # 2 milliseconds, a megabyte of labels such as `üüü` takes 7, and ten
-  # megabytes of those take 85, all of it with the lock held. A name DNS can
-  # look up has at most 253 bytes, so only unchecked input makes a long call.
+  # Measured with Ruby 4.1 on two x86-64 Linux machines, a call with a domain
+  # such as `Bücher.example` takes 0.4 to 1 microsecond. A megabyte of ASCII
+  # labels takes 1 to 2 milliseconds, a megabyte of labels such as `üüü` takes
+  # 9 to 16, and ten megabytes of those take 110 to 175, all of it with the
+  # lock held. A name DNS can look up has at most 253 bytes, so only unchecked
+  # input makes a long call.
   #
   # Punycode can take time that grows with the square of a label's length,
-  # so UTS #46 processing treats a label as an error past 1,000 non-ASCII
-  # characters, or past 2,000 bytes of Punycode after `xn--`. Those limits
-  # are well above DNS's 63 bytes. The Punycode module has no such limit:
-  # Punycode.decode_to_string of a label of 30,000 `ü` characters took 54
-  # milliseconds on the same x86-64 Linux machine with Ruby 4.1, with the
-  # lock held.
+  # so UTS #46 processing treats as an error a label of more than 1,000
+  # characters that holds any non-ASCII character, and a label of more than
+  # 2,000 bytes of Punycode after `xn--`. A label of ASCII alone has no such
+  # limit. Those limits are well above DNS's 63 bytes. The Punycode module has
+  # none: Punycode.decode_to_string of a label of 30,000 `ü` characters took
+  # 58 to 66 milliseconds on the same machines, with the lock held.
   #
   # ### Examples
   #
