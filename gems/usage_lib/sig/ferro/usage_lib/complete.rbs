@@ -74,6 +74,22 @@ module Ferro
       # source_file
       # :   String for the script's `@generated`
       #     comment, or `nil`.
+      #
+      # Two options compare by identity, as usage-lib's type has no equality,
+      # so `==` is `false` for two values with the same members.
+      #
+      # ### Example
+      #
+      # Options that embed `deploy`'s spec hold a frozen copy of it:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     options = Ferro::UsageLib::Complete::CompleteOptions.new(
+      #       usage_bin: "usage", shell: "zsh", bin: "deploy", cache_key: "1.2.0",
+      #       spec: spec, usage_cmd: nil, source_file: nil,
+      #     )
+      #     options.spec.frozen? # => true
+      #     options.spec.equal?(spec) # => false
+      #     options.spec.bin # => "deploy"
       class CompleteOptions < Data
         include Model::ByIdentity
 
@@ -98,7 +114,20 @@ module Ferro
         # The source file the script's `@generated` comment names, a String, or
         # `nil`. Mirrors the field `CompleteOptions::source_file` ([src/complete/mod.rs:24-25](https://docs.rs/crate/usage-lib/7.5.0/source/src/complete/mod.rs#24-25)).
         attr_reader source_file: String?
-        # Keeps the members, and a frozen copy of `spec`.
+        # Keeps the members, and a frozen copy of `spec`. Each member but
+        # `spec` is required, `nil` included; `spec` is `nil` when left out.
+        #
+        # ### Example
+        #
+        # Options for a fish script that runs `deploy --usage` for the spec
+        # in place of embedding it:
+        #
+        #     complete = Ferro::UsageLib::Complete
+        #     options = complete::CompleteOptions.new("usage", "fish", "deploy", nil, nil, "deploy --usage", nil)
+        #     options.usage_cmd # => "deploy --usage"
+        #
+        #     complete::CompleteOptions.new(usage_bin: "usage", shell: "fish", bin: "deploy")
+        #     # raises ArgumentError: missing keywords: :cache_key, :usage_cmd, :source_file
         def self.new: (String usage_bin, String shell, String bin, String? cache_key, Spec? spec, String? usage_cmd, String? source_file) -> instance
                     | (usage_bin: String, shell: String, bin: String, cache_key: String?, spec: Spec?, usage_cmd: String?, source_file: String?) -> instance
       end
@@ -112,6 +141,23 @@ module Ferro
       #
       # options
       # :   CompleteOptions.
+      #
+      # ### Examples
+      #
+      # A fish script that asks `deploy --usage` for the spec each time it
+      # completes:
+      #
+      #     options = Ferro::UsageLib::Complete::CompleteOptions.new(
+      #       usage_bin: "usage", shell: "fish", bin: "deploy", cache_key: nil,
+      #       spec: nil, usage_cmd: "deploy --usage", source_file: nil,
+      #     )
+      #     Ferro::UsageLib::Complete.complete(options).include?("deploy --usage") # => true
+      #
+      # A shell usage-lib writes no script for:
+      #
+      #     options = options.with(shell: "tcsh")
+      #     Ferro::UsageLib::Complete.complete(options)
+      #     # raises Ferro::UsageLib::Error::UsageErr::UnsupportedShell: Unsupported shell: tcsh
       def self.complete: (CompleteOptions options) -> String
       # The script, for `shell`, that completes every program on `PATH` whose
       # first line is a `usage` shebang, with no completion script; the user

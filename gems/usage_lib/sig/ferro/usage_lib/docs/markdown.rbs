@@ -45,6 +45,21 @@ module Ferro
         # configuration reference. MarkdownRenderer#with_template replaces
         # one. Mirrors usage-lib's `MarkdownTemplate`
         # ([src/docs/markdown/renderer.rs:8-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#8-28)).
+        #
+        # Each template is a constant; the class has no `new`.
+        #
+        # ### Example
+        #
+        # Replace the Command template, and the page of `run` is what the
+        # replacement writes, while the other templates stay as they were:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     md = Ferro::UsageLib::Docs::Markdown
+        #     run = spec.cmd.subcommands["run"]
+        #     renderer = md::MarkdownRenderer.new(spec).with_template(md::MarkdownTemplate::Command, "Command: {{ cmd.name }}\n")
+        #     renderer.render_cmd(run) # => "Command: run\n"
+        #     renderer.render_arg(run.args.first) # => "- **`<version>`** — The version to deploy"
+        #     md::MarkdownTemplate::Command.name # => "Command"
         class MarkdownTemplate
           extend Model::FieldlessEnum
           include Model::Variant
@@ -81,6 +96,10 @@ module Ferro
           Config: MarkdownTemplate
           # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
           # derived `Debug`).
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Docs::Markdown::MarkdownTemplate::Config.debug # => "Config"
           def debug: () -> String
         end
 
@@ -89,6 +108,24 @@ module Ferro
         # Detailed, which gives each argument and flag a heading. Mirrors
         # usage-lib's `MarkdownTheme`
         # ([src/docs/markdown/renderer.rs:30-38](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#30-38)).
+        #
+        # Each theme is a constant, compared by identity; the class has no
+        # `new`.
+        #
+        # ### Example
+        #
+        # The flag `--env` of `run`, in each theme. Compact gives it one
+        # list item, and Detailed a block of details, which the page of the
+        # command puts under a heading:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     md = Ferro::UsageLib::Docs::Markdown
+        #     env = spec.cmd.subcommands["run"].flags.first
+        #     md::MarkdownRenderer.new(spec).render_flag(env).lstrip.lines.first # => "- **`--env <env>`** — Where to deploy\n"
+        #     md::MarkdownRenderer.new(spec).with_theme(md::MarkdownTheme::Detailed).render_flag(env).lstrip.lines.first # => "Where to deploy\n"
+        #
+        #     # Wrong: a theme is a constant, not its name.
+        #     md::MarkdownTheme.default == :Compact # => false
         class MarkdownTheme
           extend Model::FieldlessEnum
           include Model::Variant
@@ -104,11 +141,23 @@ module Ferro
           # Mirrors usage-lib's `MarkdownTheme::Detailed`
           # ([src/docs/markdown/renderer.rs:37](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#37)).
           Detailed: MarkdownTheme
-          # The default theme, Compact. Mirrors usage-lib's `Default`, the value
-          # Rust gives when none is chosen.
+          # The default theme, Compact, the one a MarkdownRenderer starts with.
+          # Mirrors usage-lib's `Default`, the value Rust gives when none is
+          # chosen
+          # ([src/docs/markdown/renderer.rs:31-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#31-36)).
+          #
+          # ### Example
+          #
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     md::MarkdownTheme.default # => Ferro::UsageLib::Docs::Markdown::MarkdownTheme::Compact
+          #     md::MarkdownTheme.default.equal?(md::MarkdownTheme::Compact) # => true
           def self.default: () -> MarkdownTheme
           # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
           # derived `Debug`).
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Docs::Markdown::MarkdownTheme::Detailed.debug # => "Detailed"
           def debug: () -> String
         end
 
@@ -189,15 +238,32 @@ module Ferro
           #
           # spec
           # :   Spec.
+          #
+          # ### Example
+          #
+          # The renderer keeps the spec as it was when the renderer was made:
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     spec.bin = "ship"
+          #     renderer.render_spec.lines.first # => "# `deploy`\n"
           def self.new: (Spec spec) -> instance
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
-          # Ruby's.
+          # Ruby's. It holds the whole spec, so it grows with the spec.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     renderer.debug.start_with?("MarkdownRenderer { raw: Spec {") # => true
+          #     renderer.debug.include?("header_level: 1, multi: false") # => true
           def debug: () -> String
           # Starts headings at level `header_level`, 1 by default: a page
           # rendered at level 2 starts with `##`, to sit under a heading of
           # yours. Answers the renderer. Mirrors
-          # `MarkdownRenderer::with_header_level`.
+          # `MarkdownRenderer::with_header_level`
+          # ([src/docs/markdown/renderer.rs:214-216](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#214-216)).
           #
           # Raises `RangeError` for an Integer below zero
           # (`can't convert negative integer to unsigned`), `TypeError` for
@@ -225,24 +291,54 @@ module Ferro
           #     # raises RangeError: can't convert negative integer to unsigned
           def with_header_level: (Integer header_level) -> self
           # Renders for multi-file mode, a page per command linked from an
-          # index, when `index` is `true`. Mirrors
-          # `MarkdownRenderer::with_multi`.
+          # index, when `index` is `true`: each command's page then starts
+          # with a heading that names the command. Answers the renderer. Mirrors
+          # `MarkdownRenderer::with_multi`
+          # ([src/docs/markdown/renderer.rs:218-220](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#218-220)).
           #
           # index
           # :   `true` or `false`.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     run = spec.cmd.subcommands["run"]
+          #     renderer.render_cmd(run).start_with?("# `deploy run`") # => false
+          #     renderer.with_multi(true).render_cmd(run).start_with?("# `deploy run`") # => true
           def with_multi: (bool index) -> self
-          # Puts `url_prefix` before every page link. Mirrors
-          # `MarkdownRenderer::with_url_prefix`.
+          # Puts `url_prefix` before every page link, whose path starts with
+          # `/` whether or not you give a prefix. Answers the renderer. Mirrors
+          # `MarkdownRenderer::with_url_prefix`
+          # ([src/docs/markdown/renderer.rs:222-224](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#222-224)).
           #
           # url_prefix
           # :   String.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).with_multi(true)
+          #     renderer.render_index.lines.last # => "- [`deploy rollback [steps]`](/rollback.md)"
+          #     renderer.with_url_prefix("https://docs.deploy.dev/cli")
+          #     renderer.render_index.lines.last # => "- [`deploy rollback [steps]`](https://docs.deploy.dev/cli/rollback.md)"
           def with_url_prefix: (String url_prefix) -> self
-          # Whether help text has its `<` written as
-          # `&lt;` outside code, `true` by default. Mirrors
-          # `MarkdownRenderer::with_html_encode`.
+          # Whether help text has its `<` written as `&lt;` outside code spans,
+          # fenced blocks, and four-space indented blocks, `true` by default, so a page
+          # turned into HTML shows the `<`. Answers the renderer. Mirrors
+          # `MarkdownRenderer::with_html_encode`
+          # ([src/docs/markdown/renderer.rs:226-228](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#226-228)).
           #
           # html_encode
           # :   `true` or `false`.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     version = Ferro::UsageLib.spec_arg("version", required: true, help: "A tag, such as <v1.4.0> or `<v1.4.0>`")
+          #     renderer.render_arg(version) # => "- **`<version>`** — A tag, such as &lt;v1.4.0> or `<v1.4.0>`"
+          #     renderer.with_html_encode(false).render_arg(version) # => "- **`<version>`** — A tag, such as <v1.4.0> or `<v1.4.0>`"
           def with_html_encode: (bool html_encode) -> self
           # Ends page links with `extension`, the dot included: `.md` by
           # default, `.html` for a rendered site, or `""` for links with none.
@@ -252,6 +348,14 @@ module Ferro
           #
           # extension
           # :   String.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).with_multi(true)
+          #     renderer.with_link_extension(".html").render_index.lines.last # => "- [`deploy rollback [steps]`](/rollback.html)"
+          #     renderer.with_link_extension("").render_index.lines.last # => "- [`deploy rollback [steps]`](/rollback)"
+          #     renderer.config_page # => "configuration.md"
           def with_link_extension: (String extension) -> self
           # Turns four-space indented blocks in help text into fenced code
           # blocks when `true`. Mirrors
@@ -260,6 +364,14 @@ module Ferro
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     env = Ferro::UsageLib.spec_flag("--env", arg: "<env>", help: "Where to deploy, as in:\n\n    deploy run 1.4.0 --env production")
+          #     renderer.render_flag(env).include?("```") # => false
+          #     renderer.with_indented_blocks_to_code_fences(true).render_flag(env).include?("```") # => true
           def with_indented_blocks_to_code_fences: (bool indented_blocks_to_code_fences) -> self
           # The former name of #with_indented_blocks_to_code_fences, which
           # usage-lib keeps public so existing callers keep working; prefer that
@@ -269,12 +381,35 @@ module Ferro
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     env = Ferro::UsageLib.spec_flag("--env", arg: "<env>", help: "Where to deploy, as in:\n\n    deploy run 1.4.0 --env production")
+          #     older = md::MarkdownRenderer.new(spec).with_replace_pre_with_code_fences(true)
+          #     newer = md::MarkdownRenderer.new(spec).with_indented_blocks_to_code_fences(true)
+          #     older.render_flag(env) == newer.render_flag(env) # => true
           def with_replace_pre_with_code_fences: (bool indented_blocks_to_code_fences) -> self
-          # Renders with `theme`. Mirrors
-          # `MarkdownRenderer::with_theme`.
+          # Renders with `theme`, Compact by default. Answers the renderer.
+          # Raises `TypeError` for anything but a MarkdownTheme. Mirrors
+          # `MarkdownRenderer::with_theme`
+          # ([src/docs/markdown/renderer.rs:252-255](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#252-255)).
           #
           # theme
           # :   MarkdownTheme.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     rollback = spec.cmd.subcommands["rollback"]
+          #     detailed = md::MarkdownRenderer.new(spec).with_theme(md::MarkdownTheme::Detailed)
+          #     detailed.render_cmd(rollback).lines.grep(/steps/) # => ["- **Usage:** `deploy rollback [steps]`\n", "### `[steps]`\n"]
+          #
+          #     # Wrong: a theme is a constant, not its name.
+          #     detailed.with_theme(:Compact)
+          #     # raises TypeError: wrong argument type Symbol (expected Ferro::UsageLib::Docs::Markdown::MarkdownTheme)
           def with_theme: (MarkdownTheme theme) -> self
           # Replaces the built-in `template` with `source`, a Tera template;
           # the others stay, and `source` may include them, as
@@ -289,27 +424,89 @@ module Ferro
           #
           # source
           # :   String.
+          #
+          # ### Example
+          #
+          # A Command template that lists the arguments with the built-in
+          # Argument template, and a Spec template replaced twice, which keeps
+          # the second:
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     rollback = spec.cmd.subcommands["rollback"]
+          #     command = %({{ cmd.name }}:\n{% for arg in cmd.args %}{% include "arg_template.md.tera" %}{% endfor %}\n)
+          #     md::MarkdownRenderer.new(spec).with_template(md::MarkdownTemplate::Command, command).render_cmd(rollback)
+          #     # => "rollback:\n- **`[steps]`** — How many deploys to undo\n\n  **Default:** `1`\n"
+          #
+          #     renderer = md::MarkdownRenderer.new(spec)
+          #       .with_template(md::MarkdownTemplate::Spec, "# {{ spec.bin }}\n")
+          #       .with_template(md::MarkdownTemplate::Spec, "# {{ spec.bin }} {{ spec.version }}\n")
+          #     renderer.render_spec # => "# deploy 1.2.0\n"
+          #
+          # A template that does not parse is refused when it renders, not when
+          # you give it:
+          #
+          #     broken = md::MarkdownRenderer.new(spec).with_template(md::MarkdownTemplate::Command, "{{ cmd.name")
+          #     broken.render_cmd(rollback)
+          #     # raises Ferro::UsageLib::Error::UsageErr::TeraError: error: Unexpected end of input
           def with_template: (MarkdownTemplate template, String source) -> self
           # The file name multi-file mode gives the configuration page, always
           # `configuration.md`. Mirrors
           # `MarkdownRenderer::config_page`
           # ([src/docs/markdown/renderer.rs:184-198](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#184-198)).
+          #
+          # ### Example
+          #
+          # The name stays the same whatever link extension the renderer
+          # writes:
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).with_link_extension(".html")
+          #     renderer.config_page # => "configuration.md"
           def config_page: () -> String
           # The name of a visible top-level command whose page would be
           # written to #config_page, or `nil`. Mirrors
           # `MarkdownRenderer::config_page_collision`
           # ([src/docs/markdown/renderer.rs:200-212](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#200-212)).
+          # A hidden command has no page, so it collides with nothing.
+          #
+          # ### Example
+          #
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     md::MarkdownRenderer.new(spec).config_page_collision # => nil
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\ncmd "configuration" help="Show the settings"))
+          #     md::MarkdownRenderer.new(spec).config_page_collision # => "configuration"
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\ncmd "configuration" hide=#true))
+          #     md::MarkdownRenderer.new(spec).config_page_collision # => nil
           def config_page_collision: () -> String?
           # The whole spec, one page: the root command, each visible
           # subcommand, and the configuration. Raises
           # Error::UsageErr::TeraError for a template that fails. Mirrors
           # `MarkdownRenderer::render_spec`
           # ([src/docs/markdown/spec.rs:13-22](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/spec.rs#13-22)).
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     page = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).render_spec
+          #     page.lines.grep(/^#/) # => ["# `deploy`\n", "## Global Flags\n", "## `deploy run`\n", "### Arguments\n", "### Flags\n", "## `deploy rollback`\n", "### Arguments\n"]
           def render_spec: () -> String
           # Multi-file mode's landing page, linking each command's page and
           # the configuration page. Mirrors
           # `MarkdownRenderer::render_index`
           # ([src/docs/markdown/spec.rs:24-41](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/spec.rs#24-41)).
+          # It links the configuration page only for a spec with a `config`.
+          # Raises Error::UsageErr::TeraError for a template that fails.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     index = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).with_multi(true).render_index
+          #     index.lines.grep(/\]\(/) # => ["- [`deploy run [--env <env>] <version>`](/run.md)\n", "- [`deploy rollback [steps]`](/rollback.md)"]
+          #     index.include?("configuration.md") # => false
           def render_index: () -> String
           # The page of `cmd`, a command of the spec. Mirrors
           # `MarkdownRenderer::render_cmd`
@@ -317,6 +514,12 @@ module Ferro
           #
           # cmd
           # :   SpecCommand.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     renderer.render_cmd(spec.cmd.subcommands["rollback"]).lines.grep(/steps/) # => ["- **Usage:** `deploy rollback [steps]`\n", "- **`[steps]`** — How many deploys to undo\n"]
           def render_cmd: (SpecCommand cmd) -> String
           # The entry of `arg`, an argument. Mirrors
           # `MarkdownRenderer::render_arg`
@@ -324,6 +527,13 @@ module Ferro
           #
           # arg
           # :   SpecArg.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     steps = spec.cmd.subcommands["rollback"].args.first
+          #     renderer.render_arg(steps) # => "- **`[steps]`** — How many deploys to undo\n\n  **Default:** `1`"
           def render_arg: (SpecArg arg) -> String
           # The entry of `flag`, a flag. Mirrors
           # `MarkdownRenderer::render_flag`
@@ -331,10 +541,32 @@ module Ferro
           #
           # flag
           # :   SpecFlag.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     renderer.render_flag(spec.cmd.flags.first) # => "- **`-v --verbose`** — Print each step"
           def render_flag: (SpecFlag flag) -> String
           # The configuration reference, or `""` for a spec with no
           # `config`. Mirrors `MarkdownRenderer::render_config`
           # ([src/docs/markdown/config.rs:4-18](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/config.rs#4-18)).
+          # Add the answer to a page without checking it first: a spec without
+          # settings adds nothing.
+          #
+          # ### Example
+          #
+          #     md = Ferro::UsageLib::Docs::Markdown
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     md::MarkdownRenderer.new(spec).render_config # => ""
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+          #       bin "deploy"
+          #       config {
+          #         prop "region" default="us-east" env="DEPLOY_REGION" help="Where the servers are"
+          #       }
+          #     KDL
+          #     md::MarkdownRenderer.new(spec).render_config.lines.first # => "# Configuration\n"
           def render_config: () -> String
           # Runs `block`, which changes the renderer, unless it is frozen, and
           # answers the renderer.

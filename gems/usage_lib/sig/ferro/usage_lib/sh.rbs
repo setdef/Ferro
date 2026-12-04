@@ -46,6 +46,20 @@ module Ferro
       #
       # script
       # :   String.
+      #
+      # ### Examples
+      #
+      # The answer is the output as printed, final newline and all, and the
+      # script can tell that usage-lib runs it:
+      #
+      #     Ferro::UsageLib::Sh.sh("printf staging") # => "staging"
+      #     Ferro::UsageLib::Sh.sh("echo $__USAGE") # => "7.5.0\n"
+      #
+      # A script that fails raises, with its status and the command line in
+      # the message:
+      #
+      #     Ferro::UsageLib::Sh.sh("exit 3")
+      #     # raises Ferro::UsageLib::Error::UsageErr::ShellError: exited with code 3
       def self.sh: (String script) -> String
       # As Sh.sh, with `env`'s variables added to the process environment the
       # script inherits, not put in its place: a Hash without `PATH` still
@@ -57,6 +71,15 @@ module Ferro
       #
       # env
       # :   Hash of String to String, or `nil`.
+      #
+      # ### Example
+      #
+      # The Hash adds `DEPLOY_ENV`, and the script still finds `sh` on the
+      # `PATH` it inherits:
+      #
+      #     env = { "DEPLOY_ENV" => "production" }
+      #     Ferro::UsageLib::Sh.sh_with_env("echo $DEPLOY_ENV", env) # => "production\n"
+      #     Ferro::UsageLib::Sh.sh_with_env("command -v sh > /dev/null && echo found", env) # => "found\n"
       def self.sh_with_env: (String script, Hash[String, String]? env) -> String
     end
 

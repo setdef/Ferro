@@ -24,6 +24,21 @@ module Ferro
     #
     # The examples in these entries read `DEPLOY_SPEC`, the spec that
     # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
+    # ### Example
+    #
+    # One spec, as each of the three documents begins:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     docs = Ferro::UsageLib::Docs
+    #     docs::Cli.render_help(spec, spec.cmd, false).lines.first # => "deploy 1.2.0\n"
+    #     docs::Markdown::MarkdownRenderer.new(spec).render_spec.lines.first # => "# `deploy`\n"
+    #     docs::Manpage::ManpageRenderer.new(spec).render.lines.first # => ".TH DEPLOY 1\n"
+    #
+    # Check FEATURES before you call a renderer a build may leave out:
+    #
+    #     Ferro::UsageLib::FEATURES.include?("markdown") # => true
+    #     defined?(Ferro::UsageLib::Docs::Markdown) # => "constant"
     module Docs
       # A program's help page, as its `--help` prints it: usage-lib's module
       # `usage::docs::cli`.
@@ -54,6 +69,20 @@ module Ferro
         # type is `Copy` (Rust copies it bit for bit). Styles compare by
         # value. Mirrors usage-lib's `Style`
         # ([src/docs/cli/style.rs:3-47](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/style.rs#3-47)).
+        #
+        # There are only the two styles, so a style comes from a constant or
+        # from Style.auto, never from `new`.
+        #
+        # ### Examples
+        #
+        #     style = Ferro::UsageLib::Docs::Cli::Style
+        #     style::PLAIN == style::COLOURED # => false
+        #     style::PLAIN.dup.equal?(style::PLAIN) # => true
+        #     style::PLAIN.frozen? # => true
+        #
+        #     # Wrong: Style has no constructor, in usage-lib or here.
+        #     style.new(true)
+        #     # raises NoMethodError: private method 'new' called for class Ferro::UsageLib::Docs::Cli::Style
         class Style
           include Model::Frozen
           # Plain text, for a pipe or a generated file; ANSI escapes the help
@@ -78,10 +107,24 @@ module Ferro
           #
           #     Ferro::UsageLib::Docs::Cli::Style.auto == Ferro::UsageLib::Docs::Cli::Style::PLAIN # => true
           def self.auto: () -> Style
-          # Whether `other` is the same style.
+          # Whether `other` is the same style: `false` for anything that is not
+          # a Style. Mirrors usage-lib's derived `PartialEq`, Rust's `==`.
+          #
+          # ### Example
+          #
+          #     style = Ferro::UsageLib::Docs::Cli::Style
+          #     style::PLAIN == style::PLAIN.clone # => true
+          #     style::PLAIN == style::COLOURED # => false
+          #     style::PLAIN == "PLAIN" # => false
           def ==: (Object other) -> bool
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-          # `Debug`, which Rust derives from the fields).
+          # `Debug`, which Rust derives from the fields). `inspect` stays
+          # Ruby's.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Docs::Cli::Style::PLAIN.debug # => "Style { coloured: false }"
+          #     Ferro::UsageLib::Docs::Cli::Style::COLOURED.debug # => "Style { coloured: true }"
           def debug: () -> String
           # Whether the style colors, for the native layer.
           private def coloured: () -> bool

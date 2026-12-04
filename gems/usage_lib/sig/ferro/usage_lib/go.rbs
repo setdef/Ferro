@@ -15,8 +15,11 @@ module Ferro
     # `usage::go`, which the usage CLI's `usage generate go` runs.
     #
     # The output is a Go file of package-level variables that usage-lib's Go
-    # library parses a command line with, to check in beside the program. It
-    # holds no help text.
+    # library parses a command line with, to check in beside the program.
+    # The help text is in a separate table, `HelpText`, apart from the
+    # tables a parse reads, so a Go program that never prints help does not
+    # carry it
+    # ([src/go/mod.rs:1128-1163](https://docs.rs/crate/usage-lib/7.5.0/source/src/go/mod.rs#1128-1163)).
     #
     # Where usage-lib fails with a bare message and no error type, as
     # Go.generate_with_types does, Ruby raises `RuntimeError` with usage-lib's
@@ -51,6 +54,21 @@ module Ferro
       # :   String, the Go package clause, or `nil` for the spec's
       #     `bin` made into an identifier. One that fails Go.is_valid_package
       #     is made into one.
+      #
+      # Two options compare by identity, as usage-lib's type has no equality,
+      # so `==` is `false` for two values with the same package.
+      #
+      # ### Example
+      #
+      # A package name that is not a Go identifier is made into one:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     go = Ferro::UsageLib::Go
+      #     go.generate(spec, go::GoOptions.new(package: "deploy-cli")).lines.grep(/^package /) # => ["package deploycli\n"]
+      #     go.generate(spec, go::GoOptions.new(package: nil)).lines.grep(/^package /) # => ["package deploy\n"]
+      #
+      #     # Wrong: options compare by identity.
+      #     go::GoOptions.new("cli") == go::GoOptions.new("cli") # => false
       class GoOptions < Data
         include Model::ByIdentity
 
@@ -60,13 +78,29 @@ module Ferro
         # Mirrors the field `GoOptions::package` ([src/go/mod.rs:52-58](https://docs.rs/crate/usage-lib/7.5.0/source/src/go/mod.rs#52-58)).
         attr_reader package: String?
         # Returns a new GoOptions, a frozen value whose member is `package`.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Go::GoOptions.new("cli") # => #<data Ferro::UsageLib::Go::GoOptions package="cli">
+        #     Ferro::UsageLib::Go::GoOptions.new(package: nil).package # => nil
         def self.new: (String? package) -> instance
                     | (package: String?) -> instance
         # The options usage-lib gives when none are chosen (its `Default`): no
-        # package.
+        # package, so the package is named for the spec's `bin`. Mirrors the derived `Default`
+        # ([src/go/mod.rs:49-59](https://docs.rs/crate/usage-lib/7.5.0/source/src/go/mod.rs#49-59)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Go::GoOptions.default # => #<data Ferro::UsageLib::Go::GoOptions package=nil>
         def self.default: () -> GoOptions
         # The text Rust's `{:?}` formatting prints for this value (usage-lib's
-        # `Debug`, which Rust derives from the fields).
+        # `Debug`, which Rust derives from the fields). `inspect` stays
+        # Ruby's.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Go::GoOptions.new("cli").debug # => "GoOptions { package: Some(\"cli\") }"
+        #     Ferro::UsageLib::Go::GoOptions.default.debug # => "GoOptions { package: None }"
         def debug: () -> String
       end
 
@@ -74,7 +108,16 @@ module Ferro
       # argument: Int, Int64, Uint64, Float64, Bool, or Duration, a
       # `time.Duration`. A variadic one becomes a slice of it.
       # Mirrors usage-lib's `go::ValueType`
-      # ([src/go/types.rs:7-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/go/types.rs#7-45)).
+        # ([src/go/types.rs:7-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/go/types.rs#7-45)).
+      #
+      # Each type is a constant, compared by identity; the class has no
+      # `new`. ValueType.from_str reads the spelling the usage CLI takes.
+      #
+      # ### Example
+      #
+      #     go = Ferro::UsageLib::Go
+      #     go::ValueType.from_str("duration") # => Ferro::UsageLib::Go::ValueType::Duration
+      #     go::ValueType::Uint64.name # => "Uint64"
       class ValueType
         extend Model::FieldlessEnum
         include Model::Variant
@@ -116,9 +159,22 @@ module Ferro
         #
         # text
         # :   String.
+        #
+        # ### Example
+        #
+        # The spelling is lowercase, as on the usage CLI's command line, not
+        # the constant's name:
+        #
+        #     Ferro::UsageLib::Go::ValueType.from_str("int64") # => Ferro::UsageLib::Go::ValueType::Int64
+        #     Ferro::UsageLib::Go::ValueType.from_str("Int64")
+        #     # raises RuntimeError: unknown Go field type "Int64"; expected int, int64, uint64, float64, bool, or duration
         def self.from_str: (String text) -> ValueType
         # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
         # derived `Debug`).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Go::ValueType::Float64.debug # => "Float64"
         def debug: () -> String
       end
 
@@ -133,6 +189,17 @@ module Ferro
       #
       # opts
       # :   GoOptions.
+      #
+      # ### Example
+      #
+      # Each flag and argument gets a constant named for its command, such
+      # as `FlagRunEnv` for the `--env` flag of `run`:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     source = Ferro::UsageLib::Go.generate(spec, Ferro::UsageLib::Go::GoOptions.default)
+      #     source.lines.first # => "// Code generated by `usage generate go`. DO NOT EDIT.\n"
+      #     source.include?("FlagRunEnv") # => true
+      #     source.include?("var HelpText") # => true
       def self.generate: (Spec spec, GoOptions opts) -> String
       # As Go.generate, with the Go type of each flag and argument
       # `field_types` names, by the key of its generated constant, such as `{
@@ -152,6 +219,25 @@ module Ferro
       #
       # field_types
       # :   Hash of String to ValueType.
+      #
+      # ### Examples
+      #
+      # The `steps` argument of `rollback` is a String in Go unless you give
+      # it a type:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     go = Ferro::UsageLib::Go
+      #     field = ->(source) { source.lines.grep(%r{// ArgRollbackSteps$}).map(&:split) }
+      #     field.(go.generate(spec, go::GoOptions.default)) # => [["Steps", "string", "//", "ArgRollbackSteps"]]
+      #     field.(go.generate_with_types(spec, go::GoOptions.default, { "ArgRollbackSteps" => go::ValueType::Int })) # => [["Steps", "int", "//", "ArgRollbackSteps"]]
+      #
+      # A key for a flag that takes no value, or for no flag or argument at
+      # all, is refused:
+      #
+      #     go.generate_with_types(spec, go::GoOptions.default, { "FlagVerbose" => go::ValueType::Bool })
+      #     # raises RuntimeError: FlagVerbose is not a value-taking flag
+      #     go.generate_with_types(spec, go::GoOptions.default, { "FlagSteps" => go::ValueType::Int })
+      #     # raises RuntimeError: FlagSteps is not a generated command-level flag or argument key; clause fields are not supported yet
       def self.generate_with_types: (Spec spec, GoOptions opts, Hash[String, ValueType] field_types) -> String
       # Whether `name` can follow `package` in Go and be imported: ASCII
       # letters, digits, and underscores, not starting with a digit, and no Go
@@ -160,6 +246,18 @@ module Ferro
       #
       # name
       # :   String.
+      #
+      # ### Example
+      #
+      # A name Go would accept with a non-ASCII letter is refused too:
+      #
+      #     go = Ferro::UsageLib::Go
+      #     go.is_valid_package("deploy_cli") # => true
+      #     go.is_valid_package("deploy-cli") # => false
+      #     go.is_valid_package("2deploy") # => false
+      #     go.is_valid_package("init") # => false
+      #     go.is_valid_package("") # => false
+      #     go.is_valid_package("déploie") # => false
       def self.is_valid_package: (String name) -> bool
       # The package of `opts`, a GoOptions, as the native layer takes it.
       private def self.package_of: (GoOptions opts) -> String?

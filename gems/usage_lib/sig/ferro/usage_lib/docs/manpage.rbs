@@ -58,6 +58,19 @@ module Ferro
         # `RangeError` for an Integer out of range, and `FrozenError` on a
         # frozen object ([the Exceptions section of
         # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        #
+        # ### Example
+        #
+        # The page for section 8, from a renderer frozen once it is set up,
+        # which renders as often as you like and changes no more:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     renderer = Ferro::UsageLib::Docs::Manpage::ManpageRenderer.new(spec).with_section(8).freeze
+        #     renderer.render.lines.first # => ".TH DEPLOY 8\n"
+        #     renderer.render.lines.grep(/^\.SH/) # => [".SH NAME\n", ".SH SYNOPSIS\n", ".SH DESCRIPTION\n", ".SH OPTIONS\n", ".SH COMMANDS\n", ".SH \"DEPLOY RUN\"\n", ".SH \"DEPLOY ROLLBACK\"\n"]
+        #
+        #     renderer.with_section(1)
+        #     # raises FrozenError: can't modify frozen Ferro::UsageLib::Docs::Manpage::ManpageRenderer
         class ManpageRenderer
           include Model::Owned
           # A renderer of `spec`'s page, in manual section 1. Mirrors
@@ -66,10 +79,26 @@ module Ferro
           #
           # spec
           # :   Spec.
+          #
+          # ### Example
+          #
+          # The renderer keeps the spec as it was when the renderer was made:
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Manpage::ManpageRenderer.new(spec)
+          #     spec.about = "Ship the app"
+          #     renderer.render.lines[2] # => "deploy \\- Deploy the app to a server\n"
           def self.new: (Spec spec) -> instance
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
-          # Ruby's.
+          # Ruby's. It holds the whole spec, so it grows with the spec.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Manpage::ManpageRenderer.new(spec)
+          #     renderer.debug.start_with?("ManpageRenderer { spec: Spec {") # => true
+          #     renderer.with_section(5).debug.end_with?("section: 5 }") # => true
           def debug: () -> String
           # Renders for manual section `section`, 1 by default: 1 for user
           # commands, 5 for file formats, 7 for miscellany, 8 for system
@@ -96,6 +125,16 @@ module Ferro
           # The man page, in roff. Mirrors
           # `ManpageRenderer::render`
           # ([src/docs/manpage/renderer.rs:34-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/manpage/renderer.rs#34-36)).
+          #
+          # ### Example
+          #
+          # The page writes each `-` as `\-`, roff's minus sign, so a flag
+          # copied from the page that `man` shows still works:
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     page = Ferro::UsageLib::Docs::Manpage::ManpageRenderer.new(spec).render
+          #     page.lines.first(3) # => [".TH DEPLOY 1\n", ".SH NAME\n", "deploy \\- Deploy the app to a server\n"]
+          #     page.include?("\\-\\-verbose") # => true
           def render: () -> String
         end
 

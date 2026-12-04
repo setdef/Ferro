@@ -14,7 +14,7 @@ module Ferro
     # filled in: Rust's module `usage::help_template`.
     #
     # A spec can say what order its help sections come in, `help_template
-    # "{{about}}{{usage-lib}}..."`, and nothing more. The template holds
+    # "{{about}}{{usage}}..."`, and nothing more. The template holds
     # placeholders for pre-rendered sections, from the closed list SECTIONS,
     # and color tags, `{$heading}...{/$}`, from STYLES.
     #
@@ -49,6 +49,12 @@ module Ferro
       #
       # template
       # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::HelpTemplate.is_set("{{usage}}\n\n{{flags}}") # => true
+      #     Ferro::UsageLib::HelpTemplate.is_set(" \n") # => false
+      #     Ferro::UsageLib::HelpTemplate.is_set("") # => false
       def self.is_set: (String template) -> bool
       # `nil` if every `{{...}}` in `template` names a section and every color
       # tag a style; else raises `RuntimeError` with usage-lib's message, which
@@ -58,6 +64,22 @@ module Ferro
       #
       # template
       # :   String.
+      #
+      # ### Examples
+      #
+      #     ht = Ferro::UsageLib::HelpTemplate
+      #     ht.check("{$heading}Usage:{/$} {{usage}}\n\n{{flags}}") # => nil
+      #     ht.check("{$heading}Usage:{{usage}}")
+      #     # raises RuntimeError: help_template has a style tag with no `{/$}` after it
+      #     ht.check("{{usage}")
+      #     # raises RuntimeError: help_template has a `{{` with no `}}` after it; the sections are about, usage, commands, args, flags, grouped_args, ungrouped_args, grouped_flags, ungrouped_flags, after_help
+      #
+      # clap spells two sections differently, so a template ported from clap
+      # fails the check:
+      #
+      #     # Wrong: clap's {options} is {{flags}} here.
+      #     ht.check("{{usage}}\n\n{{options}}")
+      #     # raises RuntimeError: help_template names no section "options"; a page is assembled from about, usage, ...
       def self.check: (String template) -> nil
       # `template`, filled in: each placeholder that names a section becomes
       # what `section` answers for that name, a String, or stays as it was
@@ -79,6 +101,20 @@ module Ferro
       # section
       # :   An object that answers `call` with a section's name, or
       #     `nil` when a block is given.
+      #
+      # ### Examples
+      #
+      # The `args` section of `deploy` is empty, so the blank lines around
+      # it become one, and the template's color tags are dropped:
+      #
+      #     sections = { "usage" => "Usage: deploy [-v --verbose] [SUBCOMMAND]", "args" => "", "flags" => "  -v, --verbose  Print each step" }
+      #     page = Ferro::UsageLib::HelpTemplate.substitute("{$heading}Usage{/$}\n{{usage}}\n\n{{args}}\n\n{{flags}}") { |name| sections[name] }
+      #     page # => "Usage\nUsage: deploy [-v --verbose] [SUBCOMMAND]\n\n  -v, --verbose  Print each step"
+      #
+      # A section the block answers `nil` for stays as written. A Hash's
+      # `to_proc` answers `call`, so it can stand in for the block:
+      #
+      #     Ferro::UsageLib::HelpTemplate.substitute("{{usage}}\n{{after_help}}", sections.to_proc) # => "Usage: deploy [-v --verbose] [SUBCOMMAND]\n{{after_help}}"
       def self.substitute: (String template, ?_Section? section) ?{ (String name) -> String? } -> String
       # `nil` if `specification`, styles combined with `+`, names
       # only STYLES; else raises `RuntimeError` with usage-lib's message. usage-lib
@@ -89,6 +125,15 @@ module Ferro
       #
       # specification
       # :   String.
+      #
+      # ### Example
+      #
+      #     ht = Ferro::UsageLib::HelpTemplate
+      #     ht.check_style("cyan+bold") # => nil
+      #     ht.check_style("cyan+sparkly")
+      #     # raises RuntimeError: names no style "sparkly"; use heading, option, metavar, ...
+      #     ht.check_style("")
+      #     # raises RuntimeError: has an empty style
       def self.check_style: (String specification) -> nil
       # The callable that answers for each section: `section` or `block`,
       # exactly one of them.
