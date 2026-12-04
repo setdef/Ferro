@@ -187,7 +187,7 @@ module Ferro
   #     writes them, where Rust calls it while it writes.
   # *   `Send` and `Sync`, a type's safety across threads: a Url is safe to
   #     use from several threads, and a frozen one crosses Ractors.
-  #     [the Threads and Ractors section of
+  #     [The Threads and Ractors section of
   #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Threads+and+Ractors) says what
   #     a caller can rely on, and what it costs.
   #
@@ -195,9 +195,12 @@ module Ferro
   #
   # Every exception the gem raises is a StandardError of one of the classes
   # this section lists. An exception from code of yours that the gem calls
-  # reaches you as it was raised, as [Exceptions raised by your
-  # code](rdoc-ref:Ferro::Url@Exceptions+raised+by+your+code) says. Each
-  # method's entry also lists the classes it raises, and links here.
+  # reaches you as it was raised, as [the Exceptions raised by your code
+  # section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions+raised+by+your+code)
+  # says. An interrupt keeps its class too: Ctrl-C while Url#socket_addrs
+  # waits for the resolver raises `Interrupt`, which is no StandardError, so
+  # a `rescue => e` misses it. Each method's entry also lists the classes it
+  # raises, and links here.
   #
   # ParseError
   # :   The text is not a URL, or not a host: Url.parse and its siblings,
