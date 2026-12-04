@@ -257,9 +257,14 @@ jobs:
       # Minitest prints each test's name and time (A is Minitest::TestTask's
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
       # by name, so a stuck run fails within minutes, not at the job's limit.
+      # The gate's limit leaves room for a slow runner and a Rust cache that
+      # misses, which builds every crate afresh. Windows gates take 23 to 27
+      # minutes, and one on a slower runner ran past 30 with every test
+      # passing. A job that fails saves no cache, so the next run could miss
+      # it again. 45 minutes leaves the job's 60 for its setup.
       - name: Run the gate under X11
         if: runner.os == 'Linux'
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           A: --verbose
         run: xvfb-run --auto-servernum bundle exec rake
@@ -320,7 +325,7 @@ jobs:
 
       - name: Run the gate
         if: runner.os != 'Linux'
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           A: --verbose
         run: bundle exec rake
