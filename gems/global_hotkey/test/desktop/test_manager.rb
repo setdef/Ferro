@@ -16,9 +16,8 @@ class TestManager < Minitest::Test
   Error = GlobalHotkey::Error
   Code = Hotkey::Code
 
-  # One manager for the suite: on macOS a second cannot exist while the
-  # first lives, and Ruby frees a test's manager only when the garbage
-  # collector runs.
+  # One manager for the suite: Ruby frees a test's manager only when the
+  # garbage collector runs, and a manager that lives on holds its hotkeys.
   def self.manager
     @manager ||= GlobalHotkey::GlobalHotKeyManager.new
   end
@@ -216,36 +215,6 @@ class TestManager < Minitest::Test
     skip_unless_platform(:macos)
 
     assert_instance_of GlobalHotkey::GlobalHotKeyManager, GlobalHotkey::GlobalHotKeyManager.new
-  end
-
-  # A manager the garbage collector frees runs global-hotkey's Drop, which
-  # removes the Carbon handler, so a new manager can install its own. The
-  # collector may free it on another thread; then the drop waits for the
-  # main thread's next manager call (owned.rs), which the second new is.
-  def test_macos_a_freed_manager_makes_room_for_a_new_one
-    skip_unless_platform(:macos)
-
-    made, = in_child(<<~RUBY)
-      def make
-        Ferro::GlobalHotkey::GlobalHotKeyManager.new
-        nil
-      end
-
-      def make_again
-        Ferro::GlobalHotkey::GlobalHotKeyManager.new.class.name
-      rescue Ferro::GlobalHotkey::Error::OsError => e
-        e.class.name
-      end
-
-      make
-      3.times { GC.start }
-      on_main = make_again
-      3.times { GC.start }
-      make
-      3.times { Thread.new { GC.start }.join }
-      [on_main, make_again]
-    RUBY
-    assert_equal ["Ferro::GlobalHotkey::GlobalHotKeyManager"] * 2, made
   end
 
   # A freed manager's Drop ends its X11 thread and closes its connection,

@@ -96,6 +96,10 @@ class TestMacosEvents < Minitest::Test
     MANAGER.register(HOTKEY)
   RUBY
 
+  # The prelude of a child that makes no manager and registers nothing, so
+  # no handler is on the application's target until the script makes one.
+  NO_MANAGER = PRELUDE.sub("MANAGER = G::GlobalHotKeyManager.new\n", "").sub("MANAGER.register(HOTKEY)\n", "")
+
   # Runs the main thread's run loop, where global-hotkey's repeat timer is
   # scheduled (macos/mod.rs:490), for +seconds+ through CoreFoundation, as
   # an application's event loop does. A repeat comes only while it runs.
@@ -184,7 +188,7 @@ class TestMacosEvents < Minitest::Test
   # same events go unhandled and nothing arrives: what the tests above
   # receive comes from global-hotkey's handler, not from the dispatch.
   def test_without_a_manager_the_events_go_unhandled
-    (statuses, events), = in_child(PRELUDE.sub("MANAGER = G::GlobalHotKeyManager.new\n", "").sub("MANAGER.register(HOTKEY)\n", "") + <<~RUBY)
+    (statuses, events), = in_child(NO_MANAGER + <<~RUBY)
       statuses = %i[Pressed Released].map { |state| dispatch(HOTKEY.id, state) }
       [statuses, G::GlobalHotKeyEvent.receiver.try_iter.to_a]
     RUBY
@@ -203,6 +207,58 @@ class TestMacosEvents < Minitest::Test
     RUBY
 
     assert_equal [[-9874, -9874], []], [statuses, events]
+  end
+
+  # A manager the collector freed is dropped by the next call into the gem
+  # (owned.rs), and its Drop unregisters its hotkeys and then removes its
+  # Carbon handler (macos/mod.rs:312-330). Until that call the handler
+  # stays and answers the freed manager's id, which the first dispatch
+  # shows. After it, nothing answers the id, and the hotkey is free for
+  # another manager to take. If the gem never ran the drop, the stale
+  # handler would still answer and the hotkey would still be held. A second
+  # manager's handler answers only the ids that manager holds
+  # (macos/mod.rs:365-367), so its presence does not stand in for the
+  # freed one's.
+  def test_a_freed_managers_handler_is_removed_by_the_next_call_into_the_gem
+    result, = in_child(NO_MANAGER + <<~RUBY)
+      klass = G::GlobalHotKeyManager
+      native = G.const_get(:Native)::Manager
+      def make = (G::GlobalHotKeyManager.new.register(HOTKEY); nil)
+      left = -> { ObjectSpace.each_object(klass).any? || ObjectSpace.each_object(native).any? }
+      make
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+      # The collector runs on another thread, which frees the manager
+      # there; the drop waits for the next call into the gem.
+      Thread.new do
+        while left.call && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+          GC.start(full_mark: true, immediate_sweep: true)
+        end
+      end.join
+      if left.call
+        nil
+      else
+        receiver = G::GlobalHotKeyEvent.receiver
+        before = dispatch(HOTKEY.id, :Pressed)
+        other = klass.new
+        after = %i[Released Pressed].map { |state| dispatch(HOTKEY.id, state) }
+        held = begin
+          other.register(HOTKEY)
+          nil
+        rescue G::Error::AlreadyRegistered => e
+          e.class.name
+        end
+        again = %i[Pressed Released].map { |state| dispatch(HOTKEY.id, state) }
+        [before, after, held, again, receiver.try_iter.map(&:debug), HOTKEY.id]
+      end
+    RUBY
+    flunk "the collector kept the freed manager for 20 s" if result.nil?
+
+    before, after, held, again, events, id = result
+    assert_equal 0, before, "before the drop the freed manager's handler answers"
+    assert_equal [-9874, -9874], after, "the freed manager's handler is gone"
+    assert_nil held, "the freed manager's hotkey is unregistered"
+    assert_equal [0, 0], again, "the new manager's handler answers the hotkey it holds"
+    assert_equal %w[Pressed Pressed Released].map { |state| "GlobalHotKeyEvent { id: #{id}, state: #{state} }" }, events
   end
 
   # A press while the hotkey is held already sends nothing more

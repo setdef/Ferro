@@ -163,9 +163,11 @@ macOS manager the collector freed, on whichever thread freed it and
 whether its maker still runs or not. That matters because global-hotkey
 installs its Carbon handler on the application's event target, for the
 whole process (`macos/mod.rs:69-80`), and removes it only in its `Drop`
-(`macos/mod.rs:312-330`). A manager never dropped would keep the handler,
-and `GlobalHotKeyManager.new` would raise `OsError` for the rest of the
-process ("One copy per process"). Waiting for the maker to end would not do: under M:N scheduling, which
+(`macos/mod.rs:312-330`). A manager never dropped would keep the handler
+and its hotkeys: the handler would go on answering the ids its manager
+held, and another manager could not register those hotkeys, which Carbon
+reports as `AlreadyRegistered`. A second manager can be made either way
+("One copy per process"). Waiting for the maker to end would not do: under M:N scheduling, which
 every thread of a non-main Ractor runs under, a Ruby thread's end leaves
 its native thread in a pool, so no sign of an end ever comes. Tests of an
 M:N thread and of a Ractor free a manager and make a new one
@@ -1326,7 +1328,11 @@ repeat tests register a second, repeating hotkey, press it, and run the
 main thread's run loop through CoreFoundation's `CFRunLoopRunInMode` in
 short slices: with the loop running the press repeats, a release ends the
 repeats, and with the loop not running the press is the only event, which
-is the condition the RDoc names. These tests, like the other desktop
+is the condition the RDoc names. A freed manager's drop shows the same
+way: after the collector frees a manager and the next call into the gem
+drops it, its hotkey's events go unhandled, where the stale handler
+would have answered them, and another manager can register the hotkey.
+These tests, like the other desktop
 tests, run only under the gate. `handler_forward` is the other way in, but
 it skips the crate's handler and `send`, which the Carbon event runs.
 
