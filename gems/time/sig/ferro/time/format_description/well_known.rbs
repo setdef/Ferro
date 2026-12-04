@@ -65,8 +65,9 @@ module Ferro
           private def self.new: () -> instance
           # The text Rust's `{:?}` prints for the unit struct this class stands
           # for, the crate's `Debug`, derived (generated from the type's
-          # definition) and formatted by Rust. `inspect` stays Ruby's ([Coming
-          # from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+          # definition) and formatted by Rust. `inspect` stays Ruby's ([the
+          # Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
           #
           # ### Example
           #
@@ -123,8 +124,9 @@ module Ferro
           private def self.new: () -> instance
           # The text Rust's `{:?}` prints for the unit struct this class stands
           # for, the crate's `Debug`, derived (generated from the type's
-          # definition) and formatted by Rust. `inspect` stays Ruby's ([Coming
-          # from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+          # definition) and formatted by Rust. `inspect` stays Ruby's ([the
+          # Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
           #
           # ### Example
           #

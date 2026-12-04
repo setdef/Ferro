@@ -296,10 +296,10 @@ module Ferro
           def self.default: () -> TrailingInput
 
           # The variant's integer value, which Rust's `as u8` computes: 0 for
-          # `Prohibit`, 1 for `Discard`. Only this modifier enum has one, as
-          # the others are `#[non_exhaustive]` and Rust forbids
-          # casting them outside the crate
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+          # `Prohibit`, 1 for `Discard`. Only this modifier enum has one, as the
+          # others are `#[non_exhaustive]` and Rust forbids casting them outside
+          # the crate ([the Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
           #
           # ### Example
           #

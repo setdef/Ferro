@@ -192,9 +192,9 @@ module Ferro
         # A hash of the variant and its `N`, the same for every `eql?` variant.
         def hash: () -> Integer
         # The variant as Rust's `{:?}` prints it, time-core's `Debug`, derived
-        # from the variant's name. `inspect` stays Ruby's ([Coming from
-        # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors time-core's
-        # derived `Debug` for `Unit` ([time-core
+        # from the variant's name. `inspect` stays Ruby's ([the Coming from Rust
+        # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+        # Mirrors time-core's derived `Debug` for `Unit` ([time-core
         # src/unit.rs:289-309](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-309)).
         #
         # ### Example

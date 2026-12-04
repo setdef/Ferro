@@ -67,10 +67,10 @@ module Ferro
       # ([src/format_description/parse/mod.rs:110-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#110-124)).
       #
       # input
-      # :   String, the description, read as text: a String in another
-      #     encoding is converted to UTF-8 first, bytes not valid in its
-      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # :   String, the description, read as text: a String in another encoding
+      #     is converted to UTF-8 first, bytes not valid in its encoding raise
+      #     `EncodingError`, and `nil` or a Symbol `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -100,13 +100,13 @@ module Ferro
       #     with the crate's assertion, a negative one or one past 255
       #     `RangeError`, and another class `TypeError`. Parse a description you
       #     reuse once, and keep it: each call parses `input` again
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # input
-      # :   String, the description, read as text: a String in another
-      #     encoding is converted to UTF-8 first, bytes not valid in its
-      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # :   String, the description, read as text: a String in another encoding
+      #     is converted to UTF-8 first, bytes not valid in its encoding raise
+      #     `EncodingError`, and `nil` or a Symbol `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -130,13 +130,13 @@ module Ferro
       #     with the crate's assertion, a negative one or one past 255
       #     `RangeError`, and another class `TypeError`. Parse a description you
       #     reuse once, and keep it: each call parses `input` again
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # input
-      # :   String, the description, read as text: a String in another
-      #     encoding is converted to UTF-8 first, bytes not valid in its
-      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # :   String, the description, read as text: a String in another encoding
+      #     is converted to UTF-8 first, bytes not valid in its encoding raise
+      #     `EncodingError`, and `nil` or a Symbol `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -158,10 +158,10 @@ module Ferro
       # ([src/format_description/parse/strftime.rs:12-28](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#12-28)).
       #
       # input
-      # :   String, the description, read as text: a String in another
-      #     encoding is converted to UTF-8 first, bytes not valid in its
-      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # :   String, the description, read as text: a String in another encoding
+      #     is converted to UTF-8 first, bytes not valid in its encoding raise
+      #     `EncodingError`, and `nil` or a Symbol `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -176,10 +176,10 @@ module Ferro
       # ([src/format_description/parse/strftime.rs:30-39](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#30-39)).
       #
       # input
-      # :   String, the description, read as text: a String in another
-      #     encoding is converted to UTF-8 first, bytes not valid in its
-      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # :   String, the description, read as text: a String in another encoding
+      #     is converted to UTF-8 first, bytes not valid in its encoding raise
+      #     `EncodingError`, and `nil` or a Symbol `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #

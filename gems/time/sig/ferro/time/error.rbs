@@ -141,7 +141,8 @@ module Ferro
       # type no time value holds. Mirrors the crate's `Debug`, derived
       # (generated from the fields) on each error type
       # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/);
-      # [Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # [the Coming from Rust section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # ### Example
       #
@@ -532,8 +533,8 @@ module Ferro
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it ([Coming from
-          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # leaves it ([the Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern does.
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
@@ -569,8 +570,9 @@ module Ferro
           #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
           # The variant's one field, the Error::ComponentRange it holds, as
-          # #source answers it: positional as Rust leaves it ([Coming from
-          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # #source answers it: positional as Rust leaves it ([the Coming from
+          # Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern does. The variant
           # has no field besides that range; the name and conditionality are the
           # held range's.
@@ -618,8 +620,9 @@ module Ferro
           # answers it
           # ([src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91)).
           def source: () -> (IOError | SystemCallError)
-          # The variant's one field, the I/O error, positional as Rust leaves
-          # it ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # The variant's one field, the I/O error, positional as Rust leaves it
+          # ([the Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in StdIo[error]` reads as Rust's pattern does.
           def deconstruct: () -> [IOError | SystemCallError]
           # The variant's fields as an Array, as #deconstruct gives them.
@@ -724,8 +727,8 @@ module Ferro
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it ([Coming from
-          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # leaves it ([the Coming from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern does.
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
@@ -844,8 +847,9 @@ module Ferro
           #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
           # The variant's one field, the Error::ComponentRange it holds, as
-          # #source answers it: positional as Rust leaves it ([Coming from
-          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # #source answers it: positional as Rust leaves it ([the Coming from
+          # Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern does. The variant
           # has no field besides that range; the name and conditionality are the
           # held range's.
@@ -953,8 +957,9 @@ module Ferro
           #     # => Ferro::Time::Error::TryFromParsed::InsufficientInformation
           def source: () -> Error::TryFromParsed
           # The variant's one field, the Error::TryFromParsed it holds, as
-          # #source answers it: positional as Rust leaves it ([Coming from
-          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # #source answers it: positional as Rust leaves it ([the Coming from
+          # Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in TryFromParsed[error]` reads as Rust's pattern does.
           #
           # ### Example
@@ -1028,10 +1033,10 @@ module Ferro
           #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").source.to_a # => ["year"]
           def source: () -> Error::ParseFromDescription
           # The variant's one field, the Error::ParseFromDescription it holds,
-          # as #source answers it: positional as Rust leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
-          # `in ParseFromDescription[error]` reads as Rust's
-          # pattern does.
+          # as #source answers it: positional as Rust leaves it ([the Coming
+          # from Rust section of
+          # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # `in ParseFromDescription[error]` reads as Rust's pattern does.
           #
           # ### Example
           #

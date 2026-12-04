@@ -196,8 +196,8 @@ module Ferro
         #
         # n
         # :   Integer, from 0. A negative `n`, or one past 64 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #
@@ -214,8 +214,8 @@ module Ferro
         #
         # n
         # :   Integer, from 0. A negative `n`, or one past 64 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #
@@ -453,8 +453,8 @@ module Ferro
         #
         # n
         # :   Integer, from 0. A negative `n`, or one past 64 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #
@@ -637,8 +637,8 @@ module Ferro
         #
         # n
         # :   Integer, from 0. A negative `n`, or one past 64 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #
@@ -802,8 +802,8 @@ module Ferro
         #
         # n
         # :   Integer, from 0. A negative `n`, or one past 64 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #

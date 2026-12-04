@@ -23,10 +23,10 @@ module Ferro
     # read its parts, and add or subtract a SignedDuration: the result wraps
     # around midnight, as the crate's does, and never fails.
     #
-    # A Time is frozen and shareable between Ractors, and each method answers
-    # in well under a microsecond, parsing and formatting aside
-    # ([Cost](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Time; inside the
-    # Ferro namespace, write `::Time` for Ruby's.
+    # A Time is frozen and shareable between Ractors, and each method answers in
+    # well under a microsecond, parsing and formatting aside ([the Cost section
+    # of Ferro::Time](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Time;
+    # inside the Ferro namespace, write `::Time` for Ruby's.
     #
     # Mirrors time's `Time`
     # ([src/time.rs:51-85](https://docs.rs/crate/time/0.3.55/source/src/time.rs#51-85)).
@@ -56,8 +56,9 @@ module Ferro
       # `Time::from_hms`
       # ([src/time.rs:179-200](https://docs.rs/crate/time/0.3.55/source/src/time.rs#179-200)).
       #
-      # A negative component, or one past 255, raises `RangeError`, and a
-      # Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # A negative component, or one past 255, raises `RangeError`, and a Float
+      # `TypeError` ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -82,7 +83,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # millisecond past 65,535, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -107,7 +109,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # microsecond past 32 bits, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -132,7 +135,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # nanosecond past 32 bits, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -160,8 +164,8 @@ module Ferro
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
-      #     and `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and `nil` or a Symbol raises `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as #format takes one. Another object, such as
@@ -169,7 +173,7 @@ module Ferro
       #     format items, each call hands the whole description to the crate
       #     again; parse a description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -184,8 +188,8 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError` ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as parse takes one.
@@ -328,7 +332,8 @@ module Ferro
       #
       # hour
       # :   Integer. A negative hour, or one past 255, raises `RangeError`, and
-      #     a Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -512,7 +517,7 @@ module Ferro
       #     call hands the whole description to the crate again; parse a
       #     description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #

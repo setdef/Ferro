@@ -60,8 +60,9 @@ module Ferro
 
             # The text Rust's `{:?}` prints for this variant, the crate's
             # `Debug`, derived (generated from the type's definition) and
-            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
-            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # formatted by Rust: its name. `inspect` stays Ruby's ([the Coming
+            # from Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -69,8 +70,9 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's conversion to an Integer stands in
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # which Ruby's conversion to an Integer stands in ([the Coming from
+            # Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -137,8 +139,9 @@ module Ferro
 
             # The text Rust's `{:?}` prints for this variant, the crate's
             # `Debug`, derived (generated from the type's definition) and
-            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
-            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # formatted by Rust: its name. `inspect` stays Ruby's ([the Coming
+            # from Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -146,8 +149,9 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's conversion to an Integer stands in
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # which Ruby's conversion to an Integer stands in ([the Coming from
+            # Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -225,8 +229,8 @@ module Ferro
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's
               # `Debug`, derived (generated from the type's definition) and
-              # formatted by Rust. `inspect` stays Ruby's ([Coming from
-              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # formatted by Rust. `inspect` stays Ruby's ([the Coming from Rust
+              # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -256,8 +260,8 @@ module Ferro
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's
               # `Debug`, derived (generated from the type's definition) and
-              # formatted by Rust. `inspect` stays Ruby's ([Coming from
-              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # formatted by Rust. `inspect` stays Ruby's ([the Coming from Rust
+              # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -287,8 +291,8 @@ module Ferro
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's
               # `Debug`, derived (generated from the type's definition) and
-              # formatted by Rust. `inspect` stays Ruby's ([Coming from
-              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # formatted by Rust. `inspect` stays Ruby's ([the Coming from Rust
+              # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -331,8 +335,9 @@ module Ferro
 
             # The text Rust's `{:?}` prints for this variant, the crate's
             # `Debug`, derived (generated from the type's definition) and
-            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
-            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # formatted by Rust: its name. `inspect` stays Ruby's ([the Coming
+            # from Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -340,8 +345,9 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's conversion to an Integer stands in
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # which Ruby's conversion to an Integer stands in ([the Coming from
+            # Rust section of
+            # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #

@@ -27,8 +27,8 @@ module Ferro
     # compare, order, and hash as the crate's do.
     #
     # A Date is frozen and shareable between Ractors, and each method answers in
-    # well under a microsecond, parsing and formatting aside
-    # ([Cost](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Date, and
+    # well under a microsecond, parsing and formatting aside ([the Cost section
+    # of Ferro::Time](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Date, and
     # ferro-time converts between the two nowhere, because the crate has no such
     # conversion. Use Ruby's for Ruby's rules, and this one when the answer must
     # match the crate's.
@@ -70,7 +70,8 @@ module Ferro
       # :   Integer, from -9999 to 9999, or past them with `large-dates`
       #     (FEATURES). An Integer outside that range raises
       #     Error::ComponentRange, one past 32 bits `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # month
       # :   Month. The Integer 1 or the Symbol `:January` raises `TypeError`.
@@ -100,8 +101,8 @@ module Ferro
       # ordinal
       # :   Integer, from 1 to 365, or to 366 in a leap year. Day 0, or day 366
       #     of a common year, raises Error::ComponentRange; a negative day, or
-      #     one past 65,535, raises `RangeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     one past 65,535, raises `RangeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       #
       # ### Example
@@ -123,7 +124,8 @@ module Ferro
       # :   Integer, from 1 to the year's last ISO week, 52 or 53. Week 0, or
       #     week 53 of a year with 52, raises Error::ComponentRange; a negative
       #     week, or one past 255, raises `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # weekday
       # :   Weekday. Another class, such as the Integer 1, raises `TypeError`.
@@ -143,7 +145,8 @@ module Ferro
       #
       # julian_day
       # :   Integer. One past 32 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -160,8 +163,8 @@ module Ferro
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
-      #     and `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and `nil` or a Symbol raises `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as #format takes one. Another object, such
@@ -169,7 +172,7 @@ module Ferro
       #     format items, each call hands the whole description to the crate
       #     again; parse a description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -185,8 +188,8 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError` ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as Date.parse takes one.
@@ -389,8 +392,8 @@ module Ferro
       #
       # n
       # :   Integer, from 1 to 255. A negative `n`, or one past 255, raises
-      #     `RangeError` as 0 does, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError` as 0 does, and a Float `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -410,8 +413,8 @@ module Ferro
       #
       # n
       # :   Integer, from 1 to 255. A negative `n`, or one past 255, raises
-      #     `RangeError` as 0 does, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError` as 0 does, and a Float `TypeError` ([the Arguments
+      #     section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -578,7 +581,8 @@ module Ferro
       # year
       # :   Integer, from -9999 to 9999, or past them with `large-dates`
       #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -608,8 +612,8 @@ module Ferro
       # day
       # :   Integer, from 1 to the month's last day. Day 0 raises
       #     Error::ComponentRange too; a negative day, or one past 255,
-      #     `RangeError`; and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`; and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -625,8 +629,8 @@ module Ferro
       # ordinal
       # :   Integer, from 1 to 365, or 366 in a leap year. Day 0 raises
       #     Error::ComponentRange too; a negative day, or one past 65,535,
-      #     `RangeError`; and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`; and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -662,8 +666,9 @@ module Ferro
       # `Date::with_hms`
       # ([src/date.rs:1380-1398](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1380-1398)).
       #
-      # A negative component, or one past 255, raises `RangeError`, and a
-      # Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # A negative component, or one past 255, raises `RangeError`, and a Float
+      # `TypeError` ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -687,7 +692,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # millisecond past 65,535, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -713,7 +719,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # microsecond past 32 bits, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -739,7 +746,8 @@ module Ferro
       #
       # A negative component, an hour, minute, or second past 255, or a
       # nanosecond past 32 bits, raises `RangeError`, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      # ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -777,7 +785,7 @@ module Ferro
       #     call hands the whole description to the crate again; parse a
       #     description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #

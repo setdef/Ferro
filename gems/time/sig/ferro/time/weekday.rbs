@@ -111,8 +111,8 @@ module Ferro
       #
       # n
       # :   Integer, from 0 to 255. A negative `n`, or one past 255, raises
-      #     `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -125,8 +125,8 @@ module Ferro
       #
       # n
       # :   Integer, from 0 to 255. A negative `n`, or one past 255, raises
-      #     `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -174,9 +174,9 @@ module Ferro
       #     Ferro::Time::Weekday::Friday.to_s # => "Friday"
       def to_s: () -> String
       # The weekday as Rust's `{:?}` prints it, the crate's `Debug`, derived
-      # from the variant's name. `inspect` stays Ruby's ([Coming from
-      # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors time's derived
-      # `Debug` for `Weekday`
+      # from the variant's name. `inspect` stays Ruby's ([the Coming from Rust
+      # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors
+      # time's derived `Debug` for `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
       # ### Example
@@ -186,8 +186,9 @@ module Ferro
       # The weekday's integer value, Rust's `weekday as u8`: Weekday is
       # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6, and Ruby's
       # conversion to an Integer stands in for Rust's `as`, which has no name to
-      # keep ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
-      # Mirrors time's `Weekday`
+      # keep ([the Coming from Rust section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors time's
+      # `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
       # ### Example

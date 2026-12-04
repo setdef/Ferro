@@ -83,8 +83,8 @@ module Ferro
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
-        #     Error::Parse, not `EncodingError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Error::Parse, not `EncodingError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # literal
         # :   String, the bytes `input` must start with, read as bytes like
@@ -109,8 +109,8 @@ module Ferro
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
-        #     Error::Parse, not `EncodingError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Error::Parse, not `EncodingError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # item
         # :   FormatDescription::BorrowedFormatItem or
@@ -136,8 +136,8 @@ module Ferro
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
-        #     Error::Parse, not `EncodingError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Error::Parse, not `EncodingError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # items
         # :   Array of FormatDescription::BorrowedFormatItem, or of
@@ -162,8 +162,8 @@ module Ferro
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
-        #     Error::Parse, not `EncodingError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Error::Parse, not `EncodingError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # component
         # :   FormatDescription::Component. Another class raises `TypeError`,
@@ -289,7 +289,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 32 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_year: (Integer value) -> true?
         # Set the `year_last_two` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -300,8 +301,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_year_last_two: (Integer value) -> true?
         # Set the `iso_year` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -311,7 +312,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 32 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_year: (Integer value) -> true?
         # Set the `iso_year_last_two` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -322,8 +324,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_year_last_two: (Integer value) -> true?
         # Set the `month` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -343,8 +345,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_sunday_week_number: (Integer value) -> true?
         # Set the `monday_week_number` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -355,8 +357,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_monday_week_number: (Integer value) -> true?
         # Set the `iso_week_number` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -368,8 +370,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_week_number: (Integer value) -> true?
         # Set the `weekday` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -389,8 +391,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`, a 16-bit integer
         #     that is never 0). 0, a negative value, or one past 65,535 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_ordinal: (Integer value) -> true?
         # Set the `day` component. Returns `true` when time set it, and `nil`
         # when time refused the value, which it may do for a value out of
@@ -401,8 +403,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_day: (Integer value) -> true?
         # Set the `hour_24` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -412,8 +414,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_hour_24: (Integer value) -> true?
         # Set the `hour_12` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -424,8 +426,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_hour_12: (Integer value) -> true?
         # Set the `hour_12_is_pm` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -445,8 +447,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_minute: (Integer value) -> true?
         # Set the `second` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -456,8 +458,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_second: (Integer value) -> true?
         # Set the `subsecond` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -467,8 +469,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 32 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_subsecond: (Integer value) -> true?
         # Set the `offset_hour` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -479,7 +481,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_hour: (Integer value) -> true?
         # Set the `offset_minute` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -490,7 +493,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_minute_signed: (Integer value) -> true?
         # Set the `offset_second` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -501,7 +505,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_second_signed: (Integer value) -> true?
         # Set the `unix_timestamp_nanos` component. Returns `true` when time
         # set it, and `nil` when time refused the value, which it may do for a
@@ -512,7 +517,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 128 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def set_unix_timestamp_nanos: (Integer value) -> true?
         # Set the `year_century` component. If the value is zero, the sign of
         # the century is taken from `is_negative`; otherwise the sign is
@@ -523,7 +529,8 @@ module Ferro
         #
         # value
         # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
-        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
         # :   true or false. Another value, `nil` included, raises `TypeError`.
@@ -537,7 +544,8 @@ module Ferro
         #
         # value
         # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
-        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
         # :   true or false. Another value, `nil` included, raises `TypeError`.
@@ -549,7 +557,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 32 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_year: (Integer value) -> Parsed?
         # Set the `year_last_two` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -558,8 +567,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_year_last_two: (Integer value) -> Parsed?
         # Set the `iso_year` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -568,7 +577,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 32 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_year: (Integer value) -> Parsed?
         # Set the `iso_year_last_two` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -578,8 +588,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_year_last_two: (Integer value) -> Parsed?
         # Set the `month` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -597,8 +607,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_sunday_week_number: (Integer value) -> Parsed?
         # Set the `monday_week_number` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -608,8 +618,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_monday_week_number: (Integer value) -> Parsed?
         # Set the `iso_week_number` component in a copy, and return the copy,
         # or `nil` when time refused the value. This Parsed is unchanged.
@@ -619,8 +629,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_week_number: (Integer value) -> Parsed?
         # Set the `weekday` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -638,8 +648,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`, a 16-bit integer
         #     that is never 0). 0, a negative value, or one past 65,535 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_ordinal: (Integer value) -> Parsed?
         # Set the `day` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -649,8 +659,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_day: (Integer value) -> Parsed?
         # Set the `hour_24` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -659,8 +669,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_hour_24: (Integer value) -> Parsed?
         # Set the `hour_12` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -670,8 +680,8 @@ module Ferro
         # value
         # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
         #     that is never 0). 0, a negative value, or one past 255 raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_hour_12: (Integer value) -> Parsed?
         # Set the `hour_12_is_pm` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -688,8 +698,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_minute: (Integer value) -> Parsed?
         # Set the `second` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -698,8 +708,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 255, raises `RangeError`,
-        #     and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_second: (Integer value) -> Parsed?
         # Set the `subsecond` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -708,8 +718,8 @@ module Ferro
         #
         # value
         # :   Integer. A negative value, or one past 32 bits, raises
-        #     `RangeError`, and a Float `TypeError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_subsecond: (Integer value) -> Parsed?
         # Set the `offset_hour` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -718,7 +728,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_hour: (Integer value) -> Parsed?
         # Set the `offset_minute` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -727,7 +738,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_minute_signed: (Integer value) -> Parsed?
         # Set the `offset_second` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -736,7 +748,8 @@ module Ferro
         #
         # value
         # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_second_signed: (Integer value) -> Parsed?
         # Set the `unix_timestamp_nanos` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -746,7 +759,8 @@ module Ferro
         #
         # value
         # :   Integer. One past 128 bits raises `RangeError`, and a Float
-        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         def with_unix_timestamp_nanos: (Integer value) -> Parsed?
         # Set the `year_century` component in a copy, and return the copy, or
         # `nil` when time refused the value. If the value is zero, the sign of
@@ -757,7 +771,8 @@ module Ferro
         #
         # value
         # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
-        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
         # :   true or false. Another value, `nil` included, raises `TypeError`.
@@ -771,7 +786,8 @@ module Ferro
         #
         # value
         # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
-        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     Float `TypeError` ([the Arguments section of
+        #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
         # :   true or false. Another value, `nil` included, raises `TypeError`.

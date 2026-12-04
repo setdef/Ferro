@@ -28,17 +28,17 @@ module Ferro
     #
     # A SignedDuration is frozen and shareable between Ractors, and each method
     # answers in well under a microsecond, parsing and formatting aside
-    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
+    # ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
     #
     # Where the crate takes a std `Duration` (`std::time::Duration`, the
     # unsigned length of time of Rust's standard library), this takes any
     # Numeric number of seconds, and where the crate returns one, this returns a
     # Rational number of seconds, exact to the nanosecond, as Ruby's
-    # `Time#subsec` is ([Coming from
-    # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)). So `duration + 1.5` adds a
-    # second and a half, as the crate's `+` with a std `Duration` does, while
-    # `duration * 2` still multiplies by a count, as its `*` with an `i32` (a
-    # 32-bit integer) does. Rust picks which of the crate's operator
+    # `Time#subsec` is ([the Coming from Rust section of
+    # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)). So `duration + 1.5`
+    # adds a second and a half, as the crate's `+` with a std `Duration` does,
+    # while `duration * 2` still multiplies by a count, as its `*` with an `i32`
+    # (a 32-bit integer) does. Rust picks which of the crate's operator
     # implementations runs by the argument's type, and here the operator picks
     # it: `*` and `/` take counts, and `+`, `-`, and the comparisons take spans.
     # A Float crosses as core's `Duration::try_from_secs_f64` reads it, rounding
@@ -129,7 +129,8 @@ module Ferro
       #
       # seconds
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # nanoseconds
       # :   Integer, from -2,147,483,648 to 2,147,483,647, a 32-bit signed
@@ -148,7 +149,8 @@ module Ferro
       #
       # weeks
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -162,7 +164,8 @@ module Ferro
       #
       # days
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -176,7 +179,8 @@ module Ferro
       #
       # hours
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -190,8 +194,8 @@ module Ferro
       #
       # minutes
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError`; SignedDuration.seconds_f64 takes a Float
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError`; SignedDuration.seconds_f64 takes a Float ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -203,8 +207,8 @@ module Ferro
       #
       # seconds
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError`; SignedDuration.seconds_f64 takes a Float
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError`; SignedDuration.seconds_f64 takes a Float ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -218,7 +222,8 @@ module Ferro
       #
       # milliseconds
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -230,7 +235,8 @@ module Ferro
       #
       # microseconds
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -243,7 +249,8 @@ module Ferro
       # nanoseconds
       # :   Integer. One past 64 bits raises `RangeError`, and a Float
       #     `TypeError`; SignedDuration.nanoseconds_i128 takes up to 128 bits
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -834,8 +841,8 @@ module Ferro
       #     Ferro::Time::Duration::ZERO.to_s(3) # => "0.000s"
       def to_s: (?Integer? precision) -> String
       # The value as Rust's `{:?}` prints it, the crate's `Debug`. `inspect`
-      # stays Ruby's ([Coming from
-      # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # stays Ruby's ([the Coming from Rust section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # ### Example
       #

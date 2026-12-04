@@ -27,9 +27,9 @@ module Ferro
     # Float stands for `f64`; ::Time stands for `SystemTime`, as everywhere in
     # this gem.
     #
-    # std's `Instant` is a Numeric number of seconds on the monotonic clock,
-    # as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads it
-    # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)),
+    # std's `Instant` is a Numeric number of seconds on the monotonic clock, as
+    # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads it ([the Coming
+    # from Rust section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)),
     # so InstantExt refines Numeric.
     #
     # Mirrors time's `ext` module
@@ -241,9 +241,9 @@ module Ferro
 
       # Creates std `Duration`s (the unsigned length of time of Rust's standard
       # library) from numbers, each a Rational number of seconds, exact to the
-      # nanosecond, as a std `Duration` is in this gem ([Coming from
-      # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)): `5.std_minutes` is
-      # `300r`.
+      # nanosecond, as a std `Duration` is in this gem ([the Coming from Rust
+      # section of Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)):
+      # `5.std_minutes` is `300r`.
       #
       # Refines Integer as the crate's methods for `u64` (Rust's 64-bit unsigned
       # integer) do, so a negative Integer, or one past 64 bits, raises
@@ -436,10 +436,11 @@ module Ferro
         def std_weeks: () -> Rational
       end
 
-      # SignedDuration arithmetic on std's `Instant`, which is a Numeric
-      # number of seconds on the monotonic clock here, the reading
-      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers
-      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # SignedDuration arithmetic on std's `Instant`, which is a Numeric number
+      # of seconds on the monotonic clock here, the reading
+      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers ([the Coming
+      # from Rust section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # Each method reads that clock and Rust's `Instant::now()` once, takes the
       # receiver as the `Instant` as far from Rust's reading as the receiver is

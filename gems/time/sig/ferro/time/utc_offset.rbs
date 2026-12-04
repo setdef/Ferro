@@ -24,7 +24,7 @@ module Ferro
     #
     # A UtcOffset is frozen and shareable between Ractors, and each method
     # answers in well under a microsecond, parsing and formatting aside
-    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
+    # ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
     #
     # Mirrors time's `UtcOffset`
     # ([src/utc_offset.rs:53-78](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#53-78)).
@@ -47,9 +47,9 @@ module Ferro
       # Creates a UtcOffset from the hours, minutes, and seconds. The sign of
       # the first non-zero component wins: a minute or second with the other
       # sign takes the hour's, as the crate's does. Raises Error::ComponentRange
-      # when a component is out of range, and `RangeError` for one past -128
-      # or 127, and a Float `TypeError`
-      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)). Mirrors time's
+      # when a component is out of range, and `RangeError` for one past -128 or
+      # 127, and a Float `TypeError` ([the Arguments section of
+      # Ferro::Time](rdoc-ref:Ferro::Time@Arguments)). Mirrors time's
       # `UtcOffset::from_hms`
       # ([src/utc_offset.rs:183-206](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#183-206)).
       #
@@ -77,7 +77,8 @@ module Ferro
       #
       # seconds
       # :   Integer. One past 32 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -118,8 +119,8 @@ module Ferro
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
-      #     and `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and `nil` or a Symbol raises `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as #format takes one. Another object, such as
@@ -127,7 +128,7 @@ module Ferro
       #     format items, each call hands the whole description to the crate
       #     again; parse a description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -142,8 +143,8 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError` ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as parse takes one.
@@ -268,7 +269,7 @@ module Ferro
       #     call hands the whole description to the crate again; parse a
       #     description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #

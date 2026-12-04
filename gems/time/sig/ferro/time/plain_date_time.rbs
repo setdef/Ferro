@@ -26,7 +26,7 @@ module Ferro
     #
     # A PlainDateTime is frozen and shareable between Ractors, and each method
     # answers in well under a microsecond, parsing and formatting aside
-    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
+    # ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
     #
     # Mirrors time's `PlainDateTime`
     # ([src/plain_date_time.rs:28-45](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#28-45)).
@@ -77,8 +77,8 @@ module Ferro
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
-      #     and `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and `nil` or a Symbol raises `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as #format takes one. Another object, such as
@@ -86,7 +86,7 @@ module Ferro
       #     format items, each call hands the whole description to the crate
       #     again; parse a description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -102,8 +102,8 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError` ([the
+      #     Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description, as parse takes one.
@@ -504,7 +504,8 @@ module Ferro
       # year
       # :   Integer, from -9999 to 9999, or past them with `large-dates`
       #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
-      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -534,8 +535,8 @@ module Ferro
       # day
       # :   Integer, from 1 to the month's last day. Day 0 raises
       #     Error::ComponentRange too; a negative day, or one past 255,
-      #     `RangeError`; and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`; and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -551,8 +552,8 @@ module Ferro
       # ordinal
       # :   Integer, from 1 to 365, or 366 in a leap year. Day 0 raises
       #     Error::ComponentRange too; a negative day, or one past 65,535,
-      #     `RangeError`; and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`; and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -566,7 +567,8 @@ module Ferro
       #
       # hour
       # :   Integer. A negative hour, or one past 255, raises `RangeError`, and
-      #     a Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -581,8 +583,8 @@ module Ferro
       #
       # minute
       # :   Integer. A negative minute, or one past 255, raises `RangeError`,
-      #     and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -597,8 +599,8 @@ module Ferro
       #
       # second
       # :   Integer. A negative second, or one past 255, raises `RangeError`,
-      #     and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -613,8 +615,8 @@ module Ferro
       #
       # millisecond
       # :   Integer. A negative millisecond, or one past 65,535, raises
-      #     `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -629,8 +631,8 @@ module Ferro
       #
       # microsecond
       # :   Integer. A negative microsecond, or one past 32 bits, raises
-      #     `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -645,8 +647,8 @@ module Ferro
       #
       # nanosecond
       # :   Integer. A negative nanosecond, or one past 32 bits, raises
-      #     `RangeError`, and a Float `TypeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     `RangeError`, and a Float `TypeError` ([the Arguments section of
+      #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -725,7 +727,7 @@ module Ferro
       #     call hands the whole description to the crate again; parse a
       #     description you reuse once, as a
       #     FormatDescription::FormatDescriptionV3
-      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
+      #     ([the Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #

@@ -27,9 +27,9 @@ module Ferro
   # the same rules: which strings parse, how a value prints, how far a date
   # may range, and what an error says.
   #
-  # This module binds the time crate one to one
-  # ([The time crate](rdoc-ref:Ferro::Time@The+time+crate)). Choose a class
-  # by what you hold:
+  # This module binds the time crate one to one ([the "The time crate" section
+  # of Ferro::Time](rdoc-ref:Ferro::Time@The+time+crate)). Choose a class by
+  # what you hold:
   #
   # *   A calendar date: Date. A time of day: Time. Both, with no UTC
   #     offset: PlainDateTime. Both, with an offset: OffsetDateTime, or
@@ -187,18 +187,18 @@ module Ferro
   #     foresaw.
   #
   # *   **RangeError**: An Integer argument too large or too small for the
-  #     crate's integer type ([Arguments](rdoc-ref:Ferro::Time@Arguments)),
-  #     and every input the crate is documented to panic on, refused first
-  #     with the crate's message: arithmetic that overflows (`Date::MAX +
-  #     Duration.days(1)` raises `overflow adding duration to date`; the
-  #     `checked_` methods answer `nil` and the `saturating_` methods stop at
-  #     the limit instead), and `count` or `last` on an iterator that never
-  #     ends. Also a Parsing::Parsed setter given 0 where the crate takes a
-  #     number of at least one.
+  #     crate's integer type ([the Arguments section of
+  #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)), and every input the crate
+  #     is documented to panic on, refused first with the crate's message:
+  #     arithmetic that overflows (`Date::MAX + Duration.days(1)` raises
+  #     `overflow adding duration to date`; the `checked_` methods answer `nil`
+  #     and the `saturating_` methods stop at the limit instead), and `count` or
+  #     `last` on an iterator that never ends. Also a Parsing::Parsed setter
+  #     given 0 where the crate takes a number of at least one.
   #
-  # *   **TypeError**: An argument of a class the method does not take, a
-  #     Float or a Rational where an Integer goes
-  #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)), an unknown version for
+  # *   **TypeError**: An argument of a class the method does not take, a Float
+  #     or a Rational where an Integer goes ([the Arguments section of
+  #     Ferro::Time](rdoc-ref:Ferro::Time@Arguments)), an unknown version for
   #     FormatDescription.parse_borrowed (`invalid version provided`), a
   #     well-known format given a type it cannot format (RFC 3339 for a Date),
   #     and `new` or `allocate` on a class whose values only the crate makes
@@ -282,9 +282,9 @@ module Ferro
   #
   # ## Threads and Ractors
   #
-  # Call the gem from any thread, and from any Ractor. Every call holds
-  # Ruby's global VM lock (the GVL) while the crate works, for the
-  # microseconds [Cost](rdoc-ref:Ferro::Time@Cost) measures, so other
+  # Call the gem from any thread, and from any Ractor. Every call holds Ruby's
+  # global VM lock (the GVL) while the crate works, for the microseconds [the
+  # Cost section of Ferro::Time](rdoc-ref:Ferro::Time@Cost) measures, so other
   # threads wait that long and no longer.
   #
   # Dates, times, offsets, durations, and the other values are frozen and
@@ -353,8 +353,8 @@ module Ferro
   #     given the macro's input as a String: `Ferro::Time.date("2020-01-01")`.
   #
   # *   **A panic (Rust's crash)**: Refused first with `RangeError` or
-  #     `ArgumentError` and the crate's message, or raised as Error
-  #     ([Exceptions](rdoc-ref:Ferro::Time@Exceptions)).
+  #     `ArgumentError` and the crate's message, or raised as Error ([the
+  #     Exceptions section of Ferro::Time](rdoc-ref:Ferro::Time@Exceptions)).
   #
   # The gem leaves out the crate's serde, rand, quickcheck, and wasm-bindgen
   # support, which serve Rust code that Ruby code cannot call, and its
