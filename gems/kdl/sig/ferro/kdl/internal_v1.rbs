@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    class KdlDocument
+      # The text `result` stands for, which `Native.v1_to_v2` and
+      # `Native.v2_to_v1` answer, or raises the KdlError it stands for.
+      private def self.converted: (String | Native::diagnosed result) -> String
+    end
+  end
+end

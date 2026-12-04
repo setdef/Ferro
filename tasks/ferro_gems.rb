@@ -772,8 +772,9 @@ FERRO_GEMS = [
     # computation, so it changes code on every system.
     option_sets: { "v1" => %w[--features=v1] },
     option_platforms: { "v1" => FerroGem::PLATFORMS },
-    # parse_v1 on the four types that parse exists only in a build with v1.
-    feature_sigs: { "v1" => { with: %w[sig/ferro/kdl/v1.rbs sig/ferro/kdl/native_v1.rbs] } },
+    # parse_v1 on the four types that parse, v1_to_v2, v2_to_v1, and ensure_v1
+    # exist only in a build with v1.
+    feature_sigs: { "v1" => { with: %w[sig/ferro/kdl/v1.rbs sig/ferro/kdl/native_v1.rbs sig/ferro/kdl/internal_v1.rbs] } },
     smoke: <<~RUBY),
       require "ferro/kdl"
       # kdl is pure computation, so the smoke test runs it: the features
@@ -786,6 +787,7 @@ FERRO_GEMS = [
       if features.include?("v1")
         v1 = Ferro::Kdl::KdlDocument.parse_v1("node true null")
         abort "kdl did not read KDL 1" unless v1.get("node")[0] == Ferro::Kdl::KdlValue::Bool.new(true)
+        abort "kdl did not convert KDL 1" unless Ferro::Kdl::KdlDocument.v1_to_v2("node true\n") == "node #true\n"
       end
       text = %(// a comment\nnode 1 "two" key=#true {\n    child\n}\n)
       document = Ferro::Kdl::KdlDocument.parse(text)

@@ -97,9 +97,10 @@ module Ferro
   # data (De.from_str and De::Error).
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's `se` module, which writes Ruby's data as KDL, `v1`'s
-  # `v1_to_v2`, `v2_to_v1`, and `ensure_v1`, and the `v1-fallback` feature.
-  # Built with `v1`, the gem reads KDL version 1.0.0 with `parse_v1`
+  # the crate's `se` module, which writes Ruby's data as KDL, and the
+  # `v1-fallback` feature. Built with `v1`, the gem reads KDL version 1.0.0
+  # with `parse_v1` and converts a document between the versions with
+  # `v1_to_v2`, `v2_to_v1`, and `ensure_v1`
   # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   #
   # ## Coming from Rust
@@ -473,7 +474,10 @@ module Ferro
   #
   # The crate's `v1` reads KDL version 1.0.0, through kdl 4.7.1, which it
   # depends on. A build with it defines `parse_v1` on KdlDocument, KdlNode,
-  # KdlEntry, and KdlIdentifier, and changes what KdlEntry#autoformat writes
+  # KdlEntry, and KdlIdentifier; KdlDocument.v1_to_v2 and
+  # KdlDocument.v2_to_v1, which convert a document's text between the
+  # versions; `ensure_v1` on KdlDocument, KdlNode, and KdlEntry, which
+  # rewrites a tree in KDL 1's syntax; and changes what KdlEntry#autoformat writes
   # for an entry that kept its format: it rewrites the entry in KDL 2's
   # syntax, as the crate does
   # ([src/entry.rs:184-185](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#184-185)).
@@ -493,8 +497,12 @@ module Ferro
   # level above it. kdl 4.7.1's own parse takes stack in proportion to the
   # depth, about 2.6 times as many levels to a MiB as the parse of KDL 2,
   # so the 256 MiB thread the gem parses on reaches about 105,000 levels,
-  # and memory, not the stack, bounds `parse_v1`. Size KDL 1 text you do
-  # not trust by the memory its nesting depth would take. A KDL 1 block
+  # and memory, not the stack, bounds `parse_v1` and `v1_to_v2`, which
+  # parses KDL 1 as `parse_v1` does. Size KDL 1 text you do
+  # not trust by the memory its nesting depth would take. `v2_to_v1` reaches
+  # as deep as the parse of KDL 2, and `ensure_v1` takes about 2 KB of stack
+  # for each level, so the thread's 256 MiB holds about 520,000 levels of
+  # it. A KDL 1 block
   # comment recurses once for each token in it, so a long one, closed or
   # not, needs stack in proportion to its length, about 1,500 pairs of `*a`
   # to a MiB.

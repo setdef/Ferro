@@ -5,9 +5,9 @@
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-# SPDX-SnippetComment: the docs of parse_v1 from kdl 6.7.1
-#   src/document.rs:376-382, src/node.rs:350-356, src/entry.rs:216-222,
-#   and src/identifier.rs:108-114
+# SPDX-SnippetComment: the docs of parse_v1, v1_to_v2, v2_to_v1, and
+#   ensure_v1 from kdl 6.7.1 src/document.rs:376-399 and :412, src/node.rs:350-356
+#   and :372, src/entry.rs:216-222 and :290, and src/identifier.rs:108-114
 #++
 
 module Ferro
@@ -40,6 +40,94 @@ module Ferro
       #     document.get("node")[0] == Ferro::Kdl::KdlValue::Bool.new(true) # => true
       #     document.to_s # => "node true null\n"
       def self.parse_v1: (String text) -> KdlDocument
+
+      # Takes a KDL version 1.0.0 document string and answers the same
+      # document, autoformatted into valid KDL version 2.0.0 syntax, as a
+      # new String.
+      #
+      # It is KdlDocument.parse_v1, then #ensure_v2 on the document, then
+      # KdlDocument#to_s, exactly, with the document not kept:
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse_v1(text)
+      #     document.ensure_v2
+      #     document.to_s # => the same String as KdlDocument.v1_to_v2(text)
+      #
+      # Raises KdlError for text that is not a KDL 1 document, with a
+      # KdlDiagnostic for the fault. The comments, the spacing, and the line
+      # breaks of the text stay as written, since the crate rewrites only the
+      # text of each node and entry. An empty String answers an empty
+      # String.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call runs with Ruby's global VM lock released, on a thread with
+      # a large stack, and costs the memory of KdlDocument.parse_v1: it
+      # grows with the square of the nesting depth, about 0.5 KB times the
+      # depth squared
+      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      #
+      # Mirrors `KdlDocument::v1_to_v2`
+      # ([src/document.rs:386](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#386)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.v1_to_v2(%(node "plain" true null\n)) # => "node plain #true #null\n"
+      #     Ferro::Kdl::KdlDocument.v1_to_v2("node #true") # raises Ferro::Kdl::KdlError
+      def self.v1_to_v2: (String text) -> String
+
+      # Takes a KDL version 2.0.0 document string and answers the same
+      # document, autoformatted into valid KDL version 1.0.0 syntax, as a
+      # new String.
+      #
+      # It is KdlDocument.parse_v2, then #ensure_v1 on the document, then
+      # KdlDocument#to_s, exactly, with the document not kept. Raises
+      # KdlError for text that is not a KDL 2 document, with a
+      # KdlDiagnostic for the fault. The text and the lock are those of
+      # KdlDocument.v1_to_v2.
+      #
+      # The call reaches as deep as KdlDocument.parse_v2 does, on a thread
+      # with a large stack.
+      #
+      # Mirrors `KdlDocument::v2_to_v1`
+      # ([src/document.rs:395](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#395)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.v2_to_v1("node plain #true #null\n") # => %(node "plain" true null\n)
+      #     Ferro::Kdl::KdlDocument.v2_to_v1("node true") # raises Ferro::Kdl::KdlError
+      def self.v2_to_v1: (String text) -> String
+
+      # Rewrites the text of each node and entry as KDL version 1.0.0 writes
+      # it, and answers `nil`: each node's name and type annotation is
+      # written again from its value, and each entry's value as KDL 1 writes
+      # it, so `#true`, `#false`, and `#null` lose their `#`, a raw string
+      # takes the `r` KDL 1 puts before its `#`, and a String that a bare
+      # identifier can write gains quotes. KDL 1 ends the last node of a
+      # document with a semicolon, so a last node whose trailing text has a
+      # line break and no `;` ends with one.
+      #
+      # Raises FrozenError on a frozen document. The call recurses over the
+      # document's levels, and takes about 2 KB of stack for each, so it
+      # runs on a large stack when the document nests deeply; that stack
+      # holds about 520,000 levels.
+      #
+      # Mirrors `KdlDocument::ensure_v1`
+      # ([src/document.rs:413](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#413)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse_v2("node plain #true #null\n")
+      #     document.ensure_v1
+      #     document.to_s # => %(node "plain" true null\n)
+      def ensure_v1: () -> nil
     end
 
     class KdlNode
@@ -63,6 +151,26 @@ module Ferro
       #     node = Ferro::Kdl::KdlNode.parse_v1("node true key=null { child; }")
       #     node["key"] == Ferro::Kdl::KdlValue::Null # => true
       def self.parse_v1: (String text) -> KdlNode
+
+      # Rewrites the text of the node and everything in it as KDL version
+      # 1.0.0 writes it, as KdlDocument#ensure_v1 does, and answers `nil`.
+      # The node's name and type annotation are written again from their
+      # values, so one that KDL 1 cannot write bare is quoted.
+      #
+      # Raises FrozenError on a frozen node. The call recurses over the
+      # node's levels, as KdlDocument#ensure_v1 does, on a large stack when
+      # the node nests deeply.
+      #
+      # Mirrors `KdlNode::ensure_v1`
+      # ([src/node.rs:373](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#373)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse(%[(t)"my node" #true plain key=#null { child #false; }])
+      #     node.ensure_v1
+      #     node.to_s # => %[(t)"my node" true "plain" key=null { child false; }]
+      def ensure_v1: () -> nil
     end
 
     class KdlEntry
@@ -87,6 +195,39 @@ module Ferro
       #     entry.name.value # => "key"
       #     entry.value == Ferro::Kdl::KdlValue::Null # => true
       def self.parse_v1: (String text) -> KdlEntry
+
+      # Rewrites the text of the entry's value as KDL version 1.0.0 writes
+      # it, and answers `nil`: `#true`, `#false`, and `#null` lose their
+      # `#`, a raw string takes the `r` KDL 1 puts before its `#`, and a
+      # String that a bare identifier can write gains quotes.
+      #
+      # An entry that has no format, because KdlEntry.new made it or
+      # #clear_format cleared it, is written from its value, and an Integer
+      # is cut to its low 64 bits as a signed integer, as Rust's `as i64`
+      # does (`*i as i64`,
+      # [src/entry.rs:371](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#371)):
+      # `2**63` is written `-9223372036854775808`, and `2**64` is written
+      # `0`. An entry that kept its format keeps the text it was read with,
+      # whatever its Integer.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::ensure_v1`
+      # ([src/entry.rs:291](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#291)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(" #true")
+      #     entry.ensure_v1
+      #     entry.to_s # => " true"
+      #
+      #     Ferro::Kdl::KdlEntry.parse(" plain").tap(&:ensure_v1).to_s # => %( "plain")
+      #
+      #     built = Ferro::Kdl::KdlEntry.new(2**64)
+      #     built.ensure_v1
+      #     built.to_s # => " 0"
+      def ensure_v1: () -> nil
     end
 
     class KdlIdentifier

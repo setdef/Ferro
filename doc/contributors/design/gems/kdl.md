@@ -85,13 +85,15 @@ the crate's `de` module ("Deserializing"): `De.from_str`, which is
 In a build with the `v1` feature ("Cargo features"), `parse_v1` on
 `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`
 (`src/document.rs:377`, `src/node.rs:352`, `src/entry.rs:218`,
-`src/identifier.rs:111`), and `Ferro::Kdl::FEATURES`.
+`src/identifier.rs:111`), `KdlDocument.v1_to_v2` and `.v2_to_v1`
+(`src/document.rs:386`, `:395`), `ensure_v1` on `KdlDocument`, `KdlNode`,
+and `KdlEntry` (`src/document.rs:413`, `src/node.rs:373`,
+`src/entry.rs:291`), and `Ferro::Kdl::FEATURES`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the `serde` feature's `se` module;
-- the `v1` feature's `v1_to_v2`, `v2_to_v1`, and `ensure_v1`; and
+- the `serde` feature's `se` module; and
 - the `v1-fallback` feature.
 
 The gem's own code builds a wrapper around a native value with a private
@@ -1352,8 +1354,53 @@ as the platform row of `translation.md` has it. The option set is
 and CI's `options` job runs it on Linux. The tests branch on `FEATURES`,
 so the default build fails when `v1` leaks into it
 (`test_features.rb`), and a build with it ports kdl's own
-`v1_to_v2_format` test, which pins the changed `autoformat`
-(`test_v1.rb`; `v1_v2_conversions` waits for `v1_to_v2` and `v2_to_v1`).
+`v1_to_v2_format` test, which pins the changed `autoformat`, and its
+`v1_v2_conversions` test (`test_v1.rb`), which reads the two conversions on
+the crate's Zellij document. The test's last two assertions call
+`detect_v1` and `detect_v2`, which are `pub(crate)` (`src/document.rs:475`,
+`:507`), so they are outside the crate's public API and the gem does not
+bind them ("Deprecated, hidden, and private items" in
+[`translation.md`](../translation.md)).
+
+### Converting between the versions
+
+`v1_to_v2` and `v2_to_v1` take a String and answer a String
+(`src/document.rs:385-399`). Each is the crate's own composition, a parse,
+`ensure_v2` or `ensure_v1` on the document, and `to_string`, and the gem
+calls the crate's function whole rather than composing the Ruby methods,
+so a release that changed the composition changes the gem's answer with it.
+Both run as a parse does: without the GVL, on the thread with the large
+stack (`stack::deep`), the text copied to a Rust String first, and the
+document dropped on that thread, where kdl's `Drop` has the stack to
+recurse. Their error is a `KdlError`, from the parse, answered as
+`[input, diagnostics]` for Ruby to raise, as a parse answers it. Neither
+takes a document, so neither has a `Tree` to count levels in.
+
+`ensure_v1` is the `&mut self` row, as `ensure_v2` is: it changes the
+receiver, answers `nil`, reaches deep, so `Reach::Deep` runs it on the large
+stack for a tree nested more than 64 levels, and the tree counts its levels
+again afterward. kdl 4.7.1's identifier type, which it builds a node's name
+and annotation from (`src/node.rs:374-379`), and the `i64` it writes an
+Integer through (`src/entry.rs:371`) are the crate's, and neither reaches
+Ruby.
+
+That `*i as i64` cuts an Integer to its low 64 bits when an entry has no
+format and `ensure_v1` writes it from its value: `2**63` is written
+`-9223372036854775808` and `2**64` is `0`. It is the crate's behavior, so the
+gem keeps it, and the RDoc of `KdlEntry#ensure_v1` says so, with
+`test_ensure_v1_cuts_an_integer_without_a_format_to_an_i64` and a Rust test
+pinning it. An entry that kept its format keeps the text it was read with.
+
+The facts that constrain these on setdef/Ferro#273, measured in a Rust
+program on kdl 6.7.1 with `v1`: `v1_to_v2` reaches as deep as `parse_v1`
+and its memory grows with the square of the depth, as `parse_v1`'s does;
+`v2_to_v1` reaches as deep as KDL 2's parse; `ensure_v1` takes about 2 KB
+of stack for each level (2,032, 2,000, and 1,760 levels to a MiB on Linux,
+macOS, and Windows), about 520,000 levels on 256 MiB; and none panicked.
+`test_v1.rb` runs a document for each on a Ruby thread: 700 levels for
+`v1_to_v2`, deeper than the 1 MiB thread holds for kdl 4.7.1's parse, and
+12,000 levels for `v2_to_v1` and for `ensure_v1` on a document and a node,
+and that the conversions release the GVL.
 
 Declaring `v1` adds six packages to `Cargo.lock`, all of kdl 4.7.1's
 parser, which `parse_v1` needs and the gem has no way to do without: kdl

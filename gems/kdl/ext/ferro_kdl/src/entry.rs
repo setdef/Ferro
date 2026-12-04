@@ -315,6 +315,12 @@ fn ensure_v2(ruby: &Ruby, entry: Obj<Entry>) -> Result<(), Error> {
     changed(ruby, entry, KdlEntry::ensure_v2)
 }
 
+/// `ensure_v1` (`src/entry.rs:291`).
+#[cfg(feature = "v1")]
+fn ensure_v1(ruby: &Ruby, entry: Obj<Entry>) -> Result<(), Error> {
+    changed(ruby, entry, KdlEntry::ensure_v1)
+}
+
 /// Ends the loan of `entry`'s place to a block and runs `change`, which
 /// stores what the block had through the crate's `&mut` accessor, under
 /// one lock (`borrow.rs`).
@@ -507,6 +513,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("entry_keep_format", function!(keep_format, 1))?;
     native.define_singleton_method("entry_autoformat", function!(autoformat, 1))?;
     native.define_singleton_method("entry_ensure_v2", function!(ensure_v2, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("entry_ensure_v1", function!(ensure_v1, 1))?;
     native.define_singleton_method("entry_return_name", function!(return_name, 2))?;
     native.define_singleton_method("entry_return_value", function!(return_value, 2))?;
     native.define_singleton_method("entry_return_ty", function!(return_ty, 2))?;
@@ -540,6 +548,19 @@ mod tests {
         assert_eq!(entry.name().map(kdl::KdlIdentifier::value), Some("key"));
         assert_eq!(entry.value(), &kdl::KdlValue::Null);
         assert!(parse_text("key=null").is_err());
+    }
+
+    /// `ensure_v1` writes an entry that kept no format from its value, and
+    /// cuts an Integer to an `i64` with `*i as i64` (`src/entry.rs:371`),
+    /// which the gem keeps.
+    #[cfg(feature = "v1")]
+    #[test]
+    fn ensure_v1_cuts_an_integer_without_a_format_to_an_i64() {
+        for (integer, text) in [(1_i128 << 63, " -9223372036854775808"), (1 << 64, " 0")] {
+            let mut entry = super::KdlEntry::new(kdl::KdlValue::Integer(integer));
+            entry.ensure_v1();
+            assert_eq!(entry.to_string(), text);
+        }
     }
 
     /// The message of the panic `index` raises on `node`.

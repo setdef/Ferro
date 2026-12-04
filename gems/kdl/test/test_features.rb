@@ -34,6 +34,20 @@ class TestFeatures < Minitest::Test
     end
   end
 
+  # `v1` also adds v1_to_v2 and v2_to_v1 on KdlDocument (src/document.rs:385,
+  # :394) and ensure_v1 on KdlDocument, KdlNode, and KdlEntry
+  # (src/document.rs:413, src/node.rs:373, src/entry.rs:291).
+  def test_the_conversions_and_ensure_v1_need_their_feature
+    built = BUILT.include?("v1")
+
+    %i[v1_to_v2 v2_to_v1].each do |conversion|
+      assert_equal built, Kdl::KdlDocument.respond_to?(conversion), conversion
+    end
+    [Kdl::KdlDocument, Kdl::KdlNode, Kdl::KdlEntry].each do |type|
+      assert_equal built, type.method_defined?(:ensure_v1), type
+    end
+  end
+
   # An entry's autoformat of a kept format differs between the builds
   # (src/entry.rs:184-185): with `v1` it writes a string that is a plain
   # identifier without its quotes, as KDL 2 does, and without it keeps the

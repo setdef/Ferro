@@ -114,6 +114,48 @@ fn parse_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, parse_v1_text)
 }
 
+/// A conversion function of kdl's: `KdlDocument::v1_to_v2` or `v2_to_v1`.
+#[cfg(feature = "v1")]
+type Converter = fn(&str) -> Result<String, KdlError>;
+
+/// `KdlDocument::v1_to_v2` (`src/document.rs:385-390`), which parses KDL 1
+/// through kdl 4.7.1, rewrites the document as KDL 2, and prints it.
+#[cfg(feature = "v1")]
+fn v1_to_v2_text(text: &str) -> Result<String, KdlError> {
+    KdlDocument::v1_to_v2(text)
+}
+
+/// `KdlDocument::v2_to_v1` (`src/document.rs:394-399`).
+#[cfg(feature = "v1")]
+fn v2_to_v1_text(text: &str) -> Result<String, KdlError> {
+    KdlDocument::v2_to_v1(text)
+}
+
+/// Converts `text` with `converter`, without the GVL, on a large stack, and
+/// answers the converted text, or `[input, diagnostics]` for kdl's error.
+#[cfg(feature = "v1")]
+fn convert_with(ruby: &Ruby, text: String, converter: Converter) -> Result<Value, Error> {
+    let outcome = gvl::released(ruby, move || stack::deep(|| converter(&text)))?
+        .and_then(|outcome| outcome)
+        .map_err(|panic| panic.into_error(ruby))?;
+    Ok(match outcome {
+        Ok(answer) => ruby.str_new(&answer).as_value(),
+        Err(error) => failure(ruby, &error),
+    })
+}
+
+/// `KdlDocument.v1_to_v2`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn v1_to_v2(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    convert_with(ruby, text, v1_to_v2_text)
+}
+
+/// `KdlDocument.v2_to_v1`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn v2_to_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    convert_with(ruby, text, v2_to_v1_text)
+}
+
 /// Parses `text` with `parser`, without the GVL, on a large stack.
 fn parse_with(ruby: &Ruby, text: String, parser: Parser) -> Result<Value, Error> {
     let outcome = gvl::released(ruby, move || {
@@ -380,6 +422,12 @@ fn ensure_v2(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
     changed(ruby, document, Reach::Deep, KdlDocument::ensure_v2)
 }
 
+/// `ensure_v1` (`src/document.rs:413`), which recurses over the nodes.
+#[cfg(feature = "v1")]
+fn ensure_v1(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(ruby, document, Reach::Deep, KdlDocument::ensure_v1)
+}
+
 /// Ends the loan of `document`'s place to a block and runs `change`, which
 /// stores what the block had through the crate's `&mut` accessor, under
 /// one lock (`borrow.rs`).
@@ -494,6 +542,12 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("from_str", function!(from_str, 1))?;
     #[cfg(feature = "v1")]
     native.define_singleton_method("parse_v1", function!(parse_v1, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("v1_to_v2", function!(v1_to_v2, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("v2_to_v1", function!(v2_to_v1, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("document_ensure_v1", function!(ensure_v1, 1))?;
     native.define_singleton_method("document_to_s", function!(to_s, 1))?;
     native.define_singleton_method("document_debug", function!(debug, 1))?;
     native.define_singleton_method("document_eq", function!(eq, 2))?;
@@ -545,6 +599,21 @@ mod tests {
         assert_eq!(super::parse_v1_text(text).unwrap().to_string(), text);
         assert!(parse_v2_text("node true").is_err());
         assert!(super::parse_v1_text("node #true").is_err());
+    }
+
+    /// `v1_to_v2` and `v2_to_v1` (`src/document.rs:385-399`) rewrite a
+    /// document in the other version's syntax and keep its comments and
+    /// layout, and each refuses text in the other version's syntax with
+    /// kdl's error.
+    #[cfg(feature = "v1")]
+    #[test]
+    fn the_conversions_rewrite_a_document_in_the_other_versions_syntax() {
+        let v1 = "// c\nnode \"plain\" true null key=false {\n    child 0x10;\n}\n";
+        let v2 = "// c\nnode plain #true #null key=#false {\n    child 0x10;\n}\n";
+        assert_eq!(super::v1_to_v2_text(v1).unwrap(), v2);
+        assert_eq!(super::v2_to_v1_text(v2).unwrap(), v1);
+        assert!(super::v1_to_v2_text("node #true").is_err());
+        assert!(super::v2_to_v1_text("node true").is_err());
     }
 
     /// kdl's `Display` writes a parsed document back as it was read, which

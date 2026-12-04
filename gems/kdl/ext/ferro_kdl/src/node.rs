@@ -378,6 +378,12 @@ fn ensure_v2(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
     changed(ruby, node, Reach::Deep, KdlNode::ensure_v2)
 }
 
+/// `ensure_v1` (`src/node.rs:373`), which recurses over the children.
+#[cfg(feature = "v1")]
+fn ensure_v1(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::ensure_v1)
+}
+
 /// `clear` (`src/node.rs:573`), which empties the entries.
 fn clear(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
     changed(ruby, node, Reach::Flat, KdlNode::clear)
@@ -671,6 +677,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         function!(autoformat_no_comments, 1),
     )?;
     native.define_singleton_method("node_ensure_v2", function!(ensure_v2, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("node_ensure_v1", function!(ensure_v1, 1))?;
     native.define_singleton_method("node_clear", function!(clear, 1))?;
     native.define_singleton_method("node_return_name", function!(return_name, 2))?;
     native.define_singleton_method("node_return_ty", function!(return_ty, 2))?;
