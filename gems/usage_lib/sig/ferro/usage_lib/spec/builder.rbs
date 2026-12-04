@@ -27,239 +27,735 @@ module Ferro
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
-    # ### Example
+    # ### Examples
     #
-    #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").short("v").long("verbose").help("Enable verbose output").build
-    #     flag.short # => ["v"]
+    # The `-v --verbose` flag of `deploy`, built in Ruby:
+    #
+    #     verbose = Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").short("v").long("verbose").help("Print each step").global(true).build
+    #     verbose.short # => ["v"]
+    #     verbose.usage # => "-v --verbose"
+    #     verbose.global # => true
+    #
+    # A frozen builder is a template: each #build answers a new flag, and a
+    # setter raises.
+    #
+    #     template = Ferro::UsageLib::SpecFlagBuilder.new.long("env").freeze
+    #     template.build.equal?(template.build) # => false
+    #
+    #     # Wrong: a frozen builder takes no more settings.
+    #     template.help("Where to deploy")
+    #     # raises FrozenError: can't modify frozen Ferro::UsageLib::SpecFlagBuilder
     class SpecFlagBuilder
       include Model::Owned
-      # A builder with nothing set. Mirrors `SpecFlagBuilder::new`.
+      # A builder with nothing set. Mirrors `SpecFlagBuilder::new`
+      # ([src/spec/builder.rs:48-51](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#48-51)).
+      # On a subclass of this class, `new` answers an instance of the
+      # subclass, and its #build still answers a SpecFlag; to build instances
+      # of a subclass of SpecFlag, call SpecFlag.builder on that subclass.
+      #
+      # ### Example
+      #
+      # A flag built from a new builder has nothing set:
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.build
+      #     flag.name # => ""
+      #     flag.long # => []
+      #
+      #     class DeployFlagBuilder < Ferro::UsageLib::SpecFlagBuilder
+      #     end
+      #
+      #     DeployFlagBuilder.new.class # => DeployFlagBuilder
+      #     DeployFlagBuilder.new.build.class # => Ferro::UsageLib::SpecFlag
       def self.new: () -> instance
       # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
-      # the same. Mirrors `SpecFlagBuilder::default`.
+      # the same. Mirrors `SpecFlagBuilder::default`, which Rust derives
+      # ([src/spec/builder.rs:41](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#41)).
+      #
+      # ### Example
+      #
+      # Each call answers a new builder, with the same empty settings:
+      #
+      #     builder = Ferro::UsageLib::SpecFlagBuilder.default
+      #     builder.debug == Ferro::UsageLib::SpecFlagBuilder.new.debug # => true
+      #     builder.equal?(Ferro::UsageLib::SpecFlagBuilder.default) # => false
       def self.default: () -> instance
       # The SpecFlag built, not frozen and yours to change, with what usage-lib
-      # works out at the end (its usage line, and a name from its first long
-      # or short spelling where none was set). Uses the builder up, unless it is
-      # frozen. Mirrors `SpecFlagBuilder::build`.
+      # works out at the end: its usage line, and a name from its first long
+      # or short spelling where none was set. usage-lib writes the usage line
+      # before it fills in the name, so a flag built without #name gets a
+      # usage line that starts with `:`; set the name to avoid it. A flag with
+      # #default_missing gets an argument that is not required, and one with
+      # #allow_hyphen_values an argument whose `double_dash` is
+      # `SpecDoubleDashChoices::Automatic`. Uses the builder up, unless it is
+      # frozen. Mirrors `SpecFlagBuilder::build`
+      # ([src/spec/builder.rs:490-513](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#490-513)).
+      #
+      # ### Examples
+      #
+      # Build the `--env` flag of `deploy run`:
+      #
+      #     builder = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>"))
+      #     env = builder.build
+      #     env.usage # => "--env <env>"
+      #     env.frozen? # => false
+      #
+      #     # Wrong: build uses the builder up.
+      #     builder.build
+      #     # raises IOError: Ferro::UsageLib::SpecFlagBuilder consumed by build
+      #
+      # A flag built without a name takes it from its long spelling, after
+      # its usage line was written:
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.long("force").build
+      #     force.name # => "force"
+      #     force.usage # => ": --force"
       def build: () -> SpecFlag
       # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields): the flag so far, and
+      # whether #allow_hyphen_values was set.
+      #
+      # ### Example
+      #
+      #     builder = Ferro::UsageLib::SpecFlagBuilder.new.long("force")
+      #     builder.debug.start_with?("SpecFlagBuilder { inner: SpecFlag {") # => true
+      #     builder.debug.include?('long: ["force"]') # => true
+      #     builder.debug.end_with?("allow_hyphen_values: false }") # => true
       def debug: () -> String
       # Set the flag name. Mirrors `SpecFlagBuilder::name`
       # ([src/spec/builder.rs:54-57](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#54-57)).
+      # A later call replaces the name. A name that differs from the first
+      # spelling shows in the usage line, before a colon.
+      #
+      # ### Example
+      #
+      # Name a flag apart from its spelling:
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("environment").long("env").build
+      #     flag.name # => "environment"
+      #     flag.usage # => "environment: --env"
       def name: (String name) -> self
       # Add a short flag character (can be called multiple times). Mirrors
       # `SpecFlagBuilder::short`
       # ([src/spec/builder.rs:60-63](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#60-63)).
+      # Give the character without its `-`: Rust takes one `char`, so a String
+      # of any other length raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").short("v").short("V").build
+      #     flag.short # => ["v", "V"]
+      #
+      #     # Wrong: the dash is not part of the character.
+      #     Ferro::UsageLib::SpecFlagBuilder.new.short("-v")
+      #     # raises TypeError: "-v" is not one character, as a char is
       def short: (String c) -> self
       # Add multiple short flags at once. Mirrors
       # `SpecFlagBuilder::shorts`
       # ([src/spec/builder.rs:66-69](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#66-69)).
+      # Takes an Array of one-character Strings, added after any the builder
+      # has.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").short("v").shorts(%w[V d]).build
+      #     flag.short # => ["v", "V", "d"]
+      #
+      #     # Wrong: a String is not an Array of characters.
+      #     Ferro::UsageLib::SpecFlagBuilder.new.shorts("vV")
+      #     # raises TypeError: no implicit conversion of String into Array
       def shorts: (Array[String] chars) -> self
       # Add a long flag name (can be called multiple times). Mirrors
       # `SpecFlagBuilder::long`
       # ([src/spec/builder.rs:72-75](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#72-75)).
+      # Give the name without its `--`. The first long name is the one the
+      # usage line shows.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").long("environment").build
+      #     flag.long # => ["env", "environment"]
+      #     flag.usage # => "--env"
       def long: (String name) -> self
       # Add multiple long flags at once. Mirrors
       # `SpecFlagBuilder::longs`
       # ([src/spec/builder.rs:78-85](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#78-85)).
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("dry-run").longs(%w[dry-run noop]).build
+      #     flag.long # => ["dry-run", "noop"]
       def longs: (Array[String] names) -> self
       # Add a default value (can be called multiple times for var flags).
       # Mirrors `SpecFlagBuilder::default_value`
       # ([src/spec/builder.rs:88-92](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#88-92)).
+      # It also makes the flag not required, so call #required after it, not
+      # before, to keep a flag with a default required.
+      #
+      # ### Example
+      #
+      # Whether the flag is required depends on the order of #required and
+      # #default_value:
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").required(true).default_value("staging").build
+      #     env.default # => ["staging"]
+      #     env.required # => false
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").default_value("staging").required(true).build
+      #     env.required # => true
       def default_value: (String value) -> self
       # Add multiple default values at once. Mirrors
       # `SpecFlagBuilder::default_values`
       # ([src/spec/builder.rs:95-107](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#95-107)).
+      # Once the flag has a default, it is not required; an empty Array
+      # changes neither.
+      #
+      # ### Example
+      #
+      #     regions = Ferro::UsageLib::SpecFlagBuilder.new.name("region").long("region").var(true).default_values(%w[us-east eu-west]).build
+      #     regions.default # => ["us-east", "eu-west"]
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.long("region").required(true).default_values([]).build.required # => true
       def default_values: (Array[String] values) -> self
       # Set help text. Mirrors `SpecFlagBuilder::help`
       # ([src/spec/builder.rs:110-113](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#110-113)).
+      # A later call replaces it. #build leaves SpecFlag#help_first_line
+      # `nil`, where reading a spec sets it from the help; set it with
+      # #help_first_line.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").help("Deploy even if checks fail").build
+      #     flag.help # => "Deploy even if checks fail"
+      #     flag.help_first_line # => nil
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecFlagBuilder::help_long`
       # ([src/spec/builder.rs:116-119](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#116-119)).
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force")
+      #       .help("Deploy even if checks fail")
+      #       .help_long("Deploy even if the health checks fail.\nUse it only to fix a broken deploy.")
+      #       .build
+      #     flag.help_long.lines.size # => 2
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors `SpecFlagBuilder::help_md`
       # ([src/spec/builder.rs:122-125](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#122-125)).
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").help_md("Skip the **health checks**").build
+      #     flag.help_md # => "Skip the **health checks**"
       def help_md: (String text) -> self
       # Add a semantic note rendered in help and generated documentation.
       # Mirrors `SpecFlagBuilder::note`
       # ([src/spec/builder.rs:128-131](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#128-131)).
+      # Each call adds a SpecAdmonition after those the builder has.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").note("Reads DEPLOY_ENV when not given").build
+      #     flag.admonitions # => [Ferro::UsageLib::SpecAdmonition.note("Reads DEPLOY_ENV when not given")]
       def note: (String text) -> self
       # Add a semantic warning rendered in help and generated documentation.
       # Mirrors `SpecFlagBuilder::warning`
       # ([src/spec/builder.rs:134-137](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#134-137)).
+      # Notes and warnings share one list, in the order you add them.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force")
+      #       .note("Logs who forced the deploy").warning("Skips the health checks").build
+      #     flag.admonitions.map(&:kind) # => [Ferro::UsageLib::SpecAdmonitionKind::Note, Ferro::UsageLib::SpecAdmonitionKind::Warning]
       def warning: (String text) -> self
       # Label the audience or compatibility surface this flag is for. Mirrors
       # `SpecFlagBuilder::surface`
       # ([src/spec/builder.rs:140-143](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#140-143)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("token").long("token").surface("ci").build.surface # => "ci"
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecFlagBuilder::available_if`
       # ([src/spec/builder.rs:146-149](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#146-149)).
+      # The condition is text for readers of the help; a parse does not check
+      # it.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("region").long("region").available_if("the app runs on more than one region").build
+      #     flag.available_if # => ["the app runs on more than one region"]
       def available_if: (String condition) -> self
       # Set as variadic (can be specified multiple times). Mirrors
       # `SpecFlagBuilder::var`
       # ([src/spec/builder.rs:152-155](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#152-155)).
+      #
+      # ### Example
+      #
+      # A `--server` flag a command line can give once for each server:
+      #
+      #     servers = Ferro::UsageLib::SpecFlagBuilder.new.name("server").long("server").arg(Ferro::UsageLib::SpecArg.from("<host>")).var(true).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(servers).build
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --server web1 --server web2])
+      #     output.flags.values.first.try_as_multi_string # => ["web1", "web2"]
       def var: (bool is_var) -> self
       # Set minimum count for variadic flag. Mirrors
       # `SpecFlagBuilder::var_min`
       # ([src/spec/builder.rs:158-161](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#158-161)).
+      # Takes an Integer of zero or more.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("server").long("server").var(true).var_min(1).build.var_min # => 1
+      #
+      #     # Wrong: a count is never negative.
+      #     Ferro::UsageLib::SpecFlagBuilder.new.var_min(-1)
+      #     # raises RangeError: can't convert negative integer to unsigned
       def var_min: (Integer min) -> self
       # Set maximum count for variadic flag. Mirrors
       # `SpecFlagBuilder::var_max`
       # ([src/spec/builder.rs:164-167](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#164-167)).
+      # Takes an Integer of zero or more. The builder does not check it
+      # against #var_min.
+      #
+      # ### Example
+      #
+      #     flag = Ferro::UsageLib::SpecFlagBuilder.new.name("server").long("server").var(true).var_min(1).var_max(3).build
+      #     [flag.var_min, flag.var_max] # => [1, 3]
       def var_max: (Integer max) -> self
       # Set as required. Mirrors `SpecFlagBuilder::required`
       # ([src/spec/builder.rs:170-173](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#170-173)).
+      # A later #default_value or a non-empty #default_values sets it back to
+      # `false`.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("token").long("token").required(true).build.required # => true
       def required: (bool is_required) -> self
       # Add a flag whose presence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if`
       # ([src/spec/builder.rs:176-179](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#176-179)).
+      # Name the other flag by a spelling with its dashes, such as `--force`.
+      #
+      # ### Example
+      #
+      # A `--reason` flag that `--force` calls for:
+      #
+      #     reason = Ferro::UsageLib::SpecFlagBuilder.new.name("reason").long("reason").arg(Ferro::UsageLib::SpecArg.from("<reason>")).required_if("--force").build
+      #     reason.required_if # => ["--force"]
       def required_if: (String flag) -> self
       # Add flags whose presence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if_any`
       # ([src/spec/builder.rs:182-191](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#182-191)).
+      # They go in the same list as #required_if adds to, SpecFlag#required_if.
+      #
+      # ### Example
+      #
+      #     reason = Ferro::UsageLib::SpecFlagBuilder.new.name("reason").long("reason").required_if("--force").required_if_any(%w[--skip-checks --rollback]).build
+      #     reason.required_if # => ["--force", "--skip-checks", "--rollback"]
       def required_if_any: (Array[String] flags) -> self
       # Add a selector/value condition that makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if_eq`
       # ([src/spec/builder.rs:194-200](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#194-200)).
+      # Give the selector as a flag's dashed spelling, or an argument's
+      # name.
+      #
+      # ### Example
+      #
+      # A `--token` flag that a deploy to production calls for:
+      #
+      #     token = Ferro::UsageLib::SpecFlagBuilder.new.name("token").long("token").required_if_eq("--env", "production").build
+      #     token.required_if_eq # => [Ferro::UsageLib::SpecRequiredIfEq.new("--env", "production")]
       def required_if_eq: (String selector, String value) -> self
       # Set selector/value conditions which must all match to require this
       # flag. Mirrors `SpecFlagBuilder::required_if_eq_all`
       # ([src/spec/builder.rs:203-220](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#203-220)).
+      # Takes an Array of `[selector, value]` pairs, added after any the
+      # builder has.
+      #
+      # ### Example
+      #
+      #     token = Ferro::UsageLib::SpecFlagBuilder.new.name("token").long("token")
+      #       .required_if_eq_all([["--env", "production"], ["--region", "eu-west"]]).build
+      #     token.required_if_eq_all.map(&:value) # => ["production", "eu-west"]
+      #
+      #     # Wrong: the pairs go in an Array, not a Hash.
+      #     Ferro::UsageLib::SpecFlagBuilder.new.required_if_eq_all({ "--env" => "production" })
+      #     # raises TypeError: no implicit conversion of Hash into Array
       def required_if_eq_all: (Array[[String, String]] conditions) -> self
       # Add a flag whose absence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_unless`
       # ([src/spec/builder.rs:223-226](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#223-226)).
+      #
+      # ### Example
+      #
+      # A `--version` flag a command line can leave out when it gives `--latest`:
+      #
+      #     version = Ferro::UsageLib::SpecFlagBuilder.new.name("version").long("version").required_unless("--latest").build
+      #     version.required_unless # => ["--latest"]
       def required_unless: (String flag) -> self
       # Add flags where the absence of all of them makes this flag required.
       # Mirrors `SpecFlagBuilder::required_unless_any`
       # ([src/spec/builder.rs:229-238](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#229-238)).
+      # They go in the same list as #required_unless adds to,
+      # SpecFlag#required_unless.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecFlagBuilder.new.name("version").long("version").required_unless_any(%w[--latest --previous]).build
+      #     version.required_unless # => ["--latest", "--previous"]
       def required_unless_any: (Array[String] flags) -> self
       # Add selectors which must all be present to waive this flag's
       # requirement. Mirrors `SpecFlagBuilder::required_unless_all`
       # ([src/spec/builder.rs:241-250](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#241-250)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecFlagBuilder.new.name("version").long("version").required_unless_all(%w[--branch --commit]).build
+      #     version.required_unless_all # => ["--branch", "--commit"]
+      #     version.required_unless # => []
       def required_unless_all: (Array[String] flags) -> self
       # Set as global (available to subcommands). Mirrors
       # `SpecFlagBuilder::global`
       # ([src/spec/builder.rs:253-256](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#253-256)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").long("verbose").global(true).build.global # => true
+      #
+      #     # Wrong: Rust's bool takes only true or false.
+      #     Ferro::UsageLib::SpecFlagBuilder.new.global("yes")
+      #     # raises TypeError: wrong argument type String (expected true or false)
       def global: (bool is_global) -> self
       # Set as hidden. Mirrors `SpecFlagBuilder::hide`
       # ([src/spec/builder.rs:259-262](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#259-262)).
+      # A hidden flag still parses; help and a command's usage line leave it
+      # out.
+      #
+      # ### Example
+      #
+      #     debug = Ferro::UsageLib::SpecFlagBuilder.new.name("debug").long("debug").hide(true).build
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(debug).build.usage # => ""
       def hide: (bool is_hidden) -> self
       # Set as count flag. Mirrors `SpecFlagBuilder::count`
       # ([src/spec/builder.rs:265-268](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#265-268)).
+      #
+      # ### Example
+      #
+      # A `-v` that a command line repeats for more detail:
+      #
+      #     verbose = Ferro::UsageLib::SpecFlagBuilder.new.name("verbose").short("v").var(true).count(true).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(verbose).build
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -vvv])
+      #     output.flags.values.first.try_as_multi_bool # => [true, true, true]
+      #     output.as_env["usage_verbose"] # => "3"
       def count: (bool is_count) -> self
       # Allow this flag's value to start with `-`. Mirrors
       # `SpecFlagBuilder::allow_hyphen_values`
       # ([src/spec/builder.rs:271-281](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#271-281)).
+      # usage-lib records it on the flag's argument, in either order of this
+      # call and #arg, so a flag without an argument keeps nothing of it.
+      #
+      # ### Example
+      #
+      #     arg = Ferro::UsageLib::SpecArg.from("<offset>")
+      #     offset = Ferro::UsageLib::SpecFlagBuilder.new.name("offset").long("offset").allow_hyphen_values(true).arg(arg).build
+      #     offset.allow_hyphen_values # => true
+      #     offset.arg.double_dash # => Ferro::UsageLib::SpecDoubleDashChoices::Automatic
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").allow_hyphen_values(true).build.allow_hyphen_values # => false
       def allow_hyphen_values: (bool allow) -> self
       # Require `--flag=value` and refuse
       # `--flag value`. Mirrors
       # `SpecFlagBuilder::require_equals`
       # ([src/spec/builder.rs:284-287](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#284-287)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).require_equals(true).build
+      #     env.usage # => "--env=<env>"
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(env).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env=production]).flags.values.map(&:to_s) # => ["production"]
+      #
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env production])
+      #     # raises Ferro::UsageLib::Miette::Error: Invalid flag `--env`: requires an argument
       def require_equals: (bool require) -> self
       # Allow this flag to be present without a value. Mirrors
       # `SpecFlagBuilder::value_optional`
       # ([src/spec/builder.rs:290-293](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#290-293)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).value_optional(true).build
+      #     env.value_optional # => true
       def value_optional: (bool optional) -> self
       # Allow `--flag=true` and `--flag=false` on a
       # boolean switch. Mirrors `SpecFlagBuilder::bool_value`
       # ([src/spec/builder.rs:296-299](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#296-299)).
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").bool_value(true).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(force).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --force=false]).flags.values.map(&:to_s) # => ["false"]
       def bool_value: (bool enabled) -> self
       # Value used when the flag is present but no value is given. Mirrors
       # `SpecFlagBuilder::default_missing`
       # ([src/spec/builder.rs:302-305](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#302-305)).
+      # #build makes the flag's argument not required, so a command line can
+      # give the flag alone.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).default_missing("staging").build
+      #     env.default_missing # => "staging"
+      #     env.arg.required # => false
       def default_missing: (String value) -> self
       # Set the argument spec for flags that take values. Mirrors
       # `SpecFlagBuilder::arg`
       # ([src/spec/builder.rs:308-316](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#308-316)).
+      # A later call replaces the argument. A flag without one is a switch.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).build
+      #     env.arg.name # => "env"
+      #     env.usage # => "--env <env>"
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").build.arg # => nil
       def arg: (SpecArg arg) -> self
       # Set negate string. Mirrors `SpecFlagBuilder::negate`
       # ([src/spec/builder.rs:319-322](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#319-322)).
+      # Give the whole spelling, dashes included.
+      #
+      # ### Example
+      #
+      #     color = Ferro::UsageLib::SpecFlagBuilder.new.name("color").long("color").negate("--no-color").default_value("true").build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(color).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --no-color]).flags.values.map(&:to_s) # => ["false"]
       def negate: (String negate) -> self
       # Add a flag that this flag mutually overrides. Mirrors
       # `SpecFlagBuilder::override_with`
       # ([src/spec/builder.rs:325-328](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#325-328)).
+      # It adds to SpecFlag#overrides.
+      #
+      # ### Example
+      #
+      #     quiet = Ferro::UsageLib::SpecFlagBuilder.new.name("quiet").long("quiet").override_with("--verbose").build
+      #     quiet.overrides # => ["--verbose"]
       def override_with: (String flag) -> self
       # Add flags that this flag mutually overrides. Mirrors
       # `SpecFlagBuilder::overrides_with`
       # ([src/spec/builder.rs:331-340](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#331-340)).
+      #
+      # ### Example
+      #
+      #     quiet = Ferro::UsageLib::SpecFlagBuilder.new.name("quiet").long("quiet").overrides_with(%w[--verbose --debug]).build
+      #     quiet.overrides # => ["--verbose", "--debug"]
       def overrides_with: (Array[String] flags) -> self
       # Add a flag that must also be given when this one is. Mirrors
       # `SpecFlagBuilder::require`
-      # ([src/spec/builder.rs:343-346](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#343-346)). Call it with a receiver,
-      # as Ruby requires for a name that is a private Kernel method.
+      # ([src/spec/builder.rs:343-346](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#343-346)).
+      # It adds to SpecFlag#requires. Call it on the builder, as the example
+      # does: a bare `require` in your code is `Kernel#require`, which
+      # loads a file.
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").require("--reason").build
+      #     force.requires # => ["--reason"]
       def require: (String flag) -> self
       # Add flags that must also be given when this one is. Mirrors
       # `SpecFlagBuilder::requires`
       # ([src/spec/builder.rs:349-358](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#349-358)).
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").require("--reason").requires(%w[--token]).build
+      #     force.requires # => ["--reason", "--token"]
       def requires: (Array[String] flags) -> self
       # Add a flag required when this flag is explicitly given `value`.
       # Mirrors `SpecFlagBuilder::requires_if`
       # ([src/spec/builder.rs:361-367](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#361-367)).
+      # The value comes first, then the flag it calls for.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").requires_if("production", "--token").build
+      #     env.requires_if # => [Ferro::UsageLib::SpecRequiresIf.new("production", "--token")]
       def requires_if: (String value, String flag) -> self
       # Add value-conditional flag requirements. Mirrors
       # `SpecFlagBuilder::requires_ifs`
       # ([src/spec/builder.rs:370-387](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#370-387)).
+      # Takes an Array of `[value, flag]` pairs.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env")
+      #       .requires_ifs([["production", "--token"], ["staging", "--reviewer"]]).build
+      #     env.requires_if.map(&:requires) # => ["--token", "--reviewer"]
       def requires_ifs: (Array[[String, String]] requirements) -> self
       # Bind `value` on this flag when `selector` is present. clap's
       # `default_value_if(id, ArgPredicate::IsPresent, value)`.
       # Mirrors `SpecFlagBuilder::default_if`
       # ([src/spec/builder.rs:392-399](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#392-399)).
+      #
+      # ### Example
+      #
+      #     region = Ferro::UsageLib::SpecFlagBuilder.new.name("region").long("region").default_if("--fast", "us-east").build
+      #     region.default_if # => [Ferro::UsageLib::SpecDefaultIf.new("--fast", nil, "us-east")]
       def default_if: (String selector, String value) -> self
       # Bind `value` on this flag when `selector` is explicitly `when`. clap's
       # `default_value_if(id, ArgPredicate::Equals(when), value)`.
       # Mirrors `SpecFlagBuilder::default_if_eq`
       # ([src/spec/builder.rs:404-416](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#404-416)).
+      #
+      # ### Example
+      #
+      # A `--region` whose value follows from `--env production`:
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).build
+      #     region = Ferro::UsageLib::SpecFlagBuilder.new.name("region").long("region").arg(Ferro::UsageLib::SpecArg.from("<region>"))
+      #       .default_if_eq("--env", "production", "us-east").build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flags([env, region]).build
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env production])
+      #     output.flags.to_h { |flag, value| [flag.name, value.to_s] } # => {"env" => "production", "region" => "us-east"}
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env staging])
+      #     output.flags.to_h { |flag, value| [flag.name, value.to_s] } # => {"env" => "staging"}
       def default_if_eq: (String selector, String when, String value) -> self
       # Add several conditional defaults, in first-match-wins order. Mirrors
       # `SpecFlagBuilder::default_ifs`
       # ([src/spec/builder.rs:419-425](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#419-425)).
+      # They go after those #default_if and #default_if_eq added.
+      #
+      # ### Example
+      #
+      #     region = Ferro::UsageLib::SpecFlagBuilder.new.name("region").long("region").default_ifs([
+      #       Ferro::UsageLib::SpecDefaultIf.new("--env", "production", "us-east"),
+      #       Ferro::UsageLib::SpecDefaultIf.new("--env", "staging", "eu-west"),
+      #     ]).build
+      #     region.default_if.map(&:value) # => ["us-east", "eu-west"]
       def default_ifs: (Array[SpecDefaultIf] conditions) -> self
       # Heading to list this under in help output. Mirrors
       # `SpecFlagBuilder::help_heading`
       # ([src/spec/builder.rs:428-431](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#428-431)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecFlagBuilder.new.name("token").long("token").help_heading("Authentication").build.help_heading # => "Authentication"
       def help_heading: (String help_heading) -> self
       # Make this flag request help or version output instead of binding a
       # value. Mirrors `SpecFlagBuilder::action`
       # ([src/spec/builder.rs:434-437](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#434-437)).
+      # A flag's action is `SpecFlagAction::Set`, binding a value, until you
+      # set another.
+      #
+      # ### Example
+      #
+      #     about = Ferro::UsageLib::SpecFlagBuilder.new.name("about").long("about").action(Ferro::UsageLib::SpecFlagAction::Version).build
+      #     about.action # => Ferro::UsageLib::SpecFlagAction::Version
+      #     Ferro::UsageLib::SpecFlagBuilder.new.long("force").build.action # => Ferro::UsageLib::SpecFlagAction::Set
       def action: (SpecFlagAction action) -> self
-      # Sets `env`. Mirrors `SpecFlagBuilder::env`
+      # Sets the environment variable a parse reads the flag's value from
+      # when the command line does not give it. Mirrors
+      # `SpecFlagBuilder::env`, which has no doc comment
       # ([src/spec/builder.rs:439-442](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#439-442)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).env("DEPLOY_ENV").build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(env).build
+      #     parser = Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_ENV" => "production" })
+      #     parser.parse(%w[deploy]).flags.values.map(&:to_s) # => ["production"]
       def env: (String env) -> self
       # Add an environment variable fallback, consulted in declaration order.
       # Mirrors `SpecFlagBuilder::env_fallback`
       # ([src/spec/builder.rs:445-448](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#445-448)).
+      # A parse reads them after the variable set with #env.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").env("DEPLOY_ENV").env_fallback("APP_ENV").env_fallback("RACK_ENV").build
+      #     env.env_fallback # => ["APP_ENV", "RACK_ENV"]
       def env_fallback: (String env) -> self
       # Add a deprecated environment variable alias. Mirrors
       # `SpecFlagBuilder::deprecated_env`
       # ([src/spec/builder.rs:451-454](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#451-454)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").env("DEPLOY_ENV").deprecated_env("DEPLOY_TARGET").build
+      #     env.deprecated_env # => ["DEPLOY_TARGET"]
       def deprecated_env: (String env) -> self
       # Set deprecated message. Mirrors
       # `SpecFlagBuilder::deprecated`
       # ([src/spec/builder.rs:457-460](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#457-460)).
+      #
+      # ### Example
+      #
+      #     target = Ferro::UsageLib::SpecFlagBuilder.new.name("target").long("target").deprecated("Use --env instead").build
+      #     target.deprecated # => "Use --env instead"
       def deprecated: (String msg) -> self
-      # Sets `deprecated_warn_at`. Mirrors
-      # `SpecFlagBuilder::deprecated_warn_at`
+      # Sets the version from which using the flag warns that it is
+      # deprecated. Mirrors `SpecFlagBuilder::deprecated_warn_at`, which has
+      # no doc comment
       # ([src/spec/builder.rs:462-465](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#462-465)).
+      #
+      # ### Example
+      #
+      #     target = Ferro::UsageLib::SpecFlagBuilder.new.name("target").long("target").deprecated("Use --env instead").deprecated_warn_at("1.3.0").build
+      #     target.deprecated_warn_at # => "1.3.0"
       def deprecated_warn_at: (String version) -> self
-      # Sets `deprecated_remove_at`. Mirrors
-      # `SpecFlagBuilder::deprecated_remove_at`
+      # Sets the version that removes the deprecated flag. Mirrors
+      # `SpecFlagBuilder::deprecated_remove_at`, which has no doc comment
       # ([src/spec/builder.rs:467-470](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#467-470)).
+      #
+      # ### Example
+      #
+      #     target = Ferro::UsageLib::SpecFlagBuilder.new.name("target").long("target").deprecated("Use --env instead").deprecated_remove_at("2.0.0").build
+      #     target.deprecated_remove_at # => "2.0.0"
       def deprecated_remove_at: (String version) -> self
-      # Set the rendered usage string. `build` derives this when unset.
-      # Mirrors `SpecFlagBuilder::usage`
+      # Set the rendered usage string. usage-lib's doc comment says `build`
+      # derives it when unset, but #build writes the usage line it works out
+      # over any you set here. To give a built flag a usage line of your own, set
+      # SpecFlag#usage= on it. Mirrors `SpecFlagBuilder::usage`
       # ([src/spec/builder.rs:473-476](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#473-476)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").usage("--env ENV").build
+      #     env.usage # => "--env"
+      #
+      #     env.usage = "--env ENV"
+      #     env.usage # => "--env ENV"
       def usage: (String usage) -> self
-      # Set the first line of help text. Derived from `help` when unset.
-      # Mirrors `SpecFlagBuilder::help_first_line`
+      # Set the first line of help text. Reading a spec derives it from the
+      # help when unset; #build does not, so a built flag has it only when
+      # you set it. Mirrors `SpecFlagBuilder::help_first_line`
       # ([src/spec/builder.rs:479-482](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#479-482)).
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force")
+      #       .help("Deploy even if checks fail\nThe deploy log records it.")
+      #       .help_first_line("Deploy even if checks fail").build
+      #     force.help_first_line # => "Deploy even if checks fail"
       def help_first_line: (String text) -> self
       # Raise the command's effect when this flag is supplied. Mirrors
       # `SpecFlagBuilder::effect`
       # ([src/spec/builder.rs:485-488](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#485-488)).
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").effect(Ferro::UsageLib::SpecCommandEffect::Destructive).build
+      #     force.effect # => Ferro::UsageLib::SpecCommandEffect::Destructive
       def effect: (SpecCommandEffect effect) -> self
     end
 
@@ -303,150 +799,406 @@ module Ferro
     # `FrozenError`. It is shareable between Ractors; an unfrozen one reaches
     # another Ractor as a copy. SpecArg.builder answers a new one too. Mirrors usage-lib's
     # `SpecArgBuilder`
-    # ([src/spec/builder.rs:517-852](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#517-852)).
+    # ([src/spec/builder.rs:517-851](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#517-851)).
+    #
+    # A built argument is optional until you call #required with `true`,
+    # where `arg "<version>"` in a spec is required.
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
-    # ### Example
+    # ### Examples
     #
-    #     arg = Ferro::UsageLib::SpecArgBuilder.new.name("files").var(true).var_min(1).help("Input files").build
-    #     arg.var_min # => 1
+    # The `<version>` argument of `deploy run`, built in Ruby:
+    #
+    #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").help("The version to deploy").required(true).build
+    #     version.usage # => "<version>"
+    #
+    # A copy made with `dup` before #build goes on apart from the original:
+    #
+    #     builder = Ferro::UsageLib::SpecArgBuilder.new.name("servers").var(true)
+    #     at_least_one = builder.dup.var_min(1).build
+    #     [builder.build.var_min, at_least_one.var_min] # => [nil, 1]
     class SpecArgBuilder
       include Model::Owned
-      # A builder with nothing set. Mirrors `SpecArgBuilder::new`.
+      # A builder with nothing set. Mirrors `SpecArgBuilder::new`
+      # ([src/spec/builder.rs:523-526](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#523-526)).
+      # On a subclass of this class, `new` answers an instance of the
+      # subclass, and its #build still answers a SpecArg; to build instances
+      # of a subclass of SpecArg, call SpecArg.builder on that subclass.
+      #
+      # ### Example
+      #
+      # An argument built from a new builder has no name and is optional:
+      #
+      #     arg = Ferro::UsageLib::SpecArgBuilder.new.build
+      #     arg.name # => ""
+      #     arg.required # => false
+      #
+      #     class DeployArgBuilder < Ferro::UsageLib::SpecArgBuilder
+      #     end
+      #
+      #     DeployArgBuilder.new.build.class # => Ferro::UsageLib::SpecArg
       def self.new: () -> instance
       # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
-      # the same. Mirrors `SpecArgBuilder::default`.
+      # the same. Mirrors `SpecArgBuilder::default`, which Rust derives
+      # ([src/spec/builder.rs:517](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#517)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.default.debug == Ferro::UsageLib::SpecArgBuilder.new.debug # => true
       def self.default: () -> instance
       # The SpecArg built, not frozen and yours to change, with what usage-lib
-      # works out at the end (its usage line, and a name from its first long
-      # or short spelling where none was set). Uses the builder up, unless it is
-      # frozen. Mirrors `SpecArgBuilder::build`.
+      # works out at the end: its usage line; a fixed number of values for
+      # more than one #value_names; the completer's name, from the
+      # argument's (#complete); and no #validate_error unless it has a
+      # #validate expression. Uses the builder up, unless it is frozen.
+      # Mirrors `SpecArgBuilder::build`
+      # ([src/spec/builder.rs:831-850](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#831-850)).
+      #
+      # ### Examples
+      #
+      # Build the `[steps]` argument of `deploy rollback`:
+      #
+      #     builder = Ferro::UsageLib::SpecArgBuilder.new.name("steps").help("How many deploys to undo").default_value("1")
+      #     steps = builder.build
+      #     steps.usage # => "[steps]"
+      #     steps.default # => ["1"]
+      #
+      #     # Wrong: build uses the builder up.
+      #     builder.build
+      #     # raises IOError: Ferro::UsageLib::SpecArgBuilder consumed by build
+      #
+      # A frozen builder builds a new argument at each call:
+      #
+      #     template = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).freeze
+      #     template.build.usage # => "<version>"
+      #     template.build.equal?(template.build) # => false
       def build: () -> SpecArg
       # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields): the argument so far.
+      #
+      # ### Example
+      #
+      #     builder = Ferro::UsageLib::SpecArgBuilder.new.name("version")
+      #     builder.debug.start_with?('SpecArgBuilder { inner: SpecArg { name: "version"') # => true
       def debug: () -> String
       # Label the audience or compatibility surface this argument is for.
       # Mirrors `SpecArgBuilder::surface`
       # ([src/spec/builder.rs:529-532](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#529-532)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").surface("ci").build.surface # => "ci"
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecArgBuilder::available_if`
       # ([src/spec/builder.rs:535-538](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#535-538)).
+      # The condition is text for readers of the help; a parse does not check
+      # it.
+      #
+      # ### Example
+      #
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("servers").available_if("the app has more than one server").build
+      #     servers.available_if # => ["the app has more than one server"]
       def available_if: (String condition) -> self
       # Set the argument name. Mirrors `SpecArgBuilder::name`
       # ([src/spec/builder.rs:541-544](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#541-544)).
+      # A later call, or #value_names, replaces it.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").build.name # => "version"
       def name: (String name) -> self
       # Classify this positional by a leading token prefix and strip it on
       # binding. Mirrors `SpecArgBuilder::sigil`
       # ([src/spec/builder.rs:547-550](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#547-550)).
+      # The usage line shows the sigil before the name.
+      #
+      # ### Example
+      #
+      # A server written as `@web1` on the command line:
+      #
+      #     server = Ferro::UsageLib::SpecArgBuilder.new.name("server").sigil("@").required(true).build
+      #     server.usage # => "<@server>"
       def sigil: (String sigil) -> self
       # Set the ordered placeholders for a fixed-arity value. Mirrors
       # `SpecArgBuilder::value_names`
       # ([src/spec/builder.rs:553-569](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#553-569)).
+      # It replaces any names set before, names the argument after the first
+      # placeholder, and, for more than one, makes the argument take exactly
+      # that many values.
+      #
+      # ### Example
+      #
+      # A range of versions, written as two words:
+      #
+      #     range = Ferro::UsageLib::SpecArgBuilder.new.name("range").value_names(%w[from to]).required(true).build
+      #     range.name # => "from"
+      #     [range.var, range.var_min, range.var_max] # => [true, 2, 2]
+      #     range.usage # => "<from> <to>"
       def value_names: (Array[String] names) -> self
       # Add a default value (can be called multiple times for var args).
       # Mirrors `SpecArgBuilder::default_value`
       # ([src/spec/builder.rs:572-576](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#572-576)).
+      # It also makes the argument not required, so call #required after it
+      # to keep an argument with a default required.
+      #
+      # ### Example
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").required(true).default_value("1").build
+      #     steps.default # => ["1"]
+      #     steps.required # => false
       def default_value: (String value) -> self
       # Add multiple default values at once. Mirrors
       # `SpecArgBuilder::default_values`
       # ([src/spec/builder.rs:579-591](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#579-591)).
+      # Once the argument has a default, it is not required; an empty Array
+      # changes neither.
+      #
+      # ### Example
+      #
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("servers").var(true).default_values(%w[web1 web2]).build
+      #     servers.default # => ["web1", "web2"]
       def default_values: (Array[String] values) -> self
       # Set help text. Mirrors `SpecArgBuilder::help`
       # ([src/spec/builder.rs:594-597](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#594-597)).
+      # #build leaves SpecArg#help_first_line `nil`, where reading a spec
+      # sets it from the help.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").help("The version to deploy").build
+      #     version.help # => "The version to deploy"
+      #     version.help_first_line # => nil
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecArgBuilder::help_long`
       # ([src/spec/builder.rs:600-603](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#600-603)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").help_long("A tag, such as 1.4.0,\nor a commit.").build
+      #     version.help_long # => "A tag, such as 1.4.0,\nor a commit."
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors `SpecArgBuilder::help_md`
       # ([src/spec/builder.rs:606-609](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#606-609)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").help_md("A **tag** or a commit").build.help_md # => "A **tag** or a commit"
       def help_md: (String text) -> self
       # Add a semantic note rendered in help and generated documentation.
       # Mirrors `SpecArgBuilder::note`
       # ([src/spec/builder.rs:612-615](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#612-615)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").note("Tags start with v").build
+      #     version.admonitions # => [Ferro::UsageLib::SpecAdmonition.note("Tags start with v")]
       def note: (String text) -> self
       # Add a semantic warning rendered in help and generated documentation.
       # Mirrors `SpecArgBuilder::warning`
       # ([src/spec/builder.rs:618-621](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#618-621)).
+      #
+      # ### Example
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").warning("Undoes database migrations too").build
+      #     steps.admonitions # => [Ferro::UsageLib::SpecAdmonition.warning("Undoes database migrations too")]
       def warning: (String text) -> self
       # Set as variadic (accepts multiple values). Mirrors
       # `SpecArgBuilder::var`
       # ([src/spec/builder.rs:624-627](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#624-627)).
+      #
+      # ### Example
+      #
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("servers").var(true).build
+      #     servers.usage # => "[servers]…"
       def var: (bool is_var) -> self
       # Set minimum count for variadic argument. Mirrors
       # `SpecArgBuilder::var_min`
       # ([src/spec/builder.rs:630-633](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#630-633)).
+      # Takes an Integer of zero or more.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("servers").var(true).var_min(1).build.var_min # => 1
       def var_min: (Integer min) -> self
       # Set maximum count for variadic argument. Mirrors
       # `SpecArgBuilder::var_max`
       # ([src/spec/builder.rs:636-639](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#636-639)).
+      # Takes an Integer of zero or more. The same number as #var_min, above
+      # 1, shows that many placeholders in the usage line.
+      #
+      # ### Example
+      #
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("server").required(true).var(true).var_min(2).var_max(2).build
+      #     servers.usage # => "<server> <server>"
       def var_max: (Integer max) -> self
       # Set as required. Mirrors `SpecArgBuilder::required`
       # ([src/spec/builder.rs:642-645](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#642-645)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").build.usage # => "[version]"
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).build.usage # => "<version>"
       def required: (bool is_required) -> self
       # Add arguments that must be satisfied when this positional is present.
       # Mirrors `SpecArgBuilder::requires`
       # ([src/spec/builder.rs:648-657](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#648-657)).
+      # Name a flag by its dashed spelling, or another argument by its name.
+      #
+      # ### Example
+      #
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("servers").requires(%w[--env]).build
+      #     servers.requires # => ["--env"]
       def requires: (Array[String] selectors) -> self
       # Add selectors whose presence makes this positional required. Mirrors
       # `SpecArgBuilder::required_if_any`
       # ([src/spec/builder.rs:660-669](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#660-669)).
+      # They go in SpecArg#required_if.
+      #
+      # ### Example
+      #
+      #     reason = Ferro::UsageLib::SpecArgBuilder.new.name("reason").required_if_any(%w[--force --skip-checks]).build
+      #     reason.required_if # => ["--force", "--skip-checks"]
       def required_if_any: (Array[String] selectors) -> self
       # Add a selector/value condition that makes this positional required.
       # Mirrors `SpecArgBuilder::required_if_eq`
       # ([src/spec/builder.rs:672-678](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#672-678)).
+      #
+      # ### Example
+      #
+      #     ticket = Ferro::UsageLib::SpecArgBuilder.new.name("ticket").required_if_eq("--env", "production").build
+      #     ticket.required_if_eq # => [Ferro::UsageLib::SpecRequiredIfEq.new("--env", "production")]
       def required_if_eq: (String selector, String value) -> self
       # Set selector/value conditions which must all match to require this
       # positional. Mirrors `SpecArgBuilder::required_if_eq_all`
       # ([src/spec/builder.rs:681-698](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#681-698)).
+      # Takes an Array of `[selector, value]` pairs.
+      #
+      # ### Example
+      #
+      #     ticket = Ferro::UsageLib::SpecArgBuilder.new.name("ticket")
+      #       .required_if_eq_all([["--env", "production"], ["--region", "eu-west"]]).build
+      #     ticket.required_if_eq_all.map(&:selector) # => ["--env", "--region"]
       def required_if_eq_all: (Array[[String, String]] conditions) -> self
       # Add selectors where any presence waives this positional's requirement.
       # Mirrors `SpecArgBuilder::required_unless_any`
       # ([src/spec/builder.rs:701-710](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#701-710)).
+      # They go in SpecArg#required_unless.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).required_unless_any(%w[--latest]).build
+      #     version.required_unless # => ["--latest"]
       def required_unless_any: (Array[String] selectors) -> self
       # Add selectors which must all be present to waive this positional's
       # requirement. Mirrors `SpecArgBuilder::required_unless_all`
       # ([src/spec/builder.rs:713-722](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#713-722)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).required_unless_all(%w[--branch --commit]).build
+      #     version.required_unless_all # => ["--branch", "--commit"]
       def required_unless_all: (Array[String] selectors) -> self
       # Set as hidden. Mirrors `SpecArgBuilder::hide`
       # ([src/spec/builder.rs:725-728](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#725-728)).
+      # A hidden argument still parses; help and a command's usage line leave
+      # it out.
+      #
+      # ### Example
+      #
+      #     plan = Ferro::UsageLib::SpecArgBuilder.new.name("plan").hide(true).build
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").arg(plan).build.usage # => ""
       def hide: (bool is_hidden) -> self
       # Sets the heading help output lists this argument under. Mirrors
       # `SpecArgBuilder::help_heading`, whose doc comment in usage-lib opens with
       # the line "Set environment variable name", left over from `env`, which
       # this entry leaves out
       # ([src/spec/builder.rs:732-735](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#732-735)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").help_heading("Release").build.help_heading # => "Release"
       def help_heading: (String help_heading) -> self
-      # Sets `env`. Mirrors `SpecArgBuilder::env`
+      # Sets the environment variable a parse reads the argument's value from
+      # when the command line does not give it. Mirrors
+      # `SpecArgBuilder::env`, which has no doc comment
       # ([src/spec/builder.rs:737-740](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#737-740)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").env("DEPLOY_VERSION").build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").arg(version).build
+      #     parser = Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_VERSION" => "1.4.0" })
+      #     parser.parse(%w[deploy]).args.values.map(&:to_s) # => ["1.4.0"]
       def env: (String env) -> self
       # Add an environment fallback, consulted after the canonical variable.
       # Mirrors `SpecArgBuilder::env_fallback`
       # ([src/spec/builder.rs:743-746](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#743-746)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").env("DEPLOY_VERSION").env_fallback("APP_VERSION").build
+      #     version.env_fallback # => ["APP_VERSION"]
       def env_fallback: (String env) -> self
       # Add a deprecated environment alias, consulted after ordinary
       # fallbacks. Mirrors `SpecArgBuilder::deprecated_env`
       # ([src/spec/builder.rs:749-752](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#749-752)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").env("DEPLOY_VERSION").deprecated_env("VERSION").build
+      #     version.deprecated_env # => ["VERSION"]
       def deprecated_env: (String env) -> self
       # Set the double-dash behavior. Mirrors
       # `SpecArgBuilder::double_dash`
       # ([src/spec/builder.rs:755-758](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#755-758)).
+      # A built argument's is `SpecDoubleDashChoices::Optional` until you set
+      # another.
+      #
+      # ### Example
+      #
+      # A command to run on the servers, after a `--`:
+      #
+      #     command = Ferro::UsageLib::SpecArgBuilder.new.name("command").required(true).double_dash(Ferro::UsageLib::SpecDoubleDashChoices::Required).build
+      #     command.usage # => "<-- command>"
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("command").build.double_dash # => Ferro::UsageLib::SpecDoubleDashChoices::Optional
       def double_dash: (SpecDoubleDashChoices behavior) -> self
       # Set choices for this argument. Mirrors
       # `SpecArgBuilder::choices`
       # ([src/spec/builder.rs:761-773](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#761-773)).
+      # A later call replaces the list, and keeps a command #choices_run set.
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecArgBuilder.new.name("env").choices(%w[dev]).choices(%w[staging production]).build
+      #     env.choices.choices # => ["staging", "production"]
       def choices: (Array[String] choices) -> self
       # Set a portable expr expression that must accept each raw value.
       # Mirrors `SpecArgBuilder::validate`
       # ([src/spec/builder.rs:776-779](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#776-779)).
+      # A parse evaluates it only in a build with the `validation` feature
+      # (FEATURES); without it, a parse refuses every value of the argument.
+      #
+      # ### Example
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").validate("int(value) > 0").build
+      #     steps.validate # => "int(value) > 0"
       def validate: (String expression) -> self
       # Set the message reported when validation returns false. Mirrors
       # `SpecArgBuilder::validate_error`
       # ([src/spec/builder.rs:782-785](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#782-785)).
+      # #build drops it from an argument without #validate.
+      #
+      # ### Example
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").validate("int(value) > 0").validate_error("Give a number above zero").build
+      #     steps.validate_error # => "Give a number above zero"
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("steps").validate_error("Give a number above zero").build.validate_error # => nil
       def validate_error: (String message) -> self
       # Take further choices from the lines a shell command prints
       # (`choices run=`). The command runs when a value is checked,
@@ -454,18 +1206,44 @@ module Ferro
       # docs and code describe it without running it. Mirrors
       # `SpecArgBuilder::choices_run`
       # ([src/spec/builder.rs:791-795](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#791-795)).
+      # Building the argument runs nothing ([the Specs that run commands
+      # section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+      #
+      # ### Example
+      #
+      #     server = Ferro::UsageLib::SpecArgBuilder.new.name("server").choices(%w[localhost]).choices_run("echo web1; echo web2").build
+      #     server.choices.choices # => ["localhost"]
+      #     server.choices.run # => "echo web1; echo web2"
       def choices_run: (String run) -> self
-      # Set the rendered usage string. `build` derives this when unset.
-      # Mirrors `SpecArgBuilder::usage`
+      # Set the rendered usage string. usage-lib's doc comment says `build`
+      # derives it when unset, but #build writes the usage line it works out
+      # over any you set here. To give a built argument a usage line of your own, set
+      # SpecArg#usage= on it. Mirrors `SpecArgBuilder::usage`
       # ([src/spec/builder.rs:806-809](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#806-809)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecArgBuilder.new.name("version").usage("VERSION").build.usage # => "[version]"
       def usage: (String usage) -> self
-      # Set the first line of help text. Derived from `help` when unset.
-      # Mirrors `SpecArgBuilder::help_first_line`
+      # Set the first line of help text. Reading a spec derives it from the
+      # help when unset; #build does not, so a built argument has it only
+      # when you set it. Mirrors `SpecArgBuilder::help_first_line`
       # ([src/spec/builder.rs:812-815](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#812-815)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").help_first_line("The version to deploy").build
+      #     version.help_first_line # => "The version to deploy"
       def help_first_line: (String text) -> self
       # Raise the command's effect when this argument is supplied. Mirrors
       # `SpecArgBuilder::effect`
       # ([src/spec/builder.rs:818-821](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#818-821)).
+      #
+      # ### Example
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").effect(Ferro::UsageLib::SpecCommandEffect::Destructive).build
+      #     steps.effect # => Ferro::UsageLib::SpecCommandEffect::Destructive
       def effect: (SpecCommandEffect effect) -> self
       # Attach a completer to this argument itself, the builder form of a
       # `complete` node written inside `arg`. It wins over a `complete` found
@@ -473,6 +1251,13 @@ module Ferro
       # lowercased, replacing any name it was given. Mirrors
       # `SpecArgBuilder::complete`
       # ([src/spec/builder.rs:826-829](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#826-829)).
+      #
+      # ### Example
+      #
+      #     completer = Ferro::UsageLib::SpecComplete.new("hosts").run("echo web1 web2")
+      #     server = Ferro::UsageLib::SpecArgBuilder.new.name("Server").complete(completer).build
+      #     server.complete.name # => "server"
+      #     server.complete.run # => "echo web1 web2"
       def complete: (SpecComplete complete) -> self
     end
 
@@ -516,209 +1301,564 @@ module Ferro
     # raises `FrozenError`. It is shareable between Ractors; an unfrozen one
     # reaches another Ractor as a copy. SpecCommand.builder answers a new one
     # too. Mirrors usage-lib's `SpecCommandBuilder`
-    # ([src/spec/builder.rs:854-1157](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#854-1157)).
+    # ([src/spec/builder.rs:854-1155](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#854-1155)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
     # Exceptions section of
     # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
-    # ### Example
+    # ### Examples
     #
-    #     cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("install").aliases(%w[i add]).build
-    #     cmd.aliases # => ["i", "add"]
+    # The `deploy` program, built in Ruby and parsed by:
+    #
+    #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).build
+    #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").help("Deploy a version").arg(version).build
+    #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand(run).build
+    #     spec = Ferro::UsageLib::Spec.default
+    #     spec.cmd = deploy
+    #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run 1.4.0])
+    #     output.cmd.name # => "run"
+    #     output.args.values.map(&:to_s) # => ["1.4.0"]
+    #
+    # A builder takes only what its method takes:
+    #
+    #     # Wrong: a command takes a SpecFlag, not a SpecArg.
+    #     Ferro::UsageLib::SpecCommandBuilder.new.flag(version)
+    #     # raises TypeError: wrong argument type Ferro::UsageLib::SpecArg (expected Ferro::UsageLib::SpecFlag)
     class SpecCommandBuilder
       include Model::Owned
       # A builder with nothing set. Mirrors
-      # `SpecCommandBuilder::new`.
+      # `SpecCommandBuilder::new`
+      # ([src/spec/builder.rs:871-874](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#871-874)).
+      # On a subclass of this class, `new` answers an instance of the
+      # subclass, and its #build still answers a SpecCommand; to build
+      # instances of a subclass of SpecCommand, call SpecCommand.builder on
+      # that subclass.
+      #
+      # ### Example
+      #
+      # A command built from a new builder has no name, and keeps scalar
+      # flags overriding themselves, as usage-lib's default does:
+      #
+      #     cmd = Ferro::UsageLib::SpecCommandBuilder.new.build
+      #     cmd.name # => ""
+      #     cmd.args_override_self # => true
+      #
+      #     class DeployCommandBuilder < Ferro::UsageLib::SpecCommandBuilder
+      #     end
+      #
+      #     DeployCommandBuilder.new.build.class # => Ferro::UsageLib::SpecCommand
       def self.new: () -> instance
       # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
-      # the same. Mirrors `SpecCommandBuilder::default`.
+      # the same. Mirrors `SpecCommandBuilder::default`, which Rust derives
+      # ([src/spec/builder.rs:854](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#854)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.default.debug == Ferro::UsageLib::SpecCommandBuilder.new.debug # => true
       def self.default: () -> instance
-      # The SpecCommand built, not frozen and yours to change, with what usage-lib
-      # works out at the end (its usage line, and a name from its first long
-      # or short spelling where none was set). Uses the builder up, unless it is
-      # frozen. Mirrors `SpecCommandBuilder::build`.
+      # The SpecCommand built, not frozen and yours to change, with its usage
+      # line worked out. The usage line starts with SpecCommand#full_cmd,
+      # which a built command leaves empty, so it does not show the
+      # command's name. Uses the builder up, unless it is frozen. Mirrors
+      # `SpecCommandBuilder::build`
+      # ([src/spec/builder.rs:1149-1154](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1149-1154)).
+      #
+      # ### Examples
+      #
+      # Build the `rollback` command of `deploy`:
+      #
+      #     steps = Ferro::UsageLib::SpecArgBuilder.new.name("steps").default_value("1").build
+      #     builder = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").help("Undo the last deploy").arg(steps)
+      #     rollback = builder.build
+      #     rollback.usage # => "[steps]"
+      #     rollback.full_cmd # => []
+      #
+      #     # Wrong: build uses the builder up.
+      #     builder.build
+      #     # raises IOError: Ferro::UsageLib::SpecCommandBuilder consumed by build
+      #
+      # A frozen builder builds a new command at each call:
+      #
+      #     template = Ferro::UsageLib::SpecCommandBuilder.new.name("status").freeze
+      #     template.build.name # => "status"
+      #     template.build.equal?(template.build) # => false
       def build: () -> SpecCommand
       # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
-      # `Debug`, which Rust derives from the fields).
+      # `Debug`, which Rust derives from the fields): the command so far.
+      #
+      # ### Example
+      #
+      #     builder = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback")
+      #     builder.debug.start_with?("SpecCommandBuilder { inner: SpecCommand { full_cmd: [],") # => true
+      #     builder.debug.include?('name: "rollback"') # => true
       def debug: () -> String
       # Label the audience or compatibility surface this command is for.
       # Mirrors `SpecCommandBuilder::surface`
       # ([src/spec/builder.rs:861-864](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#861-864)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").surface("operators").build.surface # => "operators"
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecCommandBuilder::available_if`
       # ([src/spec/builder.rs:867-870](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#867-870)).
+      # The condition is text for readers of the help; a parse does not check
+      # it.
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").available_if("the app has deployed before").build
+      #     rollback.available_if # => ["the app has deployed before"]
       def available_if: (String condition) -> self
       # Set the command name. Mirrors `SpecCommandBuilder::name`
       # ([src/spec/builder.rs:877-880](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#877-880)).
+      # A parse chooses a subcommand by this name, and #subcommand files the
+      # command under it.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").build.name # => "rollback"
       def name: (String name) -> self
       # Add an alias (can be called multiple times). Mirrors
       # `SpecCommandBuilder::alias`
       # ([src/spec/builder.rs:883-886](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#883-886)). Call it with a receiver,
       # as Ruby requires for a name that is a keyword.
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").alias("undo").alias("rb").build
+      #     rollback.aliases # => ["undo", "rb"]
       def alias: (String alias) -> self
       # Add multiple aliases at once. Mirrors
       # `SpecCommandBuilder::aliases`
       # ([src/spec/builder.rs:889-898](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#889-898)).
+      #
+      # ### Example
+      #
+      # A parse chooses the command by an alias too:
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").aliases(%w[undo rb]).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand(rollback).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy undo]).cmd.name # => "rollback"
       def aliases: (Array[String] aliases) -> self
       # Add a hidden alias (can be called multiple times). Mirrors
       # `SpecCommandBuilder::hidden_alias`
       # ([src/spec/builder.rs:901-904](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#901-904)).
+      # A parse accepts it; help does not list it.
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").hidden_alias("revert").build
+      #     rollback.hidden_aliases # => ["revert"]
+      #     rollback.aliases # => []
       def hidden_alias: (String alias) -> self
       # Add multiple hidden aliases at once. Mirrors
       # `SpecCommandBuilder::hidden_aliases`
       # ([src/spec/builder.rs:907-916](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#907-916)).
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").hidden_aliases(%w[revert back]).build
+      #     rollback.hidden_aliases # => ["revert", "back"]
       def hidden_aliases: (Array[String] aliases) -> self
       # Add a flag to the command. Mirrors
       # `SpecCommandBuilder::flag`
       # ([src/spec/builder.rs:919-922](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#919-922)).
+      # The command keeps a copy, so a later change to `flag` does not reach
+      # it.
+      #
+      # ### Example
+      #
+      #     force = Ferro::UsageLib::SpecFlagBuilder.new.name("force").long("force").build
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").flag(force).build
+      #     force.help = "Deploy even if checks fail"
+      #     run.flags.map(&:help) # => [nil]
+      #     run.usage # => "[--force]"
       def flag: (SpecFlag flag) -> self
       # Add multiple flags at once. Mirrors
       # `SpecCommandBuilder::flags`
       # ([src/spec/builder.rs:925-928](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#925-928)).
+      # A usage line shows up to two flags, and `[FLAGS]` for more.
+      #
+      # ### Example
+      #
+      #     flags = %w[force dry-run verbose].map { |name| Ferro::UsageLib::SpecFlagBuilder.new.name(name).long(name).build }
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").flags(flags).build
+      #     run.flags.map(&:name) # => ["force", "dry-run", "verbose"]
+      #     run.usage # => "[FLAGS]"
       def flags: (Array[SpecFlag] flags) -> self
       # Add an argument to the command. Mirrors
       # `SpecCommandBuilder::arg`
       # ([src/spec/builder.rs:931-934](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#931-934)).
+      # A parse binds the arguments in the order you add them.
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).build
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").arg(version).build
+      #     run.usage # => "<version>"
       def arg: (SpecArg arg) -> self
       # Add multiple arguments at once. Mirrors
       # `SpecCommandBuilder::args`
       # ([src/spec/builder.rs:937-940](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#937-940)).
+      #
+      # ### Example
+      #
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).build
+      #     servers = Ferro::UsageLib::SpecArgBuilder.new.name("servers").var(true).build
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").args([version, servers]).build
+      #     run.usage # => "<version> [servers]…"
       def args: (Array[SpecArg] args) -> self
       # Set help text. Mirrors `SpecCommandBuilder::help`
       # ([src/spec/builder.rs:943-946](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#943-946)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").help("Undo the last deploy").build.help # => "Undo the last deploy"
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecCommandBuilder::help_long`
       # ([src/spec/builder.rs:949-952](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#949-952)).
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").help_long("Undo the last deploy.\nThe database stays as it is.").build
+      #     rollback.help_long.lines.size # => 2
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors
       # `SpecCommandBuilder::help_md`
       # ([src/spec/builder.rs:955-958](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#955-958)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").help_md("Undo the **last** deploy").build.help_md # => "Undo the **last** deploy"
       def help_md: (String text) -> self
       # Set as hidden. Mirrors `SpecCommandBuilder::hide`
       # ([src/spec/builder.rs:961-964](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#961-964)).
+      # A hidden command still parses; help leaves it out.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("debug").hide(true).build.hide # => true
       def hide: (bool is_hidden) -> self
       # Set subcommand required. Mirrors
       # `SpecCommandBuilder::subcommand_required`
       # ([src/spec/builder.rs:967-970](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#967-970)).
+      # The usage line then shows the subcommand in `<>`.
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").build
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand(run).subcommand_required(true).build
+      #     deploy.usage # => "<SUBCOMMAND>"
       def subcommand_required: (bool required) -> self
       # Set the heading for this command's subcommand list. Mirrors
       # `SpecCommandBuilder::subcommand_help_heading`
       # ([src/spec/builder.rs:973-976](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#973-976)).
+      #
+      # ### Example
+      #
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand_help_heading("Actions").build
+      #     deploy.subcommand_help_heading # => "Actions"
       def subcommand_help_heading: (String heading) -> self
       # Set the synopsis placeholder for a subcommand. Mirrors
       # `SpecCommandBuilder::subcommand_value_name`
       # ([src/spec/builder.rs:979-982](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#979-982)).
+      # The usage line shows `SUBCOMMAND` until you set it.
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").build
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand(run).subcommand_value_name("ACTION").build
+      #     deploy.usage # => "[ACTION]"
       def subcommand_value_name: (String name) -> self
       # Set a fixed help width. Zero disables wrapping. Mirrors
       # `SpecCommandBuilder::term_width`
       # ([src/spec/builder.rs:985-988](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#985-988)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").term_width(0).build.term_width # => 0
       def term_width: (Integer width) -> self
       # Cap detected terminal width when no fixed width is set. Zero disables
       # the cap. Mirrors `SpecCommandBuilder::max_term_width`
       # ([src/spec/builder.rs:991-994](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#991-994)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").max_term_width(100).build.max_term_width # => 100
       def max_term_width: (Integer width) -> self
       # Forward an unmatched word as an external command plus the rest of
       # argv. Mirrors `SpecCommandBuilder::external_subcommand`
       # ([src/spec/builder.rs:997-1000](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#997-1000)).
+      #
+      # ### Example
+      #
+      # A `deploy` that hands `deploy notify ...` to another program:
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").external_subcommand(true).build.external_subcommand # => true
       def external_subcommand: (bool enabled) -> self
       # Turn on or off the synthesized `--help` and `-h` flags. Mirrors
       # `SpecCommandBuilder::disable_help_flag`
       # ([src/spec/builder.rs:1003-1006](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1003-1006)).
+      # `true` turns them off.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").disable_help_flag(true).build.disable_help_flag # => true
       def disable_help_flag: (bool disabled) -> self
       # Turn on or off the synthesized `help` subcommand route. Mirrors
       # `SpecCommandBuilder::disable_help_subcommand`
       # ([src/spec/builder.rs:1009-1012](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1009-1012)).
+      # `true` turns it off.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").disable_help_subcommand(true).build.disable_help_subcommand # => true
       def disable_help_subcommand: (bool disabled) -> self
       # Turn on or off the synthesized `--version` and `-V` flags. Mirrors
       # `SpecCommandBuilder::disable_version_flag`
       # ([src/spec/builder.rs:1015-1018](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1015-1018)).
+      # `true` turns them off.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").disable_version_flag(true).build.disable_version_flag # => true
       def disable_version_flag: (bool disabled) -> self
       # Set whether a later scalar flag occurrence replaces an earlier one.
       # Enabled by default. Set false to reject duplicate scalar flags.
       # Mirrors `SpecCommandBuilder::args_override_self`
       # ([src/spec/builder.rs:1023-1026](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1023-1026)).
+      #
+      # ### Example
+      #
+      #     env = Ferro::UsageLib::SpecFlagBuilder.new.name("env").long("env").arg(Ferro::UsageLib::SpecArg.from("<env>")).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(env).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env staging --env production]).flags.values.map(&:to_s) # => ["production"]
+      #
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(env).args_override_self(false).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env staging --env production])
+      #     # raises Ferro::UsageLib::Miette::Error: Flag --env cannot be used multiple times
       def args_override_self: (bool enabled) -> self
       # Set whether selecting a subcommand suppresses this command's
       # requirements. Mirrors
       # `SpecCommandBuilder::subcommand_negates_reqs`
       # ([src/spec/builder.rs:1029-1032](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1029-1032)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand_negates_reqs(true).build.subcommand_negates_reqs # => true
       def subcommand_negates_reqs: (bool enabled) -> self
       # Set whether arguments on this command exclude a later subcommand.
       # Mirrors
       # `SpecCommandBuilder::args_conflicts_with_subcommands`
       # ([src/spec/builder.rs:1035-1038](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1035-1038)).
+      #
+      # ### Example
+      #
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").args_conflicts_with_subcommands(true).build
+      #     deploy.args_conflicts_with_subcommands # => true
       def args_conflicts_with_subcommands: (bool enabled) -> self
-      # Sets `subcommand_precedence_over_arg`. Mirrors
-      # `SpecCommandBuilder::subcommand_precedence_over_arg`
+      # Sets whether a subcommand's name ends the values of a
+      # variadic flag or argument before it, and chooses the subcommand.
+      # Mirrors `SpecCommandBuilder::subcommand_precedence_over_arg`, which
+      # has no doc comment
       # ([src/spec/builder.rs:1040-1043](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1040-1043)).
+      #
+      # ### Example
+      #
+      # A `--server` that takes several hosts after it. Without the setting,
+      # `rollback` after `--server web1` is one more host:
+      #
+      #     hosts = Ferro::UsageLib::SpecArgBuilder.new.name("host").required(true).var(true).build
+      #     servers = Ferro::UsageLib::SpecFlagBuilder.new.name("server").long("server").arg(hosts).build
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").build
+      #     spec = Ferro::UsageLib::Spec.default
+      #
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(servers).subcommand(rollback).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --server web1 rollback]).cmd.name # => "deploy"
+      #
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").flag(servers).subcommand(rollback).subcommand_precedence_over_arg(true).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --server web1 rollback]).cmd.name # => "rollback"
       def subcommand_precedence_over_arg: (bool enabled) -> self
-      # Sets `allow_missing_positional`. Mirrors
-      # `SpecCommandBuilder::allow_missing_positional`
-      # ([src/spec/builder.rs:1045-1048](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1045-1048)).
+      # Sets whether a required argument after an optional one can take a
+      # word the optional one would otherwise take, leaving the optional one
+      # out. Mirrors `SpecCommandBuilder::allow_missing_positional`, which
+      # has no doc comment; usage-lib's field says it lets "required
+      # positionals after optional positionals claim the remaining words"
+      # ([src/spec/builder.rs:1045-1048](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1045-1048),
+      # [src/spec/cmd.rs:180-182](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#180-182)).
+      #
+      # ### Example
+      #
+      # A `deploy [region] <version>` given only a version:
+      #
+      #     region = Ferro::UsageLib::SpecArgBuilder.new.name("region").build
+      #     version = Ferro::UsageLib::SpecArgBuilder.new.name("version").required(true).build
+      #     spec = Ferro::UsageLib::Spec.default
+      #
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").args([region, version]).build
+      #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy 1.4.0])
+      #     # raises Ferro::UsageLib::Miette::Error: Missing required arg: <version>
+      #
+      #     spec.cmd = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").args([region, version]).allow_missing_positional(true).build
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy 1.4.0])
+      #     output.args.to_h { |arg, value| [arg.name, value.to_s] } # => {"version" => "1.4.0"}
       def allow_missing_positional: (bool enabled) -> self
       # Set what running this command does to the world. Mirrors
       # `SpecCommandBuilder::effect`
       # ([src/spec/builder.rs:1051-1054](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1051-1054)).
+      #
+      # ### Example
+      #
+      #     rollback = Ferro::UsageLib::SpecCommandBuilder.new.name("rollback").effect(Ferro::UsageLib::SpecCommandEffect::Destructive).build
+      #     rollback.effect # => Ferro::UsageLib::SpecCommandEffect::Destructive
       def effect: (SpecCommandEffect effect) -> self
       # Set deprecated message. Mirrors
       # `SpecCommandBuilder::deprecated`
       # ([src/spec/builder.rs:1057-1060](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1057-1060)).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::SpecCommandBuilder.new.name("push").deprecated("Use deploy run").build.deprecated # => "Use deploy run"
       def deprecated: (String msg) -> self
-      # Sets `deprecated_warn_at`. Mirrors
-      # `SpecCommandBuilder::deprecated_warn_at`
+      # Sets the version from which using the command warns that it is
+      # deprecated. Mirrors `SpecCommandBuilder::deprecated_warn_at`, which
+      # has no doc comment
       # ([src/spec/builder.rs:1062-1065](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1062-1065)).
+      #
+      # ### Example
+      #
+      #     push = Ferro::UsageLib::SpecCommandBuilder.new.name("push").deprecated("Use deploy run").deprecated_warn_at("1.3.0").build
+      #     push.deprecated_warn_at # => "1.3.0"
       def deprecated_warn_at: (String version) -> self
-      # Sets `deprecated_remove_at`. Mirrors
-      # `SpecCommandBuilder::deprecated_remove_at`
+      # Sets the version that removes the deprecated command. Mirrors
+      # `SpecCommandBuilder::deprecated_remove_at`, which has no doc comment
       # ([src/spec/builder.rs:1067-1070](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1067-1070)).
+      #
+      # ### Example
+      #
+      #     push = Ferro::UsageLib::SpecCommandBuilder.new.name("push").deprecated("Use deploy run").deprecated_remove_at("2.0.0").build
+      #     push.deprecated_remove_at # => "2.0.0"
       def deprecated_remove_at: (String version) -> self
       # Set restart token for resetting argument parsing e.g.,
       # `mise run lint ::: test ::: check` with `restart_token=":::"`. Mirrors
       # `SpecCommandBuilder::restart_token`
       # ([src/spec/builder.rs:1074-1077](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1074-1077)).
+      #
+      # ### Example
+      #
+      # A `run` that deploys several versions in one command line, as
+      # `deploy run 1.4.0 ::: 1.4.1`:
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").restart_token(":::").build
+      #     run.restart_token # => ":::"
       def restart_token: (String token) -> self
       # Add a subcommand (can be called multiple times). Mirrors
       # `SpecCommandBuilder::subcommand`
       # ([src/spec/builder.rs:1080-1083](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1080-1083)).
+      # It files the subcommand under its name, so a later subcommand of the
+      # same name replaces it. Name it before you build it.
+      #
+      # ### Example
+      #
+      #     first = Ferro::UsageLib::SpecCommandBuilder.new.name("run").help("Deploy a version").build
+      #     second = Ferro::UsageLib::SpecCommandBuilder.new.name("run").help("Deploy a tagged version").build
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommand(first).subcommand(second).build
+      #     deploy.subcommands.keys # => ["run"]
+      #     deploy.subcommands["run"].help # => "Deploy a tagged version"
+      #     deploy.usage # => "[SUBCOMMAND]"
       def subcommand: (SpecCommand cmd) -> self
       # Add multiple subcommands at once. Mirrors
       # `SpecCommandBuilder::subcommands`
       # ([src/spec/builder.rs:1086-1091](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1086-1091)).
+      #
+      # ### Example
+      #
+      #     commands = %w[run rollback status].map { |name| Ferro::UsageLib::SpecCommandBuilder.new.name(name).build }
+      #     deploy = Ferro::UsageLib::SpecCommandBuilder.new.name("deploy").subcommands(commands).build
+      #     deploy.subcommands.keys # => ["run", "rollback", "status"]
       def subcommands: (Array[SpecCommand] cmds) -> self
       # Set before_help text (displayed before the help message). Mirrors
       # `SpecCommandBuilder::before_help`
       # ([src/spec/builder.rs:1094-1097](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1094-1097)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").before_help("Deploys take about a minute.").build
+      #     run.before_help # => "Deploys take about a minute."
       def before_help: (String text) -> self
       # Set before_help_long text. Mirrors
       # `SpecCommandBuilder::before_help_long`
       # ([src/spec/builder.rs:1100-1103](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1100-1103)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").before_help_long("Deploys take about a minute per server.").build
+      #     run.before_help_long # => "Deploys take about a minute per server."
       def before_help_long: (String text) -> self
       # Set before_help markdown text. Mirrors
       # `SpecCommandBuilder::before_help_md`
       # ([src/spec/builder.rs:1106-1109](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1106-1109)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").before_help_md("Deploys take **about a minute**.").build
+      #     run.before_help_md # => "Deploys take **about a minute**."
       def before_help_md: (String text) -> self
       # Set after_help text (displayed after the help message). Mirrors
       # `SpecCommandBuilder::after_help`
       # ([src/spec/builder.rs:1112-1115](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1112-1115)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").after_help("See also: deploy rollback").build
+      #     run.after_help # => "See also: deploy rollback"
       def after_help: (String text) -> self
       # Set after_help_long text. Mirrors
       # `SpecCommandBuilder::after_help_long`
       # ([src/spec/builder.rs:1118-1121](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1118-1121)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").after_help_long("See also: deploy rollback, deploy status").build
+      #     run.after_help_long # => "See also: deploy rollback, deploy status"
       def after_help_long: (String text) -> self
       # Set after_help markdown text. Mirrors
       # `SpecCommandBuilder::after_help_md`
       # ([src/spec/builder.rs:1124-1127](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1124-1127)).
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").after_help_md("See also: `deploy rollback`").build
+      #     run.after_help_md # => "See also: `deploy rollback`"
       def after_help_md: (String text) -> self
       # Add an example (can be called multiple times). Mirrors
       # `SpecCommandBuilder::example`
       # ([src/spec/builder.rs:1130-1133](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1130-1133)).
+      # It has no header or help.
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run").example("deploy run 1.4.0").build
+      #     run.examples.map(&:code) # => ["deploy run 1.4.0"]
+      #     run.examples.first.header # => nil
       def example: (String code) -> self
       # Add an example with header and help text. Mirrors
       # `SpecCommandBuilder::example_with_help`
       # ([src/spec/builder.rs:1136-1147](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#1136-1147)).
+      # The code comes first, then the header, then the help.
+      #
+      # ### Example
+      #
+      #     run = Ferro::UsageLib::SpecCommandBuilder.new.name("run")
+      #       .example_with_help("deploy run 1.4.0 --env production", "Production", "Deploy 1.4.0 to production").build
+      #     example = run.examples.first
+      #     [example.code, example.header, example.help] # => ["deploy run 1.4.0 --env production", "Production", "Deploy 1.4.0 to production"]
       def example_with_help: (String code, String header, String help) -> self
     end
 
@@ -766,7 +1906,16 @@ module Ferro
       #   their doc comments
       #++
 
-      # Rust's module `usage::spec::builder`.
+      # Rust's module `usage::spec::builder`
+      # ([src/spec/builder.rs](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs)),
+      # which holds the three builders. Its constants are the same classes as
+      # the builders under Ferro::UsageLib, as usage-lib's top level offers
+      # them under both names.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Spec::Builder::SpecFlagBuilder.equal?(Ferro::UsageLib::SpecFlagBuilder) # => true
+      #     Ferro::UsageLib::Spec::Builder::SpecCommandBuilder.new.name("run").build.name # => "run"
       module Builder
         # The same class as Ferro::UsageLib::SpecFlagBuilder.
         SpecFlagBuilder: singleton(UsageLib::SpecFlagBuilder)
