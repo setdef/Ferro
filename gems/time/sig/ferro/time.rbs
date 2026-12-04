@@ -296,6 +296,67 @@ module Ferro
   #     Ractor.shareable?(Ferro::Time::Date::MAX) # => true
   #     Ractor.shareable?(Ferro::Time::Parsing::Parsed.new) # => false
   #
+  # ## Subclasses
+  #
+  # A class method that makes a value answers an instance of its receiver, as
+  # Ruby's `Class#new` does, so a subclass of your own, named or anonymous,
+  # gets its own instances, frozen and shareable as the class's own are:
+  #
+  # *   The constructors and parsers of Date, Time, PlainDateTime,
+  #     UtcDateTime, OffsetDateTime, Timestamp, UtcOffset, and
+  #     SignedDuration, such as Date.from_calendar_date, Time.parse,
+  #     `try_from`, `from`, and `now`, answer an instance of the subclass
+  #     they are called on, equal to what the class itself answers. One that
+  #     answers `nil` where the crate answers `None`, such as
+  #     SignedDuration.checked_seconds_f64, still does.
+  # *   `new` on a subclass of a FormatDescription::Component variant, such
+  #     as Component::Day, answers the subclass. So do `default` on a
+  #     subclass of a modifier that holds fields, such as
+  #     FormatDescription::Modifier::Day, and Modifier::Ignore.count, with
+  #     the fields the class's own value holds.
+  # *   `try_from` on a subclass of Error::ConversionRange,
+  #     Error::ComponentRange, Error::IndeterminateOffset,
+  #     Error::DifferentVariant, or Error::InvalidVariant answers an instance
+  #     of the subclass, built with what the argument holds.
+  # *   A class whose values are its constants, as the crate's enum has only
+  #     its variants, answers one of its constants whatever the receiver:
+  #     Month.from_str and Month.try_from, Weekday.from_str, and the
+  #     `default` of a modifier enum, such as Modifier::Padding.
+  # *   The conversions of Error and of each error that is an enum in the
+  #     crate, such as Error.from, Error::Format.try_from, and
+  #     Error::Parse.from, exist on that class alone, as the crate's exist on
+  #     its enum and not on a variant, so a subclass raises `NoMethodError`
+  #     for them, as a variant does.
+  #
+  # A value the crate computes from another has the crate's type, whatever
+  # the class of the value it came from, so Date#next_day on a subclass of
+  # Date answers a Date. `dup` and `clone` answer the value itself, which
+  # keeps its class. An instance of a subclass goes wherever an instance of
+  # its class does, such as a subclass of Modifier::Day for
+  # Component::Day.new.
+  #
+  # ### Examples
+  #
+  #     class DueDate < Ferro::Time::Date
+  #     end
+  #
+  #     due = DueDate.from_calendar_date(2026, Ferro::Time::Month::October, 29)
+  #     due.class # => DueDate
+  #     due == Ferro::Time::Date.from_calendar_date(2026, Ferro::Time::Month::October, 29) # => true
+  #     due.next_day.class # => Ferro::Time::Date
+  #     due.dup.class # => DueDate
+  #     Ractor.shareable?(due) # => true
+  #
+  #     class Workday < Ferro::Time::Weekday
+  #     end
+  #
+  #     Workday.from_str("Monday") # => Ferro::Time::Weekday::Monday
+  #
+  #     class ParseFailure < Ferro::Time::Error::Parse
+  #     end
+  #
+  #     ParseFailure.try_from(Ferro::Time::Error::InvalidVariant.new) # raises NoMethodError
+  #
   # ## Coming from Rust
   #
   # The classes and methods have the crate's names, and the crate's

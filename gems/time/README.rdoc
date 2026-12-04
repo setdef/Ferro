@@ -533,8 +533,9 @@ folder, with this README as its first page.
 
 - Ferro::Time, the overview, says which crate version the gem binds and
   how arguments are converted, lists every exception the gem raises,
-  measures what calls cost, and shows, under "Coming from Rust", how the
-  gem translates the crate's Rust.
+  measures what calls cost, says, under "Subclasses", what a class method
+  answers on a subclass of your own, and shows, under "Coming from Rust",
+  how the gem translates the crate's Rust.
 - Each class and module has a page with an entry for each of its methods.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The time crate's {documentation}[https://docs.rs/time/0.3.55/time/]
