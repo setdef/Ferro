@@ -73,7 +73,16 @@ module Ferro
       #
       # Mirrors the crate's `LinuxClipboardKind::Clipboard`
       # ([src/platform/linux/mod.rs:106-108](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#106-108)).
+      #
+      # ### Example
+      #
+      # A read that names this selection reads what one with none reads:
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set_text("for Ctrl+V")
+      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Clipboard).text # => "for Ctrl+V"
       Clipboard: LinuxClipboardKind
+
       # The selection that holds what the mouse last selected, which the
       # middle mouse button pastes.
       #
@@ -84,7 +93,19 @@ module Ferro
       #
       # Mirrors the crate's `LinuxClipboardKind::Primary`
       # ([src/platform/linux/mod.rs:110-115](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#110-115)).
+      #
+      # ### Example
+      #
+      # Put a line where the middle mouse button pastes it, and leave
+      # Ctrl+V's selection as it was:
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set_text("for Ctrl+V")
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
+      #     clipboard.get_text # => "for Ctrl+V"
       Primary: LinuxClipboardKind
+
       # The third selection X11 defines, after Clipboard and Primary, which
       # only X11 has.
       #
@@ -94,6 +115,13 @@ module Ferro
       #
       # Mirrors the crate's `LinuxClipboardKind::Secondary`
       # ([src/platform/linux/mod.rs:117-121](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#117-121)).
+      #
+      # ### Example
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Secondary).text("for neither")
+      #     # On X11, => nil
+      #     # Through Wayland, raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration.
       Secondary: LinuxClipboardKind
 
       @name: Symbol

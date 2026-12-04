@@ -80,13 +80,34 @@ module Ferro
       include ByIdentity
 
       # The image's width in pixels, an Integer.
+      #
+      # ### Example
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     chart.width # => 2
       attr_reader width: Integer
+
       # The image's height in pixels, an Integer.
+      #
+      # ### Example
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     chart.height # => 1
       attr_reader height: Integer
+
       # The pixels: four bytes (red, green, blue, alpha) per pixel, row by
       # row from the top-left corner, as a frozen binary String
       # (`Encoding::BINARY`), whatever the encoding of the String the image
       # was made from.
+      #
+      # ### Example
+      #
+      # The second pixel, the green one, starts at the fifth byte:
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     chart.bytes.byteslice(4, 4).unpack("C*") # => [0, 255, 0, 255]
+      #     chart.bytes.frozen? # => true
+      #     chart.bytes.encoding # => Encoding::BINARY
       attr_reader bytes: String
 
       # Creates an image from its `width`, `height`, and `bytes`, given as

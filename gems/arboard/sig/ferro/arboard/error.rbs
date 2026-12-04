@@ -293,6 +293,11 @@ module Ferro
         # What went wrong, in the system's words, as the crate gives it:
         # `"X11 server connection timed out because it was unreachable"`,
         # say.
+        #
+        # ### Example
+        #
+        #     error = Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
+        #     error.description # => "pasteboard unavailable"
         attr_reader description: String
 
         # Creates the error, with the crate's message around `description`.
