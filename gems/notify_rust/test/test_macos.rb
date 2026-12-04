@@ -144,6 +144,22 @@ class TestMacOS < Minitest::Test
     assert_nil NotifyRust::MacOsError.new("other").debug
   end
 
+  # The helper that makes a handle in the class it is given is reachable
+  # through const_get, so it refuses a class that is not the handle's own
+  # or a subclass of it: a native object of Integer or String would crash
+  # the VM. Building a handle sends nothing in this backend.
+  def test_the_native_handle_constructor_refuses_a_class_that_is_not_a_handle_class
+    native = NotifyRust.const_get(:Native)
+    notification = NotifyRust::Notification.new
+
+    [Integer, String, Object, NotifyRust::Notification].each do |klass|
+      assert_raises(TypeError, klass.to_s) { native.notification_handle_new(klass, notification) }
+    end
+    subclass = Class.new(NotifyRust::NotificationHandle)
+
+    assert_instance_of subclass, native.notification_handle_new(subclass, notification)
+  end
+
   private def subclasses(parent)
     yield Class.new(parent)
     yield Class.new(parent) { def self.name = "NamedSubclass" }

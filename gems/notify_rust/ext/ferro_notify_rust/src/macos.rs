@@ -187,6 +187,7 @@ fn notification_handle_new(
     class: RClass,
     notification: Obj<Notification>,
 ) -> Result<Obj<Handle>, Error> {
+    crate::require_class::<Handle>(ruby, class)?;
     let copy = notification.copy(ruby)?;
     let outcome = crate::capture(move || notify_rust::NotificationHandle::new(copy));
     Ok(ruby.obj_wrap_as(Handle::new(crate::settle(ruby, outcome)?), class))

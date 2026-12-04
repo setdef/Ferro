@@ -30,6 +30,18 @@ class TestUserNotifications < Minitest::Test
     skip "needs a build with preview-macos-un" unless NotifyRust::FEATURES.include?("preview-macos-un")
   end
 
+  # The helper that makes a handle in the class it is given is reachable
+  # through const_get, so it refuses a class that is not the handle's own
+  # or a subclass of it, before it sends anything.
+  def test_the_native_handle_constructor_refuses_a_class_that_is_not_a_handle_class
+    native = NotifyRust.const_get(:Native)
+    notification = NotifyRust::Notification.new
+
+    [Integer, String, Object, NotifyRust::Notification].each do |klass|
+      assert_raises(TypeError, klass.to_s) { native.notification_handle_new(klass, notification) }
+    end
+  end
+
   def test_each_enum_is_its_frozen_variants_with_rusts_debug_text
     {
       NotifyRust::InterruptionLevel => %w[Passive Active TimeSensitive Critical],

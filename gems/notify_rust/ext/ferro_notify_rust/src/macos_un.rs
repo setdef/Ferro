@@ -392,6 +392,7 @@ fn notification_handle_new(
     class: RClass,
     notification: Obj<Notification>,
 ) -> Result<Obj<Handle>, Error> {
+    crate::require_class::<Handle>(ruby, class)?;
     let copy = notification.copy(ruby)?;
     refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
     let handle = gvl::without_gvl(ruby, move || notify_rust::NotificationHandle::new(copy))?

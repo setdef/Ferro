@@ -121,6 +121,27 @@ pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Err
     outcome.map_err(|panic| error::panicked(ruby, &panic))
 }
 
+/// Raises `TypeError` unless `class` is `T`'s Ruby class or a subclass of
+/// it. A native helper that wraps a value in a class the caller gives
+/// (`Ruby::obj_wrap_as`) calls this first, since `obj_wrap_as` does not
+/// check, `Native` is reachable by `const_get`, and a native object of
+/// `Integer` or `String` would crash the VM.
+#[cfg(target_os = "macos")]
+pub(crate) fn require_class<T: magnus::TypedData>(
+    ruby: &Ruby,
+    class: magnus::RClass,
+) -> Result<(), Error> {
+    let own = <T as magnus::TypedData>::class(ruby);
+    if class.is_inherited(own) {
+        Ok(())
+    } else {
+        Err(Error::new(
+            ruby.exception_type_error(),
+            format!("wrong argument type {class} (expected a subclass of {own})"),
+        ))
+    }
+}
+
 /// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
 /// `File.path`, which has refused a NUL byte already.
 #[cfg(all(unix, not(target_os = "macos")))]
