@@ -178,6 +178,31 @@ class TestStack < Minitest::Test
     assert_equal ["RuntimeError"] + (["FrozenError"] * 4), refusals
   end
 
+  # A store after nodes_mut, get_mut, children_mut, ensure_children, or
+  # iter_children_mut replaces what nests, so it counts the levels again:
+  # a shallow lender that stores a deep value then prints on the large
+  # stack, where the count it had before would print on a Ruby thread's.
+  def test_a_store_of_a_deep_value_counts_the_levels_again
+    depths = in_child(<<~RUBY)
+      Thread.new do
+        deep = Ferro::Kdl::KdlDocument.parse(("a {" * #{DEPTH}) + ("}" * #{DEPTH}))
+        nodes = Ferro::Kdl::KdlDocument.parse("top")
+        nodes.nodes_mut { |lent| lent << deep.nodes.first }
+        node = Ferro::Kdl::KdlDocument.parse("top")
+        node.get_mut("top") { |top| top.set_children(deep) }
+        children = Ferro::Kdl::KdlNode.parse("top")
+        children.children_mut { deep }
+        ensured = Ferro::Kdl::KdlNode.parse("top")
+        ensured.ensure_children { |made| made.nodes_mut { |lent| lent << deep.nodes.first } }
+        iterated = Ferro::Kdl::KdlNode.parse("top { child; }")
+        iterated.iter_children_mut { |child| child.set_children(deep) }
+        [nodes, node, children, ensured, iterated].map { |lender| lender.to_s.count("{") }
+      end.value
+    RUBY
+
+    assert_equal [DEPTH, DEPTH + 1, DEPTH + 1, DEPTH + 1, DEPTH + 2], depths
+  end
+
   # The garbage collector frees a document on whichever thread it runs, here
   # one whose stack is a Ruby thread's.
   def test_a_deep_document_is_freed_on_another_thread

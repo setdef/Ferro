@@ -284,9 +284,35 @@ class TestBorrows < Minitest::Test
     assert_equal "key=(u)\"v\"", entry.to_s
     assert_raises(TypeError) { entry.value_mut { "w" } }
     assert_raises(TypeError) { entry.format_mut { |format| format.with(autoformat_keep: nil) } }
-    entry.set_name("k")
+    entry.name_mut do |name|
+      name.set_value("k")
+      name.clear_format
+    end
 
     assert_equal "k=(u)\"v\"", entry.to_s
+  end
+
+  # Each store the native layer runs refuses a frozen native value, as
+  # every change does, whatever the Ruby side checked before it, so no
+  # Ruby object that shares a frozen native value can change it. The
+  # gem's objects freeze theirs whenever they freeze; these are frozen
+  # alone, which only the test can do.
+  def test_each_store_refuses_a_frozen_native_value
+    native = Kdl.const_get(:Native)
+    document = KdlDocument.parse("a 1").__send__(:native).freeze
+    node = KdlNode.parse("a 1").__send__(:native).freeze
+    entry = KdlEntry.parse("key=1").__send__(:native)
+    name = KdlIdentifier.from("b").__send__(:native)
+    stores = [
+      -> { native.document_return_nodes(document, []) },
+      -> { native.node_return_name(node, name) },
+      -> { native.node_return_entry_at(node, 0, entry) },
+      -> { native.node_return_retained(node, [false]) },
+      -> { native.entry_return_name(entry.dup.freeze, name) },
+    ]
+
+    stores.each { |store| assert_raises(FrozenError, &store) }
+    assert_equal "a 1", KdlNode.__send__(:new, node).to_s
   end
 
   # What the crate's compliance test does to each node before it compares
@@ -545,8 +571,16 @@ class TestBorrows < Minitest::Test
     seen = []
 
     between.enable(target_thread: Thread.current) do
-      node.iter_mut { |entry| seen << entry.value.as_integer }
-      node.iter_children_mut { |child| seen << child.name.value }
+      # An item lent again would be lent without end; the break stops the
+      # iteration after more items than the node has.
+      node.iter_mut do |entry|
+        seen << entry.value.as_integer
+        break if seen.size > 3
+      end
+      node.iter_children_mut do |child|
+        seen << child.name.value
+        break if seen.size > 5
+      end
     end
 
     assert_equal [1, 2, 3, "b", "c"], seen

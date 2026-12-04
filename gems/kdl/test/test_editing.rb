@@ -246,6 +246,31 @@ class TestEditing < Minitest::Test
     assert_equal "n 1 2 3", node.to_s
   end
 
+  # A retain whose block raises keeps every entry and leaves the node free
+  # to change.
+  def test_a_retain_whose_block_raises_changes_nothing
+    node = KdlNode.parse("n 1 2")
+
+    assert_raises(IOError) { node.retain { |_entry| raise IOError } }
+    node.push(3)
+
+    assert_equal "n 1 2 3", node.to_s
+  end
+
+  # A sort moves each entry with the span it was parsed with, though the
+  # gem marks each entry's index in its span while the crate sorts.
+  def test_a_sort_moves_each_entry_with_its_span
+    node = KdlNode.parse("n 3 1 2")
+    spans = node.entries.to_h { |entry| [entry.value.as_integer, entry.span] }
+
+    node.sort_by { |left, right| left.value.as_integer <=> right.value.as_integer }
+
+    assert_equal [1, 2, 3].map { |value| spans.fetch(value) }, node.entries.map(&:span)
+    node.sort_by_key { |entry| -entry.value.as_integer }
+
+    assert_equal [3, 2, 1].map { |value| spans.fetch(value) }, node.entries.map(&:span)
+  end
+
   # While a block of retain or a sort runs, a change to the node raises.
   def test_a_change_to_the_node_during_a_block_raises_runtime_error
     node = KdlNode.parse("n 2 1")
