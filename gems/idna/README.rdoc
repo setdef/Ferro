@@ -145,12 +145,11 @@ ferro-idna: every install compiles the extension.
 Running ferro-idna needs no system library, such as ICU. The idna crate's
 Unicode data, for Unicode 18.0.0, is compiled into the extension.
 
-Ruby 4.0 on Windows has a bug that can hang a program using Ractors,
-Ruby's way to run code in parallel with objects that are not shared:
-while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
-another of its threads sleeps, a garbage collection started by another
-Ractor never finishes. Plain Ruby hangs the same way, with no gem
-loaded.
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
 
 == Installation
 
@@ -182,9 +181,9 @@ needs, in PowerShell:
 Then run <tt>bundle install</tt>. Bundler checks out the tag and compiles
 the gem's Rust extension from source with <tt>cargo --locked</tt>, so
 the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>,
-Unicode's data among them. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec no more than one folder
-down, so +glob+ gives the path to this gem's gemspec.
+Unicode's data among them. The +tag+ is the release to install. The
+repository holds several gems, and Bundler looks for a gemspec no more
+than one folder down, so +glob+ gives the path to this gem's gemspec.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and the "Gems" table in the release notes gives
