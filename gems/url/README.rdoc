@@ -206,11 +206,22 @@ points it at this gem's folder.
 === A precompiled gem
 
 A precompiled gem works on one Ruby. The Compatibility section of this
-README says which, and what happens on another. Download the file for
-your system from the
+README says which, and what happens on another. The
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.12.0]
-on GitHub, and check its SHA-256 against the one the release notes list.
-On Linux on x86_64:
+on GitHub has a gem file for each system, and a <tt>SHA256SUMS</tt>
+file that lists the SHA-256 of each:
+
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-url-0.12.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-url-0.12.0-aarch64-linux-gnu.gem
+  Linux on x86_64, with musl   ferro-url-0.12.0-x86_64-linux-musl.gem
+  Linux on arm64, with musl    ferro-url-0.12.0-aarch64-linux-musl.gem
+  macOS on arm64               ferro-url-0.12.0-arm64-darwin.gem
+  Windows on x64               ferro-url-0.12.0-x64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and
+check that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
 
 --
 SPDX-SnippetBegin
@@ -219,10 +230,6 @@ SPDX-License-Identifier: MIT-0
 ++
 
   sha256sum ferro-url-0.12.0-x86_64-linux-gnu.gem
-
-On Linux on arm64:
-
-  sha256sum ferro-url-0.12.0-aarch64-linux-gnu.gem
 
 On macOS:
 
@@ -233,7 +240,7 @@ On Windows, in PowerShell or <tt>cmd.exe</tt>:
   certutil -hashfile ferro-url-0.12.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file with <tt>gem install</tt>, here for Linux on
-x86_64:
+x86_64 with glibc:
 
   gem install ./ferro-url-0.12.0-x86_64-linux-gnu.gem
 
@@ -249,10 +256,11 @@ SPDX-SnippetEnd
 ++
 
 On Ruby 4.0, no precompiled gem applies. The release also has the
-source gem, which <tt>gem install</tt> compiles as Bundler does. Install
-it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
-<tt>gem install</tt> builds the reference; "Build the reference" in the
-Documentation section says how to read it:
+source gem, <tt>ferro-url-0.12.0.gem</tt>, which <tt>gem install</tt>
+compiles as Bundler does; check it against <tt>SHA256SUMS</tt> the same
+way. Install it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0
+fails while <tt>gem install</tt> builds the reference; "Build the
+reference" in the Documentation section says how to read it:
 
   gem install --no-document ./ferro-url-0.12.0.gem
 
