@@ -42,6 +42,7 @@ mod node;
 mod node_key;
 mod place;
 mod print;
+mod se;
 mod span;
 mod stack;
 mod value;
@@ -200,6 +201,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     borrow::define(native)?;
     error::define(native)?;
     de::define(native)?;
+    se::define(native)?;
     edit::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;

@@ -55,6 +55,16 @@ class TestGvl < Minitest::Test
     assert_equal 60_000, data["node"].size
   end
 
+  # Se walks the value with the lock held, and serializes and prints it
+  # without, which takes most of the call.
+  def test_another_thread_runs_while_a_value_serializes
+    value = Array.new(60_000) { |index| ["value #{index}", 1, 2, 3] }
+    wakes, text = wakes_during { Array.new(5) { Kdl::Se.to_string(value) }.last }
+
+    assert_operator wakes, :>, WAKES
+    assert_equal 60_000, text.lines.size
+  end
+
   def test_another_thread_runs_while_a_document_prints
     document = KdlDocument.parse(BIG)
     wakes, = wakes_during { 30.times { document.to_s } }

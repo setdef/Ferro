@@ -52,6 +52,21 @@ class TestReadme < Minitest::Test
     assert_includes README, %(data["owner"] # => {"email" => "a@example.com", "team" => "web"})
   end
 
+  def test_the_writing_example
+    text = Kdl::Se.to_string({
+      "name" => "shop", "routes" => ["/a", "/b"], "owner" => { "team" => "web", "away" => false }
+    })
+
+    assert_includes README, <<~RUBY.gsub(/^/, "  ")
+      text = Ferro::Kdl::Se.to_string({
+        "name" => "shop", "routes" => ["/a", "/b"], "owner" => { "team" => "web", "away" => false }
+      })
+    RUBY
+    assert_equal "name shop\nroutes \"/a\" \"/b\"\nowner{\nteam web\n}\n", text
+    assert_includes README, "  text # => #{text.inspect}"
+    assert_includes README, "  Ferro::Kdl::De.from_str(text) # => #{Kdl::De.from_str(text).inspect}"
+  end
+
   def test_the_problems_example
     problems = lambda do |text|
       KdlDocument.parse(text)

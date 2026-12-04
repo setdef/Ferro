@@ -16,6 +16,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
 - The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
+- `Se.to_string` and `Se.to_document`, the crate's `se::to_string` and `se::to_document`, which write Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil` as KDL, and `Se::Error`, with its `debug`; a Hash or an Array that holds itself raises `ArgumentError`.
 - The crate's `v1` feature, offered at install (`gem install ferro-kdl -- --features=v1`), which links kdl 4.7.1 and its dependencies (miette 5, thiserror 1, and once_cell): `parse_v1` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`, defined only in that build, and `Ferro::Kdl::FEATURES`, which lists what the build has. Precompiled gems carry the defaults, without it. A KDL 1 parse's memory grows with the square of the nesting depth, about 0.5 KB times the depth squared.
 - `KdlDocument.v1_to_v2` and `KdlDocument.v2_to_v1`, which convert a document's text between KDL 1 and KDL 2, and `ensure_v1` on `KdlDocument`, `KdlNode`, and `KdlEntry`, which rewrites a tree in KDL 1's syntax in place, answering `nil`; each exists only in a build with `v1`. `ensure_v1` cuts an Integer in an entry with no format to 64 bits, as the crate does.
 

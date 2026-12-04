@@ -230,6 +230,13 @@ module Ferro
       def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
       def self.de_error_from: (String input, Array[diagnostic_fields] diagnostics) -> de_error_parts
       def self.de_error_custom: (String message) -> de_error_parts
+
+      # Ruby's data as `Tokens` writes it for the native layer.
+      type se_token = Symbol | String | Integer | Float | bool | nil
+
+      def self.se_to_string: (Array[se_token] tokens) -> (String | [String])
+      def self.se_to_document: (Array[se_token] tokens) -> (Document | [String])
+      def self.se_error_debug: (String message) -> String
     end
   end
 end

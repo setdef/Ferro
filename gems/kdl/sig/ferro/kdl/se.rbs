@@ -1,0 +1,207 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: the se module's mapping, to_string, to_document,
+    #   and Error from kdl 6.7.1 src/se.rs:1-96
+    #++
+
+    # Writes Ruby's data as KDL: Hashes, Arrays, Strings, Integers, Floats,
+    # `true`, `false`, and `nil`.
+    #
+    # The crate's `se` module writes a Rust value as KDL through serde,
+    # Rust's library for converting data between formats: the value tells
+    # serde what it is, a map, a sequence, a string, a number, and the crate
+    # decides how to write each kind. Se hands the crate Ruby's data as serde's
+    # kinds: a Hash is a map, an Array a sequence, `nil` serde's `None`, and
+    # a String, an Integer, a Float, `true`, and `false` the scalars. What
+    # each becomes is the crate's choice:
+    #
+    # *   At the top, a Hash is a node for each key, in the Hash's order, an
+    #     Array a node named `-` for each item, and a scalar one `-` node.
+    #     `nil` is an empty document, and so are an empty Hash and an empty
+    #     Array.
+    # *   Inside a node, a scalar is its argument, `nil` the argument
+    #     `#null`, and an Array its arguments, which must be scalars or
+    #     `nil`. A Hash is its children, a node for each key, except a
+    #     child whose first argument is `#false` or `#null`, which the crate
+    #     leaves out: `{"a" => {"off" => false}}` writes `a` alone. At the
+    #     top no node is left out.
+    # *   A key that is a String is the node's name. An Integer, a Float,
+    #     `true`, or `false` is named by Rust's text for it, so `2.0` is
+    #     `"2"`. A key that is `nil`, a Hash, or an Array raises Error.
+    # *   An Integer is written exactly up to 64 bits, from `-2**63` to
+    #     `2**64 - 1`. The crate writes no wider integer, so one past that
+    #     raises Error (`i128 is not supported`, or `u128` past `2**127 -
+    #     1`), and one past 128 bits RangeError.
+    # *   A Float is written as Rust prints it, and its infinities and NaN as
+    #     `#inf`, `#-inf`, and `#nan`.
+    #
+    # The crate gives each node it makes a format with nothing before the
+    # name and a line break after it, and gives the children it adds none,
+    # so a child is written without indentation, the brace follows its
+    # node's name with no space, and a closing brace is indented four
+    # columns for each level of its node. KdlDocument#autoformat rewrites
+    # that, on the document Se.to_document answers.
+    #
+    #     Ferro::Kdl::Se.to_string({
+    #       "name" => "my-app", "port" => 8080, "hosts" => ["a", "b"],
+    #       "server" => { "host" => "localhost", "tls" => false }
+    #     })
+    #     # => "name my-app\nport 8080\nhosts a b\nserver{\nhost localhost\n}\n"
+    #
+    # De.from_str reads such text back, and answers the data written where
+    # nothing was left out. A child that was `false` or `nil` is lost, and so
+    # is the difference between `true` and a node with nothing in it, which
+    # De reads as `true`.
+    #
+    # A Hash or an Array that holds itself, at any depth, raises
+    # ArgumentError before the crate is called, since the crate would
+    # recurse into it without end. A container held in two places, and not
+    # inside itself, is written in each.
+    #
+    # ### The special field names
+    #
+    # The crate also writes the fields of a Rust struct whose names are
+    # special as arguments and properties: `#0`, `#1`, and so on for an
+    # argument, `#args` and `#rest` for several, and `#@name` for a property.
+    # It looks for those names only among the fields a Rust struct declares,
+    # which no Ruby value has, so Se never reaches them, and a key spelled
+    # `"#@host"` is a node's name like any other. A Ruby caller writes
+    # arguments and properties by building the document with KdlNode and
+    # KdlEntry instead.
+    #
+    # ### What a Rust caller does that a Ruby caller does not
+    #
+    # The crate's functions are generic: a Rust caller hands them any type
+    # that implements serde's `Serialize`, a struct, an enum, a tuple, and
+    # serde's attributes rename and skip its fields. Ruby's data has none of
+    # those, so Se takes the eight classes above and raises TypeError for
+    # any other, a Symbol included, wherever it is in the data.
+    #
+    # Mirrors the crate's `se` module
+    # ([src/se.rs:1-35](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#1-35)).
+    module Se
+      # Ruby's data, as Se writes it.
+      type value = Hash[value, value] | Array[value] | String | Integer | Float | bool | nil
+
+      # Writes Ruby's data as KDL text, by the mapping this module describes
+      # ([Se](rdoc-ref:Ferro::Kdl::Se)). The answer is a new String.
+      #
+      # Raises Error where the crate cannot write the data, with the
+      # crate's message; ArgumentError for a Hash or an Array that holds
+      # itself; TypeError for a value of another class; RangeError for an
+      # Integer past 128 bits; and RangeError, `Formatting argument out of
+      # range`, for data that nests more than 16,384 levels, whose closing
+      # braces the crate cannot indent (KdlDocument#to_s).
+      #
+      # value
+      # :   A Hash, an Array, a String, an Integer, a Float, `true`, `false`,
+      #     or `nil`, with only such values inside it. A String in another
+      #     encoding is converted to UTF-8 first, and one that is not valid
+      #     text raises EncodingError.
+      #
+      # The call walks the data with Ruby's global VM lock held, then writes
+      # it with the lock released, so other threads run while a large value
+      # is written, and on a thread with a large stack where the data is
+      # deep ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      #
+      # Mirrors the crate's `se::to_string`
+      # ([src/se.rs:64-84](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#64-84)),
+      # which makes the document as to_document does and prints it.
+      #
+      # ### Examples
+      #
+      # A Hash at the top is a node for each key:
+      #
+      #     Ferro::Kdl::Se.to_string({ "name" => "my-app", "port" => 8080 })
+      #     # => "name my-app\nport 8080\n"
+      #
+      # An Array at the top is a node named `-` for each item:
+      #
+      #     Ferro::Kdl::Se.to_string([1, [2, 3]]) # => "- 1\n- 2 3\n"
+      #
+      # A child that is `false` or `nil` is left out:
+      #
+      #     Ferro::Kdl::Se.to_string({ "server" => { "tls" => false, "port" => 80 } })
+      #     # => "server{\nport 80\n}\n"
+      #
+      # An Integer past 64 bits raises the crate's error:
+      #
+      #     Ferro::Kdl::Se.to_string({ "big" => 2**64 })
+      #     # raises Ferro::Kdl::Se::Error, "i128 is not supported"
+      def self.to_string: (value value) -> String
+
+      # Writes Ruby's data as a KdlDocument, by the mapping this module
+      # describes ([Se](rdoc-ref:Ferro::Kdl::Se)), to change or format
+      # before it is printed. The document is new, yours, and not frozen,
+      # as KdlDocument.new makes one, and KdlDocument#to_s prints what
+      # to_string answers.
+      #
+      # Raises what to_string raises, except that a document more than
+      # 16,384 levels deep is answered, and raises RangeError only when it
+      # is printed.
+      #
+      # value
+      # :   As to_string takes it.
+      #
+      # Mirrors the crate's `se::to_document`
+      # ([src/se.rs:86-96](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#86-96)).
+      #
+      # ### Example
+      #
+      # Format the document before printing it:
+      #
+      #     document = Ferro::Kdl::Se.to_document({ "server" => { "host" => "localhost" } })
+      #     document.autoformat
+      #     document.to_s # => "server {\n    host localhost\n}\n"
+      def self.to_document: (value value) -> KdlDocument
+
+      # The error for data the crate cannot write as KDL.
+      #
+      # The crate's `se::Error` holds a message, its `Display` text, which
+      # is the message of this exception. Se raises one for a key the crate
+      # cannot name, a container where one KDL value goes, and an Integer
+      # past 64 bits, with the crate's text.
+      #
+      # It is a StandardError, not a KdlError. `Error.new(message)` makes the
+      # error serde's `ser::Error::custom` makes, as Rust code that cannot
+      # write a value raises it. The crate derives no `PartialEq`, so `==`
+      # is Ruby's, for an exception.
+      #
+      # Mirrors the crate's `se::Error`
+      # ([src/se.rs:42-62](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#42-62)).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::Se.to_string({ nil => 1 })
+      #     rescue Ferro::Kdl::Se::Error => e
+      #       e.message # => "None cannot be used as a KDL node name"
+      #     end
+      class Error < StandardError
+        # The crate's derived `Debug` text for the error, as Rust's `{:?}`
+        # prints it. Rust formats it, so it cannot drift from the crate's.
+        # `inspect` stays Ruby's.
+        #
+        # Mirrors the crate's `Debug` for `se::Error`
+        # ([src/se.rs:43](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#43)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::Se::Error.new("not a port").debug
+        #     # => "Error { msg: \"not a port\" }"
+        def debug: () -> String
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

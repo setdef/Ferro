@@ -381,6 +381,36 @@ module Ferro
         private def self.described: (Native::de_error_parts description) -> Error
       end
     end
+
+    module Se
+      # The answer of a native call, or the Error its message stands for,
+      # raised.
+      private def self.settle: [T] (T | [String] result) -> T
+    end
+
+    # Ruby's data as the flat list of tokens the native layer reads into the
+    # tree it serializes: a container as `:hash` or `:array` and its size,
+    # then its items, and a scalar as itself. The walk keeps a stack of its
+    # own and refuses a container that holds itself with ArgumentError.
+    module Tokens
+      # Marks the end of a container's items among the values still to walk.
+      LEAVE: Object
+
+      # Hash#to_a and Array#to_a, bound to a Hash or an Array whatever its
+      # class overrides, and shareable so that every Ractor reads them.
+      PAIRS: UnboundMethod
+      ITEMS: UnboundMethod
+
+      # A Hash or an Array Se walks.
+      type container = Hash[top, top] | Array[top]
+
+      # The tokens of `value`.
+      def self.of: (top value) -> Array[Native::se_token]
+
+      private def self.walk: (top item, Array[Native::se_token] tokens, Hash[container, true] path, Array[top] pending) -> void
+      private def self.enter: (container container, Hash[container, true] path, Array[top] pending) -> void
+      private def self.cycle: (container container, Hash[container, true] path) -> String
+    end
   end
 end
 

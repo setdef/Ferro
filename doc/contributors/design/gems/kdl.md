@@ -19,7 +19,8 @@ binds the crate's error; the second adds the crate's value types,
 `KdlValue`, `KdlIdentifier`, and `NodeKey`; the third reads a document's
 tree; the fourth binds the crate's `&mut` API, starting with the methods
 that change a value in place; the fifth reads a document as Ruby's data
-through the crate's `de` module. Each item the slices so far leave unbound
+through the crate's `de` module, and writes Ruby's data as KDL through
+its `se` module. Each item the slices so far leave unbound
 is unfinished work, tracked by setdef/Ferro#273, and "What this release
 does not bind yet" lists them.
 
@@ -44,7 +45,7 @@ the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
 reaches Ruby through miette's `SourceSpan` and `Severity`, which kdl does
 not re-export, so the Ruby API refers to neither. The extension depends on
 miette 7.6.0 directly, for the reason "Errors" gives, and on serde 1.0.229,
-for the reason "Deserializing" gives.
+for the reasons "Deserializing" and "Serializing" give.
 
 ## What this release does not bind yet
 
@@ -82,6 +83,10 @@ error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`. And
 the crate's `de` module ("Deserializing"): `De.from_str`, which is
 `de::from_str` read through `deserialize_any`, and `De::Error`, with
 `span`, `diagnostic`, `debug`, and its `From<KdlError>` (`De::Error.from`).
+And the crate's `se` module ("Serializing"): `Se.to_string` and
+`Se.to_document`, which are `se::to_string` and `se::to_document` handed
+Ruby's data, and `Se::Error`, with `debug` and serde's `custom`
+(`Se::Error.new`).
 In a build with the `v1` feature ("Cargo features"), `parse_v1` on
 `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`
 (`src/document.rs:377`, `src/node.rs:352`, `src/entry.rs:218`,
@@ -91,10 +96,7 @@ and `KdlEntry` (`src/document.rs:413`, `src/node.rs:373`,
 `src/entry.rs:291`), and `Ferro::Kdl::FEATURES`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
-list is the crate's whole remaining surface:
-
-- the `serde` feature's `se` module; and
-- the `v1-fallback` feature.
+list is the crate's whole remaining surface: the `v1-fallback` feature.
 
 The gem's own code builds a wrapper around a native value with a private
 `wrap` class method on each of the four classes, not with `new`, which is
@@ -820,7 +822,8 @@ error's text, formatted when asked for. serde's other constructors
 ### Dependency
 
 The extension depends on serde directly, for `Deserialize` and `Visitor`,
-which `Data` implements; kdl does not re-export serde. The version is
+which `de.rs`'s `Data` implements, and `Serialize`, which `se.rs`'s
+implements; kdl does not re-export serde. The version is
 `=1.0.229`, the one Cargo locks for kdl's serde dependency, with serde's
 default features, as kdl's dependency line has them. Turning on kdl's
 `serde` feature adds four packages to `Cargo.lock`: serde and serde_core,
@@ -828,6 +831,118 @@ which the extension compiles, and serde_derive and syn 3.0.10, which it
 does not: serde_core 1.0.229's `Cargo.toml` lists serde_derive under
 `cfg(any())`, a condition that is never true, and Cargo locks such a
 dependency without building it.
+
+## Serializing
+
+kdl's `se::to_string` and `se::to_document` (`src/se.rs:81-96`) are
+generic over a serde `Serialize` value, which a Ruby caller cannot name.
+The decision on setdef/Ferro#273 binds them at Ruby's data, as `De` is
+bound: `Se.to_string(value)` and `Se.to_document(value)` hand the crate a
+value that tells serde it is the kind its Ruby class stands for, and the
+crate decides every shape. A Hash is a map, an Array a sequence, and `nil`
+serde's `None`, as the translation table's `Option` row has `nil`; `true`
+and `false` are a `bool`, a Float an `f64`, and a String a `str`. `None`
+and serde's unit differ in one place only, the text of the error for a
+key (`:980-990`).
+
+An Integer is the first of `i64`, `u64`, `i128`, and `u128` that holds
+it, as kdl hands an integer to a visitor (`src/de.rs:501-509`), so the
+gem never narrows a value. The crate's serializers override neither
+`serialize_i128` nor `serialize_u128`, and serde's defaults refuse them
+(serde_core 1.0.229 `src/ser/mod.rs:531-534`, `:638-641`), so an Integer
+past 64 bits raises `Se::Error` with serde's text, `i128 is not
+supported` or `u128 is not supported`, which is what a Rust caller gets
+for an `i128`. One past 128 bits has no Rust type, and magnus's
+conversion raises `RangeError`, as the parity checklist has it for every
+Integer.
+
+The crate decides what each kind becomes, and the RDoc of `Se` lists
+it. The traps for a maintainer:
+
+- A map at the top goes through `MapNodeSerializer` (`:359-387`), which
+  keeps every key, and one inside a node through `NodeChildMapSerializer`
+  (`:757-794`), which leaves out a child whose first argument is `#false`
+  or `#null` (`:779-786`). The crate's module comment says booleans are
+  flags, but its code writes `true` as `#true`: only a struct's field
+  serializer (`:389-414`) skips at the top, and no Ruby value is a struct.
+- The crate's `KeySerializer` (`:916-1084`) names a scalar by Rust's
+  `Display` and refuses `None`, a sequence, and a map. The gem hands it
+  every key as it is, so the crate decides which it can name.
+- The special field names (`#0`, `#args`, `#rest`, `#@name`) are looked up
+  only in a struct's and a struct variant's `serialize_field`
+  (`:427-466`, `:800-842`), never among a map's keys, so they stay
+  unreachable, as the decision has it.
+- A Symbol, or any other class, raises `TypeError`, in the words of
+  Ruby's `rb_check_type`. A Symbol could have stood for a `str` or for a
+  unit variant, and either is a conversion the crate does not make. A
+  binary String is text, as every String the gem takes is ("Strings and
+  encodings"): the translation table's bytes row does not apply, since
+  serde's own impls write `Vec<u8>` and `[u8]` as a sequence
+  (serde_core 1.0.229 `src/ser/impls.rs:175-186`), not as serde's bytes.
+- The nodes the crate makes keep `KdlNode::new`'s format, with nothing
+  before the name (`src/node.rs:56-69`), and the children `ensure_children`
+  adds have none, so kdl prints a child without indentation, a brace with
+  no space before it, and a closing brace indented by its node's level
+  (`src/node.rs:826-878`). `test_se.rb` pins that text.
+
+### The walk and the two threads
+
+A Ruby value may hold itself, and may be read only on a Ruby thread,
+while kdl's serializer recurses once for each container it is handed and
+its `Display` once for each level of the document it makes. So the work
+is split three ways. Ruby walks the value first, on the calling thread,
+with a stack of its own and the containers on the current path in an
+identity Hash (`Tokens`, `lib/ferro/kdl/internal/tokens.rb`). A container
+already on the path is a cycle, on which the crate would recurse without
+end, and the walk raises `ArgumentError` naming the classes around it, by
+the error rule's cycle bullet; a container held in two places, and not in
+itself, is walked twice. The walk reads a Hash's pairs and an Array's
+items through `Hash#to_a` and `Array#to_a` bound to the object, so a
+subclass's method of that name runs no code mid-walk, and it makes the two
+`UnboundMethod`s shareable, since a non-main Ractor reads no other
+constant.
+
+The walk writes a flat Array of tokens, a container as `:hash` or `:array`
+and its size before its items, and a scalar as itself. The native layer
+reads the tokens into `Data` in a loop, keeping each container open until
+its count is filled, and converts each scalar to a Rust value as it reads
+it (`ext/ferro_kdl/src/se.rs`). Walking the Ruby objects in Rust instead
+would hold them as raw values in Rust's heap, where compaction could leave
+one pointing at a moved object; the token Array is reachable from the Ruby
+frame that passed it, and the native layer reads it by index.
+
+Then, with the GVL released, `se::to_document` runs over `Data` on the
+large stack when `Data` nests more than `SHALLOW` containers, the depth
+the read counts (`stack::over`). `to_string` is the crate's `to_document`
+and then `Display` (`src/se.rs:81-84`), with the check of "Printing too
+deeply" between the two: a document `Se` makes has children without
+format at every level, so one more than 16,384 levels deep would panic at
+a closing brace, and `Se.to_string` raises `RangeError` instead, while
+`Se.to_document` answers the document, whose `to_s` refuses the same way.
+`to_document` holds its document in a `Tree` of its own and answers an
+unfrozen `KdlDocument`, as a parse does. `Data` drops without recursion
+wherever it drops (`Read`, `Opened`), as `De`'s does.
+
+Run on a Ruby thread's 1 MiB stack, the serializer handled 500 levels of
+nested Hashes and overflowed at 1,000 (macOS arm64). On the 256 MiB stack,
+`Se.to_document` wrote 225,000 levels, and 250,000 ended the process with
+`SIGILL` (macOS arm64, from the main thread). `test_stack.rb` writes
+30,000 levels on the main thread and on another, prints and reads back
+2,000, and writes 100,000 nodes and 100,000 arguments.
+
+### Se::Error
+
+kdl's `se::Error` (`src/se.rs:42-62`) holds a private message, with a
+derived `Debug`, a `Display` that is the message, and serde's `custom`. It
+has no `Clone`, no `PartialEq`, and neither `span` nor `diagnostic`. The
+decision on setdef/Ferro#273 named `span` and `diagnostic` for `Se::Error`
+as for `De::Error`; the crate's type has neither, so by crate fidelity
+`Se::Error` has its message and `debug` alone. It is an exception,
+`Se::Error < StandardError`, since the crate returns it in `Err`. The
+native layer answers its message, and Ruby raises it. The message is the
+error's only field, so `debug` rebuilds the error with serde's `custom` and
+formats it, which is the crate's text exactly, and `Se::Error.new(message)`
+is that `custom`.
 
 ## Strings and encodings
 
@@ -1184,8 +1299,9 @@ fault is on a thread Ruby does not know, which no tag catches.
 ## The GVL
 
 `parse`, `parse_v2`, `from_str`, and `to_s` of a document and of a node,
-a document's `len` and `is_empty`, which print it to count its bytes, and
-`De.from_str`, run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
+a document's `len` and `is_empty`, which print it to count its bytes,
+`De.from_str`, and the serialization and print of `Se.to_string` and
+`Se.to_document`, run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
 long enough for a large one to stall every other Ruby thread, which the
 GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
@@ -1328,7 +1444,7 @@ for the optional dependency of that name. The gem's dependency line takes
   `--no-default-features` cannot remove it.
 - `serde` is built in, by `cargo-features.md`'s sorting: it gates only
   `pub mod de` and `pub mod se` (`src/lib.rs:213-215`), which Ruby
-  reaches through `De` and, in a later slice, `Se`, and it excludes
+  reaches through `De` and `Se`, and it excludes
   nothing and changes nothing else. It stays on the dependency line too.
   Dropping it as a feature that reaches only Rust, as url, global-hotkey,
   and time drop theirs, lost on setdef/Ferro#273: those features add

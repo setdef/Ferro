@@ -32,8 +32,9 @@ module Ferro
   # and changes each in place with the crate's setters and formatting
   # methods, and a document's, a node's, or an entry's parts through
   # blocks that the crate's `&mut` accessors become. It also binds the
-  # crate's identifier type, KdlIdentifier, and reads a document as Ruby's
-  # data, Hashes, Arrays, and scalars (De). The crate's other items are not
+  # crate's identifier type, KdlIdentifier, reads a document as Ruby's
+  # data, Hashes, Arrays, and scalars (De), and writes such data as KDL
+  # (Se). The crate's other items are not
   # bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
@@ -93,12 +94,12 @@ module Ferro
   # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
   # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier;
-  # NodeKey; and the crate's `de` module, which reads a document as Ruby's
-  # data (De.from_str and De::Error).
+  # NodeKey; the crate's `de` module, which reads a document as Ruby's
+  # data (De.from_str and De::Error); and its `se` module, which writes
+  # Ruby's data as KDL (Se.to_string, Se.to_document, and Se::Error).
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's `se` module, which writes Ruby's data as KDL, and the
-  # `v1-fallback` feature. Built with `v1`, the gem reads KDL version 1.0.0
+  # the crate's `v1-fallback` feature. Built with `v1`, the gem reads KDL version 1.0.0
   # with `parse_v1` and converts a document between the versions with
   # `v1_to_v2`, `v2_to_v1`, and `ensure_v1`
   # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
@@ -358,6 +359,12 @@ module Ferro
   #     `diagnostic` give the first fault. It is not a KdlError, and
   #     `rescue Ferro::Kdl::De::Error` covers it.
   #
+  # Se::Error
+  # :   Se.to_string or Se.to_document met a value the crate cannot write,
+  #     such as an Integer past 64 bits or a key that is a Hash. Its
+  #     message is the crate's, and `rescue Ferro::Kdl::Se::Error` covers
+  #     it.
+  #
   # Error
   # :   The crate panicked, which would otherwise end the Ruby process. The
   #     message is `kdl panicked: ` and the crate's text. The inputs known
@@ -369,15 +376,19 @@ module Ferro
   # TypeError
   # :   An argument that is not a String where text goes, or not of the class
   #     a value or a conversion such as KdlValue.from or NodeKey.from takes,
+  #     a value Se takes that is not a Hash, an Array, a String, an Integer,
+  #     a Float, `true`, `false`, or `nil`,
   #     and what the block of a `&mut` accessor answers or leaves in its
   #     copy, when it is not of the class the place holds.
   #
   # RangeError
   # :   An Integer that does not fit in 128 bits, where a KdlValue::Integer
-  #     is made, and a number below 0 or above `2**64 - 1` in a span or a
-  #     NodeKey::Index. The
+  #     is made or Se writes one, and a number below 0 or above `2**64 - 1`
+  #     in a span or a NodeKey::Index. The
   #     Range `0..(2**64 - 1)` raises it too, with the text the crate's
-  #     panic carries.
+  #     panic carries, and so does a print the crate would panic on,
+  #     `Formatting argument out of range`, from KdlDocument#to_s,
+  #     KdlNode#to_s, and Se.to_string.
   #
   # FrozenError
   # :   A change to a frozen KdlDocument, KdlNode, KdlEntry, or
@@ -389,8 +400,9 @@ module Ferro
   #     `<=`, `>`, or `>=`; an entry KdlNode#insert cannot take, with the
   #     text of the crate's panic; a comparison KdlNode#sort_by finds is
   #     not a total order, with the text of Rust's panic; keys that
-  #     KdlNode#sort_by_key cannot compare; and a closure given both as an
-  #     argument and a block, or neither.
+  #     KdlNode#sort_by_key cannot compare; a Hash or an Array given to Se
+  #     that holds itself, naming the classes on the cycle; and a closure
+  #     given both as an argument and a block, or neither.
   #
   # RuntimeError
   # :   A change to a document, a node, or an entry while it lends a place
@@ -419,7 +431,7 @@ module Ferro
   # KdlDocument.parse, KdlDocument.parse_v2, KdlDocument.from_str,
   # KdlDocument#to_s, KdlDocument#len, KdlDocument#is_empty, KdlNode.parse,
   # KdlNode.from_str, KdlNode#to_s, KdlEntry.parse, KdlEntry.from_str,
-  # KdlIdentifier.parse, KdlIdentifier.from_str, and De.from_str run with Ruby's global VM lock released, so other
+  # KdlIdentifier.parse, KdlIdentifier.from_str, De.from_str, Se.to_string, and Se.to_document run with Ruby's global VM lock released, so other
   # Ruby threads run while a long document is read or printed. They cannot be
   # interrupted: `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when
   # the call returns, since the crate has no way to stop one.
@@ -448,7 +460,12 @@ module Ferro
   # levels deep holds about 170 MB until it returns. Freeing a document
   # recurses nowhere. De.from_str reads a document on that stack too, as
   # deep as a parse reaches, and builds the Hashes and Arrays without
-  # recursion, so a Ruby thread holds data nested as deeply.
+  # recursion, so a Ruby thread holds data nested as deeply. Se walks Ruby's
+  # data without recursion and writes it on that stack too, which holds
+  # about 225,000 levels of nested Hashes on macOS; data nested more deeply
+  # ends the process as a document parsed too deeply does. Se.to_string
+  # raises RangeError for data more than 16,384 levels deep, which the
+  # crate cannot print.
   #
   # A large FormatConfig#indent_level makes a formatting call write the
   # indent that many times for each line, so it uses memory in proportion
@@ -466,7 +483,7 @@ module Ferro
   #
   # The crate's `span` and `serde` features are built in, since Ruby
   # reaches what each adds and neither excludes anything: `serde` gates the
-  # crate's `de` module, which De binds, and its `se` module. This release
+  # crate's `de` and `se` modules, which De and Se bind. This release
   # offers `v1`, and leaves `v1-fallback` for the release that binds what
   # it changes, to be offered at install then, since each changes behavior.
   #

@@ -85,7 +85,7 @@ module Ferro
     # position of the node or the value. De.from_str has no type to fit, so
     # it raises only for text that is not a KDL document; checking what the
     # data holds is the caller's. The crate's `Serialize` side, its `se`
-    # module, is not part of this module.
+    # module, is Se.
     #
     # Mirrors the crate's `de` module
     # ([src/de.rs:1-31](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#1-31)).

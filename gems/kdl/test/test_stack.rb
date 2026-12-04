@@ -239,6 +239,63 @@ class TestStack < Minitest::Test
     assert_equal [100_001, 99_999, 100_000, 99_999, %w[n0 item n1]], wide
   end
 
+  # Se walks Ruby's data with a stack of its own, and serializes and prints
+  # it on the large stack, where kdl's serializer recurses once a level: run
+  # on a Ruby thread instead, it overflowed at 1,000 levels. A value deeper
+  # than kdl prints refuses to print with RangeError, as a document does
+  # (test_print_width.rb), and its document reads through `debug`, since
+  # Hash#== and #inspect recurse.
+  SE_DEEP = <<~RUBY
+    value = {}
+    #{DROP_DEPTH}.times { value = { "a" => value } }
+    refused = begin
+      Ferro::Kdl::Se.to_string(value)
+    rescue RangeError => error
+      error.message
+    end
+    [Ferro::Kdl::Se.to_document(value).debug.scan("KdlNode {").size, refused]
+  RUBY
+
+  def test_a_deep_value_serializes_on_the_main_thread
+    assert_equal [DROP_DEPTH, "Formatting argument out of range"], in_child(SE_DEEP)
+  end
+
+  def test_a_deep_value_serializes_on_another_thread
+    assert_equal [DROP_DEPTH, "Formatting argument out of range"], in_child("Thread.new { #{SE_DEEP} }.value")
+  end
+
+  # 2,000 levels print, twice as deep as the serializer reaches on a Ruby
+  # thread, and read back through De.from_str as the value written.
+  SE_PRINTS = <<~RUBY
+    value = 1
+    2_000.times { value = { "a" => value } }
+    data = Ferro::Kdl::De.from_str(Ferro::Kdl::Se.to_string(value))
+    depth = 0
+    while data.is_a?(Hash) && data.keys == ["a"]
+      data = data["a"]
+      depth += 1
+    end
+    [depth, data]
+  RUBY
+
+  def test_a_deep_value_prints_on_another_thread
+    assert_equal [2_000, 1], in_child("Thread.new { #{SE_PRINTS} }.value")
+  end
+
+  # A wide value is one level of 100,000 nodes, or one node of 100,000
+  # arguments.
+  def test_a_wide_value_serializes_on_another_thread
+    wide = in_child(<<~RUBY)
+      Thread.new do
+        nodes = Ferro::Kdl::Se.to_string((0...100_000).to_h { |index| ["n\#{index}", index] })
+        arguments = Ferro::Kdl::Se.to_string({ "items" => (0...100_000).to_a })
+        [nodes.lines.size, nodes.lines.last, arguments.split.size, arguments.split.last]
+      end.value
+    RUBY
+
+    assert_equal [100_000, "n99999 99999\n", 100_001, "99999"], wide
+  end
+
   # The garbage collector frees a document on whichever thread it runs, here
   # one whose stack is a Ruby thread's.
   def test_a_deep_document_is_freed_on_another_thread

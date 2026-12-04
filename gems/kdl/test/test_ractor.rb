@@ -66,6 +66,29 @@ class TestRactor < Minitest::Test
     assert_equal [{ "a" => [1, 2], "b" => { "x" => true } }, "Failed to parse KDL document", 5, true], result
   end
 
+  def test_another_ractor_writes_data_as_kdl_and_gets_the_error
+    result = run_script(<<~RUBY)
+      Ractor.new do
+        se = Ferro::Kdl::Se
+        error = begin
+          se.to_string({ nil => 1 })
+        rescue se::Error => failure
+          failure
+        end
+        document = se.to_document({ "b" => { "x" => true } })
+        [se.to_string({ "a" => [1, 2] }), document.to_s, document.frozen?, error.message, error.debug]
+      end.value
+    RUBY
+
+    assert_equal [
+      "a 1 2\n",
+      "b{\nx #true\n}\n",
+      false,
+      "None cannot be used as a KDL node name",
+      'Error { msg: "None cannot be used as a KDL node name" }',
+], result
+  end
+
   # An unfrozen document is the sender's own, so another Ractor gets a copy of
   # it, whose native value shares the tree until either side changes it.
   def test_a_document_sent_to_another_ractor_is_copied_and_reads_alike

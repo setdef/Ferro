@@ -334,8 +334,9 @@ Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
 crate's +de+ module, which reads a document as Ruby's data,
-Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error. Not bound yet: the
-crate's +se+ module, which writes Ruby's data as KDL, and the
+Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error; and its +se+ module,
+which writes Ruby's data as KDL, Ferro::Kdl::Se.to_string,
+Ferro::Kdl::Se.to_document, and Ferro::Kdl::Se::Error. Not bound yet: the
 +v1-fallback+ feature. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds. Built with +v1+, which "Read KDL
 version 1" says how to choose, the gem reads KDL version 1.0.0 with
@@ -406,6 +407,40 @@ children. Read the document with Ferro::Kdl::KdlDocument.parse to keep
 them. Text that is not KDL raises Ferro::Kdl::De::Error, with the +span+
 and the +diagnostic+ of the first fault. The
 {De}[rdoc-ref:Ferro::Kdl::De] reference gives the whole mapping.
+
+=== Write Ruby's data as KDL
+
+Ferro::Kdl::Se.to_string writes Hashes, Arrays, Strings, Integers,
+Floats, +true+, +false+, and +nil+ as KDL, as the crate's +se::to_string+
+writes a Rust value through serde. Each key of a Hash at the top is a
+node. A scalar is the node's argument, an Array its arguments, and a Hash
+its children:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  text = Ferro::Kdl::Se.to_string({
+    "name" => "shop", "routes" => ["/a", "/b"], "owner" => { "team" => "web", "away" => false }
+  })
+  text # => "name shop\nroutes \"/a\" \"/b\"\nowner{\nteam web\n}\n"
+  Ferro::Kdl::De.from_str(text) # => {"name" => "shop", "routes" => ["/a", "/b"], "owner" => {"team" => "web"}}
+
+--
+SPDX-SnippetEnd
+++
+
+The crate leaves out a child whose value is +false+ or +nil+, as +away+
+shows, and writes the nodes it makes without indentation. An Integer
+past 64 bits, a key that is a Hash, an Array, or +nil+, and an Array
+inside an Array inside a node raise Ferro::Kdl::Se::Error, with the
+crate's message. A Hash or an Array that holds itself raises
++ArgumentError+, and any other class, a Symbol included, raises
++TypeError+. Ferro::Kdl::Se.to_document answers the
+Ferro::Kdl::KdlDocument instead, to change or format before you print
+it. The {Se}[rdoc-ref:Ferro::Kdl::Se] reference gives the whole mapping.
 
 === Read a document's nodes and values
 
@@ -598,8 +633,9 @@ the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
-Parsing and printing a document or a node, and reading one with
-Ferro::Kdl::De.from_str, run with Ruby's global VM lock released. A parsed document can be sent to another Ractor, which gets a
+Parsing and printing a document or a node, reading one with
+Ferro::Kdl::De.from_str, and writing one with Ferro::Kdl::Se, run with
+Ruby's global VM lock released. A parsed document can be sent to another Ractor, which gets a
 copy that changes apart from yours, or shared when you freeze it with
 <tt>Ractor.make_shareable</tt>.
 What a reader answers is frozen, and shared as it is. The
