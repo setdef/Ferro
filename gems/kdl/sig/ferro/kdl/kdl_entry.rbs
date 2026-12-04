@@ -99,11 +99,15 @@ module Ferro
       # Parses a string into an entry: an argument, or a property written
       # `name=value`.
       #
-      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
-      # its `v1-fallback` feature, which this gem does not build. Raises
-      # KdlError for text that is not one KDL entry, with a KdlDiagnostic for
-      # each fault. Called on a subclass, it answers an instance of the
-      # subclass.
+      # The crate's `parse` reads KDL version 2.0.0, unless the gem was built
+      # with the crate's `v1-fallback` feature
+      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads
+      # KDL version 2.0.0 and, where that fails, KDL version 1.0.0, as
+      # KdlEntry.parse_v1 does, which costs the memory that call does
+      # ([v1](rdoc-ref:Ferro::Kdl@v1)); where neither version reads the text,
+      # the error is KDL 2's, whatever the text looks like. Raises KdlError
+      # for text that is not one KDL entry, with a KdlDiagnostic for each
+      # fault. Called on a subclass, it answers an instance of the subclass.
       #
       # text
       # :   String, the KDL text, read as UTF-8
@@ -121,7 +125,8 @@ module Ferro
       def self.parse: (String text) -> KdlEntry
 
       # Parses a string into an entry, as Rust's `FromStr` does for a
-      # `KdlEntry`: the same as KdlEntry.parse.
+      # `KdlEntry`: the same as KdlEntry.parse, so it falls back to KDL
+      # version 1.0.0 where that does.
       #
       # Raises KdlError for text that is not one KDL entry.
       #

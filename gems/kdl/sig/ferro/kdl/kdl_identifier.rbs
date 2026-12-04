@@ -87,10 +87,15 @@ module Ferro
 
       # Parses KDL text into an identifier, which keeps the text as its repr.
       #
-      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
-      # its `v1-fallback` feature, which this gem does not build. Raises
-      # KdlError for text that is not an identifier, such as `123` or text
-      # with a space in it. The call runs with Ruby's global VM lock released.
+      # The crate's `parse` reads KDL version 2.0.0, unless the gem was built
+      # with the crate's `v1-fallback` feature
+      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads
+      # KDL version 2.0.0 and, where that fails, KDL version 1.0.0, as
+      # KdlIdentifier.parse_v1 does, which costs the memory that call does
+      # ([v1](rdoc-ref:Ferro::Kdl@v1)); where neither version reads the text,
+      # the error is KDL 2's, whatever the text looks like. Raises KdlError
+      # for text that is not an identifier, such as `123` or text with a
+      # space in it. The call runs with Ruby's global VM lock released.
       #
       # Mirrors `KdlIdentifier::parse`
       # ([src/identifier.rs:91-107](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#91-107)).
@@ -107,7 +112,8 @@ module Ferro
       def self.parse: (String text) -> KdlIdentifier
 
       # Parses text into an identifier, as Rust's `FromStr` does for a
-      # `KdlIdentifier`: the same as KdlIdentifier.parse.
+      # `KdlIdentifier`: the same as KdlIdentifier.parse, so it falls back to
+      # KDL version 1.0.0 where that does.
       #
       # Mirrors the crate's `FromStr` for `KdlIdentifier`
       # ([src/identifier.rs:167-173](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#167-173)).

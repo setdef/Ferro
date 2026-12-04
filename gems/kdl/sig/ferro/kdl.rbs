@@ -98,10 +98,11 @@ module Ferro
   # data (De.from_str and De::Error); and its `se` module, which writes
   # Ruby's data as KDL (Se.to_string, Se.to_document, and Se::Error).
   #
-  # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's `v1-fallback` feature. Built with `v1`, the gem reads KDL version 1.0.0
-  # with `parse_v1` and converts a document between the versions with
-  # `v1_to_v2`, `v2_to_v1`, and `ensure_v1`
+  # Built with
+  # `v1`, the gem reads KDL version 1.0.0 with `parse_v1` and converts a
+  # document between the versions with `v1_to_v2`, `v2_to_v1`, and
+  # `ensure_v1`, and built with `v1-fallback`, every `parse` falls back to
+  # KDL version 1.0.0 where KDL version 2.0.0 fails
   # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   #
   # ## Coming from Rust
@@ -158,7 +159,8 @@ module Ferro
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
-  #     `span` and `serde` are built in, and `v1` is offered at install
+  #     `span` and `serde` are built in, and `v1` and `v1-fallback` are
+  #     offered at install
   #     ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   # *   A panic, Rust's crash: the gem catches it and raises Error
   #     (`kdl panicked: ...`), which you can rescue, and the process goes on.
@@ -483,9 +485,8 @@ module Ferro
   #
   # The crate's `span` and `serde` features are built in, since Ruby
   # reaches what each adds and neither excludes anything: `serde` gates the
-  # crate's `de` and `se` modules, which De and Se bind. This release
-  # offers `v1`, and leaves `v1-fallback` for the release that binds what
-  # it changes, to be offered at install then, since each changes behavior.
+  # crate's `de` and `se` modules, which De and Se bind. `v1` and
+  # `v1-fallback` are offered at install, since each changes behavior.
   #
   # ### v1
   #
@@ -503,8 +504,9 @@ module Ferro
   #     gem install ferro-kdl -- --features=v1
   #     bundle config set --local build.ferro-kdl "--features=v1"
   #
-  # FEATURES lists what your copy was built with, `["v1"]` or `[]`. A
-  # precompiled gem carries the defaults, and does not link kdl 4.7.1.
+  # FEATURES lists what your copy was built with, `["v1"]`,
+  # `["v1", "v1-fallback"]`, or `[]`. A precompiled gem carries the
+  # defaults, and does not link kdl 4.7.1.
   #
   # A KDL 1 parse costs memory in proportion to the square of the
   # document's nesting depth, about 0.5 KB times the depth squared (34 MB
@@ -524,6 +526,35 @@ module Ferro
   # not, needs stack in proportion to its length, about 1,500 pairs of `*a`
   # to a MiB.
   #
+  # ### v1-fallback
+  #
+  # The crate's `v1-fallback` makes `parse` read KDL version 2.0.0 first
+  # and, where that fails, KDL version 1.0.0. It implies `v1`, as kdl's
+  # does, so a build with it has everything `v1` adds and FEATURES lists
+  # both. It changes `parse` on KdlDocument, KdlNode, KdlEntry, and
+  # KdlIdentifier, and `from_str` on KdlDocument, KdlEntry, and
+  # KdlIdentifier, which call `parse`. KdlNode.from_str does not fall back,
+  # as the crate's `FromStr` for a node does not, so there it reads KDL
+  # version 2.0.0 only, and KdlNode.parse differs from it
+  # ([src/node.rs:812-818](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#812-818)).
+  # Where neither version reads the text, KdlDocument.parse raises the
+  # error of the version the text looks like to the crate's guess, KDL 1's
+  # if its first line says `kdl-version 1` or it has ` true`, ` false`,
+  # ` null`, `r#"`, or a space and a quote that end a line in it, and
+  # KDL 2's otherwise
+  # ([src/document.rs:355-364](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#355-364),
+  # [:507-519](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#507-519)),
+  # and the other three raise KDL 2's. Choose it as `v1` is chosen:
+  #
+  #     gem install ferro-kdl -- --features=v1-fallback
+  #     bundle config set --local build.ferro-kdl "--features=v1-fallback"
+  #
+  # Text in KDL 1 that `parse` reads this way costs what `parse_v1` costs,
+  # memory in proportion to the square of its nesting depth, so size text
+  # you do not trust by that ([v1](rdoc-ref:Ferro::Kdl@v1)); a text KDL 2
+  # reads costs what it did, and text that both versions read is read as
+  # KDL 2. A precompiled gem carries the defaults, and does not have it.
+  #
   # ## Licenses
   #
   # kdl is under the Apache License 2.0, and so is this gem. kdl's `NOTICE`
@@ -540,7 +571,8 @@ module Ferro
 
     # The features of the gem's own `[features]` table that this copy of
     # the extension was compiled with, a frozen Array of frozen Strings
-    # named as the crate names them: `["v1"]` or `[]`
+    # named as the crate names them: `[]`, `["v1"]`, or
+    # `["v1", "v1-fallback"]`, since `v1-fallback` implies `v1`
     # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). The crate's
     # `span` and `serde` are built into every copy and are not listed.
     #

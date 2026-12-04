@@ -165,9 +165,15 @@ class TestFailures < Minitest::Test
     assert_diagnostics BAD_CHILD_TEST
   end
 
+  # The crate's tests read the failing text with its default build, where
+  # `parse` and `from_str` read KDL 2 only. A build with `v1-fallback` reads
+  # some of these as KDL 1 (a string may run over a line there), so it checks
+  # `parse_v2`, and TestV1Fallback checks what the others do.
+  READERS = Kdl::FEATURES.include?("v1-fallback") ? %i[parse_v2] : %i[parse parse_v2 from_str]
+
   private def assert_diagnostics(cases)
     cases.each do |input, expected|
-      %i[parse parse_v2 from_str].each do |parser|
+      READERS.each do |parser|
         error = assert_raises(Kdl::KdlError, "#{parser} #{input.inspect}") { KdlDocument.public_send(parser, input) }
 
         assert_equal input, error.input

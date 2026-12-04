@@ -547,6 +547,7 @@ mod tests {
         let entry = super::parse_v1_text("key=null").unwrap();
         assert_eq!(entry.name().map(kdl::KdlIdentifier::value), Some("key"));
         assert_eq!(entry.value(), &kdl::KdlValue::Null);
+        #[cfg(not(feature = "v1-fallback"))]
         assert!(parse_text("key=null").is_err());
     }
 
@@ -587,12 +588,40 @@ mod tests {
         assert_eq!(panic_text(|| node["other"].to_string()), NO_SUCH_PROPERTY);
     }
 
-    /// Without `v1-fallback`, `KdlEntry::parse` and its `FromStr` are one
-    /// parse (`src/entry.rs:204-216`, `:469-475`).
+    /// `KdlEntry::parse` and its `FromStr` are one parse, with or without
+    /// `v1-fallback` (`src/entry.rs:204-214`, `:469-475`).
     #[test]
     fn parse_and_from_str_read_alike() {
         assert_eq!(parse_text(" a=1 "), from_str_text(" a=1 "));
         assert!(parse_text("1.").is_err());
         assert!(from_str_text("1.").is_err());
+        assert_eq!(parse_text("a=true"), from_str_text("a=true"));
+    }
+
+    /// Without `v1-fallback`, KDL 1's `true` is no entry.
+    #[cfg(not(feature = "v1-fallback"))]
+    #[test]
+    fn kdl_1_is_no_entry_without_the_v1_fallback() {
+        assert!(parse_text("a=true").is_err());
+        assert!(from_str_text("a=true").is_err());
+    }
+
+    /// With `v1-fallback`, `parse` tries KDL 2 and then KDL 1
+    /// (`src/entry.rs:204-214`), and `FromStr` calls it (`:469-475`); an
+    /// entry that is neither raises KDL 2's errors, though the text looks
+    /// like KDL 1.
+    #[cfg(feature = "v1-fallback")]
+    #[test]
+    fn parse_and_from_str_fall_back_to_kdl_1() {
+        assert_eq!(parse_text("a=true"), super::parse_v1_text("a=true"));
+        assert!(parse_text("a=true").is_ok());
+        assert_eq!(from_str_text("a=true"), parse_text("a=true"));
+        assert_eq!(parse_text("a=#true"), from_str_text("a=#true"));
+        assert!(parse_text("a=true ").is_ok());
+        for text in ["a=true=1", "1."] {
+            assert!(parse_text(text).is_err());
+            assert_eq!(parse_text(text), from_str_text(text));
+            assert_ne!(parse_text(text), super::parse_v1_text(text));
+        }
     }
 }

@@ -236,6 +236,37 @@ mod tests {
         assert_eq!(parsed.value(), "foo bar");
     }
 
+    /// Without `v1-fallback`, `KdlIdentifier::parse` and its `FromStr` read
+    /// KDL 2 only (`src/identifier.rs:91-107`, `:167-173`), and KDL 2 has no
+    /// `#` in an identifier.
+    #[cfg(not(feature = "v1-fallback"))]
+    #[test]
+    fn kdl_1_is_no_identifier_without_the_v1_fallback() {
+        assert!(super::parse_text("foo#bar").is_err());
+        assert!(super::from_str_text("foo#bar").is_err());
+    }
+
+    /// With `v1-fallback`, `parse` tries KDL 2 and then KDL 1
+    /// (`src/identifier.rs:97-107`), and `FromStr` calls it (`:167-173`); an
+    /// identifier that is neither raises KDL 2's errors.
+    #[cfg(feature = "v1-fallback")]
+    #[test]
+    fn parse_and_from_str_fall_back_to_kdl_1() {
+        assert_eq!(
+            super::parse_text("foo#bar"),
+            super::parse_v1_text("foo#bar")
+        );
+        assert!(super::parse_text("foo#bar").is_ok());
+        assert_eq!(
+            super::from_str_text("foo#bar"),
+            super::parse_text("foo#bar")
+        );
+        assert_eq!(super::parse_text("foo"), super::from_str_text("foo"));
+        assert!(super::parse_text("1.").is_err());
+        assert_eq!(super::parse_text("1."), super::from_str_text("1."));
+        assert_ne!(super::parse_text("1."), super::parse_v1_text("1."));
+    }
+
     /// The crate's `parsing` test (`src/identifier.rs:179-213`) reads an
     /// identifier whose span the gem reports as offset and length.
     #[test]

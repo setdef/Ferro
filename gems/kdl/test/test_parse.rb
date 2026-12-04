@@ -72,9 +72,13 @@ class TestParse < Minitest::Test
   # documents to kdl 6.7.1.
   PARSED_ANYWAY = %w[hex.kdl multiline_raw_string_single_line_err_fail.kdl unicode_delete_fail.kdl].freeze
 
+  # A build with `v1-fallback` reads the ones that are KDL 1 through `parse`,
+  # so it asks `parse_v2`, which kdl's test cases are for.
+  KDL_2_READER = Kdl::FEATURES.include?("v1-fallback") ? :parse_v2 : :parse
+
   def test_every_compliance_input_without_an_expected_file_but_three_is_refused
     parsed = (names(INPUT) - names(EXPECTED)).select do |name|
-      KdlDocument.parse(source(name))
+      KdlDocument.public_send(KDL_2_READER, source(name))
     rescue Kdl::KdlError => error
       error.diagnostics.empty?
     end

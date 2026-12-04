@@ -59,7 +59,10 @@ use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
 /// whether this extension was built with it, for `Ferro::Kdl::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
-pub(crate) const FEATURES: [(&str, bool); 1] = [("v1", cfg!(feature = "v1"))];
+pub(crate) const FEATURES: [(&str, bool); 2] = [
+    ("v1", cfg!(feature = "v1")),
+    ("v1-fallback", cfg!(feature = "v1-fallback")),
+];
 
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order.

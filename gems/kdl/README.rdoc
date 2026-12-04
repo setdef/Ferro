@@ -267,7 +267,7 @@ To change the choice later:
 2. Run <tt>bundle pristine ferro-kdl</tt>, since Bundler treats a gem it
    installed as done and compiles it again only then.
 3. Read Ferro::Kdl::FEATURES, which lists what your copy was compiled
-   with: <tt>["v1"]</tt> or <tt>[]</tt>.
+   with: <tt>["v1"]</tt>, <tt>["v1", "v1-fallback"]</tt>, or <tt>[]</tt>.
 
 Two things work against a choice. With Bundler's +global_gem_cache+
 setting on, one app can receive another's build, since the cache does not
@@ -295,6 +295,47 @@ hold with +ensure_v1+:
 An Integer in an entry that kept no format, because
 Ferro::Kdl::KdlEntry.new made it or +clear_format+ cleared it, is cut to
 64 bits by +ensure_v1+, as kdl does: <tt>2**64</tt> is written +0+.
+
+=== Read KDL version 1 wherever a parse fails
+
+kdl's +v1-fallback+ feature makes +parse+ try KDL version 2.0.0 and, if
+that fails, KDL version 1.0.0. It implies +v1+, so a build with it has
+everything "Read KDL version 1" lists, and Ferro::Kdl::FEATURES lists
+both: <tt>["v1", "v1-fallback"]</tt>. Choose it as you choose +v1+:
+
+  bundle config set --local build.ferro-kdl --features=v1-fallback
+  gem install ferro-kdl-0.2.0.gem -- --features=v1-fallback
+
+It changes +parse+ on Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode,
+Ferro::Kdl::KdlEntry, and Ferro::Kdl::KdlIdentifier, and +from_str+ on the
+document, the entry, and the identifier, which call +parse+.
+Ferro::Kdl::KdlNode.from_str is the exception: kdl's +FromStr+ for a node
+does not fall back, so it reads KDL 2 only, and a node's +parse+ and
++from_str+ differ in this build.
+
+  document = Ferro::Kdl::KdlDocument.parse("node true null\n")
+  document.get("node")[0] # => Ferro::Kdl::KdlValue::Bool[true]
+  Ferro::Kdl::KdlNode.parse("node true").to_s    # => "node true"
+  Ferro::Kdl::KdlNode.from_str("node true")
+  # raises Ferro::Kdl::KdlError: Failed to parse KDL document
+
+Without the feature, the first three raise Ferro::Kdl::KdlError too, since
++true+ is KDL 1's keyword and KDL 2 writes <tt>#true</tt>. A document
+that is KDL 2 is read as KDL 2.
+
+When neither version reads the text, which error you get depends on the
+type. A document raises the error of the version kdl guesses it was
+meant for: KDL 1's if its first line says <tt>kdl-version 1</tt> or it
+has <tt> true</tt>, <tt> false</tt>, <tt> null</tt>, <tt>r#"</tt>, or a
+space and a quote that end a line in it, and KDL 2's otherwise. A node, an entry, and an identifier always raise
+KDL 2's.
+
+The KDL 1 parse costs what +parse_v1+ costs: memory in proportion to the
+square of the nesting depth, so size KDL text you did not write by that,
+as "Read KDL version 1" says. KDL 2 text costs what it did. A
+precompiled gem carries the defaults, without +v1-fallback+, so
+<tt>force_ruby_platform: true</tt> compiles one with it, as it does for
++v1+.
 
 === Require it
 
@@ -336,12 +377,12 @@ Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
 crate's +de+ module, which reads a document as Ruby's data,
 Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error; and its +se+ module,
 which writes Ruby's data as KDL, Ferro::Kdl::Se.to_string,
-Ferro::Kdl::Se.to_document, and Ferro::Kdl::Se::Error. Not bound yet: the
-+v1-fallback+ feature. Each is on the list for a later release, and
-CHANGELOG.md lists what each adds. Built with +v1+, which "Read KDL
-version 1" says how to choose, the gem reads KDL version 1.0.0 with
-<tt>parse_v1</tt> on the four types that parse, and converts between the
-versions with <tt>v1_to_v2</tt>, <tt>v2_to_v1</tt>, and <tt>ensure_v1</tt>.
+Ferro::Kdl::Se.to_document, and Ferro::Kdl::Se::Error. Built with +v1+,
+which "Read KDL version 1" says how to choose, the gem reads KDL version
+1.0.0 with <tt>parse_v1</tt> on the four types that parse, and converts
+between the versions with <tt>v1_to_v2</tt>, <tt>v2_to_v1</tt>, and
+<tt>ensure_v1</tt>. Built with +v1-fallback+, every +parse+ falls back to
+KDL version 1.0.0.
 
 === Read and print a document
 

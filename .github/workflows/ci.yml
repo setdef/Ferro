@@ -358,6 +358,7 @@ jobs:
           - rfd:xdg-portal
           - time:large-dates
           - kdl:v1
+          - kdl:v1-fallback
           - usage_lib:validation
           - usage_lib:unstable_choices_env
           - usage_lib:no-default-features

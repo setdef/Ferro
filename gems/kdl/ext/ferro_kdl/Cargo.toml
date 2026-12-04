@@ -11,20 +11,23 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
-# kdl's `v1`, offered at install as Cargo's own --features, forwarding to
-# kdl's (doc/contributors/design/cargo-features.md;
-# doc/contributors/design/gems/kdl.md, "Cargo features"). It reads KDL
+# kdl's `v1` and `v1-fallback`, offered at install as Cargo's own
+# --features, each forwarding to kdl's (doc/contributors/design/cargo-features.md;
+# doc/contributors/design/gems/kdl.md, "Cargo features"). `v1` reads KDL
 # version 1.0.0 through kdl 4.7.1, and changes what an entry's autoformat
-# writes for a kept format.
+# writes for a kept format. `v1-fallback` makes every `parse` fall back to
+# KDL 1, and implies `v1`, as kdl's does (kdl 6.7.1 `Cargo.toml:53`), so
+# the gem's own `v1` is on in a build with it, and its code for `v1`
+# builds.
 [features]
 default = []
 v1 = ["kdl/v1"]
+v1-fallback = ["v1", "kdl/v1-fallback"]
 
 [dependencies]
 # kdl's default features are span and serde. The gem builds both in, on
 # the dependency line so that no install option can leave them out. Its
-# `v1` comes from [features] above, and `v1-fallback` is offered when the
-# slice that binds what it changes is built
+# `v1` and `v1-fallback` come from [features] above
 # (doc/contributors/design/gems/kdl.md, "Cargo features").
 kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
 magnus = { version = "0.9.4", features = ["rb-sys"] }

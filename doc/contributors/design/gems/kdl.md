@@ -93,10 +93,11 @@ In a build with the `v1` feature ("Cargo features"), `parse_v1` on
 `src/identifier.rs:111`), `KdlDocument.v1_to_v2` and `.v2_to_v1`
 (`src/document.rs:386`, `:395`), `ensure_v1` on `KdlDocument`, `KdlNode`,
 and `KdlEntry` (`src/document.rs:413`, `src/node.rs:373`,
-`src/entry.rs:291`), and `Ferro::Kdl::FEATURES`.
-Everything else in kdl 6.7.1's public API waits for a later slice, as
-unfinished work and not as a deferral, since Ruby can bind each item. The
-list is the crate's whole remaining surface: the `v1-fallback` feature.
+`src/entry.rs:291`), and `Ferro::Kdl::FEATURES`. In a build with
+`v1-fallback` ("Falling back to KDL 1"), every `parse` and the `from_str` of
+all but `KdlNode` falls back to KDL 1.
+That is every public item of kdl 6.7.1 that Ruby can reach: the crate has
+nothing left to bind.
 
 The gem's own code builds a wrapper around a native value with a private
 `wrap` class method on each of the four classes, not with `new`, which is
@@ -1455,19 +1456,20 @@ for the optional dependency of that name. The gem's dependency line takes
   `ensure_v1`, and changes what `KdlEntry::autoformat` writes for a kept
   format (`src/entry.rs:184-185`), and `v1-fallback` changes what every
   `parse` accepts, though `KdlNode::from_str` does not fall back
-  (`src/node.rs:812-818`). `v1` is offered, and `v1-fallback` is offered
-  by the slice that binds what it changes: `parse` is `parse_v2` without
-  it (`src/document.rs:347-369`), and a Rust test pins that.
+  (`src/node.rs:812-818`). Both are offered: `parse` is `parse_v2` without
+  `v1-fallback` (`src/document.rs:347-369`), and a Rust test pins that.
 
-`[features]` is `default = []` and `v1 = ["kdl/v1"]`, with `span` and
+`[features]` is `default = []`, `v1 = ["kdl/v1"]`, and `v1-fallback =
+["v1", "kdl/v1-fallback"]`, with `span` and
 `serde` kept on the dependency line. `extconf.rb` reads `--features` and
 `--no-default-features` as the other gems' do, and `Ferro::Kdl::FEATURES`
 lists what the build has, from `Native.features`, which reads `cfg!`.
 `parse_v1` and its native functions exist only in a build with `v1`
 (`lib/ferro/kdl/v1.rb`, `sig/ferro/kdl/v1.rbs`, the `feature_sigs` row),
-as the platform row of `translation.md` has it. The option set is
-`v1 => --features=v1` on every platform, since kdl is pure computation,
-and CI's `options` job runs it on Linux. The tests branch on `FEATURES`,
+as the platform row of `translation.md` has it. The option sets are
+`v1 => --features=v1` and `v1-fallback => --features=v1-fallback` on every
+platform, since kdl is pure computation,
+and CI's `options` job runs each on Linux. The tests branch on `FEATURES`,
 so the default build fails when `v1` leaks into it
 (`test_features.rb`), and a build with it ports kdl's own
 `v1_to_v2_format` test, which pins the changed `autoformat`, and its
@@ -1477,6 +1479,52 @@ the crate's Zellij document. The test's last two assertions call
 `:507`), so they are outside the crate's public API and the gem does not
 bind them ("Deprecated, hidden, and private items" in
 [`translation.md`](../translation.md)).
+
+### Falling back to KDL 1
+
+kdl's `v1-fallback` is `["v1"]` (`Cargo.toml:53`), so a build with it has
+everything `v1` adds. The gem's is `["v1", "kdl/v1-fallback"]` for the same
+reason: the gem's own `v1` is what compiles `parse_v1` and its siblings, so
+a feature that forwarded only to kdl's would leave kdl with `parse_v1` and
+the gem without it. `FEATURES` lists both, `["v1", "v1-fallback"]`, and
+`feature_sigs` gives the build the same files `v1` has, since it adds no
+method of its own.
+
+Nothing in the native layer changes. `parse` and `from_str` call the crate's
+`parse` and `FromStr`, so the crate's `cfg` decides what they do, and the
+gem keeps the behavior of each (the tests in `test_features.rb`, on both
+sides of the feature, and `test_v1_fallback.rb`, in a build with it):
+
+| Call | Without `v1-fallback` | With it |
+|---|---|---|
+| `KdlDocument.parse`, `.from_str` | KDL 2 only (`src/document.rs:347-351`) | KDL 2, then KDL 1 (`:352-368`); `from_str` calls `parse` (`:521-527`) |
+| `KdlNode.parse` | KDL 2 only (`src/node.rs:338-341`) | KDL 2, then KDL 1 (`:343-347`) |
+| `KdlNode.from_str` | KDL 2 only | KDL 2 only (`:812-818`) |
+| `KdlEntry.parse`, `.from_str` | KDL 2 only (`src/entry.rs:204-214`) | KDL 2, then KDL 1; `from_str` calls `parse` (`:469-475`) |
+| `KdlIdentifier.parse`, `.from_str` | KDL 2 only (`src/identifier.rs:97-107`) | KDL 2, then KDL 1; `from_str` calls `parse` (`:167-173`) |
+
+KDL 1 text that KDL 2 reads is read as KDL 2: the fallback runs only when
+the first parse fails. When neither version reads the text, a document
+raises the error of the version `detect_v1` says it was meant for (KDL 1's
+where the text has ` true`, ` false`, ` null`, `r#"`, a quote that ends a
+line, or a first line that says `kdl-version 1`; `src/document.rs:507-519`),
+and KDL 2's otherwise (`:355-364`); a node, an entry, and an identifier
+always raise KDL 2's, as the crate's text for each says. `detect_v1` is
+`pub(crate)`, so the gem does not bind it, and the RDoc describes its
+effect without it. Rust tests pin the choice on both sides, and a Ruby test
+runs each text through `parse` and `from_str`, which the two raise alike.
+
+The fallback runs on the same thread, without the GVL, as `parse` does, so
+it reads a document as deep as `parse_v1` does, and a KDL 1 document it
+reads costs `parse_v1`'s memory ("KDL 1"). A document that KDL 2 reads, or
+that neither version reads, costs a KDL 2 parse and, where KDL 2 fails, a
+KDL 1 parse that fails. `test_v1_fallback.rb` reads 700 levels through
+`parse` on a Ruby thread and checks that the GVL is released.
+
+The method documentation of each reader cannot differ between builds, since
+RBS declares a method once, so each says what the crate's `parse` does with
+and without the feature, and the gem's README and the `Ferro::Kdl` page say
+how to choose it.
 
 ### Converting between the versions
 

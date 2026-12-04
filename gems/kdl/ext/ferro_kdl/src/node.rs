@@ -714,16 +714,45 @@ mod tests {
     fn parse_v1_reads_kdl_1() {
         let node = super::parse_v1_text("a true key=null { b; }").unwrap();
         assert_eq!(node.get(0), Some(&true.into()));
+        #[cfg(not(feature = "v1-fallback"))]
         assert!(parse_text("a true").is_err());
     }
 
     /// Without `v1-fallback`, `KdlNode::parse` and its `FromStr` both read
-    /// KDL version 2 with the same parser (`src/node.rs:338-350`, `:812-818`).
+    /// KDL version 2 with the same parser (`src/node.rs:338-348`, `:812-818`).
+    #[cfg(not(feature = "v1-fallback"))]
     #[test]
     fn parse_and_from_str_read_alike() {
         assert_eq!(parse_text("a 1 {\n b\n}"), from_str_text("a 1 {\n b\n}"));
         assert!(parse_text("a 1.").is_err());
         assert!(from_str_text("a 1.").is_err());
+        assert!(parse_text("a true").is_err());
+        assert_eq!(parse_text("a true"), from_str_text("a true"));
+    }
+
+    /// With `v1-fallback`, `KdlNode::parse` tries KDL 2 and then KDL 1
+    /// (`src/node.rs:338-348`), while `FromStr` does not fall back
+    /// (`:812-818`).
+    #[cfg(feature = "v1-fallback")]
+    #[test]
+    fn parse_falls_back_to_kdl_1_and_from_str_does_not() {
+        assert_eq!(parse_text("a #true"), from_str_text("a #true"));
+        assert_eq!(parse_text("a true"), super::parse_v1_text("a true"));
+        assert!(parse_text("a true").is_ok());
+        assert!(from_str_text("a true").is_err());
+    }
+
+    /// A node that is neither KDL 2 nor KDL 1 raises KDL 2's errors, even
+    /// where the text looks like KDL 1 (`src/node.rs:345-346`), the same
+    /// that `FromStr` raises.
+    #[cfg(feature = "v1-fallback")]
+    #[test]
+    fn a_node_that_is_neither_raises_the_error_of_kdl_2() {
+        for text in ["a true 1.", "a 1."] {
+            assert!(parse_text(text).is_err());
+            assert_eq!(parse_text(text), from_str_text(text));
+            assert_ne!(parse_text(text), super::parse_v1_text(text));
+        }
     }
 
     /// The iterators' `Debug` texts name the slice iterator they wrap, over
