@@ -154,14 +154,34 @@ module ClipboardSuite
   module WaylandWrites
     TASKS = "/proc/self/task"
 
-    %i[native_set_text native_set_html native_set_image native_set_file_list].each do |name|
-      define_method(name) do |*arguments|
-        before = Dir.children(TASKS)
-        result = super(*arguments)
-        WaylandWrites.await_dispatch(before)
-        result
-      end
-      private name
+    # Each is a method of its own, not one define_method over a block: Ruby
+    # refuses a call from another Ractor to a method a block defined, since
+    # the block belongs to the Ractor that made it, and the Ractor tests
+    # write from another Ractor.
+    def native_set_text(*)
+      WaylandWrites.dispatching { super(*) }
+    end
+
+    def native_set_html(*)
+      WaylandWrites.dispatching { super(*) }
+    end
+
+    def native_set_image(*)
+      WaylandWrites.dispatching { super(*) }
+    end
+
+    def native_set_file_list(*)
+      WaylandWrites.dispatching { super(*) }
+    end
+
+    private :native_set_text, :native_set_html, :native_set_image, :native_set_file_list
+
+    # The block's value, once the threads it started have dispatched.
+    def self.dispatching
+      before = Dir.children(TASKS)
+      result = yield
+      await_dispatch(before)
+      result
     end
 
     # Waits until every thread that began since +before+ is not runnable.
