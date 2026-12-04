@@ -252,6 +252,72 @@ module Ferro
         end
       end
 
+      def []=(key, value)
+        writable!
+        parts = (_ = Arguments.typed(KdlValue, value)).__send__(:parts)
+        case key
+        when ::Integer then Native.node_index_set(native, key, parts)
+        when ::String then Native.node_key_set(native, key, parts)
+        else raise TypeError, "no implicit conversion of #{Arguments.shown(key)} into Integer or String"
+        end
+      end
+
+      def push(entry)
+        writable!
+        Native.node_push(native, KdlEntry.from(entry).__send__(:native))
+      end
+
+      def insert(key, entry)
+        writable!
+        replaced = Native.node_insert(native, (_ = NodeKey.from(key)).__send__(:parts),
+          KdlEntry.from(entry).__send__(:native))
+        replaced && KdlEntry.__send__(:new, replaced)
+      end
+
+      def remove(key)
+        writable!
+        removed = Native.node_remove(native, (_ = NodeKey.from(key)).__send__(:parts))
+        removed && KdlEntry.__send__(:new, removed)
+      end
+
+      def retain(keep = nil, &block)
+        keep = Arguments.closure("keep", keep, block)
+        writable!
+        Native.lend(native, borrower(:retain))
+        answers = nil
+        begin
+          answers = entries.map { |entry| keep.call(entry) ? true : false }
+        ensure
+          Native.release(native) if answers.nil?
+        end
+        Native.node_return_retained(native, _ = answers)
+      end
+
+      def sort_by(compare = nil, &block)
+        sort(:sort_by, Arguments.closure("compare", compare, block))
+      end
+
+      def sort_by_key(f = nil, &block)
+        sort(:sort_by_key, Arguments.closure("f", f, block))
+      end
+
+      private def sort(method, closure)
+        writable!
+        Native.lend(native, borrower(method))
+        sorted = false
+        begin
+          if method == :sort_by
+            Native.node_sort_by(native, entries, _ = closure)
+          else
+            Native.node_sort_by_key(native, entries, _ = closure)
+          end
+          sorted = true
+        ensure
+          Native.release(native) unless sorted
+        end
+        nil
+      end
+
       def iter
         EntryIter.__send__(:new, native)
       end

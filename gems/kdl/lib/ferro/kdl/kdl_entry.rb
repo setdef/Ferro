@@ -18,6 +18,23 @@ module Ferro
     class KdlEntry
       include Owned
 
+      def self.from(value)
+        return value if value.is_a?(KdlEntry)
+
+        new(
+          if value.is_a?(::Array)
+            unless value.size == 2
+              raise ArgumentError, "an entry as an Array takes a name and a value, not #{value.size} items"
+            end
+
+            name, item = value
+            Native.entry_new_prop(KdlIdentifier.from(name).__send__(:native), (_ = KdlValue.from(item)).__send__(:parts))
+          else
+            Native.entry_new((_ = KdlValue.from(value)).__send__(:parts))
+          end
+        )
+      end
+
       def self.parse(text)
         settle(Native.entry_parse(text))
       end

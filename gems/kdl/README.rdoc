@@ -33,8 +33,9 @@ it as the crate does. It changes a document, a node, or an entry in place
 with the crate's setters and its formatter, which lays a document out
 with one node to a line, and reaches into a document to change one of its
 nodes through blocks, as Rust code reaches in through a <tt>&mut</tt>
-reference. It cannot yet add or remove a node's entries one at a time;
-"What this release binds" lists what is there and what is not.
+reference, and adds, removes, keeps, and sorts a node's entries. It
+cannot yet make a document, a node, or an entry from nothing; "What
+this release binds" lists what is there and what is not.
 
 It is for Ruby code that reads, checks, tidies, or reprints KDL it did
 not write: reading another tool's configuration file, validating one and
@@ -267,11 +268,11 @@ node and over a document's nodes; and the methods that change a
 document, a node, or an entry in place: the setters, +clear_format+,
 +clear_format_recursive+, +autoformat+, +autoformat_no_comments+,
 +keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+;
-and the <tt>&mut</tt> accessors of a document, a node, and an entry,
-such as +nodes_mut+, +get_mut+, and +value_mut+. Not bound yet: the
-constructors, a node's +iter_mut+, +iter_children_mut+, and
-<tt>[]=</tt>, the methods
-that add, remove, and sort a node's entries, the crate's +FormatConfig+,
+the <tt>&mut</tt> accessors of a document, a node, and an entry, such
+as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
++insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
+with Ferro::Kdl::KdlEntry.from. Not bound yet: the constructors, a
+node's +iter_mut+ and +iter_children_mut+, the crate's +FormatConfig+,
 its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
 KDL version 1.0.0. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds.

@@ -38,6 +38,30 @@ module Ferro
     #     node.entry("port").value.as_integer # => 8080
     #     node.entry(0).ty.value # => "ip"
     class KdlEntry
+      # Makes an entry, as the crate's `From` impls for `KdlEntry` do: an
+      # argument from a value, as `KdlEntry::new` makes one, or a property
+      # from a name and a value, as `KdlEntry::new_prop` does. The entry has
+      # no format, so it prints as the crate writes its value by default.
+      # It is your own and not frozen. Called on a subclass, it answers an
+      # instance of the subclass.
+      #
+      # value
+      # :   What KdlValue.from takes, for an argument; an Array of a name,
+      #     which KdlIdentifier.from takes, and a value, for a property, as
+      #     Rust's `(K, V)` tuple; or a KdlEntry, which it answers itself,
+      #     by Rust's `From<T> for T`. Raises TypeError for another class,
+      #     and ArgumentError for an Array of another length
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Mirrors `From<T: Into<KdlValue>>` and `From<(K, V)>` for `KdlEntry`
+      # ([src/entry.rs:450-467](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#450-467)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.from(1).to_s # => "1"
+      #     Ferro::Kdl::KdlEntry.from(["key", "a b"]).to_s # => "key=\"a b\""
+      def self.from: (KdlEntry | KdlValue | String | Integer | Float | bool | nil | [String | KdlIdentifier, KdlValue | String | Integer | Float | bool | nil] value) -> KdlEntry
+
       # Parses a string into an entry: an argument, or a property written
       # `name=value`.
       #

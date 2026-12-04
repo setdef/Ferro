@@ -39,6 +39,16 @@ module Ferro
         raise TypeError, "no implicit conversion of #{shown(value)} into true or false"
       end
 
+      def self.closure(name, callable, block)
+        raise ArgumentError, "give #{name} or a block, not both" if callable && block
+
+        closure = _ = callable || block
+        raise ArgumentError, "give #{name} or a block" if closure.nil?
+        raise TypeError, "wrong argument type #{closure.class} (expected a callable)" unless closure.respond_to?(:call)
+
+        closure
+      end
+
       def self.span(value)
         case value
         when ::Integer then [value, 0, OFFSET_AND_LENGTH]

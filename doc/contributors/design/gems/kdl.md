@@ -68,15 +68,17 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
 `entry_mut`, `get_mut`, `children_mut`, `ensure_children`, and
 `format_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
-`format_mut`.
+`format_mut`. And what edits a node's entries ("Editing entries"):
+`KdlNode`'s `push`, `insert`, `remove`, `retain`, `sort_by`,
+`sort_by_key`, and `IndexMut` (`[]=`), and `KdlEntry`'s `From` impls
+(`KdlEntry.from`).
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
 - what makes a document, a node, or an entry, or lends a `&mut`
-  reference into one: the constructors, `Default`, `KdlEntry`'s `From`
-  impls, `KdlNode`'s `iter_mut` and `iter_children_mut`,
-  `push`, `insert`, `remove`, `retain`, the sorts, and `IndexMut`;
+  reference into one: the constructors, `Default`, and `KdlNode`'s
+  `iter_mut` and `iter_children_mut`;
 - the formatting type `FormatConfig` and its builder, and the
   `autoformat_config` methods that take one;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
@@ -370,6 +372,58 @@ Another Ractor sent a lender during its block gets a copy through
 changes freely and the sender's block stores into the sender's value
 alone (`test_ractor.rb`).
 
+## Editing entries
+
+`push` and `insert` take an `impl Into<KdlEntry>`, which the conversion
+row reads as what `KdlEntry.from` takes: `KdlEntry`'s two `From` impls
+(`src/entry.rs:450-467`), a value for an argument and a `(K, V)` tuple,
+which a Ruby caller writes as a two-item Array, for a property, besides
+a `KdlEntry` itself. The decision on setdef/Ferro#273 binds
+`KdlEntry.from` with them. An Array of another length raises
+`ArgumentError`, as the tuple row has it.
+
+`insert` and `remove` panic for some inputs (`src/node.rs:603`, `:615`,
+`:628`, `:719`), and the gem refuses each first with its text, by the
+error rule: `ArgumentError` for a name that does not fit (`Property name
+mismatch`, and a property under an Integer key), `IndexError` for an
+index past the arguments. The check runs under the same lock as the
+change, on the entries the change would see (`edit.rs`), and the Rust
+tests drive each real panic to pin its text. `IndexMut<usize>` panics
+where `Index<usize>` does, and is refused as `[]` is; `IndexMut<&str>`
+adds a missing property, as the crate's does. `[]=` takes exactly a
+`KdlValue`, the type `IndexMut` lends, as the decision has it.
+
+`remove` with a String compares the key, a `KdlIdentifier` made from the
+String, with each property's name by `KdlIdentifier`'s `PartialEq`,
+which compares the written text as well as the value
+(`src/identifier.rs:17-22`). A parsed name keeps its text and the key
+has none, so the crate finds a parsed property only once its name's
+format is cleared. The gem keeps that, and its RDoc says so.
+
+`retain` and the sorts call the block from inside the crate's call, and
+the block may read the node, so neither runs Ruby under the node's lock.
+`retain` lends the node, asks the block about each frozen entry in
+order, and then runs the crate's `retain` with those answers, since
+`Vec::retain` visits each element once, in order. The sorts run the
+crate's `sort_by` and `sort_by_key` on a copy of the entries in a node of
+the gem's own, with each entry's index as its span's offset, so the
+comparison finds the Ruby entry it stands for wherever the sort has
+moved it; the spans go back before the store. A block's error, or a
+`break`, stops calling Ruby, answers `Equal` from then on, and is raised
+once the sort returns, and nothing is stored. A sort's key compares by
+Ruby's `<=>`, as `Array#sort_by` compares keys, and a pair it cannot
+compare raises `ArgumentError` in Ruby's words.
+
+std's sort panics for some comparisons that are not a total order
+(`user-provided comparison function does not correctly implement a
+total order`). No check before the sort can find one, so by the error
+rule's fourth bullet the caught panic, known by its whole text, raises
+`ArgumentError` with it. The gem catches that panic without printing it,
+through a panic hook that stays silent inside `quietly` (`lib.rs`), as
+ferro-time's does, and prints every other panic as Rust's default hook
+would. std finds only some such comparisons, so a Rust test and a Ruby
+test try seeded comparisons until one panics.
+
 ## Errors
 
 kdl returns a `KdlError`, a struct with public fields, in `Err`
@@ -608,8 +662,10 @@ one beyond `2**64 - 1` is magnus's `RangeError`, and a Float is a
 Every call into kdl runs under `catch_unwind`, and a panic raises the
 gem's base `Ferro::Kdl::Error` as `kdl panicked: <message>`. The panics of
 `KdlNode`'s `Index` impls are refused first ("Index"), and the gem never
-calls those impls. No input is known to make the other calls the gem binds
-panic: the parser's one
+calls those impls with an input they panic on. So are those of `insert`,
+`remove`, and `IndexMut<usize>`, and std's sort's panic for a comparison
+that is not a total order becomes `ArgumentError` ("Editing entries"). No
+input is known to make the other calls the gem binds panic: the parser's one
 `unwrap` is on a value that the `&str` input cannot make `None`
 (`src/v2_parser.rs:49`, with its comment), and the `\u{...}` escape's
 `expect` cannot fail, since one to six hex digits fit a `u32`. A Rust test

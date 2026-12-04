@@ -588,6 +588,191 @@ module Ferro
       #     node["other"] # raises KeyError, "No such property."
       def []: (Integer | String key) -> KdlValue
 
+      # Stores `value` in an argument or a property, as Rust's
+      # `node[0] = value` and `node["key"] = value` do. An Integer the node
+      # has no argument for raises IndexError, with the text of the crate's
+      # panic, and stores nothing. A String the node has no property for
+      # adds one, as the crate's `IndexMut<&str>` does.
+      #
+      # key
+      # :   Integer or String, as #[] takes them. Any other class raises
+      #     TypeError, and a negative Integer RangeError.
+      #
+      # value
+      # :   KdlValue, the type the crate's `IndexMut` lends; anything else
+      #     raises TypeError.
+      #
+      # A parsed entry prints the text its value was read as until its
+      # format is cleared, as KdlEntry#set_value says. Raises FrozenError on
+      # a frozen node.
+      #
+      # Mirrors `IndexMut<usize>` and `IndexMut<&str>` for `KdlNode`
+      # ([src/node.rs:789-810](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#789-810)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node["key"] = Ferro::Kdl::KdlValue.from(2)
+      #     node.to_s # => "a 1 key=2"
+      #     node[1] = Ferro::Kdl::KdlValue.from(3) # raises IndexError, "Argument out of range."
+      def []=: (Integer | String key, KdlValue value) -> void
+
+      # Adds an entry after the others, and answers `nil`.
+      #
+      # entry
+      # :   What KdlEntry.from takes: a value for an argument, a
+      #     `[name, value]` Array for a property, or a KdlEntry, of which the
+      #     node keeps a copy.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::push`
+      # ([src/node.rs:578](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#578)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node.push(["key", 2])
+      #     node.to_s # => "a 1 key=2"
+      def push: (KdlEntry | KdlValue | String | Integer | Float | bool | nil | [String | KdlIdentifier, KdlValue | String | Integer | Float | bool | nil] entry) -> nil
+
+      # Inserts an entry. A String key sets the property of that name,
+      # replacing the last one there is and answering it, an entry of your
+      # own, or adding one and answering `nil`. An Integer key puts an
+      # argument before the argument at that index, or after the last one
+      # when the index is their number, and answers `nil`.
+      #
+      # key
+      # :   String, Integer, or NodeKey, as #entry takes it.
+      #
+      # entry
+      # :   What KdlEntry.from takes. An entry without a name takes the
+      #     String key as its name.
+      #
+      # The inputs on which the crate panics raise first, with its text,
+      # and change nothing: ArgumentError for an entry whose name is not
+      # the String key (`Property name mismatch`) or a property under an
+      # Integer key, and IndexError for an index past the last argument.
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::insert`
+      # ([src/node.rs:588](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#588)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 3 key=1")
+      #     node.insert(1, 2)
+      #     node.insert("key", 4).to_s # => " key=1"
+      #     node.entries.map { |entry| entry.value.to_s } # => ["1", "2", "3", "4"]
+      def insert: (String | Integer | NodeKey key, KdlEntry | KdlValue | String | Integer | Float | bool | nil | [String | KdlIdentifier, KdlValue | String | Integer | Float | bool | nil] entry) -> KdlEntry?
+
+      # Removes the entry `key` finds and answers it, an entry of your own:
+      # for a String, the first property whose name equals the key, or `nil`
+      # when there is none; for an Integer, the argument at that index.
+      #
+      # The crate compares a name with the key as it compares two
+      # KdlIdentifier values, by the text each was written as too, and the
+      # key has none, so a property read from text is found only once its
+      # name's format is cleared, where #entry finds it by its value alone.
+      #
+      # key
+      # :   String, Integer, or NodeKey, as #entry takes it.
+      #
+      # An index past the last argument, on which the crate panics, raises
+      # IndexError first, with its text, and removes nothing. Raises
+      # FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::remove`
+      # ([src/node.rs:695](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#695)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 key=2")
+      #     node.remove("key") # => nil, since the name keeps the text "key"
+      #     node.entry_mut("key") { |entry| entry.name_mut(&:clear_format) }
+      #     node.remove("key").to_s # => " key=2"
+      #     node.remove(1) # raises IndexError, "removal index (is 1) should be < number of index entries (is 1)"
+      def remove: (String | Integer | NodeKey key) -> KdlEntry?
+
+      # Keeps the entries for which `keep` answers a truthy value, and
+      # removes the rest, in order. Answers `nil`.
+      #
+      # keep
+      # :   A callable, or a block in its place, which gets each entry once,
+      #     in order, as a frozen KdlEntry, as Rust's closure gets
+      #     `&KdlEntry`. Giving both, or neither, raises ArgumentError, and an
+      #     object that does not answer `call` TypeError.
+      #
+      # While the block runs, a change to the node raises RuntimeError
+      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). A block that raises
+      # removes nothing. Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::retain`
+      # ([src/node.rs:727](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#727)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 key=2 3")
+      #     node.retain { |entry| entry.name.nil? }
+      #     node.to_s # => "a 1 3"
+      def retain: (^(KdlEntry entry) -> boolish keep) -> nil
+                | () { (KdlEntry entry) -> boolish } -> nil
+
+      # Sorts the entries by `compare`, keeping equal entries in their
+      # order, as Rust's stable sort does. Answers `nil`.
+      #
+      # compare
+      # :   A callable, or a block in its place, which gets two entries, as
+      #     frozen KdlEntry copies, and answers an Integer as `<=>` does:
+      #     negative, zero, or positive. Giving both, or neither, raises
+      #     ArgumentError, and an object that does not answer `call`
+      #     TypeError. An answer that is not an Integer raises TypeError.
+      #
+      # Rust's sort panics for some comparisons that are not a total order;
+      # then this raises ArgumentError with the panic's text (`user-provided
+      # comparison function does not correctly implement a total order`).
+      # It does not find every such comparison, as Rust's does not. A sort
+      # that raises leaves the entries as they were. While the block runs, a
+      # change to the node raises RuntimeError. Raises FrozenError on a
+      # frozen node.
+      #
+      # Mirrors `KdlNode::sort_by`
+      # ([src/node.rs:736](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#736)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 3 1 2")
+      #     node.sort_by { |left, right| left.value.as_integer <=> right.value.as_integer }
+      #     node.to_s # => "a 1 2 3"
+      def sort_by: (^(KdlEntry left, KdlEntry right) -> Integer compare) -> nil
+                 | () { (KdlEntry left, KdlEntry right) -> Integer } -> nil
+
+      # Sorts the entries by the key `f` answers for each, keeping equal
+      # entries in their order. Keys compare by `<=>`, as Array#sort_by
+      # compares them; a pair whose `<=>` answers `nil` raises
+      # ArgumentError, as Array#sort_by does. Answers `nil`.
+      #
+      # f
+      # :   A callable, or a block in its place, which gets an entry, as a
+      #     frozen KdlEntry, and answers its key. Rust's sort calls it twice
+      #     for each comparison, so it may be called more than once for an
+      #     entry. Giving both, or neither, raises ArgumentError.
+      #
+      # A sort that raises leaves the entries as they were. While the block
+      # runs, a change to the node raises RuntimeError. Raises FrozenError
+      # on a frozen node.
+      #
+      # Mirrors `KdlNode::sort_by_key`
+      # ([src/node.rs:745](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#745)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 3 2")
+      #     node.sort_by_key { |entry| -entry.value.as_integer }
+      #     node.to_s # => "a 3 2 1"
+      def sort_by_key: (^(KdlEntry entry) -> Comparable f) -> nil
+                     | () { (KdlEntry entry) -> Comparable } -> nil
+
       # An EntryIter over the node's entries, its arguments and properties
       # in order, each a frozen KdlEntry copy.
       #

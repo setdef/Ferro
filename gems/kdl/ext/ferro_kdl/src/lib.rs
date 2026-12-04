@@ -30,6 +30,7 @@
 
 mod borrow;
 mod document;
+mod edit;
 mod entry;
 mod gvl;
 mod identifier;
@@ -41,6 +42,7 @@ mod stack;
 mod value;
 
 use std::any::Any;
+use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
@@ -70,6 +72,36 @@ impl Panic {
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+thread_local! {
+    /// Whether a panic on this thread is expected and caught, so the hook
+    /// stays silent (`quietly`).
+    static QUIET: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `operation`, catching a panic without printing it: for the one
+/// panic the gem cannot refuse beforehand, std's sort's for a comparison
+/// that is not a total order, which it raises as `ArgumentError`
+/// (`edit.rs`). The hook `init` installs prints every other panic as
+/// Rust's default hook would, as ferro-time's does. Each extension links
+/// its own copy of std, so the hook governs this gem's panics only.
+pub(crate) fn quietly<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
+    QUIET.with(|quiet| quiet.set(true));
+    let result = capture(operation);
+    QUIET.with(|quiet| quiet.set(false));
+    result
+}
+
+/// Installs a panic hook that defers to the previous one unless the panic
+/// happens inside `quietly`.
+fn install_quiet_hook() {
+    let previous = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        if !QUIET.with(Cell::get) {
+            previous(info);
+        }
+    }));
 }
 
 /// The hash of `value` by its own `Hash` impl, through std's default
@@ -124,12 +156,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         rb_sys::rb_ext_ractor_safe(true);
     }
 
+    install_quiet_hook();
     let native = ruby
         .define_module("Ferro")?
         .define_module("Kdl")?
         .define_module("Native")?;
     place::define(ruby, native)?;
     borrow::define(native)?;
+    edit::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;
     identifier::define(ruby, native)?;

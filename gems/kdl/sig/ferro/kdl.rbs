@@ -33,8 +33,7 @@ module Ferro
   # methods, and a document's, a node's, or an entry's parts through
   # blocks that the crate's `&mut` accessors become. It also binds the
   # crate's identifier type, KdlIdentifier. The crate's other items, such
-  # as the methods that add and remove a node's entries, are not bound yet
-  # ([What this release
+  # as its constructors, are not bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
   # ### Example
@@ -84,14 +83,15 @@ module Ferro
   # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
   # the `&mut` accessors of a document, a node, and an entry, such as
   # KdlDocument#nodes_mut, KdlNode#entries_mut, and KdlEntry#value_mut
-  # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows));
+  # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)); KdlNode#push, KdlNode#insert,
+  # KdlNode#remove, KdlNode#retain, KdlNode#sort_by, KdlNode#sort_by_key,
+  # and KdlNode#[]=; KdlEntry.from;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
   # the constructors, the iterators that lend a node's entries and children
-  # (`iter_mut` and `iter_children_mut`), the node's `IndexMut`, the
-  # methods that add, remove, and sort a node's entries, the crate's
+  # (`iter_mut` and `iter_children_mut`), the crate's
   # `FormatConfig` and the `autoformat_config` methods that take one, the
   # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
   # `v1-fallback` features, which read KDL version 1.0.0.
@@ -290,7 +290,10 @@ module Ferro
   # raises RangeError for an Integer outside 128 bits, as magnus, the gem's
   # bridge to Rust, does for any number that does not fit.
   #
-  # KdlIdentifier.from takes a String or a KdlIdentifier. The crate's
+  # KdlIdentifier.from takes a String or a KdlIdentifier. KdlEntry.from,
+  # which KdlNode#push and KdlNode#insert take their entry through, takes
+  # what KdlValue.from takes, for an argument, a two-item Array of a name
+  # and a value, for a property, as Rust's `(K, V)` tuple, or a KdlEntry. The crate's
   # `set_span` takes an `impl Into<SourceSpan>`, which miette, a crate kdl
   # uses and does not re-export, converts from a `usize`, a pair of them, or
   # a Range, so KdlIdentifier#set_span takes an Integer, an Array of an offset
@@ -351,7 +354,11 @@ module Ferro
   #
   # ArgumentError
   # :   A comparison of a KdlValue with a value that is not one, with `<`,
-  #     `<=`, `>`, or `>=`.
+  #     `<=`, `>`, or `>=`; an entry KdlNode#insert cannot take, with the
+  #     text of the crate's panic; a comparison KdlNode#sort_by finds is
+  #     not a total order, with the text of Rust's panic; keys that
+  #     KdlNode#sort_by_key cannot compare; and a closure given both as an
+  #     argument and a block, or neither.
   #
   # RuntimeError
   # :   A change to a document, a node, or an entry while it lends a place
@@ -361,8 +368,10 @@ module Ferro
   #     message names the accessor.
   #
   # IndexError
-  # :   KdlNode#[] with an Integer the node has no argument for. The message
-  #     is the crate's panic text, `Argument out of range.`
+  # :   KdlNode#[] and KdlNode#[]= with an Integer the node has no argument
+  #     for, with the crate's panic text, `Argument out of range.`, and
+  #     KdlNode#insert and KdlNode#remove with an index past the node's
+  #     arguments, with the text of the crate's panic.
   #
   # KeyError
   # :   KdlNode#[] with a String the node has no property for. The message

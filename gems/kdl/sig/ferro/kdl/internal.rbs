@@ -38,6 +38,7 @@ module Ferro
       # Integers, as the crate's `impl Into<SourceSpan>` takes them; any other
       # raises `TypeError`, an Array of another size `ArgumentError`.
       def self.span: (top value) -> [Integer, Integer, Integer]
+      def self.closure: [C] (String name, C? callable, C? block) -> C
       private def self.pair: (Array[top] value) -> [Integer, Integer, Integer]
       private def self.range: (Range[top] value) -> [Integer, Integer, Integer]
       # How Ruby's `TypeError` messages show `value`: `nil`, `true`, and
@@ -217,6 +218,8 @@ module Ferro
 
     class KdlNode
       include Owned
+
+      private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Integer | ^(KdlEntry) -> Comparable closure) -> nil
 
       @native: Native::Node
       private def self.new: (Native::Node native) -> instance
