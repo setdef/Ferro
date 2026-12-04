@@ -127,10 +127,12 @@ class TestRactor < Minitest::Test
     answers = run_script(<<~RUBY)
       require "tmpdir"
       -> do
-        path = File.join(Dir.mktmpdir("ferro-rfd"), "file")
-        File.write(path, "shared")
-        future = Ractor.make_shareable(Ferro::Rfd::FileHandle.from(path).read)
-        [Ractor.new(future) { |shared| shared.value }.value, future.value]
+        Dir.mktmpdir("ferro-rfd") do |dir|
+          path = File.join(dir, "file")
+          File.write(path, "shared")
+          future = Ractor.make_shareable(Ferro::Rfd::FileHandle.from(path).read)
+          [Ractor.new(future) { |shared| shared.value }.value, future.value]
+        end
       end.call
     RUBY
 
