@@ -212,8 +212,11 @@ module Ferro
   #     (`can not copy Ferro::UsageLib::Parse::Parser object.`).
   #
   # RangeError
-  # :   An Integer below zero, or too big for the count it stands for
-  #     (`can't convert negative integer to unsigned`).
+  # :   An Integer below zero, or too big for the count it stands for, in
+  #     Ruby's words: `can't convert negative integer to unsigned` from a
+  #     writer such as SpecArg#var_min=, and
+  #     `integer -1 too small to convert to 'usize'` from a source offset
+  #     (Miette::SourceSpan.from, Miette::SourceOffset.from).
   #
   # EncodingError
   # :   A String the gem cannot convert to UTF-8, in its subclass
