@@ -706,6 +706,40 @@ class TestBorrows < Minitest::Test
     copies.each { |copy| assert Ractor.shareable?(copy), copy.inspect }
   end
 
+  # A store reads its copy once, and the copy is frozen before it reads, so
+  # another thread holding the copy cannot change it between the read and
+  # the freeze, which would leave the frozen copy reading what the node
+  # does not hold.
+  def test_a_copy_cannot_change_once_a_store_reads_it
+    cases = {
+      node_return_entries: -> (node, grab) { node.entries_mut { |entries| grab.call(entries.first) } },
+      node_return_entry_at: -> (node, grab) { node.iter_mut { |entry| grab.call(entry) } },
+      node_return_entry: -> (node, grab) { node.entry_mut(0) { |entry| grab.call(entry) } },
+    }
+
+    cases.each do |store, call|
+      node = KdlNode.parse("a 1")
+      held = nil
+      answers = []
+      after = TracePoint.new(:c_return) do |trace|
+        next unless trace.method_id == store
+
+        answers << Thread.new do
+          held.set_value(9)
+          :changed
+        rescue FrozenError => error
+          error.class
+        end.value
+      end
+
+      after.enable(target_thread: Thread.current) { call.call(node, -> (entry) { held = entry }) }
+
+      assert_equal [FrozenError], answers, store.to_s
+      assert_equal "a 1", node.to_s
+      assert_equal 1, held.value.as_integer
+    end
+  end
+
   # lend refuses a frozen native value itself, as every change does, since
   # the Ruby side checks the wrapper first and a thread can freeze the
   # receiver between that check and the lend.

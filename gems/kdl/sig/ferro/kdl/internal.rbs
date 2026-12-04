@@ -161,8 +161,18 @@ module Ferro
     module Owned
       @native: Native::Document | Native::Node | Native::Entry
 
+      # Freezes the native value of a copy, where it has one, before a store
+      # reads it, so no thread changes it between the read and the freeze
+      # `seal` makes.
+      def self.hold: (Object copy) -> void
+
+      # Checks that each item of an Array is a `kind`, freezes the Array and
+      # the native values of its items, and answers those native values, for
+      # a store to read.
+      def self.hold_all: [N] (Array[Object] items, Class kind) -> Array[N]
+
       # Freezes a copy a block had once it is stored: an Array and each item
-      # in it, and the native value of a document, node, or entry.
+      # in it. The native values froze before the store read them.
       def self.seal: (Object copy) -> void
 
       private def initialize_copy: (self source) -> void

@@ -154,9 +154,7 @@ module Ferro
         _ = lend_copy(
           :nodes_mut,
           -> { Native.document_nodes_owned(native).map { |node| KdlNode.__send__(:new, node) } },
-          lambda { |copy|
-            Native.document_return_nodes(native, (_ = copy).map { |node| Arguments.typed(KdlNode, node).__send__(:native) })
-          },
+          -> (copy) { Native.document_return_nodes(native, Owned.hold_all(_ = copy, KdlNode)) },
           &
         )
       end

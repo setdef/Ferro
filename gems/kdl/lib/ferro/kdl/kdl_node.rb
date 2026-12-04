@@ -165,9 +165,7 @@ module Ferro
         _ = lend_copy(
           :entries_mut,
           -> { Native.node_entries_owned(native).map { |entry| KdlEntry.__send__(:new, entry) } },
-          lambda { |copy|
-            Native.node_return_entries(native, (_ = copy).map { |entry| Arguments.typed(KdlEntry, entry).__send__(:native) })
-          },
+          -> (copy) { Native.node_return_entries(native, Owned.hold_all(_ = copy, KdlEntry)) },
           &
         )
       end

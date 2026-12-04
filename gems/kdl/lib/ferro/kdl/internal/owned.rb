@@ -8,11 +8,17 @@
 module Ferro
   module Kdl
     module Owned # :nodoc:
+      def self.hold(copy)
+        (_ = copy).__send__(:native).freeze if copy.is_a?(Owned)
+      end
+
+      def self.hold_all(items, kind)
+        items.each { |item| Arguments.typed(kind, item) }
+        items.freeze.each { |item| hold(item) }.map { |item| (_ = item).__send__(:native) }
+      end
+
       def self.seal(copy)
-        case copy
-        when ::Array then copy.each { |item| seal(item) }
-        when Owned then (_ = copy).__send__(:native).freeze
-        end
+        copy.each { |item| seal(item) } if copy.is_a?(::Array)
         copy.freeze
       end
 
@@ -47,6 +53,7 @@ module Ferro
       end
 
       private def stored(write, copy)
+        Owned.hold(_ = copy) unless (_ = copy).is_a?(::Array)
         write.call(copy)
         Owned.seal(_ = copy)
       end

@@ -406,7 +406,12 @@ raises for an Array frozen during its block, unless the block is already
 raising, whose exception goes on unchanged. The copy is frozen only once
 it is stored: a copy refused with `TypeError` or `FrozenError` is left as
 the block left it, so an object of the caller's that the block put in a
-lent Array is never frozen by a store that refused it.
+lent Array is never frozen by a store that refused it. The native values
+a store reads are the exception, and freeze just before the read, once
+the copy is known to be storable (`Owned.hold`, `Owned.hold_all`, which
+checks an Array's items first): another thread holding the copy could
+otherwise change it between the store's read and the freeze, and the
+frozen copy would read what the node does not hold.
 
 The copies `get_mut`, `nodes_mut`, `entries_mut`, `entry_mut`, and
 `ensure_children` lend are each in a tree of their own from the start, so the node's tree is not
