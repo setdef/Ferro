@@ -50,9 +50,9 @@ Compared with other Ruby choices:
   ferro-global_hotkey keeps the crate's names and its behavior on each
   platform, so the crate's
   {documentation on docs.rs}[https://docs.rs/global-hotkey/0.11.0/global_hotkey/]
-  describes the gem too, and the reference's
-  {Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]
-  section lists where Ruby differs.
+  describes the gem too, and the
+  {Coming from Rust section of Ferro::GlobalHotkey}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]
+  in the reference lists where Ruby differs.
 
 == Example
 
@@ -137,15 +137,17 @@ arrives.
 On macOS, registering a hotkey asks for no permission, but the media keys,
 such as Play/Pause, need the Accessibility or Input Monitoring permission.
 
-The crate keeps its state once for each process, which sets a limit.
-No other library loaded in the process may contain a copy of
-global-hotkey: on macOS, the copy that started last takes every hotkey.
+Keep other copies of global-hotkey, linked into another library, out of
+the process. Each copy keeps its own event channel, and on macOS a copy
+of a release before 0.11.0 answers every hotkey event it sees, its own or
+not, so it can take the events of this gem's hotkeys. Several managers of
+this gem in one process are fine.
 
-On Windows, Ruby 4.0 can hang a program that uses Ractors: while the main
-Ractor's main thread waits in <tt>Ractor#value</tt> and another of its
-threads sleeps, a garbage collection that another Ractor starts never
-finishes. It happens with no gem loaded. Ruby 4.1 schedules threads on
-Windows with the scheduler Linux and macOS use, not the one that hangs.
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
 
 == Installation
 
@@ -173,9 +175,11 @@ so the build uses the exact crate versions in the gem's
 for each of several crates, and Bundler looks for a gemspec only one
 folder deep, so +glob+ points it at this gem's.
 
-Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
-offers the gem file, with its SHA-256 in the release notes. To install
-from the file, print its SHA-256 and compare it with the release notes:
+Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
+also carries the gem file, and a <tt>SHA256SUMS</tt> file that lists its
+SHA-256. To install from the file, download both, print the gem file's
+SHA-256, and check that it matches the gem file's line in
+<tt>SHA256SUMS</tt>:
 
   shasum -a 256 ferro-global_hotkey-0.11.0.gem
 
@@ -304,7 +308,7 @@ SPDX-SnippetEnd
 ++
 
 +register+ raises Ferro::GlobalHotkey::Error::AlreadyRegistered for a
-hotkey that this or another program holds, and
+hotkey that this manager, another manager, or another program holds, and
 Ferro::GlobalHotkey::Error::FailedToRegister for a key the system has no
 code for, such as F24 on macOS. Every error the system gives is a subclass of
 Ferro::GlobalHotkey::Error, so one +rescue+ covers them. A parse error is
@@ -496,7 +500,8 @@ method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. Start at
 Ferro::GlobalHotkey, the overview: it says which crate versions the gem
 binds, explains the event loops each system needs, lists every exception
-the gem raises, and shows, under "Coming from Rust", how the gem
+the gem raises, says under "Subclasses" what a class method answers on a
+subclass of your own, and shows, under "Coming from Rust", how the gem
 translates the crate's Rust.
 
 - CHANGELOG.md, beside this README, lists each release's changes.
