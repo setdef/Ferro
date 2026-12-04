@@ -557,18 +557,19 @@ RDoc 7.0.4, which is the default, and does not with
 <tt>--user-install</tt> or a different <tt>GEM_HOME</tt>. RDoc 7's
 +rdoc+ also leaves pages out of the reference. Without RDoc 8.1 in that
 folder, install the gem with <tt>gem install --no-document</tt> and use
-the <tt>ruby -S rdoc</tt> commands under "In a terminal with ri" and "As
+the +rdoc+ commands under "In a terminal with ri" and "As
 HTML". They print warnings that constants are already initialized, which
 you can ignore.
 
-Each +rdoc+ and +ri+ command in this section starts with <tt>ruby
--S</tt>, which runs the RDoc that your +ruby+ has, in the same words in
-every shell. macOS has an older +rdoc+ in <tt>/usr/bin</tt>, RDoc 6.1,
+Each +rdoc+ and +ri+ command in this section runs <tt>ruby -S</tt>,
+which starts the RDoc that your +ruby+ has, in the same words
+in every shell. macOS has an older +rdoc+ in <tt>/usr/bin</tt>, RDoc 6.1,
 which reads the signature files as plain text, and a bare +rdoc+ there
 can run it: it builds a reference with every class the gem's Ruby code
 defines, and none of the documentation. In PowerShell, a bare +ri+ is an
 alias of <tt>Remove-Item</tt>. The commands run as written in bash, zsh,
-and PowerShell.
+and PowerShell, and a command for a gem that is not installed ends with
+an error and builds nothing.
 
 ==== In a terminal with ri
 
@@ -582,13 +583,11 @@ installs the gem. Bundler builds nothing for any gem it installs, and
 neither does <tt>gem install --no-document</tt>, so build it once, from
 the gem's folder. If you installed with <tt>gem install</tt>:
 
-  cd "$(gem contents ferro-kdl --show-install-dir)"
-  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-kdl --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 If you installed with Bundler:
 
-  cd "$(bundle info ferro-kdl --path)"
-  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-kdl --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 ==== In your editor
 
@@ -607,13 +606,11 @@ builds it for a gem installed with <tt>gem install</tt>, into the
 <tt>ferro-kdl-doc</tt> with the command for how you installed the gem.
 If you installed with <tt>gem install</tt>:
 
-  cd "$(gem contents ferro-kdl --show-install-dir)"
-  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-kdl --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 If you installed with Bundler:
 
-  cd "$(bundle info ferro-kdl --path)"
-  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-kdl --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 

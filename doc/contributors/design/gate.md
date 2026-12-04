@@ -219,11 +219,45 @@ its folder.
 Bundler builds no RDoc for a gem it installs, and neither does `gem
 install --no-document`, so each gem's README gives the commands that
 build the pages for `ri` and the HTML from the gem's folder, one for a
-gem `gem install` installed and one for Bundler's. Each runs RDoc as
-`ruby -S rdoc` and `ri` as `ruby -S ri`, and joins the change of folder
-and the build with `;`, as `cd "$(gem contents ferro-<name>
---show-install-dir)"; ruby -S rdoc ...`, so one line runs in bash, zsh,
-and Windows PowerShell 5.1, which has no `&&`. In PowerShell a bare `ri`
+gem `gem install` installed and one for Bundler's. Ruby finds the folder
+and changes into it, so one line runs the same in bash, zsh, and Windows
+PowerShell 5.1, and stops with an error when the gem is not installed:
+
+```sh
+ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-<name> --ri ...
+```
+
+The first argument names the gem and the rest are RDoc's. When the gem
+is not installed, `find_by_name` raises `Gem::MissingSpecError`, the
+command ends with an error, and RDoc never starts. The earlier form,
+`cd "$(gem contents ferro-<name> --show-install-dir)"; ruby -S rdoc ...`,
+joined the change of folder and the build with `;` because Windows
+PowerShell 5.1 has no `&&`, and so a gem that was not found left an
+empty name for `cd`, the shell stayed where it was, and RDoc read every
+file of the current folder (35,604 from a home folder). Ruby's `-e`
+needs no joiner, and the one command line is what each shell passes
+through.
+
+The Bundler line is `ruby -rbundler/setup -e '...'` with the build wrapped
+in `Bundler.with_unbundled_env { exec ... }`. With Bundler set up,
+`find_by_name` sees only the gems Bundler resolved, so a gem that is not
+in the bundle raises. (A gem from a git or path source was not tried.)
+Without the wrapper the RDoc stub fails, since `rdoc` is not in the
+bundle (`can't find executable rdoc for gem rdoc`); the wrapper restores
+the environment from before Bundler, and `exec` then runs the Ruby's own
+RDoc. The line avoids `bundle exec`: `bundle` is a batch file on Windows,
+so cmd.exe reads its arguments, and splits the exclude pattern at its
+`|`, which failed in PowerShell 5.1 with `'internal)[' is not recognized
+as an internal or external command`.
+
+The code has no `"` or `'`: PowerShell 5.1 passes a double quote inside
+a single-quoted string to a program without escaping it, and the program
+drops it, so the command takes the gem's name from `ARGV` and writes the
+words `-S rdoc` as `%w[-S rdoc]`. The one argument that needs quotes, the
+exclude pattern, is quoted as before, which every shell handles. A
+single-quoted string means nothing to cmd.exe, where the commands fail
+(as `$(...)` did before them), so they are for bash, zsh, and PowerShell,
+as the READMEs say. PowerShell 7 was not tried. In PowerShell a bare `ri`
 is an alias of `Remove-Item`.
 
 `ruby -S` also keeps the RDoc that comes with macOS out. macOS has Ruby
@@ -245,8 +279,10 @@ search in `process_options`, lines 2478-2491 at v4.1.0-preview1), and
 gem, is a RubyGems stub that loads `rdoc` through
 `Gem.activate_bin_path`, which activates the RDoc gem of the running
 Ruby. So the command runs that Ruby's RDoc whichever `rdoc` comes first
-on `PATH`: with `/usr/bin` first, `ruby -S rdoc --version` printed 8.1.0
-where `rdoc --version` printed 6.1.2.1.
+on `PATH`, provided it starts RDoc as `RbConfig.ruby -S rdoc`. With
+`/usr/bin` first, `ruby -S rdoc --version` printed 8.1.0 where `rdoc
+--version` printed 6.1.2.1, and so did `ruby -e 'exec "rdoc", "--version"'`,
+which is why the commands do not `exec "rdoc"`.
 
 A check of the RDoc version in the project's tasks would protect only
 the project's builds, and sending macOS readers to the pages `gem

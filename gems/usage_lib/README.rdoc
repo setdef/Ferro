@@ -678,10 +678,12 @@ alias of <tt>Remove-Item</tt>.
   installs the gem. Bundler builds nothing for any gem it installs, and
   neither does <tt>gem install --no-document</tt>, so build it once,
   from the gem's folder. The first command is for <tt>gem install</tt>,
-  the second for Bundler; each runs in bash and in PowerShell:
+  the second for Bundler; each runs in bash and in PowerShell,
+  and ends with an error, building nothing, when the gem is not
+  installed:
 
-    cd "$(gem contents ferro-usage_lib --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-usage_lib --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-usage_lib --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-usage_lib --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
@@ -695,8 +697,8 @@ alias of <tt>Remove-Item</tt>.
   the gem, the first for <tt>gem install</tt>, the second for Bundler; each
   runs in bash and in PowerShell:
 
-    cd "$(gem contents ferro-usage_lib --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-usage_lib --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-usage_lib --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-usage_lib --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 

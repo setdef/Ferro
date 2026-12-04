@@ -148,7 +148,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  bundle exec ruby -e "require 'ferro/notify_rust'; puts Ferro::NotifyRust::VERSION"
+  ruby -rbundler/setup -e "require 'ferro/notify_rust'; puts Ferro::NotifyRust::VERSION"
 
 --
 SPDX-SnippetEnd
@@ -602,11 +602,12 @@ For +ri+: on Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+
 reads as it installs the gem. Bundler builds nothing for any gem it
 installs, and neither does <tt>gem install --no-document</tt>, so build
 it once, from the gem's folder. The first command is for
-<tt>gem install</tt>, the second for Bundler; each runs in bash and in
-PowerShell:
+<tt>gem install</tt>, the second for Bundler; each runs in bash and in PowerShell,
+and ends with an error, building nothing, when the gem is not
+installed:
 
-    cd "$(gem contents ferro-notify_rust --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-notify_rust --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-notify_rust --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-notify_rust --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 For HTML: open <tt>ferro-notify_rust-doc/index.html</tt> in your home
 folder afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-notify_rust
@@ -617,8 +618,8 @@ the <tt>doc/ferro-notify_rust-VERSION/rdoc</tt> folder of the folder
 the gem, the first for <tt>gem install</tt>, the second for Bundler; each
 runs in bash and in PowerShell:
 
-    cd "$(gem contents ferro-notify_rust --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-notify_rust --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-notify_rust --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-notify_rust --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 === When the reference fails to build
 

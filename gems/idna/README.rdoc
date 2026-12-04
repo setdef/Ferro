@@ -663,7 +663,9 @@ its +index.html+ afterward.
 
 Run each command in bash or in PowerShell. The first of each pair is for
 a gem installed with <tt>gem install</tt>, the second for Bundler. They
-change to the gem's folder and build there. For +ri+:
+ask RubyGems for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
 
 --
 SPDX-SnippetBegin
@@ -671,8 +673,8 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  cd "$(gem contents ferro-idna --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-  cd "$(bundle info ferro-idna --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-idna --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-idna --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 --
 SPDX-SnippetEnd
@@ -686,8 +688,8 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  cd "$(gem contents ferro-idna --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-  cd "$(bundle info ferro-idna --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-idna --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-idna --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 --
 SPDX-SnippetEnd
