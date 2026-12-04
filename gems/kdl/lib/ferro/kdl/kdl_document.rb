@@ -32,16 +32,17 @@ module Ferro
       end
 
       def self.settle(result)
-        return new(result) if result.is_a?(Native::Document)
+        return wrap(result) if result.is_a?(Native::Document)
 
         input, fields = result
         raise Arguments.error(input, fields)
       end
       private_class_method :settle, :new, :allocate
 
-      def initialize(native) # :nodoc:
-        @native = native
+      def self.wrap(native) # :nodoc:
+        allocate.tap { |instance| instance.instance_variable_set(:@native, native) }
       end
+      private_class_method :wrap
 
       def span
         Snapshot.span(Native.document_span(native))
@@ -76,7 +77,7 @@ module Ferro
       def each
         return enum_for(:each) unless block_given?
 
-        Native.document_nodes(native).each { |node| yield KdlNode.__send__(:new, node) }
+        Native.document_nodes(native).each { |node| yield KdlNode.__send__(:wrap, node) }
         self
       end
 
@@ -127,7 +128,7 @@ module Ferro
           :get_mut,
           lambda {
             node = Native.document_get_owned(native, name)
-            node && KdlNode.__send__(:new, node)
+            node && KdlNode.__send__(:wrap, node)
           },
           -> (copy) { Native.document_return_node(native, name, (_ = copy).__send__(:native)) },
           &
@@ -153,7 +154,7 @@ module Ferro
 
         _ = lend_copy(
           :nodes_mut,
-          -> { Native.document_nodes_owned(native).map { |node| KdlNode.__send__(:new, node) } },
+          -> { Native.document_nodes_owned(native).map { |node| KdlNode.__send__(:wrap, node) } },
           -> (copy) { Native.document_return_nodes(native, Owned.hold_all(_ = copy, KdlNode)) },
           &
         )

@@ -21,7 +21,7 @@ module Ferro
       def self.from(value)
         return value if value.is_a?(KdlEntry)
 
-        new(
+        wrap(
           if value.is_a?(::Array)
             unless value.size == 2
               raise ArgumentError, "an entry as an Array takes a name and a value, not #{value.size} items"
@@ -44,16 +44,17 @@ module Ferro
       end
 
       def self.settle(result)
-        return new(result) if result.is_a?(Native::Entry)
+        return wrap(result) if result.is_a?(Native::Entry)
 
         input, fields = result
         raise Arguments.error(input, fields)
       end
       private_class_method :settle, :new, :allocate
 
-      def initialize(native) # :nodoc:
-        @native = native
+      def self.wrap(native) # :nodoc:
+        allocate.tap { |instance| instance.instance_variable_set(:@native, native) }
       end
+      private_class_method :wrap
 
       def name
         identifier = Native.entry_name(native)
@@ -132,7 +133,7 @@ module Ferro
           :name_mut,
           lambda {
             name = Native.entry_name(native)
-            name && KdlIdentifier.__send__(:new, name)
+            name && KdlIdentifier.__send__(:wrap, name)
           },
           -> (copy) { Native.entry_return_name(native, (_ = copy).__send__(:native)) },
           &
@@ -157,7 +158,7 @@ module Ferro
           :ty_mut,
           lambda {
             ty = Native.entry_ty(native)
-            ty && KdlIdentifier.__send__(:new, ty)
+            ty && KdlIdentifier.__send__(:wrap, ty)
           },
           -> (copy) { Native.entry_return_ty(native, (_ = copy).__send__(:native)) },
           &

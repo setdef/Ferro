@@ -28,16 +28,17 @@ module Ferro
       end
 
       def self.settle(result)
-        return new(result) if result.is_a?(Native::Node)
+        return wrap(result) if result.is_a?(Native::Node)
 
         input, fields = result
         raise Arguments.error(input, fields)
       end
       private_class_method :settle, :new, :allocate
 
-      def initialize(native) # :nodoc:
-        @native = native
+      def self.wrap(native) # :nodoc:
+        allocate.tap { |instance| instance.instance_variable_set(:@native, native) }
       end
+      private_class_method :wrap
 
       def name
         Snapshot.identifier(Native.node_name(native))
@@ -142,7 +143,7 @@ module Ferro
 
         _ = lend_copy(
           :name_mut,
-          -> { KdlIdentifier.__send__(:new, Native.node_name(native)) },
+          -> { KdlIdentifier.__send__(:wrap, Native.node_name(native)) },
           -> (copy) { Native.node_return_name(native, (_ = copy).__send__(:native)) },
           &
         )
@@ -164,7 +165,7 @@ module Ferro
 
         _ = lend_copy(
           :entries_mut,
-          -> { Native.node_entries_owned(native).map { |entry| KdlEntry.__send__(:new, entry) } },
+          -> { Native.node_entries_owned(native).map { |entry| KdlEntry.__send__(:wrap, entry) } },
           -> (copy) { Native.node_return_entries(native, Owned.hold_all(_ = copy, KdlEntry)) },
           &
         )
@@ -178,7 +179,7 @@ module Ferro
           :entry_mut,
           lambda {
             entry = Native.node_entry_owned(native, parts)
-            entry && KdlEntry.__send__(:new, entry)
+            entry && KdlEntry.__send__(:wrap, entry)
           },
           -> (copy) { Native.node_return_entry(native, parts, (_ = copy).__send__(:native)) },
           &
@@ -224,7 +225,7 @@ module Ferro
         lend = -> { Native.node_lend_ensured_children(native, borrower(:ensure_children)) }
         write = -> (document) { Native.node_return_ensured_children(native, (_ = document).__send__(:native)) }
         Loan.during(native, lend) do |loan, lent|
-          give(KdlDocument.__send__(:new, lent), -> (copy) { loan.finish { stored(write, copy) } }, &)
+          give(KdlDocument.__send__(:wrap, lent), -> (copy) { loan.finish { stored(write, copy) } }, &)
         end
       end
 
@@ -272,13 +273,13 @@ module Ferro
         writable!
         replaced = Native.node_insert(native, (_ = NodeKey.from(key)).__send__(:parts),
           KdlEntry.from(entry).__send__(:native))
-        replaced && KdlEntry.__send__(:new, replaced)
+        replaced && KdlEntry.__send__(:wrap, replaced)
       end
 
       def remove(key)
         writable!
         removed = Native.node_remove(native, (_ = NodeKey.from(key)).__send__(:parts))
-        removed && KdlEntry.__send__(:new, removed)
+        removed && KdlEntry.__send__(:wrap, removed)
       end
 
       def retain(keep = nil, &block)
@@ -326,7 +327,7 @@ module Ferro
           :iter_mut,
           lambda { |index|
             entry = Native.node_entry_owned_at(native, index)
-            entry && KdlEntry.__send__(:new, entry)
+            entry && KdlEntry.__send__(:wrap, entry)
           },
           -> (index, copy) { Native.node_return_entry_at(native, index, (_ = copy).__send__(:native)) },
           &
@@ -344,7 +345,7 @@ module Ferro
           :iter_children_mut,
           lambda { |index|
             child = Native.node_child_owned_at(native, index)
-            child && KdlNode.__send__(:new, child)
+            child && KdlNode.__send__(:wrap, child)
           },
           -> (index, copy) { Native.node_return_child_at(native, index, (_ = copy).__send__(:native)) },
           &

@@ -312,7 +312,7 @@ class TestBorrows < Minitest::Test
     ]
 
     stores.each { |store| assert_raises(FrozenError, &store) }
-    assert_equal "a 1", KdlNode.__send__(:new, node).to_s
+    assert_equal "a 1", KdlNode.__send__(:wrap, node).to_s
   end
 
   # What the crate's compliance test does to each node before it compares
@@ -756,7 +756,7 @@ class TestBorrows < Minitest::Test
 
       assert_raises(FrozenError) { native.lend(value, "entries_mut") }
     end
-    node = KdlNode.__send__(:new, natives[1])
+    node = KdlNode.__send__(:wrap, natives[1])
 
     assert_equal "a 1", node.to_s
   end

@@ -14,15 +14,15 @@ module Ferro
       end
 
       def self.identifier(native)
-        KdlIdentifier.__send__(:new, native).freeze
+        KdlIdentifier.__send__(:wrap, native).freeze
       end
 
       def self.document(native)
-        KdlDocument.__send__(:new, native.freeze).freeze
+        KdlDocument.__send__(:wrap, native.freeze).freeze
       end
 
       def self.node(native)
-        KdlNode.__send__(:new, native.freeze).freeze
+        KdlNode.__send__(:wrap, native.freeze).freeze
       end
 
       def self.nodes(natives)
@@ -30,7 +30,7 @@ module Ferro
       end
 
       def self.entry(native)
-        KdlEntry.__send__(:new, native.freeze).freeze
+        KdlEntry.__send__(:wrap, native.freeze).freeze
       end
 
       def self.entries(natives)

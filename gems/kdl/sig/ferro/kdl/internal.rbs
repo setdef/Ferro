@@ -138,10 +138,9 @@ module Ferro
     class KdlIdentifier
       @native: Native::Identifier
 
-      # Holds `native`, the crate's value, which a setter replaces.
-      private def self.new: (Native::Identifier native) -> instance
-
-      def initialize: (Native::Identifier native) -> void
+      # A new instance of the receiver, a subclass included, holding `native`,
+      # the crate's value, without calling `initialize`.
+      private def self.wrap: (Native::Identifier native) -> instance
 
       # The native value the identifier holds.
       private attr_reader native: Native::Identifier
@@ -260,8 +259,9 @@ module Ferro
       include Owned
 
       @native: Native::Entry
-      private def self.new: (Native::Entry native) -> instance
-      def initialize: (Native::Entry native) -> void
+      # A new instance of the receiver, a subclass included, holding `native`,
+      # the crate's value, without calling `initialize`.
+      private def self.wrap: (Native::Entry native) -> instance
       private attr_reader native: Native::Entry
       private def self.settle: (Native::Entry | Native::diagnosed result) -> KdlEntry
     end
@@ -277,8 +277,9 @@ module Ferro
       private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero | ^(KdlEntry) -> Comparable closure) -> nil
 
       @native: Native::Node
-      private def self.new: (Native::Node native) -> instance
-      def initialize: (Native::Node native) -> void
+      # A new instance of the receiver, a subclass included, holding `native`,
+      # the crate's value, without calling `initialize`.
+      private def self.wrap: (Native::Node native) -> instance
       private attr_reader native: Native::Node
       private def self.settle: (Native::Node | Native::diagnosed result) -> KdlNode
 
@@ -296,10 +297,9 @@ module Ferro
 
       @native: Native::Document
 
-      # Holds `native`, the crate's value, and freezes it.
-      private def self.new: (Native::Document native) -> instance
-
-      def initialize: (Native::Document native) -> void
+      # A new instance of the receiver, a subclass included, holding `native`,
+      # the crate's value, without calling `initialize`.
+      private def self.wrap: (Native::Document native) -> instance
 
       # The native value the document holds.
       private attr_reader native: Native::Document

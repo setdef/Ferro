@@ -19,7 +19,7 @@ module Ferro
       def self.from(value)
         return value if value.is_a?(KdlIdentifier)
 
-        new(Native.identifier_from(value))
+        wrap(Native.identifier_from(value))
       end
 
       def self.parse(text)
@@ -31,16 +31,17 @@ module Ferro
       end
 
       def self.settle(result)
-        return new(result) if result.is_a?(Native::Identifier)
+        return wrap(result) if result.is_a?(Native::Identifier)
 
         input, fields = result
         raise Arguments.error(input, fields)
       end
       private_class_method :settle, :new, :allocate
 
-      def initialize(native) # :nodoc:
-        @native = native.freeze
+      def self.wrap(native) # :nodoc:
+        allocate.tap { |instance| instance.instance_variable_set(:@native, native.freeze) }
       end
+      private_class_method :wrap
 
       def value
         Native.identifier_value(native)

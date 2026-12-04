@@ -386,7 +386,7 @@ class TestChanges < Minitest::Test
     snapshot = native.__send__(:_dump_data)
     copy = native.class.allocate
     copy.__send__(:_load_data, snapshot)
-    received = KdlDocument.__send__(:new, copy)
+    received = KdlDocument.__send__(:wrap, copy)
 
     assert_predicate snapshot, :frozen?
     document.clear_format_recursive
