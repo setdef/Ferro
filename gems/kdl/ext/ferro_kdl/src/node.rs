@@ -24,7 +24,7 @@ use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
 use crate::print::{self, Refused};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
-use crate::{digest, gvl, value, Panic};
+use crate::{capture, digest, gvl, value, Panic};
 
 /// A node at its place in a tree. A change copies a tree that anything else
 /// holds before it changes it, and kdl's node is `Send` and `Sync`, so a
@@ -120,27 +120,36 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
 /// `name` (`src/node.rs:72`), a copy of the identifier.
 fn name(ruby: &Ruby, node: &Node) -> Result<Identifier, Error> {
     let spot = node.spot(ruby)?;
-    Ok(Identifier(at(ruby, &spot)?.name().clone()))
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, capture(|| Identifier(kdl.name().clone())))
 }
 
 /// `ty` (`src/node.rs:103`), a copy of the identifier.
 fn ty(ruby: &Ruby, node: &Node) -> Result<Option<Identifier>, Error> {
     let spot = node.spot(ruby)?;
-    Ok(at(ruby, &spot)?.ty().cloned().map(Identifier))
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, capture(|| kdl.ty().cloned().map(Identifier)))
 }
 
 /// `span` (`src/node.rs:92`), as the offset and the length miette's
 /// `SourceSpan` holds.
 fn span(ruby: &Ruby, node: &Node) -> Result<(usize, usize), Error> {
     let spot = node.spot(ruby)?;
-    let span = at(ruby, &spot)?.span();
-    Ok((span.offset(), span.len()))
+    let kdl = at(ruby, &spot)?;
+    raised(
+        ruby,
+        capture(|| {
+            let span = kdl.span();
+            (span.offset(), span.len())
+        }),
+    )
 }
 
 /// `children` (`src/node.rs:221`): the document at the node's own path.
 fn children(ruby: &Ruby, node: &Node) -> Result<Option<Document>, Error> {
     let spot = node.spot(ruby)?;
-    let found = at(ruby, &spot)?.children().is_some();
+    let kdl = at(ruby, &spot)?;
+    let found = raised(ruby, capture(|| kdl.children().is_some()))?;
     Ok(found.then(|| Document::holding(spot)))
 }
 
@@ -148,18 +157,24 @@ fn children(ruby: &Ruby, node: &Node) -> Result<Option<Document>, Error> {
 /// declares them.
 fn format(ruby: &Ruby, node: &Node) -> Result<Option<Vec<String>>, Error> {
     let spot = node.spot(ruby)?;
-    Ok(at(ruby, &spot)?.format().map(|format| {
-        vec![
-            format.leading.clone(),
-            format.before_ty_name.clone(),
-            format.after_ty_name.clone(),
-            format.after_ty.clone(),
-            format.before_children.clone(),
-            format.before_terminator.clone(),
-            format.terminator.clone(),
-            format.trailing.clone(),
-        ]
-    }))
+    let kdl = at(ruby, &spot)?;
+    raised(
+        ruby,
+        capture(|| {
+            kdl.format().map(|format| {
+                vec![
+                    format.leading.clone(),
+                    format.before_ty_name.clone(),
+                    format.after_ty_name.clone(),
+                    format.after_ty.clone(),
+                    format.before_children.clone(),
+                    format.before_terminator.clone(),
+                    format.terminator.clone(),
+                    format.trailing.clone(),
+                ]
+            })
+        }),
+    )
 }
 
 /// The `KdlNodeFormat` with these eight fields, in the order the crate
@@ -194,13 +209,15 @@ fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
 /// `len` (`src/node.rs:563`): the number of entries.
 fn len(ruby: &Ruby, node: &Node) -> Result<usize, Error> {
     let spot = node.spot(ruby)?;
-    Ok(at(ruby, &spot)?.len())
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, capture(|| kdl.len()))
 }
 
 /// `is_empty` (`src/node.rs:568`): whether the node has no entries.
 fn is_empty(ruby: &Ruby, node: &Node) -> Result<bool, Error> {
     let spot = node.spot(ruby)?;
-    Ok(at(ruby, &spot)?.is_empty())
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, capture(|| kdl.is_empty()))
 }
 
 /// `KdlNode`'s `Display` (`src/node.rs:820-824`), without the GVL, on a
@@ -444,8 +461,8 @@ pub fn owned(node: KdlNode) -> Node {
 }
 
 /// `KdlNode::new` (`src/node.rs:56`), named `name`, in a tree of its own.
-fn new(name: &Identifier) -> Node {
-    owned(KdlNode::new(name.0.clone()))
+fn new(ruby: &Ruby, name: &Identifier) -> Result<Node, Error> {
+    raised(ruby, capture(|| owned(KdlNode::new(name.0.clone()))))
 }
 
 /// A copy of the document a native `Document` holds, made on a large stack

@@ -388,7 +388,8 @@ fn placed(spot: &Spot, entries: &[KdlEntry], found: Option<&KdlEntry>) -> Option
 /// `KdlNode::entries` (`src/node.rs:118`): each entry at its place.
 fn entries(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
     let spot = node.spot(ruby)?;
-    let count = node::at(ruby, &spot)?.entries().len();
+    let kdl = node::at(ruby, &spot)?;
+    let count = raised(ruby, capture(|| kdl.entries().len()))?;
     Ok(ruby.ary_from_iter((0..count).map(|index| Entry::holding(spot.entry_at(index)))))
 }
 

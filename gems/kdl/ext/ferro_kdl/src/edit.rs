@@ -265,17 +265,20 @@ fn ordering_of(ruby: &Ruby, answer: Value, left: Value, right: Value) -> Result<
 fn marked(ruby: &Ruby, node: &Node) -> Result<(KdlNode, Vec<(usize, usize)>), Error> {
     let spot = node.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
-    let spans = kdl
-        .entries()
-        .iter()
-        .map(|entry| (entry.span().offset(), entry.span().len()))
-        .collect();
-    let mut sorting = KdlNode::new("");
-    *sorting.entries_mut() = kdl.entries().to_vec();
-    for (index, entry) in sorting.entries_mut().iter_mut().enumerate() {
-        entry.set_span((index, 0));
-    }
-    Ok((sorting, spans))
+    capture(|| {
+        let spans = kdl
+            .entries()
+            .iter()
+            .map(|entry| (entry.span().offset(), entry.span().len()))
+            .collect();
+        let mut sorting = KdlNode::new("");
+        *sorting.entries_mut() = kdl.entries().to_vec();
+        for (index, entry) in sorting.entries_mut().iter_mut().enumerate() {
+            entry.set_span((index, 0));
+        }
+        (sorting, spans)
+    })
+    .map_err(|panic| panic.into_error(ruby))
 }
 
 /// The index a marked entry stands for.

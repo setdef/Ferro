@@ -81,8 +81,11 @@ pub fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlDocument, Error> {
 
 /// `KdlDocument::new` (`src/document.rs:59`), which is `Default::default`
 /// (`:46`): an empty document in a tree of its own.
-fn new() -> Document {
-    Document::holding(Spot::top(Tree::new(Root::Document(KdlDocument::new()))))
+fn new(ruby: &Ruby) -> Result<Document, Error> {
+    raised(
+        ruby,
+        capture(|| Document::holding(Spot::top(Tree::new(Root::Document(KdlDocument::new()))))),
+    )
 }
 
 /// A parse function of kdl's: `KdlDocument::parse` (`src/document.rs:347`),
@@ -292,14 +295,21 @@ fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
 /// `SourceSpan` holds.
 fn span(ruby: &Ruby, document: &Document) -> Result<(usize, usize), Error> {
     let spot = document.spot(ruby)?;
-    let span = at(ruby, &spot)?.span();
-    Ok((span.offset(), span.len()))
+    let kdl = at(ruby, &spot)?;
+    raised(
+        ruby,
+        capture(|| {
+            let span = kdl.span();
+            (span.offset(), span.len())
+        }),
+    )
 }
 
 /// `nodes` (`src/document.rs:187`): each node at its place in the tree.
 fn nodes(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
     let spot = document.spot(ruby)?;
-    let count = at(ruby, &spot)?.nodes().len();
+    let kdl = at(ruby, &spot)?;
+    let count = raised(ruby, capture(|| kdl.nodes().len()))?;
     Ok(ruby.ary_from_iter((0..count).map(|index| Node::holding(spot.child(index)))))
 }
 
@@ -323,9 +333,14 @@ fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, E
 /// `format` (`src/document.rs:197`), as its two fields.
 fn format(ruby: &Ruby, document: &Document) -> Result<Option<(String, String)>, Error> {
     let spot = document.spot(ruby)?;
-    Ok(at(ruby, &spot)?
-        .format()
-        .map(|format| (format.leading.clone(), format.trailing.clone())))
+    let kdl = at(ruby, &spot)?;
+    raised(
+        ruby,
+        capture(|| {
+            kdl.format()
+                .map(|format| (format.leading.clone(), format.trailing.clone()))
+        }),
+    )
 }
 
 /// `KdlDocumentFormat`'s derived `Debug` (`src/document.rs:564`), of the
