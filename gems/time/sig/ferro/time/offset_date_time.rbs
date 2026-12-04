@@ -204,6 +204,13 @@ module Ferro
       #
       # defaults
       # :   Parsing::Parsed. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     defaults = Ferro::Time::Parsing::Parsed.new.with_offset_hour(0)
+      #     description = Ferro::Time::FormatDescription.parse_borrowed(2, "[year]-[month]-[day] [hour]:[minute]")
+      #     Ferro::Time::OffsetDateTime.parse_with_defaults("2026-10-29 09:15", description, defaults).to_s
+      #     # => "2026-10-29 9:15:00.0 +00:00:00"
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> OffsetDateTime
       # The OffsetDateTime that `parsed` describes, raising an
       # Error::TryFromParsed variant when it lacks a component the
@@ -213,6 +220,13 @@ module Ferro
       #
       # parsed
       # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     parsed = Ferro::Time::Parsing::Parsed.new.with_year(2026).with_ordinal(302).with_hour_24(9)
+      #     Ferro::Time::OffsetDateTime.try_from(parsed.with_offset_hour(-5)).to_s # => "2026-10-29 9:00:00.0 -05:00:00"
+      #     Ferro::Time::OffsetDateTime.try_from(parsed)
+      #     # raises Ferro::Time::Error::TryFromParsed::InsufficientInformation
       def self.try_from: (Parsing::Parsed parsed) -> OffsetDateTime
 
       # The same instant in `offset`. Where a Rust program panics (stops with an

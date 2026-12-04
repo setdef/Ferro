@@ -196,6 +196,12 @@ module Ferro
       #
       # defaults
       # :   Parsing::Parsed. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     defaults = Ferro::Time::Parsing::Parsed.new.with_minute(0)
+      #     description = Ferro::Time::FormatDescription.parse_borrowed(2, "[hour]")
+      #     Ferro::Time::Time.parse_with_defaults("09", description, defaults).to_s # => "9:00:00.0"
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> Time
       # The Time that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the Time needs or holds one out of
@@ -204,6 +210,15 @@ module Ferro
       #
       # parsed
       # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     parsed = Ferro::Time::Parsing::Parsed.new.with_hour_12(9).with_hour_12_is_pm(true)
+      #     Ferro::Time::Time.try_from(parsed).to_s # => "21:00:00.0"
+      #
+      #     # An hour and a second with no minute between them is too little.
+      #     Ferro::Time::Time.try_from(Ferro::Time::Parsing::Parsed.new.with_hour_24(9).with_second(30))
+      #     # raises Ferro::Time::Error::TryFromParsed::InsufficientInformation
       def self.try_from: (Parsing::Parsed parsed) -> Time
 
       # The clock hour, from 0 to 23. Mirrors time's `Time::hour`

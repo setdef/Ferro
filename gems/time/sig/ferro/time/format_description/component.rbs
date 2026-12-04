@@ -113,9 +113,22 @@ module Ferro
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     day = fd::Component::Day.new(fd::Modifier::Day.default)
+        #     day == fd::Component::Day.new(fd::Modifier::Day.default) # => true
+        #     day == fd::OwnedFormatItem::Component.new(day) # => true
+        #     day == fd::Component::Day.new(fd::Modifier::Day.default.with_padding(fd::Modifier::Padding::Space)) # => false
         def ==: (Object other) -> bool
         # The text Rust's `{:?}` prints for the component, the crate's `Debug`:
         # the variant and its modifier.
+        #
+        # ### Example
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     fd::Component::Day.new(fd::Modifier::Day.default).debug # => "Day(Day { padding: Zero })"
         def debug: () -> String
 
         # Checks that `modifier` is this variant's modifier, as Rust's type

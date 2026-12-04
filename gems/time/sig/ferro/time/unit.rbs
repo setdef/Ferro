@@ -190,6 +190,11 @@ module Ferro
         #     unit::Unit::Day[7].eql?(unit::Unit::Day[7]) # => true
         def eql?: (Object other) -> bool
         # A hash of the variant and its `N`, the same for every `eql?` variant.
+        #
+        # ### Example
+        #
+        #     unit = Ferro::Time::Unit
+        #     unit::Unit::Day[7].hash == unit::Unit::Day[7].hash # => true
         def hash: () -> Integer
         # The variant as Rust's `{:?}` prints it, time-core's `Debug`, derived
         # from the variant's name. `inspect` stays Ruby's ([the Coming from Rust

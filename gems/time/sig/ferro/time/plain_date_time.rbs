@@ -110,6 +110,13 @@ module Ferro
       #
       # defaults
       # :   Parsing::Parsed. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     defaults = Ferro::Time::Parsing::Parsed.new.with_hour_24(0).with_minute(0)
+      #     description = Ferro::Time::FormatDescription.parse_borrowed(2, "[year]-[month]-[day]")
+      #     Ferro::Time::PlainDateTime.parse_with_defaults("2026-10-29", description, defaults).to_s
+      #     # => "2026-10-29 0:00:00.0"
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> PlainDateTime
       # The PlainDateTime that `parsed` describes, raising an
       # Error::TryFromParsed variant when it lacks a component the
@@ -119,6 +126,13 @@ module Ferro
       #
       # parsed
       # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     parsed = Ferro::Time::Parsing::Parsed.new.with_year(2026).with_ordinal(302).with_hour_24(9)
+      #     Ferro::Time::PlainDateTime.try_from(parsed).to_s # => "2026-10-29 9:00:00.0"
+      #     Ferro::Time::PlainDateTime.try_from(Ferro::Time::Parsing::Parsed.new.with_year(2026))
+      #     # raises Ferro::Time::Error::TryFromParsed::InsufficientInformation
       def self.try_from: (Parsing::Parsed parsed) -> PlainDateTime
 
       # The date component. Mirrors time's `PlainDateTime::date`

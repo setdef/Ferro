@@ -69,6 +69,13 @@ module Ferro
       # other
       # :   SignedDuration, or what ::Time#+ takes, which raises `TypeError`
       #     for anything else, such as a String.
+      #
+      # ### Example
+      #
+      #     using Ferro::Time::SystemTimeArithmetic
+      #
+      #     ::Time.utc(2026, 10, 29, 9) + Ferro::Time::Duration.minutes(90) # => ::Time.utc(2026, 10, 29, 10, 30)
+      #     ::Time.utc(2026, 10, 29, 9) + 60 # => ::Time.utc(2026, 10, 29, 9, 1)
       def +: (SignedDuration | Numeric other) -> ::Time
       # This instant minus `other`: time's
       # `Sub<SignedDuration> for SystemTime` given a
@@ -80,6 +87,15 @@ module Ferro
       # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, or what
       #     ::Time#- takes, which raises `TypeError` for anything else, such
       #     as a String.
+      #
+      # ### Example
+      #
+      #     using Ferro::Time::SystemTimeArithmetic
+      #
+      #     arrival = Ferro::Time::OffsetDateTime.from_unix_timestamp(1_793_016_000)
+      #     (::Time.at(1_793_019_600) - arrival).to_s # => "1h"
+      #     ::Time.utc(2026, 10, 29, 9) - Ferro::Time::Duration::HOUR # => ::Time.utc(2026, 10, 29, 8)
+      #     ::Time.at(10) - ::Time.at(4) # => 6.0
       def -: (SignedDuration | Numeric other) -> ::Time
            | (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> (SignedDuration | Float)
     end

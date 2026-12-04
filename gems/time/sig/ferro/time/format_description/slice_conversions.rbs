@@ -52,6 +52,17 @@ module Ferro
         # item
         # :   BorrowedFormatItem or OwnedFormatItem. Another class raises
         #     `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::FormatDescription::SliceConversions
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     dash = fd::OwnedFormatItem::StringLiteral.new("-")
+        #     items = Array.try_from(fd::OwnedFormatItem::Compound.new([dash]))
+        #     items == [dash] # => true
+        #     items.frozen? # => false
+        #     Array.try_from(dash) # raises Ferro::Time::Error::DifferentVariant
         def try_from: (Object item) -> Array[item]
       end
 
@@ -82,6 +93,16 @@ module Ferro
         #
         # other
         # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::FormatDescription::SliceEquality
+        #
+        #     dash = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("-")
+        #     compound = Ferro::Time::FormatDescription::BorrowedFormatItem::Compound.new([dash])
+        #     [dash] == compound # => true
+        #     [dash] == dash # => false
+        #     [dash] == [dash] # => true
         def ==: (Object other) -> bool
       end
 

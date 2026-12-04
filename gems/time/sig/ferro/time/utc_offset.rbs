@@ -151,6 +151,12 @@ module Ferro
       #
       # defaults
       # :   Parsing::Parsed. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     defaults = Ferro::Time::Parsing::Parsed.new.with_offset_minute_signed(30)
+      #     description = Ferro::Time::FormatDescription.parse_borrowed(2, "[offset_hour]")
+      #     Ferro::Time::UtcOffset.parse_with_defaults("+05", description, defaults).to_s # => "+05:30:00"
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> UtcOffset
       # The UtcOffset that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the UtcOffset needs or holds one out
@@ -159,6 +165,12 @@ module Ferro
       #
       # parsed
       # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.try_from(Ferro::Time::Parsing::Parsed.new.with_offset_hour(-5)).to_s # => "-05:00:00"
+      #     Ferro::Time::UtcOffset.try_from(Ferro::Time::Parsing::Parsed.new)
+      #     # raises Ferro::Time::Error::TryFromParsed::InsufficientInformation
       def self.try_from: (Parsing::Parsed parsed) -> UtcOffset
 
       # The hours, minutes, and seconds, all with the offset's sign, as an

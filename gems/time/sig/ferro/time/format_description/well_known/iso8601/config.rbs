@@ -219,12 +219,25 @@ module Ferro
 
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Hour.new(decimal_digits: 2).decimal_digits # => 2
+              #     iso::TimePrecision::Hour.new(decimal_digits: nil).decimal_digits # => nil
               attr_reader decimal_digits: Integer?
 
               # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
               # value, or an 8-bit integer that is never 0) cannot hold:
               # `RangeError` outside 1 to 255, `TypeError` for anything but an
               # Integer or `nil`, in magnus's words.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Hour.new(decimal_digits: 2) == iso::TimePrecision::Hour.new(2) # => true
+              #     iso::TimePrecision::Hour.new(decimal_digits: 0) # raises RangeError
+              #     iso::TimePrecision::Hour.new(decimal_digits: "2") # raises TypeError
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's
@@ -250,12 +263,24 @@ module Ferro
 
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Minute.new(decimal_digits: 2).decimal_digits # => 2
+              #     iso::TimePrecision::Minute.new(decimal_digits: nil).decimal_digits # => nil
               attr_reader decimal_digits: Integer?
 
               # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
               # value, or an 8-bit integer that is never 0) cannot hold:
               # `RangeError` outside 1 to 255, `TypeError` for anything but an
               # Integer or `nil`, in magnus's words.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Minute.new(decimal_digits: 2) == iso::TimePrecision::Minute.new(2) # => true
+              #     iso::TimePrecision::Minute.new(decimal_digits: 256) # raises RangeError
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's
@@ -281,12 +306,24 @@ module Ferro
 
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Second.new(decimal_digits: 9).decimal_digits # => 9
+              #     iso::TimePrecision::Second.new(decimal_digits: nil).decimal_digits # => nil
               attr_reader decimal_digits: Integer?
 
               # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
               # value, or an 8-bit integer that is never 0) cannot hold:
               # `RangeError` outside 1 to 255, `TypeError` for anything but an
               # Integer or `nil`, in magnus's words.
+              #
+              # ### Example
+              #
+              #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+              #     iso::TimePrecision::Second.new(decimal_digits: 9) == iso::TimePrecision::Second.new(9) # => true
+              #     iso::TimePrecision::Second.new(decimal_digits: 0) # raises RangeError
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
               # The text Rust's `{:?}` prints for this precision, the crate's

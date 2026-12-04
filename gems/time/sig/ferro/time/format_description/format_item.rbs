@@ -155,6 +155,12 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     fd::BorrowedFormatItem::Literal.new("-") == fd::BorrowedFormatItem::StringLiteral.new("-") # => true
+          #     fd::BorrowedFormatItem::Literal.new("-") == fd::BorrowedFormatItem::Literal.new("/") # => false
           def ==: (Object other) -> bool
         end
 
@@ -180,6 +186,15 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     dash = fd::BorrowedFormatItem::StringLiteral.new("-")
+          #     dash == fd::BorrowedFormatItem::StringLiteral.new("-") # => true
+          #
+          #     # Wrong: time never compares a borrowed item with an owned one.
+          #     dash == fd::OwnedFormatItem::StringLiteral.new("-") # => false
           def ==: (Object other) -> bool
         end
 
@@ -207,6 +222,14 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     minute = fd::Component::Minute.new(fd::Modifier::Minute.default)
+          #     item = fd::BorrowedFormatItem::Component.new(minute)
+          #     item == fd::BorrowedFormatItem::Component.new(minute) # => true
+          #     item == minute # => true
           def ==: (Object other) -> bool
         end
 
@@ -240,6 +263,16 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     dash = fd::BorrowedFormatItem::StringLiteral.new("-")
+          #     compound = fd::BorrowedFormatItem::Compound.new([dash, dash])
+          #     compound == [dash, dash] # => true
+          #
+          #     # Wrong: Ruby's Array#== answers false for an item, outside SliceEquality.
+          #     [dash, dash] == compound # => false
           def ==: (Object other) -> bool
         end
 
@@ -423,6 +456,12 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     fd::OwnedFormatItem::Literal.new("-") == fd::OwnedFormatItem::StringLiteral.new("-") # => true
+          #     fd::OwnedFormatItem::Literal.new("-") == fd::OwnedFormatItem::Literal.new("/") # => false
           def ==: (Object other) -> bool
         end
 
@@ -443,6 +482,15 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     dash = fd::OwnedFormatItem::StringLiteral.new("-")
+          #     dash == fd::OwnedFormatItem::StringLiteral.new("-") # => true
+          #
+          #     # Wrong: time never compares an owned item with a borrowed one.
+          #     dash == fd::BorrowedFormatItem::StringLiteral.new("-") # => false
           def ==: (Object other) -> bool
         end
 
@@ -464,6 +512,14 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     minute = fd::Component::Minute.new(fd::Modifier::Minute.default)
+          #     item = fd::OwnedFormatItem::Component.new(minute)
+          #     item == fd::OwnedFormatItem::Component.new(minute) # => true
+          #     item == minute # => true
           def ==: (Object other) -> bool
         end
 
@@ -491,6 +547,16 @@ module Ferro
           #
           # other
           # :   Any object. One of another class answers `false`.
+          #
+          # ### Example
+          #
+          #     fd = Ferro::Time::FormatDescription
+          #     dash = fd::OwnedFormatItem::StringLiteral.new("-")
+          #     compound = fd::OwnedFormatItem::Compound.new([dash, dash])
+          #     compound == [dash, dash] # => true
+          #
+          #     # Wrong: Ruby's Array#== answers false for an item, outside SliceEquality.
+          #     [dash, dash] == compound # => false
           def ==: (Object other) -> bool
         end
 

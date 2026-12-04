@@ -169,6 +169,13 @@ module Ferro
       #
       # defaults
       # :   Parsing::Parsed. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     defaults = Ferro::Time::Parsing::Parsed.new.with_hour_24(12).with_minute(0)
+      #     description = Ferro::Time::FormatDescription.parse_borrowed(2, "[year]-[month]-[day]")
+      #     Ferro::Time::UtcDateTime.parse_with_defaults("2026-10-29", description, defaults).to_s
+      #     # => "2026-10-29 12:00:00.0 +00"
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> UtcDateTime
       # The UtcDateTime that `parsed` describes, raising an
       # Error::TryFromParsed variant when it lacks a component the UtcDateTime
@@ -178,6 +185,12 @@ module Ferro
       #
       # parsed
       # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     parsed = Ferro::Time::Parsing::Parsed.new.with_year(2026).with_ordinal(302).with_hour_24(9)
+      #     Ferro::Time::UtcDateTime.try_from(parsed).to_s # => "2026-10-29 9:00:00.0 +00"
+      #     Ferro::Time::UtcDateTime.try_from(parsed.with_offset_hour(-5)).to_s # => "2026-10-29 14:00:00.0 +00"
       def self.try_from: (Parsing::Parsed parsed) -> UtcDateTime
 
       # The date component. Mirrors time's `UtcDateTime::date`
