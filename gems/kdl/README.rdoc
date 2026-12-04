@@ -374,7 +374,9 @@ the <tt>&mut</tt> accessors of a document, a node, and an entry, such
 as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
 +insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
 with Ferro::Kdl::KdlEntry.from; a node's +iter_mut+ and
-+iter_children_mut+; the constructors Ferro::Kdl::KdlDocument.new,
++iter_children_mut+, with their iterators,
+Ferro::Kdl::KdlNode::EntryIterMut and Ferro::Kdl::KdlNode::ChildrenIterMut;
+the constructors Ferro::Kdl::KdlDocument.new,
 Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
@@ -571,8 +573,9 @@ What a reader answers is a frozen copy, so changing it raises
 <tt>&mut</tt> accessors, such as +get_mut+, +entry_mut+, and +value_mut+,
 are how to change a part of a document. Each takes a block, lends it the
 part it names, and stores what the block changed; a node's +iter_mut+ and
-+iter_children_mut+ lend each entry or child in turn; while the block runs,
-any other change to the lender raises +RuntimeError+
++iter_children_mut+ yield the crate's mutable iterator, which lends each
+entry or child in turn until the block ends; while the block runs, any
+other change to the lender raises +RuntimeError+
 ({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A parsed
 entry prints the text its value was read as, so after +set_value+ call
 +clear_format+ or +autoformat+ to print the new value

@@ -333,7 +333,8 @@ module Ferro
       def iter_mut(&)
         return iter unless block_given?
 
-        lend_each(
+        lend_iterator(
+          EntryIterMut,
           :iter_mut,
           lambda { |index|
             entry = Native.node_entry_owned_at(native, index)
@@ -351,7 +352,8 @@ module Ferro
       def iter_children_mut(&)
         return iter_children unless block_given?
 
-        lend_each(
+        lend_iterator(
+          ChildrenIterMut,
           :iter_children_mut,
           lambda { |index|
             child = Native.node_child_owned_at(native, index)
@@ -362,16 +364,19 @@ module Ferro
         )
       end
 
-      private def lend_each(method, read, write)
+      private def lend_iterator(kind, method, read, write)
         on_loan(method) do |loan|
-          index = 0
-          while (copy = read.call(index))
-            at = index
-            give(copy, -> (item) { loan.keep { stored(write.curry[at], item) } }) { |item| yield item }
-            index += 1
+          store = lambda { |index, item, failing|
+            give_back(item, -> (copy) { loan.keep { stored(write.curry[index], copy) } }, failing)
+          }
+          lending = Lending.new(read, store, "KdlNode##{method}")
+          outer = $!
+          begin
+            yield kind.__send__(:new, native, lending)
+          ensure
+            lending.finish(!$!.equal?(outer))
           end
         end
-        self
       end
 
       def len

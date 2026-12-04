@@ -300,6 +300,56 @@ module Ferro
       def release: () -> void
     end
 
+    # What a mutable iterator lends (doc/contributors/design/gems/kdl.md,
+    # "Iterating with a loan"): where it stands, the item it gave last and
+    # has not stored, the item `peek` lent ahead, and whether its block has
+    # ended. Each step runs under its lock, so two threads never lend one
+    # item, and with asynchronous exceptions waiting, so an item that stops
+    # being lent is stored, never dropped. No step runs the caller's code
+    # under the lock.
+    class Lending[C]
+      @read: ^(Integer index) -> C?
+      @store: ^(Integer index, C item, bool failing) -> void
+      @consumer: String
+      @position: Integer
+      @current: C?
+      @at: Integer
+      @peeked: C?
+      @ended: bool
+      @lock: Thread::Mutex
+
+      # `read` makes the copy at an index, or nil past the last; `store`
+      # stores one, raising unless `failing` for a refusal; `consumer`
+      # names the method whose block's end uses the iterator up.
+      def initialize: (^(Integer index) -> C? read, ^(Integer index, C item, bool failing) -> void store, String consumer) -> void
+
+      # Stores the current item, then lends the next, or raises
+      # StopIteration.
+      def next: (Object iterator) -> C
+
+      # Lends the item #next answers next, once, or raises StopIteration.
+      def peek: (Object iterator) -> C
+
+      # Lends each item left to `yielder` in turn, storing each as its call
+      # ends, and answers the iterator.
+      def walk: (Object iterator, Enumerator::Yielder yielder) -> Object
+
+      # How many items the iterator has lent, a peeked one included.
+      def taken: (Object iterator) -> Integer
+
+      # Raises IOError once the block has ended.
+      def live!: (Object iterator) -> void
+
+      # Ends the iterator and stores what it still lends.
+      def finish: (bool failing) -> void
+
+      private def moving: [T] (Object iterator) { () -> T } -> T
+      private def giving: [T] (C item) { () -> T } -> T
+      private def release: (C item, bool failing) -> void
+      private def settle: () -> nil
+      private def advance: () -> C?
+    end
+
     module Snapshot
       def self.span: ([Integer, Integer] pair) -> Range[Integer]
       def self.identifier: (Native::Identifier native) -> KdlIdentifier
@@ -330,10 +380,11 @@ module Ferro
     class KdlNode
       include Owned
 
-      # Lends the place for the whole iteration, yields each copy `read`
-      # makes in turn, and stores it with `write` when that call ends,
-      # keeping the loan until the last one.
-      private def lend_each: [C] (Symbol method, ^(Integer index) -> C? read, ^(Integer index, C copy) -> void write) { (C copy) -> void } -> self
+      # Lends the place for the whole block, yields an iterator of `kind`
+      # whose Lending gives the copies `read` makes and stores each with
+      # `write`, keeping the loan, and stores what is still lent when the
+      # block ends, however it ends.
+      private def lend_iterator: [C, I, T] (Class kind, Symbol method, ^(Integer index) -> C? read, ^(Integer index, C copy) -> void write) { (I iterator) -> T } -> T
 
       private def sort: (Symbol method, ^(KdlEntry, KdlEntry) -> Comparable::_CompareToZero | ^(KdlEntry) -> Comparable closure) -> nil
 
@@ -350,6 +401,14 @@ module Ferro
 
       class ChildrenIter
         def initialize: (Native::Node native) -> void
+      end
+
+      class EntryIterMut
+        def initialize: (Native::Node native, Lending[KdlEntry] lending) -> void
+      end
+
+      class ChildrenIterMut
+        def initialize: (Native::Node native, Lending[KdlNode] lending) -> void
       end
     end
 

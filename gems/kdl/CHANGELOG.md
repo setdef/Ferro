@@ -21,6 +21,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `KdlDocument.v1_to_v2` and `KdlDocument.v2_to_v1`, which convert a document's text between KDL 1 and KDL 2, and `ensure_v1` on `KdlDocument`, `KdlNode`, and `KdlEntry`, which rewrites a tree in KDL 1's syntax in place, answering `nil`; each exists only in a build with `v1`. `ensure_v1` cuts an Integer in an entry with no format to 64 bits, as the crate does.
 - The crate's `v1-fallback` feature, offered at install (`gem install ferro-kdl -- --features=v1-fallback`), which implies `v1`: `parse` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier` reads KDL 1 where KDL 2 fails, and so does `from_str` on all of them but `KdlNode`, as in the crate, and `De.from_str`, which reads KDL 1 text as data. `Ferro::Kdl::FEATURES` lists `"v1-fallback"` in that build. Precompiled gems carry the defaults, without it, and a KDL 1 parse, `De.from_str`'s included, costs the memory `parse_v1` does.
 
+### Changed
+
+- **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `KdlNode::EntryIterMut` or `KdlNode::ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
+
 ### Fixed
 
 - `KdlIdentifier.from` and `KdlEntry.from`, called on a subclass with an instance of the base class, answer an instance of the subclass, a copy for an entry, as every other constructor does, where they answered the instance given.

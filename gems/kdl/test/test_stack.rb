@@ -159,8 +159,8 @@ class TestStack < Minitest::Test
           end,
           refused do
             lender = Ferro::Kdl::KdlNode.parse("top { child; }")
-            lender.iter_children_mut do |child|
-              child.set_children(deep)
+            lender.iter_children_mut do |children|
+              children.next.set_children(deep)
               Ractor.make_shareable(lender)
             end
           end,
@@ -195,7 +195,7 @@ class TestStack < Minitest::Test
         ensured = Ferro::Kdl::KdlNode.parse("top")
         ensured.ensure_children { |made| made.nodes_mut { |lent| lent << deep.nodes.first } }
         iterated = Ferro::Kdl::KdlNode.parse("top { child; }")
-        iterated.iter_children_mut { |child| child.set_children(deep) }
+        iterated.iter_children_mut { |lent| lent.next.set_children(deep) }
         [nodes, node, children, ensured, iterated].map { |lender| lender.to_s.count("{") }
       end.value
     RUBY

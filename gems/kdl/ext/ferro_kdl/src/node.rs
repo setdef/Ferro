@@ -297,6 +297,56 @@ fn children_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<Stri
     )
 }
 
+/// The derived `Debug` text of `KdlNode::iter_mut`'s `EntryIterMut`
+/// (`src/node.rs:493-502`, `:533-536`) over `kdl`'s entries, advanced past
+/// `taken`. The crate's iterator borrows a node mutably, so it runs over a
+/// node of its own that holds a copy of the entries, which are all the text
+/// shows.
+fn entry_iter_mut_text(kdl: &KdlNode, taken: usize) -> String {
+    let mut holder = KdlNode::new(kdl.name().clone());
+    *holder.entries_mut() = kdl.entries().to_vec();
+    let mut iter = holder.iter_mut();
+    if let Some(skipped) = taken.checked_sub(1) {
+        iter.nth(skipped);
+    }
+    format!("{iter:?}")
+}
+
+/// The derived `Debug` text of `KdlNode::iter_children_mut`'s
+/// `ChildrenIterMut` (`src/node.rs:515-524`, `:544-548`) over `kdl`'s
+/// children, advanced past `taken`, over a node of its own that holds a
+/// copy of the children, as `entry_iter_mut_text` does for the entries.
+fn children_iter_mut_text(kdl: &KdlNode, taken: usize) -> String {
+    let mut holder = KdlNode::new(kdl.name().clone());
+    *holder.children_mut() = kdl.children().cloned();
+    let mut iter = holder.iter_children_mut();
+    if let Some(skipped) = taken.checked_sub(1) {
+        iter.nth(skipped);
+    }
+    format!("{iter:?}")
+}
+
+/// `EntryIterMut`'s `Debug` text where Ruby's iterator stands, past the
+/// `taken` entries it has lent.
+fn entry_iter_mut_debug(ruby: &Ruby, node: &Node, taken: usize) -> Result<String, Error> {
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, crate::capture(|| entry_iter_mut_text(kdl, taken)))
+}
+
+/// `ChildrenIterMut`'s `Debug` text where Ruby's iterator stands, past the
+/// `taken` children it has lent. The copy, its text, and its drop recurse
+/// over the children's levels, so they run on a large stack when the tree
+/// is deep.
+fn children_iter_mut_debug(ruby: &Ruby, node: &Node, taken: usize) -> Result<String, Error> {
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(
+        ruby,
+        stack::over(spot.depth(), || children_iter_mut_text(kdl, taken)),
+    )
+}
+
 /// Runs `change` on the node `node` holds, which it makes its own first
 /// (`place.rs`), refusing a frozen one as Ruby's `rb_check_frozen` does.
 fn changed<R: Send>(
@@ -676,6 +726,14 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         "node_children_iter_debug",
         function!(children_iter_debug, 2),
     )?;
+    native.define_singleton_method(
+        "node_entry_iter_mut_debug",
+        function!(entry_iter_mut_debug, 2),
+    )?;
+    native.define_singleton_method(
+        "node_children_iter_mut_debug",
+        function!(children_iter_mut_debug, 2),
+    )?;
     native.define_singleton_method("node_set_name", function!(set_name, 2))?;
     native.define_singleton_method("node_set_span", function!(set_span, 4))?;
     native.define_singleton_method("node_set_ty", function!(set_ty, 2))?;
@@ -787,6 +845,56 @@ mod tests {
         assert_eq!(format!("{children:?}"), "ChildrenIter(Some(Iter([])))");
         let lone: KdlNode = "a".parse().unwrap();
         assert_eq!(format!("{:?}", lone.iter_children()), "ChildrenIter(None)");
+    }
+
+    /// The mutable iterators' texts, which Ruby's `debug` answers, are what
+    /// the crate's own iterators over the node print, advanced as far, and
+    /// name the mutable slice iterator they wrap.
+    #[test]
+    fn a_mutable_iterator_debugs_as_the_crates_does() {
+        for text in ["a 1 key=2 { b 1; c; }", "a {}", "a"] {
+            let node: KdlNode = text.parse().unwrap();
+            for taken in 0_usize..=3 {
+                let mut real = node.clone();
+                let mut entries = real.iter_mut();
+                if let Some(skipped) = taken.checked_sub(1) {
+                    entries.nth(skipped);
+                }
+                assert_eq!(
+                    super::entry_iter_mut_text(&node, taken),
+                    format!("{entries:?}")
+                );
+                let mut real = node.clone();
+                let mut children = real.iter_children_mut();
+                if let Some(skipped) = taken.checked_sub(1) {
+                    children.nth(skipped);
+                }
+                assert_eq!(
+                    super::children_iter_mut_text(&node, taken),
+                    format!("{children:?}")
+                );
+            }
+        }
+        let node: KdlNode = "a 1 2 { b; c; }".parse().unwrap();
+        let left = super::entry_iter_mut_text(&node, 1);
+        assert!(
+            left.starts_with("EntryIterMut(IterMut([KdlEntry {"),
+            "{left}"
+        );
+        assert_eq!(left.matches("KdlEntry {").count(), 1);
+        assert_eq!(
+            super::entry_iter_mut_text(&node, 2),
+            "EntryIterMut(IterMut([]))"
+        );
+        assert_eq!(
+            super::children_iter_mut_text(&node, 2),
+            "ChildrenIterMut(Some(IterMut([])))"
+        );
+        let lone: KdlNode = "a".parse().unwrap();
+        assert_eq!(
+            super::children_iter_mut_text(&lone, 0),
+            "ChildrenIterMut(None)"
+        );
     }
 
     /// The crate's insert-node example (`examples/insert-node.rs`), with the

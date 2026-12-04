@@ -52,6 +52,8 @@ module Ferro
       def self.node_entries: (Node node) -> Array[Entry]
       def self.node_entry_iter_debug: (Node node, Integer position) -> String
       def self.node_children_iter_debug: (Node node, Integer position) -> String
+      def self.node_entry_iter_mut_debug: (Node node, Integer taken) -> String
+      def self.node_children_iter_mut_debug: (Node node, Integer taken) -> String
       def self.node_set_name: (Node node, Identifier name) -> nil
       def self.node_set_span: (Node node, Integer first, Integer second, Integer shape) -> nil
       def self.node_set_ty: (Node node, Identifier ty) -> nil

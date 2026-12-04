@@ -176,19 +176,23 @@ class TestRactor < Minitest::Test
   end
 
   # The crate's iterator types are not Clone, so another Ractor is refused
-  # one, as the translation table's rows for a value without Clone have it.
+  # one, as the translation table's rows for a value without Clone have it,
+  # a mutable one while its block runs included, which goes on lending.
   def test_another_ractor_is_refused_an_iterator
     result = run_script(<<~RUBY)
-      node = Ferro::Kdl::KdlNode.parse("a 1 { b; }")
-      [node.iter, node.iter_children].map do |iter|
-        Ractor.new(iter) { |sent| sent.to_a.size }.value
+      def sent(iter)
+        Ractor.new(iter) { |copy| copy.to_a.size }.value
         "sent"
       rescue TypeError, Ractor::Error
         "refused"
       end
+      node = Ferro::Kdl::KdlNode.parse("a 1 { b; }")
+      lent = node.iter_mut { |iter| [sent(iter), iter.next.value.as_integer] }
+      children = node.iter_children_mut { |iter| [sent(iter), iter.next.name.value] }
+      [node.iter, node.iter_children].map { |iter| sent(iter) } + lent + children
     RUBY
 
-    assert_equal %w[refused refused], result
+    assert_equal ["refused", "refused", "refused", 1, "refused", "b"], result
   end
 
   def test_another_ractor_prints_the_debug_text_of_an_error_and_a_diagnostic

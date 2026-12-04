@@ -89,7 +89,8 @@ module Ferro
   # KdlDocument#nodes_mut, KdlNode#entries_mut, and KdlEntry#value_mut
   # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)); KdlNode#push, KdlNode#insert,
   # KdlNode#remove, KdlNode#retain, KdlNode#sort_by, KdlNode#sort_by_key,
-  # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut;
+  # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut, with
+  # KdlNode::EntryIterMut and KdlNode::ChildrenIterMut;
   # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
   # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
@@ -248,8 +249,18 @@ module Ferro
   #     of the place's class, or `nil` where the place is an `Option`.
   #
   # KdlNode#iter_mut and KdlNode#iter_children_mut lend the node for the
-  # whole call, and yield each entry or child in turn, a copy of your own,
-  # which they store when that call of the block ends.
+  # whole block, and yield the crate's mutable iterator,
+  # KdlNode::EntryIterMut or KdlNode::ChildrenIterMut, which works until
+  # the block ends. It gives each entry or child as a copy of your own and
+  # stores it once it stops being the current one, the last when the block
+  # ends:
+  #
+  #     node = Ferro::Kdl::KdlNode.parse("a 1 2")
+  #     node.iter_mut do |entries|
+  #       entries.next
+  #       entries.next.set_value(20)
+  #     end
+  #     node.get(1).as_integer # => 20
   #
   # Blocks nest as Rust's borrows do, so a change reaches through two
   # levels and more:

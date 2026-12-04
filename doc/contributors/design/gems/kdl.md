@@ -67,8 +67,9 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and `format_mut`,
 `KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
 `entry_mut`, `get_mut`, `children_mut`, `ensure_children`,
-`format_mut`, `iter_mut`, and `iter_children_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
-`format_mut`. And what edits a node's entries ("Editing entries"):
+`format_mut`, `iter_mut`, and `iter_children_mut`, with the iterators
+`EntryIterMut` and `ChildrenIterMut` they yield, and `KdlEntry`'s
+`name_mut`, `value_mut`, `ty_mut`, and `format_mut`. And what edits a node's entries ("Editing entries"):
 `KdlNode`'s `push`, `insert`, `remove`, `retain`, `sort_by`,
 `sort_by_key`, and `IndexMut` (`[]=`), and `KdlEntry`'s `From` impls
 (`KdlEntry.from`). And the constructors ("Constructors"): `KdlDocument.new`
@@ -194,7 +195,9 @@ the document no iterator methods of its own.
 
 Another Ractor is refused an iterator, as the rows for a value without
 `Clone` have it: Ruby 4.0 copies no `Enumerator`, and Ruby 4.1 copies one
-only through a Marshal hook, which the two classes do not define.
+only through a Marshal hook, which none of the four iterator classes
+defines, `EntryIterMut` and `ChildrenIterMut` ("Iterating with a loan")
+included.
 `test_ractor.rb` shows it.
 
 ### Index
@@ -348,31 +351,112 @@ These choices inside the decision were made while building it:
 
 ### Iterating with a loan
 
-`KdlNode::iter_mut` and `iter_children_mut` (`src/node.rs:534`, `:546`)
-return `EntryIterMut` and `ChildrenIterMut` (`:495`, `:517`), which hold
-`&mut` to the node for as long as the iterator lives. Ruby cannot see an
-iterator's life end: an external `next` would leave the node lent until
-the caller reached `StopIteration`, and an abandoned Enumerator's paused
-fiber never runs its `ensure`. So each method takes a block, the
-iterator's life, and lends the node once for the whole call, through the
-loan below: a change to the node from the block or from another thread
-raises `RuntimeError` naming `iter_mut` or `iter_children_mut` until the
-call ends, however it ends. Each call of the block gets one item, a copy
-in a tree of its own, and the copy is stored in its place when that call
-ends, however it ends, by a store that keeps the loan (`Loan::Kept`), so
-the next item is read after the last one is stored and a block sees its
-predecessors' changes in the node. No item moves from the index it was
-lent from while the call runs, so none is lent twice or skipped. Lending
-and releasing for each item was the first build, and lost: another
-thread's change between two items shifted the indexes. Writing each item
-back at the following `next` lost too, since it loses the last item's
-change when the caller stops early. A `break` or a raise leaves the
-items after it unlent. The method answers the node, as `each` answers its
-receiver, since the block has no one value to answer. Without a block,
-each answers what `iter` and `iter_children` answer, frozen copies, as a
-`&mut` accessor without a block is a reader. `iter_children_mut`'s store
+`KdlNode::iter_mut` and `iter_children_mut` (`src/node.rs:533-536`,
+`:544-548`) return `EntryIterMut` and `ChildrenIterMut` (`:493-502`,
+`:515-524`): public types with a derived `Debug`, `Iterator::next`, and no
+`Clone`, which hold `&mut` to the node while they live. A Rust caller
+calls `next`, stops early, uses adapters, and prints one with `{:?}`. Ruby
+cannot see an iterator's life end: an iterator kept after the call would
+leave the node lent until the caller reached `StopIteration`, and an
+abandoned Enumerator's paused Fiber never runs its `ensure`. So each method
+takes a block, the iterator's life, as Rust's scope is, and yields the
+iterator to it once: `KdlNode::EntryIterMut` and
+`KdlNode::ChildrenIterMut`, `Enumerator` subclasses by the translation
+table's row for an iterator type with a `Debug` of its own, which add
+`debug` and nothing the crate lacks. The method answers what the block
+answers, as the `&mut` accessors do. Without a block each answers what
+`iter` and `iter_children` answer, frozen copies, as a `&mut` accessor
+without a block is a reader. The crate has no test of either method.
+
+The node is lent once for the whole block, through the loan below, so a
+change to it from the block or another thread raises `RuntimeError` naming
+`iter_mut` or `iter_children_mut` until the block ends, however it ends,
+and no item moves from the index it is lent from. Each item the iterator
+gives is a copy in a tree of its own, which the caller owns, unfrozen, and
+which the gem stores in its place, frozen, once it stops being the current
+item, by a store that keeps the loan (`Loan::Kept`):
+
+- `next` stores the item it gave before, then lends the following one, or
+  raises `StopIteration` at the end, so the last item is stored by a
+  `next` that finds nothing more as well as by the block's end.
+- `each` stores each item when that call of its block ends, a `break`
+  included. It walks from where the iterator stands and moves it, as a
+  Rust `for` loop over `iter.by_ref()` does, so a second `each`, or a
+  `next` after it, finds what is left, and no item is lent twice.
+  Enumerable's methods go through `each`, so one that keeps items past
+  their call, such as `to_a` or `each_slice`, keeps frozen copies.
+- `peek` lends the item `next` answers next, the same object, so a change
+  to it before `next` is kept. Rust's `Peekable` takes an item from the
+  iterator to show it, so `debug` counts a peeked item as taken.
+- The block's end, however it ends, stores the current item and a peeked
+  one, and uses the iterator up.
+
+The block's end stores the item the iterator gave last because no later
+`next` stores it when the caller stops early: a design that wrote each
+item back only at the following `next` dropped that change, and lost for
+it. Lending and releasing the node for each item lost too: another
+thread's change between two items shifted the indexes, which lent one
+item twice or skipped one. Yielding each item to the block in turn, the first
+build of the block form, kept both cases fixed but left `EntryIterMut`,
+`ChildrenIterMut`, and their `Debug` without a Ruby counterpart, so the
+gem failed the 1.0.0 test (setdef/Ferro#273). Storing every item only at
+the block's end was the other way to keep a change made to an item after
+the next one is taken, as Rust's borrow allows; it held every copy until
+the block ended and left the node reading items the caller had already
+finished with as they were before, so an item is stored once it stops
+being current, and a later change to it raises `FrozenError` rather than
+being lost.
+
+`rewind` raises `TypeError` ("can't rewind ...: kdl's EntryIterMut yields
+each item once"). Rust's iterator cannot go back, and an `Enumerator`'s
+`rewind` starts over, which here would lend an item a second time in one
+loan. A `rewind` that stored the lent items and stayed where it stood would
+answer as if it had gone back. The translation table's row says the
+subclass keeps `rewind`, as `EntryIter`'s re-reads its frozen copies; a
+mutable iterator is the case it does not cover. `size` answers `nil`, as
+`Enumerator#size` does, since the crate's iterator has no exact size.
+
+`debug` is the crate's `Debug` text where the iterator stands: the native
+layer gives a node of its own a copy of the entries, or of the children,
+calls the crate's `iter_mut` or `iter_children_mut` on it, advances it
+past every item lent, and formats it (`node.rs`), so the text is
+`EntryIterMut(IterMut([...]))`, `ChildrenIterMut(Some(IterMut([...])))`, or
+`ChildrenIterMut(None)`, with the items the node holds, which nobody has
+changed yet. A Rust test compares it with the crate's own iterator over
+the node, advanced as far.
+
+`Lending` (`lib/ferro/kdl/internal/lending.rb`) holds what the iterator has
+lent: its position, the current item, a peeked one, and whether the block
+has ended. Each step takes its lock, so two threads that move one iterator
+at once each get an item of their own, and none runs the caller's code
+under it. Each step also runs inside `Thread.handle_interrupt(Object =>
+:never)`, as the loan's do, so an item taken from the current place is
+stored in the same step, and an asynchronous exception arrives after the
+store rather than between the two, where the item would be neither lent
+nor stored. The loan ends once, as for every accessor: the stores keep it,
+and the accessor's `ensure` releases it after the block's end has stored
+what is lent and marked the iterator used up, in a step of its own.
+
+After the block every method raises `IOError`
+("Ferro::Kdl::KdlNode::EntryIterMut consumed by KdlNode#iter_mut"), in
+the words of the gem's other used-up values, as the consumed-value row
+has it for a value Rust has moved out of reach. `next`, `peek`, `rewind`, `size`, `feed`, and `debug` check it, and
+so does the generator `each` runs, which `Enumerator#with_index` and its
+siblings call without `each`. `inspect` stays Ruby's. A block that never
+ends keeps the node lent, as "The loan" says of `enum_for(:iter_mut).next`.
+A Fiber over the iterator's `each` that the caller abandons inside the
+block never ends its call, so the item it gave stays current and the
+block's end stores it, and resuming the Fiber afterwards raises `IOError`.
+
+A frozen iterator cannot move, as a frozen `Enumerator`'s `next` raises
+`FrozenError`: `next`, `peek`, and `each` raise `FrozenError` naming it.
+Its state lives in `Lending`, not in the iterator, so the block's end
+still stores what a frozen iterator lent. A store into a node frozen
+during the block raises `FrozenError`, as "The loan" has it, and leaves
+the item unfrozen; a `next` whose store is refused lends nothing.
+`dup` and `clone` raise `TypeError`, and another Ractor is refused the
+iterator, as for `EntryIter` ("Iterators"). `iter_children_mut`'s store
 changes a child, so it reaches deep like `nodes_mut`'s.
-The crate has no test of either method.
 
 ### The loan
 
@@ -540,9 +624,9 @@ The gem builds its own wrappers around native values with a private `wrap`
 class method on each of KdlDocument, KdlNode, KdlEntry, and KdlIdentifier.
 It allocates an instance of the receiver and holds the native value without
 calling `initialize`, so `new` is free to be the crate's constructor, and
-each class answers a subclass's instance the same way. `EntryIter` and
-`ChildrenIter` keep a private `new`, since the crate has no constructor for
-either.
+each class answers a subclass's instance the same way. `EntryIter`,
+`ChildrenIter`, `EntryIterMut`, and `ChildrenIterMut` keep a private `new`,
+since the crate has no constructor for any of them.
 
 ## Formatting configuration
 
