@@ -1,0 +1,314 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+#++
+
+require "test_helper"
+
+# The crate's &mut accessors on a node and an entry, as the decision on
+# setdef/Ferro#273 has them (doc/contributors/design/gems/kdl.md,
+# "Borrows"). An accessor to a value the gem wraps in a class, or to a
+# Vec, yields a copy that is the caller's, unfrozen, and stores it back and
+# freezes it when the block ends, however it ends. An accessor to a place
+# Ruby holds as a frozen value yields that value and stores what the block
+# answers. Without a block each answers a frozen copy, and while a block
+# runs, every other change to the receiver raises RuntimeError.
+class TestBorrows < Minitest::Test
+  include KdlSuite
+
+  KdlNode = Ferro::Kdl::KdlNode
+  KdlEntry = Ferro::Kdl::KdlEntry
+  KdlIdentifier = Ferro::Kdl::KdlIdentifier
+  KdlValue = Ferro::Kdl::KdlValue
+
+  def test_entries_mut_lends_the_callers_own_array_and_stores_it
+    node = KdlNode.parse("a 1 key=2")
+    lent = nil
+
+    answer = node.entries_mut do |entries|
+      lent = entries
+      refute_predicate entries, :frozen?
+      refute_predicate entries.first, :frozen?
+      entries.first.set_value(5)
+      entries.first.clear_format
+      entries << KdlEntry.parse(" 9")
+      :done
+    end
+
+    assert_equal :done, answer
+    assert_equal "a 5 key=2 9", node.to_s
+    assert_predicate lent, :frozen?
+    assert lent.all?(&:frozen?)
+    assert_raises(FrozenError) { lent.first.set_value(6) }
+  end
+
+  # Without a block an accessor answers a frozen copy, so a chain that
+  # reads like Rust's raises where it would change a copy and lose it.
+  def test_without_a_block_each_accessor_answers_a_frozen_copy
+    node = KdlNode.parse("(t)a 1 key=2 { b }")
+    entry = KdlEntry.parse("key=(u)1")
+
+    [
+      node.name_mut,
+      node.ty_mut,
+      node.entries_mut,
+      node.entries_mut.first,
+      node.entry_mut("key"),
+      node.get_mut(0),
+      node.children_mut,
+      node.format_mut,
+      entry.name_mut,
+      entry.ty_mut,
+      entry.value_mut,
+      entry.format_mut,
+].each { |copy| assert_predicate copy, :frozen? }
+    assert_raises(FrozenError) { node.entries_mut.push(KdlEntry.parse("3")) }
+    assert_raises(FrozenError) { node.entry_mut("key").set_value(3) }
+    assert_equal "(t)a 1 key=2 { b }", node.to_s
+  end
+
+  # A change through two levels of blocks reaches the node: the entry's
+  # block stores the identifier, and the node's block stores the entry.
+  def test_a_nested_edit_through_two_block_levels_reaches_the_node
+    node = KdlNode.parse("a key=1")
+
+    node.entry_mut("key") do |entry|
+      entry.name_mut do |name|
+        name.set_value("renamed")
+        name.clear_format
+      end
+      entry.set_value(2)
+      entry.clear_format
+    end
+
+    assert_equal "a renamed=2", node.to_s
+    assert_nil node.entry("key")
+  end
+
+  # However the block ends, the copy is stored: a raise propagates after
+  # the store, and break answers its value after it.
+  def test_the_copy_is_stored_when_the_block_raises_or_breaks
+    node = KdlNode.parse("a 1")
+
+    error = assert_raises(RuntimeError) do
+      node.name_mut do |name|
+        name.set_value("b")
+        name.clear_format
+        raise "stopped"
+      end
+    end
+
+    assert_equal "stopped", error.message
+    assert_equal "b", node.name.value
+    broken = node.entries_mut do |entries|
+      entries.clear
+      break :left
+    end
+
+    assert_equal :left, broken
+    assert_equal "b", node.to_s
+  end
+
+  # While a block runs, a change to its lender raises, as Ruby's Hash does
+  # for a key added while it iterates, rather than being lost when the copy
+  # is stored over it; another accessor is a change too. Each lender in a
+  # nested edit refuses changes until its own block ends.
+  def test_a_change_to_the_lender_while_its_block_runs_raises_runtime_error
+    node = KdlNode.parse("a key=1")
+    errors = []
+
+    node.entry_mut("key") do |entry|
+      errors << assert_raises(RuntimeError) { node.set_name("b") }
+      errors << assert_raises(RuntimeError) { node.entries_mut { |_entries| nil } }
+      entry.name_mut do |_name|
+        errors << assert_raises(RuntimeError) { entry.set_value(2) }
+      end
+      entry.set_value(3)
+    end
+    node.set_name("c")
+
+    assert_equal (["can't change the receiver of Ferro::Kdl::KdlNode#entry_mut during its block"] * 2) +
+      ["can't change the receiver of Ferro::Kdl::KdlEntry#name_mut during its block"], errors.map(&:message)
+    assert_equal "c", node.name.value
+    assert_equal KdlValue::Integer.new(3), node["key"]
+  end
+
+  # The refusal holds across threads: a change another thread makes while
+  # the block runs raises there.
+  def test_another_threads_change_while_the_block_runs_raises_runtime_error
+    node = KdlNode.parse("a 1")
+    started = Thread::Queue.new
+    tried = Thread::Queue.new
+    changer = Thread.new do
+      started.pop
+      node.set_name("b")
+    rescue RuntimeError => error
+      error
+    ensure
+      tried << true
+    end
+
+    node.entries_mut do |entries|
+      started << true
+      tried.pop
+      entries.clear
+    end
+
+    assert_instance_of RuntimeError, changer.value
+    assert_equal "a", node.to_s
+  end
+
+  def test_an_accessor_to_nothing_answers_nil_and_yields_nothing
+    node = KdlNode.parse("a 1")
+    entry = KdlEntry.parse("1")
+    called = false
+
+    assert_nil(node.entry_mut("missing") { called = true })
+    assert_nil(node.get_mut(4) { called = true })
+    assert_nil(entry.name_mut { called = true })
+    assert_nil(entry.ty_mut { called = true })
+    entry.clear_format
+
+    assert_nil(entry.format_mut { called = true })
+    refute called
+    node.set_name("b")
+
+    assert_equal "b 1", node.to_s
+  end
+
+  # An Option place yields what it holds, nil included, and stores what
+  # the block answers: the place's type, or nil for None.
+  def test_ty_mut_and_children_mut_store_what_the_block_answers
+    node = KdlNode.parse("(t)a { b }")
+
+    assert_equal "t", node.ty_mut { |ty| ty }.value
+    node.ty_mut { KdlIdentifier.from("u") }
+
+    assert_equal "(u)a { b }", node.to_s
+    node.ty_mut { nil }
+    node.children_mut do |children|
+      assert_predicate children, :frozen?
+      KdlDocument.parse("c")
+    end
+
+    assert_equal "a {c}", node.to_s
+    node.children_mut { nil }
+
+    assert_equal "a", node.to_s
+  end
+
+  # A frozen-value place takes exactly its type, as Rust's assignment
+  # through `&mut` does: a TypeError stores nothing and ends the loan.
+  def test_a_frozen_value_place_refuses_another_class
+    node = KdlNode.parse("(t)a 1 { b }")
+
+    assert_raises(TypeError) { node.ty_mut { "u" } }
+    assert_raises(TypeError) { node.get_mut(0) { 2 } }
+    assert_raises(TypeError) { node.children_mut { "c" } }
+    assert_raises(TypeError) { node.format_mut { Kdl::KdlDocumentFormat.default } }
+    assert_equal "(t)a 1 { b }", node.to_s
+    node.set_name("z")
+
+    assert_equal "(t)z 1 { b }", node.to_s
+  end
+
+  def test_get_mut_and_format_mut_store_the_value_the_block_answers
+    node = KdlNode.parse("a 1 key=2;")
+
+    assert_equal KdlValue::Integer.new(3), node.get_mut("key") { KdlValue::Integer.new(3) }
+    node.format_mut { |format| format.with(terminator: "\n") }
+
+    assert_equal KdlValue::Integer.new(3), node["key"]
+    assert_equal "\n", node.format.terminator
+  end
+
+  def test_ensure_children_makes_children_and_lends_them
+    node = KdlNode.parse("a")
+
+    assert_equal "", node.ensure_children.to_s
+    assert_predicate node.ensure_children, :frozen?
+    lent = nil
+    node.ensure_children do |children|
+      lent = children
+      refute_predicate children, :frozen?
+      children.set_format(Kdl::KdlDocumentFormat.new(leading: " ", trailing: " "))
+    end
+
+    assert_predicate lent, :frozen?
+    assert_equal Kdl::KdlDocumentFormat.new(leading: " ", trailing: " "), node.children.format
+    assert_raises(FrozenError) { KdlNode.parse("b").freeze.ensure_children }
+  end
+
+  def test_a_copy_of_another_class_is_refused_and_the_node_stays_as_it_was
+    node = KdlNode.parse("a 1")
+
+    assert_raises(TypeError) { node.entries_mut { |entries| entries << "2" } }
+    assert_equal "a 1", node.to_s
+    error = assert_raises(ArgumentError) do
+      node.entries_mut do |entries|
+        entries << :wrong
+        raise ArgumentError, "the block's own"
+      end
+    end
+
+    assert_equal "the block's own", error.message
+    node.set_name("b")
+
+    assert_equal "b 1", node.to_s
+  end
+
+  def test_a_frozen_lender_refuses_a_block
+    node = KdlNode.parse("a 1").freeze
+
+    error = assert_raises(FrozenError) { node.entries_mut { |_entries| nil } }
+    assert_same node, error.receiver
+    assert_raises(FrozenError) { node.name_mut { |_name| nil } }
+  end
+
+  def test_an_entrys_accessors
+    entry = KdlEntry.parse("key=(t)1")
+
+    entry.value_mut do |value|
+      assert_predicate value, :frozen?
+      KdlValue::String.new("v")
+    end
+    entry.ty_mut do |ty|
+      ty.set_value("u")
+      ty.clear_format
+    end
+    entry.format_mut { |format| format.with(value_repr: "\"v\"") }
+
+    assert_equal KdlValue::String.new("v"), entry.value
+    assert_equal "key=(u)\"v\"", entry.to_s
+    assert_raises(TypeError) { entry.value_mut { "w" } }
+    assert_raises(TypeError) { entry.format_mut { |format| format.with(autoformat_keep: nil) } }
+    entry.set_name("k")
+
+    assert_equal "k=(u)\"v\"", entry.to_s
+  end
+
+  # What the crate's compliance test does to each node before it compares
+  # (tests/compliance.rs:117-160): string values written again, names'
+  # formatting cleared, and repeated properties dropped but the last.
+  def test_the_crates_compliance_normalization_of_a_node
+    node = KdlNode.parse(%(n "x" #"raw"# key=1 key=2 other=3))
+
+    node.entries_mut do |entries|
+      entries.each do |entry|
+        text = entry.value.as_string
+        entry.value_mut { KdlValue::String.new(text) } if text
+      end
+    end
+    node.name_mut(&:clear_format)
+    node.entries_mut do |entries|
+      entries.each { |entry| entry.name_mut(&:clear_format) }
+      last = entries.each_with_index.to_h { |entry, index| [entry.name&.value, index] }
+      entries.select!.with_index { |entry, index| entry.name.nil? || last[entry.name.value] == index }
+    end
+    node.autoformat_no_comments
+
+    assert_equal %(n x raw key=2 other=3\n), node.to_s
+  end
+end

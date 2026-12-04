@@ -63,15 +63,20 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
 `ensure_v2`, and `clear`; on `KdlEntry`, `set_name`, `set_value`,
 `set_ty`, `set_span`, `set_format`, `clear_format`, `keep_format`,
-`autoformat`, and `ensure_v2`.
+`autoformat`, and `ensure_v2`. And the `&mut` accessors of a node and
+an entry ("Borrows"): `KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
+`entry_mut`, `get_mut`, `children_mut`, `ensure_children`, and
+`format_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
+`format_mut`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
 - what makes a document, a node, or an entry, or lends a `&mut`
   reference into one: the constructors, `Default`, `KdlEntry`'s `From`
-  impls, the `&mut` accessors and the iterators over them, `push`,
-  `insert`, `remove`, `retain`, the sorts, and `IndexMut`;
+  impls, `KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and
+  `format_mut`, `KdlNode`'s `iter_mut` and `iter_children_mut`,
+  `push`, `insert`, `remove`, `retain`, the sorts, and `IndexMut`;
 - the formatting type `FormatConfig` and its builder, and the
   `autoformat_config` methods that take one;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
@@ -269,6 +274,86 @@ a time, and a tree deeper than the 256 MiB stack holds ends the process
 when it is printed, as a parse of one would ("What still ends the
 process").
 
+## Borrows
+
+The crate's `&mut` accessors lend a place inside a value until the
+reference goes out of scope. The decision on setdef/Ferro#273 binds each
+as a method that takes a block, the reference's scope, and sorts them by
+what Ruby holds the place as:
+
+- A place the gem wraps in a class, or a `Vec`, lends a copy that is the
+  caller's, unfrozen, an Array of copies for a `Vec`, and the gem stores
+  the copy in the place when the block ends, however it ends, and
+  freezes it: `KdlNode`'s `name_mut`, `entries_mut`, `entry_mut`, and
+  `ensure_children`, and `KdlEntry`'s `name_mut` and `ty_mut`.
+- A place Ruby holds as a frozen value, a `KdlValue`, a format's `Data`
+  class, or an `Option<T>` the crate lends whole, yields that value and
+  stores what the block answers: `KdlNode`'s `ty_mut`, `get_mut`,
+  `children_mut`, and `format_mut`, and `KdlEntry`'s `value_mut` and
+  `format_mut`.
+
+`KdlNode::ty_mut` lends `&mut Option<KdlIdentifier>` (`src/node.rs:108`)
+and `KdlEntry::ty_mut` lends `Option<&mut KdlIdentifier>`
+(`src/entry.rs:106`), so the node's is the second kind, whose block can
+answer `nil` to remove the annotation, as Rust assigns `None`, and the
+entry's is the first, which answers `nil` without calling the block where
+there is none. Without a block each accessor answers a frozen copy, as a
+reader does, so `node.entries_mut.push(entry)` raises `FrozenError`
+instead of changing a copy that is then lost.
+
+These choices inside the decision were made while building it:
+
+- The method answers what its block answers, as `File.open` and
+  ferro-url's `path_segments_mut` do; Rust's accessor answers the
+  reference, which has no Ruby counterpart once the block ends.
+- A value the block answers for a frozen-value place must be of the
+  place's class, or `nil` where the place is an `Option`, since Rust's
+  assignment through `&mut` takes exactly that type and converts nothing:
+  `node.get_mut(0) { 2 }` raises `TypeError` and stores nothing. A block that raises
+  or breaks has answered nothing, so nothing is stored.
+- A copy that cannot be stored, an Array with an item that is not a
+  `KdlEntry`, stores nothing and raises `TypeError`, unless the block is
+  already raising, whose exception goes on unchanged.
+- The copy is frozen deeply once stored, items and their native values
+  included, so an entry the caller put into the Array is frozen too, as
+  Rust's move into the `Vec` leaves the caller nothing to change.
+- `ensure_children` makes the children before it lends them, as the
+  crate's does, so it changes the node without a block too, and raises
+  `FrozenError` on a frozen node either way.
+- A frozen receiver refuses a block with `FrozenError`, since the block
+  would change it; without a block the accessor is a reader and answers.
+
+### The loan
+
+While a block runs, its lender refuses every other change with
+`RuntimeError`, as the decision has it, from any thread: a change made
+during the block would otherwise be lost when the copy is stored over it.
+The loan lives in the native value's state, beside the place, under the
+same lock as every change (`Held`, `place.rs`), so a check in Ruby that a
+thread switch could separate from the change does not decide it. The
+accessor lends the place, reads the copy, yields it, and stores it
+through a function that ends the loan and changes the place under one
+lock (`Loan::Ends`), so no change can come between the block's end and
+the store. `ensure_children` makes the children and starts its loan
+under one lock too (`Loan::Starts`). The message names the accessor,
+`can't change the receiver of Ferro::Kdl::KdlNode#entries_mut during its
+block`. A second accessor on the lender is a change, and is refused.
+Reading the lender is not a change, and reads it as it was before the
+block, as a frozen copy a reader answered does. In a nested edit each
+lender refuses changes until its own block ends, which Ruby's stack of
+blocks ends inner first, as Rust's borrows end.
+
+The copies `entries_mut`, `entry_mut`, and `ensure_children` lend are
+each in a tree of their own from the start, so the node's tree is not
+shared while the block runs, and the store changes it in place rather
+than copying it ("How a change reaches a tree"). The store clones the
+copy into the place, so the frozen copy keeps reading what it held.
+
+Another Ractor sent a lender during its block gets a copy through
+`Native::Snapshot`, which holds the place and no loan, so the copy
+changes freely and the sender's block stores into the sender's value
+alone (`test_ractor.rb`).
+
 ## Errors
 
 kdl returns a `KdlError`, a struct with public fields, in `Err`
@@ -439,9 +524,9 @@ holds, so a frozen object refuses a setter with `FrozenError` as Ruby's
 assignment does, and `dup` shares the native value, which no one can change
 under the copy. The native value is `frozen_shareable` like a document's, and
 the object freezes each one it holds, so a frozen identifier is shareable and
-another Ractor shares it. A `&mut` accessor that hands out a place inside a
-node, which a later slice binds, will write the object back when its block
-ends. Each setter answers `nil`, as Rust's `()` has nothing to give.
+another Ractor shares it. A `&mut` accessor that lends an identifier inside a
+node or an entry, such as `KdlNode#name_mut`, yields one of the caller's
+own and stores it when its block ends ("Borrows"). Each setter answers `nil`, as Rust's `()` has nothing to give.
 
 The crate gives `Display` and `From<KdlIdentifier> for String` for two
 different Strings, the repr or the quoted value and the bare value

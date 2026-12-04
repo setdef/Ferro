@@ -137,6 +137,110 @@ module Ferro
         parts && Snapshot.value(parts)
       end
 
+      def name_mut(&)
+        return name unless block_given?
+
+        lend_copy(
+          :name_mut,
+          -> { KdlIdentifier.__send__(:new, Native.node_name(native)) },
+          -> (copy) { Native.node_return_name(native, copy.__send__(:native)) },
+          &
+        )
+      end
+
+      def ty_mut(&)
+        return ty unless block_given?
+
+        lend_value(
+          :ty_mut,
+          -> { [true, ty] },
+          -> (ty) { Native.node_return_ty(native, ty.nil? ? nil : Arguments.typed(KdlIdentifier, ty).__send__(:native)) },
+          &
+        )
+      end
+
+      def entries_mut(&)
+        return entries unless block_given?
+
+        lend_copy(
+          :entries_mut,
+          -> { Native.node_entries_owned(native).map { |entry| KdlEntry.__send__(:new, entry) } },
+          lambda { |copy|
+            Native.node_return_entries(native, copy.map { |entry| Arguments.typed(KdlEntry, entry).__send__(:native) })
+          },
+          &
+        )
+      end
+
+      def entry_mut(key, &)
+        parts = (_ = NodeKey.from(key)).__send__(:parts)
+        return entry(key) unless block_given?
+
+        lend_copy(
+          :entry_mut,
+          lambda {
+            entry = Native.node_entry_owned(native, parts)
+            entry && KdlEntry.__send__(:new, entry)
+          },
+          -> (copy) { Native.node_return_entry(native, parts, copy.__send__(:native)) },
+          &
+        )
+      end
+
+      def get_mut(key, &)
+        parts = (_ = NodeKey.from(key)).__send__(:parts)
+        return get(key) unless block_given?
+
+        lend_value(
+          :get_mut,
+          lambda {
+            value = get(key)
+            [!value.nil?, value]
+          },
+          -> (value) { Native.node_return_value(native, parts, Arguments.typed(KdlValue, value).__send__(:parts)) },
+          &
+        )
+      end
+
+      def children_mut(&)
+        return children unless block_given?
+
+        lend_value(
+          :children_mut,
+          -> { [true, children] },
+          lambda { |children|
+            Native.node_return_children(native,
+              children.nil? ? nil : Arguments.typed(KdlDocument, children).__send__(:native))
+          },
+          &
+        )
+      end
+
+      def ensure_children(&)
+        writable!
+        unless block_given?
+          Native.node_ensure_children(native)
+          return children
+        end
+
+        copy = KdlDocument.__send__(:new, Native.node_lend_ensured_children(native, borrower(:ensure_children)))
+        give(copy, -> (document) { Native.node_return_ensured_children(native, document.__send__(:native)) }, &)
+      end
+
+      def format_mut(&)
+        return format unless block_given?
+
+        lend_value(
+          :format_mut,
+          lambda {
+            current = format
+            [!current.nil?, current]
+          },
+          -> (format) { Native.node_return_format(native, Arguments.typed(KdlNodeFormat, format).deconstruct) },
+          &
+        )
+      end
+
       def [](key)
         case key
         when ::Integer

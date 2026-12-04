@@ -28,6 +28,7 @@
 //!   without the GVL never sees a value change under it (`place.rs`;
 //!   `doc/contributors/design/gems/kdl.md`, "Changes").
 
+mod borrow;
 mod document;
 mod entry;
 mod gvl;
@@ -47,7 +48,7 @@ use std::panic::{self, AssertUnwindSafe};
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
 
 /// A panic inside kdl, with its message.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Panic(pub String);
 
 impl Panic {
@@ -128,6 +129,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Kdl")?
         .define_module("Native")?;
     place::define(ruby, native)?;
+    borrow::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;
     identifier::define(ruby, native)?;

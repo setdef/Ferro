@@ -83,6 +83,25 @@ class TestRactor < Minitest::Test
     assert_equal ["a { b }\n", "a {\n    b\n}\n", 3, "a {\n    b}"], result
   end
 
+  # A node sent while it lends a place to a block is copied as it is, and
+  # the copy lends nothing: the other Ractor changes it, and the sender's
+  # block stores its copy into the sender's node alone.
+  def test_a_node_sent_while_its_block_runs_is_a_copy_that_lends_nothing
+    result = run_script(<<~RUBY)
+      node = Ferro::Kdl::KdlNode.parse("a 1")
+      sent = node.entries_mut do |entries|
+        entries.clear
+        Ractor.new(node) do |copy|
+          copy.set_name("b")
+          copy.to_s
+        end.value
+      end
+      [sent, node.to_s]
+    RUBY
+
+    assert_equal ["b 1", "a"], result
+  end
+
   def test_a_shareable_document_crosses_to_another_ractor_by_reference
     result = run_script(<<~RUBY)
       document = Ractor.make_shareable(Ferro::Kdl::KdlDocument.parse("node 1\\n"))

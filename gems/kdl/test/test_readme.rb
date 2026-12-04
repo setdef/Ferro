@@ -122,7 +122,15 @@ class TestReadme < Minitest::Test
 
     assert_equal "(number)year 2024", node.to_s
     assert_raises(FrozenError) { document.get("package").set_name("pkg") }
+    node.entry_mut(0) do |entry|
+      entry.value_mut { Kdl::KdlValue::Integer.new(2026) }
+      entry.clear_format
+    end
+
+    assert_equal "(number)year 2026", node.to_s
     [
+      %(node.to_s # => "(number)year 2026"),
+      "entry.value_mut { Ferro::Kdl::KdlValue::Integer.new(2026) }",
       %(document = Ferro::Kdl::KdlDocument.parse("package { name my-pkg; edition 2024; }\\n")),
       %(document.to_s # => "package {\\n    name my-pkg\\n    edition 2024\\n}\\n"),
       %(node.to_s # => "(number)year 2024"),

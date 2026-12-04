@@ -379,6 +379,190 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse("a 1 key=2").get("key").as_integer # => 2
       def get: (String | Integer | NodeKey key) -> KdlValue?
 
+      # Lends the node's name to the block as a KdlIdentifier of your own,
+      # not frozen, and stores it as the name when the block ends, however
+      # it ends. Answers what the block answers, and the identifier is
+      # frozen afterwards. Without a block, answers a frozen copy, as #name
+      # does.
+      #
+      # While the block runs, a change to the node raises RuntimeError
+      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
+      # FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::name_mut`
+      # ([src/node.rs:77](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#77)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node.name_mut { |name| name.set_value("b") }
+      #     node.name.value # => "b"
+      def name_mut: () -> KdlIdentifier
+                  | [T] () { (KdlIdentifier name) -> T } -> T
+
+      # Yields the node's type annotation, a frozen KdlIdentifier or `nil`,
+      # and stores what the block answers as the type annotation: a
+      # KdlIdentifier, or `nil`, which removes it. Answers what the block
+      # answers. Without a block, answers the type annotation, as #ty does.
+      #
+      # The crate's `ty_mut` lends the `Option` itself, which Ruby holds as
+      # a frozen value or `nil`, so the block answers the new value rather
+      # than changing the one it gets. A block that raises stores nothing.
+      #
+      # Raises TypeError, storing nothing, when the block answers another
+      # class. While the block runs, a change to the node raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlNode::ty_mut`
+      # ([src/node.rs:108](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#108)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("(t)a")
+      #     node.ty_mut { nil }
+      #     node.to_s # => "a"
+      def ty_mut: () -> KdlIdentifier?
+                | () { (KdlIdentifier? ty) -> KdlIdentifier? } -> KdlIdentifier?
+
+      # Lends the node's entries to the block as an Array of your own, not
+      # frozen, of KdlEntry copies that are yours too, and stores the Array
+      # as the entries when the block ends, however it ends: add, remove,
+      # reorder, and change its entries as Rust code changes the `Vec`.
+      # Answers what the block answers, and the Array and each entry in it
+      # are frozen afterwards. Without a block, answers a frozen copy, as
+      # #entries does.
+      #
+      # Raises TypeError for an item of the Array that is not a KdlEntry,
+      # and then stores nothing. While the block runs, a change to the node
+      # raises RuntimeError.
+      #
+      # Mirrors `KdlNode::entries_mut`
+      # ([src/node.rs:124](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#124)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 2 3")
+      #     node.entries_mut { |entries| entries.pop }
+      #     node.to_s # => "a 1 2"
+      #     node.entries_mut.push(node.entries.first) # raises FrozenError
+      def entries_mut: () -> Array[KdlEntry]
+                     | [T] () { (Array[KdlEntry] entries) -> T } -> T
+
+      # Lends the entry `key` finds, as #entry finds it, to the block as a
+      # KdlEntry of your own, not frozen, and stores it in that entry's
+      # place when the block ends, however it ends. Answers what the block
+      # answers, and the entry is frozen afterwards. Where no entry matches,
+      # answers `nil` and does not call the block. Without a block, answers
+      # a frozen copy, as #entry does.
+      #
+      # key
+      # :   String, Integer, or NodeKey, as #entry takes it.
+      #
+      # While the block runs, a change to the node raises RuntimeError.
+      #
+      # Mirrors `KdlNode::entry_mut`
+      # ([src/node.rs:188](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#188)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a key=1")
+      #     node.entry_mut("key") { |entry| entry.set_ty("u8") }
+      #     node.to_s # => "a key=(u8)1"
+      def entry_mut: (String | Integer | NodeKey key) -> KdlEntry?
+                   | [T] (String | Integer | NodeKey key) { (KdlEntry entry) -> T } -> T?
+
+      # Yields the value of the entry `key` finds, a frozen KdlValue, and
+      # stores what the block answers, a KdlValue, as that value. Answers
+      # what the block answers. Where no entry matches, answers `nil` and
+      # does not call the block. Without a block, answers the value, as #get
+      # does.
+      #
+      # A parsed entry prints the text its value was read as until its
+      # format is cleared, as KdlEntry#set_value says.
+      #
+      # key
+      # :   String, Integer, or NodeKey, as #get takes it.
+      #
+      # Raises TypeError, storing nothing, when the block answers anything
+      # but a KdlValue. While the block runs, a change to the node raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlNode::get_mut`
+      # ([src/node.rs:558](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#558)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a count=1")
+      #     node.get_mut("count") { |count| Ferro::Kdl::KdlValue::Integer.new(count.as_integer + 1) }
+      #     node["count"].as_integer # => 2
+      def get_mut: (String | Integer | NodeKey key) -> KdlValue?
+                 | (String | Integer | NodeKey key) { (KdlValue value) -> KdlValue } -> KdlValue?
+
+      # Yields the node's children, a frozen KdlDocument or `nil`, and
+      # stores what the block answers as the children: a KdlDocument, of
+      # which the node keeps a copy, or `nil`, which removes them. Answers
+      # what the block answers. Without a block, answers the children, as
+      # #children does. To change the children in place, use
+      # #ensure_children with a block.
+      #
+      # Raises TypeError, storing nothing, when the block answers another
+      # class. While the block runs, a change to the node raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlNode::children_mut`
+      # ([src/node.rs:226](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#226)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a { b }")
+      #     node.children_mut { nil }
+      #     node.to_s # => "a"
+      def children_mut: () -> KdlDocument?
+                      | () { (KdlDocument? children) -> KdlDocument? } -> KdlDocument?
+
+      # Gives the node children, an empty KdlDocument, when it has none.
+      # With a block, then lends the children to it as a KdlDocument of
+      # your own, not frozen, and stores it as the children when the block
+      # ends, however it ends, answering what the block answers; the
+      # document is frozen afterwards. Without a block, answers a frozen
+      # copy of the children.
+      #
+      # It changes the node either way, as the crate's does, so it raises
+      # FrozenError on a frozen node even without a block. While the block
+      # runs, a change to the node raises RuntimeError.
+      #
+      # Mirrors `KdlNode::ensure_children`
+      # ([src/node.rs:242](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#242)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a")
+      #     node.ensure_children.to_s # => ""
+      #     node.to_s # => "a{\n}"
+      def ensure_children: () -> KdlDocument
+                         | [T] () { (KdlDocument children) -> T } -> T
+
+      # Yields the node's format, a frozen KdlNodeFormat, and stores what the
+      # block answers, a KdlNodeFormat, as the format. Answers what the
+      # block answers. Where the node has no format, answers `nil` and does
+      # not call the block. Without a block, answers the format, as #format
+      # does.
+      #
+      # Raises TypeError, storing nothing, when the block answers another
+      # class. While the block runs, a change to the node raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlNode::format_mut`
+      # ([src/node.rs:255](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#255)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node.format_mut { |format| format.with(terminator: ";") }
+      #     node.to_s # => "a 1;"
+      def format_mut: () -> KdlNodeFormat?
+                    | () { (KdlNodeFormat format) -> KdlNodeFormat } -> KdlNodeFormat?
+
       # The value of an argument or a property, as Rust's `node[0]` and
       # `node["key"]` read it: #get, except that what the crate's `Index`
       # impls panic on raises instead of answering `nil`. An Integer the

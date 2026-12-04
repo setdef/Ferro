@@ -308,6 +308,103 @@ module Ferro
       #     entry.to_s # => " plain"
       def ensure_v2: () -> nil
 
+      # Lends the entry's name to the block as a KdlIdentifier of your own,
+      # not frozen, and stores it as the name when the block ends, however
+      # it ends. Answers what the block answers, and the identifier is
+      # frozen afterwards. An argument has no name: then it answers `nil`
+      # and does not call the block. Without a block, answers a frozen
+      # copy, as #name does.
+      #
+      # While the block runs, a change to the entry raises RuntimeError
+      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
+      # FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::name_mut`
+      # ([src/entry.rs:60](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#60)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("key=1")
+      #     entry.name_mut do |name|
+      #       name.set_value("k")
+      #       name.clear_format
+      #     end
+      #     entry.to_s # => "k=1"
+      def name_mut: () -> KdlIdentifier?
+                  | [T] () { (KdlIdentifier name) -> T } -> T?
+
+      # Yields the entry's value, a frozen KdlValue, and stores what the
+      # block answers, a KdlValue, as the value. Answers what the block
+      # answers. Without a block, answers the value, as #value does.
+      #
+      # The crate's `value_mut` lends a `KdlValue`, which Ruby holds as a
+      # frozen value, so the block answers the new value rather than
+      # changing the one it gets. A block that raises stores nothing. A
+      # parsed entry prints the text its value was read as until its format
+      # is cleared, as #set_value says.
+      #
+      # Raises TypeError, storing nothing, when the block answers anything
+      # but a KdlValue. While the block runs, a change to the entry raises
+      # RuntimeError.
+      #
+      # Mirrors `KdlEntry::value_mut`
+      # ([src/entry.rs:75](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#75)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("key=1")
+      #     entry.value_mut { |value| Ferro::Kdl::KdlValue::Integer.new(value.as_integer * 10) }
+      #     entry.value.as_integer # => 10
+      def value_mut: () -> KdlValue
+                   | () { (KdlValue value) -> KdlValue } -> KdlValue
+
+      # Lends the entry's type annotation to the block as a KdlIdentifier of
+      # your own, not frozen, and stores it when the block ends, however it
+      # ends. Answers what the block answers, and the identifier is frozen
+      # afterwards. An entry without one answers `nil` and does not call the
+      # block. Without a block, answers a frozen copy, as #ty does.
+      #
+      # The crate's `KdlEntry::ty_mut` lends the identifier inside the
+      # `Option`, where `KdlNode::ty_mut` lends the `Option` itself, so this
+      # one yields a copy to change and KdlNode#ty_mut a value to replace.
+      #
+      # While the block runs, a change to the entry raises RuntimeError.
+      #
+      # Mirrors `KdlEntry::ty_mut`
+      # ([src/entry.rs:106](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#106)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("(u8)1")
+      #     entry.ty_mut do |ty|
+      #       ty.set_value("u16")
+      #       ty.clear_format
+      #     end
+      #     entry.to_s # => "(u16)1"
+      def ty_mut: () -> KdlIdentifier?
+                | [T] () { (KdlIdentifier ty) -> T } -> T?
+
+      # Yields the entry's format, a frozen KdlEntryFormat, and stores what
+      # the block answers, a KdlEntryFormat, as the format. Answers what the
+      # block answers. Where the entry has no format, answers `nil` and does
+      # not call the block. Without a block, answers the format, as #format
+      # does.
+      #
+      # Raises TypeError, storing nothing, when the block answers another
+      # class or a format whose `autoformat_keep` is not `true` or `false`.
+      # While the block runs, a change to the entry raises RuntimeError.
+      #
+      # Mirrors `KdlEntry::format_mut`
+      # ([src/entry.rs:121](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#121)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(" 255")
+      #     entry.format_mut { |format| format.with(value_repr: "0xff") }
+      #     entry.to_s # => " 0xff"
+      def format_mut: () -> KdlEntryFormat?
+                    | () { (KdlEntryFormat format) -> KdlEntryFormat } -> KdlEntryFormat?
+
       # The length of the entry's text, in bytes: the `bytesize` of #to_s,
       # which the crate prints to count.
       #

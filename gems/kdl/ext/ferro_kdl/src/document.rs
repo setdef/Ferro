@@ -23,7 +23,7 @@ use kdl::{KdlDiagnostic, KdlDocument, KdlDocumentFormat, KdlError};
 use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
 
 use crate::node::Node;
-use crate::place::{define_copies, lost, Held, Holder, Reach, Spot};
+use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{capture, digest, gvl, Panic};
@@ -273,7 +273,9 @@ fn changed<R: Send>(
     change: impl FnOnce(&mut KdlDocument) -> R + Send,
 ) -> Result<R, Error> {
     document.check_frozen()?;
-    document.0.change_document(ruby, reach, change)
+    document
+        .0
+        .change_document(ruby, reach, Loan::Refused, change)
 }
 
 /// `set_span` (`src/document.rs:75`), with the `impl Into<SourceSpan>`

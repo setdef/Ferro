@@ -10,15 +10,19 @@
 //! `document.rs` does, and runs as a document's parse does: without the GVL,
 //! on a large stack.
 
-use kdl::{KdlDocument, KdlError, KdlNode, KdlNodeFormat};
-use magnus::{function, prelude::*, typed_data::Obj, Error, RModule, Ruby, Value};
+use kdl::{KdlDocument, KdlEntry, KdlError, KdlNode, KdlNodeFormat};
+use magnus::{
+    function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
+};
 
 use crate::document::{failure, Document};
+use crate::entry::Entry;
 use crate::identifier::Identifier;
-use crate::place::{define_copies, lost, Held, Holder, Reach, Spot};
+use crate::node_key::key_of;
+use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
-use crate::{digest, gvl, Panic};
+use crate::{digest, gvl, value, Panic};
 
 /// A node at its place in a tree. A change copies a tree that anything else
 /// holds before it changes it, and kdl's node is `Send` and `Sync`, so a
@@ -265,7 +269,7 @@ fn changed<R: Send>(
     change: impl FnOnce(&mut KdlNode) -> R + Send,
 ) -> Result<R, Error> {
     node.check_frozen()?;
-    node.0.change_node(ruby, reach, change)
+    node.0.change_node(ruby, reach, Loan::Refused, change)
 }
 
 /// `set_name` (`src/node.rs:82`), with a copy of the identifier, as Rust's
@@ -309,10 +313,7 @@ fn clear_format_recursive(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
 /// a large stack when its tree is deep. The children it replaces drop as
 /// the crate drops them, recursively, so the change reaches deep.
 fn set_children(ruby: &Ruby, node: Obj<Node>, children: &Document) -> Result<(), Error> {
-    let spot = children.spot(ruby)?;
-    let copy: Option<KdlDocument> =
-        raised(ruby, stack::over(spot.depth(), || spot.document().cloned()))?;
-    let copy = copy.ok_or_else(|| lost(ruby))?;
+    let copy = document_copy(ruby, children)?;
     changed(ruby, node, Reach::Deep, |kdl| kdl.set_children(copy))
 }
 
@@ -347,6 +348,148 @@ fn ensure_v2(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
 /// `clear` (`src/node.rs:573`), which empties the entries.
 fn clear(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
     changed(ruby, node, Reach::Flat, KdlNode::clear)
+}
+
+/// Ends the loan of `node`'s place to a block and runs `change`, which
+/// stores what the block had through the crate's `&mut` accessor, under
+/// one lock (`borrow.rs`).
+fn returned<R: Send>(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    reach: Reach,
+    change: impl FnOnce(&mut KdlNode) -> R + Send,
+) -> Result<R, Error> {
+    node.check_frozen()?;
+    node.0.change_node(ruby, reach, Loan::Ends, change)
+}
+
+/// A copy of the entry a native `Entry` holds.
+fn entry_copy(ruby: &Ruby, entry: &Entry) -> Result<KdlEntry, Error> {
+    let spot = entry.held().spot(ruby)?;
+    let found = raised(ruby, crate::capture(|| spot.entry().cloned()))?;
+    found.ok_or_else(|| lost(ruby))
+}
+
+/// A copy of the document a native `Document` holds, made on a large stack
+/// when its tree is deep, since `Clone` recurses.
+fn document_copy(ruby: &Ruby, document: &Document) -> Result<KdlDocument, Error> {
+    let spot = document.spot(ruby)?;
+    let found = raised(ruby, stack::over(spot.depth(), || spot.document().cloned()))?;
+    found.ok_or_else(|| lost(ruby))
+}
+
+/// Stores the copy `name_mut`'s block had (`src/node.rs:77`).
+fn return_name(ruby: &Ruby, node: Obj<Node>, name: &Identifier) -> Result<(), Error> {
+    let name = name.0.clone();
+    returned(ruby, node, Reach::Flat, |kdl| *kdl.name_mut() = name)
+}
+
+/// Stores the value `ty_mut`'s block answered (`src/node.rs:108`): an
+/// identifier, or `None` for `nil`.
+fn return_ty(ruby: &Ruby, node: Obj<Node>, ty: Option<&Identifier>) -> Result<(), Error> {
+    let ty = ty.map(|ty| ty.0.clone());
+    returned(ruby, node, Reach::Flat, |kdl| *kdl.ty_mut() = ty)
+}
+
+/// Stores the entries `entries_mut`'s block had (`src/node.rs:124`), a copy
+/// of each.
+fn return_entries(ruby: &Ruby, node: Obj<Node>, entries: RArray) -> Result<(), Error> {
+    let entries = entries
+        .into_iter()
+        .map(|entry| entry_copy(ruby, &*Obj::<Entry>::try_convert(entry)?))
+        .collect::<Result<Vec<_>, _>>()?;
+    returned(ruby, node, Reach::Flat, |kdl| *kdl.entries_mut() = entries)
+}
+
+/// Stores the copy `entry_mut`'s block had in the entry the crate's
+/// `entry_mut` finds for `key` (`src/node.rs:188`), which is the one it
+/// found when the block began, since the loan refuses every other change.
+fn return_entry(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    key: (usize, Value),
+    entry: &Entry,
+) -> Result<(), Error> {
+    let key = key_of(key)?;
+    let entry = entry_copy(ruby, entry)?;
+    returned(ruby, node, Reach::Flat, |kdl| {
+        if let Some(place) = kdl.entry_mut(key) {
+            *place = entry;
+        }
+    })
+}
+
+/// Stores the value `get_mut`'s block answered in the value the crate's
+/// `get_mut` finds for `key` (`src/node.rs:558`).
+fn return_value(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    key: (usize, Value),
+    value: (usize, Value),
+) -> Result<(), Error> {
+    let key = key_of(key)?;
+    let value = value::value_of(value)?;
+    returned(ruby, node, Reach::Flat, |kdl| {
+        if let Some(place) = kdl.get_mut(key) {
+            *place = value;
+        }
+    })
+}
+
+/// Stores the value `children_mut`'s block answered (`src/node.rs:226`): a
+/// copy of a document, or `None` for `nil`. The children it replaces drop
+/// recursively, so the change reaches deep.
+fn return_children(ruby: &Ruby, node: Obj<Node>, children: Option<&Document>) -> Result<(), Error> {
+    let children = children
+        .map(|children| document_copy(ruby, children))
+        .transpose()?;
+    returned(ruby, node, Reach::Deep, |kdl| {
+        *kdl.children_mut() = children;
+    })
+}
+
+/// `ensure_children` (`src/node.rs:242`), without a block: makes the
+/// children a document when the node has none.
+fn ensure_children(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, |kdl| {
+        kdl.ensure_children();
+    })
+}
+
+/// `ensure_children` (`src/node.rs:242`) with a block: makes the children a
+/// document when the node has none and lends the place to the block of
+/// `method` under the same lock, answering a copy of the children in a
+/// tree of its own, which the change copies on the large stack as it
+/// reaches deep, so the node's tree is not shared while the block runs.
+fn lend_ensured_children(ruby: &Ruby, node: Obj<Node>, method: String) -> Result<Document, Error> {
+    node.check_frozen()?;
+    let copy = node
+        .0
+        .change_node(ruby, Reach::Deep, Loan::Starts(method), |kdl| {
+            kdl.ensure_children().clone()
+        })?;
+    Ok(Document::holding(Spot::top(Tree::new(Root::Document(
+        copy,
+    )))))
+}
+
+/// Stores the copy `ensure_children`'s block had (`src/node.rs:242`).
+fn return_ensured_children(ruby: &Ruby, node: Obj<Node>, children: &Document) -> Result<(), Error> {
+    let children = document_copy(ruby, children)?;
+    returned(ruby, node, Reach::Deep, |kdl| {
+        *kdl.ensure_children() = children;
+    })
+}
+
+/// Stores the format `format_mut`'s block answered (`src/node.rs:255`), of
+/// these eight fields.
+fn return_format(ruby: &Ruby, node: Obj<Node>, fields: Vec<String>) -> Result<(), Error> {
+    let format = format_of(ruby, fields)?;
+    returned(ruby, node, Reach::Flat, |kdl| {
+        if let Some(place) = kdl.format_mut() {
+            *place = format;
+        }
+    })
 }
 
 /// Defines `Native::Node` and the functions on `Native` that read and
@@ -395,6 +538,22 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     )?;
     native.define_singleton_method("node_ensure_v2", function!(ensure_v2, 1))?;
     native.define_singleton_method("node_clear", function!(clear, 1))?;
+    native.define_singleton_method("node_return_name", function!(return_name, 2))?;
+    native.define_singleton_method("node_return_ty", function!(return_ty, 2))?;
+    native.define_singleton_method("node_return_entries", function!(return_entries, 2))?;
+    native.define_singleton_method("node_return_entry", function!(return_entry, 3))?;
+    native.define_singleton_method("node_return_value", function!(return_value, 3))?;
+    native.define_singleton_method("node_return_children", function!(return_children, 2))?;
+    native.define_singleton_method("node_ensure_children", function!(ensure_children, 1))?;
+    native.define_singleton_method(
+        "node_lend_ensured_children",
+        function!(lend_ensured_children, 2),
+    )?;
+    native.define_singleton_method(
+        "node_return_ensured_children",
+        function!(return_ensured_children, 2),
+    )?;
+    native.define_singleton_method("node_return_format", function!(return_format, 2))?;
     Ok(())
 }
 

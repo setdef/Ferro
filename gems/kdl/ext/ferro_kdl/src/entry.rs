@@ -19,7 +19,7 @@ use crate::document::{self, failure, Document};
 use crate::identifier::Identifier;
 use crate::node::{self, Node};
 use crate::node_key::key_of;
-use crate::place::{define_copies, lost, Held, Holder, Spot};
+use crate::place::{define_copies, lost, Held, Holder, Loan, Spot};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{capture, digest, gvl, value, Panic};
@@ -236,7 +236,7 @@ fn changed<R: Send>(
     change: impl FnOnce(&mut KdlEntry) -> R + Send,
 ) -> Result<R, Error> {
     entry.check_frozen()?;
-    entry.0.change_entry(ruby, change)
+    entry.0.change_entry(ruby, Loan::Refused, change)
 }
 
 /// `set_name` (`src/entry.rs:65`), with a copy of the identifier, or `None`
@@ -303,6 +303,60 @@ fn ensure_v2(ruby: &Ruby, entry: Obj<Entry>) -> Result<(), Error> {
     changed(ruby, entry, KdlEntry::ensure_v2)
 }
 
+/// Ends the loan of `entry`'s place to a block and runs `change`, which
+/// stores what the block had through the crate's `&mut` accessor, under
+/// one lock (`borrow.rs`).
+fn returned<R: Send>(
+    ruby: &Ruby,
+    entry: Obj<Entry>,
+    change: impl FnOnce(&mut KdlEntry) -> R + Send,
+) -> Result<R, Error> {
+    entry.check_frozen()?;
+    entry.0.change_entry(ruby, Loan::Ends, change)
+}
+
+/// Stores the copy `name_mut`'s block had (`src/entry.rs:60`).
+fn return_name(ruby: &Ruby, entry: Obj<Entry>, name: &Identifier) -> Result<(), Error> {
+    let name = name.0.clone();
+    returned(ruby, entry, |kdl| {
+        if let Some(place) = kdl.name_mut() {
+            *place = name;
+        }
+    })
+}
+
+/// Stores the value `value_mut`'s block answered (`src/entry.rs:75`).
+fn return_value(ruby: &Ruby, entry: Obj<Entry>, parts: (usize, Value)) -> Result<(), Error> {
+    let value = value::value_of(parts)?;
+    returned(ruby, entry, |kdl| *kdl.value_mut() = value)
+}
+
+/// Stores the copy `ty_mut`'s block had (`src/entry.rs:106`).
+fn return_ty(ruby: &Ruby, entry: Obj<Entry>, ty: &Identifier) -> Result<(), Error> {
+    let ty = ty.0.clone();
+    returned(ruby, entry, |kdl| {
+        if let Some(place) = kdl.ty_mut() {
+            *place = ty;
+        }
+    })
+}
+
+/// Stores the format `format_mut`'s block answered (`src/entry.rs:121`),
+/// of these eight text fields and `autoformat_keep`.
+fn return_format(
+    ruby: &Ruby,
+    entry: Obj<Entry>,
+    fields: Vec<String>,
+    autoformat_keep: bool,
+) -> Result<(), Error> {
+    let format = format_of(ruby, fields, autoformat_keep)?;
+    returned(ruby, entry, |kdl| {
+        if let Some(place) = kdl.format_mut() {
+            *place = format;
+        }
+    })
+}
+
 /// The entry at `found` among `entries`, at its place in the node at
 /// `spot`, found by address.
 fn placed(spot: &Spot, entries: &[KdlEntry], found: Option<&KdlEntry>) -> Option<Entry> {
@@ -328,6 +382,31 @@ fn entry(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Entry>,
     let kdl = node::at(ruby, &spot)?;
     let found = guarded(ruby, || kdl.entry(key))?;
     Ok(placed(&spot, kdl.entries(), found))
+}
+
+/// An entry in a tree of its own, holding a copy of `entry`: what a block
+/// borrows, so that the node's tree is not shared while the block runs,
+/// and storing the block's copy back changes the node in place.
+fn owned(entry: &KdlEntry) -> Entry {
+    Entry::holding(Spot::top(Tree::new(Root::Entry(entry.clone()))))
+}
+
+/// The node's entries as `entries_mut` lends them (`src/node.rs:124`): a
+/// copy of each, in a tree of its own.
+fn entries_owned(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
+    let spot = node.spot(ruby)?;
+    let kdl = node::at(ruby, &spot)?;
+    let copies = guarded(ruby, || kdl.entries().iter().map(owned).collect::<Vec<_>>())?;
+    Ok(ruby.ary_from_iter(copies))
+}
+
+/// The entry `entry_mut` lends for `key` (`src/node.rs:188`), the one the
+/// crate's `entry` finds, as a copy in a tree of its own.
+fn entry_owned(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Entry>, Error> {
+    let key = key_of(key)?;
+    let spot = node.spot(ruby)?;
+    let kdl = node::at(ruby, &spot)?;
+    guarded(ruby, || kdl.entry(key).map(owned))
 }
 
 /// `KdlNode::get` (`src/node.rs:552`): the value the crate finds for `key`,
@@ -405,8 +484,14 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("entry_keep_format", function!(keep_format, 1))?;
     native.define_singleton_method("entry_autoformat", function!(autoformat, 1))?;
     native.define_singleton_method("entry_ensure_v2", function!(ensure_v2, 1))?;
+    native.define_singleton_method("entry_return_name", function!(return_name, 2))?;
+    native.define_singleton_method("entry_return_value", function!(return_value, 2))?;
+    native.define_singleton_method("entry_return_ty", function!(return_ty, 2))?;
+    native.define_singleton_method("entry_return_format", function!(return_format, 3))?;
     native.define_singleton_method("node_entries", function!(entries, 1))?;
     native.define_singleton_method("node_entry", function!(entry, 2))?;
+    native.define_singleton_method("node_entries_owned", function!(entries_owned, 1))?;
+    native.define_singleton_method("node_entry_owned", function!(entry_owned, 2))?;
     native.define_singleton_method("node_get", function!(get, 2))?;
     native.define_singleton_method("document_get_arg", function!(get_arg, 2))?;
     native.define_singleton_method("document_iter_args", function!(iter_args, 2))?;

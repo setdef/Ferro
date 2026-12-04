@@ -30,9 +30,10 @@ module Ferro
   # fault's position, for text that is not one, reads a document's nodes
   # (KdlNode), their entries (KdlEntry), and the values in them (KdlValue),
   # and changes each in place with the crate's setters and formatting
-  # methods. It also binds the crate's identifier type, KdlIdentifier. The
-  # crate's other items, such as the methods that lend a `&mut` reference
-  # into a document, are not bound yet ([What this release
+  # methods, and a node's or an entry's parts through blocks that the
+  # crate's `&mut` accessors become. It also binds the crate's identifier
+  # type, KdlIdentifier. The crate's other items, such as a document's
+  # `&mut` accessors, are not bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
   # ### Example
@@ -80,12 +81,16 @@ module Ferro
   # a node, or an entry in place, the setters, `clear_format`,
   # `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
   # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
+  # the `&mut` accessors of a node and an entry, such as
+  # KdlNode#entries_mut and KdlEntry#value_mut
+  # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows));
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the constructors, the methods that lend a `&mut` reference into a
-  # document, a node, or an entry (such as `nodes_mut` and `get_mut`), the
+  # the constructors, a document's `&mut` accessors (such as `nodes_mut`
+  # and `get_mut`), the iterators that lend a node's entries and children
+  # (`iter_mut` and `iter_children_mut`), the node's `IndexMut`, the
   # methods that add, remove, and sort a node's entries, the crate's
   # `FormatConfig` and the `autoformat_config` methods that take one, the
   # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
@@ -134,6 +139,10 @@ module Ferro
   # *   A method that takes `&mut self` and answers `()`, such as
   #     `set_name` or `autoformat`: a method that changes the receiver in
   #     place and answers `nil` ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
+  # *   A method that answers a `&mut` reference into a value, such as
+  #     `entries_mut()`: a method that takes a block, lends it the place,
+  #     and stores what the block changed or answered
+  #     ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)).
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
@@ -197,6 +206,53 @@ module Ferro
   # of a document, such as KdlDocument#autoformat, runs on a thread with a
   # large stack when the document nests deeply, as printing does
   # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+  #
+  # ## Borrows
+  #
+  # The crate's `&mut` accessors, such as `KdlNode::entries_mut`, lend a
+  # place inside a value for Rust code to change through, until the
+  # reference goes out of scope. Ruby has no such reference, so each
+  # accessor takes a block, which is the reference's scope, and answers
+  # what the block answers. It works in one of two ways, by what Ruby
+  # holds the place as:
+  #
+  # A part the gem wraps in a class, or a list
+  # :   KdlNode#name_mut, KdlNode#entries_mut, KdlNode#entry_mut,
+  #     KdlNode#ensure_children, KdlEntry#name_mut, and KdlEntry#ty_mut
+  #     yield a copy of the part that is yours, not frozen (an Array of
+  #     copies for a `Vec`). Change it as you would the Rust value; when
+  #     the block ends, however it ends, the gem stores the copy in the
+  #     place and freezes it. Where the crate answers `None`, the method
+  #     answers `nil` and does not call the block.
+  # A part Ruby holds as a frozen value
+  # :   KdlNode#ty_mut, KdlNode#get_mut, KdlNode#children_mut,
+  #     KdlNode#format_mut, KdlEntry#value_mut, and KdlEntry#format_mut
+  #     yield the value, frozen, as KdlValue and the format classes always
+  #     are, and store what the block answers in the place, which must be
+  #     of the place's class, or `nil` where the place is an `Option`.
+  #
+  # Blocks nest as Rust's borrows do, so a change reaches through two
+  # levels and more:
+  #
+  #     node = Ferro::Kdl::KdlNode.parse("server port=80")
+  #     node.entry_mut("port") do |port|
+  #       port.value_mut { Ferro::Kdl::KdlValue::Integer.new(8080) }
+  #       port.clear_format
+  #     end
+  #     node.to_s # => "server port=8080"
+  #
+  # Without a block, each accessor answers a frozen copy, as a reader does,
+  # so a chain that reads like Rust's raises FrozenError instead of
+  # changing a copy that is then lost:
+  #
+  #     node.entries_mut.push(node.entries.first) # raises FrozenError
+  #
+  # While a block runs, its lender refuses every other change with
+  # RuntimeError, from any thread, as a Hash refuses a new key while it
+  # iterates, so no change made during the block is lost when the copy is
+  # stored over it. Rust's borrow checker refuses the same code when it
+  # compiles. Reading the lender during the block is allowed, and reads
+  # the value as it was before the block.
   #
   # ## Tuple variants
   #
@@ -275,7 +331,9 @@ module Ferro
   #
   # TypeError
   # :   An argument that is not a String where text goes, or not of the class
-  #     a value or a conversion such as KdlValue.from or NodeKey.from takes.
+  #     a value or a conversion such as KdlValue.from or NodeKey.from takes,
+  #     and what the block of a `&mut` accessor answers or leaves in its
+  #     copy, when it is not of the class the place holds.
   #
   # RangeError
   # :   An Integer that does not fit in 128 bits, where a KdlValue::Integer
@@ -292,6 +350,12 @@ module Ferro
   # ArgumentError
   # :   A comparison of a KdlValue with a value that is not one, with `<`,
   #     `<=`, `>`, or `>=`.
+  #
+  # RuntimeError
+  # :   A change to a node or an entry while it lends a place to the block
+  #     of one of its `&mut` accessors, such as KdlNode#entries_mut
+  #     ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)), from any thread. The
+  #     message names the accessor.
   #
   # IndexError
   # :   KdlNode#[] with an Integer the node has no argument for. The message

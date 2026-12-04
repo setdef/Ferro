@@ -54,6 +54,20 @@ module Ferro
       def self.node_autoformat_no_comments: (Node node) -> nil
       def self.node_ensure_v2: (Node node) -> nil
       def self.node_clear: (Node node) -> nil
+      def self.lend: (Document | Node | Entry native, String method) -> nil
+      def self.release: (Document | Node | Entry native) -> nil
+      def self.node_entries_owned: (Node node) -> Array[Entry]
+      def self.node_entry_owned: (Node node, node_key_parts key) -> Entry?
+      def self.node_return_name: (Node node, Identifier name) -> nil
+      def self.node_return_ty: (Node node, Identifier? ty) -> nil
+      def self.node_return_entries: (Node node, Array[Entry] entries) -> nil
+      def self.node_return_entry: (Node node, node_key_parts key, Entry entry) -> nil
+      def self.node_return_value: (Node node, node_key_parts key, value_parts value) -> nil
+      def self.node_return_children: (Node node, Document? children) -> nil
+      def self.node_ensure_children: (Node node) -> nil
+      def self.node_lend_ensured_children: (Node node, String method) -> Document
+      def self.node_return_ensured_children: (Node node, Document children) -> nil
+      def self.node_return_format: (Node node, Array[String] fields) -> nil
       def self.node_entry: (Node node, node_key_parts key) -> Entry?
       def self.node_get: (Node node, node_key_parts key) -> value_parts?
       def self.document_get_arg: (Document document, String name) -> value_parts?
@@ -82,6 +96,10 @@ module Ferro
       def self.entry_keep_format: (Entry entry) -> nil
       def self.entry_autoformat: (Entry entry) -> nil
       def self.entry_ensure_v2: (Entry entry) -> nil
+      def self.entry_return_name: (Entry entry, Identifier name) -> nil
+      def self.entry_return_value: (Entry entry, value_parts value) -> nil
+      def self.entry_return_ty: (Entry entry, Identifier ty) -> nil
+      def self.entry_return_format: (Entry entry, Array[String] fields, bool autoformat_keep) -> nil
 
       ARGUMENT_OUT_OF_RANGE: String
       NO_SUCH_PROPERTY: String

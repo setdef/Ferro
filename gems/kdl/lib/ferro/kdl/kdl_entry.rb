@@ -108,6 +108,62 @@ module Ferro
         Native.entry_ensure_v2(native)
       end
 
+      def name_mut(&)
+        return name unless block_given?
+
+        lend_copy(
+          :name_mut,
+          lambda {
+            name = Native.entry_name(native)
+            name && KdlIdentifier.__send__(:new, name)
+          },
+          -> (copy) { Native.entry_return_name(native, copy.__send__(:native)) },
+          &
+        )
+      end
+
+      def value_mut(&)
+        return value unless block_given?
+
+        lend_value(
+          :value_mut,
+          -> { [true, value] },
+          -> (value) { Native.entry_return_value(native, Arguments.typed(KdlValue, value).__send__(:parts)) },
+          &
+        )
+      end
+
+      def ty_mut(&)
+        return ty unless block_given?
+
+        lend_copy(
+          :ty_mut,
+          lambda {
+            ty = Native.entry_ty(native)
+            ty && KdlIdentifier.__send__(:new, ty)
+          },
+          -> (copy) { Native.entry_return_ty(native, copy.__send__(:native)) },
+          &
+        )
+      end
+
+      def format_mut(&)
+        return format unless block_given?
+
+        lend_value(
+          :format_mut,
+          lambda {
+            current = format
+            [!current.nil?, current]
+          },
+          lambda { |format|
+            *fields, keep = Arguments.typed(KdlEntryFormat, format).deconstruct
+            Native.entry_return_format(native, fields, Arguments.boolean(keep))
+          },
+          &
+        )
+      end
+
       def len
         Native.entry_len(native)
       end

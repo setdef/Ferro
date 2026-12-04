@@ -163,6 +163,8 @@ rule](#the-error-rule).
 | a variant's fields with names (arboard's `Error::Unknown { description }`) | by name, as Rust's pattern gives them: `deconstruct_keys` answering a Hash of the crate's field names, and a reader for each, so `in Unknown(description:)` reads as Rust's pattern does. An exception class or other class defines no `deconstruct`, since Rust's pattern with names has no position; a `Data` class (ferro-time's `Iso8601::TimePrecision`) keeps the positional `deconstruct` that `Data` gives ([ferro-time's design](gems/time.md), "Errors") |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible; Ruby code stores a new variant instead |
 | a method that takes `&mut self` and changes the receiver in place (kdl's `set_name`, `clear_format`, `autoformat`) | changes the receiver and answers `nil` for the crate's `()`, or what the crate answers otherwise, by the row for its type; a frozen receiver raises `FrozenError`, and nothing a reader answered or a `dup` made changes with it ([ferro-kdl's design](gems/kdl.md), "Changes") |
+| a method answering `&mut` into a value the gem wraps in a class, or into a `Vec` (kdl's `KdlNode::name_mut`, `entries_mut`, `entry_mut`) | takes a block, the reference's scope, and yields a copy that is the caller's, unfrozen (an `Array` of copies for a `Vec`); when the block ends, however it ends, the copy is stored in the place and frozen. Where Rust answers `None`, it answers `nil` and yields nothing. Without a block it answers a frozen copy, as a reader does, so a chain that would change a lost copy raises `FrozenError`. With a block it answers what the block answers ([ferro-kdl's design](gems/kdl.md), "Borrows") |
+| a method answering `&mut` into a place Ruby holds as a frozen value: an enum value whole, a `Data` class, or an `Option<T>` the crate lends whole (kdl's `KdlEntry::value_mut`, `KdlNode::format_mut`, `KdlNode::ty_mut`) | takes a block, yields the frozen value (`nil` for `None`), and stores what the block answers, which must be of the place's class, or `nil` for `None` in an `Option`, and raises `TypeError` otherwise. Without a block it answers the value. With a block it answers what the block answers |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
 | an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it. A builder that is `Copy` (url's `ParseOptions`) is a frozen value instead, as the `Copy` row has it: each method answers a new one and leaves the receiver as it was, and its terminal method (`parse`) uses nothing up |
 | a builder method and a public field of one name (usage's `SpecExample::header`) | one method, told apart by arity: no argument reads the field, one argument is the builder; where both take none, the field wins and the builder's whole effect is the writer |
@@ -538,6 +540,12 @@ gem's design document records its cases.
 - A breach of Ruby's own rules (a wrong type, a missing block, a frozen
   receiver, a consumed value, allocation) raises the built-in class Ruby
   itself raises for it, never a crate class.
+- A change to a value while it lends a place to the block of a `&mut`
+  accessor, which Rust's borrow checker refuses when it compiles, raises
+  `RuntimeError`, from any thread, as Ruby's `Hash` raises one for a key
+  added during its iteration, rather than letting the store at the
+  block's end lose it (kdl's `KdlNode#entries_mut`, [ferro-kdl's
+  design](gems/kdl.md), "Borrows").
 - The gem's own machinery is not a source of errors. It waits rather
   than refuses, as Ruby's `Mutex` makes a second thread wait, never runs
   blocking work with the GVL held, and falls back to the crate's own

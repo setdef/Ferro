@@ -265,13 +265,15 @@ Ferro::Kdl::NodeKey, the key of a node's entry; the iterators over a
 node and over a document's nodes; and the methods that change a
 document, a node, or an entry in place: the setters, +clear_format+,
 +clear_format_recursive+, +autoformat+, +autoformat_no_comments+,
-+keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+.
-Not bound yet: the constructors, the methods that lend a <tt>&mut</tt>
-reference into a document, a node, or an entry (such as +nodes_mut+ and
-+get_mut+), the methods that add, remove, and sort a node's entries, the
-crate's +FormatConfig+, its +serde+ feature, and its +v1+ and
-+v1-fallback+ features, which read KDL version 1.0.0. Each is on the
-list for a later release, and CHANGELOG.md lists what each adds.
++keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+;
+and the <tt>&mut</tt> accessors of a node and an entry, such as
++entries_mut+ and +value_mut+. Not bound yet: the constructors, a
+document's <tt>&mut</tt> accessors (such as +nodes_mut+ and +get_mut+),
+a node's +iter_mut+, +iter_children_mut+, and <tt>[]=</tt>, the methods
+that add, remove, and sort a node's entries, the crate's +FormatConfig+,
+its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
+KDL version 1.0.0. Each is on the list for a later release, and
+CHANGELOG.md lists what each adds.
 
 === Read and print a document
 
@@ -367,16 +369,25 @@ SPDX-License-Identifier: MIT-0
 
   document.get("package").set_name("pkg") # raises FrozenError
 
+  node.entry_mut(0) do |entry|
+    entry.value_mut { Ferro::Kdl::KdlValue::Integer.new(2026) }
+    entry.clear_format
+  end
+  node.to_s # => "(number)year 2026"
+
 --
 SPDX-SnippetEnd
 ++
 
 What a reader answers is a frozen copy, so changing it raises
-+FrozenError+ rather than changing a copy that is then lost. The methods
-that reach into a document to change one of its nodes, such as the
-crate's +get_mut+, are not bound yet. A parsed entry prints the text its
-value was read as, so after +set_value+ call +clear_format+ or
-+autoformat+ to print the new value
++FrozenError+ rather than changing a copy that is then lost. The crate's
+<tt>&mut</tt> accessors of a node and an entry, such as +entry_mut+ and
++value_mut+, take a block, lend it the part they name, and store what the
+block changed; while the block runs, any other change to the node raises
++RuntimeError+ ({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A document's
+accessors, such as the crate's +get_mut+, are not bound yet. A parsed
+entry prints the text its value was read as, so after +set_value+ call
++clear_format+ or +autoformat+ to print the new value
 ({Changes}[rdoc-ref:Ferro::Kdl@Changes]).
 
 === Make and compare a value

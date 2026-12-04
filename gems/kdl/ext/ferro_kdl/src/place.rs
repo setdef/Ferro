@@ -159,7 +159,7 @@ pub enum Reach {
 }
 
 /// Why a change or a read of a held place did not happen.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fault {
     /// kdl panicked.
     Panic(Panic),
@@ -167,6 +167,9 @@ pub enum Fault {
     Lost,
     /// The object was allocated for a copy that has not given it a value.
     Uninitialized,
+    /// The object lends a place to the block of the method this names, so
+    /// it refuses every other change until the block ends.
+    Lent(String),
 }
 
 impl Fault {
@@ -178,8 +181,37 @@ impl Fault {
             Self::Uninitialized => {
                 Error::new(ruby.exception_type_error(), "uninitialized ferro-kdl value")
             }
+            Self::Lent(method) => Error::new(ruby.exception_runtime_error(), lent_message(&method)),
         }
     }
+}
+
+/// The message of the `RuntimeError` a change raises while its receiver
+/// lends a place to the block of `method`, as Ruby's `Hash` raises one for
+/// a key added during its iteration.
+fn lent_message(method: &str) -> String {
+    format!("can't change the receiver of {method} during its block")
+}
+
+/// How a change stands to a loan of the object's place to a block
+/// (`doc/contributors/design/gems/kdl.md`, "Borrows").
+#[derive(Clone, PartialEq, Eq)]
+pub enum Loan {
+    /// An ordinary change, which a loan refuses.
+    Refused,
+    /// The change that ends the loan, storing what the block had.
+    Ends,
+    /// A change that starts a loan to the block of the method named, which
+    /// a loan already running refuses.
+    Starts(String),
+}
+
+/// What a native object holds: its place, and the method whose block the
+/// place is lent to, if any.
+#[derive(Default)]
+struct State {
+    spot: Option<Spot>,
+    lent: Option<String>,
 }
 
 /// The value a native object holds: a place in a tree. An object Ruby
@@ -187,19 +219,22 @@ impl Fault {
 /// reading it before then raises `TypeError`, as `Time.allocate.year`
 /// raises one.
 #[derive(Default)]
-pub struct Held(Mutex<Option<Spot>>);
+pub struct Held(Mutex<State>);
 
 impl Held {
     /// Holds `spot`.
     pub const fn new(spot: Spot) -> Self {
-        Self(Mutex::new(Some(spot)))
+        Self(Mutex::new(State {
+            spot: Some(spot),
+            lent: None,
+        }))
     }
 
     /// The lock. Nothing panics while it is held: every call into kdl under
     /// it runs under `catch_unwind`, so a poisoned lock holds a whole value.
     /// Nothing of Ruby's runs under it either, so a Ruby thread never waits
     /// for it while another holds it and waits for the GVL.
-    fn lock(&self) -> MutexGuard<'_, Option<Spot>> {
+    fn lock(&self) -> MutexGuard<'_, State> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -212,13 +247,36 @@ impl Held {
 
     /// The place, or `Fault::Uninitialized`.
     pub fn place(&self) -> Result<Spot, Fault> {
-        self.lock().clone().ok_or(Fault::Uninitialized)
+        self.lock().spot.clone().ok_or(Fault::Uninitialized)
     }
 
-    /// Holds `spot` in place of what it held.
+    /// Holds `spot` in place of what it held. A copy that Ruby allocated is
+    /// lent to no block.
     pub fn set(&self, spot: Spot) {
-        let old = self.lock().replace(spot);
+        let old = self.lock().spot.replace(spot);
         drop(old);
+    }
+
+    /// Lends the place to the block of `method`, so every other change
+    /// raises until `release` or a change with `Loan::Ends`. A loan already
+    /// running refuses another.
+    pub fn lend(&self, method: String) -> Result<(), Fault> {
+        let mut state = self.lock();
+        if state.spot.is_none() {
+            return Err(Fault::Uninitialized);
+        }
+        if let Some(lent) = &state.lent {
+            return Err(Fault::Lent(lent.clone()));
+        }
+        state.lent = Some(method);
+        drop(state);
+        Ok(())
+    }
+
+    /// Ends a loan without a change, as when the block left nothing to
+    /// store.
+    pub fn release(&self) {
+        self.lock().lent = None;
     }
 
     /// Runs `change` on the document this object holds.
@@ -226,9 +284,10 @@ impl Held {
         &self,
         ruby: &Ruby,
         reach: Reach,
+        loan: Loan,
         change: impl FnOnce(&mut KdlDocument) -> R + Send,
     ) -> Result<R, Error> {
-        self.document_changed(reach, change)
+        self.document_changed(reach, loan, change)
             .map_err(|fault| fault.into_error(ruby))
     }
 
@@ -237,9 +296,10 @@ impl Held {
         &self,
         ruby: &Ruby,
         reach: Reach,
+        loan: Loan,
         change: impl FnOnce(&mut KdlNode) -> R + Send,
     ) -> Result<R, Error> {
-        self.node_changed(reach, change)
+        self.node_changed(reach, loan, change)
             .map_err(|fault| fault.into_error(ruby))
     }
 
@@ -247,9 +307,10 @@ impl Held {
     pub fn change_entry<R: Send>(
         &self,
         ruby: &Ruby,
+        loan: Loan,
         change: impl FnOnce(&mut KdlEntry) -> R + Send,
     ) -> Result<R, Error> {
-        self.entry_changed(change)
+        self.entry_changed(loan, change)
             .map_err(|fault| fault.into_error(ruby))
     }
 
@@ -257,10 +318,12 @@ impl Held {
     fn document_changed<R: Send>(
         &self,
         reach: Reach,
+        loan: Loan,
         change: impl FnOnce(&mut KdlDocument) -> R + Send,
     ) -> Result<R, Fault> {
         self.change(
             reach,
+            loan,
             |spot| spot.document().cloned().map(Root::Document),
             |root| matches!(root, Root::Document(_)),
             |root| match root {
@@ -274,10 +337,12 @@ impl Held {
     fn node_changed<R: Send>(
         &self,
         reach: Reach,
+        loan: Loan,
         change: impl FnOnce(&mut KdlNode) -> R + Send,
     ) -> Result<R, Fault> {
         self.change(
             reach,
+            loan,
             |spot| spot.node().cloned().map(Root::Node),
             |root| matches!(root, Root::Node(_)),
             |root| match root {
@@ -290,10 +355,12 @@ impl Held {
     /// `change_entry`, answering a `Fault`.
     fn entry_changed<R: Send>(
         &self,
+        loan: Loan,
         change: impl FnOnce(&mut KdlEntry) -> R + Send,
     ) -> Result<R, Fault> {
         self.change(
             Reach::Flat,
+            loan,
             |spot| spot.entry().cloned().map(Root::Entry),
             |root| matches!(root, Root::Entry(_)),
             |root| match root {
@@ -308,15 +375,34 @@ impl Held {
     /// its tree, which holds the kind of value `fits` accepts, and nothing
     /// else holds the tree, `copy` clones the value at the place, on a large
     /// stack, into a tree of its own first.
+    ///
+    /// A loan of the place to a block refuses the change, unless the change
+    /// ends the loan, which it does before anything else, so the loan ends
+    /// even when the change fails. A change that starts a loan starts it
+    /// only once the change is done, under the same lock, so no other
+    /// change comes between the two.
     fn change<R: Send>(
         &self,
         reach: Reach,
+        loan: Loan,
         copy: fn(&Spot) -> Option<Root>,
         fits: fn(&Root) -> bool,
         change: impl FnOnce(&mut Root) -> Option<R> + Send,
     ) -> Result<R, Fault> {
         let mut guard = self.lock();
-        let spot = guard.as_mut().ok_or(Fault::Uninitialized)?;
+        let state = &mut *guard;
+        let starts = match loan {
+            Loan::Ends => {
+                state.lent = None;
+                None
+            }
+            Loan::Refused | Loan::Starts(_) if state.lent.is_some() => {
+                return Err(Fault::Lent(state.lent.clone().unwrap_or_default()));
+            }
+            Loan::Refused => None,
+            Loan::Starts(method) => Some(method),
+        };
+        let spot = state.spot.as_mut().ok_or(Fault::Uninitialized)?;
         let alone =
             spot.is_top() && fits(spot.tree.root()) && Arc::get_mut(&mut spot.tree).is_some();
         if !alone {
@@ -327,9 +413,12 @@ impl Held {
             *spot = Spot::top(Tree::new(root));
         }
         let tree = Arc::get_mut(&mut spot.tree).ok_or(Fault::Lost)?;
-        let outcome = run(tree, reach, change);
+        let outcome = run(tree, reach, change)
+            .map_err(Fault::Panic)?
+            .ok_or(Fault::Lost)?;
+        state.lent = starts;
         drop(guard);
-        outcome.map_err(Fault::Panic)?.ok_or(Fault::Lost)
+        Ok(outcome)
     }
 }
 
@@ -484,7 +573,7 @@ pub(crate) use define_copies;
 mod tests {
     use std::sync::Arc;
 
-    use super::{document_in, entry_in, node_in, Fault, Held, Reach, Spot};
+    use super::{document_in, entry_in, node_in, Fault, Held, Loan, Reach, Spot};
     use crate::stack::{Root, Tree, SHALLOW};
     use crate::Panic;
     use kdl::{KdlDocument, KdlNode};
@@ -516,8 +605,10 @@ mod tests {
     fn a_change_copies_a_tree_something_else_holds() {
         let held = held("a 1");
         let before = held.place().unwrap();
-        held.document_changed(Reach::Flat, |document| document.nodes_mut().clear())
-            .unwrap();
+        held.document_changed(Reach::Flat, Loan::Refused, |document| {
+            document.nodes_mut().clear();
+        })
+        .unwrap();
         let after = held.place().unwrap();
         assert_eq!(text(&before), "a 1");
         assert_eq!(text(&after), "");
@@ -530,7 +621,7 @@ mod tests {
     fn a_change_to_a_tree_held_alone_copies_nothing() {
         let held = held("a 1");
         let tree = Arc::as_ptr(&held.place().unwrap().tree);
-        held.document_changed(Reach::Deep, KdlDocument::autoformat)
+        held.document_changed(Reach::Deep, Loan::Refused, KdlDocument::autoformat)
             .unwrap();
         assert_eq!(Arc::as_ptr(&held.place().unwrap().tree), tree);
         assert_eq!(text(&held.place().unwrap()), "a 1\n");
@@ -543,7 +634,7 @@ mod tests {
         let document = held("a { b }\nc");
         let top = document.place().unwrap();
         let node = Held::new(top.child(0));
-        node.node_changed(Reach::Flat, |node| node.set_name("z"))
+        node.node_changed(Reach::Flat, Loan::Refused, |node| node.set_name("z"))
             .unwrap();
         let changed = node.place().unwrap();
         assert!(changed.is_top());
@@ -551,7 +642,9 @@ mod tests {
         assert_eq!(text(&document.place().unwrap()), "a { b }\nc");
         let children = Held::new(changed);
         children
-            .document_changed(Reach::Flat, |document| document.nodes_mut().clear())
+            .document_changed(Reach::Flat, Loan::Refused, |document| {
+                document.nodes_mut().clear();
+            })
             .unwrap();
         assert_eq!(
             children.place().unwrap().document().unwrap().nodes(),
@@ -569,7 +662,7 @@ mod tests {
     #[test]
     fn a_deep_change_counts_the_levels_again_even_when_it_panics() {
         let held = Held::new(Spot::top(Tree::new(Root::Document(nested(2)))));
-        let outcome = held.document_changed(Reach::Deep, |document| {
+        let outcome = held.document_changed(Reach::Deep, Loan::Refused, |document| {
             document.nodes_mut()[0].set_children(nested(SHALLOW + 5));
             panic!("part of the way");
         });
@@ -578,9 +671,75 @@ mod tests {
             Err(Fault::Panic(Panic("part of the way".to_owned())))
         );
         assert_eq!(held.place().unwrap().depth(), SHALLOW + 6);
-        held.document_changed(Reach::Deep, |document| document.nodes_mut().clear())
-            .unwrap();
+        held.document_changed(Reach::Deep, Loan::Refused, |document| {
+            document.nodes_mut().clear();
+        })
+        .unwrap();
         assert_eq!(held.place().unwrap().depth(), 0);
+    }
+
+    /// While the place is lent to a block, every other change is refused,
+    /// and so is a second loan, until the change that stores the block's
+    /// copy ends the loan, so no change made during the block is lost
+    /// under the copy.
+    #[test]
+    fn a_loan_refuses_every_other_change_until_the_copy_is_stored() {
+        let held = held("a 1");
+        held.lend("KdlDocument#nodes_mut".to_owned()).unwrap();
+        let refused = Fault::Lent("KdlDocument#nodes_mut".to_owned());
+        assert_eq!(
+            held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format),
+            Err(refused.clone())
+        );
+        assert_eq!(
+            held.lend("KdlDocument#get_mut".to_owned()),
+            Err(refused.clone())
+        );
+        assert_eq!(
+            held.document_changed(Reach::Flat, Loan::Starts("m".to_owned()), |_| ()),
+            Err(refused)
+        );
+        held.document_changed(Reach::Flat, Loan::Ends, |document| {
+            document.nodes_mut().clear();
+        })
+        .unwrap();
+        assert_eq!(text(&held.place().unwrap()), "");
+        held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format)
+            .unwrap();
+    }
+
+    /// The change that stores the copy ends the loan before it runs, so a
+    /// panic in it leaves the object free to change, and `release` ends a
+    /// loan with nothing stored.
+    #[test]
+    fn a_loan_ends_when_its_store_panics_or_it_is_released() {
+        let held = held("a 1");
+        held.lend("m".to_owned()).unwrap();
+        let outcome = held.document_changed(Reach::Flat, Loan::Ends, |_| -> () {
+            panic!("storing");
+        });
+        assert_eq!(outcome, Err(Fault::Panic(Panic("storing".to_owned()))));
+        held.lend("m".to_owned()).unwrap();
+        held.release();
+        held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format)
+            .unwrap();
+    }
+
+    /// A change that starts a loan starts it once the change is done, under
+    /// the same lock, and not when the change fails.
+    #[test]
+    fn a_change_that_starts_a_loan_starts_it_after_the_change() {
+        let held = held("a 1");
+        let outcome = held.document_changed(Reach::Flat, Loan::Starts("m".to_owned()), |_| -> () {
+            panic!("before");
+        });
+        assert!(matches!(outcome, Err(Fault::Panic(_))));
+        held.document_changed(Reach::Flat, Loan::Starts("m".to_owned()), |_| ())
+            .unwrap();
+        assert_eq!(
+            held.document_changed(Reach::Flat, Loan::Refused, KdlDocument::clear_format),
+            Err(Fault::Lent("m".to_owned()))
+        );
     }
 
     /// An object allocated for a copy holds nothing until the copy gives it
@@ -590,7 +749,7 @@ mod tests {
         let held = Held::default();
         assert!(matches!(held.place(), Err(Fault::Uninitialized)));
         assert_eq!(
-            held.entry_changed(kdl::KdlEntry::clear_format),
+            held.entry_changed(Loan::Refused, kdl::KdlEntry::clear_format),
             Err(Fault::Uninitialized)
         );
     }

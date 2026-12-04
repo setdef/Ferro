@@ -160,9 +160,33 @@ module Ferro
     module Owned
       @native: Native::Document | Native::Node | Native::Entry
 
+      # Freezes a copy a block had once it is stored: an Array and each item
+      # in it, and the native value of a document, node, or entry.
+      def self.seal: (top copy) -> void
+
       private def initialize_copy: (self source) -> void
       private def initialize_clone: (self source, ?freeze: bool?) -> void
       private def writable!: () -> void
+
+      # The name of the method lending a place, as a refused change names it.
+      private def borrower: (Symbol method) -> String
+
+      # Lends the place, yields the copy `read` makes, or answers nil
+      # without yielding where it makes none, and stores the copy with
+      # `write` however the block ends.
+      private def lend_copy: [C, T] (Symbol method, ^() -> C? read, ^(C copy) -> void write) { (C copy) -> T } -> T?
+
+      # Yields `copy` and stores it with `write` however the block ends.
+      private def give: [C, T] (C copy, ^(C copy) -> void write) { (C copy) -> T } -> T
+
+      # Stores `copy`; a copy that cannot be stored ends the loan and
+      # raises, unless the block is already raising.
+      private def give_back: [C] (C copy, ^(C copy) -> void write, bool failing) -> void
+
+      # Lends the place, yields the frozen value `read` answers, or answers
+      # nil without yielding where it answers none, and stores what the
+      # block answers with `write`.
+      private def lend_value: [V, T] (Symbol method, ^() -> [bool, V] read, ^(T answer) -> void write) { (V value) -> T } -> T?
     end
 
     module Snapshot
