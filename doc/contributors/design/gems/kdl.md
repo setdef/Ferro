@@ -882,8 +882,9 @@ gem's base `Ferro::Kdl::Error` as `kdl panicked: <message>`. The panics of
 `KdlNode`'s `Index` impls are refused first ("Index"), and the gem never
 calls those impls with an input they panic on. So are those of `insert`,
 `remove`, and `IndexMut<usize>`, and std's sort's panic for a comparison
-that is not a total order becomes `ArgumentError` ("Editing entries"). No
-input is known to make the other calls the gem binds panic: the parser's one
+that is not a total order becomes `ArgumentError` ("Editing entries"). So is
+the print of a node without format 16,385 levels down, which raises
+`RangeError` ("Printing too deeply"). No input is known to make the other calls the gem binds panic: the parser's one
 `unwrap` is on a value that the `&str` input cannot make `None`
 (`src/v2_parser.rs:49`, with its comment), and the `\u{...}` escape's
 `expect` cannot fail, since one to six hex digits fit a `u32`. A Rust test
@@ -1092,6 +1093,44 @@ and its name is dropped (`(type)/*hey*/node`, `(type/*hey*/)node`,
 `(type) node`, and `( type)node` all print as `(type)node`), and the space
 and the line break between a node's closing brace and the next node are
 dropped (`} \nnode2` prints as `}node2`).
+
+### Printing too deeply
+
+`Display` writes an indent for a node without format data, and one before
+the closing brace of a node whose children have none, as `{:indent$}`
+(`src/node.rs:835` and `:864`), and gives each level's children the indent
+plus four (`:862`; `src/document.rs:545`). Rust's format width is 16 bits,
+so `core::fmt` panics with `Formatting argument out of range` once an
+indent passes 65,535: for such a node 16,384 levels below the one printed,
+the 16,385th level. A node with format data writes the text it kept, so a
+parsed document prints at any depth, and so does one that `autoformat`
+changed, since `autoformat` changes the format a node has and gives none
+to one without (`src/node.rs:277-289`). `KdlNode::new` gives a node a
+format (`src/node.rs:62-65`) and `KdlDocument::new` gives its document
+none, so a tree built through the API has documents without format, and
+the panic comes at the closing brace of a node with children at the
+16,385th level. A node that `clear_format` or `clear_format_recursive`
+reached has none either.
+
+The gem refuses those prints first (`print.rs`), as the error rule asks
+(`translation.md`, "The error rule"): `KdlDocument#to_s`, `#len`, and
+`#is_empty`, which print, and `KdlNode#to_s` raise `RangeError` with kdl's
+text, the class the rule names for a value outside a range.
+`KdlEntry`, `KdlIdentifier`, and `KdlValue` write no indent, and `debug`
+is a derived `Debug`, which writes none either. A tree that nests 16,384
+levels or fewer skips the check, which the cached depth answers ("A thread
+with a large stack"). A deeper tree is walked without recursion, from the
+document or node printed, since `Display` counts its indent from there and
+not from the top of the tree. The walk looks for a node at level 16,384 or
+below that has no format, or whose children have none. That is every case
+where kdl panics and no other, since a print reaches every node. Rust
+tests drive the real panic at 16,384 and 16,385 levels for each of the two
+writes, to pin the text and the boundary, and compare the check with kdl's
+answer. They build towers whose nodes keep their format except the
+deepest, since a tower with none writes 4 * 16,383 columns for each level
+above, about 540 MB. `test_print_width.rb` tries the Ruby calls on a Ruby
+thread at 16,385 levels with no format, which refuse before they print. The
+success side of the boundary is the Rust tests' alone, for that cost.
 
 ## Conformance data
 

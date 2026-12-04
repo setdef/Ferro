@@ -21,6 +21,7 @@ use crate::format_config::Config;
 use crate::identifier::Identifier;
 use crate::node_key::key_of;
 use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
+use crate::print::{self, Refused};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{digest, gvl, value, Panic};
@@ -191,14 +192,20 @@ fn is_empty(ruby: &Ruby, node: &Node) -> Result<bool, Error> {
 }
 
 /// `KdlNode`'s `Display` (`src/node.rs:820-824`), without the GVL, on a
-/// large stack when the tree is deep.
+/// large stack when the tree is deep, refused where kdl would panic
+/// (`print.rs`).
 fn to_s(ruby: &Ruby, node: &Node) -> Result<String, Error> {
     let spot = node.spot(ruby)?;
     let depth = spot.depth();
     let outcome = gvl::released(ruby, move || {
-        stack::over(depth, || spot.node().map(ToString::to_string))
+        stack::over(depth, || {
+            spot.node()
+                .map(|node| print::node(depth, node, ToString::to_string))
+        })
     })?;
-    raised(ruby, outcome.and_then(|outcome| outcome))?.ok_or_else(|| lost(ruby))
+    raised(ruby, outcome.and_then(|outcome| outcome))?
+        .ok_or_else(|| lost(ruby))?
+        .map_err(|Refused| print::refusal(ruby))
 }
 
 /// `KdlNode`'s `Debug` (`src/node.rs:20`), on a large stack when the tree

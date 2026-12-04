@@ -25,6 +25,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Fixed
 
+- `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
 - A change refused while its receiver lends a place, or because the receiver is frozen, no longer raises `SystemStackError` on a thread other than the main one when its argument or the block's copy nests deeply.
 - A `KdlNode#sort_by` or `#sort_by_key` called from inside another sort's block no longer makes the outer sort print a panic to standard error when it raises `ArgumentError` for a comparison that is not a total order.
 - `KdlNode#iter_mut` and `#iter_children_mut` lend the node for the whole call, so a change from another thread between two items raises `RuntimeError` instead of moving the items, which lent one twice or skipped one.

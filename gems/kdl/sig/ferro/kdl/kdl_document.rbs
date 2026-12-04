@@ -51,6 +51,17 @@ module Ferro
     # node's closing brace and the next node: `node1 {\n} \nnode2` prints as
     # `node1 {\n}node2`. The crate's compliance test does not see these,
     # since it formats each document before it compares.
+    #
+    # kdl 6.7.1 writes four columns of indent for each level before a node
+    # that has no format, and before the closing brace of a node whose
+    # children have none. Rust's format width is 16 bits, so kdl panics for
+    # such a node 16,385 levels below the node or document printed. The
+    # children of a document made by KdlDocument.new have no format, and
+    # `clear_format` and `clear_format_recursive` remove it; #autoformat
+    # changes the format a node has and gives none to a node without. A
+    # parsed document keeps the format it was read with, so it prints at any
+    # depth. #to_s, #len, and #is_empty check for the panic first and raise
+    # RangeError with its text, `Formatting argument out of range`.
     class KdlDocument
       # Makes an empty document, as the crate's `KdlDocument::new` does. It
       # has no nodes and no format, so it prints as an empty String until
@@ -546,7 +557,8 @@ module Ferro
 
       # The length of the document's text, in bytes: the `bytesize` of
       # #to_s, which the crate prints to count. The call runs with Ruby's
-      # global VM lock released, as #to_s does.
+      # global VM lock released, as #to_s does, and raises RangeError where
+      # #to_s does.
       #
       # Mirrors `KdlDocument::len`
       # ([src/document.rs:212](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#212)).
@@ -558,7 +570,7 @@ module Ferro
 
       # Whether the document's text is empty, spaces and comments included,
       # so a document of one space is not. The call prints the document, as
-      # #len does.
+      # #len does, and raises RangeError where #to_s does.
       #
       # Mirrors `KdlDocument::is_empty`
       # ([src/document.rs:217](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#217)).
@@ -573,7 +585,8 @@ module Ferro
       # ([Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)).
       #
       # Answers a new, unfrozen String in UTF-8 each time. The call runs with
-      # Ruby's global VM lock released.
+      # Ruby's global VM lock released. Raises RangeError for the nesting
+      # that [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing) describes.
       #
       # Mirrors the crate's `Display` for `KdlDocument`
       # ([src/document.rs:529-533](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#529-533)).

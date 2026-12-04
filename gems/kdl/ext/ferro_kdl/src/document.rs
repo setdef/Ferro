@@ -27,6 +27,7 @@ use magnus::{
 use crate::format_config::Config;
 use crate::node::{self, Node};
 use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
+use crate::print::{self, Refused};
 use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{capture, digest, gvl, value, Panic};
@@ -167,7 +168,8 @@ fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
 }
 
 /// Runs `print` over the document without the GVL, on a large stack when
-/// the tree is deep.
+/// the tree is deep, and refuses a print on which kdl would panic
+/// (`print.rs`).
 fn printed<T: Send>(
     ruby: &Ruby,
     document: &Document,
@@ -176,9 +178,14 @@ fn printed<T: Send>(
     let spot = document.spot(ruby)?;
     let depth = spot.depth();
     let outcome = gvl::released(ruby, move || {
-        stack::over(depth, || spot.document().map(print))
+        stack::over(depth, || {
+            spot.document()
+                .map(|document| print::document(depth, document, print))
+        })
     })?;
-    raised(ruby, outcome.and_then(|outcome| outcome))?.ok_or_else(|| lost(ruby))
+    raised(ruby, outcome.and_then(|outcome| outcome))?
+        .ok_or_else(|| lost(ruby))?
+        .map_err(|Refused| print::refusal(ruby))
 }
 
 /// `KdlDocument`'s `Display` (`src/document.rs:529`), without the GVL, on a

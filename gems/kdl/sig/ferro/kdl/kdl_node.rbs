@@ -936,7 +936,11 @@ module Ferro
       # Writes the node as KDL text, with the formatting it was read with.
       #
       # Answers a new, unfrozen String in UTF-8 each time. The call runs with
-      # Ruby's global VM lock released, as KdlDocument#to_s does.
+      # Ruby's global VM lock released, as KdlDocument#to_s does. Raises
+      # RangeError, with the text `Formatting argument out of range`, where
+      # kdl would panic: for a node without format 16,385 levels below this
+      # one, as [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
+      # describes.
       #
       # Mirrors the crate's `Display` for `KdlNode`
       # ([src/node.rs:820-824](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#820-824)).
