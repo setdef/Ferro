@@ -168,9 +168,12 @@ compiles the gem's Rust extension from source. The +tag+ is the release's
 tag in the repository. The repository holds gems for several crates, so
 +glob+ is the path Bundler searches for this gem's gemspec.
 
-Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
-has the gem file attached, with its SHA-256 in the "Gems" table of the
-release notes. Print the file's SHA-256 and compare it with that value:
+The
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.0]
+on GitHub also has the gem file, <tt>ferro-arboard-0.8.0.gem</tt>, and a
+<tt>SHA256SUMS</tt> file that lists its SHA-256. Download both, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>:
 
   shasum -a 256 ferro-arboard-0.8.0.gem
 
