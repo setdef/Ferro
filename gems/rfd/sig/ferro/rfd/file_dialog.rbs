@@ -283,8 +283,8 @@ module Ferro
       #     zero where a handle holds a non-zero number `RangeError`. On
       #     Windows and macOS, a handle of another system makes the terminal
       #     method raise `ArgumentError`, as does a Wayland window with a
-      #     Wayland display in the default Linux build
-      #     ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
+      #     Wayland display in the default Linux build ([the Exceptions
+      #     section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # Mirrors rfd's `FileDialog::set_parent`
       # ([src/file_dialog.rs:96-108](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#96-108)),
