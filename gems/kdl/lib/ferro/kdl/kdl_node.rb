@@ -118,6 +118,12 @@ module Ferro
         Native.node_autoformat_no_comments(native)
       end
 
+      def autoformat_config(config)
+        writable!
+        config = Arguments.typed(FormatConfig, config)
+        Native.node_autoformat_config(native, (_ = config).__send__(:native))
+      end
+
       def ensure_v2
         writable!
         Native.node_ensure_v2(native)

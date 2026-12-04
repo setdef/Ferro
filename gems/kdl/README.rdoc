@@ -267,7 +267,7 @@ Ferro::Kdl::NodeKey, the key of a node's entry; the iterators over a
 node and over a document's nodes; and the methods that change a
 document, a node, or an entry in place: the setters, +clear_format+,
 +clear_format_recursive+, +autoformat+, +autoformat_no_comments+,
-+keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+;
++autoformat_config+, +keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+;
 the <tt>&mut</tt> accessors of a document, a node, and an entry, such
 as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
 +insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
@@ -276,8 +276,7 @@ with Ferro::Kdl::KdlEntry.from; a node's +iter_mut+ and
 Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder. Not bound
-yet: the +autoformat_config+ methods that take a +FormatConfig+, the
-crate's +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
+yet: the crate's +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
 KDL version 1.0.0. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds.
 

@@ -25,6 +25,7 @@ module Ferro
       def self.document_clear_format_recursive: (Document document) -> nil
       def self.document_autoformat: (Document document) -> nil
       def self.document_autoformat_no_comments: (Document document) -> nil
+      def self.document_autoformat_config: (Document document, FormatConfig config) -> nil
       def self.document_ensure_v2: (Document document) -> nil
       def self.document_get_owned: (Document document, String name) -> Node?
       def self.document_nodes_owned: (Document document) -> Array[Node]
@@ -60,6 +61,7 @@ module Ferro
       def self.node_set_format: (Node node, Array[String] fields) -> nil
       def self.node_autoformat: (Node node) -> nil
       def self.node_autoformat_no_comments: (Node node) -> nil
+      def self.node_autoformat_config: (Node node, FormatConfig config) -> nil
       def self.node_ensure_v2: (Node node) -> nil
       def self.node_clear: (Node node) -> nil
       def self.lend: (Document | Node | Entry native, String method) -> nil

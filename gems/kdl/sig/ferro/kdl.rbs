@@ -81,6 +81,7 @@ module Ferro
   # parsing a node or an entry alone; the methods that change a document,
   # a node, or an entry in place, the setters, `clear_format`,
   # `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
+  # `autoformat_config`,
   # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
   # the `&mut` accessors of a document, a node, and an entry, such as
   # KdlDocument#nodes_mut, KdlNode#entries_mut, and KdlEntry#value_mut
@@ -94,9 +95,7 @@ module Ferro
   # NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the
-  # `autoformat_config` methods that take a FormatConfig, the
-  # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
+  # the crate's `serde` feature (its `de` and `se` modules), and its `v1` and
   # `v1-fallback` features, which read KDL version 1.0.0.
   #
   # ## Coming from Rust
@@ -437,6 +436,13 @@ module Ferro
   # The stack costs memory only as deep as a call goes: a parse 20,000
   # levels deep holds about 170 MB until it returns. Freeing a document
   # recurses nowhere.
+  #
+  # A large FormatConfig#indent_level makes a formatting call write the
+  # indent that many times for each line, so it uses memory in proportion
+  # and, with an empty indent, runs a long time. A level so large that
+  # the crate would add one to `2**64 - 1` raises RangeError first. A level
+  # no machine's memory holds ends the process, as the crate's allocation
+  # failure does, which the gem cannot catch.
   #
   # A document deeper than that still overflows the stack, and the process
   # ends (with `SIGSEGV`, or `SIGILL` on macOS), which the gem cannot catch:

@@ -17,6 +17,7 @@ use magnus::{
 
 use crate::document::{failure, Document};
 use crate::entry::Entry;
+use crate::format_config::Config;
 use crate::identifier::Identifier;
 use crate::node_key::key_of;
 use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
@@ -344,6 +345,15 @@ fn autoformat_no_comments(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
     changed(ruby, node, Reach::Deep, KdlNode::autoformat_no_comments)
 }
 
+/// `autoformat_config` (`src/node.rs:277`), which recurses over the
+/// children. An `indent_level` that kdl cannot add one to is refused first,
+/// with kdl's own text, as `RangeError` (`format_config.rs`).
+fn autoformat_config(ruby: &Ruby, node: Obj<Node>, config: &Config) -> Result<(), Error> {
+    let fields = config.0.clone();
+    changed(ruby, node, Reach::Deep, move |kdl| fields.format_node(kdl))?
+        .map_err(|refused| Error::new(ruby.exception_range_error(), refused))
+}
+
 /// `ensure_v2` (`src/node.rs:358`), which recurses over the children.
 fn ensure_v2(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
     changed(ruby, node, Reach::Deep, KdlNode::ensure_v2)
@@ -634,6 +644,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("node_clear_children", function!(clear_children, 1))?;
     native.define_singleton_method("node_set_format", function!(set_format, 2))?;
     native.define_singleton_method("node_autoformat", function!(autoformat, 1))?;
+    native.define_singleton_method("node_autoformat_config", function!(autoformat_config, 2))?;
     native.define_singleton_method(
         "node_autoformat_no_comments",
         function!(autoformat_no_comments, 1),

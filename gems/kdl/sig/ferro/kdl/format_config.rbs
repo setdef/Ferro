@@ -13,8 +13,8 @@ module Ferro
 
     # How the crate's `autoformat_config` formats a document or a node: how
     # deeply to indent, what to indent with, whether to remove comments, and
-    # whether to keep the format of each entry. The `autoformat_config`
-    # methods that take one are not bound yet.
+    # whether to keep the format of each entry. KdlDocument#autoformat_config
+    # and KdlNode#autoformat_config take one.
     #
     # A FormatConfig holds four fields, each with a reader and a writer. The
     # crate marks the struct `#[non_exhaustive]`, so no code outside it writes
@@ -45,8 +45,9 @@ module Ferro
     #
     #     config = Ferro::Kdl::FormatConfig.default
     #     config.indent = "  "
-    #     config.debug
-    #     # => "FormatConfig { indent_level: 0, indent: \"  \", no_comments: false, entry_autoformate_keep: false }"
+    #     document = Ferro::Kdl::KdlDocument.parse("a { b; }")
+    #     document.autoformat_config(config)
+    #     document.to_s # => "a {\n  b\n}\n"
     class FormatConfig
       # Makes a config with every field at its default: an `indent_level` of
       # `0`, an `indent` of four spaces, and `no_comments` and
@@ -78,6 +79,14 @@ module Ferro
 
       # How deeply to indent the overall node or document, in repetitions of
       # #indent. Defaults to `0`.
+      #
+      # A large level makes kdl write the indent once for each level on
+      # each line it formats, so the call uses memory in proportion to the
+      # level times the indent's length, and with an empty #indent it
+      # repeats nothing that many times, which runs a long time for a
+      # large level ([Limits](rdoc-ref:Ferro::Kdl@Limits)). A level that kdl
+      # cannot add one to for the children of a node is refused with
+      # RangeError, since the crate panics there.
       #
       # Mirrors the crate's field `indent_level`
       # ([src/fmt.rs:8-11](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#8-11)).

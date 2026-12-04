@@ -57,11 +57,11 @@ and `is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; the three
 format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `NodeKey`. Of the `&mut` API, the methods that change a value in place
 ("Changes"): on `KdlDocument`, `set_span`, `set_format`, `clear_format`,
-`clear_format_recursive`, `autoformat`, `autoformat_no_comments`, and
+`clear_format_recursive`, `autoformat`, `autoformat_no_comments`, `autoformat_config`, and
 `ensure_v2`; on `KdlNode`, `set_name`, `set_ty`, `set_span`,
 `set_children`, `clear_children`, `set_format`, `clear_format`,
 `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
-`ensure_v2`, and `clear`; on `KdlEntry`, `set_name`, `set_value`,
+`autoformat_config`, `ensure_v2`, and `clear`; on `KdlEntry`, `set_name`, `set_value`,
 `set_ty`, `set_span`, `set_format`, `clear_format`, `keep_format`,
 `autoformat`, and `ensure_v2`. And the `&mut` accessors ("Borrows"):
 `KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and `format_mut`,
@@ -74,12 +74,11 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 (`KdlEntry.from`). And the constructors ("Constructors"): `KdlDocument.new`
 and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`. And
 the formatting configuration ("Formatting configuration"): `FormatConfig`
-and `FormatConfigBuilder`.
+and `FormatConfigBuilder`, and `autoformat_config`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the `autoformat_config` methods that take a `FormatConfig`;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -589,6 +588,47 @@ the `freeze` of both classes, each of which defines its own
 their defaults from the crate (`FormatConfig::default`,
 `FormatConfigBuilder::new`, `FormatConfigBuilder::default`), and a Rust test
 pins the default and ports the crate's `builder` test (`src/fmt.rs:157-174`).
+
+### autoformat_config and the indent level
+
+`KdlDocument#autoformat_config` and `KdlNode#autoformat_config`
+(`src/document.rs:253`, `src/node.rs:277`) are the `&mut self` row: they
+change the receiver, answer `nil`, take a `FormatConfig` (`TypeError` for
+anything else, a `FormatConfigBuilder` included), and reach deep, so they
+run on the large stack ("The levels of a changed tree").
+
+`indent_level` is a `usize` the crate repeats the indent for, with no limit.
+The gem refuses only the input kdl panics on. `src/node.rs:319` formats the
+children of a node at `indent_level + 1`, which panics in a build that
+checks overflow, and wraps to zero in the release build the gem ships, where
+the level is `usize::MAX`. The gem counts the most levels of nodes with
+children that the receiver nests, and where adding that many to
+`indent_level` passes `usize::MAX` it raises `RangeError` with the
+panic's text, `attempt to add with overflow`, and changes nothing (the
+error rule's `RangeError` and verbatim text). A Rust test drives the real
+panic on a node with no format, whose children it formats at the largest
+level, and a second pins the boundary for one to three levels, so the count
+is where kdl panics and nowhere else. Ruby tests reach both sides of the
+boundary on a tree with no formats, which kdl formats at once at any level
+that its addition allows.
+
+A level short of that is not refused. The crate writes the indent once per
+level for the leading text of each node and for the closing brace of a node
+with children, so a large level uses memory in proportion to the level times
+the indent's length, and an empty indent writes nothing that many times,
+which runs about as long as the level. A level kdl can add one to and no
+machine's memory holds ends the process: the loop grows a `String` one
+`push_str` at a time until an allocation fails, and Rust aborts on that
+(measured with `String::reserve(1 << 50)`: "memory allocation of
+1125899906842628 bytes failed", `SIGABRT`). The RDoc says so. A refusal of
+that case would be a limit the crate lacks. kdl's other panic here, a
+"capacity overflow" when the repeated indent passes `isize::MAX` bytes, is
+not reachable: the buffer grows by doubling, so an allocation fails first
+(`String::reserve(usize::MAX)` is the only call that raises it), and the gem
+does not refuse it.
+
+A parsed document with children, at `usize::MAX`, is refused before it
+repeats the indent `usize::MAX` times, which kdl would otherwise do first.
 
 ## Errors
 

@@ -369,8 +369,7 @@ module Ferro
       #
       # Mirrors `KdlDocument::autoformat`
       # ([src/document.rs:240](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#240)).
-      # The crate's `autoformat_config` takes a `FormatConfig`, which this
-      # release does not bind.
+      # #autoformat_config takes a FormatConfig, as the crate's does.
       #
       # ### Example
       #
@@ -394,6 +393,40 @@ module Ferro
       #     document.autoformat_no_comments
       #     document.to_s # => "a {\n    b\n}\n"
       def autoformat_no_comments: () -> nil
+
+      # Formats the document by `config`, a FormatConfig: the indentation,
+      # how deeply to indent, whether to remove comments, and whether each
+      # entry keeps its format. #autoformat is this with
+      # FormatConfig.default, and #autoformat_no_comments with `no_comments`
+      # `true`. Answers `nil`.
+      #
+      # config
+      # :   A FormatConfig. Raises TypeError for another class, a
+      #     FormatConfigBuilder included, and changes nothing.
+      #
+      # Raises FrozenError on a frozen document, and RangeError, with the
+      # text `attempt to add with overflow`, where the config's
+      # FormatConfig#indent_level is so large that the crate would add one
+      # to `2**64 - 1` for the children of a node (it panics where it checks
+      # overflow, and wraps to `0` where it does not), and changes nothing.
+      # A level short of that is formatted: the crate writes the indent
+      # once for each level on each line it formats, so the call uses memory
+      # in proportion to the level times the indent's length, and with an
+      # empty indent it repeats nothing that many times, which runs a long
+      # time for a large level
+      # ([Limits](rdoc-ref:Ferro::Kdl@Limits)). The call recurses as
+      # #autoformat does.
+      #
+      # Mirrors `KdlDocument::autoformat_config`
+      # ([src/document.rs:253](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#253)).
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfigBuilder.new.indent("  ").build
+      #     document = Ferro::Kdl::KdlDocument.parse("a { b { c { }; }; }")
+      #     document.autoformat_config(config)
+      #     document.to_s # => "a {\n  b {\n    c {\n\n    }\n  }\n}\n"
+      def autoformat_config: (FormatConfig config) -> nil
 
       # Rewrites the text of each node and entry as KDL version 2.0.0 writes
       # it, and answers `nil`: each node's name and type annotation is

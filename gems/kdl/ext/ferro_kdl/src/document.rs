@@ -24,6 +24,7 @@ use magnus::{
     function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
 };
 
+use crate::format_config::Config;
 use crate::node::{self, Node};
 use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
 use crate::span::{set_span, Span};
@@ -343,6 +344,17 @@ fn autoformat_no_comments(ruby: &Ruby, document: Obj<Document>) -> Result<(), Er
     )
 }
 
+/// `autoformat_config` (`src/document.rs:253`), which recurses over the
+/// nodes. An `indent_level` that kdl cannot add one to is refused first,
+/// with kdl's own text, as `RangeError` (`format_config.rs`).
+fn autoformat_config(ruby: &Ruby, document: Obj<Document>, config: &Config) -> Result<(), Error> {
+    let fields = config.0.clone();
+    changed(ruby, document, Reach::Deep, move |kdl| {
+        fields.format_document(kdl)
+    })?
+    .map_err(|refused| Error::new(ruby.exception_range_error(), refused))
+}
+
 /// `ensure_v2` (`src/document.rs:402`), which recurses over the nodes.
 fn ensure_v2(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
     changed(ruby, document, Reach::Deep, KdlDocument::ensure_v2)
@@ -482,6 +494,10 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
         "document_autoformat_no_comments",
         function!(autoformat_no_comments, 1),
+    )?;
+    native.define_singleton_method(
+        "document_autoformat_config",
+        function!(autoformat_config, 2),
     )?;
     native.define_singleton_method("document_ensure_v2", function!(ensure_v2, 1))?;
     native.define_singleton_method("document_get_owned", function!(get_owned, 2))?;

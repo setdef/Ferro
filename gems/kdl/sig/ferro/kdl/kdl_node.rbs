@@ -311,8 +311,7 @@ module Ferro
       #
       # Mirrors `KdlNode::autoformat`
       # ([src/node.rs:264](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#264)).
-      # The crate's `autoformat_config` takes a `FormatConfig`, which this
-      # release does not bind.
+      # #autoformat_config takes a FormatConfig, as the crate's does.
       #
       # ### Example
       #
@@ -335,6 +334,31 @@ module Ferro
       #     node.autoformat_no_comments
       #     node.to_s # => "a {\n    b\n}\n"
       def autoformat_no_comments: () -> nil
+
+      # Formats the node and everything in it by `config`, a FormatConfig,
+      # as KdlDocument#autoformat_config formats a document, and answers
+      # `nil`. #autoformat is this with FormatConfig.default.
+      #
+      # config
+      # :   A FormatConfig. Raises TypeError for another class, a
+      #     FormatConfigBuilder included, and changes nothing.
+      #
+      # Raises FrozenError on a frozen node, and RangeError, with the text
+      # `attempt to add with overflow`, for the FormatConfig#indent_level
+      # that KdlDocument#autoformat_config refuses, and changes nothing. A
+      # large level short of that uses memory, or time, in proportion to
+      # the level, as it does there. The call recurses as #autoformat does.
+      #
+      # Mirrors `KdlNode::autoformat_config`
+      # ([src/node.rs:277](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#277)).
+      #
+      # ### Example
+      #
+      #     config = Ferro::Kdl::FormatConfigBuilder.new.indent_level(1).indent("  ").build
+      #     node = Ferro::Kdl::KdlNode.parse("a { b }")
+      #     node.autoformat_config(config)
+      #     node.to_s # => "  a {\n    b\n  }\n"
+      def autoformat_config: (FormatConfig config) -> nil
 
       # Rewrites the text of the node and everything in it as KDL version
       # 2.0.0 writes it, as KdlDocument#ensure_v2 does, and answers `nil`.

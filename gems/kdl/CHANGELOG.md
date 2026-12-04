@@ -16,6 +16,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - `KdlDocument.new` and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`, the crate's constructors.
 - `FormatConfig` and `FormatConfigBuilder`, the crate's formatting configuration and its builder.
+- `KdlDocument#autoformat_config` and `KdlNode#autoformat_config`, which format by a `FormatConfig`; an `indent_level` the crate cannot add one to raises `RangeError` instead of panicking or wrapping.
 
 ### Changed
 

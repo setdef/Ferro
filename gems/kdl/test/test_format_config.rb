@@ -7,15 +7,23 @@
 
 require "test_helper"
 
-# FormatConfig and FormatConfigBuilder (kdl 6.7.1 src/fmt.rs:3-112;
-# doc/contributors/design/gems/kdl.md, "Formatting configuration").
+# FormatConfig and FormatConfigBuilder, and the autoformat_config methods
+# that take one (kdl 6.7.1 src/fmt.rs:3-112, src/document.rs:253, and
+# src/node.rs:277; doc/contributors/design/gems/kdl.md, "Formatting
+# configuration").
 class TestFormatConfig < Minitest::Test
   include KdlSuite
 
   FormatConfig = Ferro::Kdl::FormatConfig
   FormatConfigBuilder = Ferro::Kdl::FormatConfigBuilder
+  KdlNode = Ferro::Kdl::KdlNode
 
   USIZE_MAX = (2 ** 64) - 1
+
+  # What kdl panics with, in a build that checks overflow, for the
+  # `indent_level + 1` of a node with children at the largest level
+  # (src/node.rs:319). A Rust test drives the real panic and pins it.
+  ADD_OVERFLOW = "attempt to add with overflow"
 
   class NamedConfig < FormatConfig; end
   class NamedBuilder < FormatConfigBuilder; end
@@ -24,8 +32,9 @@ class TestFormatConfig < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: Apache-2.0
   # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-  # SPDX-SnippetComment: the builder test of kdl 6.7.1 src/fmt.rs:157-174,
-  #   ported
+  # SPDX-SnippetComment: the builder test of kdl 6.7.1 src/fmt.rs:157-174
+  #   and the simple_autoformat_two_spaces and
+  #   simple_autoformat_single_tabs tests of src/document.rs:841-875, ported
   #++
 
   def test_the_crates_builder_test
@@ -39,6 +48,24 @@ class TestFormatConfig < Minitest::Test
     assert_equal " \t", built.indent
     assert built.no_comments
     refute built.entry_autoformate_keep
+  end
+
+  def test_the_crates_autoformat_with_two_spaces
+    document = KdlDocument.parse("a { b { c { }; }; }")
+    config = FormatConfig.default
+    config.indent = "  "
+
+    assert_nil document.autoformat_config(config)
+    assert_equal "a {\n  b {\n    c {\n\n    }\n  }\n}\n", document.to_s
+  end
+
+  def test_the_crates_autoformat_with_single_tabs
+    document = KdlDocument.parse("a { b { c { }; }; }")
+    config = FormatConfig.default
+    config.indent = "\t"
+    document.autoformat_config(config)
+
+    assert_equal "a {\n\tb {\n\t\tc {\n\n\t\t}\n\t}\n}\n", document.to_s
   end
 
   #--
@@ -327,6 +354,233 @@ class TestFormatConfig < Minitest::Test
     assert_equal builder, builder
     refute_equal builder, FormatConfigBuilder.new
     refute builder.eql?(FormatConfigBuilder.new)
+  end
+
+  # autoformat_config
+
+  def test_a_document_formats_by_its_config
+    document = KdlDocument.parse("a { b }\n")
+    config = FormatConfigBuilder.new.indent_level(1).indent("  ").build
+
+    assert_nil document.autoformat_config(config)
+    # The document's own leading text is indented as well as its node's.
+    assert_equal "    a {\n    b\n  }\n", document.to_s
+  end
+
+  def test_a_node_formats_by_its_config
+    node = KdlNode.parse("a { b }")
+    config = FormatConfigBuilder.new.indent_level(2).indent("  ").build
+
+    assert_nil node.autoformat_config(config)
+    assert_equal "    a {\n      b\n    }\n", node.to_s
+  end
+
+  def test_the_default_config_formats_as_autoformat_does
+    text = "// c\na   1 k=0x10 { b  // d\n }\n"
+    plain = KdlDocument.parse(text)
+    plain.autoformat
+    configured = KdlDocument.parse(text)
+    configured.autoformat_config(FormatConfig.default)
+
+    assert_equal plain.to_s, configured.to_s
+    node = KdlNode.parse(text.lines.last(2).join)
+    node.autoformat
+    configured_node = KdlNode.parse(text.lines.last(2).join)
+    configured_node.autoformat_config(FormatConfig.default)
+
+    assert_equal node.to_s, configured_node.to_s
+  end
+
+  def test_no_comments_removes_comments_as_autoformat_no_comments_does
+    text = "// a comment\na {\n// another\n b }\n"
+    plain = KdlDocument.parse(text)
+    plain.autoformat_no_comments
+    configured = KdlDocument.parse(text)
+    configured.autoformat_config(FormatConfigBuilder.new.no_comments(true).build)
+
+    assert_equal plain.to_s, configured.to_s
+    refute_includes configured.to_s, "//"
+    kept = KdlDocument.parse(text)
+    kept.autoformat_config(FormatConfig.default)
+
+    assert_includes kept.to_s, "// a comment"
+  end
+
+  def test_entry_autoformate_keep_keeps_each_entrys_format
+    text = "a 0x10 k=0xff\n"
+    formatted = KdlDocument.parse(text)
+    formatted.autoformat_config(FormatConfig.default)
+
+    assert_equal "a 16 k=255\n", formatted.to_s
+    config = FormatConfig.default
+    config.entry_autoformate_keep = true
+    kept = KdlDocument.parse(text)
+    kept.autoformat_config(config)
+
+    assert_equal "a 0x10 k=0xff\n", kept.to_s
+    node = KdlNode.parse("a 0x10")
+    node.autoformat_config(config)
+
+    assert_equal "a 0x10\n", node.to_s
+  end
+
+  def test_an_empty_indent_indents_nothing
+    document = KdlDocument.parse("a { b }\n")
+    document.autoformat_config(FormatConfigBuilder.new.indent("").indent_level(5).build)
+
+    assert_equal "a {\nb\n}\n", document.to_s
+  end
+
+  def test_a_config_is_not_used_up_or_changed_by_formatting
+    config = FormatConfigBuilder.new.indent_level(1).build
+    2.times { KdlDocument.parse("a").autoformat_config(config) }
+    KdlNode.parse("a").autoformat_config(config)
+
+    assert_equal 1, config.indent_level
+  end
+
+  def test_a_frozen_config_formats
+    config = FormatConfig.default.freeze
+    document = KdlDocument.parse("a { b }")
+    document.autoformat_config(config)
+
+    assert_equal "a {\n    b\n}\n", document.to_s
+  end
+
+  def test_autoformat_config_takes_a_config_and_nothing_else
+    document = KdlDocument.parse("a   1")
+    node = KdlNode.parse("a   1")
+    [nil, 1, "x", :config, { indent: "  " }, FormatConfigBuilder.new, Object.new].each do |wrong|
+      assert_raises(TypeError, wrong.inspect) { document.autoformat_config(wrong) }
+      assert_raises(TypeError, wrong.inspect) { node.autoformat_config(wrong) }
+    end
+    assert_equal "a   1", document.to_s
+    assert_equal "a   1", node.to_s
+    assert_raises(ArgumentError) { document.autoformat_config }
+    assert_raises(ArgumentError) { node.autoformat_config(FormatConfig.default, 1) }
+  end
+
+  def test_a_frozen_receiver_refuses_autoformat_config
+    document = KdlDocument.parse("a   1").freeze
+    node = KdlNode.parse("a   1").freeze
+
+    assert_raises(FrozenError) { document.autoformat_config(FormatConfig.default) }
+    assert_raises(FrozenError) { node.autoformat_config(FormatConfig.default) }
+    assert_raises(FrozenError) { document.nodes.first.autoformat_config(FormatConfig.default) }
+    assert_equal "a   1", document.to_s
+  end
+
+  def test_what_a_reader_answered_keeps_the_text_it_read
+    document = KdlDocument.parse("a   1\n")
+    read = document.nodes.first
+    document.autoformat_config(FormatConfigBuilder.new.indent_level(1).build)
+
+    assert_equal "a   1\n", read.to_s
+    assert_equal "        a 1\n", document.to_s
+  end
+
+  def test_autoformat_config_reaches_what_a_block_lends_and_refuses_a_change_during_a_loan
+    document = KdlDocument.parse("a   1\n")
+    document.get_mut("a") { |node| node.autoformat_config(FormatConfig.default) }
+
+    assert_equal "a 1\n", document.to_s
+    assert_raises(RuntimeError) do
+      document.get_mut("a") { document.autoformat_config(FormatConfig.default) }
+    end
+  end
+
+  # The one input that makes kdl add past usize::MAX is refused first, with
+  # the text kdl panics with where it checks overflow: the node's children
+  # are formatted at indent_level + 1 (src/node.rs:319). Every node here has
+  # no format, so kdl skips the loops that repeat the indent indent_level
+  # times and would otherwise run first, which is how the boundary is
+  # reachable without waiting 2**64 turns.
+  def test_an_indent_level_kdl_cannot_add_one_to_is_refused_before_kdl_runs
+    document = KdlDocument.parse("a { b { c } }")
+    document.clear_format_recursive
+    before = document.to_s
+    config = FormatConfig.default
+    config.indent_level = USIZE_MAX
+    error = assert_raises(RangeError) { document.autoformat_config(config) }
+
+    assert_equal ADD_OVERFLOW, error.message
+    assert_equal before, document.to_s
+    node = document.nodes.first.dup
+    error = assert_raises(RangeError) { node.autoformat_config(config) }
+
+    assert_equal ADD_OVERFLOW, error.message
+    assert_equal before, document.to_s
+    refute_predicate document, :frozen?
+  end
+
+  # A level is refused where some node with children is formatted at
+  # usize::MAX: the level plus the most levels of nodes with children
+  # that nest, passing usize::MAX. Below it kdl finishes, and here it does
+  # at once, because no node has a format.
+  def test_the_boundary_is_the_deepest_nest_of_nodes_with_children
+    nest = KdlDocument.parse("a { b { c } }")
+    nest.clear_format_recursive
+    expected = nest.dup
+    expected.autoformat_config(FormatConfig.default)
+    config = FormatConfig.default
+    # Two nodes with children nest (a, b), so a level of usize::MAX - 1 adds
+    # one to usize::MAX - 1 and then to usize::MAX, and passes.
+    config.indent_level = USIZE_MAX - 1
+    error = assert_raises(RangeError) { nest.autoformat_config(config) }
+
+    assert_equal ADD_OVERFLOW, error.message
+    config.indent_level = USIZE_MAX - 2
+
+    assert_nil nest.autoformat_config(config)
+    assert_equal expected.to_s, nest.to_s
+
+    flat = KdlDocument.parse("a b c")
+    flat.clear_format_recursive
+    flat_expected = flat.dup
+    flat_expected.autoformat_config(FormatConfig.default)
+    config.indent_level = USIZE_MAX
+
+    assert_nil flat.autoformat_config(config)
+    assert_equal flat_expected.to_s, flat.to_s
+  end
+
+  def test_a_node_without_children_is_formatted_at_the_largest_level
+    node = KdlNode.parse("a 1")
+    node.clear_format
+    config = FormatConfig.default
+    config.indent_level = USIZE_MAX
+
+    assert_nil node.autoformat_config(config)
+    assert_equal "a 1\n", node.to_s
+  end
+
+  def test_a_parsed_tree_is_refused_at_the_largest_level_instead_of_repeating_the_indent_forever
+    config = FormatConfig.default
+    config.indent_level = USIZE_MAX
+    document = KdlDocument.parse("a { b }")
+
+    assert_raises(RangeError) { document.autoformat_config(config) }
+    assert_equal "a { b }", document.to_s
+  end
+
+  def test_a_deep_document_formats_on_another_thread
+    answer = in_child(<<~RUBY)
+      Thread.new do
+        depth = 12_000
+        document = Ferro::Kdl::KdlDocument.parse(("a {" * depth) + ("}" * depth))
+        config = Ferro::Kdl::FormatConfigBuilder.new.indent("").build
+        document.autoformat_config(config)
+        refused = begin
+          config.indent_level = 2**64 - 1
+          document.autoformat_config(config)
+        rescue RangeError => error
+          error.message
+        end
+        [document.to_s.lines.size, refused]
+      end.value
+    RUBY
+
+    assert_equal [(12_000 * 2) + 1, ADD_OVERFLOW], answer
   end
 
   def test_another_ractor_is_refused_an_unfrozen_config_or_builder
