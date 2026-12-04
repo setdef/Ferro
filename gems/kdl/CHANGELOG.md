@@ -12,18 +12,6 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
-### Added
-
-- `KdlDocument#set_span`, `#set_format`, `#clear_format`, `#clear_format_recursive`, `#autoformat`, `#autoformat_no_comments`, and `#ensure_v2`, which change the document in place and answer `nil`.
-- `KdlNode#set_name`, `#set_ty`, `#set_span`, `#set_children`, `#clear_children`, `#set_format`, `#clear_format`, `#clear_format_recursive`, `#autoformat`, `#autoformat_no_comments`, `#ensure_v2`, and `#clear`, which change the node in place and answer `nil`.
-- `KdlEntry#set_name`, `#set_value`, `#set_ty`, `#set_span`, `#set_format`, `#clear_format`, `#keep_format`, `#autoformat`, and `#ensure_v2`, which change the entry in place and answer `nil`.
-- `KdlNode#name_mut`, `#ty_mut`, `#entries_mut`, `#entry_mut`, `#get_mut`, `#children_mut`, `#ensure_children`, and `#format_mut`, and `KdlEntry#name_mut`, `#value_mut`, `#ty_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
-- `KdlDocument#get_mut`, `#get_arg_mut`, `#nodes_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
-- `KdlNode#iter_mut` and `#iter_children_mut`, which lend each entry or child to a block in turn and store it when that call ends, and answer what `#iter` and `#iter_children` answer without one.
-- A change to a document, a node, or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
-- `KdlNode#push`, `#insert`, `#remove`, `#retain`, `#sort_by`, `#sort_by_key`, and `#[]=`, which raise `ArgumentError` or `IndexError` with the crate's text where the crate panics, and `KdlEntry.from`.
-- Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
-
 ### Changed
 
 - **Breaking:** `KdlNode#sort_by` reads its block's answer as `Array#sort` does, so a Float, a Rational, or any object that compares with 0 sorts, and `nil` raises `ArgumentError` where release 0.1.4 raised `TypeError`; `#sort_by` and `#sort_by_key` raise in `Array#sort`'s words.
@@ -36,6 +24,20 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - An exception raised while a `&mut` accessor, `retain`, or a sort stores its block's result, or one another thread raises as the loan starts, no longer leaves the lender refusing every later change with `RuntimeError`.
 - A `&mut` accessor, `retain`, or a sort whose block freezes the lender raises `FrozenError` and stores nothing, as `Array#map!` does, instead of changing the frozen value.
 - A copy that a store refuses with `TypeError` is left unfrozen, with any object of the caller's in a lent Array.
+
+## [0.1.4] - 2026-12-04
+
+### Added
+
+- `KdlDocument#set_span`, `#set_format`, `#clear_format`, `#clear_format_recursive`, `#autoformat`, `#autoformat_no_comments`, and `#ensure_v2`, which change the document in place and answer `nil`.
+- `KdlNode#set_name`, `#set_ty`, `#set_span`, `#set_children`, `#clear_children`, `#set_format`, `#clear_format`, `#clear_format_recursive`, `#autoformat`, `#autoformat_no_comments`, `#ensure_v2`, and `#clear`, which change the node in place and answer `nil`.
+- `KdlEntry#set_name`, `#set_value`, `#set_ty`, `#set_span`, `#set_format`, `#clear_format`, `#keep_format`, `#autoformat`, and `#ensure_v2`, which change the entry in place and answer `nil`.
+- `KdlNode#name_mut`, `#ty_mut`, `#entries_mut`, `#entry_mut`, `#get_mut`, `#children_mut`, `#ensure_children`, and `#format_mut`, and `KdlEntry#name_mut`, `#value_mut`, `#ty_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
+- `KdlDocument#get_mut`, `#get_arg_mut`, `#nodes_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
+- `KdlNode#iter_mut` and `#iter_children_mut`, which lend each entry or child to a block in turn and store it when that call ends, and answer what `#iter` and `#iter_children` answer without one.
+- A change to a document, a node, or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
+- `KdlNode#push`, `#insert`, `#remove`, `#retain`, `#sort_by`, `#sort_by_key`, and `#[]=`, which raise `ArgumentError` or `IndexError` with the crate's text where the crate panics, and `KdlEntry.from`.
+- Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
 
 ## [0.1.3] - 2026-12-04
 
@@ -73,7 +75,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.1.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.1.4...HEAD
+[0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.1
