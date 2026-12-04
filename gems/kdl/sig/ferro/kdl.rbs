@@ -97,8 +97,10 @@ module Ferro
   # data (De.from_str and De::Error).
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's `se` module, which writes Ruby's data as KDL, and its `v1`
-  # and `v1-fallback` features, which read KDL version 1.0.0.
+  # the crate's `se` module, which writes Ruby's data as KDL, `v1`'s
+  # `v1_to_v2`, `v2_to_v1`, and `ensure_v1`, and the `v1-fallback` feature.
+  # Built with `v1`, the gem reads KDL version 1.0.0 with `parse_v1`
+  # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   #
   # ## Coming from Rust
   #
@@ -154,7 +156,7 @@ module Ferro
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
-  #     `span` and `serde` are built in, and this release offers no other
+  #     `span` and `serde` are built in, and `v1` is offered at install
   #     ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   # *   A panic, Rust's crash: the gem catches it and raises Error
   #     (`kdl panicked: ...`), which you can rescue, and the process goes on.
@@ -464,9 +466,38 @@ module Ferro
   # The crate's `span` and `serde` features are built in, since Ruby
   # reaches what each adds and neither excludes anything: `serde` gates the
   # crate's `de` module, which De binds, and its `se` module. This release
-  # binds neither `v1` nor `v1-fallback`, which read KDL version 1.0.0.
-  # Each is left for the release that binds what it adds, and offered at
-  # install then, since each changes behavior.
+  # offers `v1`, and leaves `v1-fallback` for the release that binds what
+  # it changes, to be offered at install then, since each changes behavior.
+  #
+  # ### v1
+  #
+  # The crate's `v1` reads KDL version 1.0.0, through kdl 4.7.1, which it
+  # depends on. A build with it defines `parse_v1` on KdlDocument, KdlNode,
+  # KdlEntry, and KdlIdentifier, and changes what KdlEntry#autoformat writes
+  # for an entry that kept its format: it rewrites the entry in KDL 2's
+  # syntax, as the crate does
+  # ([src/entry.rs:184-185](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#184-185)).
+  # Choose it when the gem installs, as Cargo does, with `--features=v1`:
+  #
+  #     gem install ferro-kdl -- --features=v1
+  #     bundle config set --local build.ferro-kdl "--features=v1"
+  #
+  # FEATURES lists what your copy was built with, `["v1"]` or `[]`. A
+  # precompiled gem carries the defaults, and does not link kdl 4.7.1.
+  #
+  # A KDL 1 parse costs memory in proportion to the square of the
+  # document's nesting depth, about 0.5 KB times the depth squared (34 MB
+  # at 250 levels, 490 MB at 1,000, and 4.4 GB at 3,000), and time with it,
+  # since the crate converts kdl 4.7.1's tree to its own by cloning each
+  # node's children, so a node's whole subtree is copied once for each
+  # level above it. kdl 4.7.1's own parse takes stack in proportion to the
+  # depth, about 2.6 times as many levels to a MiB as the parse of KDL 2,
+  # so the 256 MiB thread the gem parses on reaches about 105,000 levels,
+  # and memory, not the stack, bounds `parse_v1`. Size KDL 1 text you do
+  # not trust by the memory its nesting depth would take. A KDL 1 block
+  # comment recurses once for each token in it, so a long one, closed or
+  # not, needs stack in proportion to its length, about 1,500 pairs of `*a`
+  # to a MiB.
   #
   # ## Licenses
   #
@@ -481,6 +512,20 @@ module Ferro
     #
     #     Gem::Version.new(Ferro::Kdl::VERSION) >= Gem::Version.new("0.1.0") # => true
     VERSION: String
+
+    # The features of the gem's own `[features]` table that this copy of
+    # the extension was compiled with, a frozen Array of frozen Strings
+    # named as the crate names them: `["v1"]` or `[]`
+    # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). The crate's
+    # `span` and `serde` are built into every copy and are not listed.
+    #
+    # A process loads one build of the gem, so the choice is the app's, made
+    # when it installs. Code that needs KDL 1 checks this when it loads.
+    #
+    # ### Example
+    #
+    #     Ferro::Kdl::FEATURES.include?("v1") == Ferro::Kdl::KdlDocument.respond_to?(:parse_v1) # => true
+    FEATURES: Array[String]
   end
 
   #--

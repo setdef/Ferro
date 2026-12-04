@@ -4,6 +4,7 @@
 module Ferro
   module Kdl
     module Native
+      def self.features: () -> Array[String]
       def self.document_new: () -> Document
       def self.parse: (String text) -> (Document | diagnosed)
       def self.parse_v2: (String text) -> (Document | diagnosed)

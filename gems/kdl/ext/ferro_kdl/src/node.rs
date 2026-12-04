@@ -100,6 +100,18 @@ fn parse(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, parse_text)
 }
 
+/// `KdlNode::parse_v1` (`src/node.rs:351-356`).
+#[cfg(feature = "v1")]
+fn parse_v1_text(text: &str) -> Result<KdlNode, KdlError> {
+    KdlNode::parse_v1(text)
+}
+
+/// `KdlNode.parse_v1`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn parse_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    parse_with(ruby, text, parse_v1_text)
+}
+
 /// `KdlNode`'s `FromStr` (`src/node.rs:812-818`).
 fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, from_str_text)
@@ -622,6 +634,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("node_new", function!(new, 1))?;
     native.define_singleton_method("node_parse", function!(parse, 1))?;
     native.define_singleton_method("node_from_str", function!(from_str, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("node_parse_v1", function!(parse_v1, 1))?;
     native.define_singleton_method("node_name", function!(name, 1))?;
     native.define_singleton_method("node_ty", function!(ty, 1))?;
     native.define_singleton_method("node_span", function!(span, 1))?;
@@ -685,6 +699,15 @@ mod tests {
     use kdl::KdlNode;
 
     use super::{from_str_text, parse_text};
+
+    /// `parse_v1` reads KDL version 1 (`src/node.rs:351-356`).
+    #[cfg(feature = "v1")]
+    #[test]
+    fn parse_v1_reads_kdl_1() {
+        let node = super::parse_v1_text("a true key=null { b; }").unwrap();
+        assert_eq!(node.get(0), Some(&true.into()));
+        assert!(parse_text("a true").is_err());
+    }
 
     /// Without `v1-fallback`, `KdlNode::parse` and its `FromStr` both read
     /// KDL version 2 with the same parser (`src/node.rs:338-350`, `:812-818`).

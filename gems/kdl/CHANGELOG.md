@@ -20,6 +20,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `KdlError#debug` and `KdlDiagnostic#debug`, the crate's derived `Debug`.
 - `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
 - The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
+- The crate's `v1` feature, offered at install (`gem install ferro-kdl -- --features=v1`), which links kdl 4.7.1 and its dependencies (miette 5, thiserror 1, and once_cell): `parse_v1` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`, defined only in that build, and `Ferro::Kdl::FEATURES`, which lists what the build has. Precompiled gems carry the defaults, without it. A KDL 1 parse's memory grows with the square of the nesting depth, about 0.5 KB times the depth squared.
 
 ### Changed
 

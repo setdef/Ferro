@@ -80,6 +80,18 @@ fn parse(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, parse_text)
 }
 
+/// `KdlIdentifier::parse_v1` (`src/identifier.rs:109-114`).
+#[cfg(feature = "v1")]
+fn parse_v1_text(text: &str) -> Result<KdlIdentifier, KdlError> {
+    KdlIdentifier::parse_v1(text)
+}
+
+/// `KdlIdentifier.parse_v1`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn parse_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    parse_with(ruby, text, parse_v1_text)
+}
+
 /// `KdlIdentifier`'s `FromStr` (`src/identifier.rs:167-173`).
 fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, from_str_text)
@@ -193,6 +205,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("identifier_from", function!(from, 1))?;
     native.define_singleton_method("identifier_parse", function!(parse, 1))?;
     native.define_singleton_method("identifier_from_str", function!(from_str, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("identifier_parse_v1", function!(parse_v1, 1))?;
     native.define_singleton_method("identifier_value", function!(value, 1))?;
     native.define_singleton_method("identifier_repr", function!(repr, 1))?;
     native.define_singleton_method("identifier_span", function!(span, 1))?;
@@ -213,6 +227,14 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use kdl::KdlIdentifier;
+
+    /// `parse_v1` reads KDL version 1 (`src/identifier.rs:109-114`).
+    #[cfg(feature = "v1")]
+    #[test]
+    fn parse_v1_reads_kdl_1() {
+        let parsed = super::parse_v1_text("\"foo bar\"").unwrap();
+        assert_eq!(parsed.value(), "foo bar");
+    }
 
     /// The crate's `parsing` test (`src/identifier.rs:179-213`) reads an
     /// identifier whose span the gem reports as offset and length.

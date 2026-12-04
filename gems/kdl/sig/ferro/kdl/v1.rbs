@@ -1,0 +1,117 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+#--
+# SPDX-SnippetBegin
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-SnippetCopyrightText: 2020 Kat Marchán
+# SPDX-SnippetComment: the docs of parse_v1 from kdl 6.7.1
+#   src/document.rs:376-382, src/node.rs:350-356, src/entry.rs:216-222,
+#   and src/identifier.rs:108-114
+#++
+
+module Ferro
+  module Kdl
+    class KdlDocument
+      # Parses a KDL version 1.0.0 string into a document.
+      #
+      # Raises KdlError for text that is not a KDL 1 document, with a
+      # KdlDiagnostic for the fault. Called on a subclass, it answers an
+      # instance of the subclass. The document is your own and not frozen,
+      # and prints back as it was read, in KDL 1's syntax.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call runs with Ruby's global VM lock released, on a thread with
+      # a large stack. Its memory grows with the square of the nesting
+      # depth, about 0.5 KB times the depth squared, so size KDL 1 text you
+      # do not trust by memory, and not by the stack
+      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      #
+      # Mirrors `KdlDocument::parse_v1`
+      # ([src/document.rs:377](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#377)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse_v1("node true null\n")
+      #     document.get("node")[0] == Ferro::Kdl::KdlValue::Bool.new(true) # => true
+      #     document.to_s # => "node true null\n"
+      def self.parse_v1: (String text) -> KdlDocument
+    end
+
+    class KdlNode
+      # Parses a KDL version 1.0.0 string into a node.
+      #
+      # The text is one node, with the spaces and comments around it.
+      # Raises KdlError for text that is not one KDL 1 node. Called on a
+      # subclass, it answers an instance of the subclass. The node is your
+      # own and not frozen. The text, the lock, and the memory are those of
+      # KdlDocument.parse_v1.
+      #
+      # Mirrors `KdlNode::parse_v1`
+      # ([src/node.rs:352](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#352)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse_v1("node true key=null { child; }")
+      #     node["key"] == Ferro::Kdl::KdlValue::Null # => true
+      def self.parse_v1: (String text) -> KdlNode
+    end
+
+    class KdlEntry
+      # Parses a KDL version 1.0.0 string into an entry: an argument, or a
+      # property written `key=value`.
+      #
+      # Raises KdlError for text that is not one KDL 1 entry. Called on a
+      # subclass, it answers an instance of the subclass. The entry is your
+      # own and not frozen. The text and the call are those of
+      # KdlDocument.parse_v1.
+      #
+      # Mirrors `KdlEntry::parse_v1`
+      # ([src/entry.rs:218](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#218)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse_v1("key=null")
+      #     entry.name.value # => "key"
+      #     entry.value == Ferro::Kdl::KdlValue::Null # => true
+      def self.parse_v1: (String text) -> KdlEntry
+    end
+
+    class KdlIdentifier
+      # Parses a KDL version 1.0.0 string into an identifier: a bare word or
+      # a quoted string.
+      #
+      # Raises KdlError for text that is not one KDL 1 identifier. Called on
+      # a subclass, it answers an instance of the subclass. The text and the call are those
+      # of KdlDocument.parse_v1.
+      #
+      # Mirrors `KdlIdentifier::parse_v1`
+      # ([src/identifier.rs:111](https://docs.rs/crate/kdl/6.7.1/source/src/identifier.rs#111)),
+      # which exists only with the crate's `v1` feature.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlIdentifier.parse_v1(%("foo bar")).value # => "foo bar"
+      def self.parse_v1: (String text) -> KdlIdentifier
+    end
+  end
+end
+
+#--
+# SPDX-SnippetEnd
+#++

@@ -239,6 +239,44 @@ Documentation section says how to read it:
 
   gem install --no-document ./ferro-kdl-0.1.4.gem
 
+=== Read KDL version 1
+
+kdl can also read KDL version 1.0.0, through a second parser, kdl 4.7.1,
+which Rust calls the +v1+ Cargo feature. A build includes it only when
+you ask, since it defines <tt>parse_v1</tt> on
+Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode, Ferro::Kdl::KdlEntry, and
+Ferro::Kdl::KdlIdentifier, and changes what an entry's +autoformat+
+writes for a format it kept. With Bundler, set it for your app before
+<tt>bundle install</tt>:
+
+  bundle config set --local build.ferro-kdl --features=v1
+
+That writes the setting to your app's <tt>.bundle/config</tt>. From a
+gem file, give it after <tt>--</tt>:
+
+  gem install ferro-kdl-0.1.4.gem -- --features=v1
+
+To change the choice later:
+
+1. Change the setting with the <tt>bundle config</tt> or <tt>gem install</tt>
+   command that chose it.
+2. Run <tt>bundle pristine ferro-kdl</tt>, since Bundler treats a gem it
+   installed as done and compiles it again only then.
+3. Read Ferro::Kdl::FEATURES, which lists what your copy was compiled
+   with: <tt>["v1"]</tt> or <tt>[]</tt>.
+
+Two things work against a choice. With Bundler's +global_gem_cache+
+setting on, one app can receive another's build, since the cache does not
+tell builds apart. And a precompiled gem carries the defaults, without
++v1+; to compile one with it, add <tt>force_ruby_platform: true</tt> to the
+gem's line in your Gemfile.
+
+A KDL 1 parse costs memory in proportion to the square of the document's
+nesting depth: about 0.5 KB times the depth squared, so 1,000 levels take
+about 490 MB and 3,000 take about 4.4 GB. Size KDL 1 text you did not
+write by that, not by its length in bytes: a 16 KB document nested 4,000
+levels needs about 7.8 GB.
+
 === Require it
 
 Either way, require it:
@@ -278,9 +316,12 @@ Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
 crate's +de+ module, which reads a document as Ruby's data,
 Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error. Not bound yet: the
-crate's +se+ module, which writes Ruby's data as KDL, and its +v1+ and
-+v1-fallback+ features, which read KDL version 1.0.0. Each is on the list for a later release, and
-CHANGELOG.md lists what each adds.
+crate's +se+ module, which writes Ruby's data as KDL, +v1+'s
+<tt>v1_to_v2</tt>, <tt>v2_to_v1</tt>, and <tt>ensure_v1</tt>, and the
++v1-fallback+ feature. Each is on the list for a later release, and
+CHANGELOG.md lists what each adds. Built with +v1+, which "Read KDL
+version 1" says how to choose, the gem reads KDL version 1.0.0 with
+<tt>parse_v1</tt> on the four types that parse.
 
 === Read and print a document
 

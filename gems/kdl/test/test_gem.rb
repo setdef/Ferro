@@ -15,7 +15,10 @@ class TestGem < Minitest::Test
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-kdl.gemspec"))
 
   private def locked(name)
-    File.read(File.join(ROOT, "Cargo.lock"))[/^name = "#{name}"\nversion = "([^"]+)"$/, 1]
+    # The newest, since the lockfile also locks kdl 4.7.1 for the v1
+    # feature, and miette 5 beside the miette kdl 6.7.1 uses.
+    File.read(File.join(ROOT, "Cargo.lock")).scan(/^name = "#{name}"\nversion = "([^"]+)"$/).flatten
+      .max_by { |each| Gem::Version.new(each) }
   end
 
   def test_the_metadata_names_the_locked_kdl

@@ -82,12 +82,17 @@ error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`. And
 the crate's `de` module ("Deserializing"): `De.from_str`, which is
 `de::from_str` read through `deserialize_any`, and `De::Error`, with
 `span`, `diagnostic`, `debug`, and its `From<KdlError>` (`De::Error.from`).
+In a build with the `v1` feature ("Cargo features"), `parse_v1` on
+`KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`
+(`src/document.rs:377`, `src/node.rs:352`, `src/entry.rs:218`,
+`src/identifier.rs:111`), and `Ferro::Kdl::FEATURES`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the `serde` feature's `se` module, and the `v1` and `v1-fallback`
-  features.
+- the `serde` feature's `se` module;
+- the `v1` feature's `v1_to_v2`, `v2_to_v1`, and `ensure_v1`; and
+- the `v1-fallback` feature.
 
 The gem's own code builds a wrapper around a native value with a private
 `wrap` class method on each of the four classes, not with `new`, which is
@@ -1053,6 +1058,40 @@ Windows 3,168, 6,336, 2,752, 728, and 6,336). A Ruby thread's machine stack
 is 1 MiB on every system (`RubyVM::DEFAULT_PARAMS[:thread_machine_stack_size]`),
 so the gem cannot run kdl's recursion on the thread that calls it.
 
+#### KDL 1
+
+A build with `v1` parses KDL version 1.0.0 with kdl 4.7.1's parser and
+converts the result to kdl 6.7.1's tree. Measured in a Rust program on
+kdl 6.7.1 with `v1`, built and measured as the figures above, on Linux,
+macOS, and Windows (setdef/Ferro#273):
+
+| Call | Linux | macOS | Windows |
+|---|---|---|---|
+| kdl 4.7.1's parse, levels to a MiB | 424 | 416 | 396 |
+| the conversion to kdl 6.7.1's tree, levels to a MiB | 504 | 520 | 468 |
+| a KDL 1 block comment, pairs of `*a` to a MiB | 1,696 | 1,568 | 1,432 |
+
+kdl 4.7.1's parse takes 2.6 times as many levels to a MiB as the parse of
+KDL 2 (165 on Linux), so on a 256 MiB stack it reaches about 105,000 to
+110,000 levels. Memory is what bounds `parse_v1`, not the stack: the
+conversion `From<kdlv1::KdlDocument>` and `From<kdlv1::KdlNode>` clone
+each node's children as they convert (`src/document.rs:461-462`,
+`src/node.rs:423`), so each level clones its whole subtree. The memory
+grows with the square of the depth, about 0.49 KB times the depth squared
+(34 MB at 250 levels, 492 MB at 1,000, and 4.38 GB at 3,000 on Linux,
+and the same on macOS), and so does the time (6 s at 3,000). At 4,000
+levels, a document of about 16 KB needed 7.8 GB. kdl 4.7.1's own parse is
+linear. The RDoc and the README therefore size KDL 1 input by memory,
+about 0.5 KB times the square of its nesting depth.
+
+A KDL 1 block comment recurses once for each token
+(kdl 4.7.1 `parser.rs:545-558`): about 1.6 times as far as KDL 2's in
+characters, and an unclosed one overflows at the same length as a closed
+one. No input to `parse_v1`, the conversions, or a comment panics, and an
+unclosed comment returns an error. `test_v1.rb` parses 700 levels, deeper
+than a Ruby thread's 1 MiB holds for kdl 4.7.1's parse, from another
+thread, and a document of 20,000 nodes with the GVL released.
+
 ### A thread with a large stack
 
 A parse runs on a thread of its own with a 256 MiB stack, and the calling
@@ -1293,17 +1332,36 @@ for the optional dependency of that name. The gem's dependency line takes
   and time drop theirs, lost on setdef/Ferro#273: those features add
   serde's traits to the crate's types, while kdl's adds functions a Ruby
   caller can match on Ruby's data.
-- `v1` and `v1-fallback` change behavior, so the translation table offers
+- `v1` and `v1-fallback` change behavior, so `cargo-features.md` offers
   them at install: `v1` adds `parse_v1`, `v1_to_v2`, `v2_to_v1`, and
   `ensure_v1`, and changes what `KdlEntry::autoformat` writes for a kept
   format (`src/entry.rs:184-185`), and `v1-fallback` changes what every
-  `parse` accepts. This slice offers neither, since it binds nothing that
-  either changes: `parse` is `parse_v2` without `v1-fallback`
-  (`src/document.rs:347-369`), and a Rust test pins it. The slice that
-  binds what they add offers them.
+  `parse` accepts, though `KdlNode::from_str` does not fall back
+  (`src/node.rs:812-818`). `v1` is offered, and `v1-fallback` is offered
+  by the slice that binds what it changes: `parse` is `parse_v2` without
+  it (`src/document.rs:347-369`), and a Rust test pins that.
 
-With nothing offered, the gem defines no `FEATURES` constant and has no
-`[features]` table.
+`[features]` is `default = []` and `v1 = ["kdl/v1"]`, with `span` and
+`serde` kept on the dependency line. `extconf.rb` reads `--features` and
+`--no-default-features` as the other gems' do, and `Ferro::Kdl::FEATURES`
+lists what the build has, from `Native.features`, which reads `cfg!`.
+`parse_v1` and its native functions exist only in a build with `v1`
+(`lib/ferro/kdl/v1.rb`, `sig/ferro/kdl/v1.rbs`, the `feature_sigs` row),
+as the platform row of `translation.md` has it. The option set is
+`v1 => --features=v1` on every platform, since kdl is pure computation,
+and CI's `options` job runs it on Linux. The tests branch on `FEATURES`,
+so the default build fails when `v1` leaks into it
+(`test_features.rb`), and a build with it ports kdl's own
+`v1_to_v2_format` test, which pins the changed `autoformat`
+(`test_v1.rb`; `v1_v2_conversions` waits for `v1_to_v2` and `v2_to_v1`).
+
+Declaring `v1` adds six packages to `Cargo.lock`, all of kdl 4.7.1's
+parser, which `parse_v1` needs and the gem has no way to do without: kdl
+4.7.1 itself, miette 5.10.0 and miette-derive 5.10.0 (its error type),
+thiserror 1.0.69 and thiserror-impl 1.0.69, and once_cell 1.21.4. They
+are linked only into a build with `v1`; Cargo locks every declared
+feature, and a default build compiles none of them. A precompiled gem
+carries the defaults, so it does not link them.
 
 ## Precompiled gems
 

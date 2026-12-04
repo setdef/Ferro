@@ -101,6 +101,19 @@ fn from_str_text(text: &str) -> Result<KdlDocument, KdlError> {
     text.parse()
 }
 
+/// `KdlDocument::parse_v1` (`src/document.rs:377-382`), which kdl 4.7.1
+/// parses and kdl converts to its own tree.
+#[cfg(feature = "v1")]
+fn parse_v1_text(text: &str) -> Result<KdlDocument, KdlError> {
+    KdlDocument::parse_v1(text)
+}
+
+/// `KdlDocument.parse_v1`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn parse_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    parse_with(ruby, text, parse_v1_text)
+}
+
 /// Parses `text` with `parser`, without the GVL, on a large stack.
 fn parse_with(ruby: &Ruby, text: String, parser: Parser) -> Result<Value, Error> {
     let outcome = gvl::released(ruby, move || {
@@ -479,6 +492,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("parse", function!(parse, 1))?;
     native.define_singleton_method("parse_v2", function!(parse_v2, 1))?;
     native.define_singleton_method("from_str", function!(from_str, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("parse_v1", function!(parse_v1, 1))?;
     native.define_singleton_method("document_to_s", function!(to_s, 1))?;
     native.define_singleton_method("document_debug", function!(debug, 1))?;
     native.define_singleton_method("document_eq", function!(eq, 2))?;
@@ -519,6 +534,18 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{parse_text, parse_v2_text};
+
+    /// `parse_v1` reads KDL version 1 through kdl 4.7.1, where `true` is a
+    /// value, and a document prints back as it was read
+    /// (`src/document.rs:377-382`).
+    #[cfg(feature = "v1")]
+    #[test]
+    fn parse_v1_reads_kdl_1_and_prints_it_back() {
+        let text = "// a\nnode \"two\" true null key=false {\n    child 0x10;\n}\n";
+        assert_eq!(super::parse_v1_text(text).unwrap().to_string(), text);
+        assert!(parse_v2_text("node true").is_err());
+        assert!(super::parse_v1_text("node #true").is_err());
+    }
 
     /// kdl's `Display` writes a parsed document back as it was read, which
     /// the Ruby tests rely on.

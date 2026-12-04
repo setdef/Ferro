@@ -112,6 +112,18 @@ fn parse(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, parse_text)
 }
 
+/// `KdlEntry::parse_v1` (`src/entry.rs:217-222`).
+#[cfg(feature = "v1")]
+fn parse_v1_text(text: &str) -> Result<KdlEntry, KdlError> {
+    KdlEntry::parse_v1(text)
+}
+
+/// `KdlEntry.parse_v1`, only in a build with `v1`.
+#[cfg(feature = "v1")]
+fn parse_v1(ruby: &Ruby, text: String) -> Result<Value, Error> {
+    parse_with(ruby, text, parse_v1_text)
+}
+
 /// `KdlEntry`'s `FromStr` (`src/entry.rs:469-475`).
 fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, from_str_text)
@@ -472,6 +484,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.const_set("NO_SUCH_PROPERTY", NO_SUCH_PROPERTY)?;
     native.define_singleton_method("entry_parse", function!(parse, 1))?;
     native.define_singleton_method("entry_from_str", function!(from_str, 1))?;
+    #[cfg(feature = "v1")]
+    native.define_singleton_method("entry_parse_v1", function!(parse_v1, 1))?;
     native.define_singleton_method("entry_name", function!(name, 1))?;
     native.define_singleton_method("entry_ty", function!(ty, 1))?;
     native.define_singleton_method("entry_value", function!(entry_value, 1))?;
@@ -517,6 +531,16 @@ mod tests {
 
     use super::{from_str_text, parse_text, ARGUMENT_OUT_OF_RANGE, NO_SUCH_PROPERTY};
     use crate::panic_of;
+
+    /// `parse_v1` reads KDL version 1 (`src/entry.rs:217-222`).
+    #[cfg(feature = "v1")]
+    #[test]
+    fn parse_v1_reads_kdl_1() {
+        let entry = super::parse_v1_text("key=null").unwrap();
+        assert_eq!(entry.name().map(kdl::KdlIdentifier::value), Some("key"));
+        assert_eq!(entry.value(), &kdl::KdlValue::Null);
+        assert!(parse_text("key=null").is_err());
+    }
 
     /// The message of the panic `index` raises on `node`.
     fn panic_text(index: impl FnOnce() -> String) -> String {

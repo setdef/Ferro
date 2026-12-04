@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    module Native
+      def self.parse_v1: (String text) -> (Document | diagnosed)
+      def self.node_parse_v1: (String text) -> (Node | diagnosed)
+      def self.entry_parse_v1: (String text) -> (Entry | diagnosed)
+      def self.identifier_parse_v1: (String text) -> (Identifier | diagnosed)
+    end
+  end
+end

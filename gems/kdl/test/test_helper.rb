@@ -44,7 +44,10 @@ module KdlSuite
   # through cargo metadata, which wants every platform's crates.
   def self.crate_dir
     @crate_dir ||= begin
-      version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "kdl"\nversion = "([^"]+)"$/, 1]
+      # The lockfile locks kdl 4.7.1 too, for the v1 feature, which parses
+      # KDL 1; the crate the gem binds is the newer.
+      version = File.read(File.join(ROOT, "Cargo.lock")).scan(/^name = "kdl"\nversion = "([^"]+)"$/).flatten
+        .max_by { |each| Gem::Version.new(each) }
       home = ENV.fetch("CARGO_HOME", File.join(Dir.home, ".cargo"))
       # A pattern treats backslashes as escapes, and a Windows CARGO_HOME
       # has them, so the home is the glob's base rather than its pattern.
