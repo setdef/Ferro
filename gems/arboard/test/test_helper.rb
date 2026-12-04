@@ -131,6 +131,61 @@ module ClipboardSuite
     private_class_method :helper
   end
 
+  # Under Wayland, a write returns before the compositor has the selection.
+  # wl-clipboard-rs reports a write done once a thread of its own has
+  # queued the request that sets the selection (wl-clipboard-rs 0.9.4
+  # src/copy.rs:953-957, :1050-1061), but the request waits in the
+  # connection's buffer (wayland-backend 0.3.17
+  # src/rs/client_impl/mod.rs:482) until that thread first dispatches
+  # (src/copy.rs:567-570; wayland-client 0.31.15 src/event_queue.rs:404),
+  # which can be after the write returns. A read on a new connection that
+  # the compositor handles first sees the selection from before the write,
+  # which is empty or has other types, so it raises ContentNotAvailable
+  # (src/paste.rs:249, :392) or reads what the last test left. A loaded
+  # machine does this: with six busy processes sharing two cores, a few
+  # iterations in a hundred of this gem's clipboard tests failed so.
+  #
+  # So under Wayland each write waits until the threads it started have
+  # dispatched, which they do after they send the request: such a thread
+  # sleeps in poll, where one that has not yet dispatched is runnable. A
+  # thread that is gone has served its source and finished. The wait is
+  # best effort, since a thread of this process that a test starts at the
+  # same time may keep running, and it ends after two seconds.
+  module WaylandWrites
+    TASKS = "/proc/self/task"
+
+    %i[native_set_text native_set_html native_set_image native_set_file_list].each do |name|
+      define_method(name) do |*arguments|
+        before = Dir.children(TASKS)
+        result = super(*arguments)
+        WaylandWrites.await_dispatch(before)
+        result
+      end
+      private name
+    end
+
+    # Waits until every thread that began since +before+ is not runnable.
+    def self.await_dispatch(before)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      until (Dir.children(TASKS) - before).none? { |thread| runnable?(thread) }
+        return if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        sleep 0.001
+      end
+    end
+
+    # Whether the kernel has +thread+ running or ready to run
+    # (proc_pid_stat(5): the field after the name in parentheses).
+    def self.runnable?(thread)
+      stat = File.read("#{TASKS}/#{thread}/stat")
+      stat[stat.rindex(")") + 2] == "R"
+    rescue SystemCallError
+      false
+    end
+  end
+
+  Ferro::Arboard::Clipboard.prepend(WaylandWrites) if Desktop.allowed? && wayland?
+
   # Settles X11's events once a desktop test ends (X11Events).
   def teardown
     X11Events.settle(clipboard) if Desktop.allowed? && X11Events.x11?
