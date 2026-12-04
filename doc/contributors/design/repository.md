@@ -342,7 +342,10 @@ script holds. rb-sys links such an extension against the dynamic libc
 (`-C target-feature=-crt-static`), but rustup's musl toolchains link C
 statically by default, and Cargo stops with "cannot produce cdylib" for
 such a target unless `RUSTFLAGS` carries the flag too, so the script
-sets it there. Where manylinux checks a glibc floor, the musl build
+sets it there. The container's home, with its rustup and Cargo's
+downloads, is a folder of the checkout's (`tmp/musl-home-<cpu>`), never
+the machine's own, since a musl rustup in the machine's `~/.cargo` would
+replace the Rust that its other steps run. Where manylinux checks a glibc floor, the musl build
 checks that the gem installs and loads in a second container of the same
 image that holds no compiler, no Rust, and no git, as a user on Alpine
 installs it. The script takes its container tool from `CONTAINER`

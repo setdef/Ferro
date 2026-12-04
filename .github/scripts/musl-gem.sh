@@ -16,7 +16,11 @@
 # build container installs Alpine's build packages and libclang for bindgen,
 # and the Rust that mise.toml pins through rustup-init for the musl host,
 # whose SHA-256 is pinned below. The bundle goes into a folder of the
-# container's. The gem lands in pkg/, as rake package:native puts it.
+# container's. The container's home is a folder of the checkout's
+# (tmp/musl-home-CPU, which .gitignore covers), never the machine's own:
+# a musl rustup in the machine's ~/.cargo would replace the Rust that the
+# machine's own steps run. The gem lands in pkg/, as rake package:native
+# puts it.
 # CONTAINER names the container tool: docker, unless set (podman).
 set -eu
 
@@ -75,8 +79,9 @@ if [ "${1:-}" = --inside ]; then
   bundle exec rake "package:native:$gem[$tag]"
   bundle exec rake "package:deliver:$gem"
   # The container's root made pkg/ and the gem, which the runner's user
-  # then could not write to; give them to the checkout's owner.
-  chown -R "$(stat -c %u:%g .)" pkg
+  # then could not write to; give them, and the container's home, to the
+  # checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg "$HOME"
   exit 0
 fi
 
@@ -108,13 +113,17 @@ tag=${3:-}
 runtime=${CONTAINER:-docker}
 # A worktree's .git is a file that names a folder elsewhere; the rake
 # tasks read git, so the container gets that folder and the common one.
+# The container's home holds its git settings, rustup, and Cargo's
+# downloads, kept between runs in the checkout, apart from the machine's.
+home=$PWD/tmp/musl-home-$(uname -m)
+mkdir -p "$home"
 set --
 for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=absolute --git-common-dir)"; do
   set -- "$@" --volume "$dir:$dir"
 done
 "$runtime" run --rm \
-  --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \
-  --env HOME="$HOME" "$@" \
+  --volume "$PWD:$PWD" --workdir "$PWD" \
+  --env HOME="$home" "$@" \
   "$image" sh "$PWD/.github/scripts/musl-gem.sh" --inside "$gem" "$tag"
 exec "$runtime" run --rm --volume "$PWD:$PWD:ro" --workdir "$PWD" \
   "$image" sh "$PWD/.github/scripts/musl-gem.sh" --bare "$gem"
