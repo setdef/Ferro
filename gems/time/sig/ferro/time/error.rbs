@@ -54,6 +54,11 @@ module Ferro
       # message
       # :   String, or `nil` for the class name. Another object becomes its
       #     `to_s`, as with Exception.new; nothing is raised.
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error.new.message # => "Ferro::Time::Error"
+      #     Ferro::Time::Error.new("the clock stopped").message # => "the clock stopped"
       def initialize: (?String? message) -> void
       # The Error that holds `error`: `error` itself, or, for an error under
       # Error::Parse, its twin under Error::TryFromParsed or
@@ -244,6 +249,11 @@ module Ferro
         # message
         # :   String, or `nil` for the crate's message. Another object becomes
         #     its `to_s`, as with Exception.new; nothing is raised.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::ConversionRange.new.message # => "Source value is out of range for the target type"
+        #     Ferro::Time::Error::ConversionRange.new("seconds past 64 bits").message # => "seconds past 64 bits"
         def initialize: (?String? message) -> void
       end
 
@@ -294,10 +304,32 @@ module Ferro
         private def self.converted_range: (ComponentRange range) -> ComponentRange
 
         # The name of the component whose value was out of range.
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Time::Time.from_hms(24, 0, 0)
+        #     rescue Ferro::Time::Error::ComponentRange => e
+        #       e.name # => "hour"
+        #     end
         attr_reader name: String
         # Whether the value's permitted range is conditional, i.e. whether an
         # input with this value could have succeeded if the values of other
         # components were different.
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::February, 29)
+        #     rescue Ferro::Time::Error::ComponentRange => e
+        #       e.is_conditional # => true
+        #     end
+        #
+        #     begin
+        #       Ferro::Time::Time.from_hms(24, 0, 0)
+        #     rescue Ferro::Time::Error::ComponentRange => e
+        #       e.is_conditional # => false
+        #     end
         attr_reader is_conditional: bool
 
         # Creates the error for the component `name`.
@@ -307,6 +339,13 @@ module Ferro
         #
         # is_conditional
         # :   `true` or `false`. Raises TypeError for another value.
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::ComponentRange.new("hour", false)
+        #     error.message # => "hour was not in range"
+        #     error.debug # => "ComponentRange { name: \"hour\", is_conditional: false }"
+        #     Ferro::Time::Error::ComponentRange.new(:hour, false) # raises TypeError
         def initialize: (String name, bool is_conditional) -> void
         # Whether `other` is an equal ComponentRange, as #== says. The crate
         # derives `Hash` (Rust's hashing of a value, generated from the fields)
@@ -315,9 +354,23 @@ module Ferro
         #
         # other
         # :   Object.
+        #
+        # ### Example
+        #
+        #     range = Ferro::Time::Error::ComponentRange.new("day", true)
+        #     range.eql?(Ferro::Time::Error::ComponentRange.new("day", true)) # => true
+        #     range.eql?(Ferro::Time::Error::ComponentRange.new("day", false)) # => false
+        #     counts = { range => 1 }
+        #     counts[Ferro::Time::Error::ComponentRange.new("day", true)] # => 1
         def eql?: (Object other) -> bool
         # A hash of the value, the same for every equal ComponentRange, as
         # time's derived `Hash` is.
+        #
+        # ### Example
+        #
+        #     first = Ferro::Time::Error::ComponentRange.new("day", true)
+        #     second = Ferro::Time::Error::ComponentRange.new("day", true)
+        #     first.hash == second.hash # => true
         def hash: () -> Integer
         # The fields time's value holds, as `new` takes them.
         private def debug_fields: () -> Array[String | bool | Integer]
@@ -356,6 +409,11 @@ module Ferro
         # message
         # :   String, or `nil` for the crate's message. Another object becomes
         #     its `to_s`, as with Exception.new; nothing is raised.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::IndeterminateOffset.new.message # => "The system's UTC offset could not be determined"
+        #     Ferro::Time::Error::IndeterminateOffset.new("no zone data").message # => "no zone data"
         def initialize: (?String? message) -> void
       end
 
@@ -397,6 +455,11 @@ module Ferro
         # message
         # :   String, or `nil` for the crate's message. Another object becomes
         #     its `to_s`, as with Exception.new; nothing is raised.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::DifferentVariant.new.message # => "value was of a different variant than required"
+        #     Ferro::Time::Error::DifferentVariant.new("not a component").message # => "not a component"
         def initialize: (?String? message) -> void
       end
 
@@ -434,6 +497,11 @@ module Ferro
         # message
         # :   String, or `nil` for the crate's message. Another object becomes
         #     its `to_s`, as with Exception.new; nothing is raised.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::InvalidVariant.new.message # => "value was not a valid variant"
+        #     Ferro::Time::Error::InvalidVariant.new("not a month").message # => "not a month"
         def initialize: (?String? message) -> void
       end
 
@@ -510,6 +578,12 @@ module Ferro
           # message
           # :   String, or `nil` for the crate's message. Another object becomes
           #     its `to_s`, as with Exception.new; nothing is raised.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::Format::InsufficientTypeInformation.new
+          #     error.message # => "The type being formatted does not contain sufficient information to format a component."
+          #     Ferro::Time::Error::Format::InsufficientTypeInformation.new("no hour").message # => "no hour"
           def initialize: (?String? message) -> void
         end
 
@@ -529,6 +603,12 @@ module Ferro
           # component
           # :   String, the name of the component. Raises TypeError for
           #     another class.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::Format::InvalidComponent.new("year")
+          #     error.message # => "The year component cannot be formatted into the requested format."
+          #     Ferro::Time::Error::Format::InvalidComponent.new(:year) # raises TypeError
           def initialize: (String component) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -536,8 +616,19 @@ module Ferro
           # leaves it ([the Coming from Rust section of
           # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern does.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::Format::InvalidComponent.new("year")
+          #     in Ferro::Time::Error::Format::InvalidComponent[name]
+          #       name # => "year"
+          #     end
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::InvalidComponent.new("year").to_a # => ["year"]
           def to_a: () -> [String]
         end
 
@@ -557,6 +648,12 @@ module Ferro
           #
           # is_conditional
           # :   `true` or `false`. Raises TypeError for another value.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::Format::ComponentRange.new("year", false)
+          #     error.message # => "year was not in range"
+          #     Ferro::Time::Error::Format::ComponentRange.new("year", nil) # raises TypeError
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -576,8 +673,20 @@ module Ferro
           # `in ComponentRange[range]` reads as Rust's pattern does. The variant
           # has no field besides that range; the name and conditionality are the
           # held range's.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::Format::ComponentRange.new("year", false)
+          #     in Ferro::Time::Error::Format::ComponentRange[range]
+          #       range.name # => "year"
+          #     end
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::ComponentRange.new("year", false).to_a.map(&:class)
+          #     # => [Ferro::Time::Error::ComponentRange]
           def to_a: () -> [Error::ComponentRange]
         end
 
@@ -615,17 +724,38 @@ module Ferro
           # :   IOError or SystemCallError, or a String, the message of a new
           #     IOError; `nil` holds a new IOError with no message. Another
           #     class, such as an Integer, raises `TypeError`.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new).message # => "Broken pipe"
+          #     Ferro::Time::Error::Format::StdIo.new("closed stream").source.message # => "closed stream"
+          #     Ferro::Time::Error::Format::StdIo.new(32) # raises TypeError
           def initialize: (?(IOError | SystemCallError | String)? error) -> void
           # The I/O error this holds, as time's `Format::source`
           # answers it
           # ([src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91)).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new).source.class # => Errno::EPIPE
           def source: () -> (IOError | SystemCallError)
           # The variant's one field, the I/O error, positional as Rust leaves it
           # ([the Coming from Rust section of
           # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in StdIo[error]` reads as Rust's pattern does.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new)
+          #     in Ferro::Time::Error::Format::StdIo[Errno::EPIPE => error]
+          #       error.message # => "Broken pipe"
+          #     end
           def deconstruct: () -> [IOError | SystemCallError]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new).to_a.map(&:class) # => [Errno::EPIPE]
           def to_a: () -> [IOError | SystemCallError]
         end
 
@@ -657,6 +787,14 @@ module Ferro
           #
           # format
           # :   Error::Format.
+          #
+          # ### Example
+          #
+          #     using Ferro::Time::Error::Format::IoErrorConversion
+          #
+          #     format = Ferro::Time::Error::Format::StdIo.new("closed stream")
+          #     IOError.try_from(format).message # => "closed stream"
+          #     SystemCallError.try_from(format) # raises TypeError
           def try_from: (Object format) -> (IOError | SystemCallError)
         end
       end
@@ -707,6 +845,11 @@ module Ferro
           # message
           # :   String, or `nil` for the crate's message. Another object becomes
           #     its `to_s`, as with Exception.new; nothing is raised.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::ParseFromDescription::InvalidLiteral.new.message # => "a character literal was not valid"
+          #     Ferro::Time::Error::ParseFromDescription::InvalidLiteral.new("expected a dash").message # => "expected a dash"
           def initialize: (?String? message) -> void
         end
 
@@ -723,6 +866,12 @@ module Ferro
           # name
           # :   String, the name of the component. Raises TypeError for
           #     another class.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::ParseFromDescription::InvalidComponent.new("month")
+          #     error.message # => "the 'month' component could not be parsed"
+          #     Ferro::Time::Error::ParseFromDescription::InvalidComponent.new(nil) # raises TypeError
           def initialize: (String name) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -730,8 +879,19 @@ module Ferro
           # leaves it ([the Coming from Rust section of
           # Ferro::Time](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern does.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::ParseFromDescription::InvalidComponent.new("month")
+          #     in Ferro::Time::Error::ParseFromDescription::InvalidComponent[name]
+          #       name # => "month"
+          #     end
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::ParseFromDescription::InvalidComponent.new("month").to_a # => ["month"]
           def to_a: () -> [String]
         end
 
@@ -748,6 +908,11 @@ module Ferro
           # message
           # :   String, or `nil` for the crate's message. Another object becomes
           #     its `to_s`, as with Exception.new; nothing is raised.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::ParseFromDescription::UnexpectedTrailingCharacters.new
+          #     error.message # => "unexpected trailing characters; the end of input was expected"
           def initialize: (?String? message) -> void
         end
       end
@@ -815,6 +980,11 @@ module Ferro
           # message
           # :   String, or `nil` for the crate's message. Another object becomes
           #     its `to_s`, as with Exception.new; nothing is raised.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::TryFromParsed::InsufficientInformation.new
+          #     error.message # => "the `Parsed` struct did not include enough information to construct the type"
           def initialize: (?String? message) -> void
         end
 
@@ -834,6 +1004,12 @@ module Ferro
           #
           # is_conditional
           # :   `true` or `false`. Raises TypeError for another value.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false)
+          #     error.message # => "hour was not in range"
+          #     error.source.is_conditional # => false
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -853,8 +1029,20 @@ module Ferro
           # `in ComponentRange[range]` reads as Rust's pattern does. The variant
           # has no field besides that range; the name and conditionality are the
           # held range's.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false)
+          #     in Ferro::Time::Error::TryFromParsed::ComponentRange[range]
+          #       range.name # => "hour"
+          #     end
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false).to_a.map(&:class)
+          #     # => [Ferro::Time::Error::ComponentRange]
           def to_a: () -> [Error::ComponentRange]
         end
       end
@@ -968,6 +1156,11 @@ module Ferro
           #     # => [Ferro::Time::Error::TryFromParsed::InsufficientInformation]
           def deconstruct: () -> [Error::TryFromParsed]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.to_a.map(&:class)
+          #     # => [Ferro::Time::Error::TryFromParsed::InsufficientInformation]
           def to_a: () -> [Error::TryFromParsed]
 
           # The parsed input did not include enough information to construct
@@ -983,6 +1176,11 @@ module Ferro
             # message
             # :   String, or `nil` for the crate's message. Another object
             #     becomes its `to_s`, as with Exception.new; nothing is raised.
+            #
+            # ### Example
+            #
+            #     error = Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new
+            #     error.message # => "the `Parsed` struct did not include enough information to construct the type"
             def initialize: (?String? message) -> void
           end
 
@@ -1003,6 +1201,12 @@ module Ferro
             #
             # is_conditional
             # :   `true` or `false`. Raises TypeError for another value.
+            #
+            # ### Example
+            #
+            #     error = Ferro::Time::Error::Parse::TryFromParsed::ComponentRange.new("day", true)
+            #     error.message # => "day was not in range"
+            #     Ferro::Time::Error::Parse::TryFromParsed::ComponentRange.new("day", 1) # raises TypeError
             def initialize: (String name, bool is_conditional) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1043,6 +1247,11 @@ module Ferro
           #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").to_a.first.to_a # => ["year"]
           def deconstruct: () -> [Error::ParseFromDescription]
           # The variant's fields as an Array, as #deconstruct gives them.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidLiteral.new.to_a.map(&:class)
+          #     # => [Ferro::Time::Error::ParseFromDescription::InvalidLiteral]
           def to_a: () -> [Error::ParseFromDescription]
 
           # A string literal was not what was expected.
@@ -1057,6 +1266,11 @@ module Ferro
             # message
             # :   String, or `nil` for the crate's message. Another object
             #     becomes its `to_s`, as with Exception.new; nothing is raised.
+            #
+            # ### Example
+            #
+            #     error = Ferro::Time::Error::Parse::ParseFromDescription::InvalidLiteral.new
+            #     error.message # => "a character literal was not valid"
             def initialize: (?String? message) -> void
           end
 
@@ -1074,6 +1288,11 @@ module Ferro
             # name
             # :   String, the name of the component. Raises TypeError for
             #     another class.
+            #
+            # ### Example
+            #
+            #     error = Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("offset hour")
+            #     error.message # => "the 'offset hour' component could not be parsed"
             def initialize: (String name) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1099,6 +1318,11 @@ module Ferro
             # message
             # :   String, or `nil` for the crate's message. Another object
             #     becomes its `to_s`, as with Exception.new; nothing is raised.
+            #
+            # ### Example
+            #
+            #     error = Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters.new
+            #     error.message # => "unexpected trailing characters; the end of input was expected"
             def initialize: (?String? message) -> void
           end
         end
@@ -1144,6 +1368,14 @@ module Ferro
         #     Ferro::Time::FormatDescription.parse_owned(3, "[foo") # raises Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket
         class UnclosedOpeningBracket < InvalidFormatDescription
           # The zero-based index of the opening bracket.
+          #
+          # ### Example
+          #
+          #     begin
+          #       Ferro::Time::FormatDescription.parse_owned(3, "[year]-[month")
+          #     rescue Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket => e
+          #       e.index # => 7
+          #     end
           attr_reader index: Integer
 
           # Creates the error.
@@ -1152,6 +1384,12 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket.new(7)
+          #     error.message # => "unclosed opening bracket at byte index 7"
+          #     Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket.new(-1) # raises RangeError
           def initialize: (Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `UnclosedOpeningBracket { index, .. }` does.
@@ -1178,8 +1416,24 @@ module Ferro
         #     Ferro::Time::FormatDescription.parse_owned(3, "[foo]") # raises Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName
         class InvalidComponentName < InvalidFormatDescription
           # The name of the invalid component name.
+          #
+          # ### Example
+          #
+          #     begin
+          #       Ferro::Time::FormatDescription.parse_owned(3, "[foo]")
+          #     rescue Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName => e
+          #       e.name # => "foo"
+          #     end
           attr_reader name: String
           # The zero-based index the component name starts at.
+          #
+          # ### Example
+          #
+          #     begin
+          #       Ferro::Time::FormatDescription.parse_owned(3, "[foo]")
+          #     rescue Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName => e
+          #       e.index # => 1
+          #     end
           attr_reader index: Integer
 
           # Creates the error.
@@ -1191,6 +1445,12 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName.new("foo", 1)
+          #     error.message # => "invalid component name `foo` at byte index 1"
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName.new("foo", 1.0) # raises TypeError
           def initialize: (String name, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `InvalidComponentName { name, index, .. }` does.
@@ -1217,8 +1477,16 @@ module Ferro
         #     Ferro::Time::FormatDescription.parse_owned(3, "[day bar]") # raises Ferro::Time::Error::InvalidFormatDescription::InvalidModifier
         class InvalidModifier < InvalidFormatDescription
           # The value of the invalid modifier.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifier.new("bar", 5).value # => "bar"
           attr_reader value: String
           # The zero-based index the modifier starts at.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifier.new("bar", 5).index # => 5
           attr_reader index: Integer
 
           # Creates the error.
@@ -1230,6 +1498,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::InvalidModifier.new("bar", 5)
+          #     error.message # => "invalid modifier `bar` at byte index 5"
           def initialize: (String value, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `InvalidModifier { value, index, .. }` does.
@@ -1256,6 +1529,10 @@ module Ferro
         #     Ferro::Time::FormatDescription.parse_owned(3, "[]") # raises Ferro::Time::Error::InvalidFormatDescription::MissingComponentName
         class MissingComponentName < InvalidFormatDescription
           # The zero-based index where the component name should start.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::MissingComponentName.new(1).index # => 1
           attr_reader index: Integer
 
           # Creates the error.
@@ -1264,6 +1541,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::MissingComponentName.new(1)
+          #     error.message # => "missing component name at byte index 1"
           def initialize: (Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `MissingComponentName { index, .. }` does.
@@ -1290,8 +1572,16 @@ module Ferro
         #     Ferro::Time::FormatDescription.parse_owned(3, "[ignore]") # raises Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier
         class MissingRequiredModifier < InvalidFormatDescription
           # The name of the modifier that is missing.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier.new("count", 1).name # => "count"
           attr_reader name: String
           # The zero-based index of the component.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier.new("count", 1).index # => 1
           attr_reader index: Integer
 
           # Creates the error.
@@ -1303,6 +1593,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier.new("count", 1)
+          #     error.message # => "missing required modifier `count` for component at byte index 1"
           def initialize: (String name, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `MissingRequiredModifier { name, index, .. }` does.
@@ -1330,8 +1625,16 @@ module Ferro
         #     # => "expected closing bracket at byte index 3"
         class Expected < InvalidFormatDescription
           # What was expected to be present, but wasn't.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::Expected.new("closing bracket", 3).what # => "closing bracket"
           attr_reader what: String
           # The zero-based index the item was expected to be found at.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::Expected.new("closing bracket", 3).index # => 3
           attr_reader index: Integer
 
           # Creates the error.
@@ -1343,6 +1646,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::Expected.new("closing bracket", 3)
+          #     error.message # => "expected closing bracket at byte index 3"
           def initialize: (String what, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `Expected { what, index, .. }` does.
@@ -1370,10 +1678,25 @@ module Ferro
         #     # => "x is not supported at byte index 0"
         class NotSupported < InvalidFormatDescription
           # The behavior that is not supported.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("optional", "a borrowed description", 0).what
+          #     # => "optional"
           attr_reader what: String
           # The context in which the behavior is not supported.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("optional", "a borrowed description", 0).context
+          #     # => "a borrowed description"
           attr_reader context: String
           # The zero-based index the error occurred at.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("optional", "a borrowed description", 0).index
+          #     # => 0
           attr_reader index: Integer
 
           # Creates the error. An empty `context` leaves the context out of the
@@ -1390,6 +1713,13 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("optional", "a borrowed description", 0).message
+          #     # => "optional is not supported in a borrowed description at byte index 0"
+          #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("optional", "", 0).message
+          #     # => "optional is not supported at byte index 0"
           def initialize: (String what, String context, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `NotSupported { what, context, index, .. }` does.
@@ -1417,8 +1747,16 @@ module Ferro
         #     # raises Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier
         class DuplicateModifier < InvalidFormatDescription
           # The name of the modifier that is duplicated.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier.new("padding", 18).name # => "padding"
           attr_reader name: String
           # The zero-based index of the second occurrence of the modifier.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier.new("padding", 18).index # => 18
           attr_reader index: Integer
 
           # Creates the error.
@@ -1430,6 +1768,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     error = Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier.new("padding", 18)
+          #     error.message # => "duplicate modifier `padding` at byte index 18"
           def initialize: (String name, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `DuplicateModifier { name, index, .. }` does.
@@ -1458,10 +1801,25 @@ module Ferro
         class InvalidModifierCombination < InvalidFormatDescription
           # The modifier that is not valid in combination with the other
           # modifiers.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("case_sensitive", "for numerical month", 9).modifier
+          #     # => "case_sensitive"
           attr_reader modifier: String
           # The context in which the modifier is not valid.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("case_sensitive", "for numerical month", 9).context
+          #     # => "for numerical month"
           attr_reader context: String
           # The zero-based index the error occurred at.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("case_sensitive", "for numerical month", 9).index
+          #     # => 9
           attr_reader index: Integer
 
           # Creates the error.
@@ -1476,6 +1834,11 @@ module Ferro
           # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("case_sensitive", "for numerical month", 9).message
+          #     # => "the `case_sensitive` modifier is not valid at byte index 9 for numerical month"
           def initialize: (String modifier, String context, Integer index) -> void
           # The error's fields by the crate's names, so a pattern matches them
           # by those names, as Rust's `InvalidModifierCombination { modifier, context, index, .. }` does.
