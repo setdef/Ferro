@@ -56,7 +56,7 @@ module Ferro
             raise TypeError, "wrong argument type #{key.class} (expected #{Code})" unless key.is_a?(Code)
             raise TypeError, "wrong argument type #{repeat.class} (expected true or false)" unless [true, false].include?(repeat)
 
-            bits, _, repeat, id = GlobalHotkey.__send__(:settle, Native.hotkey_new(mods&.bits, key.to_s, repeat))
+            bits, _, repeat, id = GlobalHotkey.__send__(:settle, Native.hotkey_new(mods&.bits, key.to_s, repeat ? true : false))
             literal(Modifiers.from_bits_retain(bits), key, repeat, id)
           end
           private :construct
