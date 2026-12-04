@@ -11,7 +11,7 @@ module Ferro
       def self.seal(copy)
         case copy
         when ::Array then copy.each { |item| seal(item) }
-        when Owned then copy.__send__(:native).freeze
+        when Owned then (_ = copy).__send__(:native).freeze
         end
         copy.freeze
       end
@@ -61,7 +61,7 @@ module Ferro
         Native.release(@native)
         raise unless failing
       ensure
-        Owned.seal(copy)
+        Owned.seal(_ = copy)
       end
 
       private def lend_value(method, read, write)

@@ -140,10 +140,10 @@ module Ferro
       def name_mut(&)
         return name unless block_given?
 
-        lend_copy(
+        _ = lend_copy(
           :name_mut,
           -> { KdlIdentifier.__send__(:new, Native.node_name(native)) },
-          -> (copy) { Native.node_return_name(native, copy.__send__(:native)) },
+          -> (copy) { Native.node_return_name(native, (_ = copy).__send__(:native)) },
           &
         )
       end
@@ -154,7 +154,7 @@ module Ferro
         lend_value(
           :ty_mut,
           -> { [true, ty] },
-          -> (ty) { Native.node_return_ty(native, ty.nil? ? nil : Arguments.typed(KdlIdentifier, ty).__send__(:native)) },
+          -> (ty) { Native.node_return_ty(native, (_ = ty).nil? ? nil : Arguments.typed(KdlIdentifier, ty).__send__(:native)) },
           &
         )
       end
@@ -162,11 +162,11 @@ module Ferro
       def entries_mut(&)
         return entries unless block_given?
 
-        lend_copy(
+        _ = lend_copy(
           :entries_mut,
           -> { Native.node_entries_owned(native).map { |entry| KdlEntry.__send__(:new, entry) } },
           lambda { |copy|
-            Native.node_return_entries(native, copy.map { |entry| Arguments.typed(KdlEntry, entry).__send__(:native) })
+            Native.node_return_entries(native, (_ = copy).map { |entry| Arguments.typed(KdlEntry, entry).__send__(:native) })
           },
           &
         )
@@ -182,7 +182,7 @@ module Ferro
             entry = Native.node_entry_owned(native, parts)
             entry && KdlEntry.__send__(:new, entry)
           },
-          -> (copy) { Native.node_return_entry(native, parts, copy.__send__(:native)) },
+          -> (copy) { Native.node_return_entry(native, parts, (_ = copy).__send__(:native)) },
           &
         )
       end
@@ -210,7 +210,7 @@ module Ferro
           -> { [true, children] },
           lambda { |children|
             Native.node_return_children(native,
-              children.nil? ? nil : Arguments.typed(KdlDocument, children).__send__(:native))
+              (_ = children).nil? ? nil : Arguments.typed(KdlDocument, children).__send__(:native))
           },
           &
         )
@@ -220,11 +220,11 @@ module Ferro
         writable!
         unless block_given?
           Native.node_ensure_children(native)
-          return children
+          return _ = children
         end
 
         copy = KdlDocument.__send__(:new, Native.node_lend_ensured_children(native, borrower(:ensure_children)))
-        give(copy, -> (document) { Native.node_return_ensured_children(native, document.__send__(:native)) }, &)
+        give(copy, -> (document) { Native.node_return_ensured_children(native, (_ = document).__send__(:native)) }, &)
       end
 
       def format_mut(&)

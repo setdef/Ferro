@@ -162,7 +162,7 @@ module Ferro
 
       # Freezes a copy a block had once it is stored: an Array and each item
       # in it, and the native value of a document, node, or entry.
-      def self.seal: (top copy) -> void
+      def self.seal: (Object copy) -> void
 
       private def initialize_copy: (self source) -> void
       private def initialize_clone: (self source, ?freeze: bool?) -> void

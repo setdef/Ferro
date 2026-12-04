@@ -64,7 +64,7 @@ module Ferro
 
       def set_value(value)
         writable!
-        Native.entry_set_value(native, KdlValue.from(value).__send__(:parts))
+        Native.entry_set_value(native, (_ = KdlValue.from(value)).__send__(:parts))
       end
 
       def span
@@ -117,7 +117,7 @@ module Ferro
             name = Native.entry_name(native)
             name && KdlIdentifier.__send__(:new, name)
           },
-          -> (copy) { Native.entry_return_name(native, copy.__send__(:native)) },
+          -> (copy) { Native.entry_return_name(native, (_ = copy).__send__(:native)) },
           &
         )
       end
@@ -125,7 +125,7 @@ module Ferro
       def value_mut(&)
         return value unless block_given?
 
-        lend_value(
+        _ = lend_value(
           :value_mut,
           -> { [true, value] },
           -> (value) { Native.entry_return_value(native, Arguments.typed(KdlValue, value).__send__(:parts)) },
@@ -142,7 +142,7 @@ module Ferro
             ty = Native.entry_ty(native)
             ty && KdlIdentifier.__send__(:new, ty)
           },
-          -> (copy) { Native.entry_return_ty(native, copy.__send__(:native)) },
+          -> (copy) { Native.entry_return_ty(native, (_ = copy).__send__(:native)) },
           &
         )
       end
