@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On macOS, a second `GlobalHotKeyManager` made while the first lives no longer raises `Error::OsError`.
 - **Breaking:** The positional form of `HotKey.new` with an id is `HotKey.new(mods, key, repeat, id)`, the order of the crate's fields, where it was `HotKey.new(mods, key, id)`. A third positional argument is now `repeat`, so an Integer there raises `TypeError`.
 
+## [0.10.0] - 2026-12-04
+
 ### Fixed
 
 - Ractors that each make their first `GlobalHotKeyManager` at once no longer hang the process.
@@ -202,7 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.7...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.10.0
 [0.9.7]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.7
 [0.9.6]: https://github.com/setdef/Ferro/commit/589f7b67e9a4a2323c4e144ee967fcf694e783ce
 [0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.5
