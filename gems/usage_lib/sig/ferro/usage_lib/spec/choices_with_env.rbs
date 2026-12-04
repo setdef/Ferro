@@ -26,6 +26,7 @@ module Ferro
       #
       #     ENV["DEPLOY_ENVS"] = "production, canary"
       #     choices.values # => ["staging", "production", "canary"]
+      #     ENV.delete("DEPLOY_ENVS")
       def env: () -> String?
       # The environment variable the choices read values from, or `nil`:
       # usage-lib's method `SpecChoices::env`
