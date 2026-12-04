@@ -72,6 +72,68 @@ class TestGvl < Minitest::Test
     assert_operator wakes, :>, WAKES
   end
 
+  # A node with as many entries as BIG has, for the node's calls.
+  BIG_NODE = "node #{'1 2 3 key="value" ' * 60_000}".freeze
+
+  # A string value long enough that reading it takes as long, for the
+  # entry's and the identifier's, which hold one value each.
+  LONG = ("a" * 1_000_000).freeze
+
+  def test_another_thread_runs_while_a_node_parses
+    %i[parse from_str].each do |parser|
+      wakes, node = wakes_during { Kdl::KdlNode.public_send(parser, BIG_NODE) }
+
+      assert_operator wakes, :>, WAKES, parser
+      assert_equal 240_000, node.len
+    end
+  end
+
+  def test_another_thread_runs_while_an_entry_parses
+    %i[parse from_str].each do |parser|
+      wakes, entry = wakes_during { Kdl::KdlEntry.public_send(parser, %(key="#{LONG}")) }
+
+      assert_operator wakes, :>, WAKES, parser
+      assert_equal LONG.bytesize, entry.value.deconstruct.first.bytesize
+    end
+  end
+
+  def test_another_thread_runs_while_an_identifier_parses
+    %i[parse from_str].each do |parser|
+      wakes, identifier = wakes_during { Kdl::KdlIdentifier.public_send(parser, %("#{LONG}")) }
+
+      assert_operator wakes, :>, WAKES, parser
+      assert_equal LONG.bytesize, identifier.value.bytesize
+    end
+  end
+
+  def test_another_thread_runs_while_a_node_prints
+    node = Kdl::KdlNode.parse(BIG_NODE)
+    wakes, = wakes_during { 30.times { node.to_s } }
+
+    assert_operator wakes, :>, WAKES
+  end
+
+  # len and is_empty print the document to count its bytes.
+  def test_another_thread_runs_while_a_document_counts_its_bytes
+    document = KdlDocument.parse(BIG)
+    {
+      len: -> { 30.times { document.len } },
+      is_empty: -> { 30.times { document.is_empty } },
+    }.each do |reader, call|
+      wakes, = wakes_during(&call)
+
+      assert_operator wakes, :>, WAKES, reader
+    end
+  end
+
+  def test_another_thread_runs_while_a_value_serializes_to_a_document
+    value = Array.new(60_000) { |index| ["value #{index}", 1, 2, 3] }
+    wakes, document = wakes_during { Array.new(5) { Kdl::Se.to_document(value) }.last }
+
+    assert_operator wakes, :>, WAKES
+    assert_equal 60_000, document.nodes.size
+  end
+
   def test_an_error_from_a_long_parse_arrives_whole
     error = assert_raises(Kdl::KdlError) { KdlDocument.parse("#{BIG}node 1.") }
 
