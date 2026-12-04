@@ -271,9 +271,9 @@ document, a node, or an entry in place: the setters, +clear_format+,
 the <tt>&mut</tt> accessors of a document, a node, and an entry, such
 as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
 +insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
-with Ferro::Kdl::KdlEntry.from. Not bound yet: the constructors, a
-node's +iter_mut+ and +iter_children_mut+, the crate's +FormatConfig+,
-its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
+with Ferro::Kdl::KdlEntry.from; and a node's +iter_mut+ and
++iter_children_mut+. Not bound yet: the constructors, the crate's
++FormatConfig+, its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
 KDL version 1.0.0. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds.
 
@@ -387,7 +387,8 @@ What a reader answers is a frozen copy, so changing it raises
 +FrozenError+ rather than changing a copy that is then lost; the crate's
 <tt>&mut</tt> accessors, such as +get_mut+, +entry_mut+, and +value_mut+,
 are how to change a part of a document. Each takes a block, lends it the
-part it names, and stores what the block changed; while the block runs,
+part it names, and stores what the block changed; a node's +iter_mut+ and
++iter_children_mut+ lend each entry or child in turn; while the block runs,
 any other change to the lender raises +RuntimeError+
 ({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A parsed
 entry prints the text its value was read as, so after +set_value+ call

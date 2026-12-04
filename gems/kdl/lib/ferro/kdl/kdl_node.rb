@@ -322,8 +322,57 @@ module Ferro
         EntryIter.__send__(:new, native)
       end
 
+      def iter_mut(&)
+        return iter unless block_given?
+
+        lend_each(
+          :iter_mut,
+          lambda { |index|
+            entry = Native.node_entry_owned_at(native, index)
+            entry && KdlEntry.__send__(:new, entry)
+          },
+          -> (index, copy) { Native.node_return_entry_at(native, index, (_ = copy).__send__(:native)) },
+          &
+        )
+      end
+
       def iter_children
         ChildrenIter.__send__(:new, native)
+      end
+
+      def iter_children_mut(&)
+        return iter_children unless block_given?
+
+        lend_each(
+          :iter_children_mut,
+          lambda { |index|
+            child = Native.node_child_owned_at(native, index)
+            child && KdlNode.__send__(:new, child)
+          },
+          -> (index, copy) { Native.node_return_child_at(native, index, (_ = copy).__send__(:native)) },
+          &
+        )
+      end
+
+      # Lends the items one at a time, each for one call of the block.
+      private def lend_each(method, read, write)
+        writable!
+        index = 0
+        loop do
+          found = false
+          lend_copy(
+            method,
+            -> { read.call(index) },
+            -> (copy) { write.call(index, _ = copy) }
+          ) do |copy|
+            found = true
+            yield copy
+          end
+          break unless found
+
+          index += 1
+        end
+        self
       end
 
       def len

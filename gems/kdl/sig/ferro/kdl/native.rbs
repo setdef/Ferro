@@ -74,6 +74,10 @@ module Ferro
       def self.release: (Document | Node | Entry native) -> nil
       def self.node_entries_owned: (Node node) -> Array[Entry]
       def self.node_entry_owned: (Node node, node_key_parts key) -> Entry?
+      def self.node_entry_owned_at: (Node node, Integer index) -> Entry?
+      def self.node_return_entry_at: (Node node, Integer index, Entry entry) -> nil
+      def self.node_child_owned_at: (Node node, Integer index) -> Node?
+      def self.node_return_child_at: (Node node, Integer index, Node child) -> nil
       def self.node_return_name: (Node node, Identifier name) -> nil
       def self.node_return_ty: (Node node, Identifier? ty) -> nil
       def self.node_return_entries: (Node node, Array[Entry] entries) -> nil

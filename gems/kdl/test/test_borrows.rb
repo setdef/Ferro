@@ -374,4 +374,155 @@ class TestBorrows < Minitest::Test
 
     assert_equal 2...2, document.span
   end
+
+  # iter_mut and iter_children_mut (kdl 6.7.1 src/node.rs:534, :546) lend
+  # one item at a time, a copy the caller owns, and store it when that call
+  # of the block ends, so the next call finds the last one's change stored.
+  # The crate has no test of either.
+  def test_iter_mut_lends_each_entry_and_stores_it_when_its_call_ends
+    node = KdlNode.parse("a 1 key=2 3")
+    seen = []
+    lent = []
+
+    answer = node.iter_mut do |entry|
+      refute_predicate entry, :frozen?
+      seen << node.entries.map(&:to_s)
+      entry.set_value(entry.value.as_integer * 10)
+      entry.clear_format
+      lent << entry
+    end
+
+    assert_same node, answer
+    assert_equal "a 10 key=20 30", node.to_s
+    assert_equal [[" 1", " key=2", " 3"], ["10", " key=2", " 3"], ["10", "key=20", " 3"]], seen
+    assert(lent.all?(&:frozen?))
+  end
+
+  def test_iter_children_mut_lends_each_child_and_stores_it_when_its_call_ends
+    node = KdlNode.parse("a { b 1; c 2; }")
+    seen = []
+    lent = []
+
+    answer = node.iter_children_mut do |child|
+      refute_predicate child, :frozen?
+      seen << node.children.nodes.map { |sibling| sibling.name.value }
+      child.set_name("#{child.name.value}!")
+      child.push(KdlEntry.parse(" 9"))
+      lent << child
+    end
+
+    assert_same node, answer
+    assert_equal [%w[b c], %w[b! c]], seen
+    assert_equal %w[b! c!], node.children.nodes.map { |child| child.name.value }
+    assert_equal [2, 2], node.children.nodes.map(&:len)
+    assert(lent.all?(&:frozen?))
+  end
+
+  # Without a block each answers what iter and iter_children answer.
+  def test_iter_mut_and_iter_children_mut_without_a_block_answer_frozen_copies
+    node = KdlNode.parse("a 1 key=2 { b; c; }")
+
+    assert_instance_of KdlNode::EntryIter, node.iter_mut
+    assert_equal node.iter.map(&:to_s), node.iter_mut.map(&:to_s)
+    assert_instance_of KdlNode::ChildrenIter, node.iter_children_mut
+    assert_equal %w[b c], node.iter_children_mut.map { |child| child.name.value }
+    assert(node.iter_mut.all?(&:frozen?))
+    assert(node.iter_children_mut.all?(&:frozen?))
+    assert_raises(FrozenError) { node.iter_mut.first.set_value(3) }
+    assert_raises(FrozenError) { node.iter_children_mut.first.set_name("x") }
+    assert_equal "a 1 key=2 { b; c; }", node.to_s
+  end
+
+  # However a call ends, its item is stored: a raise propagates after the
+  # store, and break answers its value after it. The items after it are
+  # never lent, and the node is free once the method returns.
+  def test_iter_mut_stores_the_item_when_the_block_raises_or_breaks
+    node = KdlNode.parse("a 1 2 3")
+    calls = 0
+
+    error = assert_raises(RuntimeError) do
+      node.iter_mut do |entry|
+        calls += 1
+        entry.set_value(7)
+        entry.clear_format
+        raise "stopped"
+      end
+    end
+
+    assert_equal "stopped", error.message
+    assert_equal 1, calls
+    assert_equal "a 7 2 3", node.to_s
+    broken = node.iter_mut do |entry|
+      entry.set_value(8)
+      entry.clear_format
+      break :left
+    end
+    node.set_name("b")
+
+    assert_equal :left, broken
+    assert_equal "b 8 2 3", node.to_s
+  end
+
+  def test_iter_children_mut_stores_the_child_when_the_block_raises_or_breaks
+    node = KdlNode.parse("a { b; c; d; }")
+
+    assert_raises(IOError) do
+      node.iter_children_mut do |child|
+        child.set_name("x")
+        raise IOError
+      end
+    end
+    broken = node.iter_children_mut do |child|
+      child.set_name("y") if child.name.value == "x"
+      break :left unless child.name.value == "x"
+    end
+    node.set_name("e")
+
+    assert_equal :left, broken
+    assert_equal %w[y c d], node.children.nodes.map { |child| child.name.value }
+  end
+
+  def test_iter_mut_refuses_a_change_to_the_node_while_its_block_runs
+    node = KdlNode.parse("a 1 { b; }")
+    messages = []
+
+    node.iter_mut do |_entry|
+      messages << assert_raises(RuntimeError) { node.set_name("c") }.message
+      messages << assert_raises(RuntimeError) { node.iter_mut { nil } }.message
+    end
+    node.iter_children_mut do |_child|
+      messages << assert_raises(RuntimeError) { node.clear }.message
+    end
+    node.set_name("d")
+
+    assert_equal (["can't change the receiver of Ferro::Kdl::KdlNode#iter_mut during its block"] * 2) +
+      ["can't change the receiver of Ferro::Kdl::KdlNode#iter_children_mut during its block"], messages
+    assert_equal "d", node.name.value
+  end
+
+  def test_iter_mut_and_iter_children_mut_yield_nothing_when_there_is_nothing_to_lend
+    [KdlNode.parse("a"), KdlNode.parse("a {}")].each do |node|
+      assert_same node, node.iter_mut { flunk }
+      assert_same node, node.iter_children_mut { flunk }
+    end
+  end
+
+  def test_a_frozen_node_refuses_iter_mut_and_iter_children_mut_blocks
+    node = KdlNode.parse("a 1 { b; }").freeze
+
+    assert_same node, assert_raises(FrozenError) { node.iter_mut { flunk } }.receiver
+    assert_same node, assert_raises(FrozenError) { node.iter_children_mut { flunk } }.receiver
+  end
+
+  def test_iter_children_mut_nests_with_the_childs_own_blocks
+    node = KdlNode.parse("a { b 1 { c 2; } }")
+
+    node.iter_children_mut do |child|
+      child.iter_children_mut { |grandchild| grandchild.iter_mut { |entry| entry.set_value(5) } }
+      child.iter_mut { |entry| entry.set_value(4) }
+    end
+
+    assert_equal 4, node.children.nodes.first.get(0).as_integer
+    assert_equal 5, node.children.nodes.first.children.nodes.first.get(0).as_integer
+  end
 end

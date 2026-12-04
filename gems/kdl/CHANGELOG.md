@@ -19,6 +19,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `KdlEntry#set_name`, `#set_value`, `#set_ty`, `#set_span`, `#set_format`, `#clear_format`, `#keep_format`, `#autoformat`, and `#ensure_v2`, which change the entry in place and answer `nil`.
 - `KdlNode#name_mut`, `#ty_mut`, `#entries_mut`, `#entry_mut`, `#get_mut`, `#children_mut`, `#ensure_children`, and `#format_mut`, and `KdlEntry#name_mut`, `#value_mut`, `#ty_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
 - `KdlDocument#get_mut`, `#get_arg_mut`, `#nodes_mut`, and `#format_mut`, which lend the place to a block and store what it changed or answered, and answer a frozen copy without one.
+- `KdlNode#iter_mut` and `#iter_children_mut`, which lend each entry or child to a block in turn and store it when that call ends, and answer what `#iter` and `#iter_children` answer without one.
 - A change to a document, a node, or an entry while one of its `&mut` accessors' blocks runs raises `RuntimeError`.
 - `KdlNode#push`, `#insert`, `#remove`, `#retain`, `#sort_by`, `#sort_by_key`, and `#[]=`, which raise `ArgumentError` or `IndexError` with the crate's text where the crate panics, and `KdlEntry.from`.
 

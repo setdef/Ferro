@@ -784,6 +784,34 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse("a 1 key=2").iter.map(&:to_s) # => [" 1", " key=2"]
       def iter: () -> EntryIter
 
+      # Lends the node's entries to the block one at a time, each as a
+      # KdlEntry copy of your own, not frozen, and stores the copy in the
+      # entry's place when that call of the block ends, however it ends:
+      # an entry's change is stored before the block gets the next one, and
+      # the entries after a `break` or a raise are not lent. The entry is
+      # frozen afterwards. Answers the node. Without a block, answers what
+      # #iter answers, an EntryIter of frozen copies.
+      #
+      # Rust's `EntryIterMut` holds the node for as long as the iterator
+      # lives, which Ruby cannot see end, so the node is lent only while a
+      # call of the block runs: while it runs, a change to the node raises
+      # RuntimeError. Raises FrozenError on a frozen node when given a
+      # block.
+      #
+      # Mirrors `KdlNode::iter_mut`
+      # ([src/node.rs:534](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#534)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 2")
+      #     node.iter_mut do |entry|
+      #       entry.set_value(entry.value.as_integer * 10)
+      #       entry.clear_format
+      #     end
+      #     node.to_s # => "a 10 20"
+      def iter_mut: () -> EntryIter
+                  | [T] () { (KdlEntry entry) -> T } -> self
+
       # A ChildrenIter over the node's children, each a frozen KdlNode copy.
       # A node without children yields none.
       #
@@ -795,6 +823,28 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse("a { b; c; }").iter_children.map { |node| node.name.value } # => ["b", "c"]
       #     Ferro::Kdl::KdlNode.parse("a").iter_children.to_a # => []
       def iter_children: () -> ChildrenIter
+
+      # Lends the node's children to the block one at a time, each as a
+      # KdlNode copy of your own, not frozen, and stores the copy in the
+      # child's place when that call of the block ends, however it ends, as
+      # #iter_mut does for entries. A node without children lends none.
+      # Answers the node. Without a block, answers what #iter_children
+      # answers, a ChildrenIter of frozen copies.
+      #
+      # While a call of the block runs, a change to the node raises
+      # RuntimeError. Raises FrozenError on a frozen node when given a
+      # block.
+      #
+      # Mirrors `KdlNode::iter_children_mut`
+      # ([src/node.rs:546](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#546)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a { b; c; }")
+      #     node.iter_children_mut { |child| child.set_name("x") }
+      #     node.children.nodes.map { |child| child.name.value } # => ["x", "x"]
+      def iter_children_mut: () -> ChildrenIter
+                           | [T] () { (KdlNode child) -> T } -> self
 
       # The number of the node's entries, its arguments and properties
       # together. The crate's `len` counts entries, not bytes, unlike

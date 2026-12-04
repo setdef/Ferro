@@ -66,8 +66,8 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `autoformat`, and `ensure_v2`. And the `&mut` accessors ("Borrows"):
 `KdlDocument`'s `get_mut`, `get_arg_mut`, `nodes_mut`, and `format_mut`,
 `KdlNode`'s `name_mut`, `ty_mut`, `entries_mut`,
-`entry_mut`, `get_mut`, `children_mut`, `ensure_children`, and
-`format_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
+`entry_mut`, `get_mut`, `children_mut`, `ensure_children`,
+`format_mut`, `iter_mut`, and `iter_children_mut`, and `KdlEntry`'s `name_mut`, `value_mut`, `ty_mut`, and
 `format_mut`. And what edits a node's entries ("Editing entries"):
 `KdlNode`'s `push`, `insert`, `remove`, `retain`, `sort_by`,
 `sort_by_key`, and `IndexMut` (`[]=`), and `KdlEntry`'s `From` impls
@@ -76,9 +76,8 @@ Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- what makes a document, a node, or an entry, or lends a `&mut`
-  reference into one: the constructors, `Default`, and `KdlNode`'s
-  `iter_mut` and `iter_children_mut`;
+- what makes a document, a node, or an entry: the constructors and
+  `Default`;
 - the formatting type `FormatConfig` and its builder, and the
   `autoformat_config` methods that take one;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
@@ -325,6 +324,30 @@ These choices inside the decision were made while building it:
   `FrozenError` on a frozen node either way.
 - A frozen receiver refuses a block with `FrozenError`, since the block
   would change it; without a block the accessor is a reader and answers.
+
+### Iterating with a loan
+
+`KdlNode::iter_mut` and `iter_children_mut` (`src/node.rs:534`, `:546`)
+return `EntryIterMut` and `ChildrenIterMut` (`:495`, `:517`), which hold
+the node for as long as the iterator lives. Ruby cannot see an iterator's
+life end: an external `next` would leave the node lent until the caller
+reached `StopIteration`, and an abandoned Enumerator's paused fiber never
+runs its `ensure`. So given a block, each method lends one item at a
+time, a copy in a tree of its own, and stores it in its place when that
+call of the block ends, however it ends, through the loan below; the node
+is lent only while a call runs, and a change to it from the block raises
+`RuntimeError` naming `iter_mut` or `iter_children_mut`. Writing each
+item back at the following `next` was weighed and lost, since it loses
+the last item's change when the caller stops early. The next item is read
+after the last one is stored, so a block sees its predecessors' changes
+in the node, and a `break` or a raise leaves the items after it unlent.
+The method answers the node, as `each` answers its receiver, since the
+block has no one value to answer. Without a block, each answers what
+`iter` and `iter_children` answer, frozen copies, as a `&mut` accessor
+without a block is a reader. The store replaces the item at the index it
+was lent from, which the loan keeps in place, and `iter_children_mut`'s
+store changes a child, so it reaches deep like `nodes_mut`'s.
+The crate has no test of either method.
 
 ### The loan
 

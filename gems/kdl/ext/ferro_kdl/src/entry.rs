@@ -400,6 +400,15 @@ fn entries_owned(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
     Ok(ruby.ary_from_iter(copies))
 }
 
+/// The entry `iter_mut` lends at `index` (`src/node.rs:534`), the `index`th
+/// the crate's `EntryIterMut` yields (`:495-502`), as a copy in a tree of
+/// its own, or `None` past the last.
+fn entry_owned_at(ruby: &Ruby, node: &Node, index: usize) -> Result<Option<Entry>, Error> {
+    let spot = node.spot(ruby)?;
+    let kdl = node::at(ruby, &spot)?;
+    guarded(ruby, || kdl.entries().get(index).map(owned))
+}
+
 /// The entry `entry_mut` lends for `key` (`src/node.rs:188`), the one the
 /// crate's `entry` finds, as a copy in a tree of its own.
 fn entry_owned(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Entry>, Error> {
@@ -492,6 +501,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("node_entry", function!(entry, 2))?;
     native.define_singleton_method("node_entries_owned", function!(entries_owned, 1))?;
     native.define_singleton_method("node_entry_owned", function!(entry_owned, 2))?;
+    native.define_singleton_method("node_entry_owned_at", function!(entry_owned_at, 2))?;
     native.define_singleton_method("node_get", function!(get, 2))?;
     native.define_singleton_method("document_get_arg", function!(get_arg, 2))?;
     native.define_singleton_method("document_iter_args", function!(iter_args, 2))?;

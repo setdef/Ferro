@@ -433,6 +433,51 @@ fn return_entry(
     })
 }
 
+/// Stores the copy `iter_mut`'s block had in the entry at `index`
+/// (`src/node.rs:534`), the one lent when the call began, since the loan
+/// refuses every other change.
+fn return_entry_at(ruby: &Ruby, node: Obj<Node>, index: usize, entry: &Entry) -> Result<(), Error> {
+    let entry = entry_copy(ruby, entry)?;
+    returned(ruby, node, Reach::Flat, |kdl| {
+        if let Some(place) = kdl.entries_mut().get_mut(index) {
+            *place = entry;
+        }
+    })
+}
+
+/// The child `iter_children_mut` lends at `index` (`src/node.rs:546`), the
+/// `index`th the crate's `ChildrenIterMut` yields (`:517-524`), as a copy
+/// in a tree of its own, or `None` past the last.
+fn child_owned_at(ruby: &Ruby, node: &Node, index: usize) -> Result<Option<Node>, Error> {
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    let found = raised(
+        ruby,
+        stack::over(spot.depth(), || {
+            kdl.children()
+                .and_then(|children| children.nodes().get(index))
+                .cloned()
+        }),
+    )?;
+    Ok(found.map(owned))
+}
+
+/// Stores the copy `iter_children_mut`'s block had in the child at `index`
+/// (`src/node.rs:546`). The child it replaces drops recursively, so the
+/// change reaches deep.
+fn return_child_at(ruby: &Ruby, node: Obj<Node>, index: usize, child: &Node) -> Result<(), Error> {
+    let child = node_copy(ruby, child)?;
+    returned(ruby, node, Reach::Deep, |kdl| {
+        if let Some(place) = kdl
+            .children_mut()
+            .as_mut()
+            .and_then(|children| children.nodes_mut().get_mut(index))
+        {
+            *place = child;
+        }
+    })
+}
+
 /// Stores the value `get_mut`'s block answered in the value the crate's
 /// `get_mut` finds for `key` (`src/node.rs:558`).
 fn return_value(
@@ -557,6 +602,9 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("node_return_entries", function!(return_entries, 2))?;
     native.define_singleton_method("node_return_entry", function!(return_entry, 3))?;
     native.define_singleton_method("node_return_value", function!(return_value, 3))?;
+    native.define_singleton_method("node_return_entry_at", function!(return_entry_at, 3))?;
+    native.define_singleton_method("node_child_owned_at", function!(child_owned_at, 2))?;
+    native.define_singleton_method("node_return_child_at", function!(return_child_at, 3))?;
     native.define_singleton_method("node_return_children", function!(return_children, 2))?;
     native.define_singleton_method("node_ensure_children", function!(ensure_children, 1))?;
     native.define_singleton_method(
