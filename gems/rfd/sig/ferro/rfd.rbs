@@ -436,13 +436,13 @@ module Ferro
   # on it; one that is not frozen stays with the Ractor that made it.
   #
   # On Windows, Ruby 4.0.0 through 4.0.10 can hang a program that uses
-  # Ractors, with or without this gem: while the main Ractor's main thread
-  # waits in `Ractor#value` and another of its threads sleeps, a garbage
-  # collection that another Ractor starts never finishes. Ruby 4.1.0-preview1
-  # and later share one thread scheduler between Windows and the other systems
-  # ([ruby/ruby@90e729c](https://github.com/ruby/ruby/commit/90e729c9bcd7d5b909cc1546cd40a0e2afbb906c)),
-  # and do not hang this way. So on Windows, use Ractors only on Ruby
-  # 4.1.0-preview1 or later.
+  # Ractors, with or without this gem: a garbage collection that a Ractor
+  # starts can wait forever for a main Ractor that sleeps, as Ruby bug
+  # [#21537](https://bugs.ruby-lang.org/issues/21537) reports. Ruby
+  # 4.1.0-preview1 and later carry the fix, a rewrite of Ruby's Ractor
+  # scheduler on Windows
+  # ([ruby/ruby@90e729c](https://github.com/ruby/ruby/commit/90e729c9bcd7d5b909cc1546cd40a0e2afbb906c)).
+  # So on Windows, use Ractors only on Ruby 4.1.0-preview1 or later.
   #
   # ## The rfd crate
   #
