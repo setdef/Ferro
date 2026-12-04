@@ -47,7 +47,8 @@ module Ferro
     #
     # The examples on this page start from this setup, with `report.csv`
     # and `chart.png` in the current folder
-    # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes them):
+    # ([the Usage section of the README](rdoc-ref:README.rdoc@Usage)
+    # makes them):
     #
     #     clipboard = Ferro::Arboard::Clipboard.new
     #     summary = "Sales up 12% this week"
@@ -97,7 +98,8 @@ module Ferro
       # and reads back as `""`. `nil`, a Symbol, or a number raises
       # `TypeError`, text that cannot be converted to UTF-8 raises
       # `EncodingError`, and a used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The write takes
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The write takes
       # time that grows with the text, as Clipboard#set_text says.
       #
       # Mirrors the crate's `Set::text`
@@ -192,7 +194,8 @@ module Ferro
       #
       # Anything but an ImageData raises `TypeError`. A negative `width` or
       # `height` raises `RangeError`, and a used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `Set::image`
       # ([src/lib.rs:248-258](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#248-258)).
@@ -233,7 +236,8 @@ module Ferro
       # Windows the clipboard keeps what it held. An argument that is not an
       # Array raises `TypeError`, as does an element that is neither a
       # String nor has `to_path`, and a used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # On Linux and macOS a path passes to the crate byte for byte, in
       # whatever encoding its String has. On Windows a path is converted to
@@ -258,7 +262,8 @@ module Ferro
       # ### Examples
       #
       # With `report.csv` and `chart.png` in the current folder
-      # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes them):
+      # ([the Usage section of the README](rdoc-ref:README.rdoc@Usage)
+      # makes them):
       #
       #     clipboard.set.file_list(["report.csv", Pathname("chart.png")]) # => nil
       #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv", "chart.png"]

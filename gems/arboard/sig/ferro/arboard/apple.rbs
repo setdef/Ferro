@@ -42,7 +42,8 @@ module Ferro
       # The crate marks the contents with the `org.nspasteboard.ConcealedType`
       # type, as the convention at http://nspasteboard.org/ describes. An app
       # that ignores the convention still records them. A used Set raises
-      # `IOError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # `IOError` ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `SetExtApple::exclude_from_history`
       # ([src/platform/osx.rs:426-430](https://docs.rs/crate/arboard/3.7.0/source/src/platform/osx.rs#426-430)).

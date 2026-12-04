@@ -24,7 +24,8 @@ module Ferro
     # A Clipboard speaks to whichever one your program runs on. It reads and
     # writes text, HTML, images, and lists of files, and raises a subclass of
     # Error when the clipboard cannot do what you asked
-    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). Use it to copy a
+    # ([the Exceptions section of
+    # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). Use it to copy a
     # result for the person to paste elsewhere, to read what they copied, or
     # to clear something sensitive once they have pasted it.
     #
@@ -125,8 +126,8 @@ module Ferro
     #
     # The examples on this page start from this setup, a sales report tool
     # with a summary to copy, and `report.csv` and `chart.png` in the
-    # current folder ([Usage](rdoc-ref:README.rdoc@Usage) in the README
-    # makes them):
+    # current folder ([the Usage section of the
+    # README](rdoc-ref:README.rdoc@Usage) makes them):
     #
     #     require "ferro/arboard"
     #
@@ -179,7 +180,8 @@ module Ferro
       # login session, such as some launchd daemons, and Error::Unknown on
       # Linux when the crate cannot reach an X server, with the description
       # `X11 server connection timed out because it was unreachable`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The crate's
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The crate's
       # advice is that you may try again.
       #
       # Mirrors the crate's `Clipboard::new`
@@ -205,7 +207,8 @@ module Ferro
       # Raises Error::ContentNotAvailable when the clipboard is empty or
       # holds no text, as after #set_image, and Error::ConversionFailure when
       # another program put text there that is not valid UTF-8, on Linux and
-      # Windows ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). Text
+      # Windows ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). Text
       # written as the empty String reads back as `""`. On X11, text another
       # program offers only as Latin-1 is converted. Through Wayland's
       # protocol, which only a build with `wayland-data-control` (FEATURES)
@@ -256,12 +259,14 @@ module Ferro
       # they are, and so are NUL characters, except that on Windows a read
       # stops at the first one. `nil`, a Symbol, or a number raises
       # `TypeError`, and text that cannot be converted to UTF-8 raises
-      # `EncodingError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # `EncodingError` ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # The crate copies the text once, so the time grows with its size: 10
       # MB takes milliseconds. On Linux your process then serves the text to
-      # each program that pastes it (see "Platform behavior"). The same as
-      # `set.text(text)` (Set#text).
+      # each program that pastes it ([the Platform behavior section of
+      # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
+      # The same as `set.text(text)` (Set#text).
       #
       # Mirrors the crate's `Clipboard::set_text`
       # ([src/lib.rs:94-101](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#94-101)).
@@ -338,7 +343,8 @@ module Ferro
       # a format the crate cannot decode, which raises
       # Error::ConversionFailure; an empty clipboard, or one that holds no
       # image, raises Error::ContentNotAvailable
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # The crate decodes the system's format into pixels: a TIFF on macOS, a
       # PNG on Linux, and a PNG or a bitmap on Windows. Decoding takes time
@@ -380,7 +386,8 @@ module Ferro
       # an image with a zero width or height and no bytes. Set#image lists
       # each shape and who refuses it. Anything but an ImageData raises
       # `TypeError`, and a negative `width` or `height` raises `RangeError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
       # `set.image(image)` (Set#image).
       #
       # Mirrors the crate's `Clipboard::set_image`
@@ -404,7 +411,8 @@ module Ferro
       # `nil`. Clearing an empty clipboard does the same.
       #
       # On Linux and Windows this raises a subclass of Error if the system
-      # refuses ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)); on macOS
+      # refuses ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)); on macOS
       # it raises nothing. On Linux it clears the Clipboard selection only;
       # ClearExtLinux#clipboard clears another. The same as
       # `clear_with.default` (Clear#default).

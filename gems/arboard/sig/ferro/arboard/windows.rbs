@@ -44,7 +44,8 @@ module Ferro
       #
       # With this set, the crate advises against #exclude_from_cloud and
       # #exclude_from_history. A used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `SetExtWindows::exclude_from_monitoring`
       # ([src/platform/windows.rs:847-851](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#847-851)).
@@ -63,7 +64,8 @@ module Ferro
       # clipboard
       # ([Clipboard in Windows](https://support.microsoft.com/en-us/windows/clipboard-in-windows-c436501e-985d-1c8d-97ea-fe46ddf338c6)).
       # Returns this Set. A used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `SetExtWindows::exclude_from_cloud`
       # ([src/platform/windows.rs:853-857](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#853-857)).
@@ -84,7 +86,8 @@ module Ferro
       # Keeps the contents out of the system's clipboard history list
       # ([Get help with clipboard](https://support.microsoft.com/en-us/windows/get-help-with-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f)).
       # Returns this Set. A used Set raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `SetExtWindows::exclude_from_history`
       # ([src/platform/windows.rs:859-863](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#859-863)).

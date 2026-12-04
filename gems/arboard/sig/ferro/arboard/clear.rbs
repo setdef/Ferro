@@ -71,7 +71,8 @@ module Ferro
       #
       # On Linux and Windows this raises a subclass of Error if the system
       # refuses, and a used Clear raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). On X11, text
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). On X11, text
       # written right after a clear can vanish, as Clipboard#clear says.
       #
       # Mirrors the crate's `Clear::default`

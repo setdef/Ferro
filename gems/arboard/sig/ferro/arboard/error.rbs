@@ -20,10 +20,10 @@ module Ferro
     #
     # So each kind of failure the arboard crate reports is a subclass, with
     # the crate's message: rescue the one you know how to handle, and let
-    # the rest propagate. Rescue this class to catch them all. The
-    # [Exceptions](rdoc-ref:Ferro::Arboard@Exceptions) section lists when
-    # each is raised, and the built-in classes, such as `TypeError`, that a
-    # wrong argument raises instead.
+    # the rest propagate. Rescue this class to catch them all. [The
+    # Exceptions section of Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)
+    # lists when each is raised, and the built-in classes, such as
+    # `TypeError`, that a wrong argument raises instead.
     #
     # This class is also raised itself, in two cases. A panic inside the
     # crate (Rust's way to stop on a bug, which would otherwise end the Ruby

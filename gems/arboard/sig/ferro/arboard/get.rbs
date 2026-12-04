@@ -25,7 +25,8 @@ module Ferro
     # method raises Error::ContentNotAvailable when the clipboard is empty
     # or holds no data of that format, but for #html on Windows, which
     # raises Error::Unknown
-    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+    # ([the Exceptions section of
+    # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
     #
     # A Get reads once. Its format method uses it up, even when the read
     # raises, and any later call on it raises `IOError`, as a closed IO
@@ -82,7 +83,8 @@ module Ferro
       # holds no text, Error::ConversionFailure when another program put
       # text there that is not valid UTF-8, on Linux and Windows, and
       # `IOError` when this Get was used
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The read waits
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The read waits
       # for the program that owns the clipboard, with Ruby's global VM lock
       # released. Clipboard#get_text says how long on each system, and what
       # it returns after HTML or a file list.
@@ -103,7 +105,8 @@ module Ferro
       # image another program copied may be in a format the crate cannot
       # decode, which raises Error::ConversionFailure. An empty clipboard, or
       # one with no image, raises Error::ContentNotAvailable, and a used Get
-      # raises `IOError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # raises `IOError` ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       # Decoding costs time and memory that grow with the image, as
       # Clipboard#get_image says.
       #
@@ -133,7 +136,8 @@ module Ferro
       # - HTML that is not valid UTF-8, on Linux: Error::ConversionFailure.
       #
       # A used Get raises `IOError`
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). So to read HTML
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). So to read HTML
       # that may not be there, on every system, rescue Error.
       #
       # On macOS the HTML that Set#html wrote comes back inside the
@@ -173,7 +177,8 @@ module Ferro
       #
       # Raises Error::ContentNotAvailable when the clipboard holds no file
       # list, and `IOError` when this Get was used
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # On Windows the paths come back as Windows writes them, with
       # backslashes (`D:\a\report.csv`), not with the forward slashes
@@ -195,7 +200,8 @@ module Ferro
       # ### Example
       #
       # With `report.csv` in the current folder
-      # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes it):
+      # ([the Usage section of the README](rdoc-ref:README.rdoc@Usage)
+      # makes it):
       #
       #     clipboard.set.file_list(["report.csv"])
       #     paths = clipboard.get.file_list

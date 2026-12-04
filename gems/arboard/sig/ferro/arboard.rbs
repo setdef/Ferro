@@ -272,8 +272,8 @@ module Ferro
   #
   # A sales report tool copies its summary, reads it back, and shares the
   # report's file with a file manager's paste. `report.csv` is a file in
-  # the current folder ([Usage](rdoc-ref:README.rdoc@Usage) in the README
-  # makes it):
+  # the current folder ([the Usage section of the
+  # README](rdoc-ref:README.rdoc@Usage) makes it):
   #
   #     require "ferro/arboard"
   #

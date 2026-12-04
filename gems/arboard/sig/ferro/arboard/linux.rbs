@@ -193,7 +193,8 @@ module Ferro
       # and a used Get raises `IOError`. Through Wayland's protocol (a build
       # with `wayland-data-control`, FEATURES), the read that follows raises
       # Error::ClipboardNotSupported for the Secondary selection
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `GetExtLinux::clipboard`
       # ([src/platform/linux/mod.rs:199-203](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#199-203)).
@@ -298,7 +299,8 @@ module Ferro
       # is NaN, infinite either way, or too far off for the clock, ahead or
       # behind (about 2**63 seconds on Linux), raises `RangeError` here,
       # with the text Rust stops with (panics, in Rust's word) for it, and
-      # leaves the Set as it was ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # leaves the Set as it was ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       # The wait releases Ruby's global VM lock, and an interrupt ends the
       # call, as for #wait; the write then serves the contents in the
       # background until the deadline passes, another program takes the
@@ -365,7 +367,8 @@ module Ferro
       # and a used Set raises `IOError`. Through Wayland's protocol (a build
       # with `wayland-data-control`, FEATURES), the write that follows raises
       # Error::ClipboardNotSupported for the Secondary selection
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `SetExtLinux::clipboard`
       # ([src/platform/linux/mod.rs:353-373](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#353-373)).
@@ -425,7 +428,8 @@ module Ferro
       # and a used Clear raises `IOError`. Through Wayland's protocol (a
       # build with `wayland-data-control`, FEATURES), the Secondary
       # selection raises Error::ClipboardNotSupported
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `ClearExtLinux::clipboard`
       # ([src/platform/linux/mod.rs:434-452](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#434-452)).

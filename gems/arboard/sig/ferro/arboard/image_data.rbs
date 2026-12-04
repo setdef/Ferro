@@ -34,7 +34,8 @@ module Ferro
     # since neither side can change them. ImageData.new checks the class of
     # each member and no size: Set#image refuses an image whose `bytes` do
     # not fit its `width` and `height`, and raises `RangeError` for a
-    # negative one ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
+    # negative one ([the Exceptions section of
+    # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). An image
     # Clipboard#get_image returns has a binary String of exactly
     # `width * height * 4` bytes.
     #
@@ -165,7 +166,8 @@ module Ferro
       # member, with the bytes as a list of numbers. `inspect` stays Data's.
       # Raises `RangeError` for a negative `width` or `height`, since the
       # crate's `usize` could not hold it
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The text grows
+      # ([the Exceptions section of
+      # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The text grows
       # with the image: about four characters for each byte.
       #
       # Mirrors the crate's derived `Debug`
