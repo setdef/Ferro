@@ -110,7 +110,9 @@ module Ferro
   #     main thread. From another thread, rfd hands it to the main thread,
   #     which works only while an app runs its event loop there, as a
   #     windowed app does; otherwise the terminal method raises
-  #     `ThreadError`.
+  #     `ThreadError`. AsyncMessageDialog without a parent window is the
+  #     exception: rfd shows its alert from a thread rfd starts, so it
+  #     opens from any thread, with or without an app.
   #
   # Windows
   # :   The Common Item Dialog for files, and `MessageBoxW` for messages, or

@@ -123,7 +123,9 @@ each result.
 [To run, on macOS]
   Open dialogs on the main thread, or from another thread of an app that
   runs its event loop on the main thread. Elsewhere a dialog raises
-  +ThreadError+ before anything opens.
+  +ThreadError+ before anything opens, except that
+  Ferro::Rfd::AsyncMessageDialog shows a message with no parent window
+  from any thread.
 
 {Which dialog each system shows in
 Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Which+dialog+each+system+shows] says what
