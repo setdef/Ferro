@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: GlobalHotKeyManager, its platform notes, and the
-    #   crate example from global-hotkey 0.10.0 src/lib.rs:15-33, 135-163
+    #   crate example from global-hotkey 0.11.0 src/lib.rs:15-33, 135-163
     #++
 
     # Registers global hotkeys with the operating system.
@@ -99,10 +99,10 @@ module Ferro
     # (`Timeout`, Ctrl-C) end, as they end a wait on Linux.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
-    # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
-    # Carbon one ([src/platform_impl/macos/mod.rs:33-308](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#33-308)), the Windows
-    # one ([src/platform_impl/windows/mod.rs:22-145](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#22-145)), and the X11 one
-    # ([src/platform_impl/x11/mod.rs:26-99](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#26-99)).
+    # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#135-163)), and on each platform its backend: the
+    # Carbon one ([src/platform_impl/macos/mod.rs:40-330](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#40-330)), the Windows
+    # one ([src/platform_impl/windows/mod.rs:25-159](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#25-159)), and the X11 one
+    # ([src/platform_impl/x11/mod.rs:26-99](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/x11/mod.rs#26-99)).
     #
     # ### Examples
     #
@@ -132,7 +132,7 @@ module Ferro
       # that includes a second manager while the first lives: Carbon will not
       # install the crate's handler twice. The crate builds the error from
       # the process's last system error (`errno`), not from Carbon's result
-      # ([src/platform_impl/macos/mod.rs:68-70](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#68-70)),
+      # ([src/platform_impl/macos/mod.rs:78-80](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#78-80)),
       # so its message can be `Undefined error: 0 (os error 0)` or `Operation
       # timed out (os error 60)`, and says nothing of why. So keep one
       # manager for the process on macOS. On Linux, a manager made with no X
@@ -148,7 +148,7 @@ module Ferro
       # grabbed no key. The gem keeps the crate's behavior.
       #
       # Mirrors the crate's `GlobalHotKeyManager::new`
-      # ([src/lib.rs:140-144](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#140-144)).
+      # ([src/lib.rs:141-144](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#141-144)).
       #
       # ### Example
       #
@@ -192,10 +192,10 @@ module Ferro
       # and cost" and "Carbon's lock" above say why).
       #
       # Mirrors the crate's `GlobalHotKeyManager::register`
-      # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#146-148)), and its backends
-      # ([src/platform_impl/macos/mod.rs:84-161](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#84-161),
-      # [src/platform_impl/windows/mod.rs:77-123](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#77-123),
-      # [src/platform_impl/x11/mod.rs:113-186](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#113-186)).
+      # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#146-148)), and its backends
+      # ([src/platform_impl/macos/mod.rs:93-175](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#93-175),
+      # [src/platform_impl/windows/mod.rs:81-127](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#81-127),
+      # [src/platform_impl/x11/mod.rs:113-187](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/x11/mod.rs#113-187)).
       #
       # hotkey
       # :   Hotkey::HotKey, the hotkey to register.
@@ -206,7 +206,7 @@ module Ferro
       #     manager.register(record) # => nil
       #
       #     manager.register(record)
-      #     # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
+      #     # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }
       #
       #     manager.register("ctrl+alt+KeyR")
       #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::HotKey)
@@ -237,10 +237,10 @@ module Ferro
       # 50 ms on Linux, as #register does.
       #
       # Mirrors the crate's `GlobalHotKeyManager::unregister`
-      # ([src/lib.rs:150-152](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#150-152)), and its backends
-      # ([src/platform_impl/macos/mod.rs:163-175](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#163-175),
-      # [src/platform_impl/windows/mod.rs:125-131](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#125-131),
-      # [src/platform_impl/x11/mod.rs:188-219](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#188-219)).
+      # ([src/lib.rs:150-152](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#150-152)), and its backends
+      # ([src/platform_impl/macos/mod.rs:177-190](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#177-190),
+      # [src/platform_impl/windows/mod.rs:129-145](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#129-145),
+      # [src/platform_impl/x11/mod.rs:189-220](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/x11/mod.rs#189-220)).
       #
       # hotkey
       # :   Hotkey::HotKey, the hotkey to unregister.
@@ -254,7 +254,7 @@ module Ferro
       #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Windows
       #
       #     manager.unregister(Hotkey::HotKey.from_str("ctrl+alt+Fn"))
-      #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Linux: Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: Fn, id: 589939 }
+      #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Linux: Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: Fn, repeat: false, id: 589939 }
       def unregister: (Hotkey::HotKey hotkey) -> nil
       # Registers each hotkey in `hotkeys`, in order, as #register does, and
       # answers `nil`; an empty Array registers nothing.
@@ -273,10 +273,10 @@ module Ferro
       # at once.
       #
       # Mirrors the crate's `GlobalHotKeyManager::register_all`
-      # ([src/lib.rs:154-157](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#154-157)), and its backends
-      # ([src/platform_impl/macos/mod.rs:177-182](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#177-182),
-      # [src/platform_impl/windows/mod.rs:133-138](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#133-138),
-      # [src/platform_impl/x11/mod.rs:301-308](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#301-308)).
+      # ([src/lib.rs:154-157](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#154-157)), and its backends
+      # ([src/platform_impl/macos/mod.rs:192-197](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#192-197),
+      # [src/platform_impl/windows/mod.rs:147-152](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#147-152),
+      # [src/platform_impl/x11/mod.rs:303-310](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/x11/mod.rs#303-310)).
       #
       # hotkeys
       # :   Array of Hotkey::HotKey, the hotkeys to register.
@@ -302,10 +302,10 @@ module Ferro
       # way ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # Mirrors the crate's `GlobalHotKeyManager::unregister_all`
-      # ([src/lib.rs:159-162](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#159-162)), and its backends
-      # ([src/platform_impl/macos/mod.rs:184-189](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#184-189),
-      # [src/platform_impl/windows/mod.rs:140-145](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#140-145),
-      # [src/platform_impl/x11/mod.rs:312-319](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#312-319)).
+      # ([src/lib.rs:159-162](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#159-162)), and its backends
+      # ([src/platform_impl/macos/mod.rs:199-204](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#199-204),
+      # [src/platform_impl/windows/mod.rs:154-159](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#154-159),
+      # [src/platform_impl/x11/mod.rs:314-321](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/x11/mod.rs#314-321)).
       #
       # hotkeys
       # :   Array of Hotkey::HotKey, the hotkeys to unregister.

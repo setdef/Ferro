@@ -15,7 +15,7 @@ crate-type = ["cdylib"]
 # global-hotkey's features, serde and tracing, are dropped
 # (doc/contributors/design/cargo-features.md; doc/contributors/design/gems/global_hotkey.md,
 # "What the gem does not bind").
-global-hotkey = "=0.10.0"
+global-hotkey = "=0.11.0"
 # global-hotkey's own channel crate, for a wait Ruby can interrupt and the
 # handler's channel (doc/contributors/design/gems/global_hotkey.md,
 # "Builds and dependencies").

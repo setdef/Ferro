@@ -52,7 +52,7 @@ module Ferro
     # error types have them.
     #
     # Mirrors the crate's `GlobalHotKeyEventReceiver`
-    # ([src/lib.rs:83-84](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#83-84)), an alias of crossbeam-channel's
+    # ([src/lib.rs:83-84](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#83-84)), an alias of crossbeam-channel's
     # `Receiver<GlobalHotKeyEvent>`
     # ([src/channel.rs:711-1211](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#711-1211)): a Receiver of crossbeam-channel, the
     # Rust library for channels between threads, that carries events.

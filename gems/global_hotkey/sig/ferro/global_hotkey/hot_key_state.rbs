@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-    # SPDX-SnippetComment: HotKeyState and its docs from global-hotkey 0.10.0
+    # SPDX-SnippetComment: HotKeyState and its docs from global-hotkey 0.11.0
     #   src/lib.rs:63-71
     #++
 
@@ -24,7 +24,7 @@ module Ferro
     # crate declares them. A state can be shared with other Ractors.
     #
     # Mirrors the crate's `HotKeyState`
-    # ([src/lib.rs:63-71](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#63-71)), a Rust enum, a type with a fixed set of
+    # ([src/lib.rs:63-71](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#63-71)), a Rust enum, a type with a fixed set of
     # values. The crate derives `Copy` for it, so Rust copies a state
     # wherever it goes, and `Eq` and `Ord`, which `==` and `<=>` follow.
     #
@@ -88,7 +88,7 @@ module Ferro
       # constants, so a copy could not differ from it, as Ruby answers for an
       # Integer; Object#dup would make a second, unfrozen object that no
       # Ractor may share. In Rust the type is `Copy`
-      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#64)), and a copy equals its original.
+      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#64)), and a copy equals its original.
       #
       # ### Example
       #
@@ -112,7 +112,7 @@ module Ferro
       # The text Rust prints for the state with `{:?}`, its debugging
       # format: its name, `"Pressed"` or `"Released"`. `inspect` stays
       # Ruby's. Mirrors the `Debug` the crate derives
-      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#64)).
+      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#64)).
       #
       # ### Example
       #

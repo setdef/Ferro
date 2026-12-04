@@ -12,6 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Hotkey::HotKey#repeat`, global-hotkey's new public field: whether holding the hotkey repeats its pressed events. `HotKey.new_with_repeat(mods, key, repeat)` makes one, and `HotKey.new` and `HotKey.from_str` make hotkeys that do not repeat. A hotkey that repeats sends `Pressed` on each repeat while it is held, then one `Released`: on Windows and X11 with the system's key repeat, and on macOS after the system's key repeat delay and then at its interval, which needs the main thread's run loop running.
+- `HotKey#==`, `#eql?`, and `#hash` compare `mods`, `key`, and `id` and ignore `repeat`, as global-hotkey's `PartialEq` and `Hash` do.
+
+### Changed
+
+- Binds global-hotkey 0.11.0, up from 0.10.0. On macOS, a media key held down reports one press unless its hotkey repeats, where each of the system's auto-repeated key events reported another. On Windows, the release of a held hotkey is noticed every 10 ms, where it was every 50 ms.
+- **Breaking:** `Hotkey::HotKey` has a fourth member, `repeat`, between `key` and `id`, so `to_h`, `deconstruct`, `deconstruct_keys`, and `inspect` show it, `HotKey.new` and `#with` take it, and a hotkey's `debug` text, and the messages of `Error::AlreadyRegistered` and `Error::FailedToUnRegister`, read `repeat: false` between `key` and `id`.
+- **Breaking:** The positional form of `HotKey.new` with an id is `HotKey.new(mods, key, repeat, id)`, the order of the crate's fields, where it was `HotKey.new(mods, key, id)`. A third positional argument is now `repeat`, so an Integer there raises `TypeError`.
+
 ### Fixed
 
 - Ractors that each make their first `GlobalHotKeyManager` at once no longer hang the process.

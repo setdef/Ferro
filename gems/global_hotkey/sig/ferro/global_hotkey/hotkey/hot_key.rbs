@@ -9,7 +9,7 @@ module Ferro
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
       # SPDX-SnippetComment: HotKey, its methods, and their docs from
-      #   global-hotkey 0.10.0 src/hotkey.rs:48-168
+      #   global-hotkey 0.11.0 src/hotkey.rs:48-200
       #++
 
       # A keyboard shortcut that consists of an optional combination of
@@ -20,16 +20,34 @@ module Ferro
       # text that spells it. Matched by hand, that means comparing modifier
       # bits and key codes, and agreeing on a number for each hotkey.
       #
-      # A HotKey is that hotkey as one frozen value with three fields:
-      # #mods, #key, and #id. HotKey.new and HotKey.from_str compute the id
-      # from the modifiers and the key, and every GlobalHotKeyEvent for the
+      # A HotKey is that hotkey as one frozen value with four fields:
+      # #mods, #key, #repeat, and #id. HotKey.new, HotKey.new_with_repeat,
+      # and HotKey.from_str compute the id from the modifiers and the key, and every GlobalHotKeyEvent for the
       # hotkey carries that id, so `event.id == hotkey.id` is true for the
       # hotkey someone pressed. #to_s writes the hotkey as text that
       # HotKey.from_str reads back.
       #
-      # Two hotkeys are `==` and `eql?` when all three fields are, so a
-      # HotKey works as a Hash key, and `dup` answers an equal frozen copy.
-      # A HotKey can be shared with other Ractors.
+      # Two hotkeys are `==` and `eql?` when their #mods, #key, and #id are
+      # equal, whatever their #repeat, so a HotKey works as a Hash key, and
+      # `dup` answers an equal frozen copy. A HotKey can be shared with other
+      # Ractors.
+      #
+      # ### Repeat
+      #
+      # A hotkey with #repeat set reports a press again for as long as you
+      # hold it, where one without it reports a press once. A hold ends with a
+      # single released event. Windows and X11 use the system's own key
+      # repeat, and macOS repeats after the system's key repeat delay and then
+      # at its key repeat interval, as the crate's documentation says
+      # ([src/hotkey.rs:110-113](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#110-113)).
+      # On macOS the repeats come from a timer on the main thread's run loop,
+      # which starts after the key repeat delay
+      # ([src/platform_impl/macos/mod.rs:463-492](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#463-492)),
+      # so they come only while that run loop runs, as every macOS event does
+      # (the "Run an event loop on macOS and Windows" section of the README).
+      # Also on macOS, a media key held down without #repeat reports one press,
+      # where each auto-repeated key event of the system used to report another
+      # ([src/platform_impl/macos/mod.rs:441-444](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/macos/mod.rs#441-444)).
       #
       # ### Which modifiers the system sees
       #
@@ -48,8 +66,8 @@ module Ferro
       #
       # ### The id
       #
-      # The crate's three fields are public, so Rust code can build a
-      # `HotKey` by naming all three, with any id it likes; Rust calls that
+      # The crate's four fields are public, so Rust code can build a
+      # `HotKey` by naming all four, with any id it likes; Rust calls that
       # a struct literal. HotKey.new with an `id` is that literal, and keeps
       # every field as given. The system grabs the keys that #mods and #key
       # hold, and each event for them carries #id. To unregister, the crate
@@ -59,10 +77,12 @@ module Ferro
       # ### Mirrors
       #
       # The crate's `hotkey::HotKey`
-      # ([src/hotkey.rs:48-168](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#48-168)).
-      # The crate derives `PartialEq`, `Eq`, and `Hash` for it, Rust's
-      # equality and hashing, so `==`, `eql?`, and `hash` compare the three
-      # fields. It is `Copy`: Rust copies the value wherever it goes, so
+      # ([src/hotkey.rs:48-200](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#48-200)).
+      # The crate implements `PartialEq`, `Eq`, and `Hash` for it, Rust's
+      # equality and hashing, over `mods`, `key`, and `id`, and leaves `repeat`
+      # out ([src/hotkey.rs:64-80](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#64-80)),
+      # so `==`, `eql?`, and `hash` compare those three fields. It is `Copy`:
+      # Rust copies the value wherever it goes, so
       # #into_string leaves it usable, as here.
       #
       # ### Examples
@@ -84,19 +104,31 @@ module Ferro
       class HotKey < Data
         # The hotkey modifiers, a Modifiers. Mirrors the crate's `mods`
         # field
-        # ([src/hotkey.rs:53-54](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#53-54)).
+        # ([src/hotkey.rs:53-54](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#53-54)).
         #
         # ### Example
         #
         #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").mods.debug # => "Modifiers(ALT | CONTROL)"
         attr_reader mods: Modifiers
         # The hotkey key, a Code. Mirrors the crate's `key` field
-        # ([src/hotkey.rs:55-56](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#55-56)).
+        # ([src/hotkey.rs:55-56](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#55-56)).
         #
         # ### Example
         #
         #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").key.to_s # => "KeyR"
         attr_reader key: Code
+        # Whether holding this hotkey repeats its pressed events, `true` or
+        # `false`. HotKey.new and HotKey.from_str make hotkeys that do not
+        # repeat, and HotKey.new_with_repeat makes one that does ([Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
+        # It does not affect `==`, `eql?`, `hash`, or #id. Mirrors the crate's
+        # `repeat` field
+        # ([src/hotkey.rs:57-59](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#57-59)).
+        #
+        # ### Example
+        #
+        #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").repeat # => false
+        #     Hotkey::HotKey.new_with_repeat(nil, Hotkey::Code::KeyR, true).repeat # => true
+        attr_reader repeat: bool
         # The hotkey id, an Integer from 0 to 4294967295. Every event for
         # this hotkey carries it. For a hotkey HotKey.new or HotKey.from_str
         # computed, it is the bits of #mods shifted left 16 places, ORed with
@@ -104,7 +136,7 @@ module Ferro
         # `mods.bits << 16 | key.to_i`. The bits of #mods past the lowest 16
         # are lost in the shift, but no flag sets them. Mirrors the crate's
         # `id` field
-        # ([src/hotkey.rs:57-58](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#57-58)).
+        # ([src/hotkey.rs:60-61](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#60-61)).
         # HotKey.id is the crate's method of the same name.
         #
         # ### Example
@@ -118,7 +150,7 @@ module Ferro
         # application.
         #
         # Without an `id`, this is the crate's `HotKey::new`
-        # ([src/hotkey.rs:84-101](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#84-101)):
+        # ([src/hotkey.rs:103-133](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#103-133)):
         # `nil` for `mods` means no modifiers, the deprecated Modifiers::SUPER
         # becomes Modifiers::META, and the id is computed (#id). With an
         # `id`, this is the struct literal ([The id](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@The+id)),
@@ -127,12 +159,15 @@ module Ferro
         # system ([Which modifiers the system
         # sees](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
         #
-        # Pass the fields by position, `(mods, key, id)`, or by keyword,
-        # `(mods:, key:, id:)`. Giving both raises `ArgumentError`, and so
+        # Pass the fields by position, in the order of the crate's fields,
+        # `(mods, key, repeat, id)`, or by keyword, `(mods:, key:, repeat:,
+        # id:)`. A `repeat` left out is `false`, as HotKey::new makes it, so
+        # `(mods, key, true)` is HotKey.new_with_repeat. Giving both raises `ArgumentError`, and so
         # does one or no positional field with no keyword, as the crate's
         # `new` takes two arguments. A `mods`
         # that is not a Modifiers or `nil`, or a `key` that is not a Code,
         # raises `TypeError`, a String or a Symbol naming one included; an
+        # `repeat` that is not `true` or `false` raises `TypeError`; an
         # `id` that is not an Integer, a Float included, raises `TypeError`; and
         # an id outside 0 to 4294967295 raises `RangeError`
         # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
@@ -142,6 +177,9 @@ module Ferro
         #
         # key
         # :   Code.
+        #
+        # repeat
+        # :   `true` or `false`, `false` when left out.
         #
         # id
         # :   Integer from 0 to 4294967295, or `nil` to compute it.
@@ -156,22 +194,57 @@ module Ferro
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, "KeyQ")
         #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::Code)
         #
-        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, 1.5)
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, false, 1.5)
         #     # raises TypeError: no implicit conversion of Float into Integer
         #
-        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, -1)
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, false, -1)
         #     # raises RangeError: can't convert negative integer to unsigned
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, 1)
+        #     # raises TypeError: wrong argument type Integer (expected true or false)
         #
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, id: 1)
         #     # raises ArgumentError: pass a hotkey's fields positionally or by keyword, not both
         #
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT)
-        #     # raises ArgumentError: wrong number of arguments (given 1, expected 2..3)
-        def self.new: (Modifiers? mods, Code key, ?Integer? id) -> HotKey
-                    | (?mods: Modifiers?, key: Code, ?id: Integer?) -> HotKey
+        #     # raises ArgumentError: wrong number of arguments (given 1, expected 2..4)
+        def self.new: (Modifiers? mods, Code key, ?bool repeat, ?Integer? id) -> HotKey
+                    | (?mods: Modifiers?, key: Code, ?repeat: bool, ?id: Integer?) -> HotKey
+        # Creates a hotkey that optionally repeats pressed events while held,
+        # as the crate's `HotKey::new_with_repeat`
+        # ([src/hotkey.rs:110-134](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#110-134)),
+        # which `HotKey::new` calls with `false`. It answers an instance of the
+        # class it is called on, as `new` does. `mods` and `key` are as
+        # HotKey.new takes them with no `id`: `nil` for `mods` means no
+        # modifiers, the deprecated Modifiers::SUPER becomes Modifiers::META,
+        # and the id is computed (#id), the same for any `repeat`. A `repeat`
+        # that is not `true` or `false` raises `TypeError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). How a hold
+        # repeats, and what it needs on macOS, is in [Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat).
+        #
+        # mods
+        # :   Modifiers, or `nil` for none.
+        #
+        # key
+        # :   Code.
+        #
+        # repeat
+        # :   `true` to repeat pressed events while the hotkey is held, `false`
+        #     for a press once.
+        #
+        #
+        # ### Examples
+        #
+        #     held = Hotkey::HotKey.new_with_repeat(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyR, true)
+        #     held.repeat # => true
+        #     held == Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyR) # => true
+        #
+        #     Hotkey::HotKey.new_with_repeat(nil, Hotkey::Code::KeyR, 1)
+        #     # raises TypeError: wrong argument type Integer (expected true or false)
+        def self.new_with_repeat: (Modifiers? mods, Code key, bool repeat) -> HotKey
         # Parses `string` into a hotkey, as the crate's `FromStr` does
-        # ([src/hotkey.rs:147-152](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#147-152),
-        # [src/hotkey.rs:170-458](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#170-458)),
+        # ([src/hotkey.rs:179-184](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#179-184),
+        # [src/hotkey.rs:202-490](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#202-490)),
         # and computes the id as HotKey.new does.
         #
         # The crate splits the text at each `+`. Text with no `+` is the key
@@ -227,7 +300,7 @@ module Ferro
         # Parses `value` as HotKey.from_str does, with the same results and
         # exceptions. Mirrors the crate's `TryFrom<&str>` and
         # `TryFrom<String>`, Rust's conversions from either kind of string
-        # ([src/hotkey.rs:154-168](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#154-168)),
+        # ([src/hotkey.rs:186-200](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#186-200)),
         # which Ruby, with one kind of String, spells once.
         #
         # value
@@ -239,7 +312,7 @@ module Ferro
         #     Hotkey::HotKey.try_from("alt+F19").to_s # => "alt+F19"
         def self.try_from: (String value) -> HotKey
         # The id of `hotkey`, as the crate's `HotKey::id` answers it
-        # ([src/hotkey.rs:103-107](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#103-107)).
+        # ([src/hotkey.rs:135-139](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#135-139)).
         # The crate has a public field `id` and a method `id` that both take
         # no argument, and Ruby cannot hold a reader and a method of one name
         # that both take none, so the field keeps the name on the instance,
@@ -259,7 +332,7 @@ module Ferro
         #     Hotkey::HotKey.id(record) # => 589860
         #     Hotkey::HotKey.id(record) == record.id # => true
         def self.id: (HotKey hotkey) -> Integer
-        # The hotkey a native `[bits, key name, id]` describes.
+        # The hotkey a native `[bits, key name, repeat, id]` describes.
         private def self.from_parts: (parts parts) -> HotKey
         # What `new` does with the arguments it got. `new` passes them all on,
         # since the count of positional arguments and the presence of
@@ -267,12 +340,12 @@ module Ferro
         # tell the two forms of `new` apart.
         private def self.construct: (*Object? given, **Object? fields) -> HotKey
         # The Rust struct literal: Data's construction, which keeps the
-        # three fields as given and freezes the value. `new` replaces Data's
+        # four fields as given and freezes the value. `new` replaces Data's
         # constructor, so this builds the value the way Data's does, through
         # its `initialize`. A field of the wrong type raises `TypeError`, and
         # an id outside a `u32` `RangeError`, as the Rust literal would not
         # compile.
-        private def self.literal: (Object? mods, Object? key, Object? id) -> HotKey
+        private def self.literal: (Object? mods, Object? key, Object? repeat, Object? id) -> HotKey
 
         # A copy of this hotkey with the given fields changed, and the others
         # as they are. The id is not computed again: a copy with another
@@ -292,8 +365,8 @@ module Ferro
         # than at the next call that reaches the crate.
         #
         # changes
-        # :   The fields to change: `mods` (Modifiers), `key` (Code), and `id`
-        #     (Integer from 0 to 4294967295).
+        # :   The fields to change: `mods` (Modifiers), `key` (Code), `repeat`
+        #     (`true` or `false`), and `id` (Integer from 0 to 4294967295).
         #
         #
         # ### Examples
@@ -306,7 +379,23 @@ module Ferro
         #     record.with(id: 1 << 32)
         #     # raises RangeError: fixnum too big to convert into `u32`
         #     # (on Windows: bignum too big to convert into 'unsigned long')
-        def with: (?mods: Modifiers, ?key: Code, ?id: Integer) -> HotKey
+        def with: (?mods: Modifiers, ?key: Code, ?repeat: bool, ?id: Integer) -> HotKey
+        # Whether `other` is a hotkey of this class with the same #mods, #key,
+        # and #id, whatever its #repeat, as the crate's `PartialEq` compares
+        # them ([Repeat](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Repeat)).
+        #
+        # ### Example
+        #
+        #     held = Hotkey::HotKey.new_with_repeat(nil, Hotkey::Code::KeyR, true)
+        #     held == Hotkey::HotKey.new(nil, Hotkey::Code::KeyR) # => true
+        def ==: (untyped other) -> bool
+        # Whether `other` is `==` to this hotkey with each field `eql?`, so a
+        # hotkey that repeats and one that does not are one Hash key, as in
+        # the crate's `Hash`, which leaves #repeat out.
+        def eql?: (untyped other) -> bool
+        # A hash of the class, #mods, #key, and #id, the fields `==` compares,
+        # as the crate's `Hash` does.
+        def hash: () -> Integer
         # Whether `modifiers` and `key` match this hotkey: `key` is #key, and
         # the Shift, Control, Alt, and Meta flags of `modifiers` are exactly
         # #mods. Every other flag in `modifiers` is ignored, so a pressed
@@ -315,7 +404,7 @@ module Ferro
         # that is not a Code, raises `TypeError`
         # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
         # the crate's `HotKey::matches`
-        # ([src/hotkey.rs:109-116](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#109-116)).
+        # ([src/hotkey.rs:141-148](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#141-148)).
         #
         # modifiers
         # :   Modifiers, the modifier keys held down.
@@ -338,7 +427,7 @@ module Ferro
         # stays as it is: in Rust this method consumes a value of a type the
         # crate makes `Copy`, so the caller keeps a copy. Mirrors the crate's
         # `HotKey::into_string`
-        # ([src/hotkey.rs:118-135](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#118-135)).
+        # ([src/hotkey.rs:150-167](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#150-167)).
         #
         # ### Examples
         #
@@ -348,7 +437,7 @@ module Ferro
         # The same text as #into_string, so string interpolation writes the
         # hotkey. Mirrors the crate's `Display`, Rust's conversion to text
         # for people
-        # ([src/hotkey.rs:138-142](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#138-142)).
+        # ([src/hotkey.rs:170-174](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#170-174)).
         #
         # ### Example
         #
@@ -357,19 +446,19 @@ module Ferro
         def to_s: () -> String
         # The text Rust prints for this hotkey with `{:?}`, its debugging
         # format, such as
-        # `HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }`:
+        # `HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }`:
         # the text the messages of Error::AlreadyRegistered and
-        # Error::FailedToUnRegister show. Rust formats it from the three
-        # fields, so it matches the crate's character for character.
+        # Error::FailedToUnRegister show. Rust formats it from the four
+        # fields, #repeat included, so it matches the crate's character for character.
         # `inspect` stays Ruby's. Mirrors the `Debug` the crate derives
-        # ([src/hotkey.rs:51](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#51)).
+        # ([src/hotkey.rs:51](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#51)).
         #
         # ### Examples
         #
         #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").debug
-        #     # => "HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+        #     # => "HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }"
         #     Hotkey::HotKey.new(nil, Hotkey::Code::KeyQ).debug
-        #     # => "HotKey { mods: Modifiers(0x0), key: KeyQ, id: 35 }"
+        #     # => "HotKey { mods: Modifiers(0x0), key: KeyQ, repeat: false, id: 35 }"
         def debug: () -> String
       end
 

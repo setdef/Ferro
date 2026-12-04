@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: GlobalHotKeyManager, its platform notes, and the
-    #   crate example from global-hotkey 0.10.0 src/lib.rs:15-33, 135-163
+    #   crate example from global-hotkey 0.11.0 src/lib.rs:15-33, 135-163
     #++
 
     class GlobalHotKeyManager

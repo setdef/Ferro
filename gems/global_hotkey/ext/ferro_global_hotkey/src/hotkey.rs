@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! `HotKey`, `Code`, and `Modifiers` (global-hotkey 0.10.0
+//! `HotKey`, `Code`, and `Modifiers` (global-hotkey 0.11.0
 //! `src/hotkey.rs`, keyboard-types 0.8.3 `src/code.rs` and
 //! `src/modifiers.rs`).
 //!
-//! The Ruby `HotKey` is a `Data` with the crate's three public fields, so
-//! a hotkey crosses as its parts, `(mods bits, key name, id)`, and each
+//! The Ruby `HotKey` is a `Data` with the crate's four public fields, so
+//! a hotkey crosses as its parts, `(mods bits, key name, repeat, id)`, and each
 //! function here rebuilds the Rust literal from them
 //! (`doc/contributors/design/gems/global_hotkey.md`, "How the halves divide the
 //! work"). A `Code` crosses as its name, keyboard-types' `Display`
@@ -20,13 +20,19 @@ use magnus::{Error, RArray, RString, Ruby};
 use crate::error::{classify_parse, settle, Failure};
 use crate::{guarded, shielded};
 
-/// A hotkey as Ruby holds it: its modifiers' bits, its key's name, and its
-/// id.
-pub type Parts = (u32, String, u32);
+/// A hotkey as Ruby holds it: its modifiers' bits, its key's name, its
+/// `repeat`, and its id, in the order of the crate's fields
+/// (`src/hotkey.rs:52-62`).
+pub type Parts = (u32, String, bool, u32);
 
 /// The parts of `hotkey`.
 pub fn parts(hotkey: &HotKey) -> Parts {
-    (hotkey.mods.bits(), hotkey.key.to_string(), hotkey.id)
+    (
+        hotkey.mods.bits(),
+        hotkey.key.to_string(),
+        hotkey.repeat,
+        hotkey.id,
+    )
 }
 
 /// The `Code` named `name`, by keyboard-types' `FromStr`, or its
@@ -39,28 +45,31 @@ fn code(name: &str) -> Result<Code, Failure> {
 
 /// The Rust literal `HotKey { mods, key, id }` for `parts`.
 pub fn hotkey(parts: Parts) -> Result<HotKey, Failure> {
-    let (bits, key, id) = parts;
+    let (bits, key, repeat, id) = parts;
     Ok(HotKey {
         mods: Modifiers::from_bits_retain(bits),
         key: code(&key)?,
+        repeat,
         id,
     })
 }
 
-/// `HotKey::new(mods, key)` (`src/hotkey.rs:87-101`): its parts.
-pub fn hotkey_new(ruby: &Ruby, bits: Option<u32>, key: String) -> RArray {
+/// `HotKey::new_with_repeat(mods, key, repeat)` (`src/hotkey.rs:118-134`),
+/// which `HotKey::new` (`:106-108`) calls with `false`: its parts.
+pub fn hotkey_new(ruby: &Ruby, bits: Option<u32>, key: String, repeat: bool) -> RArray {
     settle(
         ruby,
         guarded(move || {
-            Ok(parts(&HotKey::new(
+            Ok(parts(&HotKey::new_with_repeat(
                 bits.map(Modifiers::from_bits_retain),
                 code(&key)?,
+                repeat,
             )))
         }),
     )
 }
 
-/// `HotKey::from_str` (`src/hotkey.rs:147-152`), which both `TryFrom`
+/// `HotKey::from_str` (`src/hotkey.rs:181-185`), which both `TryFrom`
 /// impls share: the parts, or the `HotKeyParseError` it returned.
 pub fn hotkey_parse(ruby: &Ruby, text: String) -> RArray {
     settle(
@@ -73,7 +82,7 @@ pub fn hotkey_parse(ruby: &Ruby, text: String) -> RArray {
     )
 }
 
-/// `HotKey::matches(modifiers, key)` (`src/hotkey.rs:109-116`).
+/// `HotKey::matches(modifiers, key)` (`src/hotkey.rs:140-147`).
 pub fn hotkey_matches(ruby: &Ruby, parts: Parts, bits: u32, key: String) -> RArray {
     settle(
         ruby,
@@ -84,7 +93,7 @@ pub fn hotkey_matches(ruby: &Ruby, parts: Parts, bits: u32, key: String) -> RArr
     )
 }
 
-/// `HotKey::into_string` (`src/hotkey.rs:118-135`), which `Display`
+/// `HotKey::into_string` (`src/hotkey.rs:149-166`), which `Display`
 /// writes.
 pub fn hotkey_into_string(ruby: &Ruby, parts: Parts) -> RArray {
     settle(ruby, guarded(move || Ok(hotkey(parts)?.into_string())))
@@ -165,7 +174,7 @@ pub fn code_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
 }
 
 /// The `Debug` global-hotkey derives for the `HotKey` literal `parts`
-/// (`src/hotkey.rs:51`).
+/// (`src/hotkey.rs:51`), which shows `repeat`.
 pub fn hotkey_debug(ruby: &Ruby, parts: Parts) -> Result<String, Error> {
     shielded(ruby, || {
         hotkey(parts)
@@ -228,7 +237,7 @@ mod tests {
         let hotkey = HotKey::new(Some(Modifiers::SHIFT), Code::KeyD);
         assert_eq!(
             format!("{hotkey:?}"),
-            "HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+            "HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
         );
         assert_eq!(format!("{:?}", Code::KeyD), "KeyD");
     }
@@ -240,8 +249,19 @@ mod tests {
     }
 
     #[test]
+    fn a_repeating_hotkeys_parts_round_trip() {
+        let original = HotKey::new_with_repeat(Some(Modifiers::SHIFT), Code::KeyR, true);
+        let rebuilt = hotkey(parts(&original)).expect("parts of a hotkey");
+        assert!(rebuilt.repeat);
+        assert_eq!(
+            format!("{rebuilt:?}"),
+            "HotKey { mods: Modifiers(SHIFT), key: KeyR, repeat: true, id: 33554468 }"
+        );
+    }
+
+    #[test]
     fn a_literal_keeps_whatever_id_it_was_given() {
-        let made = hotkey((0, "KeyA".to_owned(), 7)).expect("KeyA is a code");
+        let made = hotkey((0, "KeyA".to_owned(), false, 7)).expect("KeyA is a code");
         assert_eq!(made.id(), 7);
     }
 

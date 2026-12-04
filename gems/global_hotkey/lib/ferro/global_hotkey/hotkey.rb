@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: the hotkey module's docs and CMD_OR_CTRL from
-    #   global-hotkey 0.10.0 src/hotkey.rs:5-36
+    #   global-hotkey 0.11.0 src/hotkey.rs:5-36
     #++
 
     module Hotkey
@@ -36,7 +36,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-      # SPDX-SnippetComment: CMD_OR_CTRL from global-hotkey 0.10.0
+      # SPDX-SnippetComment: CMD_OR_CTRL from global-hotkey 0.11.0
       #   src/hotkey.rs:33-36
       #++
 

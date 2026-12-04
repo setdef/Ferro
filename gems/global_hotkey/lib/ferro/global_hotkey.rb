@@ -21,7 +21,7 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: Apache-2.0 OR MIT
   # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-  # SPDX-SnippetComment: the crate overview from global-hotkey 0.10.0
+  # SPDX-SnippetComment: the crate overview from global-hotkey 0.11.0
   #   src/lib.rs:5-51
   #++
 
@@ -68,7 +68,7 @@ module Ferro
       raise TypeError, "wrong argument type #{mods.class} (expected #{Hotkey::Modifiers})" unless mods.is_a?(Hotkey::Modifiers)
       raise TypeError, "wrong argument type #{key.class} (expected #{Hotkey::Code})" unless key.is_a?(Hotkey::Code)
 
-      [mods.bits, key.to_s, hotkey.id]
+      [mods.bits, key.to_s, hotkey.repeat, hotkey.id]
     end
     private_class_method :parts
 

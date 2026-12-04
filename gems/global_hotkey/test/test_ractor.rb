@@ -39,7 +39,7 @@ class TestRactor < Minitest::Test
       end.value
     RUBY
 
-    assert_equal ["shift+alt+F19", "Modifiers(ALT | SHIFT)", "HotKey { mods: Modifiers(ALT | SHIFT), key: F19, id: 33620146 }", true],
+    assert_equal ["shift+alt+F19", "Modifiers(ALT | SHIFT)", "HotKey { mods: Modifiers(ALT | SHIFT), key: F19, repeat: false, id: 33620146 }", true],
       text
   end
 

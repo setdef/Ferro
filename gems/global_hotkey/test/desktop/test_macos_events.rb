@@ -15,8 +15,8 @@ require "test_helper"
 # hands the application's event target a kEventClassKeyboard event of kind
 # kEventHotKeyPressed or kEventHotKeyReleased, whose direct object is the
 # EventHotKeyID registered with the key. global-hotkey's handler, which
-# GlobalHotKeyManager.new installs on that target (macos/mod.rs:45-73),
-# reads that id and sends the event on (:307-338). The child builds that
+# GlobalHotKeyManager.new installs on that target (macos/mod.rs:51-83),
+# reads that id and sends the event on (:332-386). The child builds that
 # very event with Carbon's CreateEvent and SetEventParameter, through
 # Fiddle, and dispatches it with SendEventToEventTarget, so the crate's
 # handler and the gem's delivery run for real, synchronously, and need no
@@ -52,7 +52,7 @@ class TestMacosEvents < Minitest::Test
     # The four-character codes global-hotkey uses (macos/ffi.rs:63-72):
     # kEventClassKeyboard, kEventHotKeyPressed and kEventHotKeyReleased,
     # kEventParamDirectObject, and typeEventHotKeyID; and the signature it
-    # registers its hotkeys with (macos/mod.rs:103-113).
+    # registers its hotkeys with (macos/mod.rs:112-122).
     KEYBOARD = "keyb".unpack1("N")
     KINDS = { Pressed: 5, Released: 6 }.freeze
     DIRECT_OBJECT = "----".unpack1("N")
@@ -91,6 +91,33 @@ class TestMacosEvents < Minitest::Test
 
     MANAGER = G::GlobalHotKeyManager.new
     HOTKEY = G::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F19")
+    # global-hotkey 0.11.0's handler answers the id of a hotkey the manager
+    # holds and no other (macos/mod.rs:365-367), so the hotkey is registered.
+    MANAGER.register(HOTKEY)
+  RUBY
+
+  # Runs the main thread's run loop, where global-hotkey's repeat timer is
+  # scheduled (macos/mod.rs:490), for +seconds+ through CoreFoundation, as
+  # an application's event loop does. A repeat comes only while it runs.
+  RUN_LOOP = <<~RUBY
+    CF = Fiddle.dlopen("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    CREATE_STRING = Fiddle::Function.new(CF["CFStringCreateWithCString"],
+      [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_UINT32_T], Fiddle::TYPE_VOIDP)
+    RUN_IN_MODE = Fiddle::Function.new(CF["CFRunLoopRunInMode"],
+      [Fiddle::TYPE_VOIDP, Fiddle::TYPE_DOUBLE, Fiddle::TYPE_CHAR], Fiddle::TYPE_INT32_T)
+    # kCFRunLoopDefaultMode's value is its own name; 0x08000100 is
+    # kCFStringEncodingUTF8.
+    DEFAULT_MODE = CREATE_STRING.call(nil, "kCFRunLoopDefaultMode", 0x08000100)
+    def run_loop(seconds)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        RUN_IN_MODE.call(DEFAULT_MODE, 0.1, 0)
+        sleep 0.01
+      end
+    end
+    def described(receiver)
+      receiver.try_iter.map(&:debug)
+    end
   RUBY
 
   def setup
@@ -157,7 +184,7 @@ class TestMacosEvents < Minitest::Test
   # same events go unhandled and nothing arrives: what the tests above
   # receive comes from global-hotkey's handler, not from the dispatch.
   def test_without_a_manager_the_events_go_unhandled
-    (statuses, events), = in_child(PRELUDE.sub("MANAGER = G::GlobalHotKeyManager.new\n", "") + <<~RUBY)
+    (statuses, events), = in_child(PRELUDE.sub("MANAGER = G::GlobalHotKeyManager.new\n", "").sub("MANAGER.register(HOTKEY)\n", "") + <<~RUBY)
       statuses = %i[Pressed Released].map { |state| dispatch(HOTKEY.id, state) }
       [statuses, G::GlobalHotKeyEvent.receiver.try_iter.to_a]
     RUBY
@@ -165,8 +192,70 @@ class TestMacosEvents < Minitest::Test
     assert_equal [[-9874, -9874], []], [statuses, events]
   end
 
+  # The handler answers the id of a hotkey the manager holds
+  # (macos/mod.rs:365-367): an id nobody registered goes unhandled, and
+  # nothing arrives.
+  def test_an_unregistered_hotkeys_event_goes_unhandled
+    (statuses, events), = in_child(PRELUDE + <<~RUBY)
+      other = G::Hotkey::HotKey.new(HOTKEY.mods, G::Hotkey::Code::F17)
+      statuses = %i[Pressed Released].map { |state| dispatch(other.id, state) }
+      [statuses, G::GlobalHotKeyEvent.receiver.try_iter.to_a]
+    RUBY
+
+    assert_equal [[-9874, -9874], []], [statuses, events]
+  end
+
+  # A press while the hotkey is held already sends nothing more
+  # (macos/mod.rs:370-372), and a hotkey that does not repeat sends its
+  # one press, whatever the main run loop does.
+  def test_a_hotkey_that_does_not_repeat_sends_one_press_and_one_release
+    (statuses, id, events), = in_child(PRELUDE + RUN_LOOP + <<~RUBY)
+      statuses = [dispatch(HOTKEY.id, :Pressed), dispatch(HOTKEY.id, :Pressed)]
+      run_loop(3.5)
+      statuses << dispatch(HOTKEY.id, :Released)
+      [statuses, HOTKEY.id, described(G::GlobalHotKeyEvent.receiver)]
+    RUBY
+
+    assert_equal [0, 0, 0], statuses
+    assert_equal ["GlobalHotKeyEvent { id: #{id}, state: Pressed }", "GlobalHotKeyEvent { id: #{id}, state: Released }"],
+      events
+  end
+
+  # A hotkey with repeat gets a timer on the main run loop at its press,
+  # which fires after the system's key repeat delay and then at its
+  # interval (macos/mod.rs:375-377, :463-492), and the release ends it.
+  # Without the run loop running, the timer fires nothing: the press is
+  # the only event, which is why a macOS program needs an event loop for
+  # repeats, as for every event.
+  def test_a_repeating_hotkey_repeats_its_press_while_the_main_run_loop_runs
+    (id, pressed, stalled, repeats, released, after), = in_child(PRELUDE + RUN_LOOP + <<~RUBY)
+      repeating = G::Hotkey::HotKey.new_with_repeat(HOTKEY.mods, G::Hotkey::Code::F18, true)
+      MANAGER.register(repeating)
+      receiver = G::GlobalHotKeyEvent.receiver
+      dispatch(repeating.id, :Pressed)
+      pressed = described(receiver)
+      sleep 1.5
+      stalled = described(receiver)
+      run_loop(3.5)
+      repeats = described(receiver)
+      dispatch(repeating.id, :Released)
+      released = described(receiver)
+      run_loop(1.5)
+      after = described(receiver)
+      [repeating.id, pressed, stalled, repeats, released, after]
+    RUBY
+
+    press = "GlobalHotKeyEvent { id: #{id}, state: Pressed }"
+    assert_equal [press], pressed
+    assert_equal [], stalled
+    refute_empty repeats
+    assert_equal [press], repeats.uniq
+    assert_equal ["GlobalHotKeyEvent { id: #{id}, state: Released }"], released
+    assert_equal [], after
+  end
+
   # A media key makes global-hotkey install a CGEventTap
-  # (macos/mod.rs:147-154, :203-222), which macOS refuses a process that
+  # (macos/mod.rs:175-182, :218-237), which macOS refuses a process that
   # may not watch input; global-hotkey then returns
   # FailedToWatchMediaKeyEvent. The child asks first and skips, without
   # registering, when this process may watch input, since the tap would

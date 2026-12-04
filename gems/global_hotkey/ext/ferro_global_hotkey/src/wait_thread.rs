@@ -8,7 +8,7 @@
 //!
 //! `register`, `unregister`, and their `_all` forms send their work to the
 //! X11 thread the manager started, and wait on a channel for its answer
-//! (global-hotkey 0.10.0 `src/platform_impl/x11/mod.rs:42-92`). The channel
+//! (global-hotkey 0.11.0 `src/platform_impl/x11/mod.rs:42-92`). The channel
 //! is local to the crate's method, so nothing can end that wait from
 //! outside, and it has no end when the X server stops answering, or in a
 //! forked child, which has no X11 thread at all. Run on the calling thread

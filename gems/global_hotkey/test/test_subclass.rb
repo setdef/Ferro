@@ -65,6 +65,7 @@ class TestSubclass < Minitest::Test
 
   constructors_of HotKey, NamedHotKey, {
     new: -> (k) { k.new(Mods::SHIFT, Hotkey::Code::KeyD) },
+    new_with_repeat: -> (k) { k.new_with_repeat(Mods::SHIFT, Hotkey::Code::KeyD, true) },
     from_str: -> (k) { k.from_str("shift+KeyD") },
     try_from: -> (k) { k.try_from("shift+KeyD") },
   }

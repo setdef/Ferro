@@ -67,7 +67,7 @@ class TestWindowsManager < Minitest::Test
 
   # RegisterHotKey fails for a window another thread made, with error 1408,
   # ERROR_WINDOW_OF_OTHER_THREAD, which global-hotkey returns as OsError
-  # (windows/mod.rs:101-111).
+  # (windows/mod.rs:105-115).
   def test_register_and_register_all_from_another_thread_are_os_errors_and_register_nothing
     (register, register_all, held), = run_child(<<~RUBY)
       manager = G::GlobalHotKeyManager.new
@@ -83,7 +83,7 @@ class TestWindowsManager < Minitest::Test
   end
 
   # UnregisterHotKey fails for such a window too, and global-hotkey
-  # reports it as FailedToUnRegister (windows/mod.rs:125-131). The hotkey
+  # reports it as FailedToUnRegister (windows/mod.rs:129-145). The hotkey
   # stays registered, and its owner thread still unregisters it.
   def test_unregister_and_unregister_all_from_another_thread_fail_and_unregister_nothing
     (unregister, unregister_all, held, again, after), = run_child(<<~RUBY)

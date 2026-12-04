@@ -50,7 +50,7 @@ class TestCode < Minitest::Test
   end
 
   # Code's integer value is Rust's `as u32`, which global-hotkey puts in
-  # the low bits of the id HotKey::new computes (src/hotkey.rs:99), so a
+  # the low bits of the id HotKey::new computes (src/hotkey.rs:131), so a
   # hotkey with no modifiers has the code's value as its id.
   def test_to_i_is_the_value_global_hotkey_puts_in_an_id
     codes = Code.constants(false).map { |name| quietly { Code.const_get(name, false) } }.grep(Code)

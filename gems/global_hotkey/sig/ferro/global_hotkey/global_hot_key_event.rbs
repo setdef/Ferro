@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: GlobalHotKeyEvent, receiver, set_event_handler,
-    #   and their docs from global-hotkey 0.10.0 src/lib.rs:36-45, 73-133
+    #   and their docs from global-hotkey 0.11.0 src/lib.rs:36-45, 73-133
     #++
 
     # Describes a global hotkey event emitted when a Hotkey::HotKey is
@@ -33,7 +33,7 @@ module Ferro
     # and Ruby requires objects that are `eql?` to hash alike.
     #
     # Mirrors the crate's `GlobalHotKeyEvent`
-    # ([src/lib.rs:73-133](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#73-133)).
+    # ([src/lib.rs:73-133](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#73-133)).
     #
     # ### Examples
     #
@@ -63,7 +63,7 @@ module Ferro
 
       # Id of the associated Hotkey::HotKey, an Integer from 0 to 4294967295.
       # Mirrors the crate's `id` field
-      # ([src/lib.rs:77-78](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#77-78)).
+      # ([src/lib.rs:77-78](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#77-78)).
       # GlobalHotKeyEvent.id is the crate's method of the same name.
       #
       # ### Example
@@ -74,7 +74,7 @@ module Ferro
       attr_reader id: Integer
       # State of the associated Hotkey::HotKey: HotKeyState::Pressed or
       # HotKeyState::Released. Mirrors the crate's `state` field
-      # ([src/lib.rs:79-80](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#79-80)).
+      # ([src/lib.rs:79-80](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#79-80)).
       # GlobalHotKeyEvent.state is the crate's method of the same name.
       #
       # ### Example
@@ -125,7 +125,7 @@ module Ferro
       # no limit: events nobody reads pile up in memory
       # (GlobalHotKeyEventReceiver). Mirrors the crate's
       # `GlobalHotKeyEvent::receiver`
-      # ([src/lib.rs:102-110](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#102-110)).
+      # ([src/lib.rs:102-110](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#102-110)).
       #
       # ### Example
       #
@@ -133,7 +133,7 @@ module Ferro
       #     receiver.try_iter.each { |event| puts event.debug }
       def self.receiver: () -> GlobalHotKeyEventReceiver
       # The id of `event`, as the crate's `GlobalHotKeyEvent::id` answers it
-      # ([src/lib.rs:92-95](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#92-95)).
+      # ([src/lib.rs:92-95](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#92-95)).
       # The crate has a public field `id` and a method `id` that both take no
       # argument, and Ruby cannot hold a reader and a method of one name that
       # both take none, so the field keeps the name on the instance, #id, and
@@ -154,7 +154,7 @@ module Ferro
       def self.id: (GlobalHotKeyEvent event) -> Integer
       # The state of `event`, as the crate's `GlobalHotKeyEvent::state`
       # answers it
-      # ([src/lib.rs:97-100](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#97-100)).
+      # ([src/lib.rs:97-100](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#97-100)).
       # Like GlobalHotKeyEvent.id, it is the class method that takes the
       # event, for the method of the name the field #state keeps on the
       # instance, and answers the same HotKeyState. An `event` that is no
@@ -224,7 +224,7 @@ module Ferro
       # process, and the grabs stay.
       #
       # Mirrors the crate's `GlobalHotKeyEvent::set_event_handler`
-      # ([src/lib.rs:112-124](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#112-124)).
+      # ([src/lib.rs:112-124](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#112-124)).
       #
       # handler
       # :   An object that answers `call` with the event, or `nil`; or give
@@ -281,7 +281,7 @@ module Ferro
       # such as `GlobalHotKeyEvent { id: 7, state: Pressed }`, formatted by
       # Rust from the two fields. `inspect` stays Ruby's. Mirrors the `Debug`
       # the crate derives
-      # ([src/lib.rs:74](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#74)).
+      # ([src/lib.rs:74](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#74)).
       #
       # ### Examples
       #

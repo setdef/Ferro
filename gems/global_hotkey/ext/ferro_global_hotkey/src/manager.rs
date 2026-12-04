@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! `GlobalHotKeyManager` (global-hotkey 0.10.0 `src/lib.rs:135-163`),
+//! `GlobalHotKeyManager` (global-hotkey 0.11.0 `src/lib.rs:135-163`),
 //! wrapped for the Ruby class of the same name
 //! (`doc/contributors/design/gems/global_hotkey.md`, "The manager").
 
@@ -53,7 +53,7 @@ type Held = GlobalHotKeyManager;
 pub struct Platform(Option<Held>);
 
 // SAFETY: magnus requires every wrapped type to be `Send`, and Windows'
-// manager holds an `HWND` (global-hotkey `windows/mod.rs:22-24`), a raw
+// manager holds an `HWND` (global-hotkey `windows/mod.rs:25-27`), a raw
 // pointer, so it is not. What another thread can do with it is limited to
 // two things. It can call `register`, `unregister`, and their `_all`
 // forms, which pass the handle to Win32: Microsoft's `RegisterHotKey`
@@ -118,7 +118,7 @@ impl Drop for Platform {
 /// allows only for a `Sync` type. Linux's is: global-hotkey's holds a
 /// crossbeam `Sender` (`x11/mod.rs:26-28`), and a thread of the gem's
 /// holds it in an `Arc`, which needs the same. macOS's is `Sync` too, by
-/// the crate's own `unsafe impl Sync` (`macos/mod.rs:42`). Compiling fails
+/// the crate's own `unsafe impl Sync` (`macos/mod.rs:48`). Compiling fails
 /// if either stops being so. Windows' holds an `HWND`, a raw pointer, and is
 /// not, and its calls keep the GVL, since each waits for nothing.
 #[cfg(not(windows))]
@@ -131,7 +131,7 @@ const _: () = {
 ///
 /// Dropping it unregisters every macOS hotkey and removes the Carbon
 /// handler, destroys the Windows window, or ends the Linux thread
-/// (`macos/mod.rs:297-308`, `windows/mod.rs:26-30`, `x11/mod.rs:95-99`).
+/// (`macos/mod.rs:312-330`, `windows/mod.rs:29-33`, `x11/mod.rs:95-99`).
 /// On macOS that runs at the next native call on any thread, never in the
 /// garbage collector, and on Windows on the thread that made it, deferred
 /// when the collector frees it elsewhere (`owned.rs`). Every drop runs
@@ -262,7 +262,7 @@ fn make() -> Result<Manager, Failure> {
     .unwrap_or_else(|panic| Err(panicked(&panic)))
 }
 
-/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). On macOS it installs
+/// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`). On macOS it installs
 /// Carbon's event handler, so it takes Carbon's lock, as `Manager::with`
 /// does.
 #[cfg(target_os = "macos")]
@@ -272,7 +272,7 @@ pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
     Ok(settle(ruby, made))
 }
 
-/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). It starts a thread or
+/// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`). It starts a thread or
 /// makes a window, and waits for nothing.
 #[cfg(not(target_os = "macos"))]
 pub fn manager_new(ruby: &Ruby) -> RArray {

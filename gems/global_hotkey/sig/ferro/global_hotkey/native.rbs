@@ -9,7 +9,7 @@ module Ferro
       def self.manager_unregister: (Manager manager, parts hotkey) -> native_result[nil]
       def self.manager_register_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
       def self.manager_unregister_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
-      def self.hotkey_new: (Integer? bits, String key) -> native_result[parts]
+      def self.hotkey_new: (Integer? bits, String key, bool repeat) -> native_result[parts]
       def self.hotkey_parse: (String text) -> native_result[parts]
       def self.hotkey_matches: (parts hotkey, Integer bits, String key) -> native_result[bool]
       def self.hotkey_into_string: (parts hotkey) -> native_result[String]

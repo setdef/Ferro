@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: Error, its variants, and their Display text from
-    #   global-hotkey 0.10.0 src/error.rs:9-25
+    #   global-hotkey 0.11.0 src/error.rs:9-25
     #++
 
     # Registering or unregistering a hotkey failed, or making a manager
@@ -66,7 +66,7 @@ module Ferro
     # for its type.
     #
     # Mirrors the crate's `Error`
-    # ([src/error.rs:9-25](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#9-25)), which is `non_exhaustive`: a later release
+    # ([src/error.rs:9-25](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#9-25)), which is `non_exhaustive`: a later release
     # may add variants.
     #
     # ### Examples
@@ -99,7 +99,7 @@ module Ferro
       # holds `io_error`, as Rust's `Error::from(io_error)`, `io_error.into()`,
       # and the `?` operator do. Mirrors the crate's `From<std::io::Error>`
       # impl, which the `#[from]` on the `OsError` variant derives
-      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#13-14)).
+      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#13-14)).
       # It is the same call as OsError.new, which is Rust's
       # `Error::OsError(io_error)`, and raises `TypeError` for anything
       # but a `SystemCallError` or an `IOError`
@@ -149,7 +149,7 @@ module Ferro
       # The crate's variant is transparent: its message is the I/O error's,
       # and has no source error, so the exception's `cause` is `nil`. Mirrors
       # the crate's `Error::OsError`
-      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#13-14)).
+      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#13-14)).
       #
       # ### Examples
       #
@@ -187,7 +187,7 @@ module Ferro
       # `deconstruct`, and `debug`, are in [Methods of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::HotKeyParseError`
-      # ([src/error.rs:15-16](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#15-16)).
+      # ([src/error.rs:15-16](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#15-16)).
       #
       # ### Example
       #
@@ -221,7 +221,7 @@ module Ferro
       # in [Methods of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::FailedToRegister`
-      # ([src/error.rs:17-18](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#17-18)).
+      # ([src/error.rs:17-18](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#17-18)).
       #
       # ### Examples
       #
@@ -248,14 +248,14 @@ module Ferro
       # and `debug`, are in [Methods of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::FailedToUnRegister`
-      # ([src/error.rs:19-20](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#19-20)).
+      # ([src/error.rs:19-20](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#19-20)).
       #
       # ### Example
       #
       #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
       #     error = Ferro::GlobalHotkey::Error::FailedToUnRegister.new(record)
       #     error.message
-      #     # => "Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+      #     # => "Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }"
       #     error.to_a.first == record # => true
       class FailedToUnRegister < Error
         include TupleVariant
@@ -274,16 +274,16 @@ module Ferro
       # in [Methods of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::AlreadyRegistered`
-      # ([src/error.rs:21-22](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#21-22)).
+      # ([src/error.rs:21-22](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#21-22)).
       #
       # ### Examples
       #
       #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
       #     error = Ferro::GlobalHotkey::Error::AlreadyRegistered.new(record)
       #     error.message
-      #     # => "HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+      #     # => "HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 }"
       #     error.debug
-      #     # => "AlreadyRegistered(HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 })"
+      #     # => "AlreadyRegistered(HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, repeat: false, id: 589860 })"
       #
       #     Ferro::GlobalHotkey::Error::AlreadyRegistered.new("ctrl+alt+KeyR")
       #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::HotKey)
@@ -300,7 +300,7 @@ module Ferro
       # hotkey on one of those keys, when the process lacks the permission.
       # It holds nothing. Mirrors the crate's
       # `Error::FailedToWatchMediaKeyEvent`
-      # ([src/error.rs:23-24](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#23-24)).
+      # ([src/error.rs:23-24](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#23-24)).
       #
       # ### Example
       #

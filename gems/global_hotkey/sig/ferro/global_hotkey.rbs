@@ -12,7 +12,7 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: Apache-2.0 OR MIT
   # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-  # SPDX-SnippetComment: the crate overview from global-hotkey 0.10.0
+  # SPDX-SnippetComment: the crate overview from global-hotkey 0.11.0
   #   src/lib.rs:7-51
   #++
 
@@ -61,15 +61,15 @@ module Ferro
   #
   # In this documentation, "the global-hotkey crate", or "the crate" once a
   # page has named it, means the Rust library this gem binds: global-hotkey
-  # 0.10.0, from the Tauri project. A Rust crate is a library, as a gem is.
+  # 0.11.0, from the Tauri project. A Rust crate is a library, as a gem is.
   # The crate takes its types for keys and modifiers from keyboard-types
   # 0.8.3, the methods of Modifiers from bitflags 2.13.2, and its event
   # channel from crossbeam-channel 0.5.17, and this release of the gem
   # builds with exactly those versions.
   #
   # *   global-hotkey's documentation:
-  #     https://docs.rs/global-hotkey/0.10.0/global_hotkey/
-  # *   Its source: https://docs.rs/crate/global-hotkey/0.10.0/source/
+  #     https://docs.rs/global-hotkey/0.11.0/global_hotkey/
+  # *   Its source: https://docs.rs/crate/global-hotkey/0.11.0/source/
   # *   keyboard-types' documentation and source:
   #     https://docs.rs/keyboard-types/0.8.3/keyboard_types/ and
   #     https://docs.rs/crate/keyboard-types/0.8.3/source/
@@ -84,7 +84,7 @@ module Ferro
   # links to the item's file and lines at the version [The global-hotkey
   # crate](rdoc-ref:Ferro::GlobalHotkey@The+global-hotkey+crate) gives for
   # that crate, such as
-  # [src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)
+  # [src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#135-163)
   # for GlobalHotKeyManager. A link with no crate named is global-hotkey's.
   # After what a Ruby caller sees, an entry says where that differs from
   # calling the crate from Rust.
@@ -400,10 +400,10 @@ module Ferro
     # version of the global-hotkey crate. The version of the crate this gem
     # binds is in the gemspec's metadata, under `global_hotkey_version`:
     # `Gem.loaded_specs["ferro-global_hotkey"].metadata["global_hotkey_version"]`
-    # answers `"0.10.0"`.
+    # answers `"0.11.0"`.
     VERSION: String
 
-    type parts = [Integer, String, Integer]
+    type parts = [Integer, String, bool, Integer]
     type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
     type native_error = [:error, String, String, native_field?]
     type native_result[T] = [:ok, T] | native_error
@@ -424,7 +424,7 @@ module Ferro
     # `IOError` with Rust's text.
     private def self.io_error: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> (SystemCallError | IOError)
     # The parts of `hotkey` the native layer rebuilds the Rust value from: its
-    # modifiers' bits, its key's name, and its id. Anything but a
+    # modifiers' bits, its key's name, its `repeat`, and its id. Anything but a
     # Hotkey::HotKey raises `TypeError` as Ruby words a wrong argument type.
     private def self.parts: (Object hotkey) -> parts
     # `value` as a `u32`: an Integer from 0 to 4294967295. A Float or

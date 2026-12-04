@@ -10,8 +10,8 @@ require "test_helper"
 # A real hotkey event on Windows: a child process registers
 # Ctrl+Alt+Shift+F24 on its main thread, presses it with SendInput, and
 # runs a message loop with Fiddle, PeekMessageW and DispatchMessageW, so
-# WM_HOTKEY reaches global-hotkey's hidden window (windows/mod.rs:147-175).
-# The release comes from global-hotkey's own polling thread. A runner with
+# WM_HOTKEY reaches global-hotkey's hidden window (windows/mod.rs:161-227).
+# The release comes from global-hotkey's own release timer. A runner with
 # no interactive desktop injects nothing, and then the test skips; so does
 # one that takes the input but delivers no WM_HOTKEY within ten seconds,
 # saying so, since no event at all says more about the runner's desktop
@@ -78,11 +78,11 @@ class TestWindowsEvents < Minitest::Test
   # WM_HOTKEY, the message Windows sends when a registered hotkey is
   # pressed, to the manager's hidden window, and dispatch it from the
   # thread that made the window, as the crate's loop expects
-  # (windows/mod.rs:147-175). The crate's window procedure then sends the
-  # press through its channel, and its polling thread sends the release,
+  # (windows/mod.rs:161-227). The crate's window procedure then sends the
+  # press through its channel, and its release timer sends the release,
   # which GetAsyncKeyState reports for a key nobody holds
-  # (windows/mod.rs:158-171). The window is found by the class name
-  # global-hotkey gives it (windows/mod.rs:34).
+  # (windows/mod.rs:205-221). The window is found by the class name
+  # global-hotkey gives it (windows/mod.rs:37).
   POSTED = <<~RUBY
     require "fiddle"
     require "fiddle/import"

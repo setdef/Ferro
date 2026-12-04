@@ -293,7 +293,7 @@ fn unit_debug(path: &str) -> Option<String> {
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
 // SPDX-License-Identifier: Apache-2.0 OR MIT
-// SPDX-SnippetComment: the Display and Debug texts of global-hotkey 0.10.0's
+// SPDX-SnippetComment: the Display and Debug texts of global-hotkey 0.11.0's
 //   errors (src/error.rs:11-25, src/hotkey.rs:38-46), which these tests pin
 
 #[cfg(test)]
@@ -328,7 +328,7 @@ mod tests {
         assert_eq!(classify(&Error::OsError(os)), expected);
         let coded = classify(&Error::OsError(std::io::Error::other("no code")));
         assert_eq!(coded.field, Field::Os((None, "no code".to_owned())));
-        // 0.10.0's variant holds the parse error, and its message is the
+        // 0.11.0's variant holds the parse error, and its message is the
         // parse error's (src/error.rs:15-16).
         assert_eq!(
             classify(&Error::HotKeyParseError(HotKeyParseError::EmptyToken(
@@ -371,18 +371,18 @@ mod tests {
         assert_eq!(unregister.path, "Error::FailedToUnRegister");
         assert_eq!(
             unregister.message,
-            "Failed to unregister hotkey: HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+            "Failed to unregister hotkey: HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
         );
         assert_eq!(
             unregister.field,
-            Field::HotKey((0x200, "KeyD".to_owned(), 33_554_454))
+            Field::HotKey((0x200, "KeyD".to_owned(), false, 33_554_454))
         );
 
         let already = classify(&Error::AlreadyRegistered(hotkey));
         assert_eq!(already.path, "Error::AlreadyRegistered");
         assert_eq!(
             already.message,
-            "HotKey already registered: HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+            "HotKey already registered: HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
         );
         assert_eq!(already.field, unregister.field);
     }
@@ -416,7 +416,7 @@ mod tests {
     }
 
     /// An `io::Error` rebuilt from its code is the one the crate made
-    /// from `last_os_error` (`macos/mod.rs:69`, `windows/mod.rs:70`),
+    /// from `last_os_error` (`macos/mod.rs:79`, `windows/mod.rs:74`),
     /// `Debug` text included; one without a code is rebuilt from its text.
     #[test]
     fn an_os_error_rebuilds_from_its_code_or_its_text() {
@@ -465,7 +465,7 @@ mod tests {
         let hotkey = HotKey::new(Some(Modifiers::SHIFT), Code::KeyD);
         assert_eq!(
             format!("{:?}", Error::AlreadyRegistered(hotkey)),
-            "AlreadyRegistered(HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 })"
+            "AlreadyRegistered(HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 })"
         );
         assert_eq!(
             format!("{:?}", HotKeyParseError::EmptyToken("a++b".to_owned())),

@@ -8,8 +8,8 @@
 //! (`CarbonEvents.h`). global-hotkey's macOS manager calls it before it
 //! takes the mutex of its table of hotkeys, and calls `UnregisterEventHotKey`,
 //! `InstallEventHandler`, and `RemoveEventHandler` beside it
-//! (`macos/mod.rs:59`, `:118`, `:142-145`, `:196`, `:304`), though it
-//! asserts the manager `Sync` (`macos/mod.rs:41-42`). Ruby's global VM lock
+//! (`macos/mod.rs:69`, `:127`, `:151-159`, `:211`, `:326`), though it
+//! asserts the manager `Sync` (`macos/mod.rs:47-48`). Ruby's global VM lock
 //! kept those calls one at a time until a frozen manager could be shared
 //! between Ractors, each of which has a separate lock. This lock is the
 //! gem's, not the crate's: it makes a second Ractor wait its turn, as the

@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: the hotkey module's docs and CMD_OR_CTRL from
-    #   global-hotkey 0.10.0 src/hotkey.rs:5-36
+    #   global-hotkey 0.11.0 src/hotkey.rs:5-36
     #++
 
     # Hotkeys describe keyboard global shortcuts: HotKey, the keys it is
@@ -25,10 +25,10 @@ module Ferro
     # `shift+KeyQ+alt` raises HotKeyParseError::InvalidFormat.
     #
     # This module is the crate's `hotkey` module
-    # ([src/hotkey.rs:5-28](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#5-28)).
+    # ([src/hotkey.rs:5-28](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#5-28)).
     # Modifiers and Code are keyboard-types' types, which the crate
     # re-exports there
-    # ([src/hotkey.rs:30](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#30)).
+    # ([src/hotkey.rs:30](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#30)).
     # The examples in this module's pages start from
     # `Hotkey = Ferro::GlobalHotkey::Hotkey`.
     #
@@ -47,7 +47,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-      # SPDX-SnippetComment: CMD_OR_CTRL from global-hotkey 0.10.0
+      # SPDX-SnippetComment: CMD_OR_CTRL from global-hotkey 0.11.0
       #   src/hotkey.rs:33-36
       #++
 
@@ -56,7 +56,7 @@ module Ferro
       # Modifiers::META on macOS, and Modifiers::CONTROL on Windows and
       # Linux. `CmdOrCtrl` and its other spellings in the text HotKey.from_str
       # reads mean the same. Mirrors the crate's `CMD_OR_CTRL`
-      # ([src/hotkey.rs:33-36](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#33-36)),
+      # ([src/hotkey.rs:33-36](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#33-36)),
       # which Rust defines once for each platform.
       #
       # ### Example

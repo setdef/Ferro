@@ -61,8 +61,8 @@ class TestManager < Minitest::Test
 
   # The same hotkey twice is AlreadyRegistered everywhere: Carbon answers
   # eventHotKeyExistsErr for a hotkey the process holds
-  # (CarbonEventsCore.h), which 0.10.0 reports so (macos/mod.rs:129-131),
-  # as Windows and Linux do (windows/mod.rs:101-111, x11/mod.rs:173-185).
+  # (CarbonEventsCore.h), which 0.11.0 reports so (macos/mod.rs:138-140),
+  # as Windows and Linux do (windows/mod.rs:105-115, x11/mod.rs:173-186).
   def test_a_second_registration_is_refused
     hotkey = unusual
     register(hotkey)
@@ -72,9 +72,9 @@ class TestManager < Minitest::Test
     assert_match(/\AHotKey already registered: HotKey \{ mods: Modifiers\(/, error.message)
   end
 
-  # 0.10.0 maps NumpadEnter and NumpadEqual to their keypad keysyms, and
+  # 0.11.0 maps NumpadEnter and NumpadEqual to their keypad keysyms, and
   # Quote to the apostrophe, where 0.9.0 had none for the first two and
-  # leftsinglequotemark for Quote (x11/mod.rs:379, :422-423). The private
+  # leftsinglequotemark for Quote (x11/mod.rs:383, :424-425). The private
   # X server's keymap has the three new keysyms and not the old one.
   def test_linux_registers_the_keypad_enter_and_equal_and_the_quote
     skip_unless_platform(:linux)
@@ -85,8 +85,8 @@ class TestManager < Minitest::Test
   end
 
   # A key the platform has no code for. macOS has none for F24
-  # (macos/mod.rs:418-534); Windows none for Fn (windows/mod.rs:205-350);
-  # global-hotkey's X11 keysym table none for Fn (x11/mod.rs:330-496).
+  # (macos/mod.rs:510-626); Windows none for Fn (windows/mod.rs:268-413);
+  # global-hotkey's X11 keysym table none for Fn (x11/mod.rs:332-498).
   def test_a_key_the_platform_lacks_fails_to_register
     case PLATFORM
     when :macos
@@ -105,7 +105,7 @@ class TestManager < Minitest::Test
   end
 
   # Unregistering a hotkey nobody registered: macOS and Linux find nothing
-  # to remove; Windows' UnregisterHotKey fails (windows/mod.rs:125-131).
+  # to remove; Windows' UnregisterHotKey fails (windows/mod.rs:129-145).
   def test_unregistering_an_unknown_hotkey
     hotkey = unusual(Code::F17)
 
@@ -132,9 +132,9 @@ class TestManager < Minitest::Test
     assert_nil @manager.register_all([])
   end
 
-  # macOS's manager is Send and Sync (macos/mod.rs:41-42) and not Clone, so
+  # macOS's manager is Send and Sync (macos/mod.rs:47-48) and not Clone, so
   # a frozen one is shareable and another Ractor gets the object itself.
-  # Windows' holds an HWND, a raw pointer (windows/mod.rs:22-24), and so is
+  # Windows' holds an HWND, a raw pointer (windows/mod.rs:25-27), and so is
   # neither Send nor Sync: Ruby cannot make it shareable, and it crosses
   # to no Ractor, frozen or not (doc/contributors/design/gems/
   # global_hotkey.md, "Ractors"). Linux's is in test/test_linux_manager.rb.
@@ -210,7 +210,7 @@ class TestManager < Minitest::Test
   end
 
   # Carbon refuses to install the same handler twice, so while one manager
-  # lives, a second fails to install its own (macos/mod.rs:56-70).
+  # lives, a second fails to install its own (macos/mod.rs:66-80).
   def test_macos_has_one_manager_at_a_time
     skip_unless_platform(:macos)
 
@@ -282,7 +282,7 @@ class TestManager < Minitest::Test
   end
 
   # global-hotkey's X11 unregister sends its ungrabs without waiting for
-  # an answer (x11/mod.rs:210-214), and x11rb sends a request only when a
+  # an answer (x11/mod.rs:211-215), and x11rb sends a request only when a
   # later one waits for its reply, so the X server releases the keys only
   # at that manager's next register. Until then another client cannot grab
   # them.

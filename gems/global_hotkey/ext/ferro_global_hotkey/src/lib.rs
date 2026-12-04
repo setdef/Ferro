@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The native half of ferro-global_hotkey: Ruby bindings for
-//! global-hotkey 0.10.0.
+//! global-hotkey 0.11.0.
 //!
 //! Ruby owns the public API (`lib/ferro/global_hotkey`). The functions here
 //! live on `Ferro::GlobalHotkey::Native`, a private module, beside
@@ -165,7 +165,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(manager::manager_unregister_all, 2),
     )?;
 
-    native.define_singleton_method("hotkey_new", function!(hotkey::hotkey_new, 2))?;
+    native.define_singleton_method("hotkey_new", function!(hotkey::hotkey_new, 3))?;
     native.define_singleton_method("hotkey_parse", function!(hotkey::hotkey_parse, 1))?;
     native.define_singleton_method("hotkey_matches", function!(hotkey::hotkey_matches, 3))?;
     native.define_singleton_method(

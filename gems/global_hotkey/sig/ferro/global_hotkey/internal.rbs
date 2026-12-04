@@ -163,7 +163,7 @@ module Ferro
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
       # SPDX-SnippetComment: Error, its variants, and their Display text from
-      #   global-hotkey 0.10.0 src/error.rs:9-25
+      #   global-hotkey 0.11.0 src/error.rs:9-25
       #++
 
       # What the two variants that hold a Hotkey::HotKey share: they keep only

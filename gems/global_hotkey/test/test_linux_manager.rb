@@ -18,7 +18,7 @@ class TestLinuxManager < Minitest::Test
   end
 
   # A Linux register waits for global-hotkey's X11 thread, which waits for
-  # the X server (x11/mod.rs:42-53, :113-186), and runs with the GVL
+  # the X server (x11/mod.rs:42-53, :113-187), and runs with the GVL
   # released (manager.rs, Manager#with; doc/contributors/design/gems/global_hotkey.md,
   # "Manager calls on Linux"). The child stops
   # the private server, so its register waits for it, and a second thread
@@ -99,7 +99,7 @@ class TestLinuxManager < Minitest::Test
   end
 
   # global-hotkey's X11 backend looks the key up before it looks for a
-  # registration (x11/mod.rs:198-208), so a key with no keysym in its table,
+  # registration (x11/mod.rs:199-209), so a key with no keysym in its table,
   # such as Fn, or one the server's keymap lacks, such as F20 on the
   # suite's server, is FailedToUnRegister whether or not it was
   # registered, from unregister and unregister_all alike.

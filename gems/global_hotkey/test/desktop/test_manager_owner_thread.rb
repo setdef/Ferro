@@ -9,7 +9,7 @@ require "test_helper"
 
 # A manager made on a Thread that has ended, then freed by the collector.
 # A Rust manager dropped when its thread's scope ends unregisters its hotkeys
-# and removes Carbon's handler (macos/mod.rs:297-308), so a new manager can
+# and removes Carbon's handler (macos/mod.rs:312-330), so a new manager can
 # be made afterwards. owned.rs gives a manager whose owner thread has ended
 # "no drop", on the claim that its platform objects ended with the thread,
 # which Carbon's process-wide handler does not.

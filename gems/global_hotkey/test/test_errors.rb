@@ -15,7 +15,7 @@ class TestErrors < Minitest::Test
   Error = GlobalHotkey::Error
   Parse = Hotkey::HotKeyParseError
 
-  # global-hotkey 0.10.0's variants (src/error.rs:12-25).
+  # global-hotkey 0.11.0's variants (src/error.rs:12-25).
   VARIANTS = %i[
     OsError
     HotKeyParseError
@@ -66,7 +66,7 @@ class TestErrors < Minitest::Test
   # not name.
   def test_a_failure_with_a_hotkey_carries_it_by_position
     error = assert_raises(Error::AlreadyRegistered) do
-      settle([:error, "Error::AlreadyRegistered", "HotKey already registered", [:hotkey, [0x200, "KeyD", shift_d.id]]])
+      settle([:error, "Error::AlreadyRegistered", "HotKey already registered", [:hotkey, [0x200, "KeyD", false, shift_d.id]]])
     end
 
     assert_equal [shift_d], error.deconstruct
@@ -81,7 +81,7 @@ class TestErrors < Minitest::Test
   # A variant is built from its field alone, as Rust's is, and its message
   # is the crate's Display for that value (src/error.rs:17-22).
   def test_a_variant_is_built_from_its_field_with_the_crates_message
-    debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+    debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
 
     assert_equal "Unable to register hotkey: F24", Error::FailedToRegister.new("F24").message
     assert_equal "HotKey already registered: #{debug}", Error::AlreadyRegistered.new(shift_d).message
@@ -136,7 +136,7 @@ class TestErrors < Minitest::Test
     end
   end
 
-  # 0.10.0's HotKeyParseError holds the parse error (src/error.rs:15-16),
+  # 0.11.0's HotKeyParseError holds the parse error (src/error.rs:15-16),
   # and its Display is the parse error's.
   def test_a_failure_with_a_parse_error_carries_it_by_position
     message = "Found empty token while parsing hotkey: a++b"
@@ -161,7 +161,7 @@ class TestErrors < Minitest::Test
   end
 
   def test_the_hotkey_variants_debug_as_global_hotkey_derives
-    debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+    debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
 
     assert_equal "AlreadyRegistered(#{debug})", Error::AlreadyRegistered.new(shift_d).debug
     assert_equal "FailedToUnRegister(#{debug})", Error::FailedToUnRegister.new(shift_d).debug

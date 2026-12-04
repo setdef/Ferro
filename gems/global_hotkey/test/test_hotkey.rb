@@ -12,7 +12,7 @@ require "test_helper"
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
 # SPDX-SnippetComment: test_parse_hotkey, test_equality, and the module
-#   doc's examples ported from global-hotkey 0.10.0 src/hotkey.rs:11-27,
+#   doc's examples ported from global-hotkey 0.11.0 src/hotkey.rs:11-27,
 #   460-577
 #++
 
@@ -30,7 +30,7 @@ class TestHotKey < Minitest::Test
     assert_equal [mods, key], [parsed.mods, parsed.key], text
   end
 
-  # global-hotkey's test_parse_hotkey (src/hotkey.rs:460-558).
+  # global-hotkey's test_parse_hotkey (src/hotkey.rs:492-599).
   def test_global_hotkeys_parse_cases
     assert_parses "KeyX", Mods.empty, Code::KeyX
     assert_parses "CTRL+KeyX", Mods::CONTROL, Code::KeyX
@@ -45,7 +45,7 @@ class TestHotKey < Minitest::Test
     assert_raises(Hotkey::HotKeyParseError::InvalidFormat) { HotKey.from_str("Shift+Ctrl") }
   end
 
-  # global-hotkey's test_equality (src/hotkey.rs:560-577).
+  # global-hotkey's test_equality (src/hotkey.rs:601-636).
   def test_equal_hotkeys_have_equal_ids
     h1 = HotKey.from_str("Shift+KeyR")
     h2 = HotKey.from_str("Shift+KeyR")
@@ -74,13 +74,13 @@ class TestHotKey < Minitest::Test
   end
 
   # HotKey has a public field `id` and a method `HotKey::id(&self)` that
-  # both take no argument (src/hotkey.rs:57-58, :103-107). The field keeps
+  # both take no argument (src/hotkey.rs:60-61, :103-107). The field keeps
   # the name on the instance, and the method is the class method that takes
   # the receiver, as Rust's `HotKey::id(&hotkey)` spells it
   # (doc/contributors/design/translation.md, the field-and-method row).
   def test_the_method_id_is_a_class_method_that_takes_the_hotkey
     computed = HotKey.new(Mods::SHIFT, Code::KeyD)
-    literal = HotKey.new(Mods::SHIFT, Code::KeyD, 7)
+    literal = HotKey.new(Mods::SHIFT, Code::KeyD, false, 7)
 
     assert_equal computed.id, HotKey.id(computed)
     assert_equal 7, HotKey.id(literal)
@@ -106,7 +106,7 @@ class TestHotKey < Minitest::Test
     literal = HotKey.new(mods: quietly { Mods::SUPER }, key: Code::KeyD, id: 7)
 
     assert_equal [quietly { Mods::SUPER }, 7], [literal.mods, literal.id]
-    assert_equal 7, HotKey.new(Mods::ALT, Code::F19, 7).id
+    assert_equal 7, HotKey.new(Mods::ALT, Code::F19, false, 7).id
     assert_equal 9, literal.with(id: 9).id
     assert_equal HotKey.new(Mods::ALT, Code::KeyQ), HotKey.new(mods: Mods::ALT, key: Code::KeyQ)
   end
@@ -119,20 +119,20 @@ class TestHotKey < Minitest::Test
     assert_raises(TypeError) { HotKey.new(mods: nil, key: Code::KeyA, id: 3) }
     assert_raises(TypeError) { HotKey.new(mods: Mods::ALT, key: 2, id: 3) }
     assert_raises(RangeError) { HotKey.new(mods: Mods::ALT, key: Code::KeyA, id: 1 << 32) }
-    assert_raises(TypeError) { HotKey.new(Mods::ALT, Code::KeyA, "3") }
+    assert_raises(TypeError) { HotKey.new(Mods::ALT, Code::KeyA, false, "3") }
   end
 
   # A Rust literal takes no number of another type, so an id that is not an
   # Integer raises, a Float cut to an Integer and a Rational included.
   def test_an_id_that_is_not_an_integer_raises_a_type_error
     [1.5, 3.0, Rational(3), "3", false, true, :three].each do |id|
-      error = assert_raises(TypeError, "id #{id.inspect}") { HotKey.new(Mods::SHIFT, Code::KeyQ, id) }
+      error = assert_raises(TypeError, "id #{id.inspect}") { HotKey.new(Mods::SHIFT, Code::KeyQ, false, id) }
       assert_match(/\Ano implicit conversion of .+ into Integer\z/, error.message)
       assert_raises(TypeError) { HotKey.new(mods: Mods::SHIFT, key: Code::KeyQ, id:) }
       assert_raises(TypeError) { HotKey.new(Mods::SHIFT, Code::KeyQ).with(id:) }
     end
     assert_equal "no implicit conversion of false into Integer",
-      assert_raises(TypeError) { HotKey.new(Mods::SHIFT, Code::KeyQ, false) }.message
+      assert_raises(TypeError) { HotKey.new(Mods::SHIFT, Code::KeyQ, false, false) }.message
   end
 
   # with is Rust's struct update syntax, `HotKey { id: 3, ..hotkey }`,
@@ -167,13 +167,13 @@ class TestHotKey < Minitest::Test
     assert_raises(ArgumentError) { HotKey.new(nil, Code::KeyA, key: Code::KeyB) }
   end
 
-  # global-hotkey's `new` takes two arguments (src/hotkey.rs:90): a call
+  # global-hotkey's `new` takes two arguments (src/hotkey.rs:121): a call
   # with fewer, and no keywords, is a wrong count of arguments.
   def test_fewer_than_two_positional_arguments_and_no_keywords_raise_argument_error
     [[], [Mods::SHIFT], [nil]].each do |arguments|
       error = assert_raises(ArgumentError, arguments.inspect) { HotKey.new(*arguments) }
 
-      assert_equal "wrong number of arguments (given #{arguments.size}, expected 2..3)", error.message
+      assert_equal "wrong number of arguments (given #{arguments.size}, expected 2..4)", error.message
     end
   end
 
@@ -184,8 +184,8 @@ class TestHotKey < Minitest::Test
     assert_raises(TypeError) { HotKey.new(mods: Mods::SHIFT) }
   end
 
-  def test_four_positional_arguments_and_an_unknown_keyword_raise_argument_error
-    assert_raises(ArgumentError) { HotKey.new(Mods::SHIFT, Code::KeyQ, 1, 2) }
+  def test_five_positional_arguments_and_an_unknown_keyword_raise_argument_error
+    assert_raises(ArgumentError) { HotKey.new(Mods::SHIFT, Code::KeyQ, false, 1, 2) }
     assert_raises(ArgumentError) { HotKey.new(mods: Mods::SHIFT, key: Code::KeyQ, name: 1) }
   end
 
@@ -228,7 +228,7 @@ class TestHotKey < Minitest::Test
   end
 
   # Each variant carries the String global-hotkey built it with
-  # (src/hotkey.rs:187, :197, :231), by position, and its Debug text.
+  # (src/hotkey.rs:219, :197, :231), by position, and its Debug text.
   def test_each_parse_error_carries_the_part_global_hotkey_names
     unsupported = assert_raises(Hotkey::HotKeyParseError::UnsupportedKey) { HotKey.from_str("Shift+Nope") }
     empty = assert_raises(Hotkey::HotKeyParseError::EmptyToken) { HotKey.from_str("Shift++KeyA") }
@@ -244,10 +244,136 @@ class TestHotKey < Minitest::Test
   def test_debug_is_global_hotkeys_derived_debug
     hotkey = HotKey.from_str("shift+KeyQ")
 
-    assert_equal "HotKey { mods: Modifiers(SHIFT), key: KeyQ, id: #{hotkey.id} }", hotkey.debug
-    assert_equal "HotKey { mods: Modifiers(0x0), key: F19, id: 1 }",
+    assert_equal "HotKey { mods: Modifiers(SHIFT), key: KeyQ, repeat: false, id: #{hotkey.id} }", hotkey.debug
+    assert_equal "HotKey { mods: Modifiers(0x0), key: F19, repeat: false, id: 1 }",
       HotKey.new(mods: Hotkey::Modifiers.empty, key: Hotkey::Code::F19, id: 1).debug
     assert_match(/\A#<data Ferro::GlobalHotkey::Hotkey::HotKey mods=/, hotkey.inspect)
+  end
+
+  # global-hotkey's repeat_does_not_affect_identity (src/hotkey.rs:620-636),
+  # with a Set for its HashSet: the second insert finds the first hotkey, so
+  # the set keeps the repeating one.
+  def test_repeat_does_not_affect_identity
+    hotkey = HotKey.new(Mods::SHIFT, Code::KeyR)
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyR, true)
+
+    refute hotkey.repeat
+    assert repeating.repeat
+    assert_equal hotkey, repeating
+    assert_equal hotkey.id, repeating.id
+
+    hotkeys = Set.new
+    assert hotkeys.add?(repeating)
+    refute hotkeys.add?(hotkey)
+    assert hotkeys.to_a.first.repeat
+    assert hotkeys.delete?(hotkey)
+  end
+
+  def test_eql_and_hash_ignore_repeat_and_keep_the_other_fields
+    hotkey = HotKey.new(Mods::SHIFT, Code::KeyR)
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyR, true)
+
+    assert hotkey.eql?(repeating)
+    assert_equal hotkey.hash, repeating.hash
+    assert_equal({ hotkey => 1 }, { repeating => 1 })
+    refute_equal hotkey, HotKey.new(Mods::ALT, Code::KeyR)
+    refute_equal hotkey, HotKey.new(Mods::SHIFT, Code::KeyT)
+    refute_equal hotkey, hotkey.with(id: 3)
+    refute hotkey.eql?(hotkey.with(id: 3))
+    refute_equal hotkey, hotkey.to_s
+  end
+
+  def test_a_hotkey_equals_only_a_hotkey_of_its_own_class
+    subclass = Class.new(HotKey)
+
+    refute_equal HotKey.new(Mods::SHIFT, Code::KeyR), subclass.new(Mods::SHIFT, Code::KeyR)
+    assert_equal subclass.new_with_repeat(Mods::SHIFT, Code::KeyR, true), subclass.new(Mods::SHIFT, Code::KeyR)
+  end
+
+  def test_new_with_repeat_keeps_repeat_and_computes_the_id_as_new_does
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyR, true)
+
+    assert_equal HotKey.new(Mods::SHIFT, Code::KeyR).id, repeating.id
+    assert_equal [Mods::SHIFT, Code::KeyR, true], [repeating.mods, repeating.key, repeating.repeat]
+    refute HotKey.new_with_repeat(nil, Code::KeyR, false).repeat
+    assert_predicate repeating, :frozen?
+    assert_equal Mods::META | Mods::SHIFT, quietly { HotKey.new_with_repeat(Mods::SUPER | Mods::SHIFT, Code::KeyD, true).mods }
+    assert_equal Mods.empty, HotKey.new_with_repeat(nil, Code::F19, true).mods
+  end
+
+  def test_new_takes_repeat_by_position_and_by_keyword
+    assert HotKey.new(Mods::ALT, Code::F19, true).repeat
+    assert HotKey.new(mods: Mods::ALT, key: Code::F19, repeat: true).repeat
+    refute HotKey.new(mods: Mods::ALT, key: Code::F19).repeat
+    assert_equal HotKey.new(Mods::ALT, Code::F19).id, HotKey.new(Mods::ALT, Code::F19, true).id
+
+    literal = HotKey.new(Mods::ALT, Code::F19, true, 7)
+    assert_equal [true, 7], [literal.repeat, literal.id]
+    assert_equal [false, 7], HotKey.new(mods: Mods::ALT, key: Code::F19, id: 7).then { |hotkey| [hotkey.repeat, hotkey.id] }
+    assert_equal [true, 7], HotKey.new(mods: Mods::ALT, key: Code::F19, repeat: true, id: 7).then { |hotkey| [hotkey.repeat, hotkey.id] }
+  end
+
+  def test_repeat_must_be_true_or_false
+    [nil, 1, "true", :true].each do |repeat|
+      error = assert_raises(TypeError, repeat.inspect) { HotKey.new(Mods::ALT, Code::F19, repeat) }
+      assert_equal "wrong argument type #{repeat.class} (expected true or false)", error.message
+      assert_raises(TypeError) { HotKey.new(mods: Mods::ALT, key: Code::F19, repeat:) }
+      assert_raises(TypeError) { HotKey.new_with_repeat(Mods::ALT, Code::F19, repeat) }
+      assert_raises(TypeError) { HotKey.new(Mods::ALT, Code::F19).with(repeat:) }
+    end
+  end
+
+  def test_new_with_repeat_checks_its_arguments_as_new_does
+    assert_raises(TypeError) { HotKey.new_with_repeat(:shift, Code::KeyQ, true) }
+    assert_raises(TypeError) { HotKey.new_with_repeat(Mods::SHIFT, "KeyQ", true) }
+    assert_raises(ArgumentError) { HotKey.new_with_repeat(Mods::SHIFT, Code::KeyQ) }
+  end
+
+  def test_with_changes_repeat_and_keeps_the_rest
+    hotkey = HotKey.new(Mods::ALT, Code::KeyQ)
+    repeating = hotkey.with(repeat: true)
+
+    assert repeating.repeat
+    assert_equal [hotkey.mods, hotkey.key, hotkey.id], [repeating.mods, repeating.key, repeating.id]
+    assert_predicate repeating, :frozen?
+    refute repeating.with(repeat: false).repeat
+  end
+
+  def test_the_parts_round_trip_with_repeat
+    repeating = HotKey.new_with_repeat(Mods::ALT | Mods::SHIFT, Code::F19, true)
+    parts = GlobalHotkey.__send__(:parts, repeating)
+
+    assert_equal [repeating.mods.bits, "F19", true, repeating.id], parts
+    rebuilt = HotKey.__send__(:from_parts, parts)
+    assert rebuilt.repeat
+    assert_equal repeating.debug, rebuilt.debug
+  end
+
+  def test_a_hotkey_parsed_from_text_does_not_repeat
+    refute HotKey.from_str("shift+KeyR").repeat
+  end
+
+  def test_debug_shows_repeat_as_the_derived_debug_does
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyQ, true)
+
+    assert_equal "HotKey { mods: Modifiers(SHIFT), key: KeyQ, repeat: true, id: #{repeating.id} }", repeating.debug
+    assert_equal %i[mods key repeat id], repeating.to_h.keys
+    assert_match(/, repeat=true, /, repeating.inspect)
+  end
+
+  def test_repeat_leaves_the_text_and_matches_alone
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyQ, true)
+
+    assert_equal "shift+KeyQ", repeating.to_s
+    assert repeating.matches(Mods::SHIFT, Code::KeyQ)
+  end
+
+  def test_a_repeating_hotkey_survives_marshal
+    repeating = HotKey.new_with_repeat(Mods::SHIFT, Code::KeyQ, true)
+    copy = Marshal.load(Marshal.dump(repeating))
+
+    assert copy.repeat
+    assert_equal repeating.debug, copy.debug
   end
 
   def test_try_from_is_from_str

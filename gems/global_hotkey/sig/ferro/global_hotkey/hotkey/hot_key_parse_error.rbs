@@ -9,7 +9,7 @@ module Ferro
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
       # SPDX-SnippetComment: HotKeyParseError and its Display text from
-      #   global-hotkey 0.10.0 src/hotkey.rs:38-46
+      #   global-hotkey 0.11.0 src/hotkey.rs:38-46
       #++
 
       # A hotkey's text did not parse.
@@ -57,7 +57,7 @@ module Ferro
       # equality for its type.
       #
       # Mirrors the crate's `hotkey::HotKeyParseError`
-      # ([src/hotkey.rs:38-46](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#38-46)).
+      # ([src/hotkey.rs:38-46](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#38-46)).
       #
       # ### Examples
       #
@@ -87,7 +87,7 @@ module Ferro
         # name. Its methods are in [Methods of each
         # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::UnsupportedKey`
-        # ([src/hotkey.rs:40-41](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#40-41)).
+        # ([src/hotkey.rs:40-41](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#40-41)).
         #
         # ### Examples
         #
@@ -107,7 +107,7 @@ module Ferro
         # text. Its methods are in [Methods of each
         # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::EmptyToken`
-        # ([src/hotkey.rs:42-43](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#42-43)).
+        # ([src/hotkey.rs:42-43](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#42-43)).
         #
         # ### Examples
         #
@@ -125,7 +125,7 @@ module Ferro
         # [Methods of each
         # variant](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKeyParseError@Methods+of+each+variant).
         # Mirrors the crate's `HotKeyParseError::InvalidFormat`
-        # ([src/hotkey.rs:44-45](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#44-45)).
+        # ([src/hotkey.rs:44-45](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#44-45)).
         #
         # ### Examples
         #
