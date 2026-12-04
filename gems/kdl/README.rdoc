@@ -466,10 +466,12 @@ folder, with this README as its first page.
   what the release binds, lists every exception the gem raises, and
   shows, under "Coming from Rust", how the gem translates the crate's
   Rust.
-- Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError,
-  Ferro::Kdl::KdlDiagnostic, Ferro::Kdl::KdlValue, and
-  Ferro::Kdl::KdlIdentifier, and Ferro::Kdl::NodeKey hold the entries for
-  each method and field.
+- Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode, Ferro::Kdl::KdlEntry,
+  Ferro::Kdl::KdlDocumentFormat, Ferro::Kdl::KdlNodeFormat,
+  Ferro::Kdl::KdlEntryFormat, Ferro::Kdl::KdlValue,
+  Ferro::Kdl::KdlIdentifier, Ferro::Kdl::NodeKey, Ferro::Kdl::KdlError,
+  and Ferro::Kdl::KdlDiagnostic hold the entries for each method and
+  field.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The kdl crate's {documentation}[https://docs.rs/kdl/6.7.1/kdl/]
   describes each item under the name the gem keeps, and its
@@ -487,18 +489,20 @@ of the gem and <tt>gem rdoc</tt> end with an error; <tt>gem install
 rdoc</tt> fixes both when it puts RDoc 8.1 in the gem folder that holds
 RDoc 7.0.4, which is the default, and does not with
 <tt>--user-install</tt> or a different <tt>GEM_HOME</tt>. RDoc 7's
-+rdoc+ also leaves pages out of the reference. Until then, install the
-gem with <tt>gem install --no-document</tt> and use the <tt>ruby -S
-rdoc</tt> commands under "In a terminal with ri" and "As HTML". They
-print warnings that constants are already initialized, which you can
-ignore.
++rdoc+ also leaves pages out of the reference. Without RDoc 8.1 in that
+folder, install the gem with <tt>gem install --no-document</tt> and use
+the <tt>ruby -S rdoc</tt> commands under "In a terminal with ri" and "As
+HTML". They print warnings that constants are already initialized, which
+you can ignore.
 
-Each +rdoc+ and +ri+ command below starts with <tt>ruby -S</tt>, which
-runs the RDoc that your +ruby+ has, in the same words in every shell.
-macOS comes with an older +rdoc+ that finds no documentation in
-signature files, and a bare +rdoc+ there can run it. In PowerShell, a
-bare +ri+ is an alias of <tt>Remove-Item</tt>. The commands run as
-written in bash, zsh, and PowerShell.
+Each +rdoc+ and +ri+ command in this section starts with <tt>ruby
+-S</tt>, which runs the RDoc that your +ruby+ has, in the same words in
+every shell. macOS has an older +rdoc+ in <tt>/usr/bin</tt>, RDoc 6.1,
+which reads the signature files as plain text, and a bare +rdoc+ there
+can run it: it builds a reference with every class the gem's Ruby code
+defines, and none of the documentation. In PowerShell, a bare +ri+ is an
+alias of <tt>Remove-Item</tt>. The commands run as written in bash, zsh,
+and PowerShell.
 
 ==== In a terminal with ri
 

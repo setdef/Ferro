@@ -214,6 +214,46 @@ passes. `test/tasks/test_doc_pages.rb` shows the check fails on a
 `:nodoc:` private constant in `lib/` and passes once the gemspec excludes
 its folder.
 
+### The READMEs' commands for the reference
+
+Bundler builds no RDoc for a gem it installs, and neither does `gem
+install --no-document`, so each gem's README gives the commands that
+build the pages for `ri` and the HTML from the gem's folder, one for a
+gem `gem install` installed and one for Bundler's. Each runs RDoc as
+`ruby -S rdoc` and `ri` as `ruby -S ri`, and joins the change of folder
+and the build with `;`, as `cd "$(gem contents ferro-<name>
+--show-install-dir)"; ruby -S rdoc ...`, so one line runs in bash, zsh,
+and Windows PowerShell 5.1, which has no `&&`. In PowerShell a bare `ri`
+is an alias of `Remove-Item`.
+
+`ruby -S` also keeps the RDoc that comes with macOS out. macOS has Ruby
+2.6 and RDoc 6.1.2.1 in `/usr/bin`, and a shell whose `PATH` has
+`/usr/bin` ahead of the Ruby that holds the gem runs that `rdoc` for a
+bare `rdoc`. RDoc 6.1 has no parser for `.rbs`: its `Simple` parser
+registers for every name (`lib/rdoc/parser/simple.rb:10`,
+`parse_files_matching(//)`), and
+`RDoc::Parser.can_parse_by_name` keeps it for a file with no modeline
+(`lib/rdoc/parser.rb:120-136`), so RDoc 6.1 reads each signature file as
+plain text while its Ruby parser reads `lib/`. The reference it builds
+lists every class `lib/` defines and none of the documentation, which is
+all in `sig/`: on macOS 27.2.1, for ferro-global_hotkey, RDoc 6.1.2.1
+reported 404 items, all undocumented, and RDoc 8.1.0 reported 411, all
+documented, from the same command. `ruby -S rdoc` runs the first `rdoc`
+on `PATH` as a script of the `ruby` that runs it (`ruby.c`, the `-S`
+search in `process_options`, lines 2478-2491 at v4.1.0-preview1), and
+`/usr/bin/rdoc`, like the `rdoc` RubyGems writes for any Ruby's RDoc
+gem, is a RubyGems stub that loads `rdoc` through
+`Gem.activate_bin_path`, which activates the RDoc gem of the running
+Ruby. So the command runs that Ruby's RDoc whichever `rdoc` comes first
+on `PATH`: with `/usr/bin` first, `ruby -S rdoc --version` printed 8.1.0
+where `rdoc --version` printed 6.1.2.1.
+
+A check of the RDoc version in the project's tasks would protect only
+the project's builds, and sending macOS readers to the pages `gem
+install` builds would leave Bundler's users with none, so the READMEs
+give `ruby -S` on every system and say in a sentence what macOS's
+`rdoc` builds.
+
 ## The desktop tests
 
 Ferro's gems bind the clipboard, dialogs, notifications, and global
