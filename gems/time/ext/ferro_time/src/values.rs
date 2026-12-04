@@ -181,11 +181,21 @@ pub const fn weekday_number(weekday: Weekday) -> u8 {
 /// `value`, a wrapper, held again as an instance of `class`, a subclass of
 /// the wrapper's Ruby class, so that a class method a subclass calls answers
 /// an instance of the subclass (`Ruby::obj_wrap_as`). time's values are
-/// `Copy`, so the new object holds a copy of what `value` holds.
+/// `Copy`, so the new object holds a copy of what `value` holds. A `class`
+/// that is not the wrapper's class or a subclass of it raises `TypeError`,
+/// since `obj_wrap_as` does not check, and a native object of `Integer` or
+/// `String` would crash the VM (`Native` is reachable by `const_get`).
 fn wrap_as(ruby: &Ruby, value: Value, class: RClass) -> Result<Value, Error> {
     macro_rules! each {
         ($($wrapper:ty),+ $(,)?) => {$(
             if let Ok(held) = <&$wrapper>::try_convert(value) {
+                let own = <$wrapper as TypedData>::class(ruby);
+                if !class.is_inherited(own) {
+                    return Err(Error::new(
+                        ruby.exception_type_error(),
+                        format!("wrong argument type {class} (expected a subclass of {own})"),
+                    ));
+                }
                 return Ok(frozen_as(ruby, <$wrapper>::new(held.inner()), class).as_value());
             }
         )+};

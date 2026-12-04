@@ -356,3 +356,50 @@ class TestSubclassArguments < Minitest::Test
     end
   end
 end
+
+# The native helper that holds a value again as an instance of a class the
+# caller gives is reachable from Ruby through const_get, so it refuses a
+# class that is not the value's own or a subclass of it: a T_DATA object of
+# Integer or String would crash the VM when Ruby called a method on it.
+class TestWrapAsReceivers < Minitest::Test
+  include TimeSuite
+
+  private def a_date = T::Date.from_calendar_date(2024, Month::January, 2)
+
+  private def a_time = T::Time.from_hms(1, 2, 3)
+
+  def samples
+    [
+      T::Date.from_ordinal_date(2024, 5),
+      T::Time.from_hms(1, 2, 3),
+      T::PlainDateTime.new(a_date, a_time),
+      T::UtcDateTime.new(a_date, a_time),
+      T::Timestamp.new(1, 2),
+      T::OffsetDateTime.new_utc(a_date, a_time),
+      T::UtcOffset.from_hms(1, 0, 0),
+      T::Duration.new(1, 2),
+    ]
+  end
+
+  def test_a_class_that_is_not_the_values_class_or_a_subclass_raises_type_error
+    native = T.const_get(:Native)
+    samples.each do |value|
+      unrelated = samples.map(&:class).find { |klass| klass != value.class }
+      [Integer, String, Object, unrelated].each do |klass|
+        assert_raises(TypeError, "#{value.class} as #{klass}") { native.wrap_as(value, klass) }
+      end
+    end
+  end
+
+  def test_a_subclass_still_wraps
+    native = T.const_get(:Native)
+    samples.each do |value|
+      subclass = Class.new(value.class)
+      wrapped = native.wrap_as(value, subclass)
+
+      assert_instance_of subclass, wrapped
+      assert_equal value, wrapped
+      assert_predicate wrapped, :frozen?
+    end
+  end
+end
