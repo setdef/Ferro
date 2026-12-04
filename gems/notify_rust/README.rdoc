@@ -101,12 +101,11 @@ Two limits to know:
   person's answers to the wrong copy. The
   {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the reference's
   Ferro::NotifyRust page says why.
-* On Windows with Ruby 4.0, a program that uses Ractors can hang when a
-  Ractor starts a garbage collection while the main Ractor has another
-  thread asleep and its main thread waits in <tt>Ractor#value</tt>. The
-  hang is in Ruby 4.0 and happens with no gem loaded
-  ({Ruby bug #21537}[https://bugs.ruby-lang.org/issues/21537] describes
-  it).
+* On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to
+  run code in parallel with objects that are not shared, can hang in a
+  garbage collection that a Ractor starts, with or without any gem
+  loaded. Ruby bug {#21537}[https://bugs.ruby-lang.org/issues/21537]
+  reports it, and Ruby 4.1 has the fix.
 
 == Install
 
@@ -157,14 +156,28 @@ For a gem installed with <tt>gem install</tt>, leave out
 <tt>bundle exec</tt>. Either way the command prints the version you
 installed.
 
-https://github.com/setdef/Ferro/releases lists every release, each with
-its tag and its built source gem, with the gem's SHA-256, for a
-<tt>vendor/cache</tt> or <tt>gem install --local</tt>. Bundler needs the
-+glob+, because the gemspec sits two folders down in the repository.
-Bundler and <tt>gem install</tt> both compile the extension from source.
-On Ruby 4.0, <tt>gem install</tt> takes <tt>--no-document</tt>, as in
-<tt>gem install --no-document --local ferro-notify_rust-VERSION.gem</tt>;
-"When the reference fails to build" says why.
+Bundler needs the +glob+, because the gemspec sits two folders down in
+the repository.
+
+To install without Bundler, or to keep the gem file in a
+<tt>vendor/cache</tt>, take it from the
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.1]
+on GitHub, which has the gem file,
+<tt>ferro-notify_rust-0.11.1.gem</tt>, and a <tt>SHA256SUMS</tt> file
+that lists its SHA-256. Download both, and check that the SHA-256 this
+prints matches the gem file's line in <tt>SHA256SUMS</tt>:
+
+  shasum -a 256 ferro-notify_rust-0.11.1.gem
+
+In PowerShell:
+
+  Get-FileHash ferro-notify_rust-0.11.1.gem -Algorithm SHA256
+
+Then install the file. <tt>gem install</tt> compiles the extension from
+source, as Bundler does. On Ruby 4.0, add <tt>--no-document</tt>;
+"When the reference fails to build" says why:
+
+  gem install --no-document --local ferro-notify_rust-0.11.1.gem
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock. To build against newer ones
@@ -209,7 +222,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-VERSION.gem -- --features=preview-macos-un
+  gem install --local ferro-notify_rust-0.11.1.gem -- --features=preview-macos-un
 
 --
 SPDX-SnippetEnd
@@ -238,7 +251,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-VERSION.gem -- --no-default-features --features=d
+  gem install --local ferro-notify_rust-0.11.1.gem -- --no-default-features --features=d
 
 --
 SPDX-SnippetEnd
