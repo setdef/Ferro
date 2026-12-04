@@ -61,6 +61,14 @@ module Ferro
       # `nil`.
       private def self.tag_of: (MacOsError | ApplicationError | NotificationError error) -> [Symbol?, Symbol, String?]
 
+      # The name of the variant `klass` is or extends: its nearest ancestor
+      # that is `root` or one of `root`'s own variants, so an instance of a
+      # subclass, named or anonymous, reads as its variant, and one of a
+      # subclass of `root` itself as `root`. A class outside `root`, such as
+      # `NilClass` for a MacOsError that holds no error, reads as its own
+      # name.
+      private def self.variant_name: (Class klass, Class root) -> Symbol
+
       # Setting the application that sends notifications failed.
       #
       # ### Example

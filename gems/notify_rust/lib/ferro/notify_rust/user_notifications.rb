@@ -188,7 +188,9 @@ module Ferro
       end
 
       def self.variant_of(error) # :nodoc:
-        (error.class.name || "").split("::").last.to_sym
+        variants = [self, *constants(false).map { |name| const_get(name, false) }]
+        variant = error.class.ancestors.find { |ancestor| variants.include?(ancestor) } || self
+        String(variant.name).split("::").last.to_sym
       end
       private_class_method :variant_of
 

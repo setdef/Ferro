@@ -121,6 +121,26 @@ class TestUserNotifications < Minitest::Test
     assert_operator NotifyRust::Error::MacUserNotifications, :<, NotifyRust::Error
   end
 
+  # An instance of a subclass of a variant, named or anonymous, has the
+  # variant's message and Debug text, as the variant's own instance does.
+  def test_a_subclass_of_a_variant_has_the_variants_message_and_debug_text
+    variant = NotifyRust::MacOsError::ResponseDeliveryInterupted
+    [Class.new(variant), Class.new(variant) { def self.name = "NamedSubclass" }].each do |subclass|
+      error = subclass.new
+
+      assert_equal variant.new.message, error.message
+      assert_equal variant.new.debug, error.debug
+    end
+  end
+
+  # A subclass of the base error extends no variant, so it reads as the base
+  # error does, even when its name is a variant's (#288).
+  def test_a_subclass_of_the_base_error_has_the_base_errors_debug_text
+    [Class.new(NotifyRust::MacOsError), Class.new(NotifyRust::MacOsError) { def self.name = "NoBundleIdentifier" }].each do |subclass|
+      assert_nil subclass.new("elsewhere").debug
+    end
+  end
+
   # mac-usernotifications' Error derives PartialEq and Eq, not Hash
   # (mac-usernotifications 0.3.1 src/error.rs:2), so == compares by class
   # and fields, and eql? and hash stay Ruby's.

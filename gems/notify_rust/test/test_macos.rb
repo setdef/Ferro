@@ -113,4 +113,39 @@ class TestMacOS < Minitest::Test
   ensure
     Warning[:deprecated] = deprecated
   end
+
+  # An error's Rust Debug text names its variant by walking from its class
+  # to the gem's own, so an instance of a subclass, named or anonymous,
+  # reads as the variant it extends.
+  def test_a_subclass_of_a_mac_os_error_has_its_variants_debug_text
+    already_set = NotifyRust::ApplicationError::AlreadySet
+    delivery = NotifyRust::NotificationError::UnableToDeliver
+
+    subclasses(NotifyRust::MacOsError::Application) do |outer|
+      subclasses(already_set) do |inner|
+        assert_equal 'Application(AlreadySet("x"))', outer.new(inner.new("x")).debug
+      end
+    end
+    subclasses(NotifyRust::MacOsError::Notification) do |outer|
+      subclasses(delivery) do |inner|
+        assert_equal "Notification(UnableToDeliver)", outer.new(inner.new).debug
+      end
+    end
+    subclasses(already_set) { |inner| assert_equal 'AlreadySet("x")', inner.new("x").debug }
+    subclasses(delivery) { |inner| assert_equal "UnableToDeliver", inner.new.debug }
+  end
+
+  # A subclass of the base error itself extends no variant, so it reads as
+  # the base error does, and the walk stops at the base error for an
+  # instance that holds no inner error (#288).
+  def test_a_subclass_of_a_base_error_has_the_base_errors_debug_text
+    subclasses(NotifyRust::MacOsError) { |outer| assert_nil outer.new("other").debug }
+    subclasses(NotifyRust::ApplicationError) { |inner| assert_nil inner.new("x").debug }
+    assert_nil NotifyRust::MacOsError.new("other").debug
+  end
+
+  private def subclasses(parent)
+    yield Class.new(parent)
+    yield Class.new(parent) { def self.name = "NamedSubclass" }
+  end
 end

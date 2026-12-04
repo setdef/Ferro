@@ -393,7 +393,10 @@ module Ferro
       #     error.new == error.new("elsewhere") # => true
       def ==: (Object other) -> bool
 
-      # The variant's name for `error`'s class.
+      # The name of the variant `error`'s class is or extends: its nearest
+      # ancestor that is `MacOsError` or one of its variants, so an instance
+      # of a subclass, named or anonymous, reads as its variant, and one of a
+      # subclass of `MacOsError` itself as `MacOsError`.
       private def self.variant_of: (MacOsError error) -> Symbol
 
       # The process is not part of an application bundle with a bundle
