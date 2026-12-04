@@ -23,8 +23,9 @@ module Ferro
     # ([src/spec/builder.rs:41-514](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#41-514)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
     # ### Example
     #
@@ -291,8 +292,9 @@ module Ferro
     # ([src/spec/builder.rs:517-852](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#517-852)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
     # ### Example
     #
@@ -489,8 +491,9 @@ module Ferro
     # ([src/spec/builder.rs:854-1157](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/builder.rs#854-1157)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
     # ### Example
     #

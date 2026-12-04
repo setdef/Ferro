@@ -24,11 +24,12 @@ module Ferro
     #     and the panic's text, which Rust writes for any unwrap of nothing,
     #     does not say which call panicked.
     #
-    # usage-lib reports everything else that goes wrong with separate error classes,
-    # which are not subclasses of this class: UsageErr for a spec or a
-    # command line, EnumParseError for a word an enumeration does not name,
-    # and Miette::Error from a parse. So `rescue Ferro::UsageLib::Error` catches
-    # a panic alone. [Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions), on the
+    # usage-lib reports everything else that goes wrong with separate error
+    # classes, which are not subclasses of this class: UsageErr for a spec or a
+    # command line, EnumParseError for a word an enumeration does not name, and
+    # Miette::Error from a parse. So `rescue Ferro::UsageLib::Error` catches a
+    # panic alone. [The Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions), on the
     # Ferro::UsageLib page, lists every exception the gem raises.
     #
     # usage-lib's module `usage::error` and this class have one Ruby name, so the

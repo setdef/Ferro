@@ -96,9 +96,10 @@ module Ferro
         # renders with them. Mirrors `docs::cli::render_help`
         # ([src/docs/cli/mod.rs:9-11](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#9-11)).
         #
-        # Raises `TypeError` for a `spec` that is not a Spec, a `cmd` that
-        # is not a SpecCommand, or a `long` that is not `true` or `false`
-        # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). The page grows
+        # Raises `TypeError` for a `spec` that is not a Spec, a `cmd` that is
+        # not a SpecCommand, or a `long` that is not `true` or `false` ([the
+        # Exceptions section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)). The page grows
         # with the command: a line or two for each flag, argument, and
         # subcommand.
         #
@@ -126,9 +127,9 @@ module Ferro
         # `docs::cli::render_help_styled`
         # ([src/docs/cli/mod.rs:13-20](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#13-20)).
         #
-        # Raises `TypeError` for a `style` that is not a Style, or a `long`
-        # that is not `true` or `false`
-        # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        # Raises `TypeError` for a `style` that is not a Style, or a `long` that
+        # is not `true` or `false` ([the Exceptions section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
         #
         # spec
         # :   Spec.
@@ -163,17 +164,17 @@ module Ferro
         # runs once per page. Mirrors `docs::cli::render_runtime_help`
         # ([src/docs/cli/mod.rs:22-40](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#22-40)).
         #
-        # **Warning:** the commands run as the user running your program
-        # ([Specs that run
-        # commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)). Use it
-        # for your program's `--help`, and Cli.render_help, which runs
+        # **Warning:** the commands run as the user running your program ([the
+        # Specs that run commands section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+        # Use it for your program's `--help`, and Cli.render_help, which runs
         # nothing, for a spec you did not write or for a page you save.
         #
-        # It releases Ruby's global VM lock (the GVL) while the commands run,
-        # so other threads run meanwhile, and Ctrl-C, Timeout.timeout, and
+        # It releases Ruby's global VM lock (the GVL) while the commands run, so
+        # other threads run meanwhile, and Ctrl-C, Timeout.timeout, and
         # Thread#kill take effect once it returns. Raises `TypeError` for an
-        # argument of the wrong class
-        # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        # argument of the wrong class ([the Exceptions section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
         #
         # spec
         # :   Spec.

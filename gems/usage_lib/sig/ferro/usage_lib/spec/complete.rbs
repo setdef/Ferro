@@ -16,8 +16,9 @@ module Ferro
     # since `type` is a Rust keyword; so does Ruby.
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     class SpecComplete
       include Model::Owned
       # A new SpecComplete holding usage-lib's default for each field (Rust's

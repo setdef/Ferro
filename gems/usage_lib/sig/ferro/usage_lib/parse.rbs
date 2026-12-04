@@ -143,8 +143,9 @@ module Ferro
       # Mirrors usage-lib's `TokenBinding` ([src/parse.rs:375-388](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#375-388)).
       #
       # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-      # for an Integer out of range, and `FrozenError` on a frozen object
-      # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+      # for an Integer out of range, and `FrozenError` on a frozen object ([the
+      # Exceptions section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
       #
       # ### Example
       #
@@ -589,8 +590,9 @@ module Ferro
       # as the one object.
       #
       # **Warning:** a parse runs the commands that a spec's `mount` and
-      # `choices run=` declarations give, as the user running your program
-      # ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+      # `choices run=` declarations give, as the user running your program ([the
+      # Specs that run commands section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       # Parse only by a spec you would run as a script, or give
       # #with_mount_outputs and #without_running_commands for one you would
       # not.
@@ -723,7 +725,8 @@ module Ferro
         #
         # **Warning:** it can run the commands a spec's `mount` and
         # `choices run=` declarations give, as the user running your program,
-        # when the line reaches them ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+        # when the line reaches them ([the Specs that run commands section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
         # Parse only by a spec you would run as a script.
         #
         # `input` is the whole command line, the program's name first, as
@@ -734,21 +737,20 @@ module Ferro
         # `--version`) raises Miette::Error too, whose message is the help
         # page or the version, for you to print.
         #
-        # Raises `TypeError` for an `input` that is not an Array of Strings,
-        # and `IOError` for a parser that already read a line
-        # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). Raises
-        # `ArgumentError` with usage-lib's panic text,
-        # `mount command should be valid shell syntax: ParseError`, for a
-        # line with a global flag before a command whose `mount` has a `run`
-        # that is not valid shell words, such as one with an unclosed quote:
-        # usage-lib splits the `run` to put the flag in, and panics where it
-        # cannot
+        # Raises `TypeError` for an `input` that is not an Array of Strings, and
+        # `IOError` for a parser that already read a line ([the Exceptions
+        # section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        # Raises `ArgumentError` with usage-lib's panic text,
+        # `mount command should be valid shell syntax: ParseError`, for a line
+        # with a global flag before a command whose `mount` has a `run` that is
+        # not valid shell words, such as one with an unclosed quote: usage-lib
+        # splits the `run` to put the flag in, and panics where it cannot
         # ([src/spec/cmd.rs:1184-1185](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1184-1185)).
-        # The gem cannot refuse such a line before the parse, since the
-        # `run` can come from a mounted program's spec, so the commands
-        # of mounts the parse reached first may already have run, as in a
-        # Rust program that panics there. Mirrors
-        # `Parser::parse` ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#781-797)).
+        # The gem cannot refuse such a line before the parse, since the `run`
+        # can come from a mounted program's spec, so the commands of mounts the
+        # parse reached first may already have run, as in a Rust program that
+        # panics there. Mirrors `Parser::parse`
+        # ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#781-797)).
         #
         # input
         # :   Array of Strings.
@@ -786,7 +788,8 @@ module Ferro
         #
         # **Warning:** it can run the commands a spec's `mount` and
         # `choices run=` declarations give, as the user running your program,
-        # when the line reaches them ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+        # when the line reaches them ([the Specs that run commands section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
         # Parse only by a spec you would run as a script.
         #
         # input
@@ -819,7 +822,8 @@ module Ferro
         #
         # **Warning:** it can run the commands a spec's `mount` and
         # `choices run=` declarations give, as the user running your program,
-        # when the line reaches them ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+        # when the line reaches them ([the Specs that run commands section of
+        # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
         # Parse only by a spec you would run as a script.
         #
         # input
@@ -862,9 +866,10 @@ module Ferro
       # ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1244-1254)).
       # Answers a ParseOutput, or raises Miette::Error as Parser#parse does.
       #
-      # **Warning:** it can run the commands a spec's `mount` and
-      # `choices run=` declarations give, as Parser#parse does ([Specs that
-      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+      # **Warning:** it can run the commands a spec's `mount` and `choices run=`
+      # declarations give, as Parser#parse does ([the Specs that run commands
+      # section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
       # :   Spec to read the line by.
@@ -886,9 +891,10 @@ module Ferro
       # ([src/parse.rs:1275-1281](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1275-1281)).
       # Raises Miette::Error for a mistake that stops the parse.
       #
-      # **Warning:** it can run the commands a spec's `mount` and
-      # `choices run=` declarations give, as Parser#parse does ([Specs that
-      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+      # **Warning:** it can run the commands a spec's `mount` and `choices run=`
+      # declarations give, as Parser#parse does ([the Specs that run commands
+      # section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
       # :   Spec to read the line by.
@@ -914,8 +920,9 @@ module Ferro
       # ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1256-1273)).
       # Raises Miette::Error for a mistake that stops the parse.
       #
-      # **Warning:** it runs commands as Parse.parse_partial does ([Specs that
-      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+      # **Warning:** it runs commands as Parse.parse_partial does ([the Specs
+      # that run commands section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
       # :   Spec to read the line by.

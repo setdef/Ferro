@@ -14,8 +14,9 @@ module Ferro
     # usage-lib's `SpecFlagSet` ([src/spec/flagset.rs:49-72](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flagset.rs#49-72)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     class SpecFlagSet
       include Model::Owned
       # A new SpecFlagSet holding usage-lib's default for each field (Rust's
@@ -39,8 +40,8 @@ module Ferro
       def debug: () -> String
     end
 
-    # Where a command +use+s flag sets: their names, and its position
-    # among the command's flags. Mirrors usage-lib's `SpecUse`
+    # One `use` node of a command: the names of the flag sets it takes, and
+    # its position among the command's flags. Mirrors usage-lib's `SpecUse`
     # ([src/spec/flagset.rs:75-89](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flagset.rs#75-89)).
     class SpecUse
       include Model::Owned

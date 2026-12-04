@@ -284,10 +284,10 @@ module Ferro
   # Every other call holds the lock: the other renderers, the generators, and
   # every reader and writer, which compute over a spec in memory.
   #
-  # A frozen spec can be shared with another Ractor, and one that is not
-  # frozen reaches it as a copy. A Parser and a Parse::ParseOutput go to
-  # another Ractor only frozen, since usage-lib cannot copy either
-  # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+  # A frozen spec can be shared with another Ractor, and one that is not frozen
+  # reaches it as a copy. A Parser and a Parse::ParseOutput go to another Ractor
+  # only frozen, since usage-lib cannot copy either ([the Exceptions section of
+  # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
   #
   #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
   #     shared = spec.dup.freeze
@@ -296,10 +296,11 @@ module Ferro
   #
   # ## Cost
   #
-  # [Threads and Ractors](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors) says
-  # which calls hold Ruby's global VM lock. A help page or a reference grows
-  # with the spec, one entry per command, flag, and argument, and a renderer
-  # holds the whole page as one String.
+  # [The Threads and Ractors section of
+  # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors) says which
+  # calls hold Ruby's global VM lock. A help page or a reference grows with the
+  # spec, one entry per command, flag, and argument, and a renderer holds the
+  # whole page as one String.
   #
   # A spec is held in memory whole. Spec.from_str and Spec.parse_file read
   # all of the text, and Spec.parse_file also reads each file the spec
@@ -371,9 +372,9 @@ module Ferro
   #     that loops without end never returns. The memory a render needs
   #     depends on the machine, and a loop that never ends looks like one
   #     that does.
-  # *   A parse or a Sh.sh call that runs a command cannot be interrupted
-  #     until the command ends ([Threads and
-  #     Ractors](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors)).
+  # *   A parse or a Sh.sh call that runs a command cannot be interrupted until
+  #     the command ends ([the Threads and Ractors section of
+  #     Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors)).
   # *   A spec nested deeply. usage-lib sets no limit on how deeply a spec
   #     nests its `cmd` blocks, and calls itself once for each level when it
   #     reads, prints, copies, frees, parses by, or renders a spec. A Ruby

@@ -14,8 +14,9 @@ module Ferro
     # one. Mirrors usage-lib's `SpecMount` ([src/spec/mount.rs:10-26](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#10-26)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
-    # for an Integer out of range, and `FrozenError` on a frozen object
-    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    # for an Integer out of range, and `FrozenError` on a frozen object ([the
+    # Exceptions section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Exceptions)).
     class SpecMount
       include Model::Owned
       # A new SpecMount holding usage-lib's default for each field (Rust's
@@ -32,10 +33,10 @@ module Ferro
       def self.overriding_default: (String run) -> instance
       # The shell command whose output is the spec of the commands to mount,
       # such as `"deploy-plugins --usage"`. A parse runs it when it needs them
-      # ([Specs that run
-      # commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)), and
-      # Parser#with_mount_outputs and Spec#resolve_mount_outputs take its
-      # output by this text. Mirrors the field `SpecMount::run`
+      # ([the Specs that run commands section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)), and
+      # Parser#with_mount_outputs and Spec#resolve_mount_outputs take its output
+      # by this text. Mirrors the field `SpecMount::run`
       # ([src/spec/mount.rs:13](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mount.rs#13)).
       attr_accessor run: String
       # Display-only arguments for this unresolved mount; never executes
