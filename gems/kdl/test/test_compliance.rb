@@ -63,6 +63,10 @@ class TestCompliance < Minitest::Test
     end
   end
 
+  # The crate keys its map on the KdlIdentifier (tests/compliance.rs:155-185),
+  # which compares its value and its repr. Keying on the name's value is the
+  # same only because normalize_identifiers has already cleared every name's
+  # format, so two names with one value have one repr (none).
   private def dedupe_props(document)
     each_node(document) do |node|
       node.entries_mut do |entries|

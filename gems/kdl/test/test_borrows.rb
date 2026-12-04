@@ -666,6 +666,67 @@ class TestBorrows < Minitest::Test
     assert_equal "a 1", node.to_s
   end
 
+  # Kernel#loop rescues StopIteration, so an iteration built on it would
+  # swallow one the block raises, which entries_mut lets through, and end
+  # quietly with the rest of the items unlent.
+  def test_a_stop_iteration_from_a_block_goes_on_as_any_exception_does
+    blocks = {
+      entries_mut: -> (node) { node.entries_mut { raise StopIteration, "from the block" } },
+      iter_mut: -> (node) { node.iter_mut { raise StopIteration, "from the block" } },
+      iter_children_mut: -> (node) { node.iter_children_mut { raise StopIteration, "from the block" } },
+    }
+
+    blocks.each do |name, call|
+      node = KdlNode.parse("a 1 2 { b; c; }")
+
+      assert_equal "from the block", assert_raises(StopIteration, name.to_s) { call.call(node) }.message
+      node.set_name("d")
+
+      assert_equal "d 1 2 { b; c; }", node.to_s
+    end
+  end
+
+  # Ractor.shareable? is true of a stored copy only if the native value
+  # under it was frozen too, since a frozen wrapper around a native value
+  # that can change is not shareable.
+  def test_a_stored_copy_is_shareable_between_ractors
+    document = KdlDocument.parse("a 1 { b 2; }")
+    copies = []
+
+    document.nodes_mut { |nodes| copies.concat(nodes) }
+    document.get_mut("a") { |node| copies << node }
+    document.get("a").entries.first.then { |entry| copies << entry }
+    node = KdlNode.parse("a 1 key=2")
+    node.entries_mut { |entries| copies.concat(entries) }
+    node.entry_mut(0) { |entry| copies << entry }
+    node.iter_mut { |entry| copies << entry }
+    node.name_mut { |name| copies << name }
+
+    refute_empty copies
+    copies.each { |copy| assert Ractor.shareable?(copy), copy.inspect }
+  end
+
+  # lend refuses a frozen native value itself, as every change does, since
+  # the Ruby side checks the wrapper first and a thread can freeze the
+  # receiver between that check and the lend.
+  def test_lend_refuses_a_frozen_native_value
+    native = Kdl.const_get(:Native)
+    natives = [
+      KdlDocument.parse("a 1").__send__(:native),
+      KdlNode.parse("a 1").__send__(:native),
+      KdlEntry.parse("key=1").__send__(:native),
+    ]
+
+    natives.each do |value|
+      value.freeze
+
+      assert_raises(FrozenError) { native.lend(value, "entries_mut") }
+    end
+    node = KdlNode.__send__(:new, natives[1])
+
+    assert_equal "a 1", node.to_s
+  end
+
   # A copy that cannot be stored is left as the block left it: nothing in
   # it is frozen, the caller's own objects included.
   def test_a_refused_copy_is_left_unfrozen
