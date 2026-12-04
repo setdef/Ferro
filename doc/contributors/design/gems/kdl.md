@@ -268,7 +268,12 @@ deeply than the count says would otherwise print on a Ruby thread's
 1 MiB stack and end the process; `test_stack.rb` and `place.rs`'s Rust
 tests pin both. The clone a change makes of a shared value, and the copy
 `set_children` takes of its argument, run on the large stack too, since
-`Clone` recurses.
+`Clone` recurses. A copy of an argument, or of what a block had, is made
+before the check that can refuse the change, so it stays in a `Tree`
+until the change takes it out to store it ("Dropping a document"): a
+change that a loan or a frozen receiver refuses drops the copy without
+recursion on the calling thread, where kdl's `Drop` of a copy 12,000
+levels deep would overflow a Ruby thread's stack (`test_stack.rb`).
 
 A change can nest a tree more deeply than any parse could, one level at
 a time, and a tree deeper than the 256 MiB stack holds ends the process
@@ -786,7 +791,10 @@ holds the document, takes it apart in its own `Drop`: it moves each
 node's children into a list before the node drops, so no document that
 drops has children left to recurse into. Dropping is not observable from
 Ruby, so taking a document apart this way changes nothing kdl does that a
-caller can see.
+caller can see. The same holds for a copy a change has not stored yet,
+which the native layer keeps in a `Tree` of its own until the store takes
+it out ("The levels of a changed tree"), so a copy that is never stored
+does not drop whole on a Ruby thread.
 
 ### What still ends the process
 

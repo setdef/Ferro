@@ -20,6 +20,11 @@ class TestStack < Minitest::Test
   # levels, and its other calls to at most 10,800 (its Drop, on Linux).
   DEPTH = 12_000
 
+  # Deeper than kdl 6.7.1's Drop reaches on a Ruby thread. A copy 12,000
+  # levels deep dropped there whole without overflowing, on Linux, and one
+  # 30,000 levels deep overflowed.
+  DROP_DEPTH = 30_000
+
   # An identifier, then a block comment of 20,000 levels, which kdl reads as
   # more of the identifier and then as a value that no terminator follows:
   # the parse recovers from that error through a check that reads the
@@ -123,6 +128,54 @@ class TestStack < Minitest::Test
     RUBY
 
     assert_equal [true, DEPTH + 1, true, true, DEPTH + 1], changed
+  end
+
+  # A change copies its argument, or the block's copy, before the check
+  # that can refuse it, here a loan's RuntimeError and the FrozenError of a
+  # receiver made shareable during its block. The refused copy of a deep
+  # document drops without recursion on the calling thread, so the refusal
+  # raises as it does for a shallow one, where kdl's own Drop would
+  # overflow a Ruby thread's stack.
+  def test_a_refused_deep_copy_is_dropped_on_another_thread
+    refusals = in_child(<<~RUBY)
+      def refused
+        yield
+        :stored
+      rescue RuntimeError, FrozenError => error
+        error.class.name
+      end
+      Thread.new do
+        deep = Ferro::Kdl::KdlDocument.parse(("a {" * #{DROP_DEPTH}) + ("}" * #{DROP_DEPTH}))
+        node = Ferro::Kdl::KdlNode.parse("top 1")
+        [
+          refused { node.entries_mut { |_entries| node.set_children(deep) } },
+          refused { node.children_mut { Ractor.make_shareable(node); deep } },
+          refused do
+            lender = Ferro::Kdl::KdlNode.parse("top")
+            lender.ensure_children do |children|
+              children.nodes_mut { |nodes| nodes << deep.nodes.first }
+              Ractor.make_shareable(lender)
+            end
+          end,
+          refused do
+            lender = Ferro::Kdl::KdlNode.parse("top { child; }")
+            lender.iter_children_mut do |child|
+              child.set_children(deep)
+              Ractor.make_shareable(lender)
+            end
+          end,
+          refused do
+            lender = Ferro::Kdl::KdlDocument.parse("top")
+            lender.nodes_mut do |nodes|
+              nodes << deep.nodes.first
+              Ractor.make_shareable(lender)
+            end
+          end,
+        ]
+      end.value
+    RUBY
+
+    assert_equal ["RuntimeError"] + (["FrozenError"] * 4), refusals
   end
 
   # The garbage collector frees a document on whichever thread it runs, here

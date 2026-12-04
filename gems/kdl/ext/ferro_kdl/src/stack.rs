@@ -127,6 +127,26 @@ impl Tree {
     pub fn recount(&mut self) {
         self.depth = count(&self.root);
     }
+
+    /// The document the tree holds, taken out of it to be stored, or `None`
+    /// when it holds a node or an entry, which the tree drops without
+    /// recursion.
+    pub fn into_document(mut self) -> Option<KdlDocument> {
+        match &mut self.root {
+            Root::Document(document) => Some(std::mem::take(document)),
+            Root::Node(_) | Root::Entry(_) => None,
+        }
+    }
+
+    /// The node the tree holds, taken out of it to be stored, or `None`
+    /// when it holds a document or an entry, which the tree drops without
+    /// recursion.
+    pub fn into_node(mut self) -> Option<KdlNode> {
+        match &mut self.root {
+            Root::Node(node) => Some(std::mem::replace(node, KdlNode::new(""))),
+            Root::Document(_) | Root::Entry(_) => None,
+        }
+    }
 }
 
 /// The most levels of nodes `root` nests.
@@ -257,6 +277,43 @@ mod tests {
         }
         tree.recount();
         assert_eq!(tree.depth(), 1);
+    }
+
+    /// A copy held in a tree comes out whole to be stored, and a tree asked
+    /// for the other kind of value answers `None` and still drops without
+    /// recursion, here on a thread with a 64 KiB stack.
+    #[test]
+    fn a_tree_gives_up_its_document_or_node_whole() {
+        let document = Tree::new(Root::Document(nested(3))).into_document();
+        assert_eq!(
+            document.map(|document| Tree::new(Root::Document(document)).depth()),
+            Some(3)
+        );
+        let mut node = KdlNode::new("n");
+        node.set_children(nested(2));
+        let node = Tree::new(Root::Node(node)).into_node();
+        assert_eq!(
+            node.map(|node| Tree::new(Root::Node(node)).depth()),
+            Some(3)
+        );
+        let mut deep = KdlNode::new("n");
+        deep.set_children(nested(100_000));
+        let trees = [
+            Tree::new(Root::Document(nested(100_000))),
+            Tree::new(Root::Node(deep)),
+        ];
+        let refused = thread::Builder::new()
+            .stack_size(64 << 10)
+            .spawn(move || {
+                let [document, node] = trees;
+                (
+                    document.into_node().is_none(),
+                    node.into_document().is_none(),
+                )
+            })
+            .unwrap()
+            .join();
+        assert_eq!(refused.ok(), Some((true, true)));
     }
 
     /// kdl's `Drop` recurses once per level, so a thread with a 64 KiB stack

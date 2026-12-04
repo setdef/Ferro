@@ -390,7 +390,9 @@ fn return_node(
     let copy = node::node_copy(ruby, copy)?;
     returned(ruby, document, Reach::Deep, move |kdl| {
         if let Some(place) = kdl.get_mut(&name) {
-            *place = copy;
+            if let Some(copy) = copy.into_node() {
+                *place = copy;
+            }
         }
     })
 }
@@ -402,7 +404,9 @@ fn return_nodes(ruby: &Ruby, document: Obj<Document>, nodes: RArray) -> Result<(
         .into_iter()
         .map(|item| node::node_copy(ruby, &*Obj::<Node>::try_convert(item)?))
         .collect::<Result<Vec<_>, _>>()?;
-    returned(ruby, document, Reach::Deep, |kdl| *kdl.nodes_mut() = nodes)
+    returned(ruby, document, Reach::Deep, |kdl| {
+        *kdl.nodes_mut() = nodes.into_iter().filter_map(Tree::into_node).collect();
+    })
 }
 
 /// Stores the value `get_arg_mut`'s block answered in the value the crate's

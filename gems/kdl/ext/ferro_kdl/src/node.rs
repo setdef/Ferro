@@ -10,7 +10,7 @@
 //! `document.rs` does, and runs as a document's parse does: without the GVL,
 //! on a large stack.
 
-use kdl::{KdlDocument, KdlEntry, KdlError, KdlNode, KdlNodeFormat};
+use kdl::{KdlEntry, KdlError, KdlNode, KdlNodeFormat};
 use magnus::{
     function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
 };
@@ -314,7 +314,11 @@ fn clear_format_recursive(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
 /// the crate drops them, recursively, so the change reaches deep.
 fn set_children(ruby: &Ruby, node: Obj<Node>, children: &Document) -> Result<(), Error> {
     let copy = document_copy(ruby, children)?;
-    changed(ruby, node, Reach::Deep, |kdl| kdl.set_children(copy))
+    changed(ruby, node, Reach::Deep, |kdl| {
+        if let Some(copy) = copy.into_document() {
+            kdl.set_children(copy);
+        }
+    })
 }
 
 /// `clear_children` (`src/node.rs:236`), which drops the children as the
@@ -371,10 +375,18 @@ fn entry_copy(ruby: &Ruby, entry: &Entry) -> Result<KdlEntry, Error> {
 }
 
 /// A copy of the node a native `Node` holds, made on a large stack when
-/// its tree is deep, since `Clone` recurses.
-pub fn node_copy(ruby: &Ruby, node: &Node) -> Result<KdlNode, Error> {
+/// its tree is deep, since `Clone` recurses. The copy stays in a `Tree`
+/// until the change that stores it takes it out, so a copy the change
+/// never stores, as when it is refused, drops without recursion on the
+/// calling thread.
+pub fn node_copy(ruby: &Ruby, node: &Node) -> Result<Tree, Error> {
     let spot = node.spot(ruby)?;
-    let found = raised(ruby, stack::over(spot.depth(), || spot.node().cloned()))?;
+    let found = raised(
+        ruby,
+        stack::over(spot.depth(), || {
+            spot.node().cloned().map(|copy| Tree::new(Root::Node(copy)))
+        }),
+    )?;
     found.ok_or_else(|| lost(ruby))
 }
 
@@ -385,10 +397,18 @@ pub fn owned(node: KdlNode) -> Node {
 }
 
 /// A copy of the document a native `Document` holds, made on a large stack
-/// when its tree is deep, since `Clone` recurses.
-fn document_copy(ruby: &Ruby, document: &Document) -> Result<KdlDocument, Error> {
+/// when its tree is deep, since `Clone` recurses, and held in a `Tree`
+/// until it is stored, as `node_copy` holds one.
+fn document_copy(ruby: &Ruby, document: &Document) -> Result<Tree, Error> {
     let spot = document.spot(ruby)?;
-    let found = raised(ruby, stack::over(spot.depth(), || spot.document().cloned()))?;
+    let found = raised(
+        ruby,
+        stack::over(spot.depth(), || {
+            spot.document()
+                .cloned()
+                .map(|copy| Tree::new(Root::Document(copy)))
+        }),
+    )?;
     found.ok_or_else(|| lost(ruby))
 }
 
@@ -473,7 +493,9 @@ fn return_child_at(ruby: &Ruby, node: Obj<Node>, index: usize, child: &Node) -> 
             .as_mut()
             .and_then(|children| children.nodes_mut().get_mut(index))
         {
-            *place = child;
+            if let Some(child) = child.into_node() {
+                *place = child;
+            }
         }
     })
 }
@@ -503,7 +525,7 @@ fn return_children(ruby: &Ruby, node: Obj<Node>, children: Option<&Document>) ->
         .map(|children| document_copy(ruby, children))
         .transpose()?;
     returned(ruby, node, Reach::Deep, |kdl| {
-        *kdl.children_mut() = children;
+        *kdl.children_mut() = children.and_then(Tree::into_document);
     })
 }
 
@@ -536,7 +558,9 @@ fn lend_ensured_children(ruby: &Ruby, node: Obj<Node>, method: String) -> Result
 fn return_ensured_children(ruby: &Ruby, node: Obj<Node>, children: &Document) -> Result<(), Error> {
     let children = document_copy(ruby, children)?;
     returned(ruby, node, Reach::Deep, |kdl| {
-        *kdl.ensure_children() = children;
+        if let Some(children) = children.into_document() {
+            *kdl.ensure_children() = children;
+        }
     })
 }
 
