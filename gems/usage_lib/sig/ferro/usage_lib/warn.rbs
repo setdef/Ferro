@@ -44,11 +44,34 @@ module Ferro
       attr_reader replacement: String?
       # Returns a new Warning, a frozen value whose members are `kind`,
       # `name`, `message`, `warn_at`, `remove_at`, and `replacement`, in that
-      # order.
+      # order. It takes every member, `nil` ones included, as any `Data`
+      # class does. Use it for a warning your program reports itself, of kind
+      # WarningKind::Other; Warning.flag, Warning.command, and Warning.env
+      # fill the members as a parse does.
+      #
+      # ### Example
+      #
+      # A warning about a file your program reads, which usage-lib has no
+      # kind for:
+      #
+      #     warning = Ferro::UsageLib::Warning.new(
+      #       kind: Ferro::UsageLib::WarningKind::Other, name: "deploy.yml", message: "rename it to deploy.kdl",
+      #       warn_at: nil, remove_at: "2.0", replacement: nil
+      #     )
+      #     warning.render # => "warning: deploy.yml is deprecated, removed at 2.0: rename it to deploy.kdl\n"
+      #
+      #     Ferro::UsageLib::Warning.new(kind: Ferro::UsageLib::WarningKind::Other, name: "deploy.yml")
+      #     # raises ArgumentError: missing keywords: :message, :warn_at, :remove_at, :replacement
       def self.new: (WarningKind kind, String name, String? message, String? warn_at, String? remove_at, String? replacement) -> instance
                   | (kind: WarningKind, name: String, message: String?, warn_at: String?, remove_at: String?, replacement: String?) -> instance
-      # A deprecated flag that was given, named as the user names it. Mirrors
-      # `Warning::flag`.
+      # A deprecated flag that was given, named as the user names it, of
+      # kind WarningKind::DeprecatedFlag, with no `replacement`. A parse
+      # makes one for each deprecated flag the line gives, named by its
+      # first long spelling (`--force`), else its first short one. On a
+      # subclass of Warning it answers the subclass ([the Subclasses section
+      # of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Subclasses)). Mirrors
+      # `Warning::flag`
+      # ([src/warn.rs:48-63](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#48-63)).
       #
       # name
       # :   String.
@@ -61,9 +84,34 @@ module Ferro
       #
       # remove_at
       # :   String, or `nil`.
+      #
+      # ### Examples
+      #
+      # The warning a parse answers for a deprecated flag is the one this
+      # method builds:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       bin "deploy"
+      #       flag "--force" deprecated="use --yes" deprecated_remove_at="2.0"
+      #       flag "--yes"
+      #     KDL
+      #     warning = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --force]).warnings.first
+      #     warning == Ferro::UsageLib::Warning.flag("--force", "use --yes", nil, "2.0") # => true
+      #     warning.kind # => Ferro::UsageLib::WarningKind::DeprecatedFlag
+      #     warning.render # => "warning: --force is deprecated, removed at 2.0: use --yes\n"
+      #
+      # Called on a subclass, it answers the subclass:
+      #
+      #     class DeployWarning < Ferro::UsageLib::Warning
+      #     end
+      #     DeployWarning.flag("--force", nil, nil, nil).class # => DeployWarning
       def self.flag: (String name, String? message, String? warn_at, String? remove_at) -> Warning
-      # A deprecated command that was chosen. Mirrors
-      # `Warning::command`.
+      # A deprecated command that was chosen, of kind
+      # WarningKind::DeprecatedCommand, with no `replacement`. A parse makes
+      # one for each deprecated command the line goes through, and none for
+      # the program itself. On a subclass of Warning it answers the
+      # subclass. Mirrors `Warning::command`
+      # ([src/warn.rs:65-80](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#65-80)).
       #
       # name
       # :   String.
@@ -76,21 +124,70 @@ module Ferro
       #
       # remove_at
       # :   String, or `nil`.
+      #
+      # ### Example
+      #
+      # Warning#render writes a command as "the NAME command", and leaves out
+      # the members that are `nil`:
+      #
+      #     Ferro::UsageLib::Warning.command("ship", nil, nil, nil).render # => "warning: the ship command is deprecated\n"
+      #     Ferro::UsageLib::Warning.command("ship", "use run", "1.5", "2.0").render
+      #     # => "warning: the ship command is deprecated, removed at 2.0: use run\n"
       def self.command: (String name, String? message, String? warn_at, String? remove_at) -> Warning
       # A value read from a deprecated environment alias, and its current
-      # name. Mirrors `Warning::env`.
+      # name, of kind WarningKind::DeprecatedEnv, with no `message`,
+      # `warn_at`, or `remove_at`. A parse makes one when a flag's or an
+      # argument's value comes from a name in its `deprecated_env`. On a
+      # subclass of Warning it answers the subclass. Mirrors `Warning::env`
+      # ([src/warn.rs:82-92](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#82-92)).
       #
       # name
       # :   String.
       #
       # replacement
       # :   String, or `nil`.
+      #
+      # ### Examples
+      #
+      # A flag that reads `DEPLOY_ENV`, and `DEPLOY_TARGET`, its old name:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       bin "deploy"
+      #       flag "--env <env>" env="DEPLOY_ENV" deprecated_env="DEPLOY_TARGET"
+      #     KDL
+      #     output = Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_TARGET" => "production" }).parse(%w[deploy])
+      #     output.warnings # => [Ferro::UsageLib::Warning.env("DEPLOY_TARGET", "DEPLOY_ENV")]
+      #     output.warnings.first.render # => "warning: DEPLOY_TARGET is deprecated: use DEPLOY_ENV\n"
+      #
+      # Without a replacement, the line ends at "deprecated":
+      #
+      #     Ferro::UsageLib::Warning.env("DEPLOY_TARGET", nil).render # => "warning: DEPLOY_TARGET is deprecated\n"
       def self.env: (String name, String? replacement) -> Warning
-      # What to print for the warning, one line. Mirrors
-      # `Warning::render` ([src/warn.rs:95-110](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#95-110)).
+      # What to print for the warning, one line, ending in a newline:
+      # `warning: NAME is deprecated`, with `the NAME command` for a
+      # command; then `, removed at REMOVE_AT` where #remove_at is set; then
+      # `: MESSAGE`, or `: use REPLACEMENT` where #message is `nil`. It
+      # leaves #warn_at out. Mirrors `Warning::render`
+      # ([src/warn.rs:95-110](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#95-110)).
+      #
+      # ### Example
+      #
+      # A #message wins over a #replacement:
+      #
+      #     warning = Ferro::UsageLib::Warning.new(
+      #       kind: Ferro::UsageLib::WarningKind::DeprecatedFlag, name: "--force", message: "it skips the checks",
+      #       warn_at: "1.5", remove_at: nil, replacement: "--yes"
+      #     )
+      #     warning.render # => "warning: --force is deprecated: it skips the checks\n"
+      #     warning.with(message: nil).render # => "warning: --force is deprecated: use --yes\n"
       def render: () -> String
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Warning.command("ship", nil, nil, "2.0").debug
+      #     # => "Warning { kind: DeprecatedCommand, name: \"ship\", message: None, warn_at: None, remove_at: Some(\"2.0\"), replacement: None }"
       def debug: () -> String
       # The members, for the native layer.
       private def native_members: () -> Array[String?]
@@ -102,6 +199,17 @@ module Ferro
     # ([src/warn.rs:30-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#30-45)),
     # which usage-lib marks `#[non_exhaustive]` so that a later usage-lib can add
     # kinds: a kind this gem does not know reads as Other.
+    #
+    # ### Example
+    #
+    # Treat each kind as your program needs, by the warning's Warning#kind:
+    #
+    #     warning = Ferro::UsageLib::Warning.env("DEPLOY_TARGET", "DEPLOY_ENV")
+    #     case warning.kind
+    #     when Ferro::UsageLib::WarningKind::DeprecatedEnv then "rename #{warning.name} to #{warning.replacement}"
+    #     else warning.render
+    #     end
+    #     # => "rename DEPLOY_TARGET to DEPLOY_ENV"
     class WarningKind
       extend Model::FieldlessEnum
       include Model::Variant
@@ -128,13 +236,57 @@ module Ferro
       Other: WarningKind
       # The default, Other. Mirrors usage-lib's `Default`, the value Rust gives
       # when none is chosen.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::WarningKind.default # => Ferro::UsageLib::WarningKind::Other
       def self.default: () -> WarningKind
       # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
       # derived `Debug`).
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::WarningKind::DeprecatedFlag.debug # => "DeprecatedFlag"
       def debug: () -> String
     end
 
-    # Rust's module `usage::warn`.
+    # Rust's module `usage::warn`: the functions that filter and print the
+    # warnings of ParseOutput#warnings.
+    #
+    # A parse reports each deprecated flag, command, and environment
+    # variable a command line used, and prints none of them, so a program
+    # prints them once its logging is ready. A declaration's
+    # `deprecated_warn_at` is the release its warning starts at, and a
+    # parse already drops the warnings the spec's `version` has not reached
+    # ([src/parse.rs:1238-1240](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1238-1240)).
+    # For a spec with no `version`, or to judge by another version, such as
+    # the one your program reports, drop them with Warn.retain_reached;
+    # then print the rest with Warn.render.
+    #
+    # Mirrors usage-lib's `warn` module
+    # ([src/warn.rs:112-177](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#112-177)).
+    #
+    # ### Example
+    #
+    # A spec with no `version`, whose `--force` warns from 1.5, and whose
+    # `ship` command warns now, read by a program at 1.2.0:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       flag "--force" deprecated="use --yes" deprecated_warn_at="1.5"
+    #       cmd "ship" deprecated="use run"
+    #     KDL
+    #     warnings = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --force ship]).warnings.dup
+    #     warnings.map(&:name) # => ["ship", "--force"]
+    #
+    #     Ferro::UsageLib::Warn.retain_reached(warnings, "1.2.0")
+    #     Ferro::UsageLib::Warn.render(warnings) # => "warning: the ship command is deprecated: use run\n"
+    #
+    # With `version "1.2.0"` in the spec, the parse leaves `--force` out
+    # itself:
+    #
+    #     spec.version = "1.2.0"
+    #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --force ship]).warnings.map(&:name) # => ["ship"]
     module Warn
       # The same class as Ferro::UsageLib::Warning.
       Warning: singleton(UsageLib::Warning)
@@ -150,9 +302,24 @@ module Ferro
       #
       # warn_at
       # :   String, or `nil`.
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::Warn.version_reaches("1.2.0", "1.5") # => false
+      #     Ferro::UsageLib::Warn.version_reaches("1.5.0", "1.5") # => true
+      #     Ferro::UsageLib::Warn.version_reaches("1.5.0-rc.1", "1.5.0") # => false
+      #
+      # Every uncertain case warns, so no version and a version usage-lib
+      # cannot read both answer `true`:
+      #
+      #     Ferro::UsageLib::Warn.version_reaches(nil, "1.5") # => true
+      #     Ferro::UsageLib::Warn.version_reaches("nightly", "1.5") # => true
       def self.version_reaches: (String? current, String? warn_at) -> bool
       # Orders two versions: -1, 0, or 1, or `nil` when either is not a
-      # version usage-lib reads. Mirrors `warn::compare`
+      # version usage-lib reads. usage-lib compares the dot-separated
+      # numbers left to right, as numbers, reading a missing one as zero,
+      # sorts a version with a `-suffix` before the same numbers without
+      # one, and ignores a `+build` suffix. Mirrors `warn::compare`
       # ([src/warn.rs:127-151](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#127-151)), whose `Ordering` is Ruby's
       # `<=>` answer.
       #
@@ -161,6 +328,14 @@ module Ferro
       #
       # b
       # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Warn.compare("1.2.0", "1.10.0") # => -1
+      #     Ferro::UsageLib::Warn.compare("2026.12", "2026.12.0") # => 0
+      #     Ferro::UsageLib::Warn.compare("1.5.0", "1.5.0-rc.1") # => 1
+      #     Ferro::UsageLib::Warn.compare("1.0.0+abc", "1.0.0+def") # => 0
+      #     Ferro::UsageLib::Warn.compare("nightly", "1.0.0") # => nil
       def self.compare: (String a, String b) -> Integer?
       # Removes from `warnings`, in place, those a program at `version` has
       # not reached, and answers `nil`, as usage-lib's function changes the Array
@@ -172,12 +347,37 @@ module Ferro
       #
       # version
       # :   String, or `nil`.
+      #
+      # ### Example
+      #
+      # ParseOutput#warnings answers a frozen Array, so change a copy:
+      #
+      #     warnings = [
+      #       Ferro::UsageLib::Warning.flag("--force", nil, "1.5", nil),
+      #       Ferro::UsageLib::Warning.flag("--quiet", nil, "1.0", nil)
+      #     ]
+      #     Ferro::UsageLib::Warn.retain_reached(warnings, "1.2.0") # => nil
+      #     warnings.map(&:name) # => ["--quiet"]
+      #
+      #     # Wrong: a frozen Array, such as the one a parse answers, cannot change.
+      #     Ferro::UsageLib::Warn.retain_reached(warnings.freeze, "1.2.0")
+      #     # raises FrozenError
       def self.retain_reached: (Array[Warning] warnings, String? version) -> nil
       # Every warning, one line each, in order. Mirrors
       # `warn::render` ([src/warn.rs:174-177](https://docs.rs/crate/usage-lib/7.5.0/source/src/warn.rs#174-177)).
       #
       # warnings
       # :   Array of Warning.
+      #
+      # ### Example
+      #
+      #     warnings = [
+      #       Ferro::UsageLib::Warning.command("ship", "use run", nil, nil),
+      #       Ferro::UsageLib::Warning.env("DEPLOY_TARGET", "DEPLOY_ENV")
+      #     ]
+      #     Ferro::UsageLib::Warn.render(warnings)
+      #     # => "warning: the ship command is deprecated: use run\nwarning: DEPLOY_TARGET is deprecated: use DEPLOY_ENV\n"
+      #     Ferro::UsageLib::Warn.render([]) # => ""
       def self.render: (Array[Warning] warnings) -> String
     end
 

@@ -20,6 +20,25 @@ module Ferro
     #
     # The examples in these entries read `DEPLOY_SPEC`, the spec that
     # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
+    # Mirrors usage-lib's `parse` module
+    # ([src/parse.rs](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs)).
+    #
+    # ### Examples
+    #
+    # Read a program's arguments, with the program's name put first:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     argv = %w[rollback 2]
+    #     output = Ferro::UsageLib::Parser.new(spec).parse(["deploy", *argv])
+    #     output.cmd.name # => "rollback"
+    #     output.args.values.map(&:to_s) # => ["2"]
+    #
+    # See every mistake as a value, for a program that checks a command
+    # line without acting on it:
+    #
+    #     output = Ferro::UsageLib::Parser.new(spec).explain(%w[deploy run])
+    #     output.errors.map(&:message) # => ["Missing required arg: <version>"]
     module Parse
       type values = Hash[SpecFlag, ParseValue]
 
@@ -95,7 +114,9 @@ module Ferro
         attr_accessor available_flags: Hash[String, SpecFlag]
         # The flags still waiting for a value when the words ran out.
         attr_accessor flag_awaiting_value: Array[SpecFlag]
-        # The deprecated declarations the line used, an Array of Warning.
+        # The deprecated declarations the line used, an Array of Warning,
+        # without those whose `deprecated_warn_at` the spec's `version` has
+        # not reached (Warn).
         attr_accessor warnings: Array[Warning]
         # The argument the next word would have filled, a SpecArg, or `nil`.
         attr_accessor next_arg: SpecArg?
@@ -105,25 +126,95 @@ module Ferro
         # `nil`.
         attr_accessor external: Array[String]?
         # The flags a completion should offer where the parse stopped, by
-        # spelling. Mirrors `ParseOutput::completion_flags`
+        # spelling: #available_flags, except past a mounted command, where
+        # only the flags of the mounted program are offered, since the
+        # mounting program's flags are not taken there. Mirrors
+        # `ParseOutput::completion_flags`
         # ([src/parse.rs:495-523](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#495-523)).
+        #
+        # ### Example
+        #
+        # A `plugin` command that mounts the commands `deploy-plugins --usage`
+        # prints. Past the mount, `--verbose` is still recognized, but a
+        # completion offers only the plugin's flags:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "-v --verbose" global=#true
+        #       cmd "plugin" {
+        #         mount run="deploy-plugins --usage"
+        #       }
+        #     KDL
+        #     outputs = { "deploy-plugins --usage" => %(cmd "notify" { flag "--channel <channel>"; }) }
+        #     output = Ferro::UsageLib::Parser.new(spec).with_mount_outputs(outputs).parse(%w[deploy plugin notify])
+        #     output.available_flags.keys # => ["--channel", "--verbose", "-v"]
+        #     output.completion_flags.keys # => ["--channel"]
         def completion_flags: () -> Hash[String, SpecFlag]
         # The flags and arguments as environment variables, as usage-lib hands
-        # them to a script: `usage_NAME`, and `usage_cmd` for the subcommand
-        # path. Mirrors `ParseOutput::as_env`
+        # them to a script: `usage_NAME`, with the name in snake case, and
+        # `usage_cmd` for the subcommand path. A flag given several times
+        # without a value becomes the count of its `true`s, and several values
+        # one line of shell words. `usage_cmd` is unset at the root, and where
+        # a flag or an argument on the path is itself named `cmd`. Mirrors
+        # `ParseOutput::as_env`
         # ([src/parse.rs:5663-5703](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5663-5703)).
+        #
+        # ### Examples
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     parser = Ferro::UsageLib::Parser.new(spec).with_env({})
+        #     parser.parse(%w[deploy -v run 1.4.0]).as_env
+        #     # => {"usage_cmd" => "run", "usage_env" => "staging", "usage_verbose" => "true", "usage_version" => "1.4.0"}
+        #
+        # At the root there is no `usage_cmd`:
+        #
+        #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -v]).as_env # => {"usage_verbose" => "true"}
+        #
+        # A flag repeated with `count=#true`, and a flag of several values:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "-v --verbose" count=#true
+        #       flag "--server <server>" var=#true
+        #     KDL
+        #     Ferro::UsageLib::Parser.new(spec).parse(["deploy", "-vv", "--server", "web 1", "--server", "web2"]).as_env
+        #     # => {"usage_server" => "'web 1' web2", "usage_verbose" => "2"}
         def as_env: () -> Hash[String, String]
         # The text Rust's `{:?}` formatting prints for the output (usage-lib's
-        # `Debug`): the commands, values, and tokens, one per line. `inspect`
-        # stays Ruby's.
+        # `Debug`): the commands, values, tokens, and origins, on one line.
+        # `inspect` stays Ruby's. Mirrors `impl Debug for ParseOutput`
+        # ([src/parse.rs:5762-5817](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5762-5817)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     output = Ferro::UsageLib::Parser.new(spec).with_env({}).parse(%w[deploy rollback])
+        #     output.debug.start_with?(%(ParseOutput { cmds: "deploy rollback", args: ["steps: 1"])) # => true
+        #     output.debug.include?(%(tokens: ["[0] deploy: program", "[1] rollback: subcommand rollback"])) # => true
         def debug: () -> String
         # Every mistake the parse found, each an Error::UsageErr, as an Array.
         # Empty after Parser#parse, which raises instead; Parser#explain
         # leaves them here.
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run 1.4.0]).errors # => []
+        #     Ferro::UsageLib::Parser.new(spec).explain(%w[deploy run]).errors
+        #     # => [#<Ferro::UsageLib::Error::UsageErr::MissingArg: Missing required arg: <version>>]
         def errors: () -> Array[Error::UsageErr]
         # Replaces the mistakes, an Array of Error::UsageErr exceptions, each
         # rebuilt as the Rust value it stands for. Writes the field
         # `ParseOutput::errors` ([src/parse.rs:435](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#435)).
+        #
+        # ### Example
+        #
+        # Add a mistake your program finds after usage-lib's:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     output = Ferro::UsageLib::Parser.new(spec).explain(%w[deploy run 1.4.0])
+        #     output.errors = [*output.errors, Ferro::UsageLib::Error::UsageErr::InvalidValue.new(name: "version", value: "1.4.0", reason: "not built yet")]
+        #     output.errors.map(&:message) # => ["Invalid value for version: 1.4.0: not built yet"]
         def errors=: (Array[Error::UsageErr] value) -> Array[Error::UsageErr]
         # Whether `flag`, one this output handed out, comes from a mounted
         # program rather than from the one that mounted it. It compares by
@@ -135,6 +226,28 @@ module Ferro
         #
         # flag
         # :   SpecFlag.
+        #
+        # ### Example
+        #
+        # The plugin's `--channel` comes from the mounted program, and
+        # `--verbose` from `deploy`:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "-v --verbose" global=#true
+        #       cmd "plugin" {
+        #         mount run="deploy-plugins --usage"
+        #       }
+        #     KDL
+        #     outputs = { "deploy-plugins --usage" => %(cmd "notify" { flag "--channel <channel>"; }) }
+        #     output = Ferro::UsageLib::Parser.new(spec).with_mount_outputs(outputs).parse(%w[deploy plugin notify])
+        #     output.is_mounted_flag(output.available_flags["--channel"]) # => true
+        #     output.is_mounted_flag(output.available_flags["--verbose"]) # => false
+        #
+        #     # Wrong: an equal flag read from the spec is not the one the output handed out.
+        #     channel = output.cmd.flags.first
+        #     channel == output.available_flags["--channel"] # => true
+        #     output.is_mounted_flag(channel) # => false
         def is_mounted_flag: (SpecFlag flag) -> bool
       end
 
@@ -169,6 +282,13 @@ module Ferro
         attr_accessor roles: Array[TokenRole]
         # The text Rust's `{:?}` formatting prints for this value (usage-lib's
         # `Debug`, which Rust derives from the fields).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy rollback])
+        #     output.tokens[1].debug
+        #     # => "TokenBinding { index: 1, word: \"rollback\", synthesized: false, roles: [Command { name: \"rollback\" }] }"
         def debug: () -> String
       end
 
@@ -183,11 +303,42 @@ module Ferro
       # add variants. For one this gem does not bind, a binding's roles hold a
       # TokenRole that is none of these classes, and its #debug is usage-lib's
       # text for it.
+      #
+      # usage-lib gives `TokenRole` no `==` (no `PartialEq`), so two roles are
+      # `==` only when they are the same object, even with equal members.
+      # Compare their members, or match them with `in`.
+      #
+      # ### Example
+      #
+      # What each word of `deploy -v run 1.4.0 --env=production` did:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -v run 1.4.0 --env=production])
+      #     output.tokens.map do |token|
+      #       token.roles.map do |role|
+      #         case role
+      #         in Ferro::UsageLib::Parse::TokenRole::Command(name:) then "command #{name}"
+      #         in Ferro::UsageLib::Parse::TokenRole::Flag(spelling:) then "flag #{spelling}"
+      #         in Ferro::UsageLib::Parse::TokenRole::Value(values:) then "value #{values.join}"
+      #         in Ferro::UsageLib::Parse::TokenRole::Arg(arg:, values:) then "#{arg.name} #{values.join}"
+      #         else role.debug
+      #         end
+      #       end
+      #     end
+      #     # => [["Program"], ["flag -v"], ["command run"], ["version 1.4.0"], ["flag --env", "value production"]]
+      #
+      #     # Wrong: roles with equal members are still two objects.
+      #     Ferro::UsageLib::Parse::TokenRole::Command.new("run") == Ferro::UsageLib::Parse::TokenRole::Command.new("run") # => false
       module TokenRole
         include Model::ByIdentity
 
         # The text Rust's `{:?}` formatting prints for the role (usage-lib's
         # `Debug`, which Rust derives from the fields).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::TokenRole::Program.debug # => "Program"
+        #     Ferro::UsageLib::Parse::TokenRole::Command.new("run").debug # => "Command { name: \"run\" }"
         def debug: () -> String
         # The variant's name and members, for the native layer.
         private def self.parts: (TokenRole role) -> Array[Object?]
@@ -203,19 +354,47 @@ module Ferro
         # The parse stopped before this word.
         Unread: TokenRole
 
-        # Chose the subcommand `name`.
+        # Chose the subcommand `name`. Mirrors `TokenRole::Command`
+        # ([src/parse.rs:319-321](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#319-321)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy rollback])
+        #     output.tokens[1].roles.first.name # => "rollback"
         class Command < Data
           include TokenRole
           # The name of the subcommand the word selected, a String. Mirrors the
           # field of `TokenRole::Command` ([src/parse.rs:320-321](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#320-321)).
           attr_reader name: String
           # Returns a new Command, a frozen value whose member is `name`.
+          #
+          # ### Example
+          #
+          #     role = Ferro::UsageLib::Parse::TokenRole::Command.new(name: "rollback")
+          #     role.name # => "rollback"
+          #     role.frozen? # => true
           def self.new: (String name) -> instance
                       | (name: String) -> instance
         end
 
         # Named `flag`, a SpecFlag, spelled `spelling`, `negated` for its
-        # `negate` form.
+        # `negate` form. Mirrors `TokenRole::Flag`
+        # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#322-327)).
+        #
+        # ### Example
+        #
+        # A flag named by its short spelling, and one by its `negate` form:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "-v --verbose"
+        #       flag "--color" negate="--no-color"
+        #     KDL
+        #     verbose = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -v]).tokens[1].roles.first
+        #     [verbose.flag.name, verbose.spelling, verbose.negated] # => ["verbose", "-v", false]
+        #     color = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --no-color]).tokens[1].roles.first
+        #     [color.flag.name, color.spelling, color.negated] # => ["color", "--no-color", true]
         class Flag < Data
           include TokenRole
           # The SpecFlag the word named. Mirrors the field of `TokenRole::Flag`
@@ -229,12 +408,32 @@ module Ferro
           attr_reader negated: bool
           # Returns a new Flag, a frozen value whose members are `flag`,
           # `spelling`, and `negated`, in that order.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     verbose = spec.cmd.flags.first
+          #     role = Ferro::UsageLib::Parse::TokenRole::Flag.new(flag: verbose, spelling: "-v", negated: false)
+          #     role.debug.start_with?("Flag { flag: SpecFlag") # => true
           def self.new: (SpecFlag flag, String spelling, bool negated) -> instance
                       | (flag: SpecFlag, spelling: String, negated: bool) -> instance
         end
 
         # Gave `flag` its `values`, `attached` when the value rode on the
-        # flag's word (`--env=prod`, `-j8`).
+        # flag's word (`--env=prod`, `-j8`). Mirrors `TokenRole::Value`
+        # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#328-335)).
+        #
+        # ### Example
+        #
+        # A value written as a separate word is that word's role; a value
+        # written on the flag's word is the second role of the flag's word:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     parser = Ferro::UsageLib::Parser.new(spec).freeze
+        #     apart = parser.parse(%w[deploy run 1.4.0 --env production]).tokens[4].roles.first
+        #     [apart.values, apart.attached] # => [["production"], false]
+        #     attached = parser.parse(%w[deploy run 1.4.0 --env=production]).tokens[3].roles.last
+        #     [attached.values, attached.attached] # => [["production"], true]
         class Value < Data
           include TokenRole
           # The SpecFlag the word gave a value. Mirrors the field of
@@ -250,11 +449,25 @@ module Ferro
           attr_reader attached: bool
           # Returns a new Value, a frozen value whose members are `flag`,
           # `values`, and `attached`, in that order.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     env = spec.cmd.subcommands["run"].flags.first
+          #     role = Ferro::UsageLib::Parse::TokenRole::Value.new(flag: env, values: ["production"], attached: true)
+          #     role.values # => ["production"]
           def self.new: (SpecFlag flag, Array[String] values, bool attached) -> instance
                       | (flag: SpecFlag, values: Array[String], attached: bool) -> instance
         end
 
-        # Filled `arg`, a SpecArg, with `values`.
+        # Filled `arg`, a SpecArg, with `values`. Mirrors `TokenRole::Arg`
+        # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#336-340)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     role = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run 1.4.0]).tokens[2].roles.first
+        #     [role.arg.name, role.values] # => ["version", ["1.4.0"]]
         class Arg < Data
           include TokenRole
           # The SpecArg the word filled. Mirrors the field of `TokenRole::Arg`
@@ -266,12 +479,28 @@ module Ferro
           attr_reader values: Array[String]
           # Returns a new Arg, a frozen value whose members are `arg` and
           # `values`, in that order.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     version = spec.cmd.subcommands["run"].args.first
+          #     Ferro::UsageLib::Parse::TokenRole::Arg.new(version, ["1.4.0"]).values # => ["1.4.0"]
           def self.new: (SpecArg arg, Array[String] values) -> instance
                       | (arg: SpecArg, values: Array[String]) -> instance
         end
 
         # A word usage-lib answers itself, as `--help`, spelled
-        # `spelling`.
+        # `spelling`. Mirrors `TokenRole::Builtin`
+        # ([src/parse.rs:342-347](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#342-347)).
+        #
+        # ### Example
+        #
+        # Parser#explain answers the tokens of a line that asks for the
+        # version, where Parser#parse raises:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     output = Ferro::UsageLib::Parser.new(spec).explain(%w[deploy -V])
+        #     output.tokens[1].roles.first.spelling # => "-V"
         class Builtin < Data
           include TokenRole
           # The word the parser answered itself, a String, such as `"--help"` or
@@ -279,11 +508,30 @@ module Ferro
           # ([src/parse.rs:343-347](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#343-347)).
           attr_reader spelling: String
           # Returns a new Builtin, a frozen value whose member is `spelling`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::TokenRole::Builtin.new("--help").debug # => "Builtin { spelling: \"--help\" }"
           def self.new: (String spelling) -> instance
                       | (spelling: String) -> instance
         end
 
-        # A `value_terminator` that ended the run of values of the declaration `ends`.
+        # A `value_terminator` that ended the run of values of the declaration
+        # `ends`. Mirrors `TokenRole::ValueTerminator`
+        # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#348-351)).
+        #
+        # ### Example
+        #
+        # The hosts to deploy to, ended by `;`, before the version:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       arg "<hosts>..." value_terminator=";"
+        #       arg "<version>"
+        #     KDL
+        #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy web1 web2 ; 1.4.0])
+        #     output.tokens[3].roles.first.ends # => "hosts"
+        #     output.args.to_h { |arg, value| [arg.name, value.to_s] } # => {"hosts" => "web1 web2", "version" => "1.4.0"}
         class ValueTerminator < Data
           include TokenRole
           # The name of the declaration whose run of values the word closed, a
@@ -292,12 +540,31 @@ module Ferro
           attr_reader ends: String
           # Returns a new ValueTerminator, a frozen value whose member is
           # `ends`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::TokenRole::ValueTerminator.new("hosts").ends # => "hosts"
           def self.new: (String ends) -> instance
                       | (ends: String) -> instance
         end
 
         # A flag-like word no declaration matched; `bound_as` is the argument
-        # that took it, or `nil` when it was refused.
+        # that took it, or `nil` when it was refused. Mirrors
+        # `TokenRole::UnknownFlag`
+        # ([src/parse.rs:354-358](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#354-358)).
+        #
+        # ### Example
+        #
+        # A spec whose `unknown_flags "value"` hands an unknown flag to an
+        # argument:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       unknown_flags "value"
+        #       arg "[passthrough]..."
+        #     KDL
+        #     role = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --force]).tokens[1].roles.first
+        #     role.bound_as.name # => "passthrough"
         class UnknownFlag < Data
           include TokenRole
           # The SpecArg that took the word under `unknown_flags="value"`, or `nil`
@@ -306,23 +573,59 @@ module Ferro
           attr_reader bound_as: SpecArg?
           # Returns a new UnknownFlag, a frozen value whose member is
           # `bound_as`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::TokenRole::UnknownFlag.new(bound_as: nil).debug # => "UnknownFlag { bound_as: None }"
           def self.new: (SpecArg? bound_as) -> instance
                       | (bound_as: SpecArg?) -> instance
         end
 
         # The word reached a declaration that would not take it, and was
         # dropped, for `reason`, such as a flag the spec does not declare.
+        # Mirrors `TokenRole::Refused`
+        # ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#359-361)).
+        #
+        # ### Example
+        #
+        # Parser#explain_refused marks the word it stopped at:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     refused = begin
+        #       Ferro::UsageLib::Parser.new(spec).explain_refused(%w[deploy run 1.4.0 --force])
+        #     rescue Ferro::UsageLib::Parse::Refused => e
+        #       e
+        #     end
+        #     refused.tokens[3].roles.first.reason # => "no declaration takes this word"
         class Refused < Data
           include TokenRole
           # Why the declaration the word reached would not take it, a String.
           # Mirrors the field of `TokenRole::Refused` ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#359-361)).
           attr_reader reason: String
           # Returns a new Refused, a frozen value whose member is `reason`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::TokenRole::Refused.new("no declaration takes this word").reason
+          #     # => "no declaration takes this word"
           def self.new: (String reason) -> instance
                       | (reason: String) -> instance
         end
 
-        # Filled `arg` after removing its `sigil`, with `values`.
+        # Filled `arg` after removing its `sigil`, with `values`. Mirrors
+        # `TokenRole::Sigil`
+        # ([src/parse.rs:365-371](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#365-371)).
+        #
+        # ### Example
+        #
+        # A server named after `@`:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       arg "[server]" sigil="@"
+        #     KDL
+        #     role = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy @web1]).tokens[1].roles.first
+        #     [role.arg.name, role.sigil, role.values] # => ["server", "@", ["web1"]]
         class Sigil < Data
           include TokenRole
           # The sigil-classified SpecArg the word filled. Mirrors the field of
@@ -337,11 +640,34 @@ module Ferro
           attr_reader values: Array[String]
           # Returns a new Sigil, a frozen value whose members are `arg`,
           # `sigil`, and `values`, in that order.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\narg "[server]" sigil="@"))
+          #     role = Ferro::UsageLib::Parse::TokenRole::Sigil.new(spec.cmd.args.first, "@", ["web1"])
+          #     role.sigil # => "@"
           def self.new: (SpecArg arg, String sigil, Array[String] values) -> instance
                       | (arg: SpecArg, sigil: String, values: Array[String]) -> instance
         end
 
-        # Ended one instance of the repeatable clause `name`.
+        # Ended one instance of the repeatable clause `name`. Mirrors
+        # `TokenRole::ClauseSeparator`
+        # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#372-373)).
+        #
+        # ### Example
+        #
+        # Targets of a host and a port each, separated by `,`:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       clause "target" separator="," {
+        #         arg "<host>"
+        #         arg "<port>"
+        #       }
+        #     KDL
+        #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy web1 80 , web2 8080])
+        #     output.tokens[3].roles.first.name # => "target"
+        #     output.clauses["target"].map { |args| args.values.map(&:to_s) } # => [["web1", "80"], ["web2", "8080"]]
         class ClauseSeparator < Data
           include TokenRole
           # The name of the repeatable clause whose instance the word ended, a
@@ -350,6 +676,10 @@ module Ferro
           attr_reader name: String
           # Returns a new ClauseSeparator, a frozen value whose member is
           # `name`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::TokenRole::ClauseSeparator.new(name: "target").name # => "target"
           def self.new: (String name) -> instance
                       | (name: String) -> instance
         end
@@ -361,9 +691,30 @@ module Ferro
       # usage-lib can add variants. For one this gem does not bind, a value's
       # origin is a ValueOrigin that is none of DefaultMissing, Default, Env, or
       # DefaultIf, and its #debug is usage-lib's text for it.
+      #
+      # ### Example
+      #
+      # `deploy run`'s `--env` reads `DEPLOY_ENV`, else takes its default; a
+      # value the command line gives has no origin:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     origins = ->(parser, line) { parser.parse(line).flag_origins.to_h { |flag, list| [flag.name, list] } }
+      #
+      #     origins.(Ferro::UsageLib::Parser.new(spec).with_env({}), %w[deploy run 1.4.0])
+      #     # => {"env" => [Ferro::UsageLib::Parse::ValueOrigin::Default]}
+      #     origins.(Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_ENV" => "production" }), %w[deploy run 1.4.0])
+      #     # => {"env" => [Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV")]}
+      #     origins.(Ferro::UsageLib::Parser.new(spec).with_env({}), %w[deploy run 1.4.0 --env production])
+      #     # => {}
       module ValueOrigin
         # The text Rust's `{:?}` formatting prints for this value (usage-lib's
         # `Debug`, which Rust derives from the fields).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ValueOrigin::Default.debug # => "Default"
+        #     Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV").debug # => "Env(\"DEPLOY_ENV\")"
+        #     Ferro::UsageLib::Parse::ValueOrigin::DefaultIf.new("--env", nil).debug # => "DefaultIf { selector: \"--env\", when: None }"
         def debug: () -> String
         # The variant's name and members, for the native layer.
         private def self.parts: (ValueOrigin origin) -> Array[String?]
@@ -373,26 +724,84 @@ module Ferro
         # A declared `default`.
         Default: ValueOrigin
 
-        # The environment variable whose name it holds.
+        # The environment variable whose name it holds. Mirrors
+        # `ValueOrigin::Env`
+        # ([src/parse.rs:290-295](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#290-295)).
+        #
+        # ### Example
+        #
+        # A flag that reads `DEPLOY_ENV`, and `DEPLOY_TARGET` when that is
+        # unset, says which one it read:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--env <env>" env="DEPLOY_ENV" env_fallback="DEPLOY_TARGET"
+        #     KDL
+        #     output = Ferro::UsageLib::Parser.new(spec).with_env({ "DEPLOY_TARGET" => "production" }).parse(%w[deploy])
+        #     case output.flag_origins.values.first
+        #     in [Ferro::UsageLib::Parse::ValueOrigin::Env[name]] then "read from #{name}"
+        #     end
+        #     # => "read from DEPLOY_TARGET"
         class Env
           include ValueOrigin
           # The origin of a value read from the variable `name`.
           #
           # name
           # :   String.
+          #
+          # ### Example
+          #
+          #     origin = Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV")
+          #     origin.to_a # => ["DEPLOY_ENV"]
+          #     origin.frozen? # => true
           def initialize: (String name) -> void
           # The variable's name, in an Array of one, for Ruby's array
           # patterns.
+          #
+          # ### Example
+          #
+          #     case Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV")
+          #     in Ferro::UsageLib::Parse::ValueOrigin::Env[name] then name
+          #     end
+          #     # => "DEPLOY_ENV"
           def deconstruct: () -> [String]
           # As #deconstruct.
+          #
+          # ### Example
+          #
+          #     name, = Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV").to_a
+          #     name # => "DEPLOY_ENV"
           def to_a: () -> [String]
           # Whether `other` is for the same variable, as usage-lib compares them
           # (its derived `PartialEq`, Rust's `==`).
+          #
+          # ### Example
+          #
+          #     origin = Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV")
+          #     origin == Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_ENV") # => true
+          #     origin == Ferro::UsageLib::Parse::ValueOrigin::Env.new("DEPLOY_TARGET") # => false
+          #     origin == "DEPLOY_ENV" # => false
           def ==: (Object other) -> bool
         end
 
         # A `default_if` whose condition matched: its `selector` and `when`
-        # value.
+        # value. Mirrors `ValueOrigin::DefaultIf`
+        # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#302-308)).
+        #
+        # ### Example
+        #
+        # Three replicas by default when deploying to production:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+        #       bin "deploy"
+        #       flag "--env <env>"
+        #       flag "--replicas <count>" {
+        #         default_if "--env" "production" "3"
+        #       }
+        #     KDL
+        #     output = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --env production])
+        #     output.flags.to_h { |flag, value| [flag.name, value.to_s] } # => {"env" => "production", "replicas" => "3"}
+        #     output.flag_origins.values # => [[Ferro::UsageLib::Parse::ValueOrigin::DefaultIf.new("--env", "production")]]
         class DefaultIf < Data
           include ValueOrigin
           include Model::HashByIdentity
@@ -407,6 +816,15 @@ module Ferro
           attr_reader when: String?
           # Returns a new DefaultIf, a frozen value whose members are
           # `selector` and `when`, in that order.
+          #
+          # ### Example
+          #
+          # `when` is `nil` for a `default_if` that only needs its selector
+          # given:
+          #
+          #     origin = Ferro::UsageLib::Parse::ValueOrigin::DefaultIf.new(selector: "--canary", when: nil)
+          #     origin.when # => nil
+          #     origin == Ferro::UsageLib::Parse::ValueOrigin::DefaultIf.new("--canary", nil) # => true
           def self.new: (String selector, String? when) -> instance
                       | (selector: String, when: String?) -> instance
         end
@@ -441,8 +859,22 @@ module Ferro
       #     # => "deploying to staging"
       module ParseValue
         # The variant's value, in an Array of one.
+        #
+        # ### Example
+        #
+        # A MultiString holds its values as one Array, so its pattern takes
+        # one name:
+        #
+        #     case Ferro::UsageLib::Parse::ParseValue::MultiString.new(["web1", "web2"])
+        #     in Ferro::UsageLib::Parse::ParseValue::MultiString[servers] then servers
+        #     end
+        #     # => ["web1", "web2"]
         def deconstruct: () -> [bool | ::String | Array[bool] | Array[::String]]
         # As #deconstruct.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::Bool.new(true).to_a # => [true]
         def to_a: () -> [bool | ::String | Array[bool] | Array[::String]]
         # The value of a Bool, else `nil`. Mirrors
         # `ParseValue::try_as_bool`, and `try_as_bool_ref`, which Rust has
@@ -454,8 +886,19 @@ module Ferro
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
         # Store a new variant in its place.
+        #
+        # ### Example
+        #
+        # `nil` means "not a Bool", not "false":
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::Bool.new(false).try_as_bool # => false
+        #     Ferro::UsageLib::Parse::ParseValue::String.new("false").try_as_bool # => nil
         def try_as_bool: () -> bool?
         # The same as #try_as_bool.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::Bool.new(true).try_as_bool_ref # => true
         def try_as_bool_ref: () -> bool?
         # The value of a String, else `nil`. Mirrors `try_as_string` and
         # `try_as_string_ref`.
@@ -466,8 +909,19 @@ module Ferro
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
         # Store a new variant in its place.
+        #
+        # ### Example
+        #
+        # A flag of several values is a MultiString, not a String:
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::String.new("production").try_as_string # => "production"
+        #     Ferro::UsageLib::Parse::ParseValue::MultiString.new(["production"]).try_as_string # => nil
         def try_as_string: () -> ::String?
         # The same as #try_as_string.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::String.new("staging").try_as_string_ref # => "staging"
         def try_as_string_ref: () -> ::String?
         # The values of a MultiBool, else `nil`. Mirrors `try_as_multi_bool`
         # and `try_as_multi_bool_ref`.
@@ -478,8 +932,21 @@ module Ferro
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
         # Store a new variant in its place.
+        #
+        # ### Example
+        #
+        # A `count` flag given three times:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "-v --verbose" count=#true))
+        #     value = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -vvv]).flags.values.first
+        #     value.try_as_multi_bool # => [true, true, true]
+        #     value.try_as_bool # => nil
         def try_as_multi_bool: () -> Array[bool]?
         # The same as #try_as_multi_bool.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::MultiBool.new([true]).try_as_multi_bool_ref # => [true]
         def try_as_multi_bool_ref: () -> Array[bool]?
         # The values of a MultiString, else `nil`. Mirrors
         # `try_as_multi_string` and `try_as_multi_string_ref`.
@@ -490,60 +957,146 @@ module Ferro
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
         # Store a new variant in its place.
+        #
+        # ### Example
+        #
+        # The servers of a `var` flag, given twice:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "--server <server>" var=#true))
+        #     value = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy --server web1 --server web2]).flags.values.first
+        #     value.try_as_multi_string # => ["web1", "web2"]
+        #     value.try_as_multi_string.frozen? # => true
         def try_as_multi_string: () -> Array[::String]?
         # The same as #try_as_multi_string.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::MultiString.new(["web1"]).try_as_multi_string_ref # => ["web1"]
         def try_as_multi_string_ref: () -> Array[::String]?
         # The value as usage-lib writes it: a boolean as `true` or `false`,
-        # several as one line of shell words. Mirrors `impl Display for
-        # ParseValue`
+        # several booleans separated by spaces, and several Strings as one
+        # line of shell words, quoted where a shell needs it. Mirrors `impl
+        # Display for ParseValue`
         # ([src/parse.rs:5705-5714](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5705-5714)),
         # the text Rust's `{}` formatting prints.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::Bool.new(true).to_s # => "true"
+        #     Ferro::UsageLib::Parse::ParseValue::String.new("web 1").to_s # => "web 1"
+        #     Ferro::UsageLib::Parse::ParseValue::MultiBool.new([true, false]).to_s # => "true false"
+        #     Ferro::UsageLib::Parse::ParseValue::MultiString.new(["web 1", "web2"]).to_s # => "'web 1' web2"
         def to_s: () -> ::String
         # The text Rust's `{:?}` formatting prints for this value (usage-lib's
         # `Debug`, which Rust derives from the fields).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Parse::ParseValue::String.new("staging").debug # => "String(\"staging\")"
+        #     Ferro::UsageLib::Parse::ParseValue::MultiBool.new([true, true]).debug # => "MultiBool([true, true])"
         def debug: () -> ::String
         # The variant's name, as it is in Rust.
         private def variant_name: () -> ::String
         # Keeps `value` and freezes the variant.
         private def hold: (bool | ::String | Array[bool] | Array[::String] value) -> void
 
-        # A flag that takes no value: given or not.
+        # A flag that takes no value: given or not. Mirrors `ParseValue::Bool`
+        # ([src/parse.rs:527](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#527)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     verbose = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -v]).flags.values.first
+        #     verbose.class # => Ferro::UsageLib::Parse::ParseValue::Bool
+        #     verbose.try_as_bool # => true
         class Bool
           include ParseValue
           # The variant holding `value`.
           #
           # value
           # :   `true` or `false`.
+          #
+          # ### Example
+          #
+          # Only `true` and `false` count, not Ruby's truthy values:
+          #
+          #     Ferro::UsageLib::Parse::ParseValue::Bool.new(true).frozen? # => true
+          #     Ferro::UsageLib::Parse::ParseValue::Bool.new(nil)
+          #     # raises TypeError
           def initialize: (bool value) -> void
         end
 
-        # One value.
+        # One value. Mirrors `ParseValue::String`
+        # ([src/parse.rs:528](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#528)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     env = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run 1.4.0 --env production]).flags.values.first
+        #     env.try_as_string # => "production"
         class String
           include ParseValue
           # The variant holding `value`.
           #
           # value
           # :   String.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::ParseValue::String.new("production").to_a # => ["production"]
+          #     Ferro::UsageLib::Parse::ParseValue::String.new(:production)
+          #     # raises TypeError: no implicit conversion of Symbol into String
           def initialize: (::String value) -> void
         end
 
-        # A repeated flag that takes no value, one boolean per occurrence.
+        # A repeated flag that takes no value, one boolean per occurrence, as
+        # a `count` flag gives. Mirrors `ParseValue::MultiBool`
+        # ([src/parse.rs:529](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#529)).
+        #
+        # ### Example
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "-v --verbose" count=#true))
+        #     value = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy -v -v]).flags.values.first
+        #     value.class # => Ferro::UsageLib::Parse::ParseValue::MultiBool
+        #     value.to_a.first.count(true) # => 2
         class MultiBool
           include ParseValue
           # The variant holding `values`.
           #
           # values
           # :   Array of `true` and `false`.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::ParseValue::MultiBool.new([true, true]).to_s # => "true true"
+          #     Ferro::UsageLib::Parse::ParseValue::MultiBool.new([true, "yes"])
+          #     # raises TypeError: wrong element type (expected true or false)
           def initialize: (Array[bool] values) -> void
         end
 
-        # Several values: a `var` flag or argument.
+        # Several values: a `var` flag or argument. Mirrors
+        # `ParseValue::MultiString`
+        # ([src/parse.rs:530](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#530)).
+        #
+        # ### Example
+        #
+        # A `var` argument holds a MultiString even for one value:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\narg "<servers>..."))
+        #     value = Ferro::UsageLib::Parser.new(spec).parse(%w[deploy web1]).args.values.first
+        #     value.class # => Ferro::UsageLib::Parse::ParseValue::MultiString
+        #     value.try_as_multi_string # => ["web1"]
         class MultiString
           include ParseValue
           # The variant holding `values`.
           #
           # values
           # :   Array of Strings.
+          #
+          # ### Example
+          #
+          #     Ferro::UsageLib::Parse::ParseValue::MultiString.new([]).to_s # => ""
+          #     Ferro::UsageLib::Parse::ParseValue::MultiString.new(["web1", "web2"]).to_s # => "web1 web2"
           def initialize: (Array[::String] values) -> void
         end
       end
@@ -557,7 +1110,22 @@ module Ferro
       #
       # This gem adds the class: usage-lib answers the words as the error of a
       # `Result` (a Rust value that is either an answer or an error), and Ruby
-      # raises only exceptions.
+      # raises only exceptions. It is not a Miette::Error, so a rescue of that
+      # class does not catch it.
+      #
+      # ### Example
+      #
+      # Where the parse stopped, and why:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     refused = begin
+      #       Ferro::UsageLib::Parser.new(spec).explain_refused(%w[deploy rollback 2 3])
+      #     rescue Ferro::UsageLib::Parse::Refused => e
+      #       e
+      #     end
+      #     refused.message # => "usage refused the command line at the binding phase"
+      #     stop = refused.tokens.find { |token| token.roles.any?(Ferro::UsageLib::Parse::TokenRole::Refused) }
+      #     [stop.word, stop.roles.first.reason] # => ["3", "no declaration takes this word"]
       class Refused < StandardError
         # The tokens bound when the parse stopped, an Array of TokenBinding.
         attr_reader tokens: Array[TokenBinding]
@@ -565,6 +1133,12 @@ module Ferro
         #
         # tokens
         # :   Array of TokenBinding.
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Parse::Refused.new([])
+        #     error.message # => "usage refused the command line at the binding phase"
+        #     error.tokens.frozen? # => true
         def initialize: (Array[TokenBinding] tokens) -> void
       end
 
@@ -636,10 +1210,24 @@ module Ferro
         # A parser for `spec`. Mirrors `Parser::new`, which borrows
         # the spec, so Rust's cannot change before the parse: the parser holds
         # a frozen copy, and a later change to `spec` leaves the parse as it
-        # was.
+        # was. Mirrors `Parser::new`
+        # ([src/parse.rs:740-748](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#740-748)).
         #
         # spec
         # :   Spec.
+        #
+        # ### Example
+        #
+        # A command added to the spec after the parser was made is not in the
+        # parser's copy:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     parser = Ferro::UsageLib::Parser.new(spec)
+        #     spec.cmd = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\ncmd "status")).cmd
+        #     parser.parse(%w[deploy rollback]).cmd.name # => "rollback"
+        #
+        #     Ferro::UsageLib::Parser.new(DEPLOY_SPEC)
+        #     # raises TypeError: wrong argument type String (expected Ferro::UsageLib::Spec)
         def initialize: (Spec spec) -> void
         # Reads the variables of `env` in place of the process environment,
         # for the flags and arguments the spec gives an `env=`. A variable
@@ -847,6 +1435,21 @@ module Ferro
         # Freezes the parser. Another Ractor receives a frozen parser as it is,
         # where it refuses one that is not frozen (Ractor::Error on Ruby 4.1,
         # TypeError on Ruby 4.0).
+        #
+        # ### Example
+        #
+        # Set the options, then freeze; the frozen parser reads one line
+        # after another:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     parser = Ferro::UsageLib::Parser.new(spec).with_env({}).freeze
+        #     %w[run rollback].map { |command| parser.parse(["deploy", command, "1"]).cmd.name } # => ["run", "rollback"]
+        #
+        #     # Wrong: a parser that read a line before it was frozen stays used up.
+        #     used = Ferro::UsageLib::Parser.new(spec)
+        #     used.parse(%w[deploy rollback])
+        #     used.freeze.parse(%w[deploy rollback])
+        #     # raises IOError: Ferro::UsageLib::Parse::Parser consumed by Parser#parse
         def freeze: () -> self
         # Refuses a copy: usage-lib gives `Parser` no copy (no `Clone`). Ruby 4.1 runs
         # no `initialize_copy` to copy a plain object for another Ractor, so a
@@ -1008,9 +1611,31 @@ module Ferro
 
     # The same class as Parse::Parser, as the crate root re-exports it.
     Parser: singleton(Parse::Parser)
-    # The same as Parse.parse, as the crate root re-exports it.
+    # The same as Parse.parse, as the crate root re-exports it
+    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.5.0/source/src/lib.rs#5)).
+    #
+    # **Warning:** it can run the commands a spec's `mount` and `choices run=`
+    # declarations give, as Parser#parse does ([the Specs that run commands
+    # section of
+    # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+    #
+    # ### Example
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     Ferro::UsageLib.parse(spec, %w[deploy run 1.4.0]).cmd.name # => "run"
+    #     Ferro::UsageLib.parse(spec, %w[deploy run])
+    #     # raises Ferro::UsageLib::Miette::Error: Missing required arg: <version>
     def self.parse: (Spec spec, Array[String] input) -> Parse::ParseOutput
-    # The same as Parse.available_flags, as the crate root re-exports it.
+    # The same as Parse.available_flags, as the crate root re-exports it
+    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.5.0/source/src/lib.rs#5)).
+    #
+    # ### Example
+    #
+    # At the root, `deploy` has only its global flag:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+    #     Ferro::UsageLib.available_flags([spec.cmd]).map(&:name) # => ["verbose"]
+    #     Ferro::UsageLib.available_flags([]) # => []
     def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
 
     #--
