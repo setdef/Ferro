@@ -747,7 +747,7 @@ jobs:
   release:
     needs: [gate, options, precompiled, package]
     if: github.event_name != 'pull_request'
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
       actions: write
