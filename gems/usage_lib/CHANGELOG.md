@@ -12,17 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
 ### Fixed
 
 - Ractors that each make their first object of a class of the spec, the builders, the parser, or its output at once no longer hang the process.
+- An instance of a subclass of a `SpecConfigValue`, `ConfigType`, `SpecConfigType`, `ParseValue`, or `ValueOrigin` variant raised `TypeError` or answered an empty `debug`; it now works wherever its parent's instance does.
 
 ### Changed
 
 - **Breaking:** A class method that makes a value (`new`, `default`, `from`, `from_str`, `parse_file` and the other `Spec` readers, `builder`, `Warning.flag`, and the rest) on a subclass answers an instance of that subclass, named or anonymous, where `Spec`, `SpecFlag`, `SpecArg`, the other wrapped classes, the builders, and the renderers answered the parent, and `Warning.flag`, `command`, and `env` answered a `Warning`. `Sub.builder.build` answers a `Sub`. An enum's `default` and `from_str` on a subclass answer the enum's constant where they raised `ArgumentError` or `NameError`, and an error variant's `new` on a subclass answers the subclass with the fields it was given where it raised `TypeError`.
-
-### Fixed
-
-- An instance of a subclass of a `SpecConfigValue`, `ConfigType`, `SpecConfigType`, `ParseValue`, or `ValueOrigin` variant raised `TypeError` or answered an empty `debug`; it now works wherever its parent's instance does.
 
 ## [0.9.5] - 2026-12-02
 
@@ -194,7 +193,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.5...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.0
 [0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.5
 [0.9.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.4
 [0.9.3]: https://github.com/setdef/Ferro/commit/2ae2faadca5b2759f2ac9ae820a0b29dc4aeac1d
