@@ -515,7 +515,9 @@ module Ferro
       # used dialog raises `IOError`. On macOS, with an AppKitWindowHandle
       # parent, it looks the window up as the dialog would, and raises what
       # the dialog would; "Parent windows", on Ferro::Rfd, says how that
-      # waits from another thread.
+      # waits from another thread. Elsewhere a window number leads to no
+      # view, so the text shows `parent: None` for an AppKitWindowHandle,
+      # though a terminal method on Windows refuses it with `ArgumentError`.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/file_dialog.rs:19](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#19)).
