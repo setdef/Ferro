@@ -39,7 +39,8 @@ module Ferro
     #
     #     case Ferro::Url::Url.parse("https://github.com/rust-lang").host
     #     in Ferro::Url::Host::Domain[domain] then "a domain, #{domain}"
-    #     in Ferro::Url::Host::Ipv4[address] | Ferro::Url::Host::Ipv6[address] then "an address, #{address}"
+    #     in Ferro::Url::Host::Ipv4[address] then "an IPv4 address, #{address}"
+    #     in Ferro::Url::Host::Ipv6[address] then "an IPv6 address, #{address}"
     #     end # => "a domain, github.com"
     #
     #     Ferro::Url::Host.parse("[::1]").to_s # => "[::1]"
