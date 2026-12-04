@@ -275,9 +275,11 @@ with Ferro::Kdl::KdlEntry.from; a node's +iter_mut+ and
 +iter_children_mut+; the constructors Ferro::Kdl::KdlDocument.new,
 Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
-Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder. Not bound
-yet: the crate's +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
-KDL version 1.0.0. Each is on the list for a later release, and
+Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
+crate's +de+ module, which reads a document as Ruby's data,
+Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error. Not bound yet: the
+crate's +se+ module, which writes Ruby's data as KDL, and its +v1+ and
++v1-fallback+ features, which read KDL version 1.0.0. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds.
 
 === Read and print a document
@@ -306,6 +308,44 @@ A String in another encoding is converted to UTF-8 first, and one that is
 not valid text raises +EncodingError+. Anything but a String raises
 +TypeError+. The call runs with Ruby's global VM lock released, so other
 threads run while a long document is read.
+
+=== Read a document as Ruby's data
+
+Ferro::Kdl::De.from_str reads a document as Hashes, Arrays, Strings,
+Integers, Floats, +true+, +false+, and +nil+, as the crate's
++de::from_str+ reads one, through serde, for a Rust type that takes any
+value. A document is a Hash of its node names. A node with one argument
+is that value, one with several is an Array, one with properties or
+children is a Hash, and one with nothing in it is +true+. Nodes that
+share a name are an Array:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  data = Ferro::Kdl::De.from_str(<<~KDL)
+    name shop
+    port 8080
+    tls
+    route "/a"
+    route "/b"
+    owner email="a@example.com" { team web }
+  KDL
+  data["route"] # => ["/a", "/b"]
+  data["owner"] # => {"email" => "a@example.com", "team" => "web"}
+
+--
+SPDX-SnippetEnd
+++
+
+The Hashes leave out a node's arguments beside its properties or
+children, every type annotation, and which keys were properties and which
+children. Read the document with Ferro::Kdl::KdlDocument.parse to keep
+them. Text that is not KDL raises Ferro::Kdl::De::Error, with the +span+
+and the +diagnostic+ of the first fault. The
+{De}[rdoc-ref:Ferro::Kdl::De] reference gives the whole mapping.
 
 === Read a document's nodes and values
 
@@ -498,8 +538,8 @@ the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
-Parsing and printing a document or a node run with Ruby's global VM lock
-released. A parsed document can be sent to another Ractor, which gets a
+Parsing and printing a document or a node, and reading one with
+Ferro::Kdl::De.from_str, run with Ruby's global VM lock released. A parsed document can be sent to another Ractor, which gets a
 copy that changes apart from yours, or shared when you freeze it with
 <tt>Ractor.make_shareable</tt>.
 What a reader answers is frozen, and shared as it is. The

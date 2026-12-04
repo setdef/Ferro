@@ -14,11 +14,13 @@ module Ferro
 
       def self.error(input, fields)
         input = -input
-        diagnostics = fields.map do |message, label, help, severity, offset, length|
-          KdlDiagnostic.new(input:, span: offset...(offset + length), message: frozen(message), label: frozen(label),
-            help: frozen(help), severity:)
-        end
-        KdlError.new(input:, diagnostics:)
+        KdlError.new(input:, diagnostics: fields.map { |diagnostic| diagnostic(input, diagnostic) })
+      end
+
+      def self.diagnostic(input, fields)
+        message, label, help, severity, offset, length = fields
+        KdlDiagnostic.new(input:, span: offset...(offset + length), message: frozen(message), label: frozen(label),
+          help: frozen(help), severity:)
       end
 
       def self.diagnostic_fields(diagnostic)

@@ -12,10 +12,11 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-# kdl's default features are span and serde. The gem builds span in and
-# leaves serde, v1, and v1-fallback for the slices that bind what they add
+# kdl's default features are span and serde. The gem builds both in, on
+# the dependency line so that no install option can leave them out, and
+# leaves v1 and v1-fallback for the slice that binds what they add
 # (doc/contributors/design/gems/kdl.md, "Cargo features").
-kdl = { version = "=6.7.1", default-features = false, features = ["span"] }
+kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
 magnus = { version = "0.9.4", features = ["rb-sys"] }
 # Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
 # which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
@@ -24,6 +25,12 @@ magnus = { version = "0.9.4", features = ["rb-sys"] }
 # features kdl locks, so Cargo.lock gains no crate.
 miette = { version = "=7.6.0", default-features = false }
 rb-sys = "0.9.130"
+# The Deserialize and Visitor traits, so that the gem's own tree of Ruby's
+# data can take what kdl::de::from_str hands a self-describing visitor
+# (doc/contributors/design/gems/kdl.md, "Deserializing"). kdl does not
+# re-export serde. It is the version Cargo locks for kdl's serde, so the
+# lockfile gains no crate beyond the feature's.
+serde = "=1.0.229"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

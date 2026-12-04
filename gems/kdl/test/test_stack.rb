@@ -203,6 +203,42 @@ class TestStack < Minitest::Test
     assert_equal [DEPTH, DEPTH + 1, DEPTH + 1, DEPTH + 1, DEPTH + 2], depths
   end
 
+  # De.from_str parses and deserializes on the large stack into Rust's own
+  # tree, then builds Ruby's data from it on the calling thread without
+  # recursion, and takes the tree apart without recursion too. So a document
+  # deeper than kdl's Drop reaches on a Ruby thread becomes a Hash as deep,
+  # which the script walks with a loop, since Hash#== and #inspect recurse.
+  DE_DEEP = <<~RUBY
+    data = Ferro::Kdl::De.from_str(("a {" * #{DROP_DEPTH}) + ("}" * #{DROP_DEPTH}))
+    depth = 0
+    while data.is_a?(Hash) && data.keys == ["a"]
+      data = data["a"]
+      depth += 1
+    end
+    [depth, data]
+  RUBY
+
+  def test_a_deep_document_deserializes_on_the_main_thread
+    assert_equal [DROP_DEPTH, {}], in_child(DE_DEEP)
+  end
+
+  def test_a_deep_document_deserializes_on_another_thread
+    assert_equal [DROP_DEPTH, {}], in_child("Thread.new { #{DE_DEEP} }.value")
+  end
+
+  # A wide document builds as many Ruby values in one Hash and one Array.
+  def test_a_wide_document_deserializes_on_another_thread
+    wide = in_child(<<~RUBY)
+      Thread.new do
+        text = (0...100_000).map { |index| "n\#{index} \#{index}\\nitem \#{index}\\n" }.join
+        data = Ferro::Kdl::De.from_str(text)
+        [data.size, data["n99999"], data["item"].size, data["item"].last, data.keys.first(3)]
+      end.value
+    RUBY
+
+    assert_equal [100_001, 99_999, 100_000, 99_999, %w[n0 item n1]], wide
+  end
+
   # The garbage collector frees a document on whichever thread it runs, here
   # one whose stack is a Ruby thread's.
   def test_a_deep_document_is_freed_on_another_thread

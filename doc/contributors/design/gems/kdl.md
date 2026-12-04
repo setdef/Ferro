@@ -18,7 +18,8 @@ The gem is built in slices. The first reads a document, prints it, and
 binds the crate's error; the second adds the crate's value types,
 `KdlValue`, `KdlIdentifier`, and `NodeKey`; the third reads a document's
 tree; the fourth binds the crate's `&mut` API, starting with the methods
-that change a value in place. Each item the slices so far leave unbound
+that change a value in place; the fifth reads a document as Ruby's data
+through the crate's `de` module. Each item the slices so far leave unbound
 is unfinished work, tracked by setdef/Ferro#273, and "What this release
 does not bind yet" lists them.
 
@@ -42,7 +43,8 @@ beside it, since Apache-2.0 section 4(d) asks that a derived work carry
 the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
 reaches Ruby through miette's `SourceSpan` and `Severity`, which kdl does
 not re-export, so the Ruby API refers to neither. The extension depends on
-miette 7.6.0 directly, for the reason "Errors" gives.
+miette 7.6.0 directly, for the reason "Errors" gives, and on serde 1.0.229,
+for the reason "Deserializing" gives.
 
 ## What this release does not bind yet
 
@@ -76,13 +78,16 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`. And
 the formatting configuration ("Formatting configuration"): `FormatConfig`
 and `FormatConfigBuilder`, and `autoformat_config`. And `Debug` for the two
-error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`.
+error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`. And
+the crate's `de` module ("Deserializing"): `De.from_str`, which is
+`de::from_str` read through `deserialize_any`, and `De::Error`, with
+`span`, `diagnostic`, `debug`, and its `From<KdlError>` (`De::Error.from`).
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- the `serde` feature's `de` and `se` modules, and the `v1` and
-  `v1-fallback` features.
+- the `serde` feature's `se` module, and the `v1` and `v1-fallback`
+  features.
 
 The gem's own code builds a wrapper around a native value with a private
 `wrap` class method on each of the four classes, not with `new`, which is
@@ -699,6 +704,124 @@ the parser answers no value and no error (`src/v2_parser.rs:34-39`). No
 input is known to do it, and `KdlError.new(input:, diagnostics: [])` makes
 one.
 
+## Deserializing
+
+kdl's `de::from_str` (`src/de.rs:395-406`) is generic over a serde
+`Deserialize` type, which a Ruby caller cannot name. The decision on
+setdef/Ferro#273 binds it at Ruby's data: `De.from_str(text)` answers what
+the crate's deserializers hand a visitor that takes anything, serde's
+self-describing path, `deserialize_any` (`:572`, `:767-792`, `:498-514`).
+So the crate decides every shape, and the gem only chooses the Ruby value
+for each thing it is handed:
+
+- A document is a map of its node names, in first-seen order
+  (`DocumentMapAccess`, `:656-727`), and nodes that share a name are a
+  sequence of them, at the top and among one node's children
+  (`:1218-1224`).
+- A node with no entries and no children is `true`; one with one
+  argument and nothing else is that argument; one with only arguments is
+  a sequence of them; any other is a map of its properties, then its
+  children (`:767-792`, `NodeMapAccess::new`, `:1134-1240`). That map
+  leaves the arguments out, since only a struct's field list asks for them
+  (`:1151-1183`), and an empty block, `node {}`, is an empty map, since
+  the node has children.
+- A string, an integer, a float, a boolean, and `#null` are a String, an
+  Integer, a Float, `true` or `false`, and `nil` (`:498-514`). No type
+  annotation reaches the visitor.
+
+A map is a Hash. kdl keeps every property of a repeated name
+(`src/lib.rs:121-124`), and a property and a child can share a name, so
+the visitor can be handed one key twice. It stores each pair in turn, so
+the later value replaces the earlier, as Rust's `HashMap` and `BTreeMap`
+deserialize a repeated key, and as kdl's `get` answers a repeated
+property's last value. A key is always text, since kdl hands each name
+over as a `&str` (`:704`, `:1253-1256`), so the gem's key type takes text
+alone.
+
+kdl hands an integer over as an `i64`, a `u64`, or an `i128`, the first
+that holds it (`:501-509`). serde's default `visit_i128` refuses one
+(`invalid type: integer ... as i128`, as a build without the gem's
+`visit_i128` raised), so a visitor that keeps serde's default cannot
+take an integer past `u64`; the gem's takes all three, and each is the
+Ruby Integer of its value, exact for every integer kdl parses. kdl's
+parser does not read `i128::MIN` itself (`-170141183460469231731687303715884105728`
+fails to parse), so the least integer `De.from_str` answers is one more.
+
+The crate's special field names (`#0`, `#args`, `#rest`, `#name`,
+`#type`, `#@name`) are looked up among the field names a struct declares
+(`:1141-1203`), and `deserialize_any` declares none, so they stay
+unreachable: a property spelled `"#0"` is an ordinary key. A schema
+argument that named fields would be an argument the crate does not have,
+as the decision has it. The RDoc of `De` says why.
+
+### The tree and the two threads
+
+kdl's deserializer recurses once for each level, as its parser does, and
+a Ruby object may be made only on a Ruby thread. So `De.from_str` splits
+the work. On the large stack, with the GVL released (`stack.rs`,
+`gvl.rs`), `de::from_str` parses the text and deserializes it into
+`Data`, a Rust enum with a variant for each Ruby value it becomes
+(`ext/ferro_kdl/src/de.rs`). Back on the calling thread, the gem builds
+the Ruby values from `Data` with an explicit stack, in a loop: each
+container goes into its parent before its items are built, so every Ruby
+value made is reachable from the root, and the containers being filled
+are kept in a Ruby Array, which the garbage collector marks and
+compaction updates, rather than as raw values in a Rust `Vec`, which
+compaction would leave pointing at a moved object.
+
+`Data` drops without recursion wherever it drops (`Parsed` and
+`Pending`): the build moves each container's items out as it goes, and
+what a build that stops early leaves, and a tree whose call an interrupt
+ends before the build, is taken apart item by item, as `Tree` takes a
+document apart ("Dropping a document"). A tree dropped by recursion on a
+Ruby thread would overflow at the depths the large stack reads. Sending
+the tree back to the large stack to drop would cost a thread for every
+call, and would still leave the interrupt's case, where the tree drops
+inside `gvl::released`.
+
+On macOS, `De.from_str` read 41,900 levels, the depth a parse reaches
+there ("What a level costs"), so deserializing takes less stack a level
+than parsing, and the parse is what sets the limit. `test_stack.rb` reads
+30,000 levels on the main thread and on another, and a document with
+100,000 nodes at one level.
+
+### De::Error
+
+kdl's `de::Error` (`src/de.rs:213-334`) has private fields, a derived
+`Debug` and `Clone`, a `Display` that is its message, and `span()` and
+`diagnostic()`. It is an exception, `De::Error < StandardError`, as
+`KdlError` is: the crate returns it in `Err`. Its fields have no readers,
+since Rust code reads none, so it answers through `span`, a Range as a
+diagnostic's span is, and `diagnostic`, a `KdlDiagnostic`, or `nil` for
+either. The crate derives no `PartialEq`, so `==` is `Exception#==`.
+
+The native layer reads what Ruby needs from the crate's value, its
+message, `span()`, `diagnostic()`, and `Debug` text, when it is made, and
+Ruby keeps them, so `debug` answers the crate's text, all the diagnostics
+included, though no reader gives the others. Through `deserialize_any`
+the gem's visitor refuses nothing, so the only error `De.from_str` raises
+is the one the crate makes from the parse's `KdlError`. `De::Error.from` is
+that conversion, `From<KdlError>` (`:321-334`), on a `KdlError` Ruby
+holds, rebuilt as `KdlError#debug` rebuilds one. An error made with
+`De::Error.new(message)` holds its message alone, as serde's
+`de::Error::custom` makes one (`:315-319`), and its `debug` is that
+error's text, formatted when asked for. serde's other constructors
+(`invalid_type` and its siblings) take serde's `Unexpected` and
+`Expected`, which only Rust code has, and miette's `Diagnostic`, as on
+`KdlError`, renders a report the gem does not render.
+
+### Dependency
+
+The extension depends on serde directly, for `Deserialize` and `Visitor`,
+which `Data` implements; kdl does not re-export serde. The version is
+`=1.0.229`, the one Cargo locks for kdl's serde dependency, with serde's
+default features, as kdl's dependency line has them. Turning on kdl's
+`serde` feature adds four packages to `Cargo.lock`: serde and serde_core,
+which the extension compiles, and serde_derive and syn 3.0.10, which it
+does not: serde_core 1.0.229's `Cargo.toml` lists serde_derive under
+`cfg(any())`, a condition that is never true, and Cargo locks such a
+dependency without building it.
+
 ## Strings and encodings
 
 kdl parses a `&str`, so `parse` takes a String the way magnus converts
@@ -1020,8 +1143,8 @@ fault is on a thread Ruby does not know, which no tag catches.
 ## The GVL
 
 `parse`, `parse_v2`, `from_str`, and `to_s` of a document and of a node,
-and a document's `len` and `is_empty`, which print it to count its bytes,
-run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
+a document's `len` and `is_empty`, which print it to count its bytes, and
+`De.from_str`, run with the GVL released (`gvl.rs`). Parsing and printing take time in proportion to the document,
 long enough for a large one to stall every other Ruby thread, which the
 GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
@@ -1154,15 +1277,22 @@ identifier argument). `test_parse.rb` pins the three, and the other 85 raise
 ## Cargo features
 
 kdl's `[features]` are `default = ["span", "serde"]`, `span`, `v1`, and
-`v1-fallback` (`Cargo.toml:46-53`). The gem's dependency line takes
-`default-features = false` and `features = ["span"]`.
+`v1-fallback` (`Cargo.toml:46-53`); `serde` is the feature Cargo makes
+for the optional dependency of that name. The gem's dependency line takes
+`default-features = false` and `features = ["span", "serde"]`.
 
 - `span` is built in. It adds `span` and `set_span` on four types and the
   span fields of what the parser makes, which Ruby reaches, and it
   excludes nothing. It stays on the dependency line, so
   `--no-default-features` cannot remove it.
-- `serde` gates only `pub mod de` and `pub mod se` (`src/lib.rs:213-215`).
-  The gem leaves it out until the slice that binds those modules.
+- `serde` is built in, by `cargo-features.md`'s sorting: it gates only
+  `pub mod de` and `pub mod se` (`src/lib.rs:213-215`), which Ruby
+  reaches through `De` and, in a later slice, `Se`, and it excludes
+  nothing and changes nothing else. It stays on the dependency line too.
+  Dropping it as a feature that reaches only Rust, as url, global-hotkey,
+  and time drop theirs, lost on setdef/Ferro#273: those features add
+  serde's traits to the crate's types, while kdl's adds functions a Ruby
+  caller can match on Ruby's data.
 - `v1` and `v1-fallback` change behavior, so the translation table offers
   them at install: `v1` adds `parse_v1`, `v1_to_v2`, `v2_to_v1`, and
   `ensure_v1`, and changes what `KdlEntry::autoformat` writes for a kept

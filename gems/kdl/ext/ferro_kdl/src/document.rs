@@ -140,7 +140,7 @@ pub fn failure(ruby: &Ruby, error: &KdlError) -> Value {
 }
 
 /// One diagnostic as its six fields, the span as an offset and a length.
-fn diagnostic(ruby: &Ruby, diagnostic: &KdlDiagnostic) -> Value {
+pub fn diagnostic(ruby: &Ruby, diagnostic: &KdlDiagnostic) -> Value {
     let text = |field: &Option<String>| -> Value {
         field.as_deref().map_or_else(
             || ruby.qnil().as_value(),

@@ -48,6 +48,13 @@ class TestGvl < Minitest::Test
     end
   end
 
+  def test_another_thread_runs_while_a_document_deserializes
+    wakes, data = wakes_during { Kdl::De.from_str(BIG) }
+
+    assert_operator wakes, :>, WAKES
+    assert_equal 60_000, data["node"].size
+  end
+
   def test_another_thread_runs_while_a_document_prints
     document = KdlDocument.parse(BIG)
     wakes, = wakes_during { 30.times { document.to_s } }

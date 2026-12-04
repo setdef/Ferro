@@ -42,6 +42,16 @@ class TestReadme < Minitest::Test
     assert_includes README, %(text = %(// build settings\\nname "shop"  /* the site */ version=2\\n))
   end
 
+  def test_the_data_example
+    text = README[/^  data = Ferro::Kdl::De\.from_str\(<<~KDL\)\n(.*?)^  KDL\n/m, 1].gsub(/^ {4}/, "")
+    data = Kdl::De.from_str(text)
+
+    assert_equal ["/a", "/b"], data["route"]
+    assert_equal({ "email" => "a@example.com", "team" => "web" }, data["owner"])
+    assert_includes README, %(data["route"] # => ["/a", "/b"])
+    assert_includes README, %(data["owner"] # => {"email" => "a@example.com", "team" => "web"})
+  end
+
   def test_the_problems_example
     problems = lambda do |text|
       KdlDocument.parse(text)

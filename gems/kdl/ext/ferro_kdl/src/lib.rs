@@ -30,6 +30,7 @@
 //!   `doc/contributors/design/gems/kdl.md`, "Changes").
 
 mod borrow;
+mod de;
 mod document;
 mod edit;
 mod entry;
@@ -181,6 +182,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     place::define(ruby, native)?;
     borrow::define(native)?;
     error::define(native)?;
+    de::define(native)?;
     edit::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;

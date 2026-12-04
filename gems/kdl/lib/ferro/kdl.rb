@@ -30,6 +30,7 @@ require_relative "kdl/kdl_node"
 require_relative "kdl/kdl_node/entry_iter"
 require_relative "kdl/kdl_node/children_iter"
 require_relative "kdl/kdl_entry"
+require_relative "kdl/de"
 
 module Ferro
   module Kdl

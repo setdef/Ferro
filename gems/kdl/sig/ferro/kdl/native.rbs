@@ -217,6 +217,18 @@ module Ferro
 
       def self.error_debug: (String input, Array[diagnostic_fields] diagnostics) -> String
       def self.diagnostic_debug: (diagnostic_fields diagnostic) -> String
+
+      # The six fields of one diagnostic, as a failed parse sends each.
+      type diagnostic_parts = [String?, String?, String?, Symbol, Integer, Integer]
+
+      # A `de::Error` as Ruby makes one: its message, its span as an offset
+      # and a length, its diagnostic as its input and its six fields, and its
+      # `Debug` text.
+      type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String]
+
+      def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
+      def self.de_error_from: (String input, Array[diagnostic_fields] diagnostics) -> de_error_parts
+      def self.de_error_custom: (String message) -> de_error_parts
     end
   end
 end

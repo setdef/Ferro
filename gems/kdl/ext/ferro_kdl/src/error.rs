@@ -24,7 +24,7 @@ use crate::{capture, Panic};
 /// A diagnostic as Ruby sends it: `input`, the span's `first`, `second`,
 /// and `shape` (`span.rs`), `message`, `label`, `help`, and the severity's
 /// name.
-type Fields = (
+pub type Fields = (
     String,
     usize,
     usize,
@@ -75,20 +75,23 @@ fn diagnostic_debug(ruby: &Ruby, fields: Fields) -> Result<String, Error> {
     formatted(ruby, diagnostic(ruby, fields)?)
 }
 
-/// `KdlError`'s derived `Debug` (`src/error.rs:36`): the text and each
-/// diagnostic's fields.
-fn error_debug(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<String, Error> {
+/// The `KdlError` that the text and each diagnostic's fields stand for, a
+/// struct literal as Rust code builds one (`src/error.rs:36-43`).
+pub fn kdl_error(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<KdlError, Error> {
     let diagnostics = diagnostics
         .into_iter()
         .map(|fields| diagnostic(ruby, fields))
         .collect::<Result<Vec<_>, _>>()?;
-    formatted(
-        ruby,
-        KdlError {
-            input: Arc::new(input),
-            diagnostics,
-        },
-    )
+    Ok(KdlError {
+        input: Arc::new(input),
+        diagnostics,
+    })
+}
+
+/// `KdlError`'s derived `Debug` (`src/error.rs:36`): the text and each
+/// diagnostic's fields.
+fn error_debug(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<String, Error> {
+    formatted(ruby, kdl_error(ruby, input, diagnostics)?)
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {

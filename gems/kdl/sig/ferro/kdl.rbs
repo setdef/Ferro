@@ -32,7 +32,8 @@ module Ferro
   # and changes each in place with the crate's setters and formatting
   # methods, and a document's, a node's, or an entry's parts through
   # blocks that the crate's `&mut` accessors become. It also binds the
-  # crate's identifier type, KdlIdentifier. The crate's other items are not
+  # crate's identifier type, KdlIdentifier, and reads a document as Ruby's
+  # data, Hashes, Arrays, and scalars (De). The crate's other items are not
   # bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
@@ -91,12 +92,13 @@ module Ferro
   # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
   # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
-  # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier; and
-  # NodeKey.
+  # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier;
+  # NodeKey; and the crate's `de` module, which reads a document as Ruby's
+  # data (De.from_str and De::Error).
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the crate's `serde` feature (its `de` and `se` modules), and its `v1` and
-  # `v1-fallback` features, which read KDL version 1.0.0.
+  # the crate's `se` module, which writes Ruby's data as KDL, and its `v1`
+  # and `v1-fallback` features, which read KDL version 1.0.0.
   #
   # ## Coming from Rust
   #
@@ -152,7 +154,7 @@ module Ferro
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
-  #     `span` is built in, and this release offers no other
+  #     `span` and `serde` are built in, and this release offers no other
   #     ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
   # *   A panic, Rust's crash: the gem catches it and raises Error
   #     (`kdl panicked: ...`), which you can rescue, and the process goes on.
@@ -347,6 +349,12 @@ module Ferro
   #     KdlIdentifier.parse, and KdlIdentifier.from_str. The message is the crate's, `Failed to parse
   #     KDL document`, and `rescue Ferro::Kdl::KdlError` covers it.
   #
+  # De::Error
+  # :   The text De.from_str reads is not a KDL document. Its message is
+  #     the crate's, `Failed to parse KDL document`, and its `span` and
+  #     `diagnostic` give the first fault. It is not a KdlError, and
+  #     `rescue Ferro::Kdl::De::Error` covers it.
+  #
   # Error
   # :   The crate panicked, which would otherwise end the Ruby process. The
   #     message is `kdl panicked: ` and the crate's text. The inputs known
@@ -408,7 +416,7 @@ module Ferro
   # KdlDocument.parse, KdlDocument.parse_v2, KdlDocument.from_str,
   # KdlDocument#to_s, KdlDocument#len, KdlDocument#is_empty, KdlNode.parse,
   # KdlNode.from_str, KdlNode#to_s, KdlEntry.parse, KdlEntry.from_str,
-  # KdlIdentifier.parse, and KdlIdentifier.from_str run with Ruby's global VM lock released, so other
+  # KdlIdentifier.parse, KdlIdentifier.from_str, and De.from_str run with Ruby's global VM lock released, so other
   # Ruby threads run while a long document is read or printed. They cannot be
   # interrupted: `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when
   # the call returns, since the crate has no way to stop one.
@@ -435,7 +443,9 @@ module Ferro
   # thread parses about 1,300 levels on Linux and macOS and 300 on Windows.
   # The stack costs memory only as deep as a call goes: a parse 20,000
   # levels deep holds about 170 MB until it returns. Freeing a document
-  # recurses nowhere.
+  # recurses nowhere. De.from_str reads a document on that stack too, as
+  # deep as a parse reaches, and builds the Hashes and Arrays without
+  # recursion, so a Ruby thread holds data nested as deeply.
   #
   # A large FormatConfig#indent_level makes a formatting call write the
   # indent that many times for each line, so it uses memory in proportion
@@ -451,11 +461,12 @@ module Ferro
   #
   # ## Cargo features
   #
-  # The crate's `span` feature is built in, since Ruby reaches what it adds
-  # and it excludes nothing. This release binds neither `serde`, which
-  # gates the crate's `de` and `se` modules, nor `v1` and `v1-fallback`,
-  # which read KDL version 1.0.0. Each is left for the release that binds
-  # what it adds, and offered at install then where it changes behavior.
+  # The crate's `span` and `serde` features are built in, since Ruby
+  # reaches what each adds and neither excludes anything: `serde` gates the
+  # crate's `de` module, which De binds, and its `se` module. This release
+  # binds neither `v1` nor `v1-fallback`, which read KDL version 1.0.0.
+  # Each is left for the release that binds what it adds, and offered at
+  # install then, since each changes behavior.
   #
   # ## Licenses
   #

@@ -18,6 +18,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `FormatConfig` and `FormatConfigBuilder`, the crate's formatting configuration and its builder.
 - `KdlDocument#autoformat_config` and `KdlNode#autoformat_config`, which format by a `FormatConfig`; an `indent_level` the crate cannot add one to raises `RangeError` instead of panicking or wrapping.
 - `KdlError#debug` and `KdlDiagnostic#debug`, the crate's derived `Debug`.
+- `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
+- The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
 
 ### Changed
 

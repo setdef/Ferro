@@ -19,7 +19,10 @@ module Ferro
       # The KdlError for a failed parse: `input` is the text the native layer
       # read, and `fields` holds, for each diagnostic, its message, label,
       # help, severity, and the byte offset and length of its span.
-      def self.error: (String input, Array[[String?, String?, String?, Symbol, Integer, Integer]] fields) -> KdlError
+      def self.error: (String input, Array[Native::diagnostic_parts] fields) -> KdlError
+      # The KdlDiagnostic of a parse of `input`, from the six fields the
+      # native layer sends for it.
+      def self.diagnostic: (String input, Native::diagnostic_parts fields) -> KdlDiagnostic
       # The fields of `diagnostic` as the native layer rebuilds the crate's
       # `KdlDiagnostic` from them: its input, its span as `span` reads it, its
       # three optional texts, and its severity's name.
@@ -365,6 +368,18 @@ module Ferro
       # The document for `result`, which `Native.parse` and its siblings
       # answer, or raises the KdlError it stands for.
       private def self.settle: (Native::Document | Native::diagnosed result) -> KdlDocument
+    end
+
+    module De
+      class Error
+        @span: Range[Integer]?
+        @diagnostic: KdlDiagnostic?
+        @debug: String?
+
+        # An instance of the receiver, a subclass included, for the
+        # `de::Error` the native layer describes.
+        private def self.described: (Native::de_error_parts description) -> Error
+      end
     end
   end
 end

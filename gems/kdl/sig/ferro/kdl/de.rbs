@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: the de module's mapping, from_str, and Error from
+    #   kdl 6.7.1 src/de.rs:1-31, :213-334, and :374-406
+    #++
+
+    # Reads a KDL document as Ruby's data: Hashes, Arrays, Strings, Integers,
+    # Floats, `true`, `false`, and `nil`.
+    #
+    # The crate's `de` module reads a document into a Rust type through
+    # serde, Rust's library for converting data between formats. A Rust
+    # caller names the type, and the crate fits the document to it. A Ruby
+    # caller has no type to name, so De.from_str takes the path the crate
+    # gives a type that takes whatever it is handed, which serde calls
+    # self-describing: the crate reads the shape of each part from the
+    # document itself.
+    #
+    # KDL tells arguments, properties, and children apart, and Ruby's data
+    # does not, so the mapping is the crate's best effort:
+    #
+    # *   A document is a Hash of its node names, in the order each name first
+    #     appears.
+    # *   A node with nothing in it, no entries and no children, is `true`, a
+    #     flag.
+    # *   A node with one argument and nothing else is that argument.
+    # *   A node with two arguments or more, and nothing else, is an Array of
+    #     them.
+    # *   A node with properties or children is a Hash of the property names,
+    #     then the child names. Its arguments are left out. A node with an
+    #     empty block, `node {}`, is an empty Hash.
+    # *   Nodes that share a name, at the top or among one node's children,
+    #     are an Array of what each of them is.
+    # *   A string is a String, an integer an Integer, a float a Float,
+    #     `#true` and `#false` are `true` and `false`, and `#null` is `nil`.
+    #     `#inf`, `#-inf`, and `#nan` are the Float infinities and NaN.
+    # *   Type annotations, such as `(date)`, are left out.
+    #
+    # Where one Hash would hold a name twice, as a node that repeats a
+    # property (`node a=1 a=2`) or has a property and a child of one name
+    # does, the later value replaces the earlier one, as Rust's `HashMap`
+    # takes a repeated key, and as KdlNode#get answers a repeated property's
+    # last value.
+    #
+    #     Ferro::Kdl::De.from_str(<<~KDL)
+    #       name my-app
+    #       port 8080
+    #       active
+    #       route "/a"
+    #       route "/b"
+    #       server host=localhost { tls #false }
+    #     KDL
+    #     # => {"name" => "my-app", "port" => 8080, "active" => true,
+    #     #     "route" => ["/a", "/b"],
+    #     #     "server" => {"host" => "localhost", "tls" => false}}
+    #
+    # The mapping loses what it leaves out: a node's arguments beside its
+    # properties or children, its type annotations, and the difference
+    # between a property and a child. Read a document with
+    # KdlDocument.parse to keep all of it.
+    #
+    # ### The special field names
+    #
+    # The crate also reads arguments, properties, a node's name, and type
+    # annotations into the fields of a Rust struct whose names are special:
+    # `#0`, `#1`, and so on for an argument by position, `#args` for all of
+    # them, `#rest` for those no field takes by position, `#@name`
+    # for a property, `#name` for the node's name, and `#type` (or `#0#type`,
+    # `#@name#type`) for an annotation. The crate looks for those names only
+    # among the field names a Rust struct declares, which no Ruby value
+    # supplies, so the path De.from_str takes never reaches them, and a
+    # property spelled `"#0"=1` is the key `"#0"` like any other.
+    #
+    # ### What a Rust caller does that a Ruby caller does not
+    #
+    # The crate's `de::from_str` is generic: a Rust caller names the type,
+    # and the crate fits each node to the struct, enum, number, or sequence
+    # that type asks for, raising its error when one does not fit, with the
+    # position of the node or the value. De.from_str has no type to fit, so
+    # it raises only for text that is not a KDL document; checking what the
+    # data holds is the caller's. The crate's `Serialize` side, its `se`
+    # module, is not part of this module.
+    #
+    # Mirrors the crate's `de` module
+    # ([src/de.rs:1-31](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#1-31)).
+    module De
+      # Ruby's data, as De.from_str answers it.
+      type value = Hash[String, value] | Array[value] | String | Integer | Float | bool | nil
+
+      # Reads a KDL document as Ruby's data, by the mapping this module
+      # describes ([De](rdoc-ref:Ferro::Kdl::De)).
+      #
+      # The answer is always a Hash, which is empty for a document with no
+      # nodes. Every Hash, Array, and String in it is new and yours to
+      # change. Each Integer is exact for every integer KDL holds, which is
+      # 128 bits: the crate hands one over as Rust's `i64`, `u64`, or `i128`,
+      # whichever holds it, and each becomes the Integer of its value.
+      #
+      # Raises Error for text that is not a KDL document, with the position
+      # and the KdlDiagnostic of the parse's first fault.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call parses and reads the document with Ruby's global VM lock
+      # released, so other threads run while a long document is read, and
+      # on a thread with a large stack, so it reads a document as deep as a
+      # parse can ([Limits](rdoc-ref:Ferro::Kdl@Limits)). It builds the Ruby
+      # values after that, with the lock held.
+      #
+      # Mirrors the crate's `de::from_str`
+      # ([src/de.rs:395-406](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#395-406)),
+      # reading any value
+      # ([src/de.rs:572-574](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#572-574),
+      # [:767-792](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#767-792),
+      # [:498-514](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#498-514)).
+      #
+      # ### Examples
+      #
+      # A node with one argument is that value, and one with several is an
+      # Array:
+      #
+      #     Ferro::Kdl::De.from_str("port 8080\nhosts a b")
+      #     # => {"port" => 8080, "hosts" => ["a", "b"]}
+      #
+      # Arguments beside properties or children are left out, and a type
+      # annotation is too:
+      #
+      #     Ferro::Kdl::De.from_str("server main port=80 { (secret)key abc }")
+      #     # => {"server" => {"port" => 80, "key" => "abc"}}
+      #
+      # An integer past Rust's 64 bits keeps its value:
+      #
+      #     Ferro::Kdl::De.from_str("big 18446744073709551616")
+      #     # => {"big" => 18446744073709551616}
+      #
+      # Text that is not KDL raises Error:
+      #
+      #     Ferro::Kdl::De.from_str("port 80.")
+      #     # raises Ferro::Kdl::De::Error, "Failed to parse KDL document"
+      def self.from_str: (String text) -> Hash[String, value]
+
+      # The error for text De.from_str cannot read.
+      #
+      # The crate's `de::Error` holds a message, the text it read, the
+      # position of the fault, and the diagnostics of a failed parse. Its
+      # fields are private, so it answers through `span` and `diagnostic`,
+      # and its message is its `Display` text. De.from_str raises one only
+      # for text that is not a KDL document, made from the parse's KdlError,
+      # so the message is `Failed to parse KDL document`, and `span` and
+      # `diagnostic` give the first fault.
+      #
+      # It is a StandardError, not a KdlError. `Error.new(message)` makes the
+      # error serde's `de::Error::custom` makes, which holds the message
+      # alone, as Rust code that fits data to a type raises it. The crate
+      # derives no `PartialEq`, so `==` is Ruby's, for an exception.
+      #
+      # Mirrors the crate's `de::Error`
+      # ([src/de.rs:213-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#213-319)).
+      # The crate also gives it miette's `Diagnostic` trait, which only Rust
+      # code that depends on miette reaches, and which renders a report the
+      # gem does not render; its position and label are in `span` and
+      # `diagnostic`. serde's other ways to make one, such as `invalid_type`,
+      # take serde's values, which only Rust code has.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::De.from_str("port 80.")
+      #     rescue Ferro::Kdl::De::Error => e
+      #       e.message            # => "Failed to parse KDL document"
+      #       e.span               # => 5...8
+      #       e.diagnostic.message # => "Non-digit character found after the '.' of a float"
+      #     end
+      class Error < StandardError
+        # Makes the error the crate makes of a KdlError, through its `From`
+        # impl: its message is the KdlError's, and its span and diagnostic
+        # are those of the KdlError's first diagnostic, or `nil` where it has
+        # none. Called on a subclass, it answers an instance of the subclass.
+        #
+        # kdl_error
+        # :   KdlError. Anything else raises TypeError.
+        #
+        # Mirrors `From<KdlError> for de::Error`
+        # ([src/de.rs:321-334](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#321-334)).
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Kdl::KdlDocument.parse("port 80.")
+        #     rescue Ferro::Kdl::KdlError => e
+        #       Ferro::Kdl::De::Error.from(e).span # => 5...8
+        #     end
+        def self.from: (KdlError kdl_error) -> Error
+
+        # Where the fault is in the text, a Range of byte offsets, which
+        # `String#byteslice` reads, or `nil` for an error with no position:
+        # one made with Error.new, and one made from a KdlError with no
+        # diagnostics.
+        #
+        # Mirrors the crate's `span`
+        # ([src/de.rs:234-237](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#234-237)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").span # => nil
+        attr_reader span: Range[Integer]?
+
+        # The error as a KdlDiagnostic: for an error made from a failed
+        # parse, the parse's first diagnostic, equal to the first of the
+        # KdlError's `diagnostics`; `nil` for an error with no position.
+        #
+        # Mirrors the crate's `diagnostic`
+        # ([src/de.rs:239-253](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#239-253)).
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Kdl::De.from_str("port 80.")
+        #     rescue Ferro::Kdl::De::Error => e
+        #       e.diagnostic.label # => "not float"
+        #     end
+        attr_reader diagnostic: KdlDiagnostic?
+
+        # The crate's derived `Debug` text for the error, as Rust's `{:?}`
+        # prints it, its private fields included: the message, the text,
+        # the span, the label, and every diagnostic of the parse, where
+        # `diagnostic` gives only the first. Rust formats it, so it cannot
+        # drift from the crate's. `inspect` stays Ruby's.
+        #
+        # Mirrors the crate's `Debug` for `de::Error`
+        # ([src/de.rs:214](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#214)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").debug
+        #     # => "Error { msg: \"expected a port\", input: None, span: None, label: None, diagnostics: [] }"
+        def debug: () -> String
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

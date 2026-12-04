@@ -22,13 +22,16 @@ class TestGem < Minitest::Test
     assert_equal locked("kdl"), SPEC.metadata.fetch("kdl_version")
   end
 
-  # kdl's default features are span and serde. The gem builds span in and
-  # leaves serde and the v1 features for the slices that bind what they add
-  # (doc/contributors/design/gems/kdl.md, "Cargo features").
-  def test_the_manifest_pins_that_kdl_with_only_the_span_feature
+  # kdl's default features are span and serde. The gem builds both in and
+  # leaves the v1 features for the slice that binds what they add, and pins
+  # serde at the version Cargo locks for kdl's
+  # (doc/contributors/design/gems/kdl.md, "Cargo features", "Dependency").
+  def test_the_manifest_pins_that_kdl_with_its_span_and_serde_features
     manifest = File.read(File.join(ROOT, "ext/ferro_kdl/Cargo.toml"))
 
-    assert_includes manifest, %(kdl = { version = "=#{locked('kdl')}", default-features = false, features = ["span"] })
+    assert_includes manifest,
+      %(kdl = { version = "=#{locked('kdl')}", default-features = false, features = ["span", "serde"] })
+    assert_includes manifest, %(serde = "=#{locked('serde')}")
   end
 
   def test_the_readme_names_that_kdl
