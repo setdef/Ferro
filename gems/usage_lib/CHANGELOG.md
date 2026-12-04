@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-04
+
 ### Added
 
 - Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
@@ -197,7 +199,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.1...HEAD
+[0.10.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.1
 [0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.0
 [0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.5
 [0.9.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.4
