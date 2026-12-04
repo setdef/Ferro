@@ -109,6 +109,23 @@ class TestWindowsEnv < Minitest::Test
     assert_equal "1.2.3-x86_64-pc-windows-gnu", added["RUSTUP_TOOLCHAIN"]
   end
 
+  # RubyInstaller's bundle, rake, and gem are a Ruby script with a .bat
+  # file beside it, and Windows starts a .bat through cmd.exe, which reads
+  # | & < > ^ and % in an argument as its own. A Rake filter such as
+  # N=/a|b/ then pipes into a program named b. Ruby starts the script
+  # itself, with no cmd.exe, as Beside's commands do.
+  def test_a_ruby_script_with_a_batch_file_beside_it_starts_through_ruby_not_cmd_exe
+    bin = File.join(@dir, "ruby/bin")
+    FileUtils.mkdir_p(bin)
+    %w[bundle bundle.bat cargo cargo.exe].each { |name| File.write(File.join(bin, name), "") }
+    @env["PATH"] = [windows(bin), @env["PATH"]].join(File::PATH_SEPARATOR)
+
+    run_env("bundle", "exec", "rake", "N=/a|b/")
+    run_env("cargo", "build")
+
+    assert_equal [%w[ruby -S bundle exec rake N=/a|b/], %w[cargo build]], @runner.streamed.map(&:first)
+  end
+
   # The same clang arguments ci.yml's step writes, at Ruby's own MSYS2,
   # and libclang from the wheel setup installs, with forward slashes as
   # ci.yml writes them. The wheel has none of the headers a full LLVM has

@@ -74,7 +74,7 @@ class WindowsEnv
       return 2
     end
 
-    @runner.stream(*argv, chdir: Dir.pwd, env: environment)
+    @runner.stream(*launched(argv), chdir: Dir.pwd, env: environment)
   rescue Failure => e
     @err.puts "windows-env: #{e.message}"
     1
@@ -100,6 +100,22 @@ class WindowsEnv
       "BINDGEN_EXTRA_CLANG_ARGS" => "--target=#{TARGET} --sysroot=#{sysroot} -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H -resource-dir=#{resource}",
       "LIBCLANG_PATH" => libclang
     )
+  end
+
+  # +argv+, started through Ruby where its program is a Ruby script with a
+  # batch file beside it, as RubyInstaller's bundle, rake, and gem are.
+  # Windows starts a batch file through cmd.exe, which reads | & < > ^ and %
+  # in an argument as its own, so a Rake filter such as N=/a|b/ ran a
+  # program named b. Ruby starts the script itself, as Beside's commands do.
+  private def launched(argv)
+    program = argv.first
+    return argv unless search_path.any? { |dir| File.file?(File.join(dir, program)) && File.file?(File.join(dir, "#{program}.bat")) }
+
+    ["ruby", "-S", *argv]
+  end
+
+  private def search_path
+    @env["PATH"].to_s.split(File::PATH_SEPARATOR).map { |entry| entry.tr("\\", "/") }
   end
 
   private def rust
