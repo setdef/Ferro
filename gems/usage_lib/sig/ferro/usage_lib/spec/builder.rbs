@@ -272,7 +272,21 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new SpecFlagBuilder. Mirrors `SpecFlag::builder`.
+      # A new SpecFlagBuilder, with nothing set. Mirrors `SpecFlag::builder`
+      # ([src/spec/flag.rs:333-337](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/flag.rs#333-337)).
+      #
+      # On a subclass of SpecFlag, the builder's `build` answers an instance
+      # of that subclass ([the Subclasses section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Subclasses)).
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::SpecFlag.builder.long("verbose").build.name # => "verbose"
+      #
+      #     class VerboseFlag < Ferro::UsageLib::SpecFlag
+      #     end
+      #
+      #     VerboseFlag.builder.long("verbose").build.class # => VerboseFlag
       def self.builder: () -> SpecFlagBuilder
 
       #--
@@ -471,7 +485,21 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new SpecArgBuilder. Mirrors `SpecArg::builder`.
+      # A new SpecArgBuilder, with nothing set. Mirrors `SpecArg::builder`
+      # ([src/spec/arg.rs:212-216](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/arg.rs#212-216)).
+      #
+      # On a subclass of SpecArg, the builder's `build` answers an instance
+      # of that subclass ([the Subclasses section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Subclasses)).
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::SpecArg.builder.name("version").build.name # => "version"
+      #
+      #     class VersionArg < Ferro::UsageLib::SpecArg
+      #     end
+      #
+      #     VersionArg.builder.name("version").build.class # => VersionArg
       def self.builder: () -> SpecArgBuilder
 
       #--
@@ -707,7 +735,21 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new SpecCommandBuilder. Mirrors `SpecCommand::builder`.
+      # A new SpecCommandBuilder, with nothing set. Mirrors `SpecCommand::builder`
+      # ([src/spec/cmd.rs:406-410](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#406-410)).
+      #
+      # On a subclass of SpecCommand, the builder's `build` answers an instance
+      # of that subclass ([the Subclasses section of
+      # Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@Subclasses)).
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::SpecCommand.builder.name("rollback").build.name # => "rollback"
+      #
+      #     class RollbackCommand < Ferro::UsageLib::SpecCommand
+      #     end
+      #
+      #     RollbackCommand.builder.name("rollback").build.class # => RollbackCommand
       def self.builder: () -> SpecCommandBuilder
 
       #--

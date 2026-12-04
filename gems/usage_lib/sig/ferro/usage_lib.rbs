@@ -350,6 +350,47 @@ module Ferro
   # *   A panic, Rust's crash: a panic inside usage-lib raises Error, with
   #     `usage panicked: ...`, and the process keeps running.
   #
+  # ## Subclasses
+  #
+  # A class method that makes a value answers an instance of its receiver,
+  # as Ruby's `Class#new` does, so a subclass of your own, named or
+  # anonymous, gets its own instances:
+  #
+  # *   The readers of Spec, such as Spec.from_str, Spec.parse_file, and
+  #     Spec.default, answer an instance of the subclass they are called on.
+  #     So do the other classes' `new`, `default`, `from`, and `from_str`,
+  #     the renderers' `new`, and Warning.flag, Warning.command, and
+  #     Warning.env.
+  # *   SpecFlag.builder, SpecArg.builder, and SpecCommand.builder on a
+  #     subclass answer a builder whose `build` answers the subclass.
+  # *   An error variant's `new` on a subclass, such as a subclass of
+  #     Error::UsageErr::MissingArg, answers the subclass, with the fields
+  #     you give it.
+  # *   An enumeration without fields, such as SpecCommandEffect, has only
+  #     its constants, as usage-lib's enum has only its variants, so its
+  #     `default` and `from_str` on a subclass answer the enumeration's
+  #     constant.
+  #
+  # A value usage-lib computes from another keeps usage-lib's type,
+  # whatever the class of the value it came from: Spec#cmd on a subclass
+  # of Spec answers a SpecCommand, and Parser#parse a Parse::ParseOutput.
+  # `dup` and `clone` copy the receiver's class.
+  #
+  # ### Example
+  #
+  #     class DeploySpec < Ferro::UsageLib::Spec
+  #     end
+  #
+  #     spec = DeploySpec.from_str(DEPLOY_SPEC)
+  #     spec.class     # => DeploySpec
+  #     spec.cmd.class # => Ferro::UsageLib::SpecCommand
+  #     spec.dup.class # => DeploySpec
+  #
+  #     class Effect < Ferro::UsageLib::SpecCommandEffect
+  #     end
+  #
+  #     Effect.from_str("write") # => Ferro::UsageLib::SpecCommandEffect::Write
+  #
   # ## Known limits
   #
   # A spec, its templates, and the commands it runs are code, so read a spec

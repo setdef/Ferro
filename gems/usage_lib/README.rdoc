@@ -635,8 +635,9 @@ folder, with this README as its first page.
 
 - Ferro::UsageLib, the overview, says which usage-lib release the gem
   binds, shows the spec its examples share, lists every exception the gem
-  raises, and shows, under "Coming from Rust", how the gem translates
-  usage-lib's Rust.
+  raises, shows, under "Coming from Rust", how the gem translates
+  usage-lib's Rust, and says, under "Subclasses", what a class method
+  answers on a subclass of your own.
 - Each class and module has a page with an entry for each of its methods.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - usage-lib's {documentation}[https://docs.rs/usage-lib/7.5.0/usage/]
