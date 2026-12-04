@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-04
+
 ### Fixed
 
 - On macOS, an instance of a subclass of a `MacOsError`, `ApplicationError`, or `NotificationError` variant raised `NoMethodError` from `debug`, or answered `nil` when the subclass had a name of its own; it now has its parent's `debug` text (a build with `preview-macos-un` also gives it its parent's message).
@@ -218,7 +220,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.1...HEAD
+[0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.1
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.0
 [0.10.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.5
 [0.10.4]: https://github.com/setdef/Ferro/commit/f37031166f38e2ef871e6c1e548ead182ca2eefb
