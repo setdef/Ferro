@@ -77,6 +77,12 @@ pub fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlDocument, Error> {
     spot.document().ok_or_else(|| lost(ruby))
 }
 
+/// `KdlDocument::new` (`src/document.rs:59`), which is `Default::default`
+/// (`:46`): an empty document in a tree of its own.
+fn new() -> Document {
+    Document::holding(Spot::top(Tree::new(Root::Document(KdlDocument::new()))))
+}
+
 /// A parse function of kdl's: `KdlDocument::parse` (`src/document.rs:347`),
 /// `parse_v2` (`:372`), or `from_str` (`:521`).
 type Parser = fn(&str) -> Result<KdlDocument, KdlError>;
@@ -450,6 +456,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
     // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Document as magnus::TypedData>::class(ruby);
+    native.define_singleton_method("document_new", function!(new, 0))?;
     native.define_singleton_method("parse", function!(parse, 1))?;
     native.define_singleton_method("parse_v2", function!(parse_v2, 1))?;
     native.define_singleton_method("from_str", function!(from_str, 1))?;

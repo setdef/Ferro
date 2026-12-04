@@ -17,17 +17,14 @@ module Ferro
     # each keeps the text it was read with, so `0xff` prints as `0xff`, not
     # `255`.
     #
-    # An entry comes from KdlNode#entries and KdlNode#entry, or from
-    # KdlEntry.parse and KdlEntry.from_str. A reader answers a frozen copy,
+    # An entry comes from KdlNode#entries and KdlNode#entry, from
+    # KdlEntry.new and KdlEntry.new_prop, or from KdlEntry.parse and
+    # KdlEntry.from_str. A reader answers a frozen copy,
     # as Rust's `&KdlEntry` can be read and not changed through
     # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed entry is your own
     # and not frozen, and the methods named `set_*`, #clear_format,
     # #keep_format, #autoformat, and #ensure_v2 change it in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's `KdlEntry::new`,
-    # `new_prop`, its `From` impls, and the methods that lend a `&mut`
-    # reference into an entry are not bound yet ([What this release
-    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
-    # `KdlEntry.new` is private for now.
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
     #
     # Mirrors the crate's `KdlEntry`
     # ([src/entry.rs:9-19](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#9-19)).
@@ -38,6 +35,43 @@ module Ferro
     #     node.entry("port").value.as_integer # => 8080
     #     node.entry(0).ty.value # => "ip"
     class KdlEntry
+      # Makes an argument entry from a value, as the crate's `KdlEntry::new`
+      # does. The entry has no format, so it prints as the crate writes its
+      # value by default. It is your own and not frozen. Called on a
+      # subclass, it answers an instance of the subclass. The crate has no
+      # `Default` for `KdlEntry`, so there is no `KdlEntry.default`.
+      #
+      # value
+      # :   What KdlValue.from takes. Raises TypeError for another class
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Mirrors `KdlEntry::new`
+      # ([src/entry.rs:43](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#43)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.new("a b").to_s # => "\"a b\""
+      def initialize: (KdlValue | String | Integer | Float | bool | nil value) -> void
+
+      # Makes a property entry from a key and a value, as the crate's
+      # `KdlEntry::new_prop` does. It is your own and not frozen. Called on
+      # a subclass, it answers an instance of the subclass.
+      #
+      # key
+      # :   What KdlIdentifier.from takes: a String, or a KdlIdentifier.
+      #
+      # value
+      # :   What KdlValue.from takes. Either raises TypeError for another
+      #     class ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Mirrors `KdlEntry::new_prop`
+      # ([src/entry.rs:131](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#131)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlEntry.new_prop("port", 8080).to_s # => "port=8080"
+      def self.new_prop: (String | KdlIdentifier key, KdlValue | String | Integer | Float | bool | nil value) -> KdlEntry
+
       # Makes an entry, as the crate's `From` impls for `KdlEntry` do: an
       # argument from a value, as `KdlEntry::new` makes one, or a property
       # from a name and a value, as `KdlEntry::new_prop` does. The entry has

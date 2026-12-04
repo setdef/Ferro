@@ -408,6 +408,11 @@ pub fn owned(node: KdlNode) -> Node {
     Node::holding(Spot::top(Tree::new(Root::Node(node))))
 }
 
+/// `KdlNode::new` (`src/node.rs:56`), named `name`, in a tree of its own.
+fn new(name: &Identifier) -> Node {
+    owned(KdlNode::new(name.0.clone()))
+}
+
 /// A copy of the document a native `Document` holds, made on a large stack
 /// when its tree is deep, since `Clone` recurses, and held in a `Tree`
 /// until it is stored, as `node_copy` holds one.
@@ -597,6 +602,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
     // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Node as magnus::TypedData>::class(ruby);
+    native.define_singleton_method("node_new", function!(new, 1))?;
     native.define_singleton_method("node_parse", function!(parse, 1))?;
     native.define_singleton_method("node_from_str", function!(from_str, 1))?;
     native.define_singleton_method("node_name", function!(name, 1))?;

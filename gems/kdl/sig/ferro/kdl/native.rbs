@@ -4,6 +4,7 @@
 module Ferro
   module Kdl
     module Native
+      def self.document_new: () -> Document
       def self.parse: (String text) -> (Document | diagnosed)
       def self.parse_v2: (String text) -> (Document | diagnosed)
       def self.from_str: (String text) -> (Document | diagnosed)
@@ -31,6 +32,7 @@ module Ferro
       def self.document_return_nodes: (Document document, Array[Node] nodes) -> nil
       def self.document_return_arg: (Document document, String name, value_parts value) -> nil
       def self.document_return_format: (Document document, String leading, String trailing) -> nil
+      def self.node_new: (Identifier name) -> Node
       def self.node_parse: (String text) -> (Node | diagnosed)
       def self.node_from_str: (String text) -> (Node | diagnosed)
       def self.node_name: (Node node) -> Identifier

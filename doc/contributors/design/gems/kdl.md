@@ -71,13 +71,12 @@ format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
 `format_mut`. And what edits a node's entries ("Editing entries"):
 `KdlNode`'s `push`, `insert`, `remove`, `retain`, `sort_by`,
 `sort_by_key`, and `IndexMut` (`[]=`), and `KdlEntry`'s `From` impls
-(`KdlEntry.from`).
+(`KdlEntry.from`). And the constructors ("Constructors"): `KdlDocument.new`
+and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- what makes a document, a node, or an entry: the constructors and
-  `Default`;
 - the formatting type `FormatConfig` and its builder, and the
   `autoformat_config` methods that take one;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
@@ -85,9 +84,9 @@ list is the crate's whole remaining surface:
 - the `serde` feature's `de` and `se` modules, and the `v1` and
   `v1-fallback` features.
 
-`KdlDocument.new`, `KdlNode.new`, and `KdlEntry.new` are private, since
-Ruby's `Class#new` would otherwise answer an object with no value, and the
-crate's constructors are among the items above.
+The gem's own code builds a wrapper around a native value with a private
+`wrap` class method on each of the four classes, not with `new`, which is
+the crate's constructor ("Constructors").
 
 ## How the halves divide the work
 
@@ -502,6 +501,32 @@ into Ruby from a comparison runs with the hook printing (`loudly`), since
 that Ruby code can run anything on the thread, another Fiber's code
 included, and no panic there is the one `quietly` expects. std finds only some such comparisons, so a Rust test and a Ruby
 test try seeded comparisons until one panics.
+
+## Constructors
+
+`KdlDocument.new` and `.default` (kdl 6.7.1 `src/document.rs:59` and `:46`),
+`KdlNode.new` (`src/node.rs:56`), `KdlEntry.new` (`src/entry.rs:43`), and
+`KdlEntry.new_prop` (`:131`) are the crate's constructors, and each answers
+an unfrozen instance of its receiver, a subclass included
+([translation.md](../translation.md), the row for a class method that makes
+a value). `new` is Ruby's `Class#new` with an `initialize` that calls the
+native constructor, so a subclass reaches it with `super`. `new_prop` and
+`default` are class methods. The crate has no `Default` for `KdlNode` or
+`KdlEntry`, so neither gem class has a `default`.
+
+A parameter that is `impl Into<T>` takes what `T.from` takes, as the
+decision for values and identifiers has it: `KdlNode.new(name)` takes a
+String or a KdlIdentifier, `KdlEntry.new(value)` what `KdlValue.from`
+takes, and `new_prop(key, value)` both. `KdlEntry.from` is these two, with
+its Array form calling `new_prop`.
+
+The gem builds its own wrappers around native values with a private `wrap`
+class method on each of KdlDocument, KdlNode, KdlEntry, and KdlIdentifier.
+It allocates an instance of the receiver and holds the native value without
+calling `initialize`, so `new` is free to be the crate's constructor, and
+each class answers a subclass's instance the same way. `EntryIter` and
+`ChildrenIter` keep a private `new`, since the crate has no constructor for
+either.
 
 ## Errors
 

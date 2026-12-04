@@ -17,17 +17,14 @@ module Ferro
     # their own, with the formatting each part was read with.
     #
     # A node comes from KdlDocument#nodes, KdlDocument#get, and the other
-    # readers, or from KdlNode.parse and KdlNode.from_str. A reader answers
+    # readers, from KdlNode.new, or from KdlNode.parse and KdlNode.from_str.
+    # A reader answers
     # a frozen copy of the node, as Rust's `&KdlNode` can be read and not
     # changed through, and every reader of a node answers a frozen copy in
     # turn ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed node is your
     # own and not frozen, and the methods named `set_*`, `clear*`,
     # `autoformat*`, and #ensure_v2 change it in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's `KdlNode::new`
-    # and the methods that lend a `&mut` reference into a node or add and
-    # remove its entries are not bound yet ([What this release
-    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so `KdlNode.new`
-    # is private for now.
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
     #
     # Mirrors the crate's `KdlNode`
     # ([src/node.rs:18-30](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#18-30)).
@@ -38,6 +35,28 @@ module Ferro
     #     package = document.get("package")
     #     package.children.get("name").to_s # => "\n  name my-pkg\n"
     class KdlNode
+      # Makes a node with a name, as the crate's `KdlNode::new` does. The
+      # node has no type, entries, or children, and a format whose trailing
+      # text is a newline, so it prints as its name and a newline. It is
+      # your own and not frozen. Called on a subclass, it answers an
+      # instance of the subclass. The crate has no `Default` for `KdlNode`,
+      # so there is no `KdlNode.default`.
+      #
+      # name
+      # :   What KdlIdentifier.from takes: a String, or a KdlIdentifier.
+      #     Raises TypeError for another class
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #
+      # Mirrors `KdlNode::new`
+      # ([src/node.rs:56](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#56)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.new("server")
+      #     node.push(8080)
+      #     node.to_s # => "server 8080\n"
+      def initialize: (String | KdlIdentifier name) -> void
+
       # Parses a string into a node.
       #
       # The crate's `parse` reads KDL version 2.0.0, unless it was built with

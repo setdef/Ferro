@@ -134,8 +134,7 @@ class TestParse < Minitest::Test
     end
   end
 
-  def test_a_document_is_made_by_parsing_alone
-    assert_raises(NoMethodError) { KdlDocument.new }
+  def test_a_document_is_allocated_by_its_constructors_alone
     assert_raises(NoMethodError) { KdlDocument.allocate }
   end
 

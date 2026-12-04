@@ -24,10 +24,9 @@ class TestEditing < Minitest::Test
   KdlEntry = Ferro::Kdl::KdlEntry
   KdlValue = Ferro::Kdl::KdlValue
 
-  # The crate's indexing test (src/node.rs:952-970), with a parsed node for
-  # KdlNode::new, which this release does not bind.
+  # The crate's indexing test (src/node.rs:952-970).
   def test_the_crates_indexing
-    node = KdlNode.parse("foo")
+    node = KdlNode.new("foo")
     node.push("bar")
     node["foo"] = KdlValue.from(1)
 

@@ -17,7 +17,8 @@ module Ferro
     # The crate keeps each document's comments, spacing, and the way each
     # value was written, so a parsed document prints back as it was read,
     # with the exceptions [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
-    # lists. A document is made by parsing: KdlDocument.parse,
+    # lists. A document is made empty, by KdlDocument.new or
+    # KdlDocument.default, or by parsing: KdlDocument.parse,
     # KdlDocument.parse_v2, and KdlDocument.from_str. The children of a node
     # are a document too, which KdlNode#children answers.
     #
@@ -26,13 +27,9 @@ module Ferro
     # `&` reference can be read and not changed through
     # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). The methods named `set_*`,
     # `clear_*`, `autoformat*`, and #ensure_v2 change the document in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's
-    # `KdlDocument::new`, its `Default`, and the methods that lend a `&mut`
-    # reference into a document are not bound yet ([What this release
-    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
-    # `KdlDocument.new` is private for now.
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
     #
-    # A parsed document is your own, not frozen, and changes in place.
+    # A made or parsed document is your own, not frozen, and changes in place.
     # `Ractor.make_shareable(document)` makes one shareable ([Threads and
     # Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
     #
@@ -55,6 +52,34 @@ module Ferro
     # `node1 {\n}node2`. The crate's compliance test does not see these,
     # since it formats each document before it compares.
     class KdlDocument
+      # Makes an empty document, as the crate's `KdlDocument::new` does. It
+      # has no nodes and no format, so it prints as an empty String until
+      # you add nodes. It is your own and not frozen. Called on a subclass,
+      # it answers an instance of the subclass.
+      #
+      # Mirrors `KdlDocument::new`
+      # ([src/document.rs:59](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#59)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.new
+      #     document.to_s # => ""
+      #     document.nodes_mut { |nodes| nodes << Ferro::Kdl::KdlNode.new("a") }
+      #     document.to_s # => "a\n"
+      def initialize: () -> void
+
+      # Makes an empty document, as the crate's `Default` for `KdlDocument`
+      # does, which is the same as KdlDocument.new. Called on a subclass, it
+      # answers an instance of the subclass.
+      #
+      # Mirrors `Default for KdlDocument`
+      # ([src/document.rs:46](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#46)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.default.to_s # => ""
+      def self.default: () -> KdlDocument
+
       # Parses a string into a document.
       #
       # The crate's `parse` reads KDL version 2.0.0, unless it was built with

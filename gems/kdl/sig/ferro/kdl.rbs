@@ -32,8 +32,8 @@ module Ferro
   # and changes each in place with the crate's setters and formatting
   # methods, and a document's, a node's, or an entry's parts through
   # blocks that the crate's `&mut` accessors become. It also binds the
-  # crate's identifier type, KdlIdentifier. The crate's other items, such
-  # as its constructors, are not bound yet ([What this release
+  # crate's identifier type, KdlIdentifier. The crate's other items are not
+  # bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
   # ### Example
@@ -86,12 +86,13 @@ module Ferro
   # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)); KdlNode#push, KdlNode#insert,
   # KdlNode#remove, KdlNode#retain, KdlNode#sort_by, KdlNode#sort_by_key,
   # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut;
-  # KdlEntry.from;
+  # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
+  # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the constructors, the crate's
+  # the crate's
   # `FormatConfig` and the `autoformat_config` methods that take one, the
   # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
   # `v1-fallback` features, which read KDL version 1.0.0.

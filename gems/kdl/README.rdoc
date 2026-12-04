@@ -271,9 +271,11 @@ document, a node, or an entry in place: the setters, +clear_format+,
 the <tt>&mut</tt> accessors of a document, a node, and an entry, such
 as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
 +insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
-with Ferro::Kdl::KdlEntry.from; and a node's +iter_mut+ and
-+iter_children_mut+. Not bound yet: the constructors, the crate's
-+FormatConfig+, its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
+with Ferro::Kdl::KdlEntry.from; a node's +iter_mut+ and
++iter_children_mut+; and the constructors Ferro::Kdl::KdlDocument.new,
+Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
+Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop. Not bound
+yet: the crate's +FormatConfig+, its +serde+ feature, and its +v1+ and +v1-fallback+ features, which read
 KDL version 1.0.0. Each is on the list for a later release, and
 CHANGELOG.md lists what each adds.
 

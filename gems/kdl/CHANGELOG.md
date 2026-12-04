@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `KdlDocument.new` and `.default`, `KdlNode.new`, `KdlEntry.new`, and `KdlEntry.new_prop`, the crate's constructors.
+
 ### Changed
 
 - **Breaking:** `KdlNode#sort_by` reads its block's answer as `Array#sort` does, so a Float, a Rational, or any object that compares with 0 sorts, and `nil` raises `ArgumentError` where release 0.1.4 raised `TypeError`; `#sort_by` and `#sort_by_key` raise in `Array#sort`'s words.

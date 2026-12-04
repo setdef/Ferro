@@ -19,6 +19,10 @@ module Ferro
     class KdlNode
       include Owned
 
+      def initialize(name) # :nodoc:
+        @native = Native.node_new(KdlIdentifier.from(name).__send__(:native))
+      end
+
       def self.parse(text)
         settle(Native.node_parse(text))
       end
@@ -33,7 +37,7 @@ module Ferro
         input, fields = result
         raise Arguments.error(input, fields)
       end
-      private_class_method :settle, :new, :allocate
+      private_class_method :settle, :allocate
 
       def self.wrap(native) # :nodoc:
         allocate.tap { |instance| instance.instance_variable_set(:@native, native) }

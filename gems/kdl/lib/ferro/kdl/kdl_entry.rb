@@ -18,21 +18,25 @@ module Ferro
     class KdlEntry
       include Owned
 
+      def self.new_prop(key, value)
+        wrap(Native.entry_new_prop(KdlIdentifier.from(key).__send__(:native), (_ = KdlValue.from(value)).__send__(:parts)))
+      end
+
+      def initialize(value) # :nodoc:
+        @native = Native.entry_new((_ = KdlValue.from(value)).__send__(:parts))
+      end
+
       def self.from(value)
         return value if value.is_a?(KdlEntry)
 
-        wrap(
-          if value.is_a?(::Array)
-            unless value.size == 2
-              raise ArgumentError, "an entry as an Array takes a name and a value, not #{value.size} items"
-            end
+        return new(value) unless value.is_a?(::Array)
 
-            name, item = value
-            Native.entry_new_prop(KdlIdentifier.from(name).__send__(:native), (_ = KdlValue.from(item)).__send__(:parts))
-          else
-            Native.entry_new((_ = KdlValue.from(value)).__send__(:parts))
-          end
-        )
+        unless value.size == 2
+          raise ArgumentError, "an entry as an Array takes a name and a value, not #{value.size} items"
+        end
+
+        key, item = value
+        new_prop(key, item)
       end
 
       def self.parse(text)
@@ -49,7 +53,7 @@ module Ferro
         input, fields = result
         raise Arguments.error(input, fields)
       end
-      private_class_method :settle, :new, :allocate
+      private_class_method :settle, :allocate
 
       def self.wrap(native) # :nodoc:
         allocate.tap { |instance| instance.instance_variable_set(:@native, native) }
