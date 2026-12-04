@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems for Linux on x86_64 and arm64 with musl (`x86_64-linux-musl` and `aarch64-linux-musl`), which install with no Rust.
+
 ### Fixed
 
 - Ractors that each make their first `Url`, parse of form data, or opaque origin at once no longer hang the process.
