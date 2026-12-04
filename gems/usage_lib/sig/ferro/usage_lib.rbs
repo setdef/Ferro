@@ -23,7 +23,7 @@ module Ferro
   #
   # *   To read a spec: Spec.from_str for text, Spec.parse_file for a file
   #     and the files it includes, Spec.parse_script for a script that
-  #     carries its spec in `# USAGE` comments.
+  #     carries its spec in `#USAGE` comments.
   # *   To parse a command line: Parser.new with the spec, then
   #     Parser#parse, which answers a Parse::ParseOutput or raises
   #     Miette::Error with every mistake in its message. Parser#explain keeps

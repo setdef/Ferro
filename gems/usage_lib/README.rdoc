@@ -41,7 +41,7 @@ as Ferro::UsageLib::Go and Ferro::UsageLib::Sdk.
 It is for Ruby programs whose command line should live in a usage spec:
 a tool whose completions and reference come from the usage CLI, a
 program another tool wraps or describes, or a script with a
-<tt># USAGE</tt> header that the usage CLI already completes.
+<tt>#USAGE</tt> header that the usage CLI already completes.
 
 Compared with other Ruby choices:
 
@@ -276,9 +276,9 @@ Spec.parse_file also reads the files the spec's +include+ nodes name,
 and Ferro::UsageLib::Spec#sources lists every file it read.
 Ferro::UsageLib::Spec.from_str reads text, and
 Ferro::UsageLib::Spec.parse_script reads a script whose comments hold its
-spec on <tt># USAGE</tt> lines. A spec with a mistake raises a
-subclass of Ferro::UsageLib::Error::UsageErr, such as InvalidInput for a
-node usage-lib does not know:
+spec on <tt>#USAGE</tt> lines, with no space after the <tt>#</tt>. A spec
+with a mistake raises a subclass of Ferro::UsageLib::Error::UsageErr, such
+as InvalidInput for a node usage-lib does not know:
 
 --
 SPDX-SnippetBegin
