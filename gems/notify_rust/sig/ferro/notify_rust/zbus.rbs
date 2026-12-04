@@ -60,6 +60,11 @@ module Ferro
       #
       # ### Example
       #
+      # This one shows a notification on the server that owns
+      # `de.hoodie.Notification.my_test_server`. With no such server on the bus,
+      # `value` raises Error::Zbus, whose message says the name was not
+      # provided by any `.service` files.
+      #
       #     Ferro::NotifyRust::Notification.new.summary("test").show_async_at_bus("my_test_server").value
       def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
 

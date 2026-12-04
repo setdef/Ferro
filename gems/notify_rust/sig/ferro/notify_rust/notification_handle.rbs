@@ -187,8 +187,10 @@ module Ferro
       #
       # ### Example
       #
+      # On Linux, where the text holds the server's id and the connection:
+      #
       #     Ferro::NotifyRust::Notification.new.summary("Hi").show(&:debug)
-      #     # => "NotificationHandle { inner: Zbus(ZbusNotificationHandle { id: 7, ... }) }"
+      #     # => "NotificationHandle { inner: Zbus(ZbusNotificationHandle { id: 7, connection: Connection { ... }, notification: Notification { appname: \"ruby\", summary: \"Hi\", ... } }) }"
       def debug: () -> String
       # Waits for the person to act on the notification, then yields the
       # action's identifier: the key you gave Builder#action,

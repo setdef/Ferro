@@ -28,10 +28,10 @@ module Ferro
       #
       # ### Examples
       #
-      # On Linux:
+      # On Linux, where the server chooses the number:
       #
       #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show
-      #     handle.id # => 7
+      #     handle.id.class # => Integer
       #
       # On macOS with `preview-macos-un`, where Builder#id set the identifier:
       #

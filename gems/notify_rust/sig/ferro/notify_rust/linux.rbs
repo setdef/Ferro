@@ -37,8 +37,12 @@ module Ferro
     # before it waits, since Rust requires the closure.
     #
     # Prefer NotificationHandle#wait_for_action. This opens a connection of
-    # its own and waits until the signal comes, with Ruby's global VM lock
-    # released. notify-rust offers no way to cancel the wait, so it runs on a
+    # its own, so it hears only a signal the server sends to every
+    # connection: a server that sends its signals only to the connection
+    # that showed the notification, as dunst 1.12 does, never answers it,
+    # and the call waits until an interrupt ends it. It waits until the
+    # signal comes, with Ruby's global VM lock released. notify-rust
+    # offers no way to cancel the wait, so it runs on a
     # thread of the gem's: `Thread#raise`, `Thread#kill`, `Timeout`, and Ctrl-C
     # end this call, and a process exits while a thread waits here. The wait
     # goes on in the background, with its connection, until the signal comes or
@@ -51,6 +55,8 @@ module Ferro
     # :   Integer, the notification's id.
     #
     # ### Example
+    #
+    # On a server that sends its signals to every connection:
     #
     #     id = Ferro::NotifyRust::Notification.new.summary("click me").action("ok", "OK").show.id
     #     Ferro::NotifyRust.handle_action(id) { |response| puts response.debug }
@@ -620,7 +626,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::NotifyRust::Notification.new.summary("New photo").image("photo.jpg").show
+      #     Ferro::NotifyRust::Notification.new.summary("New photo").image("photo.png").show
       def image: (String | _ToPath path) -> self
       # Deprecated: "this was never meant to be public API", as notify-rust
       # says. Prints the notification's application name, icon, summary, body,

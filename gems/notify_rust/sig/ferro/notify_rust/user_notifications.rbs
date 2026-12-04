@@ -31,7 +31,10 @@ module Ferro
     #
     # ### Example
     #
-    #     Ferro::NotifyRust.check_bundle # raises MacOsError::NoBundleIdentifier outside a bundle
+    # Outside an application bundle:
+    #
+    #     Ferro::NotifyRust.check_bundle
+    #     # raises Ferro::NotifyRust::MacOsError::NoBundleIdentifier
     def self.check_bundle: () -> nil
     # Asks the person to allow alerts and sounds, as macOS asks once per
     # application, and returns `true` if they did, `false` if not. Once the

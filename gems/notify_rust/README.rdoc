@@ -20,22 +20,24 @@ Each system shows it through a different API: the XDG notification
 server over D-Bus on Linux, the notification center on macOS, toasts on
 Windows. Ruby's standard library binds none of them.
 
-ferro-notify_rust binds {notify-rust}[https://github.com/hoodie/notify-rust]
-one to one, and keeps notify-rust's names and behavior. Build a
-Notification with a summary, a body, an icon, and buttons, show it, and
-wait, if you like, for the button the person clicks. On Linux you can
-also update or close a notification you showed, and ask the server what
-it supports. Use it in a command-line tool that tells you when a build or
-a backup is done, or in a desktop app, to show the system's
-notifications.
+ferro-notify_rust binds
+{notify-rust}[https://github.com/hoodie/notify-rust] one to one, and
+keeps notify-rust's names and behavior. Build a Notification with a
+summary, a body, an icon, and buttons, show it, and wait, if you like,
+for the button the person clicks. On Linux you can also update or close
+a notification you showed, and ask the server what it supports; on
+macOS, installed with +preview-macos-un+, you can update or close it
+too. Use it in a command-line tool that tells you when a build or a
+backup is done, or in a desktop app, to show the system's notifications.
 
 The {libnotify}[https://github.com/splattael/libnotify] gem binds
 libnotify through FFI, so it needs that C library, which Linux desktops
 have. {terminal-notifier}[https://github.com/julienXX/terminal-notifier]
 is a command-line tool that Ruby code can run, on macOS alone.
-ferro-notify_rust needs no C library or helper program at run time, and
-has one API on Linux, macOS, and Windows. If you know notify-rust from
-Rust, the gem keeps its names and behavior, and the
+ferro-notify_rust needs no helper program, nor, unless you install it
+with dbus-rs (see Choosing notify-rust's features), any C library at run
+time, and has one API on Linux, macOS, and Windows. If you know
+notify-rust from Rust, the gem keeps its names and behavior, and the
 {Coming from Rust}[rdoc-ref:Ferro::NotifyRust@Coming+from+Rust] section
 of the reference's Ferro::NotifyRust page lists where Ruby differs.
 
@@ -153,8 +155,10 @@ SPDX-SnippetEnd
 ++
 
 For a gem installed with <tt>gem install</tt>, leave out
-<tt>bundle exec</tt>. Either way the command prints the version you
-installed.
+<tt>bundle exec</tt>. The gem file on a release's page prints that
+release's version. Installed by Bundler from a release's tag, the gem
+prints the version of the release before it, since the repository
+raises its version files only after a release is tagged.
 
 Bundler needs the +glob+, because the gemspec sits two folders down in
 the repository.
@@ -186,8 +190,9 @@ replaces <tt>--locked</tt>.
 
 At run time, Linux needs a D-Bus session bus and a notification server
 on it, which every desktop runs; without them, +show+ raises
-Ferro::NotifyRust::Error::Zbus, or Error::Dbus in a build with dbus-rs
-alone. macOS and Windows need nothing more.
+Ferro::NotifyRust::Error::Zbus, or Error::Dbus when the gem sends
+through dbus-rs (see Choosing notify-rust's features). macOS and Windows
+need nothing more.
 
 === Choosing notify-rust's features
 
@@ -353,7 +358,8 @@ SPDX-SnippetEnd
 This example builds a notification for a failed build, reads its summary
 back, and shows it. <tt>Timeout::Never</tt> asks the server to keep the
 notification until the person closes it, and +icon+ takes a name from
-the icon theme (see Builder#icon). It prints nothing:
+the icon theme (see Ferro::NotifyRust::Builder#icon). It prints
+nothing:
 
 --
 SPDX-SnippetBegin
@@ -428,10 +434,11 @@ calls an interrupt can end on each system, and what crosses Ractors.
 === Linux
 
 On Linux the server keeps each notification by its id, so the handle
-does more: every setter works on it, NotificationHandle#update shows the
-change in place, and +close+ closes it. This example shows a progress
-notification, raises its percentage every half second until it reaches
-100%, and closes it. It prints nothing:
+does more: every setter works on it,
+Ferro::NotifyRust::NotificationHandle#update shows the change in place,
+and +close+ closes it. This example shows a progress notification,
+raises its percentage every half second until it reaches 100%, and
+closes it. It prints nothing:
 
 --
 SPDX-SnippetBegin
@@ -458,8 +465,9 @@ Ferro::NotifyRust page lists each method.
 === macOS
 
 macOS shows a notification as coming from an installed app: Finder,
-unless you name another with NotifyRust.set_application. Builder#reply
-adds a text field for the person's answer. This example prints
+unless you name another with Ferro::NotifyRust.set_application.
+Ferro::NotifyRust::Builder#reply adds a text field for the person's
+answer. This example prints
 <tt>Reply("...")</tt> with what the person typed:
 
 --
@@ -517,7 +525,7 @@ SPDX-SnippetEnd
 ++
 
 It prints +Expired+ when the timeout passes. Outside a bundle, as in a
-plain +ruby+, NotifyRust.check_bundle raises
+plain +ruby+, Ferro::NotifyRust.check_bundle raises
 Ferro::NotifyRust::MacOsError::NoBundleIdentifier. The
 {macOS with preview-macos-un}[rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un]
 section of the reference's Ferro::NotifyRust page says how to wrap any

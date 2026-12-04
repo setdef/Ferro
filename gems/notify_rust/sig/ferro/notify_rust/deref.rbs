@@ -21,9 +21,8 @@ module Ferro
       #     Normal urgency changes is the server's choice.
       # *   On Windows it picks the toast's scenario: Low and Normal show a
       #     standard toast, and Critical a reminder that stays on screen until
-      #     the person dismisses it.
-      #
-      #     Both mirror `Notification::urgency`
+      #     the person dismisses it. On Linux and Windows it mirrors
+      #     `Notification::urgency`
       #     ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#395-443)).
       # *   On macOS with `preview-macos-un` it sets the InterruptionLevel,
       #     and takes an InterruptionLevel too, as notify-rust's takes

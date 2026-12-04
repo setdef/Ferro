@@ -34,6 +34,9 @@ module Ferro
     #
     # ### Example
     #
+    # On Linux, on a server that sends its signals to every connection
+    # (NotifyRust.handle_action says why):
+    #
     #     id = Ferro::NotifyRust::Notification.new.summary("click me").action("ok", "OK").show.id
     #     Ferro::NotifyRust.handle_action(id) do |response|
     #       case response
