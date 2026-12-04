@@ -66,6 +66,10 @@ module Ferro
         end
 
         def set_event_handler(handler = nil, &block)
+          # The crate keeps one handler for the process, so the choice lives
+          # on this class alone, whichever subclass the call comes through.
+          return GlobalHotKeyEvent.set_event_handler(handler, &block) unless equal?(GlobalHotKeyEvent)
+
           raise ArgumentError, "give a handler or a block, not both" if handler && block
 
           handler ||= block

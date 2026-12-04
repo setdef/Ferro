@@ -189,7 +189,8 @@ module Ferro
       # calls change nothing and raise nothing. Once the crate has sent any
       # event, it sets "no handler" itself, so a first call after that changes
       # nothing either, and the events keep going to the receiver. So call this
-      # before you register any hotkey, and once.
+      # before you register any hotkey, and once. A call on a subclass of
+      # GlobalHotKeyEvent is a call on this class, and counts the same way.
       #
       # ### Where the handler runs, and what it costs
       #

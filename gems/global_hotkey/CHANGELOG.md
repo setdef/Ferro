@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On macOS, a second `GlobalHotKeyManager` made while the first lives no longer raises `Error::OsError`.
 - **Breaking:** The positional form of `HotKey.new` with an id is `HotKey.new(mods, key, repeat, id)`, the order of the crate's fields, where it was `HotKey.new(mods, key, id)`. A third positional argument is now `repeat`, so an Integer there raises `TypeError`.
 
+### Fixed
+
+- `GlobalHotKeyEvent.set_event_handler` called on a subclass of `GlobalHotKeyEvent` after the first call changes nothing, as a later call on the class does, where it started a second handler that took some of the first handler's events.
+
 ## [0.10.0] - 2026-12-04
 
 ### Fixed

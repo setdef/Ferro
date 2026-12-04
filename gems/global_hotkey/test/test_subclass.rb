@@ -78,6 +78,34 @@ class TestSubclass < Minitest::Test
     assert_equal Mods.all.bits, Class.new(Mods).all.bits
   end
 
+  # global-hotkey sets its handler once for the process (src/lib.rs:118-124),
+  # so a call through a subclass of GlobalHotKeyEvent after the first sets
+  # nothing, as a later call on the class itself sets nothing: it starts no
+  # second handler thread, which would take some of the first handler's
+  # events. The hooks forward the events, so no key press is needed.
+  def test_set_event_handler_on_a_subclass_after_the_first_call_sets_nothing
+    (firsts, seconds, threads), = in_child(<<~RUBY)
+      g = Ferro::GlobalHotkey
+      native = g.const_get(:Native)
+      first = Thread::Queue.new
+      second = Thread::Queue.new
+      g::GlobalHotKeyEvent.set_event_handler { |event| first << event.id }
+      Class.new(g::GlobalHotKeyEvent).set_event_handler { |event| second << event.id }
+      ids = (1..20).to_a
+      ids.each { |id| native.__send__(:handler_forward, id, :Pressed) }
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+      got = []
+      while got.size + second.size < ids.size && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        id = first.pop(timeout: 0.1)
+        got << id if id
+      end
+      [got, second.size, Thread.list.count { |thread| thread.name == "ferro-global_hotkey handler" }]
+    RUBY
+
+    assert_equal (1..20).to_a, firsts
+    assert_equal [0, 1], [seconds, threads]
+  end
+
   def test_a_code_lookup_answers_the_predefined_value_whatever_the_receiver
     code = Class.new(Hotkey::Code)
 
