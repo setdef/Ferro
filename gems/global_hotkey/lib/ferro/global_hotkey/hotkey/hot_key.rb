@@ -103,11 +103,17 @@ module Ferro
         end
 
         def ==(other)
-          other.class == self.class && mods == other.mods && key == other.key && id == other.id
+          return false unless other.class == self.class
+
+          # @type var other: HotKey
+          mods == other.mods && key == other.key && id == other.id
         end
 
         def eql?(other)
-          other.class == self.class && mods.eql?(other.mods) && key.eql?(other.key) && id.eql?(other.id)
+          return false unless other.class == self.class
+
+          # @type var other: HotKey
+          mods.eql?(other.mods) && key.eql?(other.key) && id.eql?(other.id)
         end
 
         def hash

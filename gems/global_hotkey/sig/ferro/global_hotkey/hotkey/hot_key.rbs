@@ -388,11 +388,11 @@ module Ferro
         #
         #     held = Hotkey::HotKey.new_with_repeat(nil, Hotkey::Code::KeyR, true)
         #     held == Hotkey::HotKey.new(nil, Hotkey::Code::KeyR) # => true
-        def ==: (untyped other) -> bool
+        def ==: (Object? other) -> bool
         # Whether `other` is `==` to this hotkey with each field `eql?`, so a
         # hotkey that repeats and one that does not are one Hash key, as in
         # the crate's `Hash`, which leaves #repeat out.
-        def eql?: (untyped other) -> bool
+        def eql?: (Object? other) -> bool
         # A hash of the class, #mods, #key, and #id, the fields `==` compares,
         # as the crate's `Hash` does.
         def hash: () -> Integer
