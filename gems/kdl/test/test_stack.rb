@@ -103,6 +103,28 @@ class TestStack < Minitest::Test
     answers.each { |answer| assert_includes %w[Ferro::Kdl::KdlNode Ferro::Kdl::KdlEntry Ferro::Kdl::KdlError], answer }
   end
 
+  # A change that recurses over a deep document runs on the large stack, and
+  # so does the copy a change makes of a deep value read from a document.
+  # A change that nests a tree more deeply counts its levels again, so the
+  # calls that trust the count run on the large stack too.
+  def test_a_change_reaches_a_deep_document_on_another_thread
+    changed = in_child(<<~RUBY)
+      Thread.new do
+        text = ("a {" * #{DEPTH}) + ("}" * #{DEPTH})
+        document = Ferro::Kdl::KdlDocument.parse(text)
+        document.clear_format_recursive
+        read = document.nodes.first.dup
+        read.set_name("b")
+        node = Ferro::Kdl::KdlNode.parse("top")
+        node.set_children(document)
+        [read.to_s.start_with?("b {"), node.to_s.scan("{").size, node == node.dup, node.hash == node.dup.hash,
+          node.debug.scan("KdlNode {").size]
+      end.value
+    RUBY
+
+    assert_equal [true, DEPTH + 1, true, true, DEPTH + 1], changed
+  end
+
   # The garbage collector frees a document on whichever thread it runs, here
   # one whose stack is a Ruby thread's.
   def test_a_deep_document_is_freed_on_another_thread

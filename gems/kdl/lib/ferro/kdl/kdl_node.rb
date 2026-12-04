@@ -17,6 +17,8 @@ module Ferro
     #++
 
     class KdlNode
+      include Owned
+
       def self.parse(text)
         settle(Native.node_parse(text))
       end
@@ -34,11 +36,16 @@ module Ferro
       private_class_method :settle, :new, :allocate
 
       def initialize(native) # :nodoc:
-        @native = native.freeze
+        @native = native
       end
 
       def name
         Snapshot.identifier(Native.node_name(native))
+      end
+
+      def set_name(name)
+        writable!
+        Native.node_set_name(native, KdlIdentifier.from(name).__send__(:native))
       end
 
       def ty
@@ -46,8 +53,19 @@ module Ferro
         identifier && Snapshot.identifier(identifier)
       end
 
+      def set_ty(ty)
+        writable!
+        Native.node_set_ty(native, KdlIdentifier.from(ty).__send__(:native))
+      end
+
       def span
         Snapshot.span(Native.node_span(native))
+      end
+
+      def set_span(span)
+        writable!
+        first, second, shape = Arguments.span(span)
+        Native.node_set_span(native, first, second, shape)
       end
 
       def children
@@ -55,9 +73,54 @@ module Ferro
         document && Snapshot.document(document)
       end
 
+      def set_children(children)
+        writable!
+        Native.node_set_children(native, Arguments.typed(KdlDocument, children).__send__(:native))
+      end
+
+      def clear_children
+        writable!
+        Native.node_clear_children(native)
+      end
+
       def format
         fields = Native.node_format(native)
         fields && Snapshot.node_format(fields)
+      end
+
+      def set_format(format)
+        writable!
+        Native.node_set_format(native, Arguments.typed(KdlNodeFormat, format).deconstruct)
+      end
+
+      def clear_format
+        writable!
+        Native.node_clear_format(native)
+      end
+
+      def clear_format_recursive
+        writable!
+        Native.node_clear_format_recursive(native)
+      end
+
+      def autoformat
+        writable!
+        Native.node_autoformat(native)
+      end
+
+      def autoformat_no_comments
+        writable!
+        Native.node_autoformat_no_comments(native)
+      end
+
+      def ensure_v2
+        writable!
+        Native.node_ensure_v2(native)
+      end
+
+      def clear
+        writable!
+        Native.node_clear(native)
       end
 
       def entries

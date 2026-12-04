@@ -17,9 +17,10 @@ ferro-kdl applies them and the cases they leave to the gem.
 The gem is built in slices. The first reads a document, prints it, and
 binds the crate's error; the second adds the crate's value types,
 `KdlValue`, `KdlIdentifier`, and `NodeKey`; the third reads a document's
-tree. Each item the slices so far leave unbound is unfinished work,
-tracked by setdef/Ferro#273, and "What this release does not bind yet"
-lists them.
+tree; the fourth binds the crate's `&mut` API, starting with the methods
+that change a value in place. Each item the slices so far leave unbound
+is unfinished work, tracked by setdef/Ferro#273, and "What this release
+does not bind yet" lists them.
 
 ## Sources
 
@@ -54,17 +55,25 @@ iterators `iter` and `iter_children`; `KdlDocument#each`; `KdlEntry.parse`,
 `from_str`, and the readers `name`, `ty`, `value`, `span`, `format`, `len`,
 and `is_empty`, with `to_s`, `debug`, `==`, `eql?`, and `hash`; the three
 format types; `KdlError`; `KdlDiagnostic`; `KdlValue`; `KdlIdentifier`; and
-`NodeKey`.
+`NodeKey`. Of the `&mut` API, the methods that change a value in place
+("Changes"): on `KdlDocument`, `set_span`, `set_format`, `clear_format`,
+`clear_format_recursive`, `autoformat`, `autoformat_no_comments`, and
+`ensure_v2`; on `KdlNode`, `set_name`, `set_ty`, `set_span`,
+`set_children`, `clear_children`, `set_format`, `clear_format`,
+`clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
+`ensure_v2`, and `clear`; on `KdlEntry`, `set_name`, `set_value`,
+`set_ty`, `set_span`, `set_format`, `clear_format`, `keep_format`,
+`autoformat`, and `ensure_v2`.
 Everything else in kdl 6.7.1's public API waits for a later slice, as
 unfinished work and not as a deferral, since Ruby can bind each item. The
 list is the crate's whole remaining surface:
 
-- what makes or changes a document, a node, or an entry: the
-  constructors, `Default`, the setters, the `&mut` accessors and the
-  iterators over them, `push`, `insert`, `remove`, `retain`, the sorts,
-  `IndexMut`, `clear_format`, and `ensure_v2`;
-- the autoformat family, and the formatting types `FormatConfig` and its
-  builder;
+- what makes a document, a node, or an entry, or lends a `&mut`
+  reference into one: the constructors, `Default`, `KdlEntry`'s `From`
+  impls, the `&mut` accessors and the iterators over them, `push`,
+  `insert`, `remove`, `retain`, the sorts, and `IndexMut`;
+- the formatting type `FormatConfig` and its builder, and the
+  `autoformat_config` methods that take one;
 - `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
   to rebuild the value from its Ruby fields (see "Errors");
 - the `serde` feature's `de` and `se` modules, and the `v1` and
@@ -81,7 +90,7 @@ Ruby owns the public API (`lib/ferro/kdl`, with its RDoc and RBS in
 and the functions on `Ferro::Kdl::Native`, which Ruby calls and which the
 gem keeps private. `KdlDocument` is a plain Ruby class holding one
 `Native::Document`, so Ruby builds every exception, where its class is
-defined, and the native layer needs no Ruby class beyond `Native::Document`, `Native::Node`, and `Native::Entry`. The
+defined, and the native layer needs no Ruby class beyond the native values it wraps (`Native::Document`, `Native::Node`, `Native::Entry`, and `Native::Identifier`) and `Native::Snapshot`, which copies one for another Ractor ("Ractors"). The
 native functions that can fail answer the document, or `[input,
 diagnostics]` for the crate's `Err`, and `KdlDocument.settle` raises the
 `KdlError`. A function named `to_s`, `hash`, or `debug` on `Native` would
@@ -93,14 +102,14 @@ named for what it takes: `document_to_s`.
 The crate's readers answer `&` references into a tree, and the
 translation table's struct row answers a frozen copy for each, deeply
 (`translation.md`, "Structs, enums, and builders"). The native layer does
-not clone what it reads. Nothing changes a parsed tree, so `Native::Document`
-and `Native::Node` hold the tree's `Arc` and a path into it, the index of a
-node in each document on the way down (`place.rs`), and a reader answers
-the place of what it reads: `nodes` answers a `Native::Node` for each
-index, and `children` the `Native::Document` at the node's path. A
-reader of a document 20,000 levels deep therefore costs a path, not a
-copy of the subtree, and dropping what a reader answered drops no part of
-the tree.
+not clone what it reads. Nothing changes a tree that two places hold
+("Changes"), so `Native::Document` and `Native::Node` hold the tree's
+`Arc` and a path into it, the index of a node in each document on the way
+down (`place.rs`), and a reader answers the place of what it reads:
+`nodes` answers a `Native::Node` for each index, and `children` the
+`Native::Document` at the node's path. A reader of a document 20,000
+levels deep therefore costs a path, not a copy of the subtree, and
+dropping what a reader answered drops no part of the tree.
 A node parsed alone is the top of a tree of its own (`Root::Node`). An
 equal copy would read, compare, and print the same, so a caller cannot
 tell the shared place from a clone.
@@ -184,6 +193,82 @@ and `Hash#fetch` raise `IndexError` and `KeyError` for, so the rule names
 those classes for it (`translation.md`, "The error rule"). `entry.rs`
 holds both texts, and its Rust tests drive the real panics to pin them.
 
+## Changes
+
+The crate's methods that take `&mut self` and answer `()`, such as
+`set_name` and `autoformat`, change the receiver in place and answer
+`nil`, by the translation table's row for them (`translation.md`,
+"Structs, enums, and builders"). A setter takes what the crate's
+`impl Into<T>` parameter takes ("Conversions") and stores a copy, as the
+table's writer rule has it, so a `KdlDocument` passed to `set_children`
+stays the caller's to change. A frozen document, node, or entry refuses
+every change: the Ruby class raises `FrozenError` with itself as the
+`receiver`, and the native function refuses a frozen native value through
+magnus's `check_frozen` as well, so no Ruby object that shares a frozen
+native value can reach it.
+
+`KdlEntry#set_value` changes the value and not the text a parsed entry
+keeps for it in its format's `value_repr`, which `Display` prints while
+there is a format (`src/entry.rs:404-448`), so the entry prints the old
+value until `clear_format` or `autoformat`. That is the crate's behavior,
+and the RDoc of `set_value` says so, as `KdlIdentifier#set_value`'s does
+for its `repr`.
+
+### How a change reaches a tree
+
+Each native object holds its place behind a `Mutex` (`Held`,
+`place.rs`). A reader takes a clone of the place, the tree's `Arc` and a
+path, and reads through it with the lock released, so a print that runs
+without the GVL keeps the tree it started with. A change runs on a tree
+that the object holds alone, at its top. When anything else holds the
+tree (a reader's copy, a `dup`, a print without the GVL), or the
+object's place is inside a tree (a node that `KdlDocument#each` yielded),
+the change first clones the value at the place into a tree of its own,
+and changes that. This is the copy on write of ferro-usage_lib's `Held`,
+with the place added. So nothing changes a tree two places hold: what a
+reader answered keeps the value it read, a copy changes apart from its
+original, a print never sees a change, and a frozen native value can be
+shared between Ractors.
+
+A run of changes copies the tree once at most. The trap is a reader's
+copy that is still alive, which the garbage collector frees only when it
+runs: the next change after it copies the whole tree again, so code that
+alternates a reader of a large document and a change to it copies the
+document each time. The copy is the cost of giving the reader a value
+that does not change; cloning in every reader instead would make each
+read cost a copy of what it reads, which a read of a document 20,000
+levels deep cannot afford ("Readers").
+
+The lock is held only while a place is cloned or replaced and while kdl
+changes the tree, and nothing of Ruby's runs under it. A change keeps
+the GVL, as `debug` does ("The GVL"): releasing it while holding the
+lock would let another Ruby thread wait for the lock with the GVL held,
+while the change waits for the GVL to return.
+
+### The levels of a changed tree
+
+`Tree` counts the levels its document nests when it is made, and the
+calls that recurse trust the count to choose the calling thread's stack
+or a large one ("Stack overflow"). So each change says how far it
+reaches (`Reach`). A flat change touches one value and nothing it nests,
+such as `set_span` or an entry's `set_value`, and runs on the calling
+thread. A deep change recurses over the levels (`autoformat`,
+`clear_format_recursive`, `ensure_v2`) or replaces or drops what nests
+(`set_children`, `clear_children`, whose old children kdl drops
+recursively), so it runs on the large stack when the tree is deep, and
+the tree counts its levels again afterwards, whether kdl finished or
+panicked part of the way through. A tree that a change nested more
+deeply than the count says would otherwise print on a Ruby thread's
+1 MiB stack and end the process; `test_stack.rb` and `place.rs`'s Rust
+tests pin both. The clone a change makes of a shared value, and the copy
+`set_children` takes of its argument, run on the large stack too, since
+`Clone` recurses.
+
+A change can nest a tree more deeply than any parse could, one level at
+a time, and a tree deeper than the 256 MiB stack holds ends the process
+when it is printed, as a parse of one would ("What still ends the
+process").
+
 ## Errors
 
 kdl returns a `KdlError`, a struct with public fields, in `Err`
@@ -263,15 +348,14 @@ are fixed so equal documents hash alike. The hash keeps 62 bits, which a
 Ruby Integer holds without a Bignum. `debug` is Rust's text for the
 document, formatted by Rust, with the span in it.
 
-`dup` and `clone` give another Ruby object that holds the same native
-value. A document or a node holds nothing that changes in this slice, and
-the crate's `Clone` of an immutable value cannot be told from sharing it,
-so the gem does not call `Clone`. `KdlNode` compares, hashes, and prints
-the same way, by the crate's `PartialEq`, `Hash`, `Debug`, and `Display`
-(`src/node.rs:20-52`, `:820-824`), each run on the node at its place. This is the one place the first slice's design
-anticipates a later one: the slice that binds the methods that change a
-document gives each Ruby object a native value that no other object holds, and copies it
-in `initialize_copy`, as ferro-usage_lib and ferro-url do.
+`dup` and `clone` give another Ruby object with a native value of its
+own (`Owned#initialize_copy`), which holds the original's place and
+shares its tree until either changes ("Changes"), so a copy costs a
+pointer and behaves as the crate's `Clone` does. A frozen original
+clones frozen, native value included, and dups unfrozen. `KdlNode` and
+`KdlEntry` copy, compare, hash, and print the same way, by the crate's
+`PartialEq`, `Hash`, `Debug`, and `Display` (`src/node.rs:20-52`,
+`:820-824`), each run on the value at its place.
 
 ## Values
 
@@ -389,8 +473,10 @@ crate's, and in this gem it is the type's `from`: `KdlValue.from` and
 and themselves, by Rust's `From<T> for T`. Rust's `impl Into<T>` is `From`
 by a blanket impl, so a separate Ruby helper would repeat `from`, and the
 gem adds none for them. miette's `SourceSpan` has no class here, since kdl
-does not re-export it, so `set_span`'s parameter goes through
-`Arguments.span`. It reads an Integer as an offset with no length, an Array
+does not re-export it, so the parameter of every `set_span`, on an
+identifier, a document, a node, and an entry, goes through
+`Arguments.span`, and the native layer's `span.rs` hands the crate the
+Rust value miette converts. It reads an Integer as an offset with no length, an Array
 as `[offset, length]`, and a Range as a Range, and passes the native layer
 the numbers and which of miette's three conversions to make (`protocol.rs:
 585-640`): a pair, `Range<usize>`, or `RangeInclusive<usize>`. So the crate's
@@ -579,21 +665,31 @@ have, and the test asks for more than twenty.
 
 The extension marks itself Ractor-safe with `rb_ext_ractor_safe(true)`,
 and the `SAFETY` comment on that block in `ext/ferro_kdl/src/lib.rs`
-gives the reasons from Ruby's `extension.rdoc`. `Native::Document` and
-`Native::Node` hold a place in a tree that nothing changes after it is
-made, and kdl's document, node, and error are `Send` and `Sync`, which
-`document.rs` and `node.rs` assert at compile time, so a release that took either away fails the build. The
-native object is frozen when `KdlDocument` is made (`initialize`), and its
-class is `frozen_shareable`, so it is shared, never copied, which matters
-on Ruby 4.1: that Ruby copies an unshareable typed data object for another
-Ractor only through `_dump_data` and `_load_data`, which the gem does not
-define. A `KdlDocument` is a plain Ruby object that is not frozen, so
-another Ractor sent one gets a copy of it that holds the same native
-value; `Ractor.make_shareable` shares the document itself. `test_ractor.rb`
-runs a parse in another Ractor, sends an unfrozen document, and shares a
-shareable one. When a later slice gives a document native state that
-changes, it needs the `_dump_data`, `_load_data`, and `initialize_copy`
-hooks as ferro-url's `copy.rs` has them.
+gives the reasons from Ruby's `extension.rdoc`. `Native::Document`,
+`Native::Node`, and `Native::Entry` hold a place in a tree that nothing
+changes while another place holds it ("Changes"), and a frozen one
+refuses every change. kdl's document, node, entry, and error are `Send`
+and `Sync`, which `document.rs`, `node.rs`, and `entry.rs` assert at
+compile time, so a release that took either away fails the build. Their
+classes are `frozen_shareable`, so a frozen native value, which every
+reader's copy holds, is shared, never copied.
+
+A document, node, or entry the caller owns holds an unfrozen native
+value, so another Ractor sent one gets a copy, by the translation
+table's row for a value that is `Send` and not frozen. Ruby 4.0 makes
+the copy with `clone`, which runs `initialize_copy` on the Ruby object and
+then on the native value, and Ruby 4.1 copies the native value through
+its `_dump_data` and `_load_data`, which answer and load a
+`Native::Snapshot` of the place, frozen and shareable (`place.rs`). Either
+way the copy shares the tree until either side changes it, which copies
+it first, so no tree is changed under another Ractor.
+`Native::Snapshot` refuses `Marshal.dump` in the words Ruby used before
+the hooks existed (`no _dump_data is defined for class
+Ferro::Kdl::Native::Document`), since kdl has no format for a tree but
+its text. `test_ractor.rb` runs a parse in another Ractor, sends an
+unfrozen document and changes each side apart, and shares a shareable
+one; `test_changes.rb` drives the hooks directly, since a Ractor's copy
+calls only one pair of them on any one Ruby.
 
 `Init_` resolves magnus's lazy class lookup for each wrapped type, `Document`,
 `Entry`, `Identifier`, and `Node`, on the main Ractor, so that Ractors which

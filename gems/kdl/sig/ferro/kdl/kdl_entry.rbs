@@ -7,8 +7,9 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-    # SPDX-SnippetComment: KdlEntry and the docs of its readers from kdl
-    #   6.7.1 src/entry.rs:9-124, 154-162, 196-216, 404-476
+    # SPDX-SnippetComment: KdlEntry and the docs of its readers and change
+    #   methods from kdl 6.7.1 src/entry.rs:9-216, 222-226,
+    #   404-476
     #++
 
     # An entry of a KdlNode: an argument, which is a value, or a property,
@@ -20,9 +21,12 @@ module Ferro
     # KdlEntry.parse and KdlEntry.from_str. A reader answers a frozen copy,
     # as Rust's `&KdlEntry` can be read and not changed through
     # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed entry is your own
-    # and not frozen. The crate's `KdlEntry::new`, `new_prop`, its `From`
-    # impls, and the methods that change an entry are not bound yet ([What
-    # this release binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
+    # and not frozen, and the methods named `set_*`, #clear_format,
+    # #keep_format, #autoformat, and #ensure_v2 change it in place
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's `KdlEntry::new`,
+    # `new_prop`, its `From` impls, and the methods that lend a `&mut`
+    # reference into an entry are not bound yet ([What this release
+    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
     # `KdlEntry.new` is private for now.
     #
     # Mirrors the crate's `KdlEntry`
@@ -86,6 +90,27 @@ module Ferro
       #     Ferro::Kdl::KdlEntry.parse("1").name # => nil
       def name: () -> KdlIdentifier?
 
+      # Sets the entry's name, which makes it a property, or removes it with
+      # `nil`, which makes it an argument, and answers `nil`. The entry keeps
+      # a copy, so a KdlIdentifier you pass stays yours.
+      #
+      # name
+      # :   String or KdlIdentifier, as KdlIdentifier.from takes them
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)), or `nil`, Rust's
+      #     `None`. Raises TypeError for another class.
+      #
+      # Raises FrozenError on a frozen entry, such as one a reader answered.
+      #
+      # Mirrors `KdlEntry::set_name`
+      # ([src/entry.rs:65](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#65)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("key=1")
+      #     entry.set_name("other")
+      #     entry.to_s # => "other=1"
+      def set_name: (String | KdlIdentifier | nil name) -> nil
+
       # The entry's value, a KdlValue, which is frozen.
       #
       # Mirrors `KdlEntry::value`
@@ -95,6 +120,35 @@ module Ferro
       #
       #     Ferro::Kdl::KdlEntry.parse("key=0x10").value.as_integer # => 16
       def value: () -> KdlValue
+
+      # Sets the entry's value, and answers `nil`.
+      #
+      # An entry that was parsed keeps the text its value was read as, in
+      # its #format, and prints that text until the format is cleared or
+      # autoformatted, so after `set_value` its #to_s still shows the old
+      # value. Call #clear_format or #autoformat to print the new one.
+      #
+      # value
+      # :   KdlValue, String, Integer, Float, `true`, `false`, or `nil`, as
+      #     KdlValue.from takes them
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
+      #     TypeError for another class, and RangeError for an Integer
+      #     outside 128 bits.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::set_value`
+      # ([src/entry.rs:80](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#80)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("key=1")
+      #     entry.set_value(2)
+      #     entry.value.as_integer # => 2
+      #     entry.to_s # => "key=1"
+      #     entry.clear_format
+      #     entry.to_s # => "key=2"
+      def set_value: (KdlValue | String | Integer | Float | bool | nil value) -> nil
 
       # The entry's type annotation, the `t` of `(t)1`, as a frozen
       # KdlIdentifier, or `nil` for an entry without one.
@@ -106,6 +160,25 @@ module Ferro
       #
       #     Ferro::Kdl::KdlEntry.parse("(u8)1").ty.value # => "u8"
       def ty: () -> KdlIdentifier?
+
+      # Sets the entry's type annotation, and answers `nil`. The crate's
+      # `set_ty` always sets one, so it takes no `nil`.
+      #
+      # ty
+      # :   String or KdlIdentifier, as KdlIdentifier.from takes them.
+      #     Raises TypeError for another class, `nil` included.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::set_ty`
+      # ([src/entry.rs:111](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#111)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("1")
+      #     entry.set_ty("u8")
+      #     entry.to_s # => "(u8)1"
+      def set_ty: (String | KdlIdentifier ty) -> nil
 
       # Where the entry was read, a Range of byte offsets into the text it
       # was parsed from, which `String#byteslice` reads: from its name, or
@@ -123,6 +196,21 @@ module Ferro
       #     text.byteslice(entry.span) # => "key=(t)2"
       def span: () -> Range[Integer]
 
+      # Sets the entry's span, which #span answers and nothing else reads,
+      # and answers `nil`. It takes what KdlDocument#set_span takes.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::set_span`
+      # ([src/entry.rs:96](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#96)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("1")
+      #     entry.set_span(4..5)
+      #     entry.span # => 4...6
+      def set_span: (Integer | [Integer, Integer] | Range[Integer] span) -> nil
+
       # The text the entry was read with, a frozen KdlEntryFormat, or `nil`
       # where the entry has none.
       #
@@ -133,6 +221,92 @@ module Ferro
       #
       #     Ferro::Kdl::KdlEntry.parse(" 1.0e2").format.value_repr # => "1.0e2"
       def format: () -> KdlEntryFormat?
+
+      # Sets the text the entry prints with, and answers `nil`. The
+      # `value_repr` is printed in place of the value.
+      #
+      # format
+      # :   KdlEntryFormat, whose `autoformat_keep` is `true` or `false`.
+      #     Raises TypeError for another class, and for another
+      #     `autoformat_keep`.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::set_format`
+      # ([src/entry.rs:126](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#126)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(" 255")
+      #     entry.set_format(entry.format.with(value_repr: "0xff"))
+      #     entry.to_s # => " 0xff"
+      def set_format: (KdlEntryFormat format) -> nil
+
+      # Removes the entry's format, so it prints its value as the crate
+      # writes it by default and #format answers `nil`, and clears the
+      # formatting of its name and type annotation. Answers `nil`.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::clear_format`
+      # ([src/entry.rs:144](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#144)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse("   name=1.03e2")
+      #     entry.clear_format
+      #     entry.to_s # => "name=103.0"
+      def clear_format: () -> nil
+
+      # Marks the entry's format to be kept by #autoformat, which then keeps
+      # the text of its value and the spaces before it, and answers `nil`.
+      # An entry without a format stays without one.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::keep_format`
+      # ([src/entry.rs:166](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#166)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(" 0x10 ")
+      #     entry.keep_format
+      #     entry.autoformat
+      #     entry.to_s # => " 0x10"
+      def keep_format: () -> nil
+
+      # Formats the entry as the crate formats one, and answers `nil`: its
+      # format goes, unless #keep_format marked it, in which case the text
+      # of its value and the spaces before it stay and the rest goes. Its
+      # name is autoformatted too.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::autoformat`
+      # ([src/entry.rs:173](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#173)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(" key=0x10 ")
+      #     entry.autoformat
+      #     entry.to_s # => "key=16"
+      def autoformat: () -> nil
+
+      # Rewrites the text of the entry's value as KDL version 2.0.0 writes
+      # it, and answers `nil`: a String that a bare identifier can write
+      # loses its quotes.
+      #
+      # Raises FrozenError on a frozen entry.
+      #
+      # Mirrors `KdlEntry::ensure_v2`
+      # ([src/entry.rs:224](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#224)).
+      #
+      # ### Example
+      #
+      #     entry = Ferro::Kdl::KdlEntry.parse(%( "plain"))
+      #     entry.ensure_v2
+      #     entry.to_s # => " plain"
+      def ensure_v2: () -> nil
 
       # The length of the entry's text, in bytes: the `bytesize` of #to_s,
       # which the crate prints to count.

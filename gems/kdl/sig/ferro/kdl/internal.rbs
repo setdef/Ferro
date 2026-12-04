@@ -154,6 +154,17 @@ module Ferro
       private def self.settle: (Native::Identifier | Native::diagnosed result) -> KdlIdentifier
     end
 
+    # What KdlDocument, KdlNode, and KdlEntry share as values the caller may
+    # change: a copy holds a native value of its own, which shares the tree
+    # until either changes, and a frozen one refuses every change.
+    module Owned
+      @native: Native::Document | Native::Node | Native::Entry
+
+      private def initialize_copy: (self source) -> void
+      private def initialize_clone: (self source, ?freeze: bool?) -> void
+      private def writable!: () -> void
+    end
+
     module Snapshot
       def self.span: ([Integer, Integer] pair) -> Range[Integer]
       def self.identifier: (Native::Identifier native) -> KdlIdentifier
@@ -171,6 +182,8 @@ module Ferro
     end
 
     class KdlEntry
+      include Owned
+
       @native: Native::Entry
       private def self.new: (Native::Entry native) -> instance
       def initialize: (Native::Entry native) -> void
@@ -179,6 +192,8 @@ module Ferro
     end
 
     class KdlNode
+      include Owned
+
       @native: Native::Node
       private def self.new: (Native::Node native) -> instance
       def initialize: (Native::Node native) -> void
@@ -195,6 +210,8 @@ module Ferro
     end
 
     class KdlDocument
+      include Owned
+
       @native: Native::Document
 
       # Holds `native`, the crate's value, and freezes it.

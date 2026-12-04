@@ -16,6 +16,8 @@ module Ferro
     #++
 
     class KdlEntry
+      include Owned
+
       def self.parse(text)
         settle(Native.entry_parse(text))
       end
@@ -33,7 +35,7 @@ module Ferro
       private_class_method :settle, :new, :allocate
 
       def initialize(native) # :nodoc:
-        @native = native.freeze
+        @native = native
       end
 
       def name
@@ -41,22 +43,69 @@ module Ferro
         identifier && Snapshot.identifier(identifier)
       end
 
+      def set_name(name)
+        writable!
+        Native.entry_set_name(native, name.nil? ? nil : KdlIdentifier.from(name).__send__(:native))
+      end
+
       def ty
         identifier = Native.entry_ty(native)
         identifier && Snapshot.identifier(identifier)
+      end
+
+      def set_ty(ty)
+        writable!
+        Native.entry_set_ty(native, KdlIdentifier.from(ty).__send__(:native))
       end
 
       def value
         Snapshot.value(Native.entry_value(native))
       end
 
+      def set_value(value)
+        writable!
+        Native.entry_set_value(native, KdlValue.from(value).__send__(:parts))
+      end
+
       def span
         Snapshot.span(Native.entry_span(native))
+      end
+
+      def set_span(span)
+        writable!
+        first, second, shape = Arguments.span(span)
+        Native.entry_set_span(native, first, second, shape)
       end
 
       def format
         fields = Native.entry_format(native)
         fields && Snapshot.entry_format(fields)
+      end
+
+      def set_format(format)
+        writable!
+        *fields, keep = Arguments.typed(KdlEntryFormat, format).deconstruct
+        Native.entry_set_format(native, fields, Arguments.boolean(keep))
+      end
+
+      def clear_format
+        writable!
+        Native.entry_clear_format(native)
+      end
+
+      def keep_format
+        writable!
+        Native.entry_keep_format(native)
+      end
+
+      def autoformat
+        writable!
+        Native.entry_autoformat(native)
+      end
+
+      def ensure_v2
+        writable!
+        Native.entry_ensure_v2(native)
       end
 
       def len

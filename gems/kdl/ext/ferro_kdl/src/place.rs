@@ -1,34 +1,45 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! Places in a `Tree`: where a document, a node, or an entry that a reader
-//! answered sits in the tree it came from
-//! (`doc/contributors/design/gems/kdl.md`, "Readers").
+//! Places in a `Tree`, and how a native object holds one
+//! (`doc/contributors/design/gems/kdl.md`, "Readers" and "Changes").
 //!
-//! Nothing changes a tree once it is made, so a reader answers its value's
-//! place in the tree, a shared `Arc` and a path, instead of a clone. A path
-//! is the index of a node in each document on the way down, and the
-//! children of the node a path leads to are the document at that path:
+//! A reader answers its value's place in the tree it came from, a shared
+//! `Arc` and a path, instead of a clone. A path is the index of a node in
+//! each document on the way down, and the children of the node a path leads
+//! to are the document at that path:
 //!
 //! - In a tree that holds a document, the document at `[]` is that
 //!   document, and the node at `[i, j]` is node `j` of the children of node
 //!   `i`.
 //! - In a tree that holds a node, the node at `[]` is that node, and the
 //!   document at `[]` is its children.
+//!
+//! An entry's place adds its index among the node's entries, or none for
+//! the entry a tree holds.
+//!
+//! Nothing changes a tree that more than one place holds. A change runs on
+//! the value of a tree its object holds alone, at the top: when the tree is
+//! shared, or the object's place is inside it, the change first copies the
+//! value at the place into a tree of its own (`Held::change`). So what a
+//! reader answered keeps the value it read, and a print that runs without
+//! the GVL, which holds the tree's `Arc` too, never sees a change.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kdl::{KdlDocument, KdlEntry, KdlNode};
-use magnus::{Error, Ruby};
+use magnus::{method, prelude::*, typed_data::Obj, Error, RModule, Ruby, TypedData, Value};
 
-use crate::base_error;
-use crate::stack::{Root, Tree};
+use crate::stack::{self, Root, Tree};
+use crate::{base_error, capture, Panic};
 
-/// A tree, and a path of node indices into it.
+/// A tree, a path of node indices into it, and, for an entry, its index
+/// in the node at the path.
 #[derive(Clone)]
 pub struct Spot {
     tree: Arc<Tree>,
     path: Box<[usize]>,
+    entry: Option<usize>,
 }
 
 impl Spot {
@@ -37,6 +48,7 @@ impl Spot {
         Self {
             tree: Arc::new(tree),
             path: Box::default(),
+            entry: None,
         }
     }
 
@@ -47,6 +59,16 @@ impl Spot {
         Self {
             tree: Arc::clone(&self.tree),
             path: path.into_boxed_slice(),
+            entry: None,
+        }
+    }
+
+    /// The spot of entry `index` of the node at this spot.
+    pub fn entry_at(&self, index: usize) -> Self {
+        Self {
+            tree: Arc::clone(&self.tree),
+            path: self.path.clone(),
+            entry: Some(index),
         }
     }
 
@@ -66,10 +88,15 @@ impl Spot {
         node_in(&self.tree, &self.path)
     }
 
-    /// Entry `index` of the node at this spot, or the entry the tree holds
-    /// where `index` is `None`.
-    pub fn entry(&self, index: Option<usize>) -> Option<&KdlEntry> {
-        entry_in(&self.tree, &self.path, index)
+    /// The entry at this spot: entry `entry` of the node at the path, or
+    /// the entry the tree holds.
+    pub fn entry(&self) -> Option<&KdlEntry> {
+        entry_in(&self.tree, &self.path, self.entry)
+    }
+
+    /// Whether this spot is the top of its tree.
+    fn is_top(&self) -> bool {
+        self.path.is_empty() && self.entry.is_none()
     }
 }
 
@@ -118,11 +145,455 @@ pub fn lost(ruby: &Ruby) -> Error {
     }
 }
 
+/// What a change does to a tree, which decides where it runs and whether
+/// the tree counts its levels again afterwards.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// Changes one value and nothing it nests: no recursion, and the levels
+    /// stay as they were.
+    Flat,
+    /// Recurses over the levels, or changes or drops what nests: it runs
+    /// on a large stack when the tree is deep (`stack::over`), and the tree
+    /// counts its levels again, whether the change finished or panicked.
+    Deep,
+}
+
+/// Why a change or a read of a held place did not happen.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// kdl panicked.
+    Panic(Panic),
+    /// The place's tree has no value there (`lost`).
+    Lost,
+    /// The object was allocated for a copy that has not given it a value.
+    Uninitialized,
+}
+
+impl Fault {
+    /// The Ruby exception for this fault.
+    pub fn into_error(self, ruby: &Ruby) -> Error {
+        match self {
+            Self::Panic(panic) => panic.into_error(ruby),
+            Self::Lost => lost(ruby),
+            Self::Uninitialized => {
+                Error::new(ruby.exception_type_error(), "uninitialized ferro-kdl value")
+            }
+        }
+    }
+}
+
+/// The value a native object holds: a place in a tree. An object Ruby
+/// allocated for a copy holds none until the copy gives it one, and
+/// reading it before then raises `TypeError`, as `Time.allocate.year`
+/// raises one.
+#[derive(Default)]
+pub struct Held(Mutex<Option<Spot>>);
+
+impl Held {
+    /// Holds `spot`.
+    pub const fn new(spot: Spot) -> Self {
+        Self(Mutex::new(Some(spot)))
+    }
+
+    /// The lock. Nothing panics while it is held: every call into kdl under
+    /// it runs under `catch_unwind`, so a poisoned lock holds a whole value.
+    /// Nothing of Ruby's runs under it either, so a Ruby thread never waits
+    /// for it while another holds it and waits for the GVL.
+    fn lock(&self) -> MutexGuard<'_, Option<Spot>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The place, as it is now: a clone of the `Arc` and the path. A change
+    /// never alters the tree a clone points to, so a reader, or a print
+    /// that runs without the GVL, keeps reading the value it started with.
+    pub fn spot(&self, ruby: &Ruby) -> Result<Spot, Error> {
+        self.place().map_err(|fault| fault.into_error(ruby))
+    }
+
+    /// The place, or `Fault::Uninitialized`.
+    pub fn place(&self) -> Result<Spot, Fault> {
+        self.lock().clone().ok_or(Fault::Uninitialized)
+    }
+
+    /// Holds `spot` in place of what it held.
+    pub fn set(&self, spot: Spot) {
+        let old = self.lock().replace(spot);
+        drop(old);
+    }
+
+    /// Runs `change` on the document this object holds.
+    pub fn change_document<R: Send>(
+        &self,
+        ruby: &Ruby,
+        reach: Reach,
+        change: impl FnOnce(&mut KdlDocument) -> R + Send,
+    ) -> Result<R, Error> {
+        self.document_changed(reach, change)
+            .map_err(|fault| fault.into_error(ruby))
+    }
+
+    /// Runs `change` on the node this object holds.
+    pub fn change_node<R: Send>(
+        &self,
+        ruby: &Ruby,
+        reach: Reach,
+        change: impl FnOnce(&mut KdlNode) -> R + Send,
+    ) -> Result<R, Error> {
+        self.node_changed(reach, change)
+            .map_err(|fault| fault.into_error(ruby))
+    }
+
+    /// Runs `change` on the entry this object holds.
+    pub fn change_entry<R: Send>(
+        &self,
+        ruby: &Ruby,
+        change: impl FnOnce(&mut KdlEntry) -> R + Send,
+    ) -> Result<R, Error> {
+        self.entry_changed(change)
+            .map_err(|fault| fault.into_error(ruby))
+    }
+
+    /// `change_document`, answering a `Fault`.
+    fn document_changed<R: Send>(
+        &self,
+        reach: Reach,
+        change: impl FnOnce(&mut KdlDocument) -> R + Send,
+    ) -> Result<R, Fault> {
+        self.change(
+            reach,
+            |spot| spot.document().cloned().map(Root::Document),
+            |root| matches!(root, Root::Document(_)),
+            |root| match root {
+                Root::Document(document) => Some(change(document)),
+                Root::Node(_) | Root::Entry(_) => None,
+            },
+        )
+    }
+
+    /// `change_node`, answering a `Fault`.
+    fn node_changed<R: Send>(
+        &self,
+        reach: Reach,
+        change: impl FnOnce(&mut KdlNode) -> R + Send,
+    ) -> Result<R, Fault> {
+        self.change(
+            reach,
+            |spot| spot.node().cloned().map(Root::Node),
+            |root| matches!(root, Root::Node(_)),
+            |root| match root {
+                Root::Node(node) => Some(change(node)),
+                Root::Document(_) | Root::Entry(_) => None,
+            },
+        )
+    }
+
+    /// `change_entry`, answering a `Fault`.
+    fn entry_changed<R: Send>(
+        &self,
+        change: impl FnOnce(&mut KdlEntry) -> R + Send,
+    ) -> Result<R, Fault> {
+        self.change(
+            Reach::Flat,
+            |spot| spot.entry().cloned().map(Root::Entry),
+            |root| matches!(root, Root::Entry(_)),
+            |root| match root {
+                Root::Entry(entry) => Some(change(entry)),
+                Root::Document(_) | Root::Node(_) => None,
+            },
+        )
+    }
+
+    /// Runs `change` on what the tree holds at its top, after making the
+    /// tree this object's alone: unless the object's place is the top of
+    /// its tree, which holds the kind of value `fits` accepts, and nothing
+    /// else holds the tree, `copy` clones the value at the place, on a large
+    /// stack, into a tree of its own first.
+    fn change<R: Send>(
+        &self,
+        reach: Reach,
+        copy: fn(&Spot) -> Option<Root>,
+        fits: fn(&Root) -> bool,
+        change: impl FnOnce(&mut Root) -> Option<R> + Send,
+    ) -> Result<R, Fault> {
+        let mut guard = self.lock();
+        let spot = guard.as_mut().ok_or(Fault::Uninitialized)?;
+        let alone =
+            spot.is_top() && fits(spot.tree.root()) && Arc::get_mut(&mut spot.tree).is_some();
+        if !alone {
+            let shared = spot.clone();
+            let root = stack::over(shared.depth(), move || copy(&shared))
+                .map_err(Fault::Panic)?
+                .ok_or(Fault::Lost)?;
+            *spot = Spot::top(Tree::new(root));
+        }
+        let tree = Arc::get_mut(&mut spot.tree).ok_or(Fault::Lost)?;
+        let outcome = run(tree, reach, change);
+        drop(guard);
+        outcome.map_err(Fault::Panic)?.ok_or(Fault::Lost)
+    }
+}
+
+/// Runs `change` on `tree`'s root, as `reach` says: on the calling thread,
+/// or over the tree's levels and counting them again afterwards, whether
+/// the change finished or panicked part of the way through.
+fn run<R: Send>(
+    tree: &mut Tree,
+    reach: Reach,
+    change: impl FnOnce(&mut Root) -> Option<R> + Send,
+) -> Result<Option<R>, Panic> {
+    match reach {
+        Reach::Flat => capture(|| change(tree.root_mut())),
+        Reach::Deep => {
+            let depth = tree.depth();
+            let outcome = stack::over(depth, || change(tree.root_mut()));
+            tree.recount();
+            outcome
+        }
+    }
+}
+
+/// A native class that holds a place: `Native::Document`, `Native::Node`,
+/// or `Native::Entry`.
+pub trait Holder: TypedData + Default + Sized {
+    /// The class's full name.
+    const CLASS: &'static str;
+
+    /// The place the object holds.
+    fn held(&self) -> &Held;
+
+    /// An object that holds `spot`.
+    fn holding(spot: Spot) -> Self;
+}
+
+/// `Ferro::Kdl::Native::Snapshot`: the place a native object held when
+/// Ruby 4.1 copied it for another Ractor. Nothing changes a tree that two
+/// places hold (`Held::change`), so it is frozen and shareable, and Ruby
+/// hands it to the receiver as it is. It names the class it was taken from,
+/// which the copy must have.
+#[magnus::wrap(
+    class = "Ferro::Kdl::Native::Snapshot",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
+pub struct Snapshot {
+    class: &'static str,
+    spot: Spot,
+}
+
+/// `initialize_copy`, which `dup` and `clone` run on the object Ruby
+/// allocated for a copy, and which Ruby 4.0 runs for another Ractor's copy
+/// of an unfrozen object: the copy holds the original's place, and the two
+/// share its tree until either changes (`Held::change`). It refuses a
+/// frozen copy and an original of another class, as Ruby's own
+/// `initialize_copy` does, in its words (`rb_obj_init_copy`, `object.c`).
+pub fn initialize_copy<T: Holder>(
+    ruby: &Ruby,
+    copy: Obj<T>,
+    original: Obj<T>,
+) -> Result<(), Error> {
+    copy.check_frozen()?;
+    if !copy.class().equal(original.class())? {
+        return Err(Error::new(
+            ruby.exception_type_error(),
+            "initialize_copy should take same class object",
+        ));
+    }
+    copy.held().set(original.held().spot(ruby)?);
+    Ok(())
+}
+
+/// `_dump_data`, which Ruby 4.1 calls to copy an unfrozen native value for
+/// another Ractor: a frozen, shareable `Snapshot` of its place.
+pub fn dump_data<T: Holder>(ruby: &Ruby, native: Obj<T>) -> Result<Obj<Snapshot>, Error> {
+    let snapshot = ruby.obj_wrap(Snapshot {
+        class: T::CLASS,
+        spot: native.held().spot(ruby)?,
+    });
+    snapshot.freeze();
+    Ok(snapshot)
+}
+
+/// `_load_data`, which Ruby 4.1 calls on the copy it allocated for another
+/// Ractor: the place `snapshot` holds, as `initialize_copy` copies it,
+/// refusing a frozen copy and a snapshot of another class.
+pub fn load_data<T: Holder>(ruby: &Ruby, copy: Obj<T>, snapshot: &Snapshot) -> Result<(), Error> {
+    if snapshot.class != T::CLASS {
+        return Err(Error::new(
+            ruby.exception_type_error(),
+            format!(
+                "a snapshot of {} cannot load into {}",
+                snapshot.class,
+                T::CLASS
+            ),
+        ));
+    }
+    copy.check_frozen()?;
+    copy.held().set(snapshot.spot.clone());
+    Ok(())
+}
+
+/// `Snapshot#_dump_data`, which `Marshal.dump` calls on the snapshot the
+/// native value's hook answered: `TypeError`, in the words Ruby used for
+/// the native class before it had the hook (`marshal.c`, `w_object`),
+/// since kdl has no format of its own for a tree but its text.
+fn refuse_marshal(ruby: &Ruby, snapshot: &Snapshot) -> Result<Value, Error> {
+    Err(Error::new(
+        ruby.exception_type_error(),
+        format!("no _dump_data is defined for class {}", snapshot.class),
+    ))
+}
+
+/// Defines `Native::Snapshot`, which Ruby never allocates.
+pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
+    let class = native.define_class("Snapshot", ruby.class_object())?;
+    class.undef_default_alloc_func();
+    class.define_private_method("_dump_data", method!(refuse_marshal, 0))?;
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no
+    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    let _ = <Snapshot as TypedData>::class(ruby);
+    Ok(())
+}
+
+/// Gives `$class`, which wraps a `$native`, an allocator, the
+/// `initialize_copy` that `dup`, `clone`, and Ruby 4.0's copy for another
+/// Ractor run, and the two hooks Ruby 4.1 copies an object with for another
+/// Ractor. A macro, since `method!` defines a function of its own, which
+/// cannot name a type parameter of the one around it.
+macro_rules! define_copies {
+    ($class:expr, $native:ty) => {{
+        let class: magnus::RClass = $class;
+        class.define_alloc_func::<$native>();
+        class.define_private_method(
+            "initialize_copy",
+            magnus::method!($crate::place::initialize_copy::<$native>, 1),
+        )?;
+        class.define_private_method(
+            "_dump_data",
+            magnus::method!($crate::place::dump_data::<$native>, 0),
+        )?;
+        class.define_private_method(
+            "_load_data",
+            magnus::method!($crate::place::load_data::<$native>, 1),
+        )?;
+    }};
+}
+pub(crate) use define_copies;
+
 #[cfg(test)]
 mod tests {
-    use super::{document_in, entry_in, node_in};
-    use crate::stack::{Root, Tree};
+    use std::sync::Arc;
+
+    use super::{document_in, entry_in, node_in, Fault, Held, Reach, Spot};
+    use crate::stack::{Root, Tree, SHALLOW};
+    use crate::Panic;
     use kdl::{KdlDocument, KdlNode};
+
+    fn held(text: &str) -> Held {
+        Held::new(Spot::top(Tree::new(Root::Document(text.parse().unwrap()))))
+    }
+
+    fn text(spot: &Spot) -> String {
+        spot.document().unwrap().to_string()
+    }
+
+    /// A document of `depth` levels, one node at each, built without
+    /// recursion.
+    fn nested(depth: usize) -> KdlDocument {
+        let mut document = KdlDocument::new();
+        for _ in 0..depth {
+            let mut node = KdlNode::new("a");
+            node.set_children(document);
+            document = KdlDocument::new();
+            document.nodes_mut().push(node);
+        }
+        document
+    }
+
+    /// What a reader answered, or a print without the GVL holds, keeps the
+    /// value it read: a change copies a tree anything else holds.
+    #[test]
+    fn a_change_copies_a_tree_something_else_holds() {
+        let held = held("a 1");
+        let before = held.place().unwrap();
+        held.document_changed(Reach::Flat, |document| document.nodes_mut().clear())
+            .unwrap();
+        let after = held.place().unwrap();
+        assert_eq!(text(&before), "a 1");
+        assert_eq!(text(&after), "");
+        assert!(!Arc::ptr_eq(&before.tree, &after.tree));
+    }
+
+    /// A change to a tree nothing else holds changes it in place, so a run
+    /// of changes copies nothing.
+    #[test]
+    fn a_change_to_a_tree_held_alone_copies_nothing() {
+        let held = held("a 1");
+        let tree = Arc::as_ptr(&held.place().unwrap().tree);
+        held.document_changed(Reach::Deep, KdlDocument::autoformat)
+            .unwrap();
+        assert_eq!(Arc::as_ptr(&held.place().unwrap().tree), tree);
+        assert_eq!(text(&held.place().unwrap()), "a 1\n");
+    }
+
+    /// An object whose place is inside a tree changes a copy of the value
+    /// there, in a tree of its own, and the tree it came from stays whole.
+    #[test]
+    fn a_place_inside_a_tree_changes_a_copy_of_its_value() {
+        let document = held("a { b }\nc");
+        let top = document.place().unwrap();
+        let node = Held::new(top.child(0));
+        node.node_changed(Reach::Flat, |node| node.set_name("z"))
+            .unwrap();
+        let changed = node.place().unwrap();
+        assert!(changed.is_top());
+        assert_eq!(changed.node().unwrap().to_string(), "z { b }\n");
+        assert_eq!(text(&document.place().unwrap()), "a { b }\nc");
+        let children = Held::new(changed);
+        children
+            .document_changed(Reach::Flat, |document| document.nodes_mut().clear())
+            .unwrap();
+        assert_eq!(
+            children.place().unwrap().document().unwrap().nodes(),
+            &[] as &[KdlNode]
+        );
+        assert_eq!(
+            node.place().unwrap().node().unwrap().to_string(),
+            "z { b }\n"
+        );
+    }
+
+    /// A deep change counts the levels again, even when kdl panics part of
+    /// the way through, so a call that trusts the count never runs a deep
+    /// tree's recursion on the calling thread's small stack.
+    #[test]
+    fn a_deep_change_counts_the_levels_again_even_when_it_panics() {
+        let held = Held::new(Spot::top(Tree::new(Root::Document(nested(2)))));
+        let outcome = held.document_changed(Reach::Deep, |document| {
+            document.nodes_mut()[0].set_children(nested(SHALLOW + 5));
+            panic!("part of the way");
+        });
+        assert_eq!(
+            outcome,
+            Err(Fault::Panic(Panic("part of the way".to_owned())))
+        );
+        assert_eq!(held.place().unwrap().depth(), SHALLOW + 6);
+        held.document_changed(Reach::Deep, |document| document.nodes_mut().clear())
+            .unwrap();
+        assert_eq!(held.place().unwrap().depth(), 0);
+    }
+
+    /// An object allocated for a copy holds nothing until the copy gives it
+    /// a place.
+    #[test]
+    fn an_object_allocated_for_a_copy_holds_nothing() {
+        let held = Held::default();
+        assert!(matches!(held.place(), Err(Fault::Uninitialized)));
+        assert_eq!(
+            held.entry_changed(kdl::KdlEntry::clear_format),
+            Err(Fault::Uninitialized)
+        );
+    }
 
     fn names(document: Option<&KdlDocument>) -> Vec<String> {
         document.map_or_else(Vec::new, |document| {

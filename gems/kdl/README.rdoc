@@ -29,12 +29,16 @@ error, with the position of each fault, for text that is not KDL. It
 reads a document's nodes and the values in them, with their names, type
 annotations, children, and positions, and binds the crate's value and
 identifier types, so Ruby code can make a KDL value or a name and compare
-it as the crate does. It cannot change a document yet; "What this release
-binds" lists what is there and what is not.
+it as the crate does. It changes a document, a node, or an entry in place
+with the crate's setters and its formatter, which lays a document out
+with one node to a line. It cannot yet reach into a document to change
+one of its nodes; "What this release binds" lists what is there and what
+is not.
 
-It is for Ruby code that reads, checks, or reprints KDL it did not write:
-reading another tool's configuration file, validating one and pointing at
-the line that is wrong, or passing a document through unchanged.
+It is for Ruby code that reads, checks, tidies, or reprints KDL it did
+not write: reading another tool's configuration file, validating one and
+pointing at the line that is wrong, formatting one, or passing a
+document through unchanged.
 
 Compared with other Ruby choices:
 
@@ -257,12 +261,17 @@ Ferro::Kdl::KdlEntry, with Ferro::Kdl::KdlNode.parse and
 Ferro::Kdl::KdlEntry.parse; Ferro::Kdl::KdlDocumentFormat,
 Ferro::Kdl::KdlNodeFormat, and Ferro::Kdl::KdlEntryFormat;
 Ferro::Kdl::KdlValue, with its variants; Ferro::Kdl::KdlIdentifier; and
-Ferro::Kdl::NodeKey, the key of a node's entry; and the iterators over a
-node and over a document's nodes. Not bound yet: the methods that make or change a document, a
-node, or an entry, the crate's +FormatConfig+ and autoformat methods, its
-+serde+ feature, and its +v1+ and +v1-fallback+ features, which read KDL
-version 1.0.0. Each is on the list for a later release, and CHANGELOG.md
-lists what each adds.
+Ferro::Kdl::NodeKey, the key of a node's entry; the iterators over a
+node and over a document's nodes; and the methods that change a
+document, a node, or an entry in place: the setters, +clear_format+,
++clear_format_recursive+, +autoformat+, +autoformat_no_comments+,
++keep_format+, +ensure_v2+, and a node's +clear_children+ and +clear+.
+Not bound yet: the constructors, the methods that lend a <tt>&mut</tt>
+reference into a document, a node, or an entry (such as +nodes_mut+ and
++get_mut+), the methods that add, remove, and sort a node's entries, the
+crate's +FormatConfig+, its +serde+ feature, and its +v1+ and
++v1-fallback+ features, which read KDL version 1.0.0. Each is on the
+list for a later release, and CHANGELOG.md lists what each adds.
 
 === Read and print a document
 
@@ -332,6 +341,43 @@ be lost raises +FrozenError+
 panics, <tt>authors[3]</tt> raises +IndexError+ and
 <tt>authors["other"]</tt> raises +KeyError+; Ferro::Kdl::KdlNode#get answers
 +nil+ instead.
+
+=== Change a document
+
+A parsed document, node, or entry is yours, and the crate's methods
+that take <tt>&mut self</tt> change it in place and answer +nil+: the
+setters, such as +set_name+ and +set_value+, and the formatting methods.
++autoformat+ lays a document out as the crate does, one node to a line,
+with children indented four spaces:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  document = Ferro::Kdl::KdlDocument.parse("package { name my-pkg; edition 2024; }\n")
+  document.autoformat
+  document.to_s # => "package {\n    name my-pkg\n    edition 2024\n}\n"
+
+  node = Ferro::Kdl::KdlNode.parse("edition 2024")
+  node.set_name("year")
+  node.set_ty("number")
+  node.to_s # => "(number)year 2024"
+
+  document.get("package").set_name("pkg") # raises FrozenError
+
+--
+SPDX-SnippetEnd
+++
+
+What a reader answers is a frozen copy, so changing it raises
++FrozenError+ rather than changing a copy that is then lost. The methods
+that reach into a document to change one of its nodes, such as the
+crate's +get_mut+, are not bound yet. A parsed entry prints the text its
+value was read as, so after +set_value+ call +clear_format+ or
++autoformat+ to print the new value
+({Changes}[rdoc-ref:Ferro::Kdl@Changes]).
 
 === Make and compare a value
 
@@ -435,7 +481,8 @@ the +rescue+ clause that covers it.
 
 Parsing and printing a document or a node run with Ruby's global VM lock
 released. A parsed document can be sent to another Ractor, which gets a
-copy, or shared when you freeze it with <tt>Ractor.make_shareable</tt>.
+copy that changes apart from yours, or shared when you freeze it with
+<tt>Ractor.make_shareable</tt>.
 What a reader answers is frozen, and shared as it is. The
 {Threads and Ractors}[rdoc-ref:Ferro::Kdl@Threads+and+Ractors] section of
 the reference's Ferro::Kdl page says more.

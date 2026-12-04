@@ -18,11 +18,11 @@ module Ferro
       end
 
       def self.document(native)
-        KdlDocument.__send__(:new, native).freeze
+        KdlDocument.__send__(:new, native.freeze).freeze
       end
 
       def self.node(native)
-        KdlNode.__send__(:new, native).freeze
+        KdlNode.__send__(:new, native.freeze).freeze
       end
 
       def self.nodes(natives)
@@ -30,7 +30,7 @@ module Ferro
       end
 
       def self.entry(native)
-        KdlEntry.__send__(:new, native).freeze
+        KdlEntry.__send__(:new, native.freeze).freeze
       end
 
       def self.entries(natives)

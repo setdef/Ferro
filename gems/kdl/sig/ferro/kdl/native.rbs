@@ -18,6 +18,13 @@ module Ferro
       def self.document_get: (Document document, String name) -> Node?
       def self.document_format: (Document document) -> [String, String]?
       def self.document_format_debug: (String leading, String trailing) -> String
+      def self.document_set_span: (Document document, Integer first, Integer second, Integer shape) -> nil
+      def self.document_set_format: (Document document, String leading, String trailing) -> nil
+      def self.document_clear_format: (Document document) -> nil
+      def self.document_clear_format_recursive: (Document document) -> nil
+      def self.document_autoformat: (Document document) -> nil
+      def self.document_autoformat_no_comments: (Document document) -> nil
+      def self.document_ensure_v2: (Document document) -> nil
       def self.node_parse: (String text) -> (Node | diagnosed)
       def self.node_from_str: (String text) -> (Node | diagnosed)
       def self.node_name: (Node node) -> Identifier
@@ -35,6 +42,18 @@ module Ferro
       def self.node_entries: (Node node) -> Array[Entry]
       def self.node_entry_iter_debug: (Node node, Integer position) -> String
       def self.node_children_iter_debug: (Node node, Integer position) -> String
+      def self.node_set_name: (Node node, Identifier name) -> nil
+      def self.node_set_span: (Node node, Integer first, Integer second, Integer shape) -> nil
+      def self.node_set_ty: (Node node, Identifier ty) -> nil
+      def self.node_clear_format: (Node node) -> nil
+      def self.node_clear_format_recursive: (Node node) -> nil
+      def self.node_set_children: (Node node, Document children) -> nil
+      def self.node_clear_children: (Node node) -> nil
+      def self.node_set_format: (Node node, Array[String] fields) -> nil
+      def self.node_autoformat: (Node node) -> nil
+      def self.node_autoformat_no_comments: (Node node) -> nil
+      def self.node_ensure_v2: (Node node) -> nil
+      def self.node_clear: (Node node) -> nil
       def self.node_entry: (Node node, node_key_parts key) -> Entry?
       def self.node_get: (Node node, node_key_parts key) -> value_parts?
       def self.document_get_arg: (Document document, String name) -> value_parts?
@@ -54,6 +73,15 @@ module Ferro
       def self.entry_debug: (Entry entry) -> String
       def self.entry_eq: (Entry left, Entry right) -> bool
       def self.entry_hash: (Entry entry) -> Integer
+      def self.entry_set_name: (Entry entry, Identifier? name) -> nil
+      def self.entry_set_value: (Entry entry, value_parts value) -> nil
+      def self.entry_set_span: (Entry entry, Integer first, Integer second, Integer shape) -> nil
+      def self.entry_set_ty: (Entry entry, Identifier ty) -> nil
+      def self.entry_set_format: (Entry entry, Array[String] fields, bool autoformat_keep) -> nil
+      def self.entry_clear_format: (Entry entry) -> nil
+      def self.entry_keep_format: (Entry entry) -> nil
+      def self.entry_autoformat: (Entry entry) -> nil
+      def self.entry_ensure_v2: (Entry entry) -> nil
 
       ARGUMENT_OUT_OF_RANGE: String
       NO_SUCH_PROPERTY: String
@@ -99,6 +127,11 @@ module Ferro
       end
 
       class Identifier
+      end
+
+      # The place a native value held when Ruby 4.1 copied it for another
+      # Ractor, which its copy loads.
+      class Snapshot
       end
 
       # A KdlValue as the native layer reads it: the variant's number in

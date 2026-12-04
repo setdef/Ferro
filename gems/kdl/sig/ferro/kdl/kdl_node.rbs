@@ -7,9 +7,9 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
-    # SPDX-SnippetComment: KdlNode and the docs of its readers from kdl 6.7.1
-    #   src/node.rs:18-125, 150-186, 216-262, 330-350, 527-571, 781-801,
-    #   812-824
+    # SPDX-SnippetComment: KdlNode and the docs of its readers and change
+    #   methods from kdl 6.7.1 src/node.rs:18-125, 126-148, 150-186,
+    #   216-281, 330-360, 527-581, 781-801, 812-824
     #++
 
     # A node in a KdlDocument: a name, an optional type annotation, entries
@@ -21,8 +21,11 @@ module Ferro
     # a frozen copy of the node, as Rust's `&KdlNode` can be read and not
     # changed through, and every reader of a node answers a frozen copy in
     # turn ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed node is your
-    # own and not frozen. The crate's `KdlNode::new` and the methods that
-    # change a node are not bound yet ([What this release
+    # own and not frozen, and the methods named `set_*`, `clear*`,
+    # `autoformat*`, and #ensure_v2 change it in place
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's `KdlNode::new`
+    # and the methods that lend a `&mut` reference into a node or add and
+    # remove its entries are not bound yet ([What this release
     # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so `KdlNode.new`
     # is private for now.
     #
@@ -89,6 +92,26 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse(%("my node" 1)).name.value # => "my node"
       def name: () -> KdlIdentifier
 
+      # Sets the node's name, and answers `nil`. The node keeps a copy, so a
+      # KdlIdentifier you pass stays yours.
+      #
+      # name
+      # :   String or KdlIdentifier, as KdlIdentifier.from takes them
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
+      #     TypeError for another class.
+      #
+      # Raises FrozenError on a frozen node, such as one a reader answered.
+      #
+      # Mirrors `KdlNode::set_name`
+      # ([src/node.rs:82](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#82)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node.set_name("b")
+      #     node.to_s # => "b 1"
+      def set_name: (String | KdlIdentifier name) -> nil
+
       # The node's type annotation, the `t` of `(t)node`, as a frozen
       # KdlIdentifier, or `nil` for a node without one.
       #
@@ -100,6 +123,25 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse("(date)due").ty.value # => "date"
       #     Ferro::Kdl::KdlNode.parse("due").ty # => nil
       def ty: () -> KdlIdentifier?
+
+      # Sets the node's type annotation, and answers `nil`. The crate's
+      # `set_ty` always sets one, so it takes no `nil`.
+      #
+      # ty
+      # :   String or KdlIdentifier, as KdlIdentifier.from takes them.
+      #     Raises TypeError for another class, `nil` included.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::set_ty`
+      # ([src/node.rs:113](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#113)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("due 1")
+      #     node.set_ty("date")
+      #     node.to_s # => "(date)due 1"
+      def set_ty: (String | KdlIdentifier ty) -> nil
 
       # Where the node was read, a Range of byte offsets into the text it
       # was parsed from, which `String#byteslice` reads. The crate keeps the
@@ -116,6 +158,21 @@ module Ferro
       #     text.byteslice(node.span) # => "b 2"
       def span: () -> Range[Integer]
 
+      # Sets the node's span, which #span answers and nothing else reads,
+      # and answers `nil`. It takes what KdlDocument#set_span takes.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::set_span`
+      # ([src/node.rs:98](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#98)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a")
+      #     node.set_span([4, 2])
+      #     node.span # => 4...6
+      def set_span: (Integer | [Integer, Integer] | Range[Integer] span) -> nil
+
       # The node's children, the nodes between its braces, as a frozen
       # KdlDocument, or `nil` for a node without braces.
       #
@@ -128,6 +185,42 @@ module Ferro
       #     Ferro::Kdl::KdlNode.parse("a").children # => nil
       def children: () -> KdlDocument?
 
+      # Sets the node's children, and answers `nil`. The node keeps a copy,
+      # as Rust's move leaves nothing shared, so a later change to `children`
+      # does not reach the node.
+      #
+      # children
+      # :   KdlDocument. Raises TypeError for another class.
+      #
+      # Raises FrozenError on a frozen node. The children it replaces are
+      # freed as the crate frees them, recursively, on a large stack when the
+      # node nests deeply ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      #
+      # Mirrors `KdlNode::set_children`
+      # ([src/node.rs:231](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#231)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a")
+      #     node.set_children(Ferro::Kdl::KdlDocument.parse("b; c"))
+      #     node.children.nodes.size # => 2
+      def set_children: (KdlDocument children) -> nil
+
+      # Removes the node's children, braces included, so #children answers
+      # `nil`, and answers `nil`.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::clear_children`
+      # ([src/node.rs:236](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#236)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a { b }")
+      #     node.clear_children
+      #     node.to_s # => "a"
+      def clear_children: () -> nil
+
       # The spaces, comments, and terminator the node was read with, a
       # frozen KdlNodeFormat, or `nil` where the node has none.
       #
@@ -138,6 +231,107 @@ module Ferro
       #
       #     Ferro::Kdl::KdlNode.parse("a;").format.terminator # => ";"
       def format: () -> KdlNodeFormat?
+
+      # Sets the spaces, comments, and terminator the node prints with, and
+      # answers `nil`.
+      #
+      # format
+      # :   KdlNodeFormat. Raises TypeError for another class.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::set_format`
+      # ([src/node.rs:260](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#260)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1")
+      #     node.set_format(node.format.with(terminator: ";"))
+      #     node.to_s # => "a 1;"
+      def set_format: (KdlNodeFormat format) -> nil
+
+      # Removes the node's KdlNodeFormat: the spaces and comments around it,
+      # the space before its children, and its terminator, so #format
+      # answers `nil`. Answers `nil`. The entries keep their formatting, and
+      # so do the children (#clear_format_recursive clears those too).
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::clear_format`
+      # ([src/node.rs:134](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#134)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("  a  1 // note\n")
+      #     node.clear_format
+      #     node.to_s # => "a  1"
+      def clear_format: () -> nil
+
+      # Removes the formatting of the node, its name, its entries, and its
+      # children, as KdlDocument#clear_format_recursive does for a
+      # document, and answers `nil`.
+      #
+      # Raises FrozenError on a frozen node. The call recurses over the
+      # node's levels, on a large stack when it nests deeply.
+      #
+      # Mirrors `KdlNode::clear_format_recursive`
+      # ([src/node.rs:141](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#141)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a   0x10 {\n  b\n}")
+      #     node.clear_format_recursive
+      #     node.to_s # => "a 16 {\n    b}"
+      def clear_format_recursive: () -> nil
+
+      # Formats the node and everything in it as KdlDocument#autoformat
+      # formats a document, and answers `nil`.
+      #
+      # Raises FrozenError on a frozen node. The call recurses as
+      # KdlDocument#autoformat does.
+      #
+      # Mirrors `KdlNode::autoformat`
+      # ([src/node.rs:264](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#264)).
+      # The crate's `autoformat_config` takes a `FormatConfig`, which this
+      # release does not bind.
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a   1 { b; }")
+      #     node.autoformat
+      #     node.to_s # => "a 1 {\n    b\n}\n"
+      def autoformat: () -> nil
+
+      # Formats the node as #autoformat does, and removes every comment from
+      # it. Answers `nil`.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::autoformat_no_comments`
+      # ([src/node.rs:269](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#269)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a { // note\n b }")
+      #     node.autoformat_no_comments
+      #     node.to_s # => "a {\n    b\n}\n"
+      def autoformat_no_comments: () -> nil
+
+      # Rewrites the text of the node and everything in it as KDL version
+      # 2.0.0 writes it, as KdlDocument#ensure_v2 does, and answers `nil`.
+      #
+      # Raises FrozenError on a frozen node. The call recurses over the
+      # node's levels.
+      #
+      # Mirrors `KdlNode::ensure_v2`
+      # ([src/node.rs:358](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#358)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse(%(a "b" key="c"))
+      #     node.ensure_v2
+      #     node.to_s # => "a b key=c"
+      def ensure_v2: () -> nil
 
       # The node's entries, its arguments and properties in the order they
       # were written: a frozen Array of frozen KdlEntry copies.
@@ -256,6 +450,21 @@ module Ferro
       #
       #     Ferro::Kdl::KdlNode.parse("a { b }").is_empty # => true
       def is_empty: () -> bool
+
+      # Removes every entry, arguments and properties alike, and answers
+      # `nil`. The children stay.
+      #
+      # Raises FrozenError on a frozen node.
+      #
+      # Mirrors `KdlNode::clear`
+      # ([src/node.rs:573](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#573)).
+      #
+      # ### Example
+      #
+      #     node = Ferro::Kdl::KdlNode.parse("a 1 key=2 { b }")
+      #     node.clear
+      #     node.to_s # => "a { b }"
+      def clear: () -> nil
 
       # Writes the node as KDL text, with the formatting it was read with.
       #

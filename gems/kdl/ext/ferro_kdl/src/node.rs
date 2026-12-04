@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `Native::Node`, a `KdlNode` at its place in a tree, and the functions
-//! that read one (kdl 6.7.1 `src/node.rs`).
+//! that read and change one (kdl 6.7.1 `src/node.rs`).
 //!
 //! A node is one a document's reader answered, or one parsed alone, which
 //! is the top of a tree of its own (`place.rs`). A parse answers the node,
@@ -10,24 +10,39 @@
 //! `document.rs` does, and runs as a document's parse does: without the GVL,
 //! on a large stack.
 
-use kdl::{KdlError, KdlNode, KdlNodeFormat};
-use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
+use kdl::{KdlDocument, KdlError, KdlNode, KdlNodeFormat};
+use magnus::{function, prelude::*, typed_data::Obj, Error, RModule, Ruby, Value};
 
 use crate::document::{failure, Document};
 use crate::identifier::Identifier;
-use crate::place::{lost, Spot};
+use crate::place::{define_copies, lost, Held, Holder, Reach, Spot};
+use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{digest, gvl, Panic};
 
-/// A node at its place in a tree. Nothing changes the tree, and kdl's node
-/// is `Send` and `Sync`, so a frozen one is shareable.
+/// A node at its place in a tree. A change copies a tree that anything else
+/// holds before it changes it, and kdl's node is `Send` and `Sync`, so a
+/// frozen one is shareable.
 #[magnus::wrap(
     class = "Ferro::Kdl::Native::Node",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct Node(pub Spot);
+#[derive(Default)]
+pub struct Node(Held);
+
+impl Holder for Node {
+    const CLASS: &'static str = "Ferro::Kdl::Native::Node";
+
+    fn held(&self) -> &Held {
+        &self.0
+    }
+
+    fn holding(spot: Spot) -> Self {
+        Self(Held::new(spot))
+    }
+}
 
 /// Fails to compile if kdl's node stops being `Send` and `Sync`, which
 /// `frozen_shareable` relies on.
@@ -35,15 +50,15 @@ const fn assert_send_and_sync<T: Send + Sync>() {}
 const _: () = assert_send_and_sync::<KdlNode>();
 
 impl Node {
-    /// kdl's node.
-    pub(crate) fn kdl(&self, ruby: &Ruby) -> Result<&KdlNode, Error> {
-        self.0.node().ok_or_else(|| lost(ruby))
+    /// The node's place, as it is now.
+    pub(crate) fn spot(&self, ruby: &Ruby) -> Result<Spot, Error> {
+        self.0.spot(ruby)
     }
+}
 
-    /// The levels the tree nests.
-    fn depth(&self) -> usize {
-        self.0.depth()
-    }
+/// kdl's node at `spot`.
+pub fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlNode, Error> {
+    spot.node().ok_or_else(|| lost(ruby))
 }
 
 /// Raises a caught panic as the gem's base `Error`.
@@ -61,7 +76,7 @@ fn parse_with(
         stack::deep(|| parser(&text).map(|node| Spot::top(Tree::new(Root::Node(node)))))
     })?;
     Ok(match raised(ruby, outcome.and_then(|outcome| outcome))? {
-        Ok(spot) => ruby.obj_wrap(Node(spot)).as_value(),
+        Ok(spot) => ruby.obj_wrap(Node::holding(spot)).as_value(),
         Err(error) => failure(ruby, &error),
     })
 }
@@ -86,30 +101,36 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
 
 /// `name` (`src/node.rs:72`), a copy of the identifier.
 fn name(ruby: &Ruby, node: &Node) -> Result<Identifier, Error> {
-    Ok(Identifier(node.kdl(ruby)?.name().clone()))
+    let spot = node.spot(ruby)?;
+    Ok(Identifier(at(ruby, &spot)?.name().clone()))
 }
 
 /// `ty` (`src/node.rs:103`), a copy of the identifier.
 fn ty(ruby: &Ruby, node: &Node) -> Result<Option<Identifier>, Error> {
-    Ok(node.kdl(ruby)?.ty().cloned().map(Identifier))
+    let spot = node.spot(ruby)?;
+    Ok(at(ruby, &spot)?.ty().cloned().map(Identifier))
 }
 
 /// `span` (`src/node.rs:92`), as the offset and the length miette's
 /// `SourceSpan` holds.
 fn span(ruby: &Ruby, node: &Node) -> Result<(usize, usize), Error> {
-    let span = node.kdl(ruby)?.span();
+    let spot = node.spot(ruby)?;
+    let span = at(ruby, &spot)?.span();
     Ok((span.offset(), span.len()))
 }
 
 /// `children` (`src/node.rs:221`): the document at the node's own path.
 fn children(ruby: &Ruby, node: &Node) -> Result<Option<Document>, Error> {
-    Ok(node.kdl(ruby)?.children().map(|_| Document(node.0.clone())))
+    let spot = node.spot(ruby)?;
+    let found = at(ruby, &spot)?.children().is_some();
+    Ok(found.then(|| Document::holding(spot)))
 }
 
 /// `format` (`src/node.rs:250`), as its eight fields in the order the crate
 /// declares them.
 fn format(ruby: &Ruby, node: &Node) -> Result<Option<Vec<String>>, Error> {
-    Ok(node.kdl(ruby)?.format().map(|format| {
+    let spot = node.spot(ruby)?;
+    Ok(at(ruby, &spot)?.format().map(|format| {
         vec![
             format.leading.clone(),
             format.before_ty_name.clone(),
@@ -123,9 +144,9 @@ fn format(ruby: &Ruby, node: &Node) -> Result<Option<Vec<String>>, Error> {
     }))
 }
 
-/// `KdlNodeFormat`'s derived `Debug` (`src/node.rs:882`), of the format
-/// with these eight fields.
-fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
+/// The `KdlNodeFormat` with these eight fields, in the order the crate
+/// declares them, or `ArgumentError` for another number of them.
+fn format_of(ruby: &Ruby, fields: Vec<String>) -> Result<KdlNodeFormat, Error> {
     let [leading, before_ty_name, after_ty_name, after_ty, before_children, before_terminator, terminator, trailing] =
         <[String; 8]>::try_from(fields).map_err(|fields| {
             Error::new(
@@ -133,7 +154,7 @@ fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
                 format!("a node's format has 8 fields, not {}", fields.len()),
             )
         })?;
-    let format = KdlNodeFormat {
+    Ok(KdlNodeFormat {
         leading,
         before_ty_name,
         after_ty_name,
@@ -142,25 +163,33 @@ fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
         before_terminator,
         terminator,
         trailing,
-    };
+    })
+}
+
+/// `KdlNodeFormat`'s derived `Debug` (`src/node.rs:882`), of the format
+/// with these eight fields.
+fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
+    let format = format_of(ruby, fields)?;
     Ok(format!("{format:?}"))
 }
 
 /// `len` (`src/node.rs:563`): the number of entries.
 fn len(ruby: &Ruby, node: &Node) -> Result<usize, Error> {
-    Ok(node.kdl(ruby)?.len())
+    let spot = node.spot(ruby)?;
+    Ok(at(ruby, &spot)?.len())
 }
 
 /// `is_empty` (`src/node.rs:568`): whether the node has no entries.
 fn is_empty(ruby: &Ruby, node: &Node) -> Result<bool, Error> {
-    Ok(node.kdl(ruby)?.is_empty())
+    let spot = node.spot(ruby)?;
+    Ok(at(ruby, &spot)?.is_empty())
 }
 
 /// `KdlNode`'s `Display` (`src/node.rs:820-824`), without the GVL, on a
 /// large stack when the tree is deep.
 fn to_s(ruby: &Ruby, node: &Node) -> Result<String, Error> {
-    let depth = node.depth();
-    let spot = node.0.clone();
+    let spot = node.spot(ruby)?;
+    let depth = spot.depth();
     let outcome = gvl::released(ruby, move || {
         stack::over(depth, || spot.node().map(ToString::to_string))
     })?;
@@ -170,29 +199,33 @@ fn to_s(ruby: &Ruby, node: &Node) -> Result<String, Error> {
 /// `KdlNode`'s `Debug` (`src/node.rs:20`), on a large stack when the tree
 /// is deep.
 fn debug(ruby: &Ruby, node: &Node) -> Result<String, Error> {
-    let kdl = node.kdl(ruby)?;
-    raised(ruby, stack::over(node.depth(), || format!("{kdl:?}")))
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, stack::over(spot.depth(), || format!("{kdl:?}")))
 }
 
 /// `KdlNode`'s `PartialEq` (`src/node.rs:32-41`), which leaves the span
 /// out, on a large stack when either tree is deep.
 fn eq(ruby: &Ruby, left: &Node, right: &Node) -> Result<bool, Error> {
+    let (left, right) = (left.spot(ruby)?, right.spot(ruby)?);
     let depth = left.depth().max(right.depth());
-    let (left, right) = (left.kdl(ruby)?, right.kdl(ruby)?);
+    let (left, right) = (at(ruby, &left)?, at(ruby, &right)?);
     raised(ruby, stack::over(depth, || left == right))
 }
 
 /// `KdlNode`'s `Hash` (`src/node.rs:43-52`), which leaves the span out,
 /// through std's default hasher, on a large stack when the tree is deep.
 fn hash(ruby: &Ruby, node: &Node) -> Result<i64, Error> {
-    let kdl = node.kdl(ruby)?;
-    raised(ruby, stack::over(node.depth(), || digest(kdl)))
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, stack::over(spot.depth(), || digest(kdl)))
 }
 
 /// `KdlNode::iter`'s `EntryIter` (`src/node.rs:482-491`, `:529`), advanced
 /// past `position` entries: its derived `Debug` text.
 fn entry_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<String, Error> {
-    let kdl = node.kdl(ruby)?;
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
     raised(
         ruby,
         crate::capture(|| {
@@ -209,10 +242,11 @@ fn entry_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<String,
 /// `:540`), advanced past `position` nodes: its derived `Debug` text, which
 /// holds each child's, on a large stack when the tree is deep.
 fn children_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<String, Error> {
-    let kdl = node.kdl(ruby)?;
+    let spot = node.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
     raised(
         ruby,
-        stack::over(node.depth(), || {
+        stack::over(spot.depth(), || {
             let mut iter = kdl.iter_children();
             if let Some(skipped) = position.checked_sub(1) {
                 iter.nth(skipped);
@@ -222,12 +256,105 @@ fn children_iter_debug(ruby: &Ruby, node: &Node, position: usize) -> Result<Stri
     )
 }
 
-/// Defines `Native::Node` and the functions on `Native` that read one.
+/// Runs `change` on the node `node` holds, which it makes its own first
+/// (`place.rs`), refusing a frozen one as Ruby's `rb_check_frozen` does.
+fn changed<R: Send>(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    reach: Reach,
+    change: impl FnOnce(&mut KdlNode) -> R + Send,
+) -> Result<R, Error> {
+    node.check_frozen()?;
+    node.0.change_node(ruby, reach, change)
+}
+
+/// `set_name` (`src/node.rs:82`), with a copy of the identifier, as Rust's
+/// move leaves nothing aliased.
+fn set_name(ruby: &Ruby, node: Obj<Node>, name: &Identifier) -> Result<(), Error> {
+    let name = name.0.clone();
+    changed(ruby, node, Reach::Flat, |kdl| kdl.set_name(name))
+}
+
+/// `set_span` (`src/node.rs:98`), with the `impl Into<SourceSpan>` argument
+/// as miette converts it (`span.rs`).
+fn set_span(
+    ruby: &Ruby,
+    node: Obj<Node>,
+    first: usize,
+    second: usize,
+    shape: usize,
+) -> Result<(), Error> {
+    let span = Span::of(ruby, first, second, shape)?;
+    changed(ruby, node, Reach::Flat, |kdl| set_span!(kdl, span))
+}
+
+/// `set_ty` (`src/node.rs:113`), with a copy of the identifier.
+fn set_ty(ruby: &Ruby, node: Obj<Node>, ty: &Identifier) -> Result<(), Error> {
+    let ty = ty.0.clone();
+    changed(ruby, node, Reach::Flat, |kdl| kdl.set_ty(ty))
+}
+
+/// `clear_format` (`src/node.rs:134`).
+fn clear_format(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Flat, KdlNode::clear_format)
+}
+
+/// `clear_format_recursive` (`src/node.rs:141`), which recurses over the
+/// children.
+fn clear_format_recursive(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::clear_format_recursive)
+}
+
+/// `set_children` (`src/node.rs:231`), with a copy of the document, made on
+/// a large stack when its tree is deep. The children it replaces drop as
+/// the crate drops them, recursively, so the change reaches deep.
+fn set_children(ruby: &Ruby, node: Obj<Node>, children: &Document) -> Result<(), Error> {
+    let spot = children.spot(ruby)?;
+    let copy: Option<KdlDocument> =
+        raised(ruby, stack::over(spot.depth(), || spot.document().cloned()))?;
+    let copy = copy.ok_or_else(|| lost(ruby))?;
+    changed(ruby, node, Reach::Deep, |kdl| kdl.set_children(copy))
+}
+
+/// `clear_children` (`src/node.rs:236`), which drops the children as the
+/// crate drops them, recursively.
+fn clear_children(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::clear_children)
+}
+
+/// `set_format` (`src/node.rs:260`), of a format with these eight fields.
+fn set_format(ruby: &Ruby, node: Obj<Node>, fields: Vec<String>) -> Result<(), Error> {
+    let format = format_of(ruby, fields)?;
+    changed(ruby, node, Reach::Flat, |kdl| kdl.set_format(format))
+}
+
+/// `autoformat` (`src/node.rs:264`), which recurses over the children.
+fn autoformat(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::autoformat)
+}
+
+/// `autoformat_no_comments` (`src/node.rs:269`), which recurses over the
+/// children.
+fn autoformat_no_comments(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::autoformat_no_comments)
+}
+
+/// `ensure_v2` (`src/node.rs:358`), which recurses over the children.
+fn ensure_v2(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Deep, KdlNode::ensure_v2)
+}
+
+/// `clear` (`src/node.rs:573`), which empties the entries.
+fn clear(ruby: &Ruby, node: Obj<Node>) -> Result<(), Error> {
+    changed(ruby, node, Reach::Flat, KdlNode::clear)
+}
+
+/// Defines `Native::Node` and the functions on `Native` that read and
+/// change one.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
-    // Ruby never allocates a node: a parse or a reader makes one.
-    native
-        .define_class("Node", ruby.class_object())?
-        .undef_default_alloc_func();
+    // Ruby allocates a node only for a copy, which holds no value until the
+    // copy gives it one (`place.rs`).
+    define_copies!(native.define_class("Node", ruby.class_object())?, Node);
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
     // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Node as magnus::TypedData>::class(ruby);
@@ -250,6 +377,24 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         "node_children_iter_debug",
         function!(children_iter_debug, 2),
     )?;
+    native.define_singleton_method("node_set_name", function!(set_name, 2))?;
+    native.define_singleton_method("node_set_span", function!(set_span, 4))?;
+    native.define_singleton_method("node_set_ty", function!(set_ty, 2))?;
+    native.define_singleton_method("node_clear_format", function!(clear_format, 1))?;
+    native.define_singleton_method(
+        "node_clear_format_recursive",
+        function!(clear_format_recursive, 1),
+    )?;
+    native.define_singleton_method("node_set_children", function!(set_children, 2))?;
+    native.define_singleton_method("node_clear_children", function!(clear_children, 1))?;
+    native.define_singleton_method("node_set_format", function!(set_format, 2))?;
+    native.define_singleton_method("node_autoformat", function!(autoformat, 1))?;
+    native.define_singleton_method(
+        "node_autoformat_no_comments",
+        function!(autoformat_no_comments, 1),
+    )?;
+    native.define_singleton_method("node_ensure_v2", function!(ensure_v2, 1))?;
+    native.define_singleton_method("node_clear", function!(clear, 1))?;
     Ok(())
 }
 

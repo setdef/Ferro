@@ -17,6 +17,8 @@ module Ferro
     #++
 
     class KdlDocument
+      include Owned
+
       def self.parse(text)
         settle(Native.parse(text))
       end
@@ -38,11 +40,17 @@ module Ferro
       private_class_method :settle, :new, :allocate
 
       def initialize(native) # :nodoc:
-        @native = native.freeze
+        @native = native
       end
 
       def span
         Snapshot.span(Native.document_span(native))
+      end
+
+      def set_span(span)
+        writable!
+        first, second, shape = Arguments.span(span)
+        Native.document_set_span(native, first, second, shape)
       end
 
       def get(name)
@@ -79,6 +87,37 @@ module Ferro
       def format
         fields = Native.document_format(native)
         fields && Snapshot.document_format(fields)
+      end
+
+      def set_format(format)
+        writable!
+        format = Arguments.typed(KdlDocumentFormat, format)
+        Native.document_set_format(native, format.leading, format.trailing)
+      end
+
+      def clear_format
+        writable!
+        Native.document_clear_format(native)
+      end
+
+      def clear_format_recursive
+        writable!
+        Native.document_clear_format_recursive(native)
+      end
+
+      def autoformat
+        writable!
+        Native.document_autoformat(native)
+      end
+
+      def autoformat_no_comments
+        writable!
+        Native.document_autoformat_no_comments(native)
+      end
+
+      def ensure_v2
+        writable!
+        Native.document_ensure_v2(native)
       end
 
       def len

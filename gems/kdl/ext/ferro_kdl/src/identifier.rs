@@ -20,6 +20,7 @@ use kdl::{KdlError, KdlIdentifier};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 
 use crate::document::failure;
+use crate::span::{set_span, Span};
 use crate::{capture, digest, gvl, stack, Panic};
 
 /// An identifier. kdl's is `Send` and `Sync`, so a frozen one is shareable.
@@ -167,19 +168,8 @@ fn autoformat(ruby: &Ruby, identifier: &Identifier) -> Result<Identifier, Error>
     changed(ruby, identifier, KdlIdentifier::autoformat)
 }
 
-/// The text miette's `RangeInclusive<usize>` conversion panics with
-/// (miette 7.6.0 `src/protocol.rs:621-623`) for `0..=usize::MAX`.
-const INCLUSIVE_RANGE_OVERFLOW: &str = "length of inclusive range should fit in a usize";
-
-/// How `set_span` reads its two numbers.
-const OFFSET_AND_LENGTH: usize = 0;
-const EXCLUSIVE_RANGE: usize = 1;
-const INCLUSIVE_RANGE: usize = 2;
-
 /// `set_span` (`src/identifier.rs:55`), with the `impl Into<SourceSpan>`
-/// argument as miette converts it: `(offset, length)`, `Range<usize>`, or
-/// `RangeInclusive<usize>`, which `shape` names. An inclusive range over
-/// every `usize` is refused with the text miette panics with.
+/// argument as miette converts it (`span.rs`).
 fn set_span(
     ruby: &Ruby,
     identifier: &Identifier,
@@ -187,17 +177,8 @@ fn set_span(
     second: usize,
     shape: usize,
 ) -> Result<Identifier, Error> {
-    if shape == INCLUSIVE_RANGE && first == 0 && second == usize::MAX {
-        return Err(Error::new(
-            ruby.exception_range_error(),
-            INCLUSIVE_RANGE_OVERFLOW,
-        ));
-    }
-    changed(ruby, identifier, |copy| match shape {
-        OFFSET_AND_LENGTH => copy.set_span((first, second)),
-        EXCLUSIVE_RANGE => copy.set_span(first..second),
-        _ => copy.set_span(first..=second),
-    })
+    let span = Span::of(ruby, first, second, shape)?;
+    changed(ruby, identifier, |copy| set_span!(copy, span))
 }
 
 /// Defines `Native::Identifier` and the functions on `Native`.
@@ -231,12 +212,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::panic::{self, AssertUnwindSafe};
-
     use kdl::KdlIdentifier;
-
-    use super::INCLUSIVE_RANGE_OVERFLOW;
-    use crate::panic_of;
 
     /// The crate's `parsing` test (`src/identifier.rs:179-213`) reads an
     /// identifier whose span the gem reports as offset and length.
@@ -244,38 +220,5 @@ mod tests {
     fn a_parsed_identifier_has_its_span() {
         let parsed: KdlIdentifier = "foo".parse().unwrap();
         assert_eq!((parsed.span().offset(), parsed.span().len()), (0, 3));
-    }
-
-    /// `set_span` takes a pair, a `Range<usize>`, or a `RangeInclusive<usize>`,
-    /// as miette converts each.
-    #[test]
-    fn set_span_converts_pairs_and_ranges_as_miette_does() {
-        let mut identifier = KdlIdentifier::from("a");
-        let spans =
-            |identifier: &KdlIdentifier| (identifier.span().offset(), identifier.span().len());
-        identifier.set_span((3, 4));
-        assert_eq!(spans(&identifier), (3, 4));
-        identifier.set_span(2..5);
-        assert_eq!(spans(&identifier), (2, 3));
-        identifier.set_span(2..=5);
-        assert_eq!(spans(&identifier), (2, 4));
-        let (start, end) = (std::hint::black_box(5_usize), std::hint::black_box(2_usize));
-        identifier.set_span(start..end);
-        assert_eq!(spans(&identifier), (5, 0));
-        identifier.set_span(start..=end);
-        assert_eq!(spans(&identifier), (5, 0));
-        identifier.set_span(7_usize);
-        assert_eq!(spans(&identifier), (7, 0));
-    }
-
-    /// An inclusive range over every `usize` panics, which `set_span` refuses
-    /// first with the panic's text.
-    #[test]
-    fn an_inclusive_range_over_every_usize_panics_with_the_text_refused() {
-        let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
-            KdlIdentifier::from("a").set_span(0..=usize::MAX);
-        }));
-        let payload = outcome.unwrap_err();
-        assert_eq!(panic_of(&payload).0, INCLUSIVE_RANGE_OVERFLOW);
     }
 }

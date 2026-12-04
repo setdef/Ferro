@@ -7,9 +7,9 @@
 
 require "test_helper"
 
-# A parsed document is plain data that nothing changes, and the extension
-# keeps no Ruby value in a static, so the extension is marked Ractor-safe
-# and the native value inside a document is shareable
+# kdl's types are Send and Sync, nothing changes a tree that two places
+# hold, and the extension keeps no Ruby value in a static, so the extension
+# is marked Ractor-safe and a frozen native value is shareable
 # (doc/contributors/design/gems/kdl.md, "Ractors"). Without
 # rb_ext_ractor_safe, every native call from a non-main Ractor raises
 # Ractor::UnsafeError.
@@ -51,7 +51,7 @@ class TestRactor < Minitest::Test
   end
 
   # An unfrozen document is the sender's own, so another Ractor gets a copy of
-  # it, whose native value is shared, being frozen and shareable.
+  # it, whose native value shares the tree until either side changes it.
   def test_a_document_sent_to_another_ractor_is_copied_and_reads_alike
     result = run_script(<<~RUBY)
       document = Ferro::Kdl::KdlDocument.parse("node 1\\n")
@@ -60,6 +60,27 @@ class TestRactor < Minitest::Test
     RUBY
 
     assert_equal [false, "node 1\n", true, false], result
+  end
+
+  # A document the sender can change is copied for the receiver, so a
+  # change on either side stays there, and no tree is changed under
+  # another Ractor (doc/contributors/design/gems/kdl.md, "Ractors").
+  def test_a_changed_document_sent_to_another_ractor_changes_apart
+    result = run_script(<<~RUBY)
+      document = Ferro::Kdl::KdlDocument.parse("a { b }\\n")
+      document.set_span(3)
+      receiver = Ractor.new(document) do |sent|
+        before = sent.to_s
+        sent.autoformat
+        Ractor.receive
+        [before, sent.to_s, sent.span.begin]
+      end
+      document.clear_format_recursive
+      receiver.send(:go)
+      [*receiver.value, document.to_s]
+    RUBY
+
+    assert_equal ["a { b }\n", "a {\n    b\n}\n", 3, "a {\n    b}"], result
   end
 
   def test_a_shareable_document_crosses_to_another_ractor_by_reference

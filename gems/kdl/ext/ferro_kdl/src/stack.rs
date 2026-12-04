@@ -101,11 +101,7 @@ pub struct Tree {
 impl Tree {
     /// Holds `root`, counting its levels without recursion.
     pub fn new(root: Root) -> Self {
-        let depth = match &root {
-            Root::Document(document) => levels(document),
-            Root::Node(node) => node.children().map_or(0, levels) + 1,
-            Root::Entry(_) => 0,
-        };
+        let depth = count(&root);
         Self { root, depth }
     }
 
@@ -118,6 +114,27 @@ impl Tree {
     /// What the tree holds.
     pub const fn root(&self) -> &Root {
         &self.root
+    }
+
+    /// What the tree holds, to change. A change that can alter how deeply
+    /// it nests is followed by `recount`, or `depth` would be stale, and a
+    /// call that trusts it could overflow the calling thread's stack.
+    pub const fn root_mut(&mut self) -> &mut Root {
+        &mut self.root
+    }
+
+    /// Counts the levels again, without recursion, after a change.
+    pub fn recount(&mut self) {
+        self.depth = count(&self.root);
+    }
+}
+
+/// The most levels of nodes `root` nests.
+fn count(root: &Root) -> usize {
+    match root {
+        Root::Document(document) => levels(document),
+        Root::Node(node) => node.children().map_or(0, levels) + 1,
+        Root::Entry(_) => 0,
     }
 }
 
@@ -221,6 +238,25 @@ mod tests {
         node.set_children(nested(4));
         assert_eq!(Tree::new(Root::Node(node)).depth(), 5);
         assert_eq!(Tree::new(Root::Entry(KdlEntry::new(1))).depth(), 0);
+    }
+
+    /// A change that nests the tree more deeply is counted again, so the
+    /// shallow path never runs a deep tree's recursion on a small stack.
+    #[test]
+    fn a_tree_counts_its_levels_again_after_a_change() {
+        let mut tree = Tree::new(Root::Document(nested(2)));
+        assert_eq!(tree.depth(), 2);
+        if let Root::Document(document) = tree.root_mut() {
+            document.nodes_mut()[0].set_children(nested(SHALLOW + 5));
+        }
+        assert_eq!(tree.depth(), 2);
+        tree.recount();
+        assert_eq!(tree.depth(), SHALLOW + 6);
+        if let Root::Document(document) = tree.root_mut() {
+            document.nodes_mut()[0].clear_children();
+        }
+        tree.recount();
+        assert_eq!(tree.depth(), 1);
     }
 
     /// kdl's `Drop` recurses once per level, so a thread with a 64 KiB stack

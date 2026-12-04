@@ -111,6 +111,25 @@ class TestReadme < Minitest::Test
     ].each { |line| assert_includes README, line }
   end
 
+  def test_the_change_example
+    document = KdlDocument.parse("package { name my-pkg; edition 2024; }\n")
+    document.autoformat
+
+    assert_equal "package {\n    name my-pkg\n    edition 2024\n}\n", document.to_s
+    node = Kdl::KdlNode.parse("edition 2024")
+    node.set_name("year")
+    node.set_ty("number")
+
+    assert_equal "(number)year 2024", node.to_s
+    assert_raises(FrozenError) { document.get("package").set_name("pkg") }
+    [
+      %(document = Ferro::Kdl::KdlDocument.parse("package { name my-pkg; edition 2024; }\\n")),
+      %(document.to_s # => "package {\\n    name my-pkg\\n    edition 2024\\n}\\n"),
+      %(node.to_s # => "(number)year 2024"),
+      %(document.get("package").set_name("pkg") # raises FrozenError),
+    ].each { |line| assert_includes README, line }
+  end
+
   def test_the_value_with_no_order_answers_nil_and_false
     nan = Kdl::KdlValue.from(Float::NAN)
     one = Kdl::KdlValue.from(1.0)

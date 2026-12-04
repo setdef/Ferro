@@ -27,11 +27,12 @@ module Ferro
   # the crate one to one ([The kdl crate](rdoc-ref:Ferro::Kdl@The+kdl+crate)).
   #
   # This release reads and prints a document, raises KdlError, with each
-  # fault's position, for text that is not one, and reads a document's
-  # nodes (KdlNode), their entries (KdlEntry), and the values in them
-  # (KdlValue). It also binds the crate's identifier type, KdlIdentifier.
-  # The crate's other items, such as the editing methods, are not bound yet
-  # ([What this release
+  # fault's position, for text that is not one, reads a document's nodes
+  # (KdlNode), their entries (KdlEntry), and the values in them (KdlValue),
+  # and changes each in place with the crate's setters and formatting
+  # methods. It also binds the crate's identifier type, KdlIdentifier. The
+  # crate's other items, such as the methods that lend a `&mut` reference
+  # into a document, are not bound yet ([What this release
   # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
   #
   # ### Example
@@ -75,16 +76,20 @@ module Ferro
   # its diagnostics, KdlError and KdlDiagnostic; the readers of a document,
   # KdlNode, and KdlEntry, the iterators over a node (KdlNode::EntryIter
   # and KdlNode::ChildrenIter) and over a document (KdlDocument#each), and
-  # parsing a node or an entry alone;
+  # parsing a node or an entry alone; the methods that change a document,
+  # a node, or an entry in place, the setters, `clear_format`,
+  # `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
+  # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; KdlValue, with its
   # five variants; KdlIdentifier; and NodeKey.
   #
   # Not bound yet: the rest of the crate, which later releases add. That is
-  # the methods that make or change a
-  # document, a node, or an entry, the crate's `FormatConfig` and the
-  # autoformat methods, the crate's `serde` feature (its `de` and `se`
-  # modules), and its `v1` and `v1-fallback` features, which read KDL
-  # version 1.0.0.
+  # the constructors, the methods that lend a `&mut` reference into a
+  # document, a node, or an entry (such as `nodes_mut` and `get_mut`), the
+  # methods that add, remove, and sort a node's entries, the crate's
+  # `FormatConfig` and the `autoformat_config` methods that take one, the
+  # crate's `serde` feature (its `de` and `se` modules), and its `v1` and
+  # `v1-fallback` features, which read KDL version 1.0.0.
   #
   # ## Coming from Rust
   #
@@ -126,6 +131,9 @@ module Ferro
   # *   A `&` reference into a document, which Rust code reads and cannot
   #     change through, as `nodes()` and `children()` answer: a frozen copy
   #     ([Readers](rdoc-ref:Ferro::Kdl@Readers)).
+  # *   A method that takes `&mut self` and answers `()`, such as
+  #     `set_name` or `autoformat`: a method that changes the receiver in
+  #     place and answers `nil` ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
@@ -157,6 +165,38 @@ module Ferro
   # A reader answers the crate's type, such as KdlNode or KdlDocument, even
   # on an instance of a subclass, while KdlNode.parse and KdlEntry.parse
   # called on a subclass answer an instance of the subclass.
+  #
+  # ## Changes
+  #
+  # The crate's methods that take `&mut self` change the receiver in place:
+  # the setters, such as KdlNode#set_name and KdlEntry#set_value, and the
+  # formatting methods, such as KdlDocument#autoformat. Each answers `nil`,
+  # as Rust's `()` has nothing to give. A setter keeps a copy of what you
+  # pass, as Rust's move leaves nothing shared, so a document you pass to
+  # KdlNode#set_children stays yours to change.
+  #
+  #     document = Ferro::Kdl::KdlDocument.parse("a { b; }")
+  #     document.autoformat
+  #     document.to_s # => "a {\n    b\n}\n"
+  #
+  # A change reaches only its receiver. What a reader answered before it
+  # keeps the value it read, and so does a copy that `dup` or `clone` made:
+  #
+  #     nodes = document.nodes
+  #     document.clear_format_recursive
+  #     nodes.first.to_s # => "a {\n    b\n}\n"
+  #
+  # A frozen document, node, or entry refuses every change with
+  # FrozenError, and everything a reader answers is frozen, so code that
+  # reads like Rust's `document.nodes_mut()[0].set_name("z")` raises
+  # instead of changing a copy that is then lost:
+  #
+  #     document.nodes.first.set_name("z") # raises FrozenError
+  #
+  # A change keeps Ruby's global VM lock. One that recurses over the levels
+  # of a document, such as KdlDocument#autoformat, runs on a thread with a
+  # large stack when the document nests deeply, as printing does
+  # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
   #
   # ## Tuple variants
   #
@@ -245,8 +285,9 @@ module Ferro
   #     panic carries.
   #
   # FrozenError
-  # :   A setter called on a frozen KdlIdentifier, such as one a reader
-  #     answered, and a change to an Array a reader answered.
+  # :   A change to a frozen KdlDocument, KdlNode, KdlEntry, or
+  #     KdlIdentifier, such as one a reader answered, and a change to an
+  #     Array a reader answered.
   #
   # ArgumentError
   # :   A comparison of a KdlValue with a value that is not one, with `<`,
@@ -276,10 +317,10 @@ module Ferro
   # the call returns, since the crate has no way to stop one.
   #
   # The extension is marked safe for Ractors. A KdlDocument, KdlNode, or
-  # KdlEntry is
-  # plain data that nothing changes, so another Ractor sent one gets a copy
-  # of it, and a frozen one (`Ractor.make_shareable(document)`, or anything
-  # a reader answers) is shared by reference.
+  # KdlEntry that is not frozen is yours to change, so another Ractor sent
+  # one gets a copy of it, and a change on either side stays on that side.
+  # A frozen one (`Ractor.make_shareable(document)`, or anything a reader
+  # answers) is shared by reference.
   #
   # ## Limits
   #

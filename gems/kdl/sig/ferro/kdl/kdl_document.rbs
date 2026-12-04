@@ -8,8 +8,8 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0
     # SPDX-SnippetCopyrightText: 2020 Kat Marchán
     # SPDX-SnippetComment: KdlDocument and the docs of its readers, parse,
-    #   and print methods from kdl 6.7.1 src/document.rs:8-29, 63-84,
-    #   86-147, 160-200, 211-219, 336-376, 521-532, 554-561
+    #   print, and change methods from kdl 6.7.1 src/document.rs:8-29,
+    #   63-84, 86-147, 160-251, 336-376, 400-411, 521-532, 554-561
     #++
 
     # Represents a KDL document: the nodes of a file, with its formatting.
@@ -24,15 +24,16 @@ module Ferro
     # #nodes and #get read the document's nodes, and the other readers its
     # span, format, and length. Each reader answers a frozen copy, as Rust's
     # `&` reference can be read and not changed through
-    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). The crate's
-    # `KdlDocument::new`, its `Default`, and the methods that change a
-    # document are not bound yet ([What this release
+    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). The methods named `set_*`,
+    # `clear_*`, `autoformat*`, and #ensure_v2 change the document in place
+    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)). The crate's
+    # `KdlDocument::new`, its `Default`, and the methods that lend a `&mut`
+    # reference into a document are not bound yet ([What this release
     # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
     # `KdlDocument.new` is private for now.
     #
-    # A parsed document is not frozen, since the methods later releases
-    # bind will change it. `Ractor.make_shareable(document)` makes one
-    # shareable ([Threads and
+    # A parsed document is your own, not frozen, and changes in place.
+    # `Ractor.make_shareable(document)` makes one shareable ([Threads and
     # Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
     #
     # Mirrors the crate's `KdlDocument`
@@ -235,6 +236,31 @@ module Ferro
       #     text.byteslice(Ferro::Kdl::KdlDocument.parse(text).span) # => "a 1\nb 2"
       def span: () -> Range[Integer]
 
+      # Sets the document's span, which #span answers and nothing else reads,
+      # and answers `nil`.
+      #
+      # span
+      # :   An Integer offset, which makes an empty span there; an Array of an
+      #     offset and a length; or a Range of byte offsets, such as `2...5`
+      #     or `2..4`. These are what miette's `SourceSpan` converts from
+      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
+      #     TypeError for another class, and RangeError for a negative
+      #     number, one above `2**64 - 1`, and `0..(2**64 - 1)`, whose length
+      #     does not fit.
+      #
+      # Raises FrozenError on a frozen document, such as one a reader
+      # answered.
+      #
+      # Mirrors `KdlDocument::set_span`
+      # ([src/document.rs:75](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#75)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a 1")
+      #     document.set_span(2...5)
+      #     document.span # => 2...5
+      def set_span: (Integer | [Integer, Integer] | Range[Integer] span) -> nil
+
       # The spaces and comments around the document's nodes, a frozen
       # KdlDocumentFormat, or `nil` where the document has none. A comment
       # before a node is that node's, in its KdlNode#format.
@@ -248,6 +274,119 @@ module Ferro
       #     document.format.leading # => ""
       #     document.nodes.first.format.leading # => "// top\n"
       def format: () -> KdlDocumentFormat?
+
+      # Sets the spaces and comments around the document's nodes, and
+      # answers `nil`. The document keeps a copy, so `format` stays yours.
+      #
+      # format
+      # :   KdlDocumentFormat. Raises TypeError for another class.
+      #
+      # Raises FrozenError on a frozen document.
+      #
+      # Mirrors `KdlDocument::set_format`
+      # ([src/document.rs:207](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#207)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a\n")
+      #     document.set_format(Ferro::Kdl::KdlDocumentFormat.new(leading: "// top\n", trailing: ""))
+      #     document.to_s # => "// top\na\n"
+      def set_format: (KdlDocumentFormat format) -> nil
+
+      # Removes the spaces and comments around the document's nodes, so
+      # #format answers `nil`, and answers `nil`. The nodes keep theirs, a
+      # comment before a node included, since it is the node's
+      # (#clear_format_recursive clears those too).
+      #
+      # Raises FrozenError on a frozen document.
+      #
+      # Mirrors `KdlDocument::clear_format`
+      # ([src/document.rs:225](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#225)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("// top\na 1\n\n")
+      #     document.clear_format
+      #     document.to_s # => "// top\na 1\n"
+      def clear_format: () -> nil
+
+      # Removes the formatting of the document and of everything in it: the
+      # spaces and comments around each node and entry, and the text each
+      # value and name was written as, which the crate's default text
+      # replaces. Two documents that differ only in formatting compare equal
+      # afterwards. Answers `nil`.
+      #
+      # Raises FrozenError on a frozen document. The call recurses over the
+      # document's levels, on a large stack when it nests deeply
+      # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      #
+      # Mirrors `KdlDocument::clear_format_recursive`
+      # ([src/document.rs:231](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#231)).
+      #
+      # ### Example
+      #
+      #     left = Ferro::Kdl::KdlDocument.parse("a   1.0e2 // one\n")
+      #     right = Ferro::Kdl::KdlDocument.parse("a 100.0")
+      #     left.clear_format_recursive
+      #     right.clear_format_recursive
+      #     left == right # => true
+      def clear_format_recursive: () -> nil
+
+      # Formats the document as the crate formats one: each node on a line
+      # of its own, its children indented four spaces a level, with the
+      # comments kept. Answers `nil`.
+      #
+      # Raises FrozenError on a frozen document. The call recurses over the
+      # document's levels, on a large stack when it nests deeply. Each
+      # level's indentation is written again for every node in it, so a
+      # document nested thousands of levels deep grows by the square of its
+      # depth.
+      #
+      # Mirrors `KdlDocument::autoformat`
+      # ([src/document.rs:240](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#240)).
+      # The crate's `autoformat_config` takes a `FormatConfig`, which this
+      # release does not bind.
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("a { b { c { }; }; }")
+      #     document.autoformat
+      #     document.to_s # => "a {\n    b {\n        c {\n\n        }\n    }\n}\n"
+      def autoformat: () -> nil
+
+      # Formats the document as #autoformat does, and removes every comment
+      # from it. Answers `nil`.
+      #
+      # Raises FrozenError on a frozen document. The call recurses as
+      # #autoformat does.
+      #
+      # Mirrors `KdlDocument::autoformat_no_comments`
+      # ([src/document.rs:245](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#245)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse("// a comment\na { b; }")
+      #     document.autoformat_no_comments
+      #     document.to_s # => "a {\n    b\n}\n"
+      def autoformat_no_comments: () -> nil
+
+      # Rewrites the text of each node and entry as KDL version 2.0.0 writes
+      # it, and answers `nil`: each node's name and type annotation is
+      # written again from its value, and a String value that a bare
+      # identifier can write loses its quotes.
+      #
+      # Raises FrozenError on a frozen document. The call recurses over the
+      # document's levels, on a large stack when it nests deeply.
+      #
+      # Mirrors `KdlDocument::ensure_v2`
+      # ([src/document.rs:402](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#402)).
+      #
+      # ### Example
+      #
+      #     document = Ferro::Kdl::KdlDocument.parse(%(a "b"\n))
+      #     document.ensure_v2
+      #     document.to_s # => "a b\n"
+      def ensure_v2: () -> nil
 
       # The length of the document's text, in bytes: the `bytesize` of
       # #to_s, which the crate prints to count. The call runs with Ruby's

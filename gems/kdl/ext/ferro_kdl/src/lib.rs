@@ -10,7 +10,7 @@
 //! tree (`place.rs`), and
 //! `Native::Identifier` (`identifier.rs`).
 //!
-//! Two rules hold for every function:
+//! These rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
@@ -23,6 +23,10 @@
 //!   stack, and a document drops without recursion, so nesting a Ruby
 //!   thread's stack could not hold ends no process (`stack.rs`;
 //!   `doc/contributors/design/gems/kdl.md`, "Stack overflow").
+//! - A change runs on a tree no other object holds, copying the value at
+//!   its place first when another does, so a reader, a copy, or a print
+//!   without the GVL never sees a value change under it (`place.rs`;
+//!   `doc/contributors/design/gems/kdl.md`, "Changes").
 
 mod document;
 mod entry;
@@ -31,6 +35,7 @@ mod identifier;
 mod node;
 mod node_key;
 mod place;
+mod span;
 mod stack;
 mod value;
 
@@ -106,8 +111,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // This crate keeps no Ruby value in a static except magnus's class
     // lookups, and classes are shareable (extension.rdoc:2239-2240). kdl
     // keeps no state of its own between calls, and each wrapped type is
-    // `Send` and `Sync` (asserted where it is defined) and nothing changes
-    // it after it is made, so sharing one frozen is sound. Every other value a function touches is an
+    // `Send` and `Sync` (asserted where it is defined). A frozen one
+    // refuses every change (`check_frozen`), and a change copies a tree
+    // that any other object holds before it writes (`place.rs`), so sharing
+    // one frozen is sound. Every other value a function touches is an
     // argument, which Ruby guarantees is the calling Ractor's own or
     // shareable (extension.rdoc:2260-2261). `rb_ext_ractor_safe` takes a
     // plain flag, called from `Init_` as extension.rdoc:2218-2220 asks.
@@ -120,6 +127,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Ferro")?
         .define_module("Kdl")?
         .define_module("Native")?;
+    place::define(ruby, native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;
     identifier::define(ruby, native)?;

@@ -28,7 +28,7 @@ const NULL: usize = 4;
 
 /// The value `pair` stands for, `[tag, field]`, or the error magnus raises
 /// for a field that is not what its variant holds.
-fn value_of((tag, field): (usize, Value)) -> Result<KdlValue, Error> {
+pub fn value_of((tag, field): (usize, Value)) -> Result<KdlValue, Error> {
     Ok(match tag {
         STRING => KdlValue::String(String::try_convert(field)?),
         INTEGER => KdlValue::Integer(i128::try_convert(field)?),

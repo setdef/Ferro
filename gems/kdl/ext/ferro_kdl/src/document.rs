@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! `Native::Document`, which holds a parsed `KdlDocument`, and the functions
-//! that parse and print one (kdl 6.7.1 `src/document.rs`).
+//! `Native::Document`, which holds a `KdlDocument` at its place in a tree,
+//! and the functions that parse, print, and change one (kdl 6.7.1
+//! `src/document.rs`).
 //!
 //! A parse answers the document, or `[input, diagnostics]` for the
 //! `KdlError` kdl returns in `Err`, so Ruby builds the exception, where its
@@ -15,31 +16,46 @@
 //! A parse runs on a thread with a large stack, as does every other call
 //! that recurses over a document nested more than a few levels
 //! (`stack.rs`), and the document is held in a `Tree`, which drops without
-//! recursion. A reader answers the place of what it reads in that tree
-//! (`place.rs`).
+//! recursion. A reader answers the place of what it reads in that tree, and
+//! a change makes the tree the object's own first (`place.rs`).
 
 use kdl::{KdlDiagnostic, KdlDocument, KdlDocumentFormat, KdlError};
-use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
+use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
 
 use crate::node::Node;
-use crate::place::{lost, Spot};
+use crate::place::{define_copies, lost, Held, Holder, Reach, Spot};
+use crate::span::{set_span, Span};
 use crate::stack::{self, Root, Tree};
 use crate::{capture, digest, gvl, Panic};
 
 /// A document: one that was parsed, or the children of a node, at its
-/// place in the tree it came from (`place.rs`). Nothing changes a tree
-/// after it is made, and kdl's document is `Send` and `Sync`, so a frozen
-/// one is shareable (`doc/contributors/design/gems/kdl.md`, "Ractors"). The
-/// tree's `Arc` lets work without the GVL keep the document it reads,
-/// whatever Ruby does with the object meanwhile, and whichever of them
-/// drops it last takes it apart without recursion (`Tree`).
+/// place in the tree it came from (`place.rs`). A change copies a tree that
+/// anything else holds before it changes it, and kdl's document is `Send`
+/// and `Sync`, so a frozen one is shareable
+/// (`doc/contributors/design/gems/kdl.md`, "Ractors"). The tree's `Arc`
+/// lets work without the GVL keep the document it reads, whatever Ruby does
+/// with the object meanwhile, and whichever of them drops it last takes it
+/// apart without recursion (`Tree`).
 #[magnus::wrap(
     class = "Ferro::Kdl::Native::Document",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct Document(pub Spot);
+#[derive(Default)]
+pub struct Document(Held);
+
+impl Holder for Document {
+    const CLASS: &'static str = "Ferro::Kdl::Native::Document";
+
+    fn held(&self) -> &Held {
+        &self.0
+    }
+
+    fn holding(spot: Spot) -> Self {
+        Self(Held::new(spot))
+    }
+}
 
 /// Fails to compile if kdl's document stops being `Send` and `Sync`, which
 /// `frozen_shareable` and the extension's Ractor-safe mark rely on.
@@ -48,15 +64,15 @@ const _: () = assert_send_and_sync::<KdlDocument>();
 const _: () = assert_send_and_sync::<KdlError>();
 
 impl Document {
-    /// kdl's document.
-    pub(crate) fn kdl(&self, ruby: &Ruby) -> Result<&KdlDocument, Error> {
-        self.0.document().ok_or_else(|| lost(ruby))
+    /// The document's place, as it is now.
+    pub(crate) fn spot(&self, ruby: &Ruby) -> Result<Spot, Error> {
+        self.0.spot(ruby)
     }
+}
 
-    /// The levels the tree nests.
-    fn depth(&self) -> usize {
-        self.0.depth()
-    }
+/// kdl's document at `spot`.
+pub fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlDocument, Error> {
+    spot.document().ok_or_else(|| lost(ruby))
 }
 
 /// A parse function of kdl's: `KdlDocument::parse` (`src/document.rs:347`),
@@ -83,7 +99,7 @@ fn parse_with(ruby: &Ruby, text: String, parser: Parser) -> Result<Value, Error>
     .and_then(|outcome| outcome)
     .map_err(|panic| panic.into_error(ruby))?;
     Ok(match outcome {
-        Ok(spot) => ruby.obj_wrap(Document(spot)).as_value(),
+        Ok(spot) => ruby.obj_wrap(Document::holding(spot)).as_value(),
         Err(error) => failure(ruby, &error),
     })
 }
@@ -148,8 +164,8 @@ fn printed<T: Send>(
     document: &Document,
     print: fn(&KdlDocument) -> T,
 ) -> Result<T, Error> {
-    let depth = document.depth();
-    let spot = document.0.clone();
+    let spot = document.spot(ruby)?;
+    let depth = spot.depth();
     let outcome = gvl::released(ruby, move || {
         stack::over(depth, || spot.document().map(print))
     })?;
@@ -177,15 +193,17 @@ fn is_empty(ruby: &Ruby, document: &Document) -> Result<bool, Error> {
 /// `KdlDocument`'s `Debug` (`src/document.rs:23`), on a large stack when
 /// the tree is deep.
 fn debug(ruby: &Ruby, document: &Document) -> Result<String, Error> {
-    let kdl = document.kdl(ruby)?;
-    raised(ruby, stack::over(document.depth(), || format!("{kdl:?}")))
+    let spot = document.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, stack::over(spot.depth(), || format!("{kdl:?}")))
 }
 
 /// `KdlDocument`'s `PartialEq` (`src/document.rs:31-37`), which leaves the
 /// span out, on a large stack when either tree is deep.
 fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
+    let (left, right) = (left.spot(ruby)?, right.spot(ruby)?);
     let depth = left.depth().max(right.depth());
-    let (left, right) = (left.kdl(ruby)?, right.kdl(ruby)?);
+    let (left, right) = (at(ruby, &left)?, at(ruby, &right)?);
     raised(ruby, stack::over(depth, || left == right))
 }
 
@@ -194,27 +212,31 @@ fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
 /// number has 62 bits, so a Ruby Integer holds it without a Bignum. It runs
 /// on a large stack when the tree is deep.
 fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
-    let kdl = document.kdl(ruby)?;
-    raised(ruby, stack::over(document.depth(), || digest(kdl)))
+    let spot = document.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
+    raised(ruby, stack::over(spot.depth(), || digest(kdl)))
 }
 
 /// `span` (`src/document.rs:69`), as the offset and the length miette's
 /// `SourceSpan` holds.
 fn span(ruby: &Ruby, document: &Document) -> Result<(usize, usize), Error> {
-    let span = document.kdl(ruby)?.span();
+    let spot = document.spot(ruby)?;
+    let span = at(ruby, &spot)?.span();
     Ok((span.offset(), span.len()))
 }
 
 /// `nodes` (`src/document.rs:187`): each node at its place in the tree.
 fn nodes(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
-    let count = document.kdl(ruby)?.nodes().len();
-    Ok(ruby.ary_from_iter((0..count).map(|index| Node(document.0.child(index)))))
+    let spot = document.spot(ruby)?;
+    let count = at(ruby, &spot)?.nodes().len();
+    Ok(ruby.ary_from_iter((0..count).map(|index| Node::holding(spot.child(index)))))
 }
 
 /// `get` (`src/document.rs:80`): the node the crate finds, at its place in
 /// the tree, found by address among the document's nodes.
 fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, Error> {
-    let kdl = document.kdl(ruby)?;
+    let spot = document.spot(ruby)?;
+    let kdl = at(ruby, &spot)?;
     let found = raised(
         ruby,
         capture(move || {
@@ -224,13 +246,13 @@ fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, E
                 .position(|node| std::ptr::eq(node, found))
         }),
     )?;
-    Ok(found.map(|index| Node(document.0.child(index))))
+    Ok(found.map(|index| Node::holding(spot.child(index))))
 }
 
 /// `format` (`src/document.rs:197`), as its two fields.
 fn format(ruby: &Ruby, document: &Document) -> Result<Option<(String, String)>, Error> {
-    Ok(document
-        .kdl(ruby)?
+    let spot = document.spot(ruby)?;
+    Ok(at(ruby, &spot)?
         .format()
         .map(|format| (format.leading.clone(), format.trailing.clone())))
 }
@@ -241,13 +263,89 @@ fn format_debug(leading: String, trailing: String) -> String {
     format!("{:?}", KdlDocumentFormat { leading, trailing })
 }
 
+/// Runs `change` on the document `document` holds, which it makes its own
+/// first (`place.rs`), refusing a frozen one as Ruby's `rb_check_frozen`
+/// does.
+fn changed<R: Send>(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    reach: Reach,
+    change: impl FnOnce(&mut KdlDocument) -> R + Send,
+) -> Result<R, Error> {
+    document.check_frozen()?;
+    document.0.change_document(ruby, reach, change)
+}
+
+/// `set_span` (`src/document.rs:75`), with the `impl Into<SourceSpan>`
+/// argument as miette converts it (`span.rs`).
+fn set_span(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    first: usize,
+    second: usize,
+    shape: usize,
+) -> Result<(), Error> {
+    let span = Span::of(ruby, first, second, shape)?;
+    changed(ruby, document, Reach::Flat, |kdl| set_span!(kdl, span))
+}
+
+/// `set_format` (`src/document.rs:207`), of a format with these fields.
+fn set_format(
+    ruby: &Ruby,
+    document: Obj<Document>,
+    leading: String,
+    trailing: String,
+) -> Result<(), Error> {
+    changed(ruby, document, Reach::Flat, |kdl| {
+        kdl.set_format(KdlDocumentFormat { leading, trailing });
+    })
+}
+
+/// `clear_format` (`src/document.rs:225`).
+fn clear_format(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(ruby, document, Reach::Flat, KdlDocument::clear_format)
+}
+
+/// `clear_format_recursive` (`src/document.rs:231`), which recurses over
+/// the nodes.
+fn clear_format_recursive(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(
+        ruby,
+        document,
+        Reach::Deep,
+        KdlDocument::clear_format_recursive,
+    )
+}
+
+/// `autoformat` (`src/document.rs:240`), which recurses over the nodes.
+fn autoformat(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(ruby, document, Reach::Deep, KdlDocument::autoformat)
+}
+
+/// `autoformat_no_comments` (`src/document.rs:245`), which recurses over the
+/// nodes.
+fn autoformat_no_comments(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(
+        ruby,
+        document,
+        Reach::Deep,
+        KdlDocument::autoformat_no_comments,
+    )
+}
+
+/// `ensure_v2` (`src/document.rs:402`), which recurses over the nodes.
+fn ensure_v2(ruby: &Ruby, document: Obj<Document>) -> Result<(), Error> {
+    changed(ruby, document, Reach::Deep, KdlDocument::ensure_v2)
+}
+
 /// Defines `Native::Document` and the functions on `Native`.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
-    // Ruby never allocates a document: `parse` makes one, so no object
-    // exists without a value.
-    native
-        .define_class("Document", ruby.class_object())?
-        .undef_default_alloc_func();
+    // Ruby allocates a document only for a copy, which holds no value until
+    // the copy gives it one (`place.rs`).
+    define_copies!(
+        native.define_class("Document", ruby.class_object())?,
+        Document
+    );
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
     // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Document as magnus::TypedData>::class(ruby);
@@ -265,6 +363,19 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("document_get", function!(get, 2))?;
     native.define_singleton_method("document_format", function!(format, 1))?;
     native.define_singleton_method("document_format_debug", function!(format_debug, 2))?;
+    native.define_singleton_method("document_set_span", function!(set_span, 4))?;
+    native.define_singleton_method("document_set_format", function!(set_format, 3))?;
+    native.define_singleton_method("document_clear_format", function!(clear_format, 1))?;
+    native.define_singleton_method(
+        "document_clear_format_recursive",
+        function!(clear_format_recursive, 1),
+    )?;
+    native.define_singleton_method("document_autoformat", function!(autoformat, 1))?;
+    native.define_singleton_method(
+        "document_autoformat_no_comments",
+        function!(autoformat_no_comments, 1),
+    )?;
+    native.define_singleton_method("document_ensure_v2", function!(ensure_v2, 1))?;
     Ok(())
 }
 
