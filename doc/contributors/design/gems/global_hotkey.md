@@ -1277,6 +1277,24 @@ server that resets when its last client leaves forgets the mapping. The
 server needs Xvfb and xmodmap; only the tests that press keys need
 xdotool as well (`require_x_server(press: true)`), so without xdotool
 the manager tests still run and only the event tests skip, naming it.
+Two tests of repeat hold a key down through XTEST, with one `xdotool`
+command that presses it, sleeps, and releases it, so the server sees one
+key held and repeats it (`test/test_linux_events.rb`). global-hotkey asks
+the server for detectable auto-repeat (`x11/mod.rs:240-251`), so a repeat
+arrives as another `KeyPress` with no `KeyRelease` before it, and its
+thread sends a `Pressed` for it only when the hotkey's `repeat` is true
+(`x11/mod.rs:261-294`). The private Xvfb server repeats a held key after
+660 ms (`xset q` reports a delay of 660 and a rate of 25), and a probe
+measured one repeat every 50 ms after that: a 1.5 s hold gave 23 `Pressed`
+events, the first repeat at 0.70 s, and one `Released`. The tests hold
+for 1.5 s, which leaves 0.84 s beyond the delay for a loaded machine to
+schedule the server, and they leave the server's repeat settings alone,
+since every test shares the server. A repeating hotkey sends more than
+one `Pressed` and then exactly one `Released`, last. A hotkey that does
+not repeat sends one of each, though the server repeats the key all the
+same. Each test fails when the native layer rebuilds the `HotKey` with the
+other `repeat`. Both grab Control, Alt, Shift, and F19, a combination no
+other Linux test grabs.
 The GVL test for Linux manager calls stops the private server with
 `SIGSTOP`, so a `register` waits for it, and resumes it from a second
 thread; it resumes the server again in an `ensure`. The tests of
@@ -1338,10 +1356,9 @@ it skips the crate's handler and `send`, which the Carbon event runs.
 
 No test covers what needs a person or a permission:
 
-- a held key's repeats on Windows and X11 (`windows/mod.rs:82`,
-  `x11/mod.rs:269`), which need the system's own key repeat: the Windows
-  and X11 tests post one press, and the registration's `MOD_NOREPEAT` and
-  the X11 thread's `repeat` check are the crate's;
+- a held key's repeats on Windows (`windows/mod.rs:82`), which need the
+  system's own key repeat: the Windows tests post one press, and the
+  registration's `MOD_NOREPEAT` is the crate's;
 - the macOS media-key swallow (`macos/mod.rs:441-444`), which needs the
   event tap and so the Input Monitoring permission;
 - the window server's match of a pressed key against a registered hot

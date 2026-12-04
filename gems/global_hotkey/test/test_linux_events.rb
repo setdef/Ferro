@@ -24,6 +24,19 @@ class TestLinuxEvents < Minitest::Test
     def press
       system("xdotool", "key", "--delay", "100", "ctrl+alt+shift+F24") or raise "xdotool failed"
     end
+    # Holds +keys+ down for +seconds+ in one xdotool, so the X server sees
+    # one key held, and repeats it, until the same xdotool lets go.
+    def hold(keys, seconds)
+      system("xdotool", "keydown", keys, "sleep", seconds.to_s, "keyup", keys) or raise "xdotool failed"
+    end
+    # Reads events until a Released arrives, then the few that might
+    # follow it, and answers all of them in order.
+    def through_release(receiver)
+      events = []
+      events << receiver.recv_timeout(10) until events.last&.state&.debug == "Released"
+      sleep 0.3
+      events + receiver.try_iter.to_a
+    end
     def described(events)
       events.map { |event| [event.id, event.state.debug] }
     end
@@ -43,6 +56,12 @@ class TestLinuxEvents < Minitest::Test
       raise "only \#{receiver.len} of \#{count} events arrived" if receiver.len < count
     end
   RUBY
+
+  # How long the repeat tests hold a key, in seconds. The private server
+  # repeats a held key after 0.66 s, then every 50 ms (xset q, and 23
+  # repeats in a 1.5 s hold), so the hold leaves 0.84 s for a loaded
+  # machine to schedule the server and still repeat.
+  HOLD = 1.5
 
   def setup
     skip_unless_platform(:linux)
@@ -278,5 +297,42 @@ class TestLinuxEvents < Minitest::Test
 
     assert_equal "nil", status
     assert_includes errors, "handler stopped"
+  end
+
+  # global-hotkey's X11 thread sends a Pressed for each repeat of a held
+  # key only when the hotkey repeats (x11/mod.rs:269), and the one Released
+  # at the key's release. The private server repeats a held key after its
+  # delay (HOLD gives it room), and the presser holds the key through
+  # XTEST.
+  def test_a_repeating_hotkey_sends_a_press_for_each_repeat_and_one_release
+    (id, events), = run_child(<<~RUBY)
+      mods = G::Hotkey::Modifiers
+      repeating = G::Hotkey::HotKey.new_with_repeat(mods::CONTROL | mods::ALT | mods::SHIFT, G::Hotkey::Code::F19, true)
+      MANAGER.register(repeating)
+      hold("ctrl+alt+shift+F19", #{HOLD})
+      events = through_release(G::GlobalHotKeyEvent.receiver)
+      MANAGER.unregister(repeating)
+      [repeating.id, described(events)]
+    RUBY
+
+    assert_operator events.count([id, "Pressed"]), :>, 1
+    assert_equal [[id, "Released"]], events.reject { |event| event == [id, "Pressed"] }
+    assert_equal [id, "Released"], events.last
+  end
+
+  # The same hold of a hotkey that does not repeat sends its first press
+  # and nothing for the server's repeats.
+  def test_a_hotkey_that_does_not_repeat_sends_one_press_and_one_release_when_held
+    (id, events), = run_child(<<~RUBY)
+      mods = G::Hotkey::Modifiers
+      steady = G::Hotkey::HotKey.new(mods::CONTROL | mods::ALT | mods::SHIFT, G::Hotkey::Code::F19)
+      MANAGER.register(steady)
+      hold("ctrl+alt+shift+F19", #{HOLD})
+      events = through_release(G::GlobalHotKeyEvent.receiver)
+      MANAGER.unregister(steady)
+      [steady.id, described(events)]
+    RUBY
+
+    assert_equal press_and_release(id), events
   end
 end
