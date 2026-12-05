@@ -194,9 +194,9 @@ module Ferro
     # read where the stack it runs the read on runs short, after a fraction
     # of a second and with about 300 MB of memory held while it lasts, and
     # raises ArgumentError, naming the cycle the read went round. A document
-    # the crate reads to an end reads in full, however deeply it nests: the
-    # crate's parse takes more stack a level than the read, so the parse
-    # sets the limit ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+    # the crate reads to an end reads in full, as deep as the crate's parse
+    # reaches, since the parse takes more stack a level than the read
+    # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
     #
     # serde takes a struct's, an enum's, and each field's and variant's name
     # as text that lives as long as the program, so the gem keeps each
