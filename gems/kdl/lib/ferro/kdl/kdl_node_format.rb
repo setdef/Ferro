@@ -18,6 +18,10 @@ module Ferro
     class KdlNodeFormat < Data.define(
       :leading, :before_ty_name, :after_ty_name, :after_ty, :before_children, :before_terminator, :terminator, :trailing
     )
+      def initialize(**fields)
+        super(**Arguments.texts(fields))
+      end
+
       def self.default
         new("", "", "", "", "", "", "", "")
       end

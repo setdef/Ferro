@@ -58,7 +58,8 @@ module Ferro
 
       # Makes a format from its eight fields, as a Rust struct literal does,
       # each a String, by position in the order of the readers above or by
-      # name.
+      # name. A field that is not a String raises `TypeError` where the format
+      # is made.
       def self.new: (String leading, String before_ty_name, String after_ty_name, String after_ty, String before_children, String before_terminator, String terminator, String trailing) -> instance
                   | (leading: String, before_ty_name: String, after_ty_name: String, after_ty: String, before_children: String, before_terminator: String, terminator: String, trailing: String) -> instance
 

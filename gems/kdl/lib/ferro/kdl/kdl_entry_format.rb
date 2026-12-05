@@ -19,6 +19,10 @@ module Ferro
       :value_repr, :leading, :trailing, :after_ty, :before_ty_name, :after_ty_name, :after_key, :after_eq,
       :autoformat_keep
     )
+      def initialize(autoformat_keep:, **texts) # steep:ignore MethodParameterMismatch
+        super(autoformat_keep: Arguments.boolean(autoformat_keep), **Arguments.texts(texts)) # steep:ignore UnexpectedKeywordArgument
+      end
+
       def self.default
         new("", "", "", "", "", "", "", "", false)
       end

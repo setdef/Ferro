@@ -67,6 +67,12 @@ module Ferro
       # value of the field's type; any other raises `TypeError`, in Ruby's
       # words.
       def self.typed: [T] (Class | Module type, top value) -> T
+      # `value` where it is a String, or `nil` for `nil`, as `Option<String>`
+      # is; any other raises `TypeError`.
+      def self.text_or_nil: (top value) -> String?
+      # `fields` with each value checked to be a String, as the crate's
+      # `String` fields are; any other raises `TypeError`.
+      def self.texts: (Hash[Symbol, top] fields) -> Hash[Symbol, String]
       # `true` or `false`, as `bool` is; any other raises `TypeError`.
       def self.boolean: (top value) -> bool
       OFFSET_AND_LENGTH: Integer

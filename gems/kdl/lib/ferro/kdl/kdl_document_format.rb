@@ -16,6 +16,10 @@ module Ferro
     #++
 
     class KdlDocumentFormat < Data.define(:leading, :trailing)
+      def initialize(**fields)
+        super(**Arguments.texts(fields))
+      end
+
       def self.default
         new(leading: "", trailing: "")
       end

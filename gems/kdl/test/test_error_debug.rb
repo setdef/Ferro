@@ -117,9 +117,9 @@ class TestErrorDebug < Minitest::Test
     assert_raises(ArgumentError) { Kdl::KdlError.new(input: "y", diagnostics: [odd]).debug }
   end
 
-  def test_a_field_of_the_wrong_type_raises_type_error
-    wrong = Kdl::KdlDiagnostic.new(input: "y", span: 0...0, message: 1, label: nil, help: nil, severity: :Error)
-
-    assert_raises(TypeError) { wrong.debug }
+  def test_a_field_of_the_wrong_type_raises_type_error_where_the_diagnostic_is_made
+    assert_raises(TypeError) do
+      Kdl::KdlDiagnostic.new(input: "y", span: 0...0, message: 1, label: nil, help: nil, severity: :Error)
+    end
   end
 end

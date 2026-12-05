@@ -18,6 +18,19 @@ module Ferro
     class KdlDiagnostic < Data.define(:input, :span, :message, :label, :help, :severity)
       include HashByIdentity
 
+      def initialize(input:, span:, message:, label:, help:, severity:) # steep:ignore MethodParameterMismatch
+        Arguments.span(span)
+        fields = {
+          input: Arguments.typed(::String, input),
+          span:,
+          message: Arguments.text_or_nil(message),
+          label: Arguments.text_or_nil(label),
+          help: Arguments.text_or_nil(help),
+          severity: Arguments.typed(::Symbol, severity),
+        }
+        super(**fields)
+      end
+
       def self.help(diagnostic)
         Diagnosis.of_diagnostic(Arguments.typed(KdlDiagnostic, diagnostic)).help
       end

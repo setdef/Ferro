@@ -759,7 +759,13 @@ A diagnostic's `input` is the error's `input`, the same frozen String.
 kdl's parser builds every diagnostic from one `Arc<String>`
 (`src/v2_parser.rs:46-58`), so the native layer sends the text once.
 `KdlError.new` takes any input per diagnostic, as the Rust struct does,
-and a diagnostic built by hand can name another text.
+and a diagnostic built by hand can name another text. Each field of the
+error, of a diagnostic, and of the three format classes is checked for its
+class where the value is made (`Arguments.typed`, `.text_or_nil`, `.texts`),
+since Rust's type checker takes only a value of the field's type and
+Ruby's `Data` holds any: the error rule's breach of Ruby's own rules, a
+wrong type, raises `TypeError` at once, where the value would otherwise be
+negated or fail later in `debug` with a `NoMethodError`.
 
 The `span` is miette's `SourceSpan`, an offset and a length. The gem
 answers a Range of byte offsets, `offset...offset + length`, which

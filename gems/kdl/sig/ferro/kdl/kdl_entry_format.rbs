@@ -62,7 +62,8 @@ module Ferro
 
       # Makes a format from its nine fields, as a Rust struct literal does:
       # eight Strings and `autoformat_keep`, by position in the order of the
-      # readers above or by name.
+      # readers above or by name. A field of another class raises `TypeError`
+      # where the format is made.
       def self.new: (String value_repr, String leading, String trailing, String after_ty, String before_ty_name, String after_ty_name, String after_key, String after_eq, bool autoformat_keep) -> instance
                   | (value_repr: String, leading: String, trailing: String, after_ty: String, before_ty_name: String, after_ty_name: String, after_key: String, after_eq: String, autoformat_keep: bool) -> instance
 

@@ -41,6 +41,15 @@ module Ferro
         raise TypeError, "no implicit conversion of #{shown(value)} into #{type}"
       end
 
+      def self.text_or_nil(value)
+        object = _ = value
+        object.nil? ? nil : typed(::String, object)
+      end
+
+      def self.texts(fields)
+        fields.transform_values { |value| typed(::String, value) }
+      end
+
       def self.boolean(value)
         object = _ = value
         return object if true.equal?(object) || false.equal?(object)

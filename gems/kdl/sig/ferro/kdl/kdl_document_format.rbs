@@ -37,7 +37,9 @@ module Ferro
       # String.
       attr_reader trailing: String
 
-      # Makes a format from its two fields, as a Rust struct literal does.
+      # Makes a format from its two fields, as a Rust struct literal does. A
+      # field that is not a String raises `TypeError` where the format is
+      # made.
       #
       # leading
       # :   String, the text before the first node.

@@ -95,7 +95,10 @@ module Ferro
 
       # Returns a new KdlDiagnostic, a frozen value whose members are
       # `input`, `span`, `message`, `label`, `help`, and `severity`, in that
-      # order.
+      # order. A field of a class its type does not take, a String where a
+      # `Range` is wanted or a `message` that is not a String or `nil`,
+      # raises `TypeError` where the diagnostic is made, as Rust's type
+      # checker refuses it.
       def self.new: (String input, Range[Integer] span, String? message, String? label, String? help, Symbol severity) -> instance
                   | (input: String, span: Range[Integer], message: String?, label: String?, help: String?, severity: Symbol) -> instance
 

@@ -118,6 +118,47 @@ class TestErrors < Minitest::Test
     assert_raises(ArgumentError) { Kdl::KdlError.new("a", []) }
   end
 
+  def test_an_error_made_by_hand_refuses_a_field_of_the_wrong_class_at_once
+    diagnostic = failure.diagnostics.first
+
+    [5, nil, :a, ["a"]].each do |input|
+      assert_raises(TypeError) { Kdl::KdlError.new(input:, diagnostics: []) }
+    end
+    ["abc", nil, {}, 5].each do |diagnostics|
+      assert_raises(TypeError) { Kdl::KdlError.new(input: "a", diagnostics:) }
+    end
+    [1, "x", nil].each do |item|
+      assert_raises(TypeError) { Kdl::KdlError.new(input: "a", diagnostics: [diagnostic, item]) }
+    end
+  end
+
+  def test_an_error_made_by_hand_keeps_the_input_it_was_given
+    assert_equal "5", Kdl::KdlError.new(input: "5", diagnostics: []).input
+  end
+
+  def test_a_diagnostic_made_by_hand_refuses_a_field_of_the_wrong_class_at_once
+    fields = { input: "a", span: 0...1, message: "m", label: "l", help: "h", severity: :Warning }
+    wrongs = {
+      input: [5, nil, :a],
+      span: ["0...1", nil, 0.5, 0.5..1],
+      message: [1, :m],
+      label: [1, :l],
+      help: [1, :h],
+      severity: ["Error", nil, 1],
+    }
+
+    refute_nil Kdl::KdlDiagnostic.new(**fields)
+    wrongs.each do |field, values|
+      values.each do |wrong|
+        changed = fields.merge(field => wrong)
+
+        assert_raises(TypeError, "#{field}: #{wrong.inspect}") { Kdl::KdlDiagnostic.new(**changed) }
+        assert_raises(TypeError, "#{field}: #{wrong.inspect}") { Kdl::KdlDiagnostic.new(*changed.values) }
+        assert_raises(TypeError, "#{field}: #{wrong.inspect}") { Kdl::KdlDiagnostic.new(**fields).with(field => wrong) }
+      end
+    end
+  end
+
   def test_an_error_copies_as_a_ruby_exception_does
     error = failure
 

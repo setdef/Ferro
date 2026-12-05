@@ -20,7 +20,9 @@ module Ferro
 
       def initialize(input:, diagnostics:)
         super("Failed to parse KDL document")
-        @input = -input
+        @input = -Arguments.typed(::String, input)
+        diagnostics = Arguments.typed(::Array, diagnostics)
+        diagnostics.each { |diagnostic| Arguments.typed(KdlDiagnostic, diagnostic) }
         @diagnostics = diagnostics.dup.freeze
       end
 

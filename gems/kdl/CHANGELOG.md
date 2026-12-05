@@ -24,6 +24,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - miette's `Diagnostic` trait, which the crate implements for `KdlError`, `KdlDiagnostic`, and `De::Error`: `code`, `severity`, `help`, `url`, `source_code`, `labels`, `related`, and `diagnostic_source` on each, where on `KdlDiagnostic` the trait's `help` and `severity` are the class methods `KdlDiagnostic.help` and `.severity`, since its fields have those names. A labeled span is a Hash of `label`, `span`, and `primary`.
 - The crate's `v1-fallback` feature, offered at install (`gem install ferro-kdl -- --features=v1-fallback`), which implies `v1`: `parse` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier` reads KDL 1 where KDL 2 fails, and so does `from_str` on all of them but `KdlNode`, as in the crate, and `De.from_str`, which reads KDL 1 text as data. `Ferro::Kdl::FEATURES` lists `"v1-fallback"` in that build. Precompiled gems carry the defaults, without it, and a KDL 1 parse, `De.from_str`'s included, costs the memory `parse_v1` does.
 
+### Fixed
+
+- `KdlError.new`, `KdlDiagnostic.new`, and the three format classes' `new` raise `TypeError` at once for a field of the wrong class, where `KdlError.new(input: 5, diagnostics: [])` kept `-5` and `diagnostics: "abc"` failed later with `NoMethodError`.
+
 ### Changed
 
 - **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `KdlNode::EntryIterMut` or `KdlNode::ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.

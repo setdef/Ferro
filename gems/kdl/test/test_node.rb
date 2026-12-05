@@ -198,4 +198,32 @@ class TestNode < Minitest::Test
       Kdl::KdlDocumentFormat.default.with(leading: "a").debug
     assert_equal Kdl::KdlDocumentFormat.new(leading: "", trailing: ""), Kdl::KdlDocumentFormat.default
   end
+
+  def test_a_format_made_by_hand_refuses_a_field_that_is_not_a_string_at_once
+    [Kdl::KdlDocumentFormat, NodeFormat, Kdl::KdlEntryFormat].each do |format|
+      format.members.reject { |member| member == :autoformat_keep }.each do |member|
+        [1, nil, :a].each do |wrong|
+          assert_raises(TypeError, "#{format} #{member}: #{wrong.inspect}") { format.default.with(member => wrong) }
+        end
+      end
+    end
+    assert_raises(TypeError) { Kdl::KdlDocumentFormat.new(leading: 1, trailing: "") }
+    assert_raises(TypeError) { Kdl::KdlDocumentFormat.new("", nil) }
+    assert_raises(TypeError) { NodeFormat.new("", "", "", "", "", "", "", 1) }
+    assert_raises(TypeError) { Kdl::KdlEntryFormat.new("", "", "", "", "", "", "", 1, false) }
+  end
+
+  def test_an_entry_format_made_by_hand_refuses_a_field_that_is_not_true_or_false_at_once
+    [nil, 1, "true", :a].each do |wrong|
+      assert_raises(TypeError) { Kdl::KdlEntryFormat.default.with(autoformat_keep: wrong) }
+    end
+    assert_raises(TypeError) { Kdl::KdlEntryFormat.new("", "", "", "", "", "", "", "", nil) }
+    assert Kdl::KdlEntryFormat.default.with(autoformat_keep: true).autoformat_keep
+  end
+
+  def test_a_format_made_by_hand_still_reports_a_missing_or_unknown_field
+    assert_raises(ArgumentError) { Kdl::KdlDocumentFormat.new(leading: "") }
+    assert_raises(ArgumentError) { Kdl::KdlDocumentFormat.new(leading: "", trailing: "", extra: "") }
+    assert_raises(ArgumentError) { Kdl::KdlEntryFormat.new(value_repr: "") }
+  end
 end
