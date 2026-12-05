@@ -6,6 +6,9 @@
 #++
 
 require "test_helper"
+require "bounded_child"
+require "rbconfig"
+require "tmpdir"
 
 # The gem names the arboard it binds in one place a user reads (README),
 # one a tool reads (metadata), and two Cargo reads (manifest, lockfile).
@@ -54,6 +57,27 @@ class TestGem < Minitest::Test
   def test_features_are_frozen_strings
     assert_predicate Ferro::Arboard::FEATURES, :frozen?
     assert(Ferro::Arboard::FEATURES.all? { |name| name.is_a?(String) && name.frozen? })
+  end
+
+  # The default build reports no feature, so the test above has no name to
+  # check there. This one loads the gem in a child Ruby whose native layer
+  # reports one, as a build with the feature does: Rust hands Ruby a new
+  # String for each name, and FEATURES must freeze it.
+  def test_each_feature_name_the_native_layer_reports_is_frozen_in_every_build
+    Dir.mktmpdir("ferro-features") do |dir|
+      path = File.join(dir, "child.rb")
+      File.write(path, <<~RUBY)
+        module Ferro; module Arboard; module Native; end; end; end
+        reporting = Module.new { def features = [String.new("wayland-data-control")] }
+        Ferro::Arboard::Native.singleton_class.prepend(reporting)
+        require "ferro/arboard"
+        Ferro::Arboard::FEATURES.each { |name| puts "\#{name} \#{name.class} \#{name.frozen?}" }
+      RUBY
+      status, output = BoundedChild.run(RbConfig.ruby, "-I", File.join(ROOT, "lib"), path, limit: 30)
+
+      assert_predicate status, :success?, output
+      assert_equal "wayland-data-control String true\n", output
+    end
   end
 
   def test_the_readme_names_that_arboard
