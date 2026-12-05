@@ -453,6 +453,52 @@ unbound would leave something Ruby can match. An input on which an
 expression of the expansion panics is refused first, as [the error
 rule](#the-error-rule) says.
 
+### serde's data model
+
+| Rust | Ruby |
+|---|---|
+| a function generic over a type that implements serde's `Deserialize` or `Serialize`, in a crate that is a serde format (kdl's `de::from_str::<T>`, `se::to_string::<T>`) | the function, taking `T` as a leading argument, a description of the type in serde's data model, and with the other arguments alone reading or writing Ruby's data as a self-describing value. The description writes each of serde's kinds in serde's words: a Symbol for a kind without parts (`:bool`, `:i8` to `:u128`, `:f32`, `:f64`, `:char`, `:string`, `:bytes`, `:unit`, `:ignored_any`, and `:any` for Ruby's data), and an Array of the kind and its parts for the rest (`[:option, t]`, `[:seq, t]`, `[:tuple, t, ...]`, `[:map, k, v]`, `[:unit_struct, Klass]`, `[:newtype_struct, "Name", t]`, `[:tuple_struct, "Name", t, ...]`, `[:struct, Klass, {member: t}]`, and `[:enum, "Name", {Variant: v}]`, whose variants are `:unit`, `[:newtype, t]`, `[:tuple, t, ...]`, and `[:struct, Klass, {member: t}]`). A struct's description holds a `Data` class, whose members are the fields, in their order, and whose name is the struct's; a type that holds itself is an Array that holds itself. A description serde lacks raises `ArgumentError` or `TypeError` |
+| a value of each of serde's kinds, which the function reads or writes for `T` | the Ruby value the row for the Rust type has: `true` or `false`; an Integer, which converts to its width; a Float; a one-character String for a `char`, a String for a string, and a String's bytes for a byte array; `nil` for the unit and for `None`, and the value for `Some`; an Array for a sequence, a tuple, and a tuple struct; a Hash for a map; an instance of its `Data` class for a struct and a unit struct; the value it wraps for a newtype struct; and an enum's variant as serde's default form writes one, the Symbol of its name for a unit variant, and a Hash of one pair from that Symbol to what it holds for any other (`{Variant: value}`, `{Variant: [a, b]}`, `{Variant: instance}`). What a type does with the values a format hands it is what serde's derive and serde's impls do for the Rust type the description stands for |
+
+A serde format's functions are generic over the caller's type, and most
+of what the format does is reached only through what that type asks
+serde for: kdl reads the special field names `#0` and `#@port` from the
+field names a struct passes to `deserialize_struct`, and writes a unit
+variant only when a value calls `serialize_unit_variant`. A Ruby caller
+has no Rust type, but has values that stand for each of serde's kinds, and
+the type is a parameter of the function, which the const-generic row
+already turns into a leading argument. So the type is a leading argument,
+written in serde's data model, the vocabulary every serde format and type
+already share and serde's documentation lists, so a gem invents no
+schema. With no type, the function reads and writes Ruby's data as the
+self-describing value it already was, so adding the type changes nothing
+a caller had.
+
+Each kind takes the Ruby value its row elsewhere in this table gives the
+Rust type, so a struct is a `Data` class, as a struct with public fields
+is, and a field named `#0` is a member named `:"\#0"`. Ruby has no sum
+type, so an enum's variant takes the form serde's default representation
+gives it, which serde_derive calls externally tagged and serde_json writes
+as `"Variant"` and `{"Variant": value}` (serde_json 1.0.145
+`src/ser.rs:214-221`, `:233-265`), with a Symbol for the name, as a
+fieldless enum's variant is one; serde's `Unexpected`, which the trait
+row covers, is written the same way. The description says which kind a
+Hash of one pair is, a newtype variant that holds an Array or a tuple
+variant, which no value could say alone.
+
+A gem supplies the `Deserialize` that the described type lacks, and it is
+what a Rust caller of the format writes: serde's derive for a struct, an
+enum, and the struct kinds, and serde's impls for the rest, with their
+texts and their checks, so a missing field, an unknown variant, and a
+number outside its width raise as they would for the Rust type. serde
+takes names as `&'static str`, so a name is a static Symbol's, which Ruby
+keeps, and a list of field names, which serde takes as `&'static [&'static
+str]`, is kept once for each distinct list
+([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "serde's data model", which
+also records the options that lost: Ruby's data alone, a `Data` class
+alone, Ruby's `Struct`, a class per variant, a keyword argument, and a
+schema the gem invents).
+
 ### Sending to another Ractor
 
 | Rust | Ruby |

@@ -89,6 +89,22 @@ class TestRactor < Minitest::Test
 ], result
   end
 
+  # A type is Ruby's values and a Data class, which another Ractor reads,
+  # and the gem's walk of a typed value reads only shareable constants.
+  def test_another_ractor_reads_and_writes_a_value_of_a_type
+    result = run_script(<<~RUBY)
+      Object.const_set(:RactorPoint, Data.define(:x, :y)) unless Object.const_defined?(:RactorPoint)
+      Ractor.new do
+        kdl = Ferro::Kdl
+        type = [:struct, RactorPoint, { x: :i32, y: [:enum, "Axis", { Up: :unit, Left: [:newtype, :u8] }] }]
+        read = kdl::De.from_str(type, "x 1\ny { Left 2; }")
+        [read.x, read.y, kdl::Se.to_string(type, RactorPoint.new(x: 3, y: :Up))]
+      end.value
+    RUBY
+
+    assert_equal [1, { "Left" => 2 }, "x 3\ny Up\n"], result
+  end
+
   # An unfrozen document is the sender's own, so another Ractor gets a copy of
   # it, whose native value shares the tree until either side changes it.
   def test_a_document_sent_to_another_ractor_is_copied_and_reads_alike

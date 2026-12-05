@@ -79,14 +79,15 @@ the formatting configuration ("Formatting configuration"): `FormatConfig`
 and `FormatConfigBuilder`, and `autoformat_config`. And `Debug` for the two
 error types ("Errors"): `KdlError#debug` and `KdlDiagnostic#debug`. And
 the crate's `de` module ("Deserializing"): `De.from_str`, which is
-`de::from_str` read through `deserialize_any`, and `De::Error`, with
-`span`, `diagnostic`, `debug`, its `From<KdlError>` (`De::Error.from`), and
-serde's provided constructors that take text and numbers (`De::Error.missing_field`
-and its four siblings, "De::Error").
+`de::from_str` read through `deserialize_any`, or into a type the caller
+describes in serde's data model ("serde's data model"), and `De::Error`,
+with `span`, `diagnostic`, `debug`, its `From<KdlError>` (`De::Error.from`),
+and serde's provided constructors (`De::Error.missing_field` and its six
+siblings, "De::Error").
 And the crate's `se` module ("Serializing"): `Se.to_string` and
 `Se.to_document`, which are `se::to_string` and `se::to_document` handed
-Ruby's data, and `Se::Error`, with `debug` and serde's `custom`
-(`Se::Error.new`).
+Ruby's data or a value of a described type, and `Se::Error`, with `debug`
+and serde's `custom` (`Se::Error.new`).
 And miette's `Diagnostic` trait on the three types kdl implements it for
 ("Diagnostic"): `code`, `severity`, `help`, `url`, `source_code`, `labels`,
 `related`, and `diagnostic_source` on `KdlError` and `De::Error`, and on
@@ -947,11 +948,12 @@ parser does not read `i128::MIN` itself (`-1701411834604692317316873037158841057
 fails to parse), so the least integer `De.from_str` answers is one more.
 
 The crate's special field names (`#0`, `#args`, `#rest`, `#name`,
-`#type`, `#@name`) are looked up among the field names a struct declares
-(`:1141-1203`), and `deserialize_any` declares none, so they stay
-unreachable: a property spelled `"#0"` is an ordinary key. A schema
-argument that named fields would be an argument the crate does not have,
-as the decision has it. The RDoc of `De` says why.
+`#type`, `#@name`, and the `#type` suffixes) are looked up among the field
+names a struct declares (`:1141-1203`), and `deserialize_any` declares
+none, so through it a property spelled `"#0"` is an ordinary key. A type
+the caller describes reaches them: a Data class's members are a struct's
+field names, and a member may be named `:"\#0"` or `:"\#@port"`
+("serde's data model").
 
 ### The tree and the two threads
 
@@ -961,12 +963,15 @@ the work. On the large stack, with the GVL released (`stack.rs`,
 `gvl.rs`), `de::from_str` parses the text and deserializes it into
 `Data`, a Rust enum with a variant for each Ruby value it becomes
 (`ext/ferro_kdl/src/de.rs`). Back on the calling thread, the gem builds
-the Ruby values from `Data` with an explicit stack, in a loop: each
-container goes into its parent before its items are built, so every Ruby
-value made is reachable from the root, and the containers being filled
-are kept in a Ruby Array, which the garbage collector marks and
+the Ruby values from `Data` with an explicit stack, in a loop: a container
+is made once its items are built, since a struct's Data class takes its
+values when it makes an instance, and the items built so far wait in Ruby
+Arrays that one Ruby Array holds, which the garbage collector marks and
 compaction updates, rather than as raw values in a Rust `Vec`, which
-compaction would leave pointing at a moved object.
+compaction would leave pointing at a moved object. A struct's `new` is
+the caller's class's, so it runs the caller's code there, with the lock
+held, and an exception it raises leaves the rest of the tree to drop
+without recursion.
 
 `Data` drops without recursion wherever it drops (`Parsed` and
 `Pending`): the build moves each container's items out as it goes, and
@@ -1104,21 +1109,23 @@ it. The traps for a maintainer:
   (`:757-794`), which leaves out a child whose first argument is `#false`
   or `#null` (`:779-786`). The crate's module comment says booleans are
   flags, but its code writes `true` as `#true`: only a struct's field
-  serializer (`:389-414`) skips at the top, and no Ruby value is a struct.
+  serializer (`:389-414`) skips at the top, which Ruby's data never
+  reaches and a described struct does.
 - The crate's `KeySerializer` (`:916-1084`) names a scalar by Rust's
   `Display` and refuses `None`, a sequence, and a map. The gem hands it
   every key as it is, so the crate decides which it can name.
 - The special field names (`#0`, `#args`, `#rest`, `#@name`) are looked up
   only in a struct's and a struct variant's `serialize_field`
-  (`:427-466`, `:800-842`), never among a map's keys, so they stay
-  unreachable, as the decision has it.
-- A Symbol, or any other class, raises `TypeError`, in the words of
-  Ruby's `rb_check_type`. A Symbol could have stood for a `str` or for a
-  unit variant, and either is a conversion the crate does not make. A
-  binary String is text, as every String the gem takes is ("Strings and
-  encodings"): the translation table's bytes row does not apply, since
-  serde's own impls write `Vec<u8>` and `[u8]` as a sequence
-  (serde_core 1.0.229 `src/ser/impls.rs:175-186`), not as serde's bytes.
+  (`:427-466`, `:800-842`), never among a map's keys, so Ruby's data never
+  reaches them, and a described type does ("serde's data model").
+- Without a type, a Symbol, or any other class, raises `TypeError`, in the
+  words of Ruby's `rb_check_type`: Ruby's data has no struct or variant,
+  and a Symbol stands for a unit variant only where a type says which
+  enum's. A binary String is text, as every String the gem takes is
+  ("Strings and encodings"): the translation table's bytes row does not
+  apply, since serde's impls write `Vec<u8>` and `[u8]` as a sequence
+  (serde_core 1.0.229 `src/ser/impls.rs:175-186`), not as serde's bytes;
+  a type's `:bytes` writes serde's bytes.
 - The nodes the crate makes keep `KdlNode::new`'s format, with nothing
   before the name (`src/node.rs:56-69`), and the children `ensure_children`
   adds have none, so kdl prints a child without indentation, a brace with
@@ -1183,6 +1190,153 @@ native layer answers its message, and Ruby raises it. The message is the
 error's only field, so `debug` rebuilds the error with serde's `custom` and
 formats it, which is the crate's text exactly, and `Se::Error.new(message)`
 is that `custom`.
+
+## serde's data model
+
+kdl's `de::from_str::<T>` and `se::to_string::<T>` are generic over the
+type, and almost all of what the crate does beyond Ruby's data, the
+special field names, enum variants, tuples, a struct's skipped fields, is
+reached only through what `T` asks serde for: `deserialize_struct` with its
+field names rather than `deserialize_any`, `serialize_unit_variant` rather
+than `serialize_str`. setdef/Ferro#273 at first left that unreachable,
+since no Ruby value supplied a struct's field names, and a schema argument
+was one the crate does not have. Both claims were wrong: a Data class's
+members are field names, `:"\#0"` and `:"\#@port"` among them, and `T` is
+an argument of the function, as the translation table's const-generic row
+already treats a compile-time parameter. So `De.from_str(type, text)` and
+`Se.to_string(type, value)` take `T` as a leading argument, a description
+of it in serde's data model, by the translation table's row for serde's
+data model ("serde's data model" in
+[`translation.md`](../../../../docs/contributors/design/translation.md)),
+and with the text or the value alone they read and write Ruby's data as
+before.
+
+### The description
+
+A type is written in serde's words for its kinds: a Symbol for a kind
+with no parts (`:bool`, `:u16`, `:string`, `:unit`), and an Array of the
+kind and its parts for the rest (`[:seq, type]`, `[:struct, Klass, {field:
+type}]`, `[:enum, "Name", {Variant: variant}]`). A struct is a Data class,
+the translation table's counterpart of a struct with public fields, so a
+value De reads is an instance of it, and its members are the fields in
+their order; its name is the class's last part. An enum's variants are
+named by Symbols, the value of a unit variant, and a variant that holds
+something is a Hash of one pair from its Symbol, as serde's default
+representation writes it and as `Unexpected` is written ("De::Error"). A
+newtype struct, a tuple struct, and an enum have no Ruby class, so their
+name is a String. `:any` is Ruby's data, which lets a description stop
+where a Rust caller would use a self-describing value.
+
+Ruby checks a description and writes it as a flat list of nodes, each
+naming its children by index (`Model`, `lib/ferro/kdl/internal/model.rb`),
+so a type that holds itself, as a Rust type does through a `Box` or a
+`Vec`, is an Array that holds itself, and the list stays finite. The
+native layer reads the list into `Model` (`model.rs`) on the Ruby thread,
+before it releases the lock.
+
+serde takes names as `&'static str` and a struct's fields as `&'static
+[&'static str]`, and kdl reads the list to find the special names. Each
+name is a static Symbol's name, which Ruby keeps for the life of the
+process (magnus's `StaticSymbol::name`), so the gem leaks no name; each
+distinct list of names is kept once, for as long, which the repository's
+ban on `Box::leak` allows by an exception in `clippy_exceptions.rb`, since
+no value Ruby's garbage collector owns can lend a `'static` slice. The
+memory is bounded by the types a program describes, and the RDoc says to
+describe types in code, not from untrusted input.
+
+### Reading
+
+kdl's `from_str` takes a type, not a seed, so `Described` (`seed.rs`) is
+that type: its `Deserialize` reads the model the call put in a thread
+local for its length, and hands the document to `Typed`, a seed that
+calls the `deserialize_*` method for its kind, with the names the model
+holds. What it does with what kdl hands it is what a Rust caller's type
+does, since the gem must supply a `Deserialize` for a type that has none.
+A primitive reads through serde's impl for its Rust type, so `:u8` reads
+300 as an error with serde's text, and kdl's `annotate` adds the value's span, a path
+Ruby's data never reached. A struct, an enum, a tuple struct, a newtype
+struct, and a unit struct do what `#[derive(Deserialize)]` generates
+(serde_derive 1.0.229), and an option, a sequence, a tuple, and a map
+what serde's impls do (serde_core 1.0.229 `src/de/impls.rs`): their
+`expecting` and `invalid_length` texts, a struct's `duplicate_field`, its
+skipped unknown fields, which it reads as `IgnoredAny`, and its missing
+fields, `None` for an option and `missing_field` otherwise. `seed.rs`
+holds those texts under an SPDX snippet with serde's license. A derive's
+attributes (`rename`, `default`, `deny_unknown_fields`, `flatten`,
+`tag`) have no description: a member's name is the field's renamed name,
+and the rest change what the type does, not what kdl does.
+
+kdl hands a missing field of a struct that is not a special name as
+`false`, or `None` to an option (`OmittedChildDeserializer`,
+`src/de.rs:1301-1330`), so the derive's missing-field path is reached at
+the top of a document and for special names, as ``missing field `#0` ``.
+
+Some descriptions make kdl read one place without end. kdl hands an
+option's value and a newtype struct's from the deserializer that holds
+them, so a type that holds itself through those alone recurses on one
+node until the stack overflows, which no `catch_unwind` catches. And
+where a node's enum has no string, single child, or single property to
+name its variant, kdl names it by the node and reads the variant's value
+from the same node (`src/de.rs:994-1000`), so a newtype variant that holds
+its own enum that way recurses on one node too. `Model.compile` refuses
+both with `ArgumentError`, naming the cycle, by the error rule's bullet
+for an input the crate recurses on without end. The second refusal also
+refuses a document whose every such node has one child or a string, which
+would end; telling the two apart needs the node, which kdl does not show
+a type, and the alternative, recursing until the process ends, lost.
+Se refuses only the first, since a variant's value is another Ruby value.
+
+A described read costs the stack of kdl's recursion and the seeds',
+measured on Linux at 30,000 levels of a struct that holds an option of
+itself: 275 MB at its peak in 0.7 seconds, against 127 MB at 12,000, so
+`test_stack.rb` reads 30,000 levels as the untyped read does.
+
+### Writing
+
+Ruby walks the value against the description (`Tokens.typed`), with the
+untyped walk's stack and cycle check, and writes only what the type does
+not already say: a scalar, an option's presence, a sequence's or a map's
+size, a variant's index. Each value is checked against its kind first, so a
+value of another class raises `TypeError` before the crate is called, an
+Array of another length than a tuple's `ArgumentError` (the translation
+table's tuple row), and an Integer outside its width magnus's `RangeError`.
+The native layer reads the tokens against the model into `Data`, which
+implements `Serialize` with the kind and the names serde passes, including
+a variant's index, the variant's place in the description.
+
+Some of kdl's writing reads oddly, and the gem keeps it, pinned by
+`test_se_typed.rb`: at the top, a struct variant writes each field into a
+node it then drops (`src/se.rs:427-475`), so its node is empty; inside a
+node, its `#args` and `#rest` are dropped too, and its `#@name` and `#0`
+are the holding node's; `#rest` writes all its items, whatever `#0`-style
+fields took (`:820-823`); and a tuple, a tuple struct, and `:bytes` write
+as a sequence and differ only in the crate's errors.
+
+### What lost
+
+- A Data instance as a struct, and a Symbol as a unit variant, without a
+  description. Ruby's data could have carried them, since a value's class
+  says it is a struct, but not which variant kind a Hash of one pair is, a
+  newtype variant that holds an Array or a tuple variant, nor a struct's
+  field types, a tuple, bytes, or an integer's width, so the paths kdl
+  reaches only through those would stay unreached, and Ruby's data would
+  have two meanings for one value.
+- A Data class alone as the type, its members' types left to `:any`.
+  Ruby has no field types, so options, enums, and nested structs would
+  stay unreached; a description is needed for them anyway.
+- Ruby's `Struct` as well as `Data`. Two classes for one Rust kind; the
+  translation table's struct row gives `Data`.
+- A class per variant, or a module per enum, as the gem gives the
+  crate's enums. Ruby has no sum type to tell a variant's class from a
+  struct's, and the description already holds each variant's kind.
+- The type as a keyword argument, `De.from_str(text, as: Type)`. The
+  const-generic row puts a compile-time parameter first, as Rust's
+  turbofish does, and a keyword adds a name the crate does not have.
+- A schema the gem invents. serde's data model is the
+  interface every serde format and type already speak, so its kinds are the
+  vocabulary, and a reader of serde's documentation knows them.
+- Leaking each name with `Box::leak`. Ruby's static Symbols give the same
+  `'static` names without a leak the gem owns; only lists need one.
 
 ## Strings and encodings
 

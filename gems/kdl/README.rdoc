@@ -36,7 +36,8 @@ nodes through blocks, as Rust code reaches in through a <tt>&mut</tt>
 reference, and adds, removes, keeps, and sorts a node's entries. It
 makes a document, a node, or an entry from nothing with the crate's
 constructors, formats a document by a configuration, and reads and writes
-Ruby's data as KDL through the crate's serde modules. "What the gem binds"
+Ruby's data, or a type described in serde's data model, as KDL through the
+crate's serde modules. "What the gem binds"
 lists each item.
 
 It is for Ruby code that reads, checks, tidies, or reprints KDL it did
@@ -380,11 +381,12 @@ the constructors Ferro::Kdl::KdlDocument.new,
 Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
-crate's +de+ module, which reads a document as Ruby's data,
-Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error, with
+crate's +de+ module, which reads a document as Ruby's data or as a type
+described in serde's data model, Ferro::Kdl::De.from_str and
+Ferro::Kdl::De::Error, with
 <tt>De::Error.from</tt>, <tt>De::Error.new</tt>, and the constructors that
 serde's +de::Error+ trait provides; and its +se+ module, which writes
-Ruby's data as KDL, Ferro::Kdl::Se.to_string, Ferro::Kdl::Se.to_document,
+either as KDL, Ferro::Kdl::Se.to_string, Ferro::Kdl::Se.to_document,
 and Ferro::Kdl::Se::Error, with <tt>Se::Error.new</tt>. The crate's
 +Debug+ text is +debug+ on each type that has one. The methods of miette's
 +Diagnostic+ trait, which kdl implements for Ferro::Kdl::KdlError,
@@ -498,9 +500,44 @@ past 64 bits, a key that is a Hash, an Array, or +nil+, and an Array
 inside an Array inside a node raise Ferro::Kdl::Se::Error, with the
 crate's message. A Hash or an Array that holds itself raises
 +ArgumentError+, and any other class, a Symbol included, raises
-+TypeError+. Ferro::Kdl::Se.to_document answers the
++TypeError+, unless a type says what it is ("Read and write a type"). Ferro::Kdl::Se.to_document answers the
 Ferro::Kdl::KdlDocument instead, to change or format before you print
 it. The {Se}[rdoc-ref:Ferro::Kdl::Se] reference gives the whole mapping.
+
+=== Read and write a type
+
+Without a type, the serde modules leave out what only a Rust type reaches:
+the crate's special field names, which read a node's arguments,
+properties, and annotations into a struct, and enum variants. Give
+Ferro::Kdl::De.from_str and Ferro::Kdl::Se.to_string a type first, as a
+Rust caller names one, described in serde's data model: a struct is a
++Data+ class with a type for each member, and an enum's variant is a
+Symbol, or a Hash of one pair for a variant that holds a value. A member
+named <tt>:"\#0"</tt> reads the first argument, and one named
+<tt>:"\#@port"</tt> the property +port+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Server = Data.define(:"\#0", :"\#@port", :mode)
+  Config = Data.define(:server)
+  type = [:struct, Config, {
+    server: [:struct, Server, { "#0": :string, "\#@port": :u16, mode: [:enum, "Mode", { fast: :unit, safe: :unit }] }]
+  }]
+  config = Ferro::Kdl::De.from_str(type, %(server shop port=8080 { mode "fast"; }))
+  config.server.mode # => :fast
+  Ferro::Kdl::Se.to_string(type, config) # => "server shop port=8080{\nmode fast\n}\n"
+
+--
+SPDX-SnippetEnd
+++
+
+A value that does not fit the type raises Ferro::Kdl::De::Error with the
+crate's position, such as a port of +70000+ for +:u16+. The
+{De}[rdoc-ref:Ferro::Kdl::De] reference lists every kind of type.
 
 === Read a document's nodes and values
 

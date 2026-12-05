@@ -8,12 +8,25 @@
 module Ferro
   module Kdl
     module Se
-      def self.to_string(value)
-        settle(Native.se_to_string(Tokens.of(value)))
+      def self.to_string(*arguments)
+        nodes, tokens = tokens(arguments)
+        settle(Native.se_to_string(nodes, tokens))
       end
 
-      def self.to_document(value)
-        KdlDocument.__send__(:wrap, settle(Native.se_to_document(Tokens.of(value))))
+      def self.to_document(*arguments)
+        nodes, tokens = tokens(arguments)
+        KdlDocument.__send__(:wrap, settle(Native.se_to_document(nodes, tokens)))
+      end
+
+      def self.tokens(arguments)
+        case arguments
+        in [value] then [nil, Tokens.of(value)]
+        in [:any, value] then [nil, Tokens.of(value)]
+        in [type, value]
+          nodes, classes = Model.compile(type, reading: false)
+          [nodes, Tokens.typed(value, nodes, classes)]
+        else raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 1..2)"
+        end
       end
 
       def self.settle(result)
@@ -22,7 +35,7 @@ module Ferro
 
         answer
       end
-      private_class_method :settle
+      private_class_method :settle, :tokens
 
       class Error < StandardError
         def debug

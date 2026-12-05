@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `kdl::de` (kdl 6.7.1 `src/de.rs`) at Ruby's data: `from_str` (`:395`)
-//! through the self-describing path, `deserialize_any`, and the crate's
+//! through the self-describing path, `deserialize_any`, or into a type
+//! Ruby describes in serde's data model (`seed.rs`), and the crate's
 //! `de::Error` (`:213-334`).
 //!
 //! kdl's deserializer recurses once for each level of the document, as its
@@ -15,33 +16,45 @@
 //! (`gems/kdl/docs/contributors/design.md`, "Deserializing").
 
 use std::fmt;
+use std::sync::Arc;
 use std::vec;
 
 use kdl::de;
 use kdl::KdlDiagnostic;
-use magnus::{
-    function, prelude::*, Error, RArray, RHash, RModule, Ruby, Symbol, TryConvert, Value,
-};
+use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Symbol, TryConvert, Value};
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Unexpected, Visitor};
 
 use crate::error::{self, Fields};
+use crate::model::Model;
+use crate::seed::{self, Described};
 use crate::{capture, diagnostic, document, gvl, stack, Panic};
 
-/// A value of the document, as the Ruby value it becomes: what kdl hands a
-/// visitor that takes whatever it is given (`src/de.rs:498-513`, `:572`,
-/// `:767-792`). A KDL integer is 128 bits, and kdl hands it over as an
-/// `i64`, a `u64`, or an `i128`, whichever holds it, so `Integer` holds
-/// each of them. A map's keys are always text, since kdl hands over each
-/// name as a `&str` (`:704`, `:1253-1256`).
+/// A value of the document, as the Ruby value it becomes. Through
+/// `deserialize_any` it is what kdl hands a visitor that takes whatever it
+/// is given (`src/de.rs:498-513`, `:572`, `:767-792`): a KDL integer is 128
+/// bits, and kdl hands it over as an `i64`, a `u64`, or an `i128`,
+/// whichever holds it, so `Integer` holds each of them, and a map's keys are
+/// text, since kdl hands over each name as a `&str` (`:704`, `:1253-1256`).
+/// Into a described type it is also a struct, as an instance of a Ruby
+/// class, and an enum's variant, as a Symbol or a Hash of one pair
+/// (`seed.rs`).
 #[derive(Debug, PartialEq)]
-enum Data {
+pub enum Data {
     Null,
     Bool(bool),
     Integer(i128),
+    Unsigned(u128),
     Float(f64),
     String(String),
     Array(Vec<Self>),
-    Hash(Vec<(String, Self)>),
+    Hash(Vec<(Self, Self)>),
+    /// A unit variant, by its name.
+    Symbol(&'static str),
+    /// A variant that holds a value: its name and what it holds.
+    Variant(&'static str, Box<Self>),
+    /// An instance of the Ruby class at this index, made of these values in
+    /// the order of its members.
+    Struct(usize, Vec<Self>),
 }
 
 impl<'de> Deserialize<'de> for Data {
@@ -99,7 +112,7 @@ impl<'de> Visitor<'de> for DataVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut pairs: A) -> Result<Data, A::Error> {
         let mut hash = Vec::new();
         while let Some((Key(key), value)) = pairs.next_entry()? {
-            hash.push((key, value));
+            hash.push((Data::String(key), value));
         }
         Ok(Data::Hash(hash))
     }
@@ -128,15 +141,30 @@ impl Visitor<'_> for KeyVisitor {
     }
 }
 
+impl Data {
+    /// The values this one holds, taken out, for a caller that takes the
+    /// tree apart.
+    fn into_items(self) -> Vec<Self> {
+        match self {
+            Self::Array(items) | Self::Struct(_, items) => items,
+            Self::Hash(pairs) => pairs.into_iter().flat_map(<[Self; 2]>::from).collect(),
+            Self::Variant(_, held) => vec![*held],
+            Self::Null
+            | Self::Bool(_)
+            | Self::Integer(_)
+            | Self::Unsigned(_)
+            | Self::Float(_)
+            | Self::String(_)
+            | Self::Symbol(_) => Vec::new(),
+        }
+    }
+}
+
 /// Takes `pending` apart without recursion: each value's items move into
 /// the list before the value drops, so no value that drops holds another.
-fn dismantle(mut pending: Vec<Data>) {
+pub fn dismantle(mut pending: Vec<Data>) {
     while let Some(data) = pending.pop() {
-        match data {
-            Data::Array(items) => pending.extend(items),
-            Data::Hash(pairs) => pending.extend(pairs.into_iter().map(|(_, value)| value)),
-            Data::Null | Data::Bool(_) | Data::Integer(_) | Data::Float(_) | Data::String(_) => {}
-        }
+        pending.extend(data.into_items());
     }
 }
 
@@ -158,84 +186,110 @@ impl Drop for Parsed {
     }
 }
 
-/// The items of an Array or a Hash that are still to be built.
-enum Rest {
-    Array(vec::IntoIter<Data>),
-    Hash(vec::IntoIter<(String, Data)>),
+/// How a container is made once its items are built.
+enum Make {
+    Array,
+    Hash,
+    Struct(usize),
+    Variant(&'static str),
 }
 
-/// The items still to be built, from the outermost container in, which
-/// drop without recursion when a build stops early.
-struct Pending(Vec<Rest>);
+/// The containers being built, from the outermost in, with the items each
+/// still has to build, which drop without recursion when a build stops
+/// early.
+struct Pending(Vec<(Make, vec::IntoIter<Data>)>);
 
 impl Drop for Pending {
     fn drop(&mut self) {
-        let mut left = Vec::new();
-        for rest in self.0.drain(..) {
-            match rest {
-                Rest::Array(items) => left.extend(items),
-                Rest::Hash(pairs) => left.extend(pairs.map(|(_, value)| value)),
+        dismantle(self.0.drain(..).flat_map(|(_, items)| items).collect());
+    }
+}
+
+/// The Ruby value `data` becomes, or the container it is, with its items.
+fn scalar_or_container(ruby: &Ruby, data: Data) -> Result<Value, (Make, Vec<Data>)> {
+    Ok(match data {
+        Data::Null => ruby.qnil().as_value(),
+        Data::Bool(value) => ruby.into_value(value),
+        Data::Integer(value) => ruby.into_value(value),
+        Data::Unsigned(value) => ruby.into_value(value),
+        Data::Float(value) => ruby.into_value(value),
+        Data::String(value) => ruby.str_new(&value).as_value(),
+        Data::Symbol(name) => ruby.to_symbol(name).as_value(),
+        Data::Array(items) => return Err((Make::Array, items)),
+        Data::Hash(pairs) => {
+            return Err((
+                Make::Hash,
+                pairs.into_iter().flat_map(<[Data; 2]>::from).collect(),
+            ))
+        }
+        Data::Struct(class, values) => return Err((Make::Struct(class), values)),
+        Data::Variant(name, held) => return Err((Make::Variant(name), vec![*held])),
+    })
+}
+
+/// The container `make` stands for, from its items as built.
+fn made(ruby: &Ruby, make: &Make, items: RArray, classes: RArray) -> Result<Value, Error> {
+    Ok(match make {
+        Make::Array => items.as_value(),
+        Make::Hash => {
+            let hash = ruby.hash_new();
+            let mut pairs = items.into_iter();
+            while let (Some(key), Some(value)) = (pairs.next(), pairs.next()) {
+                hash.aset(key, value)?;
             }
+            hash.as_value()
         }
-        dismantle(left);
-    }
+        Make::Struct(class) => {
+            let class: Value = classes.entry(isize::try_from(*class).unwrap_or(isize::MAX))?;
+            let values: Vec<Value> = items.into_iter().collect();
+            class.funcall("new", values.as_slice())?
+        }
+        Make::Variant(name) => {
+            let hash = ruby.hash_new();
+            hash.aset(ruby.to_symbol(name), items.entry::<Value>(0)?)?;
+            hash.as_value()
+        }
+    })
 }
 
-/// The Ruby value `data` becomes, with its items still to be built: an
-/// empty Array or Hash for a container, whose items follow.
-fn shallow(ruby: &Ruby, data: Data) -> (Value, Option<Rest>) {
-    match data {
-        Data::Null => (ruby.qnil().as_value(), None),
-        Data::Bool(value) => (ruby.into_value(value), None),
-        Data::Integer(value) => (ruby.into_value(value), None),
-        Data::Float(value) => (ruby.into_value(value), None),
-        Data::String(value) => (ruby.str_new(&value).as_value(), None),
-        Data::Array(items) => (
-            ruby.ary_new_capa(items.len()).as_value(),
-            Some(Rest::Array(items.into_iter())),
-        ),
-        Data::Hash(pairs) => (
-            ruby.hash_new().as_value(),
-            Some(Rest::Hash(pairs.into_iter())),
-        ),
-    }
-}
-
-/// Builds the Ruby value `parsed` stands for, without recursion. Each
-/// container goes into its parent before its own items are built, so every
-/// Ruby value made is reachable from the root, and the containers being
-/// filled are kept in a Ruby Array, which the garbage collector marks and
-/// compaction updates.
-fn build(ruby: &Ruby, parsed: Parsed) -> Result<Value, Error> {
-    let (root, rest) = shallow(ruby, parsed.take());
-    let open = ruby.ary_new();
-    let mut pending = Pending(Vec::new());
-    if let Some(rest) = rest {
-        open.push(root)?;
-        pending.0.push(rest);
-    }
-    while let Some(rest) = pending.0.last_mut() {
-        let next = match rest {
-            Rest::Array(items) => items.next().map(|item| (None, item)),
-            Rest::Hash(pairs) => pairs.next().map(|(key, item)| (Some(key), item)),
+/// Builds the Ruby value `parsed` stands for, without recursion. A
+/// container is made once its items are built, since a struct's class takes
+/// its values when it makes one, and the items built so far wait in Ruby
+/// Arrays that `built` holds, which the garbage collector marks and
+/// compaction updates. `classes` holds the Ruby classes of the described
+/// structs, by the index a `Data::Struct` names.
+fn build(ruby: &Ruby, parsed: Parsed, classes: RArray) -> Result<Value, Error> {
+    let (make, items) = match scalar_or_container(ruby, parsed.take()) {
+        Ok(value) => return Ok(value),
+        Err(container) => container,
+    };
+    let built = ruby.ary_new();
+    built.push(ruby.ary_new())?;
+    let mut pending = Pending(vec![(make, items.into_iter())]);
+    loop {
+        let next = pending.0.last_mut().and_then(|(_, items)| items.next());
+        let value = if let Some(item) = next {
+            match scalar_or_container(ruby, item) {
+                Ok(value) => value,
+                Err((make, items)) => {
+                    built.push(ruby.ary_new())?;
+                    pending.0.push((make, items.into_iter()));
+                    continue;
+                }
+            }
+        } else {
+            let Some((make, _)) = pending.0.pop() else {
+                return Err(Error::new(ruby.exception_runtime_error(), "nothing built"));
+            };
+            let items: RArray = built.pop()?;
+            let value = made(ruby, &make, items, classes)?;
+            if pending.0.is_empty() {
+                return Ok(value);
+            }
+            value
         };
-        let Some((key, item)) = next else {
-            pending.0.pop();
-            open.pop::<Value>()?;
-            continue;
-        };
-        let (value, inner) = shallow(ruby, item);
-        let container = open.entry::<Value>(-1)?;
-        match key {
-            None => RArray::try_convert(container)?.push(value)?,
-            Some(key) => RHash::try_convert(container)?.aset(ruby.str_new(&key), value)?,
-        }
-        if let Some(inner) = inner {
-            open.push(value)?;
-            pending.0.push(inner);
-        }
+        built.entry::<RArray>(-1)?.push(value)?;
     }
-    Ok(root)
 }
 
 /// What Ruby makes a `De::Error` from: its `Display` text, its `span` as
@@ -290,9 +344,38 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     .and_then(|outcome| outcome)
     .map_err(|panic| panic.into_error(ruby))?;
     match outcome {
-        Ok(parsed) => build(ruby, parsed),
+        Ok(parsed) => build(ruby, parsed, ruby.ary_new()),
         Err(error) => described(ruby, &error),
     }
+}
+
+/// `de::from_str::<T>` (`src/de.rs:395`) for the type `nodes` describes
+/// (`model.rs`): `[true, value]`, with each struct made of its class in
+/// `classes`, or `[false, error]`, the error as `described` gives it, since
+/// a value of the type may itself be an Array.
+fn from_str_typed(
+    ruby: &Ruby,
+    nodes: RArray,
+    classes: RArray,
+    text: String,
+) -> Result<Value, Error> {
+    let model = Arc::new(Model::read(ruby, nodes)?);
+    let outcome = gvl::released(ruby, move || {
+        stack::deep(|| {
+            seed::described(model, || {
+                de::from_str::<Described>(&text).map(|Described(data)| Parsed(data))
+            })
+        })
+    })?
+    .and_then(|outcome| outcome)
+    .map_err(|panic| panic.into_error(ruby))?;
+    let (read, value) = match outcome {
+        Ok(parsed) => (true, build(ruby, parsed, classes)?),
+        Err(error) => (false, described(ruby, &error)?),
+    };
+    Ok(ruby
+        .ary_new_from_values(&[ruby.into_value(read), value])
+        .as_value())
 }
 
 /// `From<KdlError> for de::Error` (`src/de.rs:321-334`), from the fields of
@@ -542,6 +625,7 @@ fn error_invalid_value(
 
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("de_from_str", function!(from_str, 1))?;
+    native.define_singleton_method("de_from_str_typed", function!(from_str_typed, 3))?;
     native.define_singleton_method("de_error_from", function!(error_from, 2))?;
     native.define_singleton_method("de_error_custom", function!(error_custom, 1))?;
     native.define_singleton_method("de_error_missing_field", function!(error_missing_field, 1))?;
@@ -581,7 +665,7 @@ mod tests {
         Data::Hash(
             pairs
                 .into_iter()
-                .map(|(key, value)| (key.to_owned(), value))
+                .map(|(key, value)| (Data::String(key.to_owned()), value))
                 .collect(),
         )
     }
@@ -633,7 +717,7 @@ mod tests {
     fn nested(depth: usize) -> Data {
         let mut data = Data::Hash(Vec::new());
         for _ in 0..depth {
-            data = Data::Hash(vec![("a".to_owned(), data)]);
+            data = Data::Hash(vec![(Data::String("a".to_owned()), data)]);
         }
         data
     }

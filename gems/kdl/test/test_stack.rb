@@ -264,6 +264,29 @@ class TestStack < Minitest::Test
     assert_equal [DROP_DEPTH, "Formatting argument out of range"], in_child("Thread.new { #{SE_DEEP} }.value")
   end
 
+  # A described type reads and writes as deep as Ruby's data, on the large
+  # stack, through a struct that holds an option of itself. Measured on
+  # Linux, the read peaked at 275 MB and the write at 141 MB
+  # (gems/kdl/docs/contributors/design.md, "serde's data model").
+  TYPED_DEEP = <<~RUBY
+    Link = Data.define(:a)
+    link = [:struct, Link, fields = {}]
+    fields[:a] = [:option, link]
+    data = Ferro::Kdl::De.from_str(link, ("a {" * #{DROP_DEPTH}) + ("}" * #{DROP_DEPTH}))
+    read = 0
+    while data.a
+      data = data.a
+      read += 1
+    end
+    value = Link.new(a: nil)
+    #{DROP_DEPTH}.times { value = Link.new(a: value) }
+    [read, Ferro::Kdl::Se.to_document(link, value).debug.scan("KdlNode {").size]
+  RUBY
+
+  def test_a_deep_value_of_a_type_reads_and_writes_on_another_thread
+    assert_equal [DROP_DEPTH, DROP_DEPTH], in_child("Thread.new { #{TYPED_DEEP} }.value")
+  end
+
   # 2,000 levels print, twice as deep as the serializer reaches on a Ruby
   # thread, and read back through De.from_str as the value written.
   SE_PRINTS = <<~RUBY

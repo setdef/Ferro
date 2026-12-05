@@ -176,4 +176,19 @@ class TestReadme < Minitest::Test
     assert_nil nan <=> one
     refute_operator nan, :<, one
   end
+
+  # "Read and write a type": the README's type, read and written back.
+  TypedServer = Data.define(:"#0", :"\#@port", :mode)
+  TypedConfig = Data.define(:server)
+
+  def test_the_type_example
+    mode = [:enum, "Mode", { fast: :unit, safe: :unit }]
+    type = [:struct, TypedConfig, { server: [:struct, TypedServer, { "#0": :string, "\#@port": :u16, mode: }] }]
+    read = Kdl::De.from_str(type, %(server shop port=8080 { mode "fast"; }))
+
+    assert_equal :fast, read.server.mode
+    assert_equal "server shop port=8080{\nmode fast\n}\n", Kdl::Se.to_string(type, read)
+    assert_includes README, %(Ferro::Kdl::Se.to_string(type, config) # => "server shop port=8080{\\nmode fast\\n}\\n")
+    assert_includes README, "config.server.mode # => :fast"
+  end
 end

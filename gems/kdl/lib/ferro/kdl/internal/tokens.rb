@@ -32,6 +32,155 @@ module Ferro
         tokens
       end
 
+      INTEGERS = %i[i8 i16 i32 i64 i128 u8 u16 u32 u64 u128].freeze
+      MEMBERS = Ractor.make_shareable(::Data.instance_method(:to_h))
+
+      def self.typed(value, nodes, classes)
+        # @type var pending: Array[Object?]
+        pending = [0, value]
+        context = Context.new([], ::Hash.new.compare_by_identity, pending, classes)
+        until pending.empty?
+          item = pending.pop
+          if LEAVE.equal?(item)
+            # @type var left: container
+            left = _ = pending.pop
+            context.path.delete(left)
+          else
+            # @type var index: Integer
+            index = _ = pending.pop
+            place(item, nodes.fetch(index), context)
+          end
+        end
+        context.tokens
+      end
+
+      Context = ::Data.define(:tokens, :path, :pending, :classes) # :nodoc:
+
+      def self.place(value, node, context)
+        kind, *parts = node
+        tokens = context.tokens
+        case kind
+        when :any then any_into(value, context)
+        when :bool then tokens << Arguments.boolean(value)
+        when *INTEGERS then tokens << Arguments.typed(::Integer, value)
+        when :f32, :f64 then tokens << Arguments.typed(::Float, value)
+        when :char, :string then tokens << Arguments.typed(::String, value)
+        when :bytes then tokens << Arguments.typed(::String, value).bytes
+        when :unit then nothing(value)
+        when :option then option(value, (_ = parts.fetch(0)), context)
+        when :newtype_struct then context.pending << (_ = parts.fetch(1)) << value
+        when :seq then sequence(value, (_ = parts.fetch(0)), context)
+        when :tuple then items(value, (_ = parts.fetch(0)), "a tuple", context)
+        when :tuple_struct then items(value, (_ = parts.fetch(1)), "tuple struct #{(_ = parts.fetch(0))}", context)
+        when :map then map(value, (_ = parts.fetch(0)), (_ = parts.fetch(1)), context)
+        when :unit_struct then instance(value, context.classes.fetch((_ = parts.fetch(1))))
+        when :struct then fields(value, context.classes.fetch((_ = parts.fetch(1))), (_ = parts.fetch(3)), context)
+        when :enum then variant(value, (_ = parts.fetch(0)), (_ = parts.fetch(1)), (_ = parts.fetch(2)), context)
+        end
+      end
+
+      def self.any_into(value, context)
+        # @type var pending: Array[top]
+        pending = [value]
+        until pending.empty?
+          item = pending.pop
+          if LEAVE.equal?(item)
+            # @type var left: container
+            left = _ = pending.pop
+            context.path.delete(left)
+          else
+            walk(item, context.tokens, context.path, pending)
+          end
+        end
+      end
+
+      def self.nothing(value)
+        return if value.nil?
+
+        raise TypeError, "no implicit conversion of #{Arguments.shown(value)} into unit; give nil"
+      end
+
+      def self.option(value, inner, context)
+        return context.tokens << false if value.nil?
+
+        context.tokens << true
+        context.pending << inner << value
+      end
+
+      def self.sequence(value, inner, context)
+        array = Arguments.typed(::Array, value)
+        items = ITEMS.bind_call(array)
+        enter(array, context.path, context.pending)
+        context.tokens << items.size
+        items.reverse_each { |item| context.pending << inner << item }
+      end
+
+      def self.items(value, types, what, context)
+        array = Arguments.typed(::Array, value)
+        items = ITEMS.bind_call(array)
+        unless items.size == types.size
+          raise ArgumentError, "#{what} of #{types.size} takes an Array of #{types.size}, not #{items.size}"
+        end
+
+        enter(array, context.path, context.pending)
+        items.zip(types).reverse_each { |item, type| context.pending << type << item }
+      end
+
+      def self.map(value, key, inner, context)
+        hash = Arguments.typed(::Hash, value)
+        pairs = PAIRS.bind_call(hash)
+        enter(hash, context.path, context.pending)
+        context.tokens << pairs.size
+        pairs.reverse_each { |name, held| context.pending << inner << held << key << name }
+      end
+
+      def self.instance(value, klass)
+        return _ = value if klass === value
+
+        raise TypeError, "no implicit conversion of #{Arguments.shown(value)} into #{klass}"
+      end
+
+      def self.fields(value, klass, types, context)
+        object = instance(value, klass)
+        # @type var members: Hash[Symbol, Object?]
+        members = MEMBERS.bind_call(object)
+        enter(object, context.path, context.pending)
+        klass.members.zip(types).reverse_each { |member, type| context.pending << type << members.fetch(member) }
+      end
+
+      def self.variant(value, name, names, kinds, context)
+        case value
+        when ::Symbol
+          index = variant_index(value, name, names)
+          raise ArgumentError, "#{name}::#{value} holds a value: give {#{value}: value}" unless kinds[index] == [:unit]
+
+          context.tokens << index
+        when ::Hash then held_variant(value, name, names, kinds, context)
+        else raise TypeError, "no implicit conversion of #{Arguments.shown(value)} into enum #{name}"
+        end
+      end
+
+      def self.held_variant(value, name, names, kinds, context)
+        raise ArgumentError, "a variant that holds a value is a Hash of one pair, not #{value.size}" unless value.size == 1
+
+        key, held = PAIRS.bind_call(value).fetch(0)
+        index = variant_index(Arguments.typed(::Symbol, key), name, names)
+        kind, *parts = kinds.fetch(index)
+        raise ArgumentError, "#{name}::#{key} holds nothing: give :#{key}" if kind == :unit
+
+        context.tokens << index
+        enter(value, context.path, context.pending)
+        case kind
+        when :newtype then context.pending << (_ = parts.fetch(0)) << held
+        when :tuple then items(held, (_ = parts.fetch(0)), "tuple variant #{name}::#{key}", context)
+        else fields(held, context.classes.fetch((_ = parts.fetch(0))), (_ = parts.fetch(2)), context)
+        end
+      end
+
+      def self.variant_index(symbol, name, names)
+        names.index(symbol.name) or raise ArgumentError, "no variant #{symbol} in enum #{name}: #{names.join(', ')}"
+      end
+
       def self.walk(item, tokens, path, pending)
         case item
         when ::Hash
@@ -65,7 +214,8 @@ module Ferro
         "cycle: #{[*held.drop(start), container].map(&:class).join(' holds ')}"
       end
 
-      private_class_method :walk, :enter, :cycle
+      private_class_method :walk, :enter, :cycle, :place, :any_into, :nothing, :option, :sequence, :items, :map,
+        :instance, :fields, :variant, :held_variant, :variant_index
     end
     private_constant :Tokens
   end

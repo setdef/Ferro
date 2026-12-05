@@ -67,6 +67,23 @@ class TestGvl < Minitest::Test
     assert_equal 1_000, document.nodes.size
   end
 
+  Item = Data.define(:value)
+
+  # A type reads and writes with the lock released as Ruby's data does.
+  def test_another_thread_runs_while_a_value_of_a_type_reads_and_writes
+    type = [:map, :string, [:seq, :any]]
+    data = assert_released { Kdl::De.from_str(type, DOCUMENT) }
+
+    assert_equal 1_000, data["node"].size
+    items = [:seq, [:struct, Item, { value: :u16 }]]
+    text = assert_released { Kdl::Se.to_string(items, Array.new(1_000) { |index| Item.new(value: index) }) }
+
+    assert_equal 1_000, text.scan("value").size
+    document = assert_released { Kdl::Se.to_document(items, [Item.new(value: 1)]) }
+
+    assert_equal 1, document.nodes.size
+  end
+
   def test_another_thread_runs_while_a_document_prints
     document = KdlDocument.parse(DOCUMENT)
     text = assert_released { document.to_s }

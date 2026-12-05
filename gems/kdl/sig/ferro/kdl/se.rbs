@@ -11,16 +11,19 @@ module Ferro
     #   and Error from kdl 6.7.1 src/se.rs:1-96
     #++
 
-    # Writes Ruby's data as KDL: Hashes, Arrays, Strings, Integers, Floats,
-    # `true`, `false`, and `nil`.
+    # Writes Ruby's data as KDL, Hashes, Arrays, Strings, Integers, Floats,
+    # `true`, `false`, and `nil`, or a value of a type you describe.
     #
     # The crate's `se` module writes a Rust value as KDL through serde,
     # Rust's library for converting data between formats: the value tells
     # serde what it is, a map, a sequence, a string, a number, and the crate
-    # decides how to write each kind. Se hands the crate Ruby's data as serde's
-    # kinds: a Hash is a map, an Array a sequence, `nil` serde's `None`, and
-    # a String, an Integer, a Float, `true`, and `false` the scalars. What
-    # each becomes is the crate's choice:
+    # decides how to write each kind. Given the value alone, Se hands the
+    # crate Ruby's data as serde's kinds: a Hash is a map, an Array a
+    # sequence, `nil` serde's `None`, and a String, an Integer, a Float,
+    # `true`, and `false` the scalars. Given a type first, it hands the
+    # crate the kinds the type names
+    # ([Writing a type](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). What each
+    # kind of Ruby's data becomes is the crate's choice:
     #
     # *   At the top, a Hash is a node for each key, in the Hash's order, an
     #     Array a node named `-` for each item, and a scalar one `-` node.
@@ -65,24 +68,62 @@ module Ferro
     # recurse into it without end. A container held in two places, and not
     # inside itself, is written in each.
     #
-    # ### The special field names
+    # ### Writing a type
     #
-    # The crate also writes the fields of a Rust struct whose names are
-    # special as arguments and properties: `#0`, `#1`, and so on for an
-    # argument, `#args` and `#rest` for several, and `#@name` for a property.
-    # It looks for those names only among the fields a Rust struct declares,
-    # which no Ruby value has, so Se never reaches them, and a key spelled
-    # `"#@host"` is a node's name like any other. A Ruby caller writes
-    # arguments and properties by building the document with KdlNode and
-    # KdlEntry instead.
+    # The crate's functions are generic: a Rust caller hands them a value of
+    # any type that implements serde's `Serialize`, and the type tells serde
+    # which kind each part is, a struct, an enum's variant, a tuple, a
+    # number of some width. Give Se a type first, described in serde's data
+    # model as De.from_str takes one
+    # ([Types](rdoc-ref:Ferro::Kdl::De@Types)), and the value of that type,
+    # and Se hands the crate those kinds. The value is what De.from_str
+    # answers for the type: an instance of the Data class for a struct, the
+    # Symbol of a unit variant, a Hash of one pair for a variant that holds
+    # a value, an Array for a tuple.
     #
-    # ### What a Rust caller does that a Ruby caller does not
+    #     Config = Data.define(:name, :port)
+    #     Ferro::Kdl::Se.to_string([:struct, Config, {name: :string, port: :u16}], Config.new(name: "my-app", port: 8080))
+    #     # => "name my-app\nport 8080\n"
     #
-    # The crate's functions are generic: a Rust caller hands them any type
-    # that implements serde's `Serialize`, a struct, an enum, a tuple, and
-    # serde's attributes rename and skip its fields. Ruby's data has none of
-    # those, so Se takes the eight classes above and raises TypeError for
-    # any other, a Symbol included, wherever it is in the data.
+    # The crate writes a struct as it writes a map, except that a field
+    # that is `false` or `nil` is left out at the top as well. Inside a
+    # node, it writes a struct's fields with the special names De reads as
+    # the node's arguments and properties: `#@name` as the property `name`,
+    # `#args` and `#rest` each as arguments, whole, and any other name that
+    # starts with `#`, such as `#0`, as one argument, in the order of the
+    # fields, whatever its number. Escape the `#` of a name that has `#@`,
+    # as `:"\#@port"`, for the reason De gives.
+    #
+    #     Server = Data.define(:"#0", :"\#@port")
+    #     Holder = Data.define(:server)
+    #     type = [:struct, Holder, {server: [:struct, Server, {"#0": :string, "\#@port": :u16}]}]
+    #     Ferro::Kdl::Se.to_string(type, Holder.new(server: Server.new("localhost", 8080)))
+    #     # => "server localhost port=8080\n"
+    #
+    # Without a type, Se writes no struct, so a key spelled `"#@host"` is a
+    # node's name like any other.
+    #
+    # The crate writes an enum's unit variant as a string of its name, and
+    # a variant that holds a value as a node named for it: a newtype
+    # variant's one value as its argument, a tuple variant's values as its
+    # arguments inside a node and as one node each at the top, and a struct
+    # variant's fields as its children. Inside a node, a struct variant's
+    # `#@name` and `#0`-style fields are a property and an argument of the
+    # node that holds the variant, and its `#args` and `#rest` are left
+    # out. At the top, its node is empty, as the crate writes each field
+    # into a node it then leaves out.
+    #
+    # A tuple, a tuple struct, and `:bytes` write as a sequence does,
+    # `:bytes` as a sequence of its bytes, and the crate names each where it
+    # cannot write one: `tuples cannot be used as KDL node names`. A unit
+    # struct is `#null`, but as a key it is the name of its struct. Each
+    # integer converts to its width first, and an Integer outside it raises
+    # RangeError, as a value of a Rust type cannot be outside it.
+    #
+    # A value of another class than its type raises TypeError, an Array of
+    # another length than a tuple's ArgumentError, and a variant the enum
+    # lacks, or one given in the other form, as `:Variant` for a variant
+    # that holds a value, ArgumentError.
     #
     # Mirrors the crate's `se` module
     # ([src/se.rs:1-35](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#1-35)).
@@ -91,20 +132,31 @@ module Ferro
       type value = Hash[value, value] | Array[value] | String | Integer | Float | bool | nil
 
       # Writes Ruby's data as KDL text, by the mapping this module describes
-      # ([Se](rdoc-ref:Ferro::Kdl::Se)). The answer is a new String.
+      # ([Se](rdoc-ref:Ferro::Kdl::Se)), or, given a type first, a value of
+      # that type
+      # ([Writing a type](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). The
+      # answer is a new String.
       #
       # Raises Error where the crate cannot write the data, with the
-      # crate's message; ArgumentError for a Hash or an Array that holds
-      # itself; TypeError for a value of another class; RangeError for an
+      # crate's message; ArgumentError for a Hash, an Array, or a struct
+      # that holds itself; TypeError for a value of another class than Se
+      # takes, or than its type; RangeError for an
       # Integer past 128 bits; and RangeError, `Formatting argument out of
       # range`, for data that nests more than 16,384 levels, whose closing
       # braces the crate cannot indent (KdlDocument#to_s).
       #
+      # type
+      # :   The type of `value`, in serde's data model
+      #     ([Types](rdoc-ref:Ferro::Kdl::De@Types)). `:any` writes Ruby's
+      #     data, as no type does. A description serde lacks raises
+      #     ArgumentError or TypeError before the value is read.
+      #
       # value
-      # :   A Hash, an Array, a String, an Integer, a Float, `true`, `false`,
-      #     or `nil`, with only such values inside it. A String in another
-      #     encoding is converted to UTF-8 first, and one that is not valid
-      #     text raises EncodingError.
+      # :   Without a type, a Hash, an Array, a String, an Integer, a Float,
+      #     `true`, `false`, or `nil`, with only such values inside it. With
+      #     one, a value of that type. A String in another encoding is
+      #     converted to UTF-8 first, and one that is not valid text raises
+      #     EncodingError.
       #
       # The call walks the data with Ruby's global VM lock held, then writes
       # it with the lock released, so other threads run while a large value
@@ -135,7 +187,14 @@ module Ferro
       #
       #     Ferro::Kdl::Se.to_string({ "big" => 2**64 })
       #     # raises Ferro::Kdl::Se::Error, "i128 is not supported"
+      #
+      # A type writes an enum's variants:
+      #
+      #     Shape = [:enum, "Shape", {circle: [:newtype, :f64], dot: :unit}]
+      #     Ferro::Kdl::Se.to_string([:map, :string, Shape], {"a" => {circle: 1.5}, "b" => :dot})
+      #     # => "a{\ncircle 1.5\n}\nb dot\n"
       def self.to_string: (value value) -> String
+                        | (De::serde_type type, De::datum value) -> String
 
       # Writes Ruby's data as a KdlDocument, by the mapping this module
       # describes ([Se](rdoc-ref:Ferro::Kdl::Se)), to change or format
@@ -146,6 +205,9 @@ module Ferro
       # Raises what to_string raises, except that a document more than
       # 16,384 levels deep is answered, and raises RangeError only when it
       # is printed.
+      #
+      # type
+      # :   As to_string takes it, and given first.
       #
       # value
       # :   As to_string takes it.
@@ -161,6 +223,11 @@ module Ferro
       #     document.autoformat
       #     document.to_s # => "server {\n    host localhost\n}\n"
       def self.to_document: (value value) -> KdlDocument
+                          | (De::serde_type type, De::datum value) -> KdlDocument
+
+      # The nodes of the type given, or `nil` for Ruby's data, and the
+      # tokens of the value.
+      private def self.tokens: (Array[top] arguments) -> [Array[Model::node]?, Array[Native::se_token]]
 
       # The error for data the crate cannot write as KDL.
       #

@@ -20,32 +20,59 @@ use kdl::se;
 use magnus::{
     function, prelude::*, Error, Float, Integer, RArray, RModule, Ruby, Symbol, TryConvert, Value,
 };
-use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
+use serde::ser::{
+    Serialize, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTuple,
+    SerializeTupleStruct, SerializeTupleVariant, Serializer,
+};
 
 use crate::document::Document;
+use crate::model::{Model, Ty, Variant};
 use crate::place::{Holder, Spot};
 use crate::print::{self, Refused};
 use crate::stack::{self, Root, Tree};
 use crate::{capture, gvl, Panic};
 
-/// A value of Ruby's data, as the serde value it stands for: a Hash is a
-/// map, an Array a sequence, `nil` serde's `None`, and the scalars serde's
-/// `bool`, `f64`, and `str`. An Integer is the first of `i64`, `u64`,
-/// `i128`, and `u128` that holds it, as kdl hands an integer to a visitor
-/// (`src/de.rs:501-509`). A key is any value, as a Hash's is, and the
-/// crate's `KeySerializer` decides which it can name (`:916-1084`).
+/// A value as the serde value it stands for. Ruby's data, untyped, is a
+/// Hash as a map, an Array as a sequence, `nil` as serde's `None`, and the
+/// scalars as serde's `bool`, `f64`, and `str`; an Integer is the first of
+/// `i64`, `u64`, `i128`, and `u128` that holds it, as kdl hands an integer
+/// to a visitor (`src/de.rs:501-509`), and a key is any value, as a Hash's
+/// is, so the crate's `KeySerializer` decides which it can name
+/// (`:916-1084`). A value of a type Ruby describes (`model.rs`) is the
+/// kind of serde's data model the type names, with the names serde
+/// passes a serializer.
 #[derive(Debug, PartialEq)]
 enum Data {
     Null,
     Bool(bool),
+    I8(i8),
+    I16(i16),
+    I32(i32),
     I64(i64),
-    U64(u64),
     I128(i128),
+    U8(u8),
+    U16(u16),
+    U32(u32),
+    U64(u64),
     U128(u128),
+    F32(f32),
     Float(f64),
+    Char(char),
     String(String),
+    Bytes(Vec<u8>),
+    Unit,
+    Some(Box<Self>),
+    UnitStruct(&'static str),
+    NewtypeStruct(&'static str, Box<Self>),
     Array(Vec<Self>),
+    Tuple(Vec<Self>),
+    TupleStruct(&'static str, Vec<Self>),
     Hash(Vec<(Self, Self)>),
+    Struct(&'static str, Vec<(&'static str, Self)>),
+    UnitVariant(&'static str, u32, &'static str),
+    NewtypeVariant(&'static str, u32, &'static str, Box<Self>),
+    TupleVariant(&'static str, u32, &'static str, Vec<Self>),
+    StructVariant(&'static str, u32, &'static str, Vec<(&'static str, Self)>),
 }
 
 impl Serialize for Data {
@@ -53,18 +80,45 @@ impl Serialize for Data {
         match self {
             Self::Null => serializer.serialize_none(),
             Self::Bool(value) => serializer.serialize_bool(*value),
+            Self::I8(value) => serializer.serialize_i8(*value),
+            Self::I16(value) => serializer.serialize_i16(*value),
+            Self::I32(value) => serializer.serialize_i32(*value),
             Self::I64(value) => serializer.serialize_i64(*value),
-            Self::U64(value) => serializer.serialize_u64(*value),
             Self::I128(value) => serializer.serialize_i128(*value),
+            Self::U8(value) => serializer.serialize_u8(*value),
+            Self::U16(value) => serializer.serialize_u16(*value),
+            Self::U32(value) => serializer.serialize_u32(*value),
+            Self::U64(value) => serializer.serialize_u64(*value),
             Self::U128(value) => serializer.serialize_u128(*value),
+            Self::F32(value) => serializer.serialize_f32(*value),
             Self::Float(value) => serializer.serialize_f64(*value),
+            Self::Char(value) => serializer.serialize_char(*value),
             Self::String(value) => serializer.serialize_str(value),
+            Self::Bytes(value) => serializer.serialize_bytes(value),
+            Self::Unit => serializer.serialize_unit(),
+            Self::Some(value) => serializer.serialize_some(value),
+            Self::UnitStruct(name) => serializer.serialize_unit_struct(name),
+            Self::NewtypeStruct(name, value) => serializer.serialize_newtype_struct(name, value),
             Self::Array(items) => {
                 let mut sequence = serializer.serialize_seq(Some(items.len()))?;
                 for item in items {
                     sequence.serialize_element(item)?;
                 }
                 sequence.end()
+            }
+            Self::Tuple(items) => {
+                let mut tuple = serializer.serialize_tuple(items.len())?;
+                for item in items {
+                    tuple.serialize_element(item)?;
+                }
+                tuple.end()
+            }
+            Self::TupleStruct(name, items) => {
+                let mut tuple = serializer.serialize_tuple_struct(name, items.len())?;
+                for item in items {
+                    tuple.serialize_field(item)?;
+                }
+                tuple.end()
             }
             Self::Hash(pairs) => {
                 let mut map = serializer.serialize_map(Some(pairs.len()))?;
@@ -73,6 +127,56 @@ impl Serialize for Data {
                 }
                 map.end()
             }
+            Self::Struct(name, fields) => {
+                let mut structure = serializer.serialize_struct(name, fields.len())?;
+                for (key, value) in fields {
+                    structure.serialize_field(key, value)?;
+                }
+                structure.end()
+            }
+            Self::UnitVariant(name, index, variant) => {
+                serializer.serialize_unit_variant(name, *index, variant)
+            }
+            Self::NewtypeVariant(name, index, variant, value) => {
+                serializer.serialize_newtype_variant(name, *index, variant, value)
+            }
+            Self::TupleVariant(name, index, variant, items) => {
+                let mut tuple =
+                    serializer.serialize_tuple_variant(name, *index, variant, items.len())?;
+                for item in items {
+                    tuple.serialize_field(item)?;
+                }
+                tuple.end()
+            }
+            Self::StructVariant(name, index, variant, fields) => {
+                let mut structure =
+                    serializer.serialize_struct_variant(name, *index, variant, fields.len())?;
+                for (key, value) in fields {
+                    structure.serialize_field(key, value)?;
+                }
+                structure.end()
+            }
+        }
+    }
+}
+
+impl Data {
+    /// The values this one holds, taken out, for a caller that takes the
+    /// tree apart.
+    fn into_items(self) -> Vec<Self> {
+        match self {
+            Self::Some(value)
+            | Self::NewtypeStruct(_, value)
+            | Self::NewtypeVariant(_, _, _, value) => vec![*value],
+            Self::Array(items)
+            | Self::Tuple(items)
+            | Self::TupleStruct(_, items)
+            | Self::TupleVariant(_, _, _, items) => items,
+            Self::Hash(pairs) => pairs.into_iter().flat_map(<[Self; 2]>::from).collect(),
+            Self::Struct(_, fields) | Self::StructVariant(_, _, _, fields) => {
+                fields.into_iter().map(|(_, value)| value).collect()
+            }
+            _ => Vec::new(),
         }
     }
 }
@@ -81,20 +185,7 @@ impl Serialize for Data {
 /// the list before the value drops, so no value that drops holds another.
 fn dismantle(mut pending: Vec<Data>) {
     while let Some(data) = pending.pop() {
-        match data {
-            Data::Array(items) => pending.extend(items),
-            Data::Hash(pairs) => {
-                pending.extend(pairs.into_iter().flat_map(<[Data; 2]>::from));
-            }
-            Data::Null
-            | Data::Bool(_)
-            | Data::I64(_)
-            | Data::U64(_)
-            | Data::I128(_)
-            | Data::U128(_)
-            | Data::Float(_)
-            | Data::String(_) => {}
-        }
+        pending.extend(data.into_items());
     }
 }
 
@@ -111,47 +202,78 @@ impl Drop for Read {
     }
 }
 
-/// Which container a token opens.
+/// The type of a value still to read: Ruby's data, which its tokens
+/// describe, or a type of the model.
 #[derive(Clone, Copy)]
-enum Kind {
-    Array,
-    Hash,
+enum Want {
+    Any,
+    Ty(usize),
 }
 
-/// A container whose items are still being read: how many tokens' values
-/// it still takes, and the values read so far, a key and its value in turn
-/// for a Hash.
+/// How a container is made once its items are read.
+enum Make {
+    Array,
+    Hash,
+    Some,
+    Newtype(&'static str),
+    Tuple,
+    TupleStruct(&'static str),
+    Struct(&'static str, &'static [&'static str]),
+    NewtypeVariant(&'static str, u32, &'static str),
+    TupleVariant(&'static str, u32, &'static str),
+    StructVariant(&'static str, u32, &'static str, &'static [&'static str]),
+}
+
+/// A container whose items are still being read: what it is, the types of
+/// the items it still takes, and the values read so far, a key and its
+/// value in turn for a Hash.
 struct Open {
-    kind: Kind,
-    left: usize,
+    make: Make,
+    wants: std::vec::IntoIter<Want>,
     items: Vec<Data>,
 }
 
 impl Open {
-    fn new(kind: Kind, count: usize) -> Self {
-        let left = match kind {
-            Kind::Array => count,
-            Kind::Hash => count * 2,
-        };
+    fn new(make: Make, wants: Vec<Want>) -> Self {
         Self {
-            kind,
-            left,
-            items: Vec::with_capacity(left),
+            make,
+            items: Vec::with_capacity(wants.len()),
+            wants: wants.into_iter(),
         }
     }
 
     /// The container, once every item is read.
     fn close(self) -> Data {
-        match self.kind {
-            Kind::Array => Data::Array(self.items),
-            Kind::Hash => {
-                let mut items = self.items.into_iter();
+        let mut items = self.items.into_iter();
+        let mut one = || Box::new(items.next().unwrap_or(Data::Null));
+        match self.make {
+            Make::Array => Data::Array(items.collect()),
+            Make::Tuple => Data::Tuple(items.collect()),
+            Make::TupleStruct(name) => Data::TupleStruct(name, items.collect()),
+            Make::TupleVariant(name, index, variant) => {
+                Data::TupleVariant(name, index, variant, items.collect())
+            }
+            Make::Some => Data::Some(one()),
+            Make::Newtype(name) => Data::NewtypeStruct(name, one()),
+            Make::NewtypeVariant(name, index, variant) => {
+                Data::NewtypeVariant(name, index, variant, one())
+            }
+            Make::Hash => {
                 let mut pairs = Vec::with_capacity(items.len() / 2);
                 while let (Some(key), Some(value)) = (items.next(), items.next()) {
                     pairs.push((key, value));
                 }
                 Data::Hash(pairs)
             }
+            Make::Struct(name, fields) => {
+                Data::Struct(name, fields.iter().copied().zip(items).collect())
+            }
+            Make::StructVariant(name, index, variant, fields) => Data::StructVariant(
+                name,
+                index,
+                variant,
+                fields.iter().copied().zip(items).collect(),
+            ),
         }
     }
 }
@@ -166,27 +288,43 @@ impl Drop for Opened {
     }
 }
 
-/// What one token is: a scalar, or the start of a container and how many
-/// items it holds.
-enum Token {
-    Scalar(Data),
-    Open(Kind, usize),
+/// The tokens `Tokens` writes, read in order.
+struct Tokens {
+    tokens: RArray,
+    next: isize,
 }
 
-/// The token at `index`, and the index after it. `Tokens` writes a Symbol,
-/// `:hash` or `:array`, and the container's size before its items, and
-/// each scalar as it is.
-fn token(ruby: &Ruby, tokens: RArray, index: usize) -> Result<(Token, usize), Error> {
-    let value: Value = tokens.entry(isize::try_from(index).unwrap_or(isize::MAX))?;
-    if let Some(symbol) = Symbol::from_value(value) {
-        let kind = match &*symbol.name()? {
-            "hash" => Kind::Hash,
-            _ => Kind::Array,
-        };
-        let count: usize = tokens.entry(isize::try_from(index + 1).unwrap_or(isize::MAX))?;
-        return Ok((Token::Open(kind, count), index + 2));
+impl Tokens {
+    fn value(&mut self) -> Result<Value, Error> {
+        let value = self.tokens.entry(self.next)?;
+        self.next = self.next.saturating_add(1);
+        Ok(value)
     }
-    Ok((Token::Scalar(scalar(ruby, value)?), index + 1))
+
+    fn take<T: TryConvert>(&mut self) -> Result<T, Error> {
+        T::try_convert(self.value()?)
+    }
+}
+
+/// What a value is: a scalar, read whole, or a container whose items follow.
+enum Step {
+    Done(Data),
+    Open(Open),
+}
+
+/// Reads one value of Ruby's data. `Tokens` writes a Symbol, `:hash` or
+/// `:array`, and the container's size before its items, and each scalar as
+/// it is.
+fn untyped(ruby: &Ruby, tokens: &mut Tokens) -> Result<Step, Error> {
+    let value = tokens.value()?;
+    if let Some(symbol) = Symbol::from_value(value) {
+        let count: usize = tokens.take()?;
+        return Ok(Step::Open(match &*symbol.name()? {
+            "hash" => Open::new(Make::Hash, vec![Want::Any; count * 2]),
+            _ => Open::new(Make::Array, vec![Want::Any; count]),
+        }));
+    }
+    scalar(ruby, value).map(Step::Done)
 }
 
 /// The scalar `value` stands for. `Tokens` lets only `nil`, `true`,
@@ -232,33 +370,153 @@ fn integer_data(integer: Integer) -> Result<Data, Error> {
     }
 }
 
+/// The types of `items`, as wants.
+fn wants(items: &[usize]) -> Vec<Want> {
+    items.iter().map(|item| Want::Ty(*item)).collect()
+}
+
+/// Reads one value of the model's type `ty`. Ruby has checked its class
+/// against the type (`Tokens.typed`), and magnus converts each number to
+/// the type's width, raising `RangeError` for one it cannot hold.
+fn typed(ruby: &Ruby, model: &Model, ty: usize, tokens: &mut Tokens) -> Result<Step, Error> {
+    Ok(Step::Done(match model.ty(ty) {
+        Ty::Any => return untyped(ruby, tokens),
+        Ty::Bool => Data::Bool(tokens.take()?),
+        Ty::I8 => Data::I8(tokens.take()?),
+        Ty::I16 => Data::I16(tokens.take()?),
+        Ty::I32 => Data::I32(tokens.take()?),
+        Ty::I64 => Data::I64(tokens.take()?),
+        Ty::I128 => Data::I128(tokens.take()?),
+        Ty::U8 => Data::U8(tokens.take()?),
+        Ty::U16 => Data::U16(tokens.take()?),
+        Ty::U32 => Data::U32(tokens.take()?),
+        Ty::U64 => Data::U64(tokens.take()?),
+        Ty::U128 => Data::U128(tokens.take()?),
+        Ty::F32 => Data::F32(tokens.take()?),
+        Ty::F64 => Data::Float(tokens.take()?),
+        Ty::Char => Data::Char(tokens.take()?),
+        Ty::String => Data::String(tokens.take()?),
+        Ty::Bytes => Data::Bytes(tokens.take()?),
+        Ty::Unit | Ty::IgnoredAny => Data::Unit,
+        Ty::UnitStruct { name, .. } => Data::UnitStruct(name),
+        Ty::Option(inner) => {
+            if !tokens.take::<bool>()? {
+                return Ok(Step::Done(Data::Null));
+            }
+            return Ok(Step::Open(Open::new(Make::Some, vec![Want::Ty(*inner)])));
+        }
+        Ty::NewtypeStruct { name, inner } => {
+            return Ok(Step::Open(Open::new(
+                Make::Newtype(name),
+                vec![Want::Ty(*inner)],
+            )))
+        }
+        Ty::Seq(inner) => {
+            let count: usize = tokens.take()?;
+            return Ok(Step::Open(Open::new(
+                Make::Array,
+                vec![Want::Ty(*inner); count],
+            )));
+        }
+        Ty::Map(key, value) => {
+            let count: usize = tokens.take()?;
+            let pair = [Want::Ty(*key), Want::Ty(*value)];
+            return Ok(Step::Open(Open::new(
+                Make::Hash,
+                pair.iter().copied().cycle().take(count * 2).collect(),
+            )));
+        }
+        Ty::Tuple(items) => return Ok(Step::Open(Open::new(Make::Tuple, wants(items)))),
+        Ty::TupleStruct { name, items } => {
+            return Ok(Step::Open(Open::new(Make::TupleStruct(name), wants(items))))
+        }
+        Ty::Struct {
+            name,
+            fields,
+            types,
+            ..
+        } => {
+            return Ok(Step::Open(Open::new(
+                Make::Struct(name, fields),
+                wants(types),
+            )))
+        }
+        Ty::Enum {
+            name,
+            variants,
+            kinds,
+        } => {
+            let index: usize = tokens.take()?;
+            let (Some(variant), Some(kind)) = (variants.get(index), kinds.get(index)) else {
+                return Err(Error::new(
+                    ruby.exception_arg_error(),
+                    format!("no variant {index} in enum {name}"),
+                ));
+            };
+            let number = u32::try_from(index).unwrap_or(u32::MAX);
+            match kind {
+                Variant::Unit => Data::UnitVariant(name, number, variant),
+                Variant::Newtype(inner) => {
+                    return Ok(Step::Open(Open::new(
+                        Make::NewtypeVariant(name, number, variant),
+                        vec![Want::Ty(*inner)],
+                    )))
+                }
+                Variant::Tuple(items) => {
+                    return Ok(Step::Open(Open::new(
+                        Make::TupleVariant(name, number, variant),
+                        wants(items),
+                    )))
+                }
+                Variant::Struct { fields, types, .. } => {
+                    return Ok(Step::Open(Open::new(
+                        Make::StructVariant(name, number, variant, fields),
+                        wants(types),
+                    )))
+                }
+            }
+        }
+    }))
+}
+
 /// Reads the tokens into the tree they stand for, in a loop: a container
 /// opens, its items' values go into it as they are read, and it goes into
-/// its parent once its last item is read.
-fn read(ruby: &Ruby, tokens: RArray) -> Result<Read, Error> {
+/// its parent once its last item is read. Without a model the tokens are
+/// Ruby's data; with one, a value of its first type.
+fn read(ruby: &Ruby, tokens: RArray, model: Option<&Model>) -> Result<Read, Error> {
+    let mut tokens = Tokens { tokens, next: 0 };
     let mut opened = Opened(Vec::new());
     let mut depth = 0;
-    let mut index = 0;
+    let mut want = model.map_or(Want::Any, |_| Want::Ty(0));
     loop {
-        let (token, next) = token(ruby, tokens, index)?;
-        index = next;
-        let mut done = match token {
-            Token::Scalar(data) => Some(data),
-            Token::Open(kind, 0) => Some(Open::new(kind, 0).close()),
-            Token::Open(kind, count) => {
-                opened.0.push(Open::new(kind, count));
+        let step = match (want, model) {
+            (Want::Ty(ty), Some(model)) => typed(ruby, model, ty, &mut tokens)?,
+            _ => untyped(ruby, &mut tokens)?,
+        };
+        let mut done = match step {
+            Step::Done(data) => Some(data),
+            Step::Open(open) => {
+                opened.0.push(open);
                 depth = depth.max(opened.0.len());
                 None
             }
         };
-        while let Some(data) = done.take() {
+        loop {
+            if let Some(data) = done.take() {
+                let Some(open) = opened.0.last_mut() else {
+                    return Ok(Read { data, depth });
+                };
+                open.items.push(data);
+            }
             let Some(open) = opened.0.last_mut() else {
-                return Ok(Read { data, depth });
+                break;
             };
-            open.items.push(data);
-            open.left -= 1;
-            if open.left == 0 {
-                done = opened.0.pop().map(Open::close);
+            match open.wants.next() {
+                Some(next) => {
+                    want = next;
+                    break;
+                }
+                None => done = opened.0.pop().map(Open::close),
             }
         }
     }
@@ -277,10 +535,12 @@ enum Serialized<T> {
 /// than a call on the calling thread may recurse through.
 fn serialized<T: Send>(
     ruby: &Ruby,
+    nodes: Option<RArray>,
     tokens: RArray,
     finish: fn(Tree) -> Serialized<T>,
 ) -> Result<Serialized<T>, Error> {
-    let read = read(ruby, tokens)?;
+    let model = nodes.map(|nodes| Model::read(ruby, nodes)).transpose()?;
+    let read = read(ruby, tokens, model.as_ref())?;
     let depth = read.depth;
     gvl::released(ruby, move || {
         stack::over(depth, move || match se::to_document(&read.data) {
@@ -298,12 +558,13 @@ fn failed(ruby: &Ruby, message: &str) -> Value {
         .as_value()
 }
 
-/// `se::to_string` (`src/se.rs:81-84`), which is `to_document` and then
+/// `se::to_string` (`src/se.rs:81-84`), of Ruby's data where `nodes` is
+/// `nil`, or of a value of the type `nodes` describes (`model.rs`), which is `to_document` and then
 /// the document's `Display`. The print is refused first where kdl would
 /// panic on it (`print.rs`), so the two run here as the crate runs them,
 /// with that check between.
-fn to_string(ruby: &Ruby, tokens: RArray) -> Result<Value, Error> {
-    let outcome = serialized(ruby, tokens, |tree| match tree.root() {
+fn to_string(ruby: &Ruby, nodes: Option<RArray>, tokens: RArray) -> Result<Value, Error> {
+    let outcome = serialized(ruby, nodes, tokens, |tree| match tree.root() {
         Root::Document(document) => {
             match print::document(tree.depth(), document, ToString::to_string) {
                 Ok(text) => Serialized::Done(text),
@@ -321,8 +582,10 @@ fn to_string(ruby: &Ruby, tokens: RArray) -> Result<Value, Error> {
 
 /// `se::to_document` (`src/se.rs:90-96`): the document, in a tree of its
 /// own, as a parse answers one.
-fn to_document(ruby: &Ruby, tokens: RArray) -> Result<Value, Error> {
-    match serialized(ruby, tokens, |tree| Serialized::Done(Spot::top(tree)))? {
+fn to_document(ruby: &Ruby, nodes: Option<RArray>, tokens: RArray) -> Result<Value, Error> {
+    match serialized(ruby, nodes, tokens, |tree| {
+        Serialized::Done(Spot::top(tree))
+    })? {
         Serialized::Done(spot) => Ok(ruby.obj_wrap(Document::holding(spot)).as_value()),
         Serialized::Failed(message) => Ok(failed(ruby, &message)),
         Serialized::Refused => Err(print::refusal(ruby)),
@@ -337,8 +600,8 @@ fn error_debug(ruby: &Ruby, message: String) -> Result<String, Error> {
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
-    native.define_singleton_method("se_to_string", function!(to_string, 1))?;
-    native.define_singleton_method("se_to_document", function!(to_document, 1))?;
+    native.define_singleton_method("se_to_string", function!(to_string, 2))?;
+    native.define_singleton_method("se_to_document", function!(to_document, 2))?;
     native.define_singleton_method("se_error_debug", function!(error_debug, 1))
 }
 

@@ -8,12 +8,31 @@
 module Ferro
   module Kdl
     module De
-      def self.from_str(text)
+      def self.from_str(*arguments)
+        case arguments
+        in [text] then read_any(text)
+        in [type, text] then read_typed(type, text)
+        else raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 1..2)"
+        end
+      end
+
+      def self.read_any(text)
         result = Native.de_from_str(text)
         return result if result.is_a?(::Hash)
 
         raise Error.__send__(:described, result)
       end
+
+      def self.read_typed(type, text)
+        return read_any(text) if type == :any
+
+        nodes, classes = Model.compile(type, reading: true)
+        read, result = Native.de_from_str_typed(nodes, classes, text)
+        return result if read
+
+        raise Error.__send__(:described, result)
+      end
+      private_class_method :read_any, :read_typed
 
       class Error < StandardError
         attr_reader :span, :diagnostic

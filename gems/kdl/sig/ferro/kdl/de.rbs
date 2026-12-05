@@ -11,19 +11,22 @@ module Ferro
     #   kdl 6.7.1 src/de.rs:1-31, :213-334, and :374-406
     #++
 
-    # Reads a KDL document as Ruby's data: Hashes, Arrays, Strings, Integers,
-    # Floats, `true`, `false`, and `nil`.
+    # Reads a KDL document as Ruby's data, Hashes, Arrays, Strings,
+    # Integers, Floats, `true`, `false`, and `nil`, or as a value of a type
+    # you describe.
     #
     # The crate's `de` module reads a document into a Rust type through
     # serde, Rust's library for converting data between formats. A Rust
-    # caller names the type, and the crate fits the document to it. A Ruby
-    # caller has no type to name, so De.from_str takes the path the crate
-    # gives a type that takes whatever it is handed, which serde calls
-    # self-describing: the crate reads the shape of each part from the
-    # document itself.
+    # caller names the type, and the crate fits the document to it. Called
+    # with the text alone, De.from_str takes the path the crate gives a type
+    # that takes whatever it is handed, which serde calls self-describing:
+    # the crate reads the shape of each part from the document itself, and
+    # the answer is Ruby's data. Called with a type first, it fits the
+    # document to that type, as the crate does for a Rust caller
+    # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
     #
     # KDL tells arguments, properties, and children apart, and Ruby's data
-    # does not, so the mapping is the crate's best effort:
+    # does not, so the mapping to Ruby's data is the crate's best effort:
     #
     # *   A document is a Hash of its node names, in the order each name first
     #     appears.
@@ -65,27 +68,129 @@ module Ferro
     # between a property and a child. Read a document with
     # KdlDocument.parse to keep all of it.
     #
-    # ### The special field names
+    # ### Reading into a type
     #
-    # The crate also reads arguments, properties, a node's name, and type
-    # annotations into the fields of a Rust struct whose names are special:
-    # `#0`, `#1`, and so on for an argument by position, `#args` for all of
-    # them, `#rest` for those no field takes by position, `#@name`
-    # for a property, `#name` for the node's name, and `#type` (or `#0#type`,
-    # `#@name#type`) for an annotation. The crate looks for those names only
-    # among the field names a Rust struct declares, which no Ruby value
-    # supplies, so the path De.from_str takes never reaches them, and a
-    # property spelled `"#0"=1` is the key `"#0"` like any other.
+    # Give De.from_str a type first, and it answers a value of that type, as
+    # the crate's `de::from_str::<T>` does for a Rust caller. Ruby has no
+    # Rust types, so you describe the type in serde's data model, the kinds
+    # through which serde reads and writes every Rust type: a struct is a
+    # Data class with a type for each member, a sequence an Array, and so on
+    # ([Types](rdoc-ref:Ferro::Kdl::De@Types)). The crate then fits each
+    # node to the kind the type asks for, and raises Error, with the
+    # position of the node or the value, where one does not fit.
     #
-    # ### What a Rust caller does that a Ruby caller does not
+    #     Config = Data.define(:name, :port)
+    #     Ferro::Kdl::De.from_str([:struct, Config, {name: :string, port: :u16}], "name my-app\nport 8080")
+    #     # => #<data Config name="my-app", port=8080>
     #
-    # The crate's `de::from_str` is generic: a Rust caller names the type,
-    # and the crate fits each node to the struct, enum, number, or sequence
-    # that type asks for, raising its error when one does not fit, with the
-    # position of the node or the value. De.from_str has no type to fit, so
-    # it raises only for text that is not a KDL document; checking what the
-    # data holds is the caller's. The crate's `Serialize` side, its `se`
-    # module, is Se.
+    # A type reads what Ruby's data leaves out. Through a struct's field
+    # names the crate reads a node's arguments, properties, name, and type
+    # annotations: `#0`, `#1`, and so on for an argument by its position,
+    # `#args` for all of them, `#rest` for those no `#0`-style field takes,
+    # `#@name` for the property `name`, `#name` for the node's name, and
+    # `#type`, `#0#type`, or `#@name#type` for an annotation. A Data class's
+    # members can have those names. Escape the `#` of one that has `#@`,
+    # as `:"\#@port"`, or write it in single quotes: in a double-quoted
+    # Symbol, Ruby reads `#@port` as the instance variable `@port`, and
+    # the member's name would be empty.
+    #
+    #     Server = Data.define(:"#0", :"\#@port")
+    #     Holder = Data.define(:server)
+    #     type = [:struct, Holder, {server: [:struct, Server, {"#0": :string, "\#@port": :u16}]}]
+    #     Ferro::Kdl::De.from_str(type, "server my-app port=8080").server.to_h
+    #     # => {"#0": "my-app", "\#@port": 8080}
+    #
+    # Without a type, De.from_str reads no struct, so those names are keys
+    # like any other: a property spelled `"#0"=1` is the key `"#0"`.
+    #
+    # The crate reads an enum from a node in the first way that fits. In a
+    # node whose one argument is a string, the string is a unit variant's
+    # name. In a node with one child, the child's name is the variant's,
+    # and the child holds its value. In a node with one property and
+    # nothing else, the property's name is the variant's, and the property
+    # holds a newtype variant's value. In any other node, the node's name is
+    # the variant's, and the node holds its value. So the crate reads `up
+    # how-high=3` as a variant `how-high`, and `up 0 how-high=3` as the
+    # variant `up` with its struct.
+    #
+    # A struct reads as serde's `#[derive(Deserialize)]` reads one, since
+    # that is what a Rust caller of the crate writes. A field the document
+    # lacks is `nil` for an `[:option, type]` and raises Error, ``missing
+    # field `name` ``, for any other type, though the crate itself hands
+    # `false`, and `nil` to an option, for a field the node lacks whose name
+    # is not a special one. A field named
+    # twice, such as a repeated property, raises Error, and a name the
+    # struct lacks is skipped. A scalar reads as serde's impl for its
+    # Rust type does, so `300` for `:u8` raises Error, ``invalid value:
+    # integer `300`, expected u8``, and an enum's name the type lacks raises
+    # serde's `unknown_variant`.
+    #
+    # ### Types
+    #
+    # A type is one of serde's kinds, written with serde's name for it,
+    # and each kind is read as, and Se writes from, one Ruby value:
+    #
+    # *   `:any`, any value, is Ruby's data, as De.from_str reads a document
+    #     without a type.
+    # *   `:bool` is `true` or `false`.
+    # *   `:i8`, `:i16`, `:i32`, `:i64`, `:i128`, `:u8`, `:u16`, `:u32`,
+    #     `:u64`, and `:u128`, Rust's integers, are an Integer.
+    # *   `:f32` and `:f64` are a Float.
+    # *   `:char` is a one-character String, and `:string` a String.
+    # *   `:bytes`, a byte array, is a String's bytes, whatever its
+    #     encoding. Only Se takes it: serde has no type that owns bytes it
+    #     reads, and the crate reads none, so read what Se wrote with
+    #     `[:seq, :u8]`.
+    # *   `:unit` is `nil`. `:ignored_any`, serde's `IgnoredAny`, reads
+    #     anything as `nil`, and only De takes it.
+    # *   `[:option, type]` is `nil` for none and the value otherwise, so an
+    #     option of an option cannot tell `None` from `Some(None)`.
+    # *   `[:seq, type]` is an Array, and `[:tuple, type, ...]`, with 1 to 16
+    #     types as serde's impls take, an Array of that length.
+    # *   `[:map, key_type, value_type]` is a Hash.
+    # *   `[:struct, Klass, {member: type, ...}]` is an instance of the Data
+    #     class `Klass`, with a type for each of its members and no other.
+    #     The members are the fields, in their order, and the class's name,
+    #     its last part, is the struct's.
+    # *   `[:unit_struct, Klass]` is an instance of a Data class with no
+    #     members.
+    # *   `[:newtype_struct, "Name", type]` is the value it wraps, and
+    #     `[:tuple_struct, "Name", type, ...]` an Array of its values.
+    # *   `[:enum, "Name", {Variant: variant, ...}]` is a value of one of its
+    #     variants, each named by a Symbol: `:unit` is the Symbol of its
+    #     name, `:Variant`; `[:newtype, type]` a Hash of one pair from that
+    #     Symbol to its value, `{Variant: value}`; `[:tuple, type, ...]` such
+    #     a Hash with an Array, `{Variant: [a, b]}`; and `[:struct, Klass,
+    #     {member: type, ...}]` such a Hash with an instance of `Klass`.
+    #
+    # A struct's class needs a name, which serde takes, so an anonymous
+    # Data class raises ArgumentError. A kind serde lacks, a part missing or
+    # too many, and fields that are not the class's members raise
+    # ArgumentError, and a part of the wrong class TypeError.
+    #
+    # A type can hold itself, as a Rust type does through a `Box` or a
+    # `Vec`, by holding the Array that describes it:
+    #
+    #     Link = Data.define(:value, :next)
+    #     link = [:struct, Link, fields = {value: :i32}]
+    #     fields[:next] = [:option, link]
+    #     Ferro::Kdl::De.from_str(link, "value 1\nnext { value 2; }")
+    #     # => #<data Link value=1, next=#<data Link value=2, next=nil>>
+    #
+    # A type that holds itself through `:option` and `:newtype_struct`
+    # alone would read one node again and again without end, since the
+    # crate hands an option's and a newtype's value from the place that
+    # holds it, so it raises ArgumentError, naming the cycle. So does an
+    # enum whose `[:newtype, type]` variant holds the enum again that way,
+    # since the crate reads such a variant from the node it names, though a
+    # document whose every node of that name has one child, a string, or
+    # one property would come to an end.
+    #
+    # serde takes a struct's, an enum's, and each field's and variant's name
+    # as text that lives as long as the program, so the gem keeps each
+    # name it is given, once for each distinct text, for the life of the
+    # process, as Ruby keeps a Symbol. Describe types in your code, not
+    # from input you do not trust.
     #
     # Mirrors the crate's `de` module
     # ([src/de.rs:1-31](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#1-31)).
@@ -93,21 +198,33 @@ module Ferro
       # Ruby's data, as De.from_str answers it.
       type value = Hash[String, value] | Array[value] | String | Integer | Float | bool | nil
 
+      # A type in serde's data model, as De.from_str and Se take it
+      # ([Types](rdoc-ref:Ferro::Kdl::De@Types)).
+      type serde_type = Symbol | Array[serde_type | String | singleton(::Data) | Hash[Symbol, serde_type]]
+
+      # A value of a type in serde's data model, as De.from_str answers it
+      # and Se takes it.
+      type datum = Hash[datum, datum] | Array[datum] | String | Integer | Float | bool | Symbol | ::Data | nil
+
       # serde's `Unexpected`, as Error.invalid_type and Error.invalid_value
       # take it ([What serde received](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
       type unexpected = Symbol | Hash[Symbol, bool | Integer | Float | String]
 
       # Reads a KDL document as Ruby's data, by the mapping this module
-      # describes ([De](rdoc-ref:Ferro::Kdl::De)).
+      # describes ([De](rdoc-ref:Ferro::Kdl::De)), or, given a type first,
+      # as a value of that type
+      # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
       #
-      # The answer is always a Hash, which is empty for a document with no
-      # nodes. Every Hash, Array, and String in it is new and yours to
+      # Without a type, the answer is always a Hash, which is empty for a
+      # document with no nodes. Every Hash, Array, and String in it is new and yours to
       # change. Each Integer is exact for every integer KDL holds, which is
       # 128 bits: the crate hands one over as Rust's `i64`, `u64`, or `i128`,
       # whichever holds it, and each becomes the Integer of its value.
       #
       # Raises Error for text that is not a KDL document, with the position
-      # and the KdlDiagnostic of the parse's first fault.
+      # and the KdlDiagnostic of the parse's first fault, and, given a type,
+      # where the document does not fit it, with the crate's position of
+      # the node or the value where the crate gives one.
       #
       # The crate parses the text with `FromStr`
       # ([src/de.rs:395-399](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#395-399)),
@@ -119,6 +236,12 @@ module Ferro
       # proportion to the square of the nesting depth, about 0.5 KB times
       # the depth squared, so size text you do not trust by memory
       # ([v1-fallback](rdoc-ref:Ferro::Kdl@v1-fallback)).
+      #
+      # type
+      # :   The type to read, in serde's data model
+      #     ([Types](rdoc-ref:Ferro::Kdl::De@Types)). `:any` reads Ruby's
+      #     data, as no type does. A description serde lacks raises
+      #     ArgumentError or TypeError before the text is read.
       #
       # text
       # :   String, the KDL text, read as UTF-8
@@ -132,7 +255,7 @@ module Ferro
       #
       # Mirrors the crate's `de::from_str`
       # ([src/de.rs:395-406](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#395-406)),
-      # reading any value
+      # for the type given, or reading any value
       # ([src/de.rs:572-574](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#572-574),
       # [:767-792](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#767-792),
       # [:498-514](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#498-514)).
@@ -160,7 +283,24 @@ module Ferro
       #
       #     Ferro::Kdl::De.from_str("port 80.")
       #     # raises Ferro::Kdl::De::Error, "Failed to parse KDL document"
+      #
+      # A type reads an enum's variant as a Symbol, and an integer as its
+      # width allows:
+      #
+      #     Color = [:enum, "Color", {Red: :unit, Green: :unit}]
+      #     Ferro::Kdl::De.from_str([:map, :string, Color], "fg \"Red\"\nbg \"Green\"")
+      #     # => {"fg" => :Red, "bg" => :Green}
+      #
+      #     Ferro::Kdl::De.from_str([:map, :string, :u8], "level 300")
+      #     # raises Ferro::Kdl::De::Error, "invalid value: integer `300`, expected u8"
       def self.from_str: (String text) -> Hash[String, value]
+                       | (serde_type type, String text) -> datum
+
+      # The document as Ruby's data, or the error raised.
+      private def self.read_any: (String text) -> Hash[String, value]
+
+      # The document as a value of `type`, or the error raised.
+      private def self.read_typed: (serde_type type, String text) -> datum
 
       # The error for text De.from_str cannot read.
       #
@@ -195,7 +335,7 @@ module Ferro
       # serde's `Unexpected` enum says what a `Deserialize` type received,
       # in the errors of Error.invalid_type and Error.invalid_value. kdl
       # does not re-export it, so it has no class here, and a variant is
-      # written as serde's own formats write a variant of an enum:
+      # written as serde's formats write a variant of an enum:
       #
       # *   a variant that holds nothing is the Symbol of its name: `:Unit`,
       #     `:Option`, `:NewtypeStruct`, `:Seq`, `:Map`, `:Enum`,

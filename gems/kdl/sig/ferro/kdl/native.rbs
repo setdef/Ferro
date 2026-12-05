@@ -241,6 +241,9 @@ module Ferro
       type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String, diagnostic_answers]
 
       def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
+      # A value of the type `nodes` describes, as `[true, value]`, or
+      # `[false, error]` for the error.
+      def self.de_from_str_typed: (Array[Model::node] nodes, Array[singleton(::Data)] classes, String text) -> ([true, De::datum] | [false, de_error_parts])
       def self.de_error_from: (String input, Array[diagnostic_fields] diagnostics) -> de_error_parts
       def self.de_error_custom: (String message) -> de_error_parts
       def self.de_error_missing_field: (String field) -> de_error_parts
@@ -256,10 +259,10 @@ module Ferro
       def self.de_error_invalid_value: (Symbol name, unexpected_held held, String expected) -> de_error_parts
 
       # Ruby's data as `Tokens` writes it for the native layer.
-      type se_token = Symbol | String | Integer | Float | bool | nil
+      type se_token = Symbol | String | Integer | Float | bool | Array[Integer] | nil
 
-      def self.se_to_string: (Array[se_token] tokens) -> (String | [String])
-      def self.se_to_document: (Array[se_token] tokens) -> (Document | [String])
+      def self.se_to_string: (Array[Model::node]? nodes, Array[se_token] tokens) -> (String | [String])
+      def self.se_to_document: (Array[Model::node]? nodes, Array[se_token] tokens) -> (Document | [String])
       def self.se_error_debug: (String message) -> String
     end
   end

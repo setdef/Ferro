@@ -33,8 +33,8 @@ module Ferro
   # methods, and a document's, a node's, or an entry's parts through
   # blocks that the crate's `&mut` accessors become. It also binds the
   # crate's identifier type, KdlIdentifier, reads a document as Ruby's
-  # data, Hashes, Arrays, and scalars (De), and writes such data as KDL
-  # (Se). It makes a document, a node, or an entry from nothing with the
+  # data, Hashes, Arrays, and scalars, or as a type described in serde's
+  # data model (De), and writes either as KDL (Se). It makes a document, a node, or an entry from nothing with the
   # crate's constructors, and formats a document by a FormatConfig. [What
   # the gem binds](rdoc-ref:Ferro::Kdl@What+the+gem+binds) lists each item.
   #
@@ -96,14 +96,15 @@ module Ferro
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
   # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier;
   # NodeKey; the crate's `de` module, which reads a document as Ruby's
-  # data (De.from_str and De::Error, with De::Error.from, De::Error.new,
-  # and the constructors that serde's `de::Error` trait provides); and its
-  # `se` module, which writes Ruby's data as KDL (Se.to_string,
-  # Se.to_document, and Se::Error, with Se::Error.new). The crate's `Debug`
-  # text is `debug` on each type that has one. The methods of miette's
-  # `Diagnostic` trait, which kdl implements for KdlError, KdlDiagnostic, and
-  # De::Error, are `code`, `severity`, `help`, `url`, `source_code`,
-  # `labels`, `related`, and `diagnostic_source` on each of the three.
+  # data or as a type described in serde's data model (De.from_str and
+  # De::Error, with De::Error.from, De::Error.new, and the constructors that
+  # serde's `de::Error` trait provides); and its `se` module, which writes
+  # either as KDL (Se.to_string, Se.to_document, and Se::Error, with
+  # Se::Error.new). The crate's `Debug` text is `debug` on each type that
+  # has one. The methods of miette's `Diagnostic` trait, which kdl
+  # implements for KdlError, KdlDiagnostic, and De::Error, are `code`,
+  # `severity`, `help`, `url`, `source_code`, `labels`, `related`, and
+  # `diagnostic_source` on each of the three.
   #
   # Built with
   # `v1`, the gem reads KDL version 1.0.0 with `parse_v1` and converts a
@@ -413,8 +414,9 @@ module Ferro
   #     a value or a conversion such as KdlValue.from or NodeKey.from takes,
   #     a field of the wrong class in KdlError.new, KdlDiagnostic.new, or
   #     the new of a format class,
-  #     a value Se takes that is not a Hash, an Array, a String, an Integer,
-  #     a Float, `true`, `false`, or `nil`,
+  #     a value Se takes without a type that is not a Hash, an Array, a
+  #     String, an Integer, a Float, `true`, `false`, or `nil`, and one of
+  #     another class than its type,
   #     and what the block of a `&mut` accessor answers or leaves in its
   #     copy, when it is not of the class the place holds.
   #
@@ -438,8 +440,10 @@ module Ferro
   #     text of the crate's panic; a comparison KdlNode#sort_by finds is
   #     not a total order, with the text of Rust's panic; keys that
   #     KdlNode#sort_by_key cannot compare; a Hash or an Array given to Se
-  #     that holds itself, naming the classes on the cycle; and a closure
-  #     given both as an argument and a block, or neither.
+  #     that holds itself, naming the classes on the cycle; a type for De
+  #     or Se that serde's data model lacks, or that would read one place
+  #     without end, naming the cycle; and a closure given both as an
+  #     argument and a block, or neither.
   #
   # RuntimeError
   # :   A change to a document, a node, or an entry while it lends a place

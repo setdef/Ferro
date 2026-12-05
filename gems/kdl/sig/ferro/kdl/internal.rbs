@@ -518,15 +518,122 @@ module Ferro
       PAIRS: UnboundMethod
       ITEMS: UnboundMethod
 
-      # A Hash or an Array Se walks.
-      type container = Hash[top, top] | Array[top]
+      # The kinds of serde's integers, each a Ruby Integer.
+      INTEGERS: Array[Symbol]
 
-      # The tokens of `value`.
+      # Data#to_h, bound to a struct's value whatever its class overrides,
+      # and shareable so that every Ractor reads it.
+      MEMBERS: UnboundMethod
+
+      # A Hash, an Array, or a struct's Data value that Se walks.
+      type container = Hash[top, top] | Array[top] | ::Data
+
+      # The tokens of `value`, Ruby's data.
       def self.of: (top value) -> Array[Native::se_token]
+
+      # The tokens of `value`, a value of the type whose nodes and classes
+      # `Model.compile` made: Ruby's data where the type is `:any`, and
+      # otherwise what the type does not already say, in order: a scalar as
+      # it is, an option's presence, a sequence's or a map's size, and a
+      # variant's index. Each value is checked against its type first.
+      def self.typed: (Object? value, Array[Model::node] nodes, Array[Model::data_class] classes) -> Array[Native::se_token]
+
+      # What a typed walk carries from one value to the next.
+      class Context < ::Data
+        attr_reader tokens: Array[Native::se_token]
+        attr_reader path: Hash[container, true]
+        attr_reader pending: Array[Object?]
+        attr_reader classes: Array[Model::data_class]
+        def self.new: (Array[Native::se_token] tokens, Hash[container, true] path, Array[Object?] pending, Array[Model::data_class] classes) -> Context
+      end
 
       private def self.walk: (top item, Array[Native::se_token] tokens, Hash[container, true] path, Array[top] pending) -> void
       private def self.enter: (container container, Hash[container, true] path, Array[top] pending) -> void
       private def self.cycle: (container container, Hash[container, true] path) -> String
+      private def self.place: (Object? value, Model::node node, Context context) -> void
+      private def self.any_into: (Object? value, Context context) -> void
+      private def self.nothing: (Object? value) -> void
+      private def self.option: (Object? value, Integer inner, Context context) -> void
+      private def self.sequence: (Object? value, Integer inner, Context context) -> void
+      private def self.items: (Object? value, Array[Integer] types, String what, Context context) -> void
+      private def self.map: (Object? value, Integer key, Integer inner, Context context) -> void
+      private def self.instance: (Object? value, Model::data_class klass) -> ::Data
+      private def self.fields: (Object? value, Model::data_class klass, Array[Integer] types, Context context) -> void
+      private def self.variant: (Object? value, String name, Array[String] names, Array[Model::node] kinds, Context context) -> void
+      private def self.held_variant: (Hash[Object?, Object?] value, String name, Array[String] names, Array[Model::node] kinds, Context context) -> void
+      private def self.variant_index: (Symbol symbol, String name, Array[String] names) -> Integer
+    end
+
+    # Reads a description of a type in serde's data model, which De.from_str
+    # and Se take where a Rust caller names `T`, into a flat list of nodes
+    # the native layer reads (`model.rs`): each node is its kind, then its
+    # parts, with a child named by its index in the list, so a type that
+    # holds itself is a node that names its own index. Private to the gem.
+    module Model
+      # A part of a node: its kind, a name, an index, or a list of them.
+      type part = Symbol | String | Integer | Array[part]
+
+      # A node: `[kind, *parts]`.
+      type node = Array[part]
+
+      # What a struct's Data class answers.
+      interface _DataClass
+        def members: () -> Array[Symbol]
+        def name: () -> String?
+      end
+
+      # A struct's Data class.
+      type data_class = singleton(::Data) & _DataClass
+
+      # The kinds that take no parts.
+      SCALARS: Array[Symbol]
+      # The most items a tuple has, as serde implements its traits for
+      # tuples of 1 to 16.
+      MOST_TUPLE: Integer
+      # The kind only De takes, and the kind only Se takes.
+      READING_ONLY: Symbol
+      WRITING_ONLY: Symbol
+
+      # The nodes of `type`, the first being `type` itself, and the Data
+      # classes its structs name, by the index a node gives. `reading` says
+      # whether De or Se takes it. A description serde lacks raises
+      # ArgumentError, a part of the wrong class TypeError, and a type that
+      # reads or writes one place of its input without end ArgumentError,
+      # naming the cycle.
+      def self.compile: (Object type, reading: bool) -> [Array[node], Array[data_class]]
+
+      private def self.index_of: (Object described, Hash[Object, Integer] seen, Array[Object] pending) -> Integer
+      private def self.node: (Object described, bool reading, Hash[Object, Integer] seen, Array[Object] pending, Array[data_class] classes) -> node
+      private def self.scalar: (Symbol kind, bool reading) -> node
+      private def self.composite: (Array[Object] described, Hash[Object, Integer] seen, Array[Object] pending, Array[data_class] classes) -> node
+      private def self.arity: (Object described, Array[Object] parts, Integer count) -> Array[Object]
+      private def self.tuple: (Array[Object] described, Array[Object] items) -> Array[Object]
+      private def self.unit_struct: (Array[Object] described, Array[Object] parts, Array[data_class] classes) -> node
+      private def self.structure: (Array[Object] described, Array[Object] parts, Array[data_class] classes, ^(Object) -> Integer refer) -> node
+      private def self.enumeration: (Array[Object] described, Array[Object] parts, Array[data_class] classes, ^(Object) -> Integer refer) -> node
+      private def self.variant: (Object described, Array[data_class] classes, ^(Object) -> Integer refer) -> node
+      private def self.fields_of: (data_class data, Object fields) -> [Array[String], Array[Object]]
+      private def self.data_class: (Object klass) -> data_class
+      private def self.struct_name: (data_class data) -> String
+      private def self.class_index: (data_class data, Array[data_class] classes) -> Integer
+      private def self.text: (Object name) -> String
+
+      # Finds a cycle of nodes a reader or a writer would follow at one
+      # place of its input without end: an option's value and a newtype
+      # struct's are at the place that holds them, and, when De reads, so is
+      # a node's newtype variant that kdl names by the node itself.
+      module Cycle
+        # A node, and the name of the variant an enum there is read as, or
+        # `nil` for any.
+        type state = [Integer, String?]
+
+        # The cycle, written as its kinds and names, or `nil`.
+        def self.find: (Array[node] nodes, bool reading) -> String?
+        private def self.walk: (state start, Array[node] nodes, bool reading, Hash[state, true] done) -> String?
+        private def self.steps: (state state, Array[node] nodes, bool reading) -> Array[state]
+        private def self.variant_steps: (Array[part] parts, String? variant) -> Array[state]
+        private def self.shown: (Array[state] states, Array[node] nodes) -> String
+      end
     end
   end
 end
