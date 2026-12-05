@@ -16,13 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - std's `Error` on `Error` and `Hotkey::HotKeyParseError`, which every variant inherits: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
 
+### Fixed
+
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+
+## [0.11.2] - 2026-12-05
+
 ### Changed
 
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
 
-- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.
 
 ## [0.11.1] - 2026-12-04
@@ -225,7 +230,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.11.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.11.2...HEAD
+[0.11.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.2
 [0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.1
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.0
 [0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.10.0
