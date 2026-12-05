@@ -123,6 +123,21 @@ class TestNode < Minitest::Test
     assert_raises(RangeError) { node.get(-1) }
   end
 
+  # Entries equal in every field the crate compares are told apart by where
+  # they are, so entry answers the one the crate found, the second argument
+  # or the last property, and not the first equal one.
+  def test_entry_answers_the_entry_the_crate_found_among_equal_entries
+    node = Node.parse("a 1 1 key=2 key=2")
+    arguments = node.entries.first(2)
+    properties = node.entries.last(2)
+
+    assert_equal arguments[0], arguments[1]
+    refute_equal arguments[0].span, arguments[1].span
+    assert_equal arguments[1].span, node.entry(1).span
+    refute_equal properties[0].span, properties[1].span
+    assert_equal properties[1].span, node.entry("key").span
+  end
+
   def test_index_reads_as_rusts_index
     node = Node.parse("a 1 key=#null")
 

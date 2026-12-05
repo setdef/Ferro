@@ -80,6 +80,7 @@ class TestErrors < Minitest::Test
     refute_equal failure, "Failed to parse KDL document"
     refute_equal failure, failure.message
     refute_equal failure, Kdl::KdlError.new(input: INPUT, diagnostics: [])
+    refute_equal failure, Kdl::KdlError.new(input: "#{INPUT}\n", diagnostics: failure.diagnostics)
     assert_equal Kdl::KdlError.new(input: +"a", diagnostics: []), Kdl::KdlError.new(input: "a", diagnostics: [].freeze)
   end
 

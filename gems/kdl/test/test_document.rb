@@ -30,6 +30,18 @@ class TestDocument < Minitest::Test
     assert_raises(TypeError) { document.get(:a) }
   end
 
+  # Two nodes equal in every field the crate compares (its PartialEq
+  # ignores only the span) are told apart by where they are, as Rust's
+  # reference tells them apart: get answers the node the crate found.
+  def test_get_answers_the_node_the_crate_found_among_equal_nodes
+    document = KdlDocument.parse("a 1\na 1\n")
+    nodes = document.nodes
+
+    assert_equal nodes[0], nodes[1]
+    refute_equal nodes[0].span, nodes[1].span
+    assert_equal nodes[0].span, document.get("a").span
+  end
+
   def test_what_the_readers_answer_is_frozen_deeply
     document = KdlDocument.parse("a { b }\n")
 
