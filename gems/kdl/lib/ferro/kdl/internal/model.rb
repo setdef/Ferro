@@ -50,7 +50,10 @@ module Ferro
 
       def self.scalar(kind, reading)
         raise ArgumentError, "no serde type :#{kind}" unless SCALARS.include?(kind)
-        raise ArgumentError, ":#{kind} has no Deserialize in serde, so De takes none" if reading && kind == WRITING_ONLY
+        if reading && kind == WRITING_ONLY
+          raise ArgumentError, ":#{kind} has no Deserialize that owns what it reads in serde (only &[u8], which " \
+            "borrows bytes kdl never has), so De takes none"
+        end
         raise ArgumentError, ":#{kind} has no Serialize in serde, so Se takes none" if !reading && kind == READING_ONLY
 
         [kind]

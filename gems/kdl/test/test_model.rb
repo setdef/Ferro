@@ -109,7 +109,10 @@ class TestModel < Minitest::Test
   # serde reads no byte array into a type it owns, and writes no
   # `IgnoredAny`.
   def test_bytes_only_write_and_ignored_any_only_reads
-    assert_raises(ArgumentError) { De.from_str(:bytes, "") }
+    error = assert_raises(ArgumentError) { De.from_str(:bytes, "") }
+
+    assert_equal ":bytes has no Deserialize that owns what it reads in serde (only &[u8], which " \
+      "borrows bytes kdl never has), so De takes none", error.message
     assert_raises(ArgumentError) { Se.to_string(:ignored_any, nil) }
   end
 
