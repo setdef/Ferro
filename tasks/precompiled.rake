@@ -23,7 +23,7 @@ namespace :package do
         Dir.mktmpdir("ferro-native") do |work|
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
-          package = PlatformGem.new(source:, extension: gem.extension, reuse: gem.package_target.reuse).build("pkg")
+          package = PlatformGem.new(source:, extension: gem.extension).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end
       rescue PlatformGem::Failure => e

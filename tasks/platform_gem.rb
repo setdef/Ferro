@@ -92,12 +92,9 @@ class PlatformGem
   # [ruby_version] The Ruby the extension is built for, as RubyGems sees it
   #   (Gem.ruby_version).
   # [dlext] The extension's file extension.
-  # [reuse] Whether the build checks that the gem's own files are REUSE-compliant and
-  #   permissively licensed (PackageCheck.verify_own_licensing), as the
-  #   source gem's are checked (PackageCheck::Target#reuse). False by default.
   # [out] Where the compile's output goes.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
-    ruby_version: Gem.ruby_version, dlext: RbConfig::CONFIG["DLEXT"], reuse: false, out: $stdout
+    ruby_version: Gem.ruby_version, dlext: RbConfig::CONFIG["DLEXT"], out: $stdout
   )
     @source = source
     @extension = extension
@@ -105,7 +102,6 @@ class PlatformGem
     @host_os = host_os
     @ruby_version = ruby_version
     @dlext = dlext
-    @reuse = reuse
     @out = out
   end
 
@@ -170,14 +166,14 @@ class PlatformGem
       unpacked = File.join(work, "gem")
       Gem::Package.new(@source).extract_files(unpacked)
       compile(unpacked, File.join(work, "build"))
-      package(unpacked, dir, add_notices(unpacked)).tap { |built| verify_licensing(built, work) }
+      package(unpacked, dir, add_notices(unpacked))
     end
   end
 
   # The file, at the gem's root, that lists what each crate the extension
   # links asks to travel with a binary (see PlatformGem.notices). Nokogiri's
   # precompiled gems name theirs the same.
-  NOTICES = PackageCheck::DEPENDENCY_NOTICES
+  NOTICES = "LICENSE-DEPENDENCIES.md"
 
   # The files of a package that hold its copyright notices and NOTICE
   # text, which a binary distribution passes on (MIT and the BSD licenses:
@@ -477,19 +473,6 @@ class PlatformGem
     File.write(File.join(unpacked, NOTICES), text)
     @out.puts "Added #{NOTICES}, for #{self.class.linked_packages(metadata, manifest).size} crates"
     licenses + [NOTICES]
-  end
-
-  # Fails the build when a file of the gem's own is available only under a
-  # share-alike or copyleft license (PackageCheck.verify_own_licensing), as
-  # delivering the gem fails it. A crate the extension links is not judged:
-  # its notices and license text ship with its license.
-  private def verify_licensing(built, work)
-    return unless @reuse
-
-    PackageCheck.verify_own_licensing(source_spec.name, built, compiled, work)
-    @out.puts "The gem's own files are REUSE-compliant, with no copyleft file"
-  rescue PackageCheck::Failure => e
-    raise Failure, e.message
   end
 
   private def package(unpacked, dir, notices = [])
