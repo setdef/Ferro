@@ -34,6 +34,7 @@ mod datetime;
 mod debug;
 mod duration;
 mod error_debug;
+mod error_description;
 mod extension;
 mod failure;
 mod format;
@@ -229,6 +230,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     extension::define(native)?;
     debug::define(native)?;
     error_debug::define(native)?;
+    error_description::define(native)?;
     timestamp::define(native)?;
     iter::define(ruby, native)?;
     unit::define(native)?;

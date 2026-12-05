@@ -125,6 +125,32 @@ module Ferro
       #       e.source.source.class # => Ferro::Time::Error::ComponentRange
       #     end
       def source: () -> Error?
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong. It is
+      # the same for every error, whatever its class.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and none of time's eleven impls of `Error` writes
+      # its own ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/),
+      # such as
+      # [component_range.rs:102](https://docs.rs/crate/time/0.3.55/source/src/error/component_range.rs#102)).
+      # The native layer asks a value time made of the type the class stands
+      # for. Calling it warns when `Warning[:deprecated]` is on, as Ruby words a
+      # deprecated method.
+      #
+      # `cause` is Ruby's own `Exception#cause`, which the gem leaves as it is:
+      # the error that was being handled when this one was raised. It is not
+      # #source, which answers the error this one holds.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::Time::Error::ConversionRange.new
+      #     error.description # => "description() is deprecated; use Display"
+      #     error.message # => "Source value is out of range for the target type"
+      def description: () -> String
       # The text Rust's `{:?}` prints for the error value this exception stands
       # for, formatted by Rust, or `nil` when no time value stands behind it,
       # the crate's `Debug`.
@@ -201,6 +227,10 @@ module Ferro
       # The path under Ferro::Time of the nearest class of the gem that
       # `klass` is, so a subclass answers as the class it extends.
       private def self.debug_path: (Class klass) -> String
+      # The name of the time error type `klass` stands for, as
+      # `Native.error_description` takes it: the first part of its path
+      # after `Error`, or `Error` for the class itself.
+      private def self.std_type: (Class klass) -> String
       # Whether `error`'s class stands for a time type that derives
       # `PartialEq`.
       private def self.compared: (Error error) -> bool

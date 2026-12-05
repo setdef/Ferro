@@ -332,6 +332,10 @@ module Ferro
       def self.trailing_input_to_i: (Integer index) -> Integer
       def self.month_debug: (Integer number) -> String
       def self.error_debug: (String path, Array[String | bool | Integer] fields) -> String?
+      # What std's `Error::description` answers for the time error type
+      # named `type` (`"Error"`, or the name of one of the ten others), from
+      # a value time made. Raises `ArgumentError` for another name.
+      def self.error_description: (String type) -> String
       def self.weekday_debug: (Integer days) -> String
       def self.unit_debug: (Symbol name, bool variant) -> String
       def self.iso8601_enum_debug: (Symbol kind, Integer index, Integer digits) -> String

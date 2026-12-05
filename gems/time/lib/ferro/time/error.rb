@@ -16,6 +16,20 @@ module Ferro
     #++
 
     class Error < StandardError
+      TYPES = %w[
+        ComponentRange
+        ConversionRange
+        DifferentVariant
+        Format
+        IndeterminateOffset
+        InvalidFormatDescription
+        InvalidVariant
+        Parse
+        ParseFromDescription
+        TryFromParsed
+].freeze
+      private_constant :TYPES
+
       def initialize(message = nil)
         super
       end
@@ -44,6 +58,17 @@ module Ferro
       def source
         nil
       end
+
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        Native.error_description(Error.__send__(:std_type, self.class))
+      end
+
+      def self.std_type(klass)
+        path = Error.__send__(:debug_path, klass).split("::")
+        TYPES.include?(path[1]) ? path.fetch(1) : "Error"
+      end
+      private_class_method :std_type
 
       def debug
         Native.error_debug(Error.__send__(:debug_path, self.class), debug_fields)

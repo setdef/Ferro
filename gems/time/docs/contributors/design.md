@@ -1436,6 +1436,32 @@ changes a shape fails the build. `debug` is `nil` where no time value
 stands behind an error: the base class (a panic), the enums' own classes
 (a variant this gem predates), and `Format::StdIo` ("io::Error").
 
+### std's Error
+
+time implements `core::error::Error` for eleven types
+(`src/error/*.rs`), and `source` is the only method any of them writes
+(`format.rs:82`, `parse.rs:41`, `try_from_parsed.rs:50`, `mod.rs:109`),
+which the gem binds by hand as the translation table's row for std's
+`Error` on a type the crate defines has it ("Conversions and source").
+`description` is std's text, `description() is deprecated; use Display`,
+for every type. The gem binds it on the base `Error`, deprecated, warning
+as the gem's other deprecated methods do ("Deprecated items"): `warn` with
+`uplevel: 1` and `category: :deprecated`, with std's note after the name.
+`cause` is Ruby's `Exception#cause`, which the gem leaves alone.
+
+The native layer asks time (`error_description.rs`), for the type a class
+stands for: the first part of its path after `Error`, so every variant
+class of `Parse` answers as `Parse`, and the two deprecated
+`UnexpectedTrailingCharacters` classes, which no time value stands behind,
+answer as the enum `Error`. It cannot ask a copy of the shape, as `debug`
+does: a shape's `description` would be the one std wrote for the copy, not
+time's. So it asks a value time itself made, by a call that fails: the four
+unit structs as themselves, and the others from a failed `Date::from_calendar_date`,
+`Time::format`, `parse_owned`, or `Date::parse`. A Rust test asserts every
+type's text. The Ruby `source` stays computed in Ruby from each class's
+fields, since time's `source` answers values of the crate's other types,
+which the classes already hold.
+
 ### Equality
 
 time derives `PartialEq` and `Eq` on every error type but `Error` and

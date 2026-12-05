@@ -3,6 +3,11 @@
 
 module Ferro
   module Time
+    class Error
+      # The names of time's ten error types besides `Error` itself.
+      TYPES: Array[String]
+    end
+
     # What a class shares whose time type derives `PartialEq` and `Eq` and no
     # `Hash`: `eql?` and `hash` are Ruby's identity, which the class includes
     # after the module or superclass (`Data`) that gives them by value. Ruby
