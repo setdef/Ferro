@@ -446,22 +446,22 @@ module Ferro
       private def self.wrap: (Native::Node native) -> instance
       private attr_reader native: Native::Node
       private def self.settle: (Native::Node | Native::diagnosed result) -> KdlNode
+    end
 
-      class EntryIter
-        def initialize: (Native::Node native) -> void
-      end
+    class EntryIter
+      def initialize: (Native::Node native) -> void
+    end
 
-      class ChildrenIter
-        def initialize: (Native::Node native) -> void
-      end
+    class ChildrenIter
+      def initialize: (Native::Node native) -> void
+    end
 
-      class EntryIterMut
-        def initialize: (Native::Node native, Lending[KdlEntry] lending) -> void
-      end
+    class EntryIterMut
+      def initialize: (Native::Node native, Lending[KdlEntry] lending) -> void
+    end
 
-      class ChildrenIterMut
-        def initialize: (Native::Node native, Lending[KdlNode] lending) -> void
-      end
+    class ChildrenIterMut
+      def initialize: (Native::Node native, Lending[KdlNode] lending) -> void
     end
 
     class KdlDocument

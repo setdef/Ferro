@@ -78,8 +78,8 @@ module Ferro
   # KdlDocument.from_str), printing it (KdlDocument#to_s and
   # KdlDocument#debug), comparing and copying it, and the crate's error and
   # its diagnostics, KdlError and KdlDiagnostic; the readers of a document,
-  # KdlNode, and KdlEntry, the iterators over a node (KdlNode::EntryIter
-  # and KdlNode::ChildrenIter) and over a document (KdlDocument#each), and
+  # KdlNode, and KdlEntry, the iterators over a node (EntryIter
+  # and ChildrenIter) and over a document (KdlDocument#each), and
   # parsing a node or an entry alone; the methods that change a document,
   # a node, or an entry in place, the setters, `clear_format`,
   # `clear_format_recursive`, `autoformat`, `autoformat_no_comments`,
@@ -90,7 +90,7 @@ module Ferro
   # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)); KdlNode#push, KdlNode#insert,
   # KdlNode#remove, KdlNode#retain, KdlNode#sort_by, KdlNode#sort_by_key,
   # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut, with
-  # KdlNode::EntryIterMut and KdlNode::ChildrenIterMut;
+  # EntryIterMut and ChildrenIterMut;
   # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
   # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
@@ -141,7 +141,7 @@ module Ferro
   #     and `inspect` stays Ruby's.
   # *   `FromStr`, a type's reading from a `&str`: a `from_str` class method.
   # *   An iterator: an Enumerator, a subclass of it named for the crate's
-  #     type where the crate defines one, such as KdlNode::EntryIter.
+  #     type where the crate defines one, such as EntryIter.
   #     `IntoIterator`, a type's `for` loop: `each`.
   # *   `Clone`: `dup` and `clone`. `PartialEq`, `Eq`, and `Hash`: `==`,
   #     `eql?`, and `hash`.
@@ -282,7 +282,7 @@ module Ferro
   #
   # KdlNode#iter_mut and KdlNode#iter_children_mut lend the node for the
   # whole block, and yield the crate's mutable iterator,
-  # KdlNode::EntryIterMut or KdlNode::ChildrenIterMut, which works until
+  # EntryIterMut or ChildrenIterMut, which works until
   # the block ends. It gives each entry or child as a copy of your own and
   # stores it once it stops being the current one, the last when the block
   # ends:

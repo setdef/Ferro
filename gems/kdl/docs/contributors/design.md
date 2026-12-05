@@ -205,6 +205,14 @@ into a type of Rust's standard library). Without a block it answers a plain
 `Enumerable`, as ferro-global_hotkey's receiver does not: the crate gives
 the document no iterator methods of its own.
 
+The four classes are `Ferro::Kdl::EntryIter`, `ChildrenIter`,
+`EntryIterMut`, and `ChildrenIterMut`, because kdl 6.7.1 defines them in
+`node.rs` (`src/node.rs:482-525`) and re-exports them at its root with
+`pub use node::*` (`src/lib.rs:194`): a Rust caller names `kdl::EntryIter`
+and never a path through `KdlNode`. Crate fidelity, the first tier of
+AGENTS.md's design precedence, rules out a namespace the crate lacks, so
+`KdlNode` has no constant for any of them and the gem defines no alias.
+
 Another Ractor is refused an iterator, as the rows for a value without
 `Clone` have it: Ruby 4.0 copies no `Enumerator`, and Ruby 4.1 copies one
 only through a Marshal hook, which none of the four iterator classes
@@ -372,8 +380,8 @@ cannot see an iterator's life end: an iterator kept after the call would
 leave the node lent until the caller reached `StopIteration`, and an
 abandoned Enumerator's paused Fiber never runs its `ensure`. So each method
 takes a block, the iterator's life, as Rust's scope is, and yields the
-iterator to it once: `KdlNode::EntryIterMut` and
-`KdlNode::ChildrenIterMut`, `Enumerator` subclasses by the translation
+iterator to it once: `EntryIterMut` and
+`ChildrenIterMut`, `Enumerator` subclasses by the translation
 table's row for an iterator type with a `Debug` of its own, which add
 `debug` and nothing the crate lacks. The method answers what the block
 answers, as the `&mut` accessors do. Without a block each answers what
@@ -450,7 +458,7 @@ and the accessor's `ensure` releases it after the block's end has stored
 what is lent and marked the iterator used up, in a step of its own.
 
 After the block every method raises `IOError`
-("Ferro::Kdl::KdlNode::EntryIterMut consumed by KdlNode#iter_mut"), in
+("Ferro::Kdl::EntryIterMut consumed by KdlNode#iter_mut"), in
 the words of the gem's other used-up values, as the consumed-value row
 has it for a value Rust has moved out of reach. `next`, `peek`, `rewind`, `size`, `feed`, and `debug` check it, and
 so does the generator `each` runs, which `Enumerator#with_index` and its

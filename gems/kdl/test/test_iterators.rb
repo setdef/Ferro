@@ -15,11 +15,23 @@ class TestIterators < Minitest::Test
 
   Node = Ferro::Kdl::KdlNode
 
+  # kdl 6.7.1 re-exports the four iterator types at its root (`pub use
+  # node::*`, src/lib.rs), so they are Ferro::Kdl's, not KdlNode's.
+  def test_the_iterator_classes_are_at_the_crates_path
+    %i[EntryIter ChildrenIter EntryIterMut ChildrenIterMut].each do |name|
+      klass = Ferro::Kdl.const_get(name, false)
+
+      assert_operator klass, :<, Enumerator
+      assert_equal "Ferro::Kdl::#{name}", klass.name
+      refute Node.const_defined?(name, false), "KdlNode::#{name} has no counterpart in the crate"
+    end
+  end
+
   def test_iter_yields_each_entry_as_a_frozen_copy
     iter = Node.parse("a 1 key=2 3").iter
 
     assert_kind_of Enumerator, iter
-    assert_instance_of Node::EntryIter, iter
+    assert_instance_of Ferro::Kdl::EntryIter, iter
     assert_equal [" 1", " key=2", " 3"], iter.map(&:to_s)
     assert(iter.all?(&:frozen?))
     assert_empty Node.parse("a").iter.to_a
@@ -28,7 +40,7 @@ class TestIterators < Minitest::Test
   def test_iter_children_yields_each_child_as_a_frozen_copy
     iter = Node.parse("a { b; c; }").iter_children
 
-    assert_instance_of Node::ChildrenIter, iter
+    assert_instance_of Ferro::Kdl::ChildrenIter, iter
     assert_equal %w[b c], iter.map { |node| node.name.value }
     assert(iter.all?(&:frozen?))
     assert_empty Node.parse("a").iter_children.to_a

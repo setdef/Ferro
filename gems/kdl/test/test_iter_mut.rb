@@ -21,8 +21,12 @@ class TestIterMut < Minitest::Test
   KdlNode = Ferro::Kdl::KdlNode
   KdlEntry = Ferro::Kdl::KdlEntry
   KdlValue = Ferro::Kdl::KdlValue
+  EntryIter = Ferro::Kdl::EntryIter
+  ChildrenIter = Ferro::Kdl::ChildrenIter
+  EntryIterMut = Ferro::Kdl::EntryIterMut
+  ChildrenIterMut = Ferro::Kdl::ChildrenIterMut
 
-  CONSUMED = "Ferro::Kdl::KdlNode::EntryIterMut consumed by KdlNode#iter_mut"
+  CONSUMED = "Ferro::Kdl::EntryIterMut consumed by KdlNode#iter_mut"
 
   def test_the_block_gets_the_crates_iterator_and_its_answer_is_the_methods
     node = KdlNode.parse("a 1 { b; }")
@@ -30,7 +34,7 @@ class TestIterMut < Minitest::Test
 
     assert_equal :entries, node.iter_mut { |iter| (kinds << iter.class) && :entries }
     assert_equal :children, node.iter_children_mut { |iter| (kinds << iter.class) && :children }
-    assert_equal [KdlNode::EntryIterMut, KdlNode::ChildrenIterMut], kinds
+    assert_equal [EntryIterMut, ChildrenIterMut], kinds
     assert(kinds.all? { |kind| kind < Enumerator })
   end
 
@@ -225,7 +229,7 @@ class TestIterMut < Minitest::Test
       iter.next
       error = assert_raises(TypeError) { iter.rewind }
 
-      assert_equal "can't rewind Ferro::Kdl::KdlNode::EntryIterMut: kdl's EntryIterMut yields each item once",
+      assert_equal "can't rewind Ferro::Kdl::EntryIterMut: kdl's EntryIterMut yields each item once",
         error.message
       assert_raises(StopIteration) { iter.next }
     end
@@ -277,7 +281,7 @@ class TestIterMut < Minitest::Test
     }
     lenders = {
       iter_mut: CONSUMED,
-      iter_children_mut: "Ferro::Kdl::KdlNode::ChildrenIterMut consumed by KdlNode#iter_children_mut",
+      iter_children_mut: "Ferro::Kdl::ChildrenIterMut consumed by KdlNode#iter_children_mut",
     }
 
     lenders.each do |method, consumed|
@@ -307,7 +311,7 @@ class TestIterMut < Minitest::Test
     node.iter_mut do |iter|
       error = assert_raises(TypeError) { iter.dup }
 
-      assert_equal "can't copy Ferro::Kdl::KdlNode::EntryIterMut: kdl's EntryIterMut is not Clone", error.message
+      assert_equal "can't copy Ferro::Kdl::EntryIterMut: kdl's EntryIterMut is not Clone", error.message
       assert_raises(TypeError) { iter.clone }
     end
     node.iter_children_mut do |iter|
@@ -319,9 +323,9 @@ class TestIterMut < Minitest::Test
   def test_without_a_block_each_answers_frozen_copies
     node = KdlNode.parse("a 1 key=2 { b; c; }")
 
-    assert_instance_of KdlNode::EntryIter, node.iter_mut
+    assert_instance_of EntryIter, node.iter_mut
     assert_equal node.iter.map(&:to_s), node.iter_mut.map(&:to_s)
-    assert_instance_of KdlNode::ChildrenIter, node.iter_children_mut
+    assert_instance_of ChildrenIter, node.iter_children_mut
     assert_equal %w[b c], node.iter_children_mut.map { |child| child.name.value }
     assert(node.iter_mut.all?(&:frozen?))
     assert(node.iter_children_mut.all?(&:frozen?))

@@ -376,7 +376,7 @@ as +nodes_mut+, +get_mut+, and +value_mut+; and a node's +push+,
 +insert+, +remove+, +retain+, +sort_by+, +sort_by_key+, and <tt>[]=</tt>,
 with Ferro::Kdl::KdlEntry.from; a node's +iter_mut+ and
 +iter_children_mut+, with their iterators,
-Ferro::Kdl::KdlNode::EntryIterMut and Ferro::Kdl::KdlNode::ChildrenIterMut;
+Ferro::Kdl::EntryIterMut and Ferro::Kdl::ChildrenIterMut;
 the constructors Ferro::Kdl::KdlDocument.new,
 Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and

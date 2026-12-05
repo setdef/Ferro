@@ -32,7 +32,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Changed
 
-- **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `KdlNode::EntryIterMut` or `KdlNode::ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
+- **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `EntryIterMut` or `ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
+- **Breaking:** `EntryIter` and `ChildrenIter`, which `KdlNode#iter` and `#iter_children` answer, are `Ferro::Kdl::EntryIter` and `Ferro::Kdl::ChildrenIter`, where kdl re-exports them at its root, instead of `Ferro::Kdl::KdlNode::EntryIter` and `Ferro::Kdl::KdlNode::ChildrenIter`. The old paths are gone.
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
