@@ -16,13 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - std's `Error` on `Error`: `source`, which answers `nil`, and the class method `Error.description(error)`, which answers std's default text for any variant and warns as deprecated. It is a class method because `Error::Unknown` has a field named `description`. `cause` stays Ruby's `Exception#cause`.
 
+### Fixed
+
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+
+## [0.8.1] - 2026-12-05
+
 ### Changed
 
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
 
-- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.
 
 ## [0.8.0] - 2026-12-04
@@ -179,7 +184,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.1...HEAD
+[0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.0
 [0.7.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.4
 [0.7.3]: https://github.com/setdef/Ferro/commit/93e2ef2cd94dddf56079625afd855cb5bf875d2d
