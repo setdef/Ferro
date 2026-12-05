@@ -362,6 +362,34 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { Url.new }
   end
 
+  # A bare `rescue` catches StandardError only, which is what a caller
+  # who handles a failed parse or a refused setter writes.
+  def test_the_gems_errors_are_standard_errors_a_bare_rescue_catches
+    refused = begin
+      url("mailto:rms@example.net").set_port(80)
+    rescue => e
+      e
+    end
+    unparsed = begin
+      url("../main.css")
+    rescue => e
+      e
+    end
+
+    assert_instance_of U::Error, refused
+    assert_instance_of U::ParseError::RelativeUrlWithoutBase, unparsed
+    assert_operator U::Error, :<, StandardError
+    assert_operator U::ParseError, :<, StandardError
+  end
+
+  def test_the_native_layer_and_the_argument_helpers_are_private_constants
+    native = assert_raises(NameError) { Ferro::Url::Native }
+    arguments = assert_raises(NameError) { Ferro::Url::Arguments }
+
+    assert_equal "private constant Ferro::Url::Native referenced", native.message
+    assert_equal "private constant Ferro::Url::Arguments referenced", arguments.message
+  end
+
   # url 2.5.9 src/lib.rs:261-268 borrows the base, so no Rust code can
   # change it while the options hold it.
   def test_base_url_keeps_a_frozen_copy_so_a_later_change_does_not_reach_the_options
@@ -1373,6 +1401,15 @@ class TestValues < Minitest::Test
     segments.clear.extend(%w[a b])
 
     assert_equal "https://github.com/a/b", target.as_str
+  end
+
+  # url 2.5.9 src/path_segments.rs:138-146: pop_if_empty pops only an empty
+  # last segment, so a path whose last segment holds text stays as it is.
+  def test_pop_if_empty_leaves_a_last_segment_that_holds_text
+    target = url("https://a/b/c")
+    target.path_segments_mut.pop_if_empty
+
+    assert_equal "https://a/b/c", target.as_str
   end
 
   def test_path_segments_and_query_pairs_keep_what_they_read
