@@ -190,7 +190,10 @@ module Ferro
     # as text that lives as long as the program, so the gem keeps each
     # name it is given, once for each distinct text, for the life of the
     # process, as Ruby keeps a Symbol. Describe types in your code, not
-    # from input you do not trust.
+    # from input you do not trust. A name that holds a NUL byte, such as
+    # a member `:"a\0b"`, raises ArgumentError, since the gem reads each
+    # name from Ruby's symbol table as text that ends at the first NUL, and
+    # serde would get the name cut short.
     #
     # Mirrors the crate's `de` module
     # ([src/de.rs:1-31](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#1-31)).

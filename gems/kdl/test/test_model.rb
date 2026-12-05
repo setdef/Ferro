@@ -97,6 +97,27 @@ class TestModel < Minitest::Test
     assert_match(/fields of/, assert_raises(ArgumentError) { Se.to_string([:struct, Point, { x: :i32 }], nil) }.message)
   end
 
+  # serde takes each name whole, but the native layer reads a name through
+  # Ruby's symbol table as a C string, which ends at a NUL byte, so a name
+  # that holds one would reach serde cut short: a member :"a\0b" would read
+  # and write as the field `a`. The description is refused instead, naming
+  # the name.
+  def test_a_name_that_holds_a_nul_byte_is_refused
+    held = Data.define(:"a\x00b")
+    [
+      [:struct, held, { "a\x00b": :i32 }],
+      [:enum, "E", { A: [:struct, held, { "a\x00b": :i32 }] }],
+      [:newtype_struct, "Port\0", :u16],
+      [:tuple_struct, "Pair\0", :u8, :u8],
+      [:enum, "Shape\0", { Dot: :unit }],
+      [:enum, "Shape", { "Dot\x00": :unit }],
+    ].each do |type|
+      [-> { De.from_str(type, "") }, -> { Se.to_string(type, nil) }].each do |call|
+        assert_match(/\A".*\\(u0000|x00).*" holds a NUL byte/, assert_raises(ArgumentError, type.inspect, &call).message)
+      end
+    end
+  end
+
   # serde reads no byte array into a type it owns, and writes no
   # `IgnoredAny`.
   def test_bytes_only_write_and_ignored_any_only_reads

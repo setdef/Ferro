@@ -113,7 +113,7 @@ module Ferro
         # @type var variants: Hash[Object, Object]
         variants = Arguments.typed(::Hash, name_and_variants.fetch(1))
         name = name_and_variants.fetch(0)
-        names = variants.keys.map { |variant| Arguments.typed(::Symbol, variant).name }
+        names = variants.keys.map { |variant| whole(Arguments.typed(::Symbol, variant).name) }
         kinds = variants.values.map { |variant| variant(variant, classes, refer) }
         [:enum, text(name), names, kinds]
       end
@@ -144,7 +144,7 @@ module Ferro
           raise ArgumentError, "the fields of #{data} are #{members}, not #{fields.keys}"
         end
 
-        [members.map(&:name), members.map { |member| fields.fetch(member) }]
+        [members.map { |member| whole(member.name) }, members.map { |member| fields.fetch(member) }]
       end
 
       def self.data_class(klass)
@@ -163,11 +163,20 @@ module Ferro
       end
 
       def self.text(name)
-        Arguments.typed(::String, name)
+        whole(Arguments.typed(::String, name))
+      end
+
+      def self.whole(name)
+        # The native layer reads each name through Ruby's symbol table as a
+        # C string, which ends at a NUL byte, so a name that holds one would
+        # reach serde cut short.
+        raise ArgumentError, "#{name.inspect} holds a NUL byte, which the gem cannot pass to serde" if name.include?("\0")
+
+        name
       end
 
       private_class_method :index_of, :node, :scalar, :composite, :arity, :tuple, :unit_struct, :structure,
-        :enumeration, :variant, :fields_of, :data_class, :struct_name, :class_index, :text
+        :enumeration, :variant, :fields_of, :data_class, :struct_name, :class_index, :text, :whole
 
       module Cycle # :nodoc:
         def self.find(nodes, reading)

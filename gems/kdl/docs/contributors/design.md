@@ -1295,6 +1295,17 @@ no value Ruby's garbage collector owns can lend a `'static` slice. The
 memory is bounded by the types a program describes, and the RDoc says to
 describe types in code, not from untrusted input.
 
+A static Symbol's name comes from Ruby's symbol table through
+`rb_id2name`, which magnus reads as a C string (magnus 0.9.4
+`src/value.rs:3310-3321`), so it ends at the first NUL byte, and a member
+`:"a\0b"` reached serde as the field `a`. serde and kdl would carry the
+whole name, since a `&str` may hold a NUL, but no safe call gives the
+bytes of a static Symbol's name past one: the String Ruby keeps for it
+lives as long, but lending its bytes as `&'static str` needs an `unsafe`
+read of its pointer and length, with a test that fails without it. So
+`Model.compile` refuses a name that holds a NUL with ArgumentError, naming
+the name, before the native layer reads it.
+
 ### Reading
 
 kdl's `from_str` takes a type, not a seed, so `Described` (`seed.rs`) is

@@ -619,9 +619,9 @@ module Ferro
       # The nodes of `type`, the first being `type` itself, and the Data
       # classes its structs name, by the index a node gives. `reading` says
       # whether De or Se takes it. A description serde lacks raises
-      # ArgumentError, a part of the wrong class TypeError, and a type that
-      # reads or writes one place of its input without end ArgumentError,
-      # naming the cycle.
+      # ArgumentError, a part of the wrong class TypeError, a name that holds
+      # a NUL byte ArgumentError, and a type that reads or writes one place
+      # of its input without end ArgumentError, naming the cycle.
       def self.compile: (Object type, reading: bool) -> [Array[node], Array[data_class]]
 
       private def self.index_of: (Object described, Hash[Object, Integer] seen, Array[Object] pending) -> Integer
@@ -639,6 +639,7 @@ module Ferro
       private def self.struct_name: (data_class data) -> String
       private def self.class_index: (data_class data, Array[data_class] classes) -> Integer
       private def self.text: (Object name) -> String
+      private def self.whole: (String name) -> String
 
       # Finds a cycle of nodes a reader or a writer would follow at one
       # place of its input without end: an option's value and a newtype
