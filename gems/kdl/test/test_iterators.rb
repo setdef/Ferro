@@ -72,6 +72,24 @@ class TestIterators < Minitest::Test
     assert_equal "ChildrenIter(Some(Iter([])))", children.debug
   end
 
+  # The text shows the children the iterator has not yielded, whichever
+  # one it stands at, not only its two ends.
+  def test_debug_shows_the_children_left_partway_through
+    children = Node.parse("a { b; c; d; }").iter_children
+    left = -> { children.debug.scan(/value: "(\w)"/).flatten }
+
+    assert_equal %w[b c d], left.call
+    children.next
+
+    assert_equal %w[c d], left.call
+    children.next
+
+    assert_equal %w[d], left.call
+    children.rewind
+
+    assert_equal %w[b c d], left.call
+  end
+
   # The crate's iterator types are not Clone, so neither is a copy here.
   def test_an_iterator_cannot_be_copied
     node = Node.parse("a 1 { b; }")

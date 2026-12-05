@@ -159,6 +159,20 @@ class TestErrors < Minitest::Test
     end
   end
 
+  # A bare `rescue` catches only a StandardError, so a caller who rescues
+  # the gem's base error that way, or any raise of it, relies on this.
+  def test_the_base_error_is_a_standard_error
+    assert_operator Kdl::Error, :<, StandardError
+
+    caught = begin
+      raise Kdl::Error, "kdl panicked: boom"
+    rescue => error
+      error
+    end
+
+    assert_same Kdl::Error, caught.class
+  end
+
   def test_an_error_copies_as_a_ruby_exception_does
     error = failure
 
