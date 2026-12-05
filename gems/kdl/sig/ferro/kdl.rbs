@@ -96,8 +96,14 @@ module Ferro
   # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
   # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier;
   # NodeKey; the crate's `de` module, which reads a document as Ruby's
-  # data (De.from_str and De::Error); and its `se` module, which writes
-  # Ruby's data as KDL (Se.to_string, Se.to_document, and Se::Error).
+  # data (De.from_str and De::Error, with De::Error.from, De::Error.new,
+  # and the constructors that serde's `de::Error` trait provides); and its
+  # `se` module, which writes Ruby's data as KDL (Se.to_string,
+  # Se.to_document, and Se::Error, with Se::Error.new). The crate's `Debug`
+  # text is `debug` on each type that has one. The methods of miette's
+  # `Diagnostic` trait, which kdl implements for KdlError, KdlDiagnostic, and
+  # De::Error, are `code`, `severity`, `help`, `url`, `source_code`,
+  # `labels`, `related`, and `diagnostic_source` on each of the three.
   #
   # Built with
   # `v1`, the gem reads KDL version 1.0.0 with `parse_v1` and converts a
@@ -105,6 +111,14 @@ module Ferro
   # `ensure_v1`, and built with `v1-fallback`, every `parse` falls back to
   # KDL version 1.0.0 where KDL version 2.0.0 fails
   # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+  #
+  # Not bound: the six `From` impls that a build with `v1` has from kdl
+  # 4.7.1's types, such as the one for its `KdlDocument`. kdl does not
+  # re-export that crate and no Ruby value holds its types, so `parse_v1`,
+  # which parses KDL 1 text and converts the tree in one call, is the way to
+  # the same result. kdl's `detect_v1` and `detect_v2` are private to the
+  # crate, so they are outside its public API and the gem has no
+  # counterpart for them.
   #
   # ## Coming from Rust
   #
@@ -397,6 +411,8 @@ module Ferro
   # TypeError
   # :   An argument that is not a String where text goes, or not of the class
   #     a value or a conversion such as KdlValue.from or NodeKey.from takes,
+  #     a field of the wrong class in KdlError.new, KdlDiagnostic.new, or
+  #     the new of a format class,
   #     a value Se takes that is not a Hash, an Array, a String, an Integer,
   #     a Float, `true`, `false`, or `nil`,
   #     and what the block of a `&mut` accessor answers or leaves in its

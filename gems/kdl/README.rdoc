@@ -113,7 +113,7 @@ installing needs:
 
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
-  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.88 or newer, libclang
+  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.95 or newer, libclang
   Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
                                                      or with musl, as on Alpine; macOS on arm64
   Precompiled gem  RubyInstaller's build of Ruby's   Windows on x64 or arm64                              nothing
@@ -381,14 +381,27 @@ Ferro::Kdl::KdlDocument.default, Ferro::Kdl::KdlNode.new,
 Ferro::Kdl::KdlEntry.new, and Ferro::Kdl::KdlEntry.new_prop; and
 Ferro::Kdl::FormatConfig with Ferro::Kdl::FormatConfigBuilder; and the
 crate's +de+ module, which reads a document as Ruby's data,
-Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error; and its +se+ module,
-which writes Ruby's data as KDL, Ferro::Kdl::Se.to_string,
-Ferro::Kdl::Se.to_document, and Ferro::Kdl::Se::Error. Built with +v1+,
-which "Read KDL version 1" says how to choose, the gem reads KDL version
-1.0.0 with <tt>parse_v1</tt> on the four types that parse, and converts
-between the versions with <tt>v1_to_v2</tt>, <tt>v2_to_v1</tt>, and
-<tt>ensure_v1</tt>. Built with +v1-fallback+, every +parse+ falls back to
-KDL version 1.0.0.
+Ferro::Kdl::De.from_str and Ferro::Kdl::De::Error, with
+<tt>De::Error.from</tt>, <tt>De::Error.new</tt>, and the constructors that
+serde's +de::Error+ trait provides; and its +se+ module, which writes
+Ruby's data as KDL, Ferro::Kdl::Se.to_string, Ferro::Kdl::Se.to_document,
+and Ferro::Kdl::Se::Error, with <tt>Se::Error.new</tt>. The crate's
++Debug+ text is +debug+ on each type that has one. The methods of miette's
++Diagnostic+ trait, which kdl implements for Ferro::Kdl::KdlError,
+Ferro::Kdl::KdlDiagnostic, and Ferro::Kdl::De::Error, are +code+,
++severity+, +help+, +url+, +source_code+, +labels+, +related+, and
++diagnostic_source+ on each of the three. Built with +v1+, which "Read KDL
+version 1" says how to choose, the gem reads KDL version 1.0.0 with
+<tt>parse_v1</tt> on the four types that parse, and converts between the
+versions with <tt>v1_to_v2</tt>, <tt>v2_to_v1</tt>, and <tt>ensure_v1</tt>.
+Built with +v1-fallback+, every +parse+ falls back to KDL version 1.0.0.
+
+Not bound: the six +From+ impls that a build with +v1+ has from kdl 4.7.1's
+types, such as the one for its +KdlDocument+. kdl does not re-export
+that crate and no Ruby value holds its types, so <tt>parse_v1</tt>, which
+parses KDL 1 text and converts the tree in one call, is the way to the same
+result. kdl's +detect_v1+ and +detect_v2+ are private to the crate, so
+they are outside its public API and the gem has no counterpart for them.
 
 === Read and print a document
 
