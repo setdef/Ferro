@@ -60,8 +60,25 @@ module Ferro
       end
 
       def initialize(message = nil)
+        super(message || MESSAGES[variant])
+      end
+
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      private def variant
         variants = self.class.ancestors.map { |klass| klass.name.to_s.split("::").last.to_s.to_sym }
-        super(message || MESSAGES[variants.find { |variant| MESSAGES.key?(variant) }])
+        variants.find { |name| MESSAGES.key?(name) }
+      end
+
+      private def std_answers
+        Native.parse_error_std(variant)
       end
 
       class EmptyHost < ParseError

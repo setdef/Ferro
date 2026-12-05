@@ -52,6 +52,10 @@ module Ferro
       def self.syntax_violation_description: (Symbol name) -> String
       def self.syntax_violation_debug: (Symbol name) -> String
       def self.parse_error_debug: (Symbol name) -> String
+      # What std's `Error` answers for a ParseError's variant, or for any
+      # variant where `name` is `nil`: its `description`, and `nil` for its
+      # `source` and `cause`, which url's impl keeps at the trait's defaults.
+      def self.parse_error_std: (Symbol? name) -> [String, nil, nil]
       def self.syntax_violation_to_i: (Symbol name) -> Integer
       def self.parse_error_to_i: (Symbol name) -> Integer
       def self.position_debug: (Symbol name) -> String

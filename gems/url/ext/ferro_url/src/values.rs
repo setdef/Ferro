@@ -169,6 +169,50 @@ fn no_variant(ruby: &Ruby, what: &str, name: &str) -> Error {
     )
 }
 
+/// What std's `Error` answers for url's `ParseError` (`src/parser.rs:82`,
+/// `:85`): `description`, `source`, and `cause`. Both impls are empty, so
+/// the trait's defaults answer, and no variant holds an error, so `source`
+/// and `cause` are `None` and Ruby gets `nil`. `name` is a variant's name,
+/// or `nil` for the base class, which stands for a variant the gem has no
+/// class for: the impl is the same for every variant, so the answer is the
+/// one for any. An answer that is an error is raised as the gem's base
+/// `Error`, since the gem has no Ruby value for it.
+fn parse_error_std(ruby: &Ruby, name: Option<Symbol>) -> Result<RArray, Error> {
+    let error = match name {
+        None => ParseError::EmptyHost,
+        Some(name) => {
+            let name = name.name()?;
+            parse_error_named(&name).ok_or_else(|| no_variant(ruby, "ParseError", &name))?
+        }
+    };
+    let (description, source, cause) =
+        capture(|| std_answers(&error)).map_err(|panic| panic.into_error(ruby))?;
+    if let Some(held) = source.or(cause) {
+        return Err(crate::error(
+            ruby,
+            format!("url's ParseError answered an error the gem has no Ruby value for: {held}"),
+        ));
+    }
+    Ok(ruby.ary_new_from_values(&[
+        ruby.str_new(&description).as_value(),
+        ruby.qnil().as_value(),
+        ruby.qnil().as_value(),
+    ]))
+}
+
+/// What the three methods of std's `Error` answer for `error`, each error
+/// as its `Display` text. `description` and `cause` are deprecated, and
+/// bound all the same, as the translation table's row for std's `Error`
+/// has it.
+#[allow(deprecated)]
+fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
+    (
+        error.description().to_owned(),
+        error.source().map(ToString::to_string),
+        error.cause().map(ToString::to_string),
+    )
+}
+
 /// `ParseError`'s derived `Debug` (`src/parser.rs:55`) for the variant
 /// named `name`, formatted by Rust.
 fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
@@ -399,6 +443,7 @@ pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("syntax_violation_to_i", function!(syntax_violation_to_i, 1))?;
     native.define_singleton_method("parse_error_debug", function!(parse_error_debug, 1))?;
     native.define_singleton_method("parse_error_to_i", function!(parse_error_to_i, 1))?;
+    native.define_singleton_method("parse_error_std", function!(parse_error_std, 1))?;
     native.define_singleton_method("position_debug", function!(position_debug, 1))?;
     native.define_singleton_method("position_to_i", function!(position_to_i, 1))?;
     Ok(())
@@ -406,7 +451,9 @@ pub fn define(native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_error_named, parse_error_path, syntax_violation, syntax_violation_name};
+    use super::{
+        parse_error_named, parse_error_path, std_answers, syntax_violation, syntax_violation_name,
+    };
     use std::net::{Ipv4Addr, Ipv6Addr};
     use url::{Host, Origin, ParseError, Position, SyntaxViolation};
 
@@ -416,6 +463,57 @@ mod tests {
     // SPDX-SnippetComment: the Display texts of url 2.5.9's ParseError and
     //   the descriptions of its SyntaxViolation (src/parser.rs:87-150),
     //   which these tests pin
+
+    /// Both of url's impls of std's `Error` are empty (`src/parser.rs:82`,
+    /// `:85`), so each variant answers the trait's defaults: std's
+    /// `description` text, and no source or cause.
+    #[test]
+    fn every_parse_error_answers_the_defaults_of_stds_error() {
+        for name in [
+            "EmptyHost",
+            "IdnaError",
+            "InvalidPort",
+            "InvalidIpv4Address",
+            "InvalidIpv6Address",
+            "InvalidDomainCharacter",
+            "RelativeUrlWithoutBase",
+            "RelativeUrlWithCannotBeABaseBase",
+            "SetHostOnCannotBeABaseUrl",
+            "Overflow",
+        ] {
+            let error = parse_error_named(name).unwrap();
+            assert_eq!(
+                std_answers(&error),
+                (
+                    "description() is deprecated; use Display".to_owned(),
+                    None,
+                    None
+                ),
+                "{name}"
+            );
+        }
+    }
+
+    /// An error that holds another answers it from `source`, and `cause`
+    /// follows it, so the gem raises where it has no Ruby value for one.
+    #[test]
+    fn an_error_with_a_source_answers_it_for_source_and_cause() {
+        #[derive(Debug)]
+        struct Outer;
+        impl std::fmt::Display for Outer {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "outer")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&ParseError::EmptyHost)
+            }
+        }
+        let (_, source, cause) = std_answers(&Outer);
+        assert_eq!(source.as_deref(), Some("empty host"));
+        assert_eq!(cause, source);
+    }
 
     #[test]
     fn each_parse_error_goes_to_its_class_with_urls_text() {

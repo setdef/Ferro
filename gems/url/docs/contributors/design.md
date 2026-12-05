@@ -237,6 +237,25 @@ is named `Ferro::Idna::Errors` converts, and anything else raises
 of the repository always has beside this gem, since the class needs no
 native code to be made.
 
+url implements std's `Error` for `ParseError` with an empty body, twice,
+for `std` and for `core` (`src/parser.rs:82`, `:85`), so the trait's
+defaults answer. The gem binds it by the translation table's row for
+std's `Error` on a type the crate defines. `source` answers `nil`, since
+no variant holds an error. `description` answers std's text,
+`description() is deprecated; use Display`, and warns as the gem's
+deprecated `into_string` does ("Conversions"): `warn` with
+`uplevel: 1` and `category: :deprecated`, with std's note after the
+name. `cause` is Ruby's `Exception#cause`, which the gem leaves alone.
+The native layer calls the three methods on the crate's value for the
+variant, as `debug` does (`parse_error_std`), and the base class, which
+stands for a variant the gem has no class for, answers as any variant
+does, since the impl is the same for every one. An impl that answered an
+error from `source` or `cause` would raise the gem's base `Error`, naming
+it, since the gem has no Ruby value for one. A Rust test pins the
+defaults for each variant. Overriding `Exception#cause` to answer `source`
+was weighed and lost: it would change what every `raise` inside a
+`rescue` sets.
+
 ### Error, for Result<_, ()>
 
 Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,

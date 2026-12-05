@@ -18,6 +18,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 - Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
 
+- std's `Error` on `ParseError`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
+
 ### Changed
 
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
