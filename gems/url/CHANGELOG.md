@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
+
 ### Fixed
 
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.

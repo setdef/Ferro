@@ -157,7 +157,7 @@ installing needs:
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.91 or newer, libclang
   Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
                                                      or with musl, as on Alpine; macOS on arm64
-  Precompiled gem  RubyInstaller's build of Ruby's   Windows on x64                                       nothing
+  Precompiled gem  RubyInstaller's build of Ruby's   Windows on x64 or arm64                              nothing
                    master of 2026-11-10 (commit
                    0e25874222)
 
@@ -225,6 +225,7 @@ file that lists the SHA-256 of each:
   Linux on arm64, with musl    ferro-url-0.15.0-aarch64-linux-musl.gem
   macOS on arm64               ferro-url-0.15.0-arm64-darwin.gem
   Windows on x64               ferro-url-0.15.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-url-0.15.0-aarch64-mingw-ucrt.gem
 
 Download the gem file for your system and <tt>SHA256SUMS</tt>, and
 check that the SHA-256 this prints matches the gem file's line in
