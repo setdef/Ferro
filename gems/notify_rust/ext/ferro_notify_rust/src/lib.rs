@@ -126,7 +126,6 @@ pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Err
 /// (`Ruby::obj_wrap_as`) calls this first, since `obj_wrap_as` does not
 /// check, `Native` is reachable by `const_get`, and a native object of
 /// `Integer` or `String` would crash the VM.
-#[cfg(target_os = "macos")]
 pub(crate) fn require_class<T: magnus::TypedData>(
     ruby: &Ruby,
     class: magnus::RClass,

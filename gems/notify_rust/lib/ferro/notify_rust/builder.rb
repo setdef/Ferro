@@ -133,7 +133,7 @@ module Ferro
       end
 
       def finalize
-        __send__(:native_finalize)
+        __send__(:native_finalize, (Notification === self) ? self.class : Notification)
       end
 
       def show(&)

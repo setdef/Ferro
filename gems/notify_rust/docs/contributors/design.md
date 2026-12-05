@@ -199,6 +199,23 @@ notify-rust warns there, it leaves out `Custom` and `CustomInt`, which
 live in the map. `dup` and `clone` are notify-rust's `Clone`, and
 `finalize` answers a copy, as the crate's does.
 
+`finalize` is a copy, so it follows the translation table's row for a
+method that derives a value from an instance: on a `Notification` it
+answers an instance of the receiver's class, as `dup` does, so a
+subclass's `finalize` answers a copy of that subclass. A handle's
+`finalize` answers a `Notification`: its copy is of the notification the
+handle holds, another type than the handle, so nothing in the receiver's
+class could hold it. `Builder#finalize` is the one Ruby method both share,
+and it passes the class to the native method, which wraps the copy in it
+(`Ruby::obj_wrap_as`, after `require_class`, since that call checks
+nothing and `send` reaches the private native method). Ruby chooses the class
+because magnus's `class()` answers the object's singleton class when it
+has one, and a copy must not inherit the receiver's singleton methods.
+The copy starts with no instance variables of the receiver, where `dup`
+copies them, and runs no `initialize`, so a subclass whose `initialize`
+takes arguments still copies. `show`, which answers a handle, and the
+class methods that make a value already follow the table.
+
 Each reader answers a frozen copy, deeply: the Strings, the `actions`
 Array and its Strings, and the `hints` Set are frozen, and so are the
 hints and the timeout in them. notify-rust's `Notification` has private

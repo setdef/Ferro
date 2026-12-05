@@ -40,6 +40,94 @@ class TestSubclass < Minitest::Test
   end
 end
 
+# finalize is a copy of the notification (notify-rust 4.19.0
+# src/notification.rs:514-519), so on a Notification it answers an instance
+# of the receiver's class, as dup and clone do; on a handle, the copy is of
+# the notification the handle holds, so it answers a Notification
+# (docs/contributors/design/translation.md, "A method that derives a value
+# from an instance").
+class TestFinalizeSubclass < Minitest::Test
+  include NotifySuite
+
+  NotifyRust = Ferro::NotifyRust
+
+  class NamedNotification < NotifyRust::Notification
+  end
+
+  def test_finalize_on_a_named_subclass_answers_an_instance_of_it
+    copy = NamedNotification.new.summary("a").finalize
+
+    assert_instance_of NamedNotification, copy
+    assert_equal "a", copy.summary
+  end
+
+  def test_finalize_on_an_anonymous_subclass_answers_an_instance_of_it
+    subclass = Class.new(NotifyRust::Notification)
+
+    assert_instance_of subclass, subclass.new.summary("a").finalize
+  end
+
+  def test_finalize_on_a_subclass_of_a_subclass_answers_an_instance_of_the_receivers_class
+    deeper = Class.new(NamedNotification)
+
+    assert_instance_of deeper, deeper.new.finalize
+  end
+
+  def test_finalize_on_the_class_itself_answers_a_notification
+    assert_instance_of NotifyRust::Notification, NotifyRust::Notification.new.finalize
+  end
+
+  def test_finalize_on_an_instance_with_a_singleton_class_answers_its_class
+    notification = NamedNotification.new
+    notification.singleton_class.class_eval { def marker = :single }
+
+    assert_instance_of NamedNotification, notification.finalize
+    refute_respond_to notification.finalize, :marker
+  end
+
+  def test_a_copy_of_a_subclass_is_independent_of_its_receiver
+    original = NamedNotification.new.summary("one")
+    copy = original.finalize.summary("two")
+
+    assert_equal %w[one two], [original.summary, copy.summary]
+  end
+
+  def test_a_copy_of_a_frozen_notification_is_not_frozen
+    original = NamedNotification.new.summary("one").freeze
+
+    refute_predicate original.finalize, :frozen?
+  end
+
+  def test_a_subclass_whose_initialize_takes_an_argument_still_finalizes
+    subclass = Class.new(NotifyRust::Notification) do
+      def initialize(label)
+        super()
+        @label = label
+      end
+    end
+
+    assert_instance_of subclass, subclass.new("x").finalize
+  end
+
+  def test_the_native_finalize_refuses_a_class_that_is_not_a_notification
+    error = assert_raises(TypeError) { NotifyRust::Notification.new.__send__(:native_finalize, String) }
+
+    assert_match(/expected a subclass of Ferro::NotifyRust::Notification/, error.message)
+  end
+
+  # A handle holds a copy of the notification, not a Notification, so the
+  # copy it answers is the crate's type.
+  def test_finalize_on_a_handle_answers_a_notification
+    skip_unless_platform(:linux)
+    require_server
+
+    NamedNotification.new.summary("held").show do |handle|
+      assert_instance_of NotifyRust::Notification, handle.finalize
+      assert_equal "held", handle.finalize.summary
+    end
+  end
+end
+
 # Image is Linux's: notify-rust has it for the XDG backend alone.
 class TestImageSubclass < Minitest::Test
   include NotifySuite

@@ -285,10 +285,12 @@ module Ferro
   #
   # A value the gem makes for you has the gem's own class, whatever the
   # class of the object you call: Builder#show returns a NotificationHandle,
-  # Builder#finalize a Notification, the waits yield a NotificationResponse,
-  # CloseReason, or String, and a failure raises one of the gem's error
-  # classes. A copy keeps its class: `dup` and `clone` on an instance of a
-  # subclass of Notification or Image return an instance of that subclass.
+  # the waits yield a NotificationResponse, CloseReason, or String, and a
+  # failure raises one of the gem's error classes. A copy keeps its class:
+  # `dup`, `clone`, and Builder#finalize on an instance of a subclass of
+  # Notification (and `dup` and `clone` on one of Image) return an instance
+  # of that subclass. Builder#finalize on a handle returns a Notification,
+  # since the copy is of the notification the handle holds.
   #
   # ### Examples
   #
@@ -298,7 +300,7 @@ module Ferro
   #     notification = BuildNotification.new.summary("Build finished")
   #     notification.class # => BuildNotification
   #     notification.dup.class # => BuildNotification
-  #     notification.finalize.class # => Ferro::NotifyRust::Notification
+  #     notification.finalize.class # => BuildNotification
   #
   #     class ExitCode < Ferro::NotifyRust::Hint::CustomInt
   #     end

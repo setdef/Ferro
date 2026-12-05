@@ -294,6 +294,14 @@ module Ferro
       # `Notification::finalize`
       # ([src/notification.rs:514-519](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#514-519)).
       #
+      # Called on a Notification, it answers an instance of the receiver's
+      # class, as `dup` and `clone` do, so a subclass of Notification gets
+      # a copy of itself. Called on a handle (on Linux, Windows, and macOS
+      # with `preview-macos-un`), it answers a Notification, since the copy
+      # is of the notification the handle holds, not of the handle. The
+      # copy has no instance variables or singleton methods of the
+      # receiver, and is not frozen, as the crate's copy is a new value.
+      #
       # ### Example
       #
       #     template = Ferro::NotifyRust::Notification.new.appname("backup")

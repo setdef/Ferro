@@ -14,7 +14,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use magnus::{
-    method, prelude::*, typed_data::Obj, value::ReprValue, Error, IntoValue, Ruby, Symbol,
+    method, prelude::*, typed_data::Obj, value::ReprValue, Error, IntoValue, RClass, Ruby, Symbol,
     TryConvert, TypedData, Value,
 };
 
@@ -306,13 +306,21 @@ pub fn id<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>, id: u32) -> Result
 }
 
 /// `finalize`: a new `Notification` holding a copy
-/// (`src/notification.rs:514-519`).
+/// (`src/notification.rs:514-519`), an instance of `class` as `Class#new`
+/// makes one (`Ruby::obj_wrap_as`). Ruby passes the receiver's class where
+/// the receiver is a `Notification`, so a copy of a subclass's instance is
+/// another of it, as `dup` makes; a handle passes `Notification`, since the
+/// copy is of the notification the handle holds
+/// (`gems/notify_rust/docs/contributors/design.md`, "Notification is a
+/// native object").
 pub fn finalize<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
+    class: RClass,
 ) -> Result<Obj<Notification>, Error> {
+    crate::require_class::<Notification>(ruby, class)?;
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    Ok(ruby.obj_wrap(Notification::new(copy)))
+    Ok(ruby.obj_wrap_as(Notification::new(copy), class))
 }
 
 /// The public field `name` (`src/notification.rs:52-113`).
@@ -474,7 +482,7 @@ macro_rules! define_builder {
         )?;
         class.define_private_method(
             "native_finalize",
-            magnus::method!($crate::notification::finalize::<$holder>, 0),
+            magnus::method!($crate::notification::finalize::<$holder>, 1),
         )?;
         class.define_private_method(
             "native_field",

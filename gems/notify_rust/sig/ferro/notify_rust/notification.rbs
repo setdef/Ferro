@@ -24,7 +24,7 @@ module Ferro
     # which some desktops use to group notifications.
     #
     # `dup` and `clone` copy the notification, as Rust's `Clone` does, and
-    # Builder#finalize returns a copy too. A frozen notification raises `FrozenError`
+    # Builder#finalize returns a copy too, in the receiver's class. A frozen notification raises `FrozenError`
     # from every setter and writer, and can be shared between Ractors. #debug
     # shows notify-rust's `Debug` text; `inspect` stays Ruby's.
     #
