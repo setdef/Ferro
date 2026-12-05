@@ -650,7 +650,7 @@ is not deferred for that reason.
 | a `#[deprecated]` item | bound, as every public item of the bound version is, and marked deprecated in Ruby the way the gem's RDoc and Ruby's deprecation warnings allow |
 | a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`) or only changes one (notify-rust's `debug_namespace`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral; a native layer may call one to build what the crate's macro builds, binding nothing from it (ferro-time's `format_description!`) |
 | an item whose type is `pub(crate)`, or `pub` inside a private module that the crate does not re-export | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral. A value of such a type that the public API hands out (notify-rust's `SPEC_VERSION`) is bound by what the gem's Ruby answers for it |
-| an impl converting into or from a type of another crate that the crate does not re-export (arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`, kdl's `From<kdlv1::KdlDocument>`) | unbound; its counterpart belongs to a gem binding that crate, and the gem's RDoc says what a Rust caller has there. Where no Ferro gem binds that crate's version, as none binds kdl 4.7.1, which is not kdl's latest release, no Ruby value can hold the type, so the impl is impossible to bind, and the RDoc names the crate's method that composes the conversion, where there is one (kdl's `parse_v1`) |
+| an impl converting into or from a type of another crate that the crate does not re-export (url's `From<idna::Errors> for ParseError`, arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`, kdl's `From<kdlv1::KdlDocument>`) | where a Ferro gem binds the other crate's version, bound: the method takes or answers that gem's value through the gem's public Ruby interface, as an ordinary Ruby value, with no dependency between the gems' native layers, since a gem's Rust cannot take another gem's wrapped value (ADR 003). url's `ParseError.from` is the example, and takes ferro-idna's `Errors`. Where no Ferro gem binds that crate's version, as none binds wl-clipboard-rs, or kdl 4.7.1, which is not kdl's latest release, no Ruby value can hold the type, so the impl is impossible to bind, and the RDoc gives the crate's method that composes the conversion, where there is one (kdl's `parse_v1`) |
 
 Each gem's design document (`gems/<folder>/docs/contributors/design.md`)
 says how it marks a deprecated item, and a gem does it one way
@@ -669,15 +669,31 @@ not bind", lists its `HintMessage`, `TimeoutMessage`, `ImageMessage`,
 and handle conversions as the example.
 
 An impl that converts into or from a type of another crate, one the crate
-does not re-export, is no part of what the gem binds either: the gem has no
-Ruby class for that type, so an impl into it has nothing to return and an
-impl from it has no Ruby value to take. A gem that binds the other crate
-holds the counterpart. The RDoc says what a Rust caller has there, so a
-reader who finds the impl in the crate learns where the Ruby code goes
-instead. Where no Ferro gem binds the other crate's version, as none binds
-kdl 4.7.1 (kdl's `kdlv1`, which is not kdl's latest release), no Ruby value
-can hold the type and the impl is impossible to bind. The RDoc then names
-the crate's method that composes the conversion, where it has one: a Rust
+does not re-export, is bound where a Ferro gem binds that crate's version.
+The impl's counterpart is a method of the gem that binds the crate with
+the type, and a Rust caller finds it there: url's `From<idna::Errors>
+for ParseError` is `ParseError.from`, which takes the `Errors` that
+ferro-idna binds (idna is the crate url parses hosts with, which url does
+not re-export). The method takes or answers the other gem's value as the
+Ruby value that gem's public interface gives, because magnus refuses a
+wrapped object that another extension made ([ADR 003](../adr/003.md)), so
+no gem's Rust can take another gem's value, and the two gems' native layers
+depend on each other not at all. ferro-url recognizes the `Errors` by the
+name of its class or of an ancestor, `Ferro::Idna::Errors`, as ferro-rfd
+recognizes a window handle ([`repository.md`](repository.md), "Window
+handles between gems"), and raises `TypeError` for any other value. It
+reads nothing from it, because url's impl drops the `Errors` and answers
+`IdnaError`, since an `Errors` has no detail for the answer to carry
+([ferro-url's design](../../../gems/url/docs/contributors/design.md),
+"ParseError"). A conversion that read the other value would read it through
+the other gem's public methods, never through its native layer.
+
+Where no Ferro gem binds the other crate's version, as none binds
+wl-clipboard-rs, or kdl 4.7.1 (kdl's `kdlv1`, which is not kdl's latest
+release), no Ruby value can hold the type and the impl is impossible to
+bind. The RDoc says what a Rust caller has there, so a reader who finds the
+impl in the crate learns where the Ruby code goes instead, and gives the
+crate's method that composes the conversion, where it has one: a Rust
 caller of kdl converts a kdl 4.7.1 document with `From<kdlv1::KdlDocument>`,
 and `KdlDocument.parse_v1` is the parse of KDL 1 text and that conversion in
 one call.
