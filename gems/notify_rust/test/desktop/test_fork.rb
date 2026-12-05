@@ -14,12 +14,20 @@ require "test_helper"
 # zbus runs a connection on zruntime's process-wide runtime, whose helper
 # thread a fork does not copy, so a child forked while a handle is alive
 # has no thread to run the connection's tasks
-# ("Forking" in gems/notify_rust/docs/contributors/design.md).
+# ("Forking" in gems/notify_rust/docs/contributors/design.md). That thread
+# outlives the last handle for a moment, while zbus winds the connection's
+# tasks down, so a parent that closed its handle waits for the thread to
+# leave before it forks.
 class TestFork < Minitest::Test
   include NotifySuite
 
   # How long a child may take, in seconds, before the parent kills it.
   LIMIT = 20
+
+  # How long a parent may wait, in seconds, for zruntime's thread to leave
+  # after its last handle closed. It leaves within a millisecond, so a
+  # wait this long means the thread stays and the test is right to fail.
+  LEAVE_LIMIT = 10
 
   def setup
     skip_unless_platform(:linux)
@@ -34,6 +42,10 @@ class TestFork < Minitest::Test
     in_child(<<~RUBY).first
       notify = Ferro::NotifyRust
       require "timeout"
+      # Whether a thread of this process is zruntime's helper
+      # (zruntime 0.2.4 src/driver.rs:559, THREAD_NAME), which Linux names.
+      def helper_alive? = Dir.children("/proc/self/task").any? { |id| File.read("/proc/self/task/\#{id}/comm").strip == "zruntime" rescue false }
+      def await_helper_gone = Timeout.timeout(#{LEAVE_LIMIT}) { sleep 0.001 while helper_alive? }
       parent_handle = begin
         #{before}
       end
@@ -87,7 +99,7 @@ class TestFork < Minitest::Test
 
   def test_a_show_in_a_child_forked_after_the_parent_closed_its_handle_shows
     outcome = forked(
-      'h = notify::Notification.new.summary("parent").show; h.close; h',
+      'h = notify::Notification.new.summary("parent").show; h.close; await_helper_gone; h',
       'Timeout.timeout(10) { notify::Notification.new.summary("child").show }.class.name'
     )
 

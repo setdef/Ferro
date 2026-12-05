@@ -331,7 +331,8 @@ module Ferro
       # the server, because zbus's runtime thread, which the connection of
       # each handle needs, does not exist in the child; the child's `show`
       # waits until an interrupt (`Timeout`, Ctrl-C) or the process's exit
-      # ends it.
+      # ends it. The thread outlives the last handle by a fraction of a
+      # millisecond, so a fork right after `close` can give the same child.
       #
       # On Linux the handle holds its D-Bus connection until Ruby frees it. If
       # showing fails because the process has no file descriptor left for the

@@ -808,7 +808,20 @@ things hold in the child:
   thread is in `show` exits, since Ruby's exit kills that thread and
   waits for it. `test/desktop/test_fork.rb` runs both in a forked child.
 - A caller that forks should close or drop its notification handles
-  first. `show`'s RDoc says so.
+  first, and then not fork for a moment. `show`'s RDoc says so. A
+  helper leaves only when no task, source, or deadline is left
+  (`leave_if_idle`, `src/driver.rs:689-697`), which is after the
+  dropped connection's tasks end, so the thread outlives `close`. In
+  150 tries on a Linux build machine it left within 0.5 ms of `close`'s
+  return. In one of 300 tries, a fresh process that showed, closed the
+  handle, and forked at once had a `zruntime` thread
+  (`/proc/self/task/*/comm`) at the fork, and its child's `show` ran
+  until `Timeout` ended it, as with a handle alive. Under 30 busy
+  processes beside the test on 24 processors, the same fork failed in 33
+  of 150 tries, and in each of four failures examined the parent had a
+  `zruntime` thread and the child none. `test/desktop/test_fork.rb`
+  waits for the thread to leave before it forks, and passed 150 of 150
+  tries under the same load.
 
 The calls that cannot be interrupted (`update`, `get_capabilities`,
 `get_server_information`, `show_debug`) were not tried in such a child,
