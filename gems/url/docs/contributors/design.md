@@ -244,8 +244,9 @@ std's `Error` on a type the crate defines. `source` answers `nil`, since
 no variant holds an error. `description` answers std's text,
 `description() is deprecated; use Display`, and warns as the gem's
 deprecated `into_string` does ("Conversions"): `warn` with
-`uplevel: 1` and `category: :deprecated`, with std's note after the
-name. `cause` is Ruby's `Exception#cause`, which the gem leaves alone.
+`uplevel: 1` and `category: :deprecated`, and the note in Ruby's terms,
+"use #to_s", since Rust's `Display` is `to_s`. `cause` is Ruby's
+`Exception#cause`, which the gem leaves alone.
 The native layer calls the three methods on the crate's value for the
 variant, as `debug` does (`parse_error_std`), and the base class, which
 stands for a variant the gem has no class for, answers as any variant
@@ -835,7 +836,9 @@ bound makes; everywhere else a `Url` stays no String.
 every deprecated item, and marks it deprecated the way Ruby marks a
 method: it calls `warn` with `category: :deprecated` and `uplevel: 1`,
 so it prints only when `Warning[:deprecated]` is on, naming the caller's
-line. The gem marks every deprecated item this way; ferro-idna's
+line, and puts the crate's note in Ruby's terms: `Into<String>` and "use
+the Display impl or to_string()" are both "use #to_s". The gem marks
+every deprecated item this way; ferro-idna's
 deprecated items are types, so it uses `deprecate_constant`
 ([ferro-idna's design](../../../idna/docs/contributors/design.md), "The deprecated Config and Idna"). `into_string`
 takes `self` by value, so a `Url` that is not frozen is consumed, as the

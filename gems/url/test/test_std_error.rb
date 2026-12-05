@@ -50,7 +50,7 @@ class TestStdError < Minitest::Test
 
   def test_description_answers_the_text_std_gives_where_an_impl_keeps_the_default
     each_variant do |name, error|
-      description = assert_deprecated(/warning: Ferro::Url::ParseError::#{name}#description is deprecated: use the Display impl or to_string\(\)/) do
+      description = assert_deprecated(/warning: Ferro::Url::ParseError::#{name}#description is deprecated; use #to_s/) do
         error.description
       end
 
@@ -118,7 +118,7 @@ class TestStdError < Minitest::Test
   end
 
   def test_a_subclass_is_warned_by_its_own_name_and_answers_its_variants_text
-    assert_deprecated(/warning: TestStdError::SubError#description is deprecated/) do
+    assert_deprecated(/warning: TestStdError::SubError#description is deprecated; use #to_s/) do
       assert_equal DESCRIPTION, SubError.new.description
     end
   end

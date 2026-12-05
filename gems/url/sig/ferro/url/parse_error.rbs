@@ -176,7 +176,8 @@ module Ferro
       # impl or to_string()", and url's impl keeps the trait's default
       # ([src/parser.rs:82](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#82)).
       # The native layer asks the crate's value for the text. Calling it warns
-      # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+      # "use #to_s", the note in Ruby's terms, when `Warning[:deprecated]` is
+      # on, as Ruby words a deprecated method, and as Url#into_string does.
       #
       # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
       #

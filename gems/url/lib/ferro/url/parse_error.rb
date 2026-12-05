@@ -64,7 +64,7 @@ module Ferro
       end
 
       def description
-        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        warn("#{self.class}#description is deprecated; use #to_s", uplevel: 1, category: :deprecated)
         std_answers.first
       end
 

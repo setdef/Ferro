@@ -172,10 +172,11 @@ module Ferro
   #     takes one for a String unasked.
   # *   Methods that return `bool`: they keep the crate's names, with no
   #     `?`, as in `url.is_special`.
-  # *   A deprecated function: Url#into_string, which the crate deprecates in
-  #     favor of `to_s`, warns when `Warning[:deprecated]` is on, and a Url
-  #     that is not frozen raises `IOError` on any later call, as Rust's
-  #     moved value cannot be used again.
+  # *   A deprecated function: Url#into_string and ParseError#description,
+  #     which the crate deprecates in favor of `Into<String>` and `Display`,
+  #     both `to_s` here, warn "use #to_s" when `Warning[:deprecated]` is on.
+  #     A Url that is not frozen also raises `IOError` on any later call
+  #     after Url#into_string, as Rust's moved value cannot be used again.
   # *   A panic, Rust's crash: an input the crate is known to panic on raises
   #     the Ruby class that fits before the crate runs, such as `RangeError`
   #     for a slice that ends before it starts. A change whose result would
