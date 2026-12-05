@@ -164,7 +164,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.10.2",
+  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.10.3",
     glob: "gems/usage_lib/*.gemspec"
 
 --
@@ -188,14 +188,14 @@ its line in <tt>SHA256SUMS</tt>. On Linux and macOS, <tt>shasum -a 256
 FILE</tt> prints it, and in PowerShell <tt>Get-FileHash FILE</tt> does.
 Then run <tt>gem install</tt> on the file:
 
-  gem install ferro-usage_lib-0.10.2-x86_64-linux-gnu.gem
+  gem install ferro-usage_lib-0.10.3-x86_64-linux-gnu.gem
 
 On Ruby 4.0, install the source gem, with <tt>--no-document</tt>, since
 the RDoc that Ruby 4.0 includes cannot build the gem's reference and the
 install ends with an error. The Documentation section says how to build
 the reference there:
 
-  gem install --no-document ferro-usage_lib-0.10.2.gem
+  gem install --no-document ferro-usage_lib-0.10.3.gem
 
 Then require it:
 
@@ -221,7 +221,7 @@ the extension compiles. With Bundler, set them for your app before
 That writes the setting to your app's <tt>.bundle/config</tt>. From a gem
 file, give them after <tt>--</tt>:
 
-  gem install ferro-usage_lib-0.10.2.gem -- --features=validation,unstable_choices_env
+  gem install ferro-usage_lib-0.10.3.gem -- --features=validation,unstable_choices_env
 
 usage-lib's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out
