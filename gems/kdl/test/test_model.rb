@@ -110,12 +110,21 @@ class TestModel < Minitest::Test
     assert_raises(ArgumentError) { Se.to_string(:ignored_any, nil) }
   end
 
-  # De and Se take one argument, or a type and one argument.
+  # De and Se take one argument, or a type and one argument, and say so in
+  # Ruby's words for a wrong number.
   def test_the_arity
-    assert_raises(ArgumentError) { De.from_str }
-    assert_raises(ArgumentError) { De.from_str(:any, "", "") }
-    assert_raises(ArgumentError) { Se.to_string }
-    assert_raises(ArgumentError) { Se.to_document(:any, nil, nil) }
+    [
+      [-> { De.from_str }, 0],
+      [-> { De.from_str(:any, "", "") }, 3],
+      [-> { Se.to_string }, 0],
+      [-> { Se.to_string(:any, nil, nil) }, 3],
+      [-> { Se.to_document }, 0],
+      [-> { Se.to_document(:any, nil, nil) }, 3],
+    ].each do |call, given|
+      error = assert_raises(ArgumentError) { call.call }
+
+      assert_equal "wrong number of arguments (given #{given}, expected 1..2)", error.message
+    end
   end
 
   # A unit struct's class has no members, and an instance stands for it,
