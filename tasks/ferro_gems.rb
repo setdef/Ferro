@@ -767,6 +767,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Kdl",
     platform_sigs: {},
     platform_probe: %(require "ferro/kdl"; print "any"),
+    test_hooks: true,
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1
     # (gems/kdl/docs/contributors/design.md, "Cargo features"). kdl is pure
@@ -788,6 +789,9 @@ FERRO_GEMS = [
       set = ENV.fetch("FERRO_OPTIONS", "")[/(?<=kdl:)[^,]+/]
       features = { nil => [], "v1" => %w[v1], "v1-fallback" => %w[v1 v1-fallback] }.fetch(set)
       abort "built with \#{Ferro::Kdl::FEATURES}, not \#{features}" unless Ferro::Kdl::FEATURES == features
+      # The package is built without the hooks the repository's tests
+      # read; a build with them defines Native::TEST_HOOKS.
+      abort "the package has test hooks" if Ferro::Kdl.const_get(:Native).const_defined?(:TEST_HOOKS)
       if features.include?("v1")
         v1 = Ferro::Kdl::KdlDocument.parse_v1("node true null")
         abort "kdl did not read KDL 1" unless v1.get("node")[0] == Ferro::Kdl::KdlValue::Bool.new(true)

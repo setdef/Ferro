@@ -333,16 +333,11 @@ class TestV1 < Minitest::Test
   end
 
   def test_the_parse_releases_the_gvl
-    big = "node 1 2 3 key=\"value\"\n" * 20_000
-    worker = Thread.new { KdlDocument.parse_v1(big) }
-    wakes = 0
-    while worker.alive?
-      sleep 0.001
-      wakes += 1
-    end
+    text = "node 1 2 3 key=\"value\"\n" * 1_000
+    released, document = releases_during { KdlDocument.parse_v1(text) }
 
-    assert_operator wakes, :>, 20
-    assert_equal big, worker.value.to_s
+    assert_predicate released, :positive?, "the parse kept the global VM lock"
+    assert_equal text, document.to_s
   end
 
   # kdl 4.7.1's parser recurses about 424 levels to a MiB of stack, so a
@@ -402,18 +397,13 @@ class TestV1 < Minitest::Test
   end
 
   def test_the_conversions_release_the_gvl
-    v1 = "node 1 2 3 key=\"value\" true\n" * 20_000
-    v2 = "node 1 2 3 key=value #true\n" * 20_000
+    v1 = "node 1 2 3 key=\"value\" true\n" * 1_000
+    v2 = "node 1 2 3 key=value #true\n" * 1_000
     [[:v1_to_v2, v1, v2], [:v2_to_v1, v2, v1]].each do |conversion, text, converted|
-      worker = Thread.new { KdlDocument.public_send(conversion, text) }
-      wakes = 0
-      while worker.alive?
-        sleep 0.001
-        wakes += 1
-      end
+      released, result = releases_during { KdlDocument.public_send(conversion, text) }
 
-      assert_operator wakes, :>, 20, conversion.to_s
-      assert_equal converted, worker.value, conversion.to_s
+      assert_predicate released, :positive?, "#{conversion} kept the global VM lock"
+      assert_equal converted, result, conversion.to_s
     end
   end
 end

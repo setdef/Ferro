@@ -11,6 +11,15 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+# Hooks the gem's own tests read inside the native layer, such as how many
+# calls ran with the GVL released. kdl has no such methods, and a gem adds
+# nothing its crate lacks, so only the repository's development and test
+# builds turn this on (.agents/skills/bind-crate/SKILL.md, Test hooks).
+# The hooks are off unless the installer passes `--enable-test-hooks` to
+# extconf.rb, which only the repository's own build does, and it is no
+# option an app chooses (docs/contributors/design/cargo-features.md).
+test-hooks = []
 # kdl's `v1` and `v1-fallback`, offered at install as Cargo's own
 # --features, each forwarding to kdl's (docs/contributors/design/cargo-features.md;
 # gems/kdl/docs/contributors/design.md, "Cargo features"). `v1` reads KDL
@@ -19,7 +28,6 @@ crate-type = ["cdylib"]
 # KDL 1, and implies `v1`, as kdl's does (kdl 6.7.1 `Cargo.toml:53`), so
 # the gem's own `v1` is on in a build with it, and its code for `v1`
 # builds.
-[features]
 default = []
 v1 = ["kdl/v1"]
 v1-fallback = ["v1", "kdl/v1-fallback"]

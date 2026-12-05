@@ -24,6 +24,13 @@ require "tmpdir"
 # Makefile line for a nil value (mkmf.rb, env_line), and an entry the
 # Makefile leaves out, rb-sys reads from RbConfig.
 #
+# --enable-test-hooks: the repository's own compiles pass it
+# (tasks/compile.rake), to build the hooks its tests read (the test-hooks
+# feature in Cargo.toml). The hooks are off unless the installer passes
+# the option (gem install -- --enable-test-hooks, a Bundler build config,
+# or CONFIGURE_ARGS reach mkmf), which only the repository's own build
+# does (.agents/skills/bind-crate/SKILL.md, Test hooks).
+#
 # --features and --no-default-features: Cargo's own flags, which choose
 # kdl's v1 at install, as in gem install ferro-kdl -- --features=v1, or
 # Bundler's build.ferro-kdl setting
@@ -57,6 +64,7 @@ end
 create_rust_makefile("ferro/kdl/ferro_kdl") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
+  r.features += ["test-hooks"] if enable_config("test-hooks", false)
   r.features += features.split(",").map(&:strip).reject(&:empty?) if features
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target

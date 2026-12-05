@@ -138,15 +138,10 @@ class TestV1Fallback < Minitest::Test
   end
 
   def test_the_fallback_releases_the_gvl
-    big = "node true 2 3 key=\"value\"\n" * 20_000
-    worker = Thread.new { KdlDocument.parse(big) }
-    wakes = 0
-    while worker.alive?
-      sleep 0.001
-      wakes += 1
-    end
+    text = "node true 2 3 key=\"value\"\n" * 1_000
+    released, document = releases_during { KdlDocument.parse(text) }
 
-    assert_operator wakes, :>, 20
-    assert_equal big, worker.value.to_s
+    assert_predicate released, :positive?, "the fallback kept the global VM lock"
+    assert_equal text, document.to_s
   end
 end

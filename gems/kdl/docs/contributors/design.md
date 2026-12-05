@@ -1520,8 +1520,7 @@ the `parse` and `from_str` of an entry and of an identifier, a document's
 the serialization and print of `Se.to_string` and `Se.to_document`, run with
 the GVL released (`gvl.rs`), as do `parse_v1`, `v1_to_v2`, and `v2_to_v1` in
 a build with `v1`. Parsing and printing take time in proportion to the
-document, long enough for a large one to stall every other Ruby thread, which the
-GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
+document, long enough for a large one to stall every other Ruby thread. The input is copied to a Rust String first, and the
 work runs on Rust values alone: a parse builds the Ruby document and the
 diagnostics after it returns. `debug`, `==`, and `hash` keep the GVL,
 since for a document nested 64 levels or less they take about as long as a
@@ -1533,10 +1532,41 @@ The call has no unblocking function, since kdl cannot cancel work, so
 returns. `gvl.rs` is ferro-usage_lib's, without its `Failure` type. Its
 `unsafe` block, which Ruby's `rb_thread_call_without_gvl` needs, has a
 `SAFETY` comment citing Ruby's source, and `test_gvl.rb` fails if the block
-is removed: the main thread sleeps for a millisecond at a time while a
-worker parses, and wakes only when it can take the lock. A parse that held
-the lock leaves it with the wakes the hand-over at the call's end lets it
-have, and the test asks for more than twenty.
+is removed ("Test hooks").
+
+### Test hooks
+
+The GVL tests decide when a call ends, with no clock, through two private
+singleton methods of `Native`: `gvl_releases` counts each piece of work
+that started without the GVL, and `gvl_hold` holds work that starts, on
+the thread that runs it without the GVL, until a test lets it go. A test
+makes its call on a worker thread, waits until the count grows, and lets
+the work go on (`KdlSuite#releases_during`). The main thread can run
+meanwhile only because the work released the GVL; work that held it
+would wait for a release that no thread could make, until the watchdog
+(`tasks/test_watchdog.rb`) ended the run. So a slow or loaded machine
+cannot fail a test, and the tests parse and print a thousand nodes, not
+sixty thousand.
+
+The tests do not count the wakes of a thread that sleeps a millisecond
+at a time, which a call that released the GVL does not promise: `Se`
+walks a value with the GVL held and serializes it without, and a thread
+back from a released region takes the lock straight back when the thread
+it woke has not started yet (`thread_pthread.c:846-867` and `:1055-1066`
+at Ruby v4.0.9), so the wakes a call allows depend on its share without
+the lock and on the machine. A test that asked for twenty failed on a
+macOS runner, which woke the thread 12 times during a 0.45 s
+`Se.to_document`. ferro-arboard's and ferro-notify_rust's tests count
+releases for the same reason.
+
+A gem adds nothing its crate lacks, so the hooks exist only in a build
+with the empty `test-hooks` feature, which `extconf.rb` turns on for
+`--enable-test-hooks` and only the repository's compile task passes (the
+`bind-crate` skill, "Test hooks"). The feature is not one of
+`Ferro::Kdl::FEATURES`. Such a build defines `Native::TEST_HOOKS`;
+`tasks/ferro_gems.rb` gives kdl `test_hooks: true`, so the packaging check
+rebuilds the extension from the package and its smoke script fails on the
+marker.
 
 ## Ractors
 

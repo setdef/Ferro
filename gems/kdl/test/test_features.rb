@@ -121,7 +121,7 @@ class TestFeatures < Minitest::Test
     table = manifest.lines.drop_while { |line| line.strip != "[features]" }.drop(1)
       .take_while { |line| !line.start_with?("[") }.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }
 
-    assert_equal ["default = []", 'v1 = ["kdl/v1"]', 'v1-fallback = ["v1", "kdl/v1-fallback"]'], table
+    assert_equal ["test-hooks = []", "default = []", 'v1 = ["kdl/v1"]', 'v1-fallback = ["v1", "kdl/v1-fallback"]'], table
   end
 
   def test_the_lockfile_holds_kdl_4_7_1_for_the_v1_feature

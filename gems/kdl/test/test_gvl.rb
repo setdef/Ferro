@@ -9,129 +9,128 @@ require "test_helper"
 
 # kdl parses and prints a document with Ruby's global VM lock released, so
 # another Ruby thread runs meanwhile (gems/kdl/docs/contributors/design.md,
-# "The GVL"). The main thread sleeps for a millisecond at a time while a
-# worker thread makes the call: it wakes only when it can take the lock, so
-# a call that held the lock would leave it with a wake or two, those the
-# lock's hand-over at the call's end lets it have.
+# "The GVL"). Each test makes a call on a worker thread that the native
+# layer holds where it runs without the lock, until this thread has run
+# and lets it go (KdlSuite#releases_during): a call that held the lock
+# could never let it go, and the test counts no wake and reads no clock,
+# so a machine however slow or loaded passes it.
 class TestGvl < Minitest::Test
   include KdlSuite
 
-  # A document that takes long to parse and to print: flat, so no stack of
-  # kdl's is deep.
+  # A document of a few thousand nodes: the calls hold nothing back for its
+  # size, since the test decides when each call ends.
+  DOCUMENT = ("node 1 2 3 key=\"value\"\n" * 1_000).freeze
+
+  # A document of 60,000 nodes, for the one test that reads an error from
+  # far into a long parse.
   BIG = ("node 1 2 3 key=\"value\"\n" * 60_000).freeze
 
-  # How many times the main thread woke while +block+ ran on a worker.
-  WAKES = 20
+  # Asserts that +call+ ran with the lock released, and answers its value.
+  private def assert_released(message = nil, &call)
+    released, value = releases_during(&call)
 
-  private def wakes_during(&)
-    worker = Thread.new(&)
-    wakes = 0
-    while worker.alive?
-      sleep 0.001
-      wakes += 1
-    end
-    [wakes, worker.value]
+    assert_predicate released, :positive?, message || "the call kept the global VM lock"
+    value
   end
 
   def test_another_thread_runs_while_a_document_parses
-    wakes, document = wakes_during { KdlDocument.parse(BIG) }
+    document = assert_released { KdlDocument.parse(DOCUMENT) }
 
-    assert_operator wakes, :>, WAKES
-    assert_equal BIG.bytesize, document.to_s.bytesize
+    assert_equal DOCUMENT, document.to_s
   end
 
   def test_the_other_entry_points_release_the_lock_too
     %i[parse_v2 from_str].each do |parser|
-      wakes, = wakes_during { KdlDocument.public_send(parser, BIG) }
-
-      assert_operator wakes, :>, WAKES, parser
+      assert_released(parser) { KdlDocument.public_send(parser, DOCUMENT) }
     end
   end
 
   def test_another_thread_runs_while_a_document_deserializes
-    wakes, data = wakes_during { Kdl::De.from_str(BIG) }
+    data = assert_released { Kdl::De.from_str(DOCUMENT) }
 
-    assert_operator wakes, :>, WAKES
-    assert_equal 60_000, data["node"].size
+    assert_equal 1_000, data["node"].size
   end
 
   # Se walks the value with the lock held, and serializes and prints it
-  # without, which takes most of the call.
+  # without.
   def test_another_thread_runs_while_a_value_serializes
-    value = Array.new(60_000) { |index| ["value #{index}", 1, 2, 3] }
-    wakes, text = wakes_during { Array.new(5) { Kdl::Se.to_string(value) }.last }
+    value = Array.new(1_000) { |index| ["value #{index}", 1, 2, 3] }
+    text = assert_released { Kdl::Se.to_string(value) }
 
-    assert_operator wakes, :>, WAKES
-    assert_equal 60_000, text.lines.size
+    assert_equal 1_000, text.lines.size
+  end
+
+  def test_another_thread_runs_while_a_value_serializes_to_a_document
+    value = Array.new(1_000) { |index| ["value #{index}", 1, 2, 3] }
+    document = assert_released { Kdl::Se.to_document(value) }
+
+    assert_equal 1_000, document.nodes.size
   end
 
   def test_another_thread_runs_while_a_document_prints
-    document = KdlDocument.parse(BIG)
-    wakes, = wakes_during { 30.times { document.to_s } }
+    document = KdlDocument.parse(DOCUMENT)
+    text = assert_released { document.to_s }
 
-    assert_operator wakes, :>, WAKES
+    assert_equal DOCUMENT, text
   end
 
-  # A node with as many entries as BIG has, for the node's calls.
-  BIG_NODE = "node #{'1 2 3 key="value" ' * 60_000}".freeze
+  # A node with as many entries as DOCUMENT has nodes, for the node's calls.
+  NODE = "node #{'1 2 3 key="value" ' * 1_000}".freeze
 
-  # A string value long enough that reading it takes as long, for the
-  # entry's and the identifier's, which hold one value each.
-  LONG = ("a" * 1_000_000).freeze
+  # A string value, for the entry's and the identifier's, which hold one
+  # value each.
+  LONG = ("a" * 1_000).freeze
 
   def test_another_thread_runs_while_a_node_parses
     %i[parse from_str].each do |parser|
-      wakes, node = wakes_during { Kdl::KdlNode.public_send(parser, BIG_NODE) }
+      node = assert_released(parser) { Kdl::KdlNode.public_send(parser, NODE) }
 
-      assert_operator wakes, :>, WAKES, parser
-      assert_equal 240_000, node.len
+      assert_equal 4_000, node.len, parser
     end
   end
 
   def test_another_thread_runs_while_an_entry_parses
     %i[parse from_str].each do |parser|
-      wakes, entry = wakes_during { Kdl::KdlEntry.public_send(parser, %(key="#{LONG}")) }
+      entry = assert_released(parser) { Kdl::KdlEntry.public_send(parser, %(key="#{LONG}")) }
 
-      assert_operator wakes, :>, WAKES, parser
-      assert_equal LONG.bytesize, entry.value.deconstruct.first.bytesize
+      assert_equal LONG.bytesize, entry.value.deconstruct.first.bytesize, parser
     end
   end
 
   def test_another_thread_runs_while_an_identifier_parses
     %i[parse from_str].each do |parser|
-      wakes, identifier = wakes_during { Kdl::KdlIdentifier.public_send(parser, %("#{LONG}")) }
+      identifier = assert_released(parser) { Kdl::KdlIdentifier.public_send(parser, %("#{LONG}")) }
 
-      assert_operator wakes, :>, WAKES, parser
-      assert_equal LONG.bytesize, identifier.value.bytesize
+      assert_equal LONG.bytesize, identifier.value.bytesize, parser
     end
   end
 
   def test_another_thread_runs_while_a_node_prints
-    node = Kdl::KdlNode.parse(BIG_NODE)
-    wakes, = wakes_during { 30.times { node.to_s } }
+    node = Kdl::KdlNode.parse(NODE)
+    text = assert_released { node.to_s }
 
-    assert_operator wakes, :>, WAKES
+    assert_equal NODE, text
   end
 
   # len and is_empty print the document to count its bytes.
   def test_another_thread_runs_while_a_document_counts_its_bytes
-    document = KdlDocument.parse(BIG)
+    document = KdlDocument.parse(DOCUMENT)
     {
-      len: -> { 30.times { document.len } },
-      is_empty: -> { 30.times { document.is_empty } },
-    }.each do |reader, call|
-      wakes, = wakes_during(&call)
-
-      assert_operator wakes, :>, WAKES, reader
+      len: DOCUMENT.bytesize,
+      is_empty: false,
+    }.each do |reader, expected|
+      assert_equal expected, assert_released(reader) { document.public_send(reader) }, reader
     end
   end
 
-  def test_another_thread_runs_while_a_value_serializes_to_a_document
-    value = Array.new(60_000) { |index| ["value #{index}", 1, 2, 3] }
-    wakes, document = wakes_during { Array.new(5) { Kdl::Se.to_document(value) }.last }
+  # debug keeps the lock, so the helper sees no release, and does not wait
+  # for one.
+  def test_a_call_that_keeps_the_lock_releases_none
+    document = KdlDocument.parse("node")
+    released, debug = releases_during { document.debug }
 
-    assert_operator wakes, :>, WAKES
-    assert_equal 60_000, document.nodes.size
+    assert_equal 0, released
+    assert_includes debug, "KdlDocument"
   end
 
   def test_an_error_from_a_long_parse_arrives_whole
