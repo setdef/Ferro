@@ -93,6 +93,9 @@ And miette's `Diagnostic` trait on the three types kdl implements it for
 `related`, and `diagnostic_source` on `KdlError` and `De::Error`, and on
 `KdlDiagnostic`, where `help` and `severity` are the class methods
 `KdlDiagnostic.help` and `.severity`, since its fields have those names.
+And std's `Error` on the four types that implement it ("std's Error"):
+`source` and the deprecated `description` on each, and the deprecated `cause`
+on `KdlDiagnostic`.
 In a build with the `v1` feature ("Cargo features"), `parse_v1` on
 `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`
 (`src/document.rs:377`, `src/node.rs:352`, `src/entry.rs:218`,
@@ -903,6 +906,54 @@ Other ways lost:
 - A module named for the trait, included in the three classes, would name
   miette's trait at a kdl path, and Ruby code calls the methods by name
   with no module.
+
+### std's Error
+
+kdl implements std's `Error` for `KdlError`, `KdlDiagnostic`, `de::Error`,
+and `se::Error` (`src/error.rs:50`, `:97`, `src/de.rs:285`, `src/se.rs:54`),
+each with an empty body, so the trait's defaults answer: `source` is
+`None`, `description` is std's text, and `cause` is `source()`. The gem
+binds them by the translation table's row for std's `Error` on a type the
+crate defines.
+
+- **`source`** is a method on all four classes, and answers `nil`, from
+  the crate's value (`ext/ferro_kdl/src/std_error.rs`). It is a different
+  method from Ruby's `Exception#cause`.
+- **`description`** is on all four, deprecated, and answers std's text at
+  the Rust `mise.toml` pins, `description() is deprecated; use Display`,
+  which names nothing of the failure. The native layer asks the crate's
+  value, so a kdl release that writes its own changes the answer.
+- **`cause`** is Ruby's `Exception#cause` on the three exception classes,
+  which the gem does not override, and a method on `KdlDiagnostic`, which
+  is a `Data` class and has none, answering what `source` answers,
+  deprecated.
+
+The native layer calls the three Rust methods on the value it builds, as
+`debug` and the `Diagnostic` answers do: from the Ruby fields for a
+`KdlError` or a `KdlDiagnostic`, and from serde's `custom` of the message
+for a `de::Error` or a `se::Error`, whose private fields no answer reads.
+An impl that answers `Some` from `source` or
+`cause` raises the gem's base `Error`, naming the error, since the gem
+has no Ruby value for it, as `recovered` does for a diagnostic of another
+type. The Rust tests pin the four impls' answers, and a stand-in error that
+holds another keeps `source` and `cause` apart from the defaults.
+
+The deprecated methods warn as every deprecated method of the gem does
+when `Warning[:deprecated]` is on: `warn` with `uplevel: 1` and
+`category: :deprecated`, "Ferro::Kdl::KdlError#description is deprecated:
+use the Display impl or to_string()", which is std's note after the name
+(`KdlDiagnostic#cause` has "replaced by Error::source, which can support
+downcasting"). Each method's RDoc opens with "Deprecated:" and says what
+to use, as the gem's other deprecated items do, and the signatures carry
+no `%a{deprecated}`, since Steep would flag the gem's own calls.
+
+Other ways lost:
+
+- Overriding `Exception#cause` on the exceptions, to answer `source`,
+  would change what every `raise` inside a `rescue` sets, and what Ruby's
+  error reporters read.
+- Answering `description` with a constant in Ruby would repeat the
+  default, and keep answering it for a release that changes it.
 
 ## Deserializing
 

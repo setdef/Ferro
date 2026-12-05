@@ -30,6 +30,15 @@ module Ferro
         Native.error_debug(input, diagnostics.map { |diagnostic| Arguments.diagnostic_fields(diagnostic) })
       end
 
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
       def ==(other)
         other.is_a?(KdlError) && input == other.input && diagnostics == other.diagnostics
       end
@@ -64,6 +73,10 @@ module Ferro
 
       def diagnostic_source
         Diagnosis.of_error(self).diagnostic_source
+      end
+
+      private def std_answers
+        Native.kdl_error_std(input, diagnostics.map { |diagnostic| Arguments.diagnostic_fields(diagnostic) })
       end
     end
 

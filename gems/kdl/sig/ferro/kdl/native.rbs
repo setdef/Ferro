@@ -264,6 +264,16 @@ module Ferro
       def self.se_to_string: (Array[Model::node]? nodes, Array[se_token] tokens) -> (String | [String])
       def self.se_to_document: (Array[Model::node]? nodes, Array[se_token] tokens) -> (Document | [String])
       def self.se_error_debug: (String message) -> String
+
+      # What std's `Error` answers for one value, as `description`, `source`,
+      # and `cause`. kdl's impls keep the trait's defaults, so the second and
+      # third are `nil`.
+      type std_error_answers = [String, nil, nil]
+
+      def self.kdl_error_std: (String input, Array[diagnostic_fields] diagnostics) -> std_error_answers
+      def self.kdl_diagnostic_std: (diagnostic_fields diagnostic) -> std_error_answers
+      def self.de_error_std: (String message) -> std_error_answers
+      def self.se_error_std: (String message) -> std_error_answers
     end
   end
 end

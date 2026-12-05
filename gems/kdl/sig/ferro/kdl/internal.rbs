@@ -481,8 +481,24 @@ module Ferro
       private def self.settle: (Native::Document | Native::diagnosed result) -> KdlDocument
     end
 
+    class KdlError
+      # What std's `Error` answers for the error, as the native layer reads
+      # it from the crate's value.
+      private def std_answers: () -> Native::std_error_answers
+    end
+
+    class KdlDiagnostic
+      # What std's `Error` answers for the diagnostic, as the native layer
+      # reads it from the crate's value.
+      private def std_answers: () -> Native::std_error_answers
+    end
+
     module De
       class Error
+        # What std's `Error` answers for serde's `custom` error of the
+        # message, as the native layer reads it from the crate's value.
+        private def std_answers: () -> Native::std_error_answers
+
         @span: Range[Integer]?
         @diagnostic: KdlDiagnostic?
         @debug: String?
@@ -500,6 +516,12 @@ module Ferro
     end
 
     module Se
+      class Error
+        # What std's `Error` answers for serde's `custom` error of the
+        # message, as the native layer reads it from the crate's value.
+        private def std_answers: () -> Native::std_error_answers
+      end
+
       # The answer of a native call, or the Error its message stands for,
       # raised.
       private def self.settle: [T] (T | [String] result) -> T

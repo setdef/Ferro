@@ -130,6 +130,55 @@ module Ferro
       #     end
       def debug: () -> String
 
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and kdl's impl keeps the trait's default
+      # ([src/error.rs:97](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#97)). The native layer asks the crate's value for
+      # the text. Calling it warns when `Warning[:deprecated]` is on, as Ruby
+      # words a deprecated method.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::Kdl::KdlDiagnostic.new(input: "foo 1.", span: 4...6, message: nil, label: nil, help: nil, severity: :Error)
+      #     error.description # => "description() is deprecated; use Display"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. kdl's impl keeps the trait's
+      # default, which answers `None`, so this is `nil`.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised.
+      #
+      # ### Example
+      #
+      #     error = Ferro::Kdl::KdlDiagnostic.new(input: "foo 1.", span: 4...6, message: nil, label: nil, help: nil, severity: :Error)
+      #     error.source # => nil
+      def source: () -> nil
+
+      # Deprecated: use #source. Answers what #source answers, as std's
+      # `Error::cause` does by default.
+      #
+      # Rust deprecated `cause` in 1.33.0, with the note "replaced by
+      # Error::source, which can support downcasting", and kdl's impl keeps the
+      # trait's default, `source()` ([src/error.rs:97](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#97)). A KdlDiagnostic is
+      # no exception, so Ruby's `Exception#cause` is not there to answer for it.
+      # The native layer asks the crate's value. Calling it warns when
+      # `Warning[:deprecated]` is on.
+      #
+      # Mirrors std's [`Error::cause`](https://doc.rust-lang.org/std/error/trait.Error.html#method.cause).
+      #
+      # ### Example
+      #
+      #     error = Ferro::Kdl::KdlDiagnostic.new(input: "foo 1.", span: 4...6, message: nil, label: nil, help: nil, severity: :Error)
+      #     error.cause # => nil
+      def cause: () -> nil
+
       # The suggestion for fixing the fault, or `nil`, as miette's
       # `Diagnostic::help` answers it for `diagnostic`: the `help` field's
       # text.

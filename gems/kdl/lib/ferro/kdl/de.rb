@@ -88,6 +88,15 @@ module Ferro
           @debug || Native.de_error_custom(message)[3]
         end
 
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          std_answers[1]
+        end
+
         def code
           diagnosis.code
         end
@@ -118,6 +127,10 @@ module Ferro
 
         def diagnostic_source
           diagnosis.diagnostic_source
+        end
+
+        private def std_answers
+          Native.de_error_std(message)
         end
 
         private def diagnosis

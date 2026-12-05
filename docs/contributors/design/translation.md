@@ -204,6 +204,7 @@ method the crate has stays ([ferro-url's design](../../../gems/url/docs/contribu
 | an error type from Rust's standard library (`ParseIntError`) | raises the built-in class Ruby raises for the same failure (`ArgumentError`, as `Integer("x")` does) with Rust's `Display` text |
 | an error type the crate re-exports from another crate's tree (notify-rust's `MacOsError`) | the crate's own tree of classes, as the error-enum row makes it, not folded into a neighbor's |
 | an error type of another crate that the crate does not re-export, returned by a trait method the gem binds (miette's `MietteError` from `SourceCode::read_span`) | the built-in class Ruby raises for the same failure, with the type's `Display` text, as the row for an error type from Rust's standard library has it (`OutOfBounds` as `IndexError`); a variant that holds an `io::Error` raises what the `io::Error` rule gives. The gem names no class for the other crate's type, as it names none for that crate's data types |
+| std's `Error` trait on a type the crate defines (kdl's `KdlError`, time's `Error`, url's `ParseError`) | `source` is a method answering the Ruby counterpart of what the crate's `source()` returns, by the row for the type of the error it holds, and `nil` where it returns `None`. `description` and `cause` are `#[deprecated]` trait methods, so each is bound and marked deprecated as the gem marks every deprecated item. `description` answers what the crate's impl answers, std's default text where the impl keeps the default (`"description() is deprecated; use Display"` at Rust 1.99.1). On an exception class, Rust's `cause` is Ruby's own `Exception#cause`, which the gem does not override. On a type that is not an exception (a `Data` class), `cause` is a method answering what `source` answers. Each answer comes from the crate's value, through the native layer |
 
 On Unix, an `io::Error` with an OS code raises the `Errno` class of that
 code, as `File.open` does, and its message is Ruby's. Elsewhere, and
@@ -219,6 +220,45 @@ holds only a message. The error is raised as the class Ruby already has
 for the failure
 ([ferro-usage_lib's design](../../../gems/usage_lib/docs/contributors/design.md),
 "SourceCode").
+
+Every type a crate defines that implements std's `Error` has these
+methods, and so has every class a gem builds for one of its variants. A
+Rust caller reaches them through the trait, with `std::error::Error` in
+scope or through `dyn Error`, and logs `source` to walk an error's chain,
+so they are part of what the crate has. `source` takes no deprecation:
+Ruby has no method of that name, and `Exception#cause` is another idea,
+the error that was being handled when this one was raised, which Ruby sets
+and the crate's `source` does not. A type whose impl keeps the default
+answers `nil`, and a type that holds another error answers that error as
+the crate's impl gives it (a thiserror derive's `#[source]`, `#[from]`,
+and `#[error(transparent)]` among them), by the row for the type the
+value has: the exception for one of the crate's own error types, the
+built-in class for a standard-library error, and, for the value behind a
+`&dyn Error`, the counterpart of the type behind it, as the row for a trait
+object has it.
+
+`description` is deprecated since Rust 1.42.0 with the note "use the
+Display impl or to_string()", and `cause` since 1.33.0 with the note
+"replaced by Error::source, which can support downcasting" (std's
+`library/core/src/error.rs`). Each is bound and marked as every
+deprecated item is, so a caller who finds one in Rust finds it in Ruby,
+with the warning the gem's design document gives. Rust's `Display` is
+`to_s` here, which is where the note's advice leads. `description`
+answers what the crate's impl answers, and where the impl keeps the
+default, std's text, which the native layer reads from the crate's value
+so that a crate release that overrides it changes the gem's answer. `cause`
+defaults to `source()`, and the native layer reads it from the value too.
+
+Ruby's `Exception#cause` means the error that led to this one: the
+exception being handled when this one was raised. That is the meaning of
+Rust's `cause`, so the translation of `cause` on an exception class is
+Ruby's method, and the gem adds nothing. A gem that defined its own would
+change what every `raise` inside a `rescue` sets, and what error reporters
+read. A type that is not an exception, a `Data` class such as kdl's
+`KdlDiagnostic`, has no `Exception#cause`, so it gets the crate's method,
+answering what `source` answers, deprecated. `provide`, which std has not
+stabilized (the `error_generic_member_access` feature), is out of reach of
+a Rust caller on a stable compiler, and no gem binds it.
 
 A crate that gives an error no type gets no invented one from the gem
 ([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Errors that are only a

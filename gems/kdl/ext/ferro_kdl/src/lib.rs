@@ -48,6 +48,7 @@ mod se;
 mod seed;
 mod span;
 mod stack;
+mod std_error;
 mod value;
 
 use std::any::Any;
@@ -240,6 +241,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     de::define(native)?;
     diagnostic::define(native)?;
     se::define(native)?;
+    std_error::define(native)?;
     edit::define(native)?;
     document::define(ruby, native)?;
     value::define(ruby, native)?;

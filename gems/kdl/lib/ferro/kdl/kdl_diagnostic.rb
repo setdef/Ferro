@@ -47,6 +47,21 @@ module Ferro
         Native.diagnostic_debug(Arguments.diagnostic_fields(self))
       end
 
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      def cause
+        warn("#{self.class}#cause is deprecated: replaced by Error::source, which can support downcasting", uplevel: 1,
+          category: :deprecated)
+        std_answers[2]
+      end
+
       def code
         Diagnosis.of_diagnostic(self).code
       end
@@ -69,6 +84,10 @@ module Ferro
 
       def diagnostic_source
         Diagnosis.of_diagnostic(self).diagnostic_source
+      end
+
+      private def std_answers
+        Native.kdl_diagnostic_std(Arguments.diagnostic_fields(self))
       end
     end
 

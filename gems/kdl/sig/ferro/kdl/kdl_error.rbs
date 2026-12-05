@@ -102,6 +102,37 @@ module Ferro
       # :   Object.
       def ==: (Object other) -> bool
 
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and kdl's impl keeps the trait's default
+      # ([src/error.rs:50](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#50)). The native layer asks the crate's value for
+      # the text. Calling it warns when `Warning[:deprecated]` is on, as Ruby
+      # words a deprecated method.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::Kdl::KdlError.new(input: "foo 1.", diagnostics: [])
+      #     error.description # => "description() is deprecated; use Display"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. kdl's impl keeps the trait's
+      # default, which answers `None`, so this is `nil`.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised.
+      #
+      # ### Example
+      #
+      #     error = Ferro::Kdl::KdlError.new(input: "foo 1.", diagnostics: [])
+      #     error.source # => nil
+      def source: () -> nil
+
       # A code naming the kind of fault, for looking up more about it, or
       # `nil`. kdl gives its error none, so this is `nil`.
       #

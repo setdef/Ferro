@@ -104,7 +104,11 @@ module Ferro
   # has one. The methods of miette's `Diagnostic` trait, which kdl
   # implements for KdlError, KdlDiagnostic, and De::Error, are `code`,
   # `severity`, `help`, `url`, `source_code`, `labels`, `related`, and
-  # `diagnostic_source` on each of the three.
+  # `diagnostic_source` on each of the three. std's `Error` trait, which kdl
+  # implements for KdlError, KdlDiagnostic, De::Error, and Se::Error, is
+  # `source`, and the deprecated `description`, on each, and the deprecated
+  # `cause` on KdlDiagnostic; on the exceptions, `cause` is Ruby's
+  # `Exception#cause`.
   #
   # Built with
   # `v1`, the gem reads KDL version 1.0.0 with `parse_v1` and converts a
@@ -154,6 +158,11 @@ module Ferro
   #     `LabeledSpan` is a Hash of its `label`, its `span` as a Range, and
   #     whether it is `primary` (KdlDiagnostic#labels), and a miette
   #     `&dyn SourceCode` the text it reads (KdlError#source_code).
+  # *   std's `Error` on a type the crate defines: `source`, answering the
+  #     counterpart of the error it holds or `nil`, and the deprecated
+  #     `description` and `cause`, which the gem marks with a warning in the
+  #     `:deprecated` category. Rust's `cause` on an exception is Ruby's own
+  #     `Exception#cause`, which the gem does not override.
   # *   An enum with data in its variants, such as the crate's `KdlValue`:
   #     a module that a class per variant includes, with a field by position
   #     ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and a frozen
