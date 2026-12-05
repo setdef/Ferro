@@ -1232,10 +1232,9 @@ load faster.
 
 ## Precompiled gems
 
-CI builds the gem precompiled for `arm64-darwin`, `x86_64-linux-gnu`,
-`aarch64-linux-gnu`, and `x64-mingw-ucrt` in every run, as it builds
-ferro-url's, and a release tag's run puts those gems in the release
-([`repository.md`](../repository.md), "Precompiled gems"). Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
+CI builds the gem precompiled for each platform that "Precompiled
+gems" in [`repository.md`](../repository.md) lists, in every run, and a
+release tag's run puts those gems in the release. Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
 `NOTICE.md` and the `third-party/LICENSE-APACHE-2.0` the NOTICE points to,
 which usage-lib's package holds below its top level, since the
 extension holds the kdl-rs, heck, and shell-words code those files
