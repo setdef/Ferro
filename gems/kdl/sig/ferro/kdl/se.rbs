@@ -119,6 +119,9 @@ module Ferro
     # struct is `#null`, but as a key it is the name of its struct. Each
     # integer converts to its width first, and an Integer outside it raises
     # RangeError, as a value of a Rust type cannot be outside it.
+    # `:f32` converts a Float to `f32` first, as Rust's `as` does, so a Float
+    # outside `f32`'s range is written as infinity (`1e300` is `#inf`) and
+    # one too small for it as zero.
     #
     # A value of another class than its type raises TypeError, an Array of
     # another length than a tuple's ArgumentError, and a variant the enum

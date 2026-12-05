@@ -188,6 +188,15 @@ class TestSeTyped < Minitest::Test
     assert_equal "key x\n", Se.to_string([:map, :string, :char], { "key" => "x" })
   end
 
+  # `:f32` converts a Float as Rust's `as` does: past f32's range it is
+  # infinity, and below it zero.
+  def test_a_float_outside_f32s_range_is_written_as_infinity_or_zero
+    assert_equal "x #inf\n", Se.to_string([:map, :string, :f32], { "x" => 1e300 })
+    assert_equal "x #-inf\n", Se.to_string([:map, :string, :f32], { "x" => -1e300 })
+    assert_equal "x 0.0\n", Se.to_string([:map, :string, :f32], { "x" => 1e-50 })
+    assert_equal "x 1e300\n", Se.to_string({ "x" => 1e300 })
+  end
+
   # What Se writes for a type, De reads back as the same Ruby value.
   def test_a_value_round_trips_through_de
     value = Commanded.new(command: { left: [1, 2] })
