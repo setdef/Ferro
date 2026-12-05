@@ -451,4 +451,31 @@ dot")
     assert_equal({ "a" => [1, 2] }, De.from_str(:any, "a 1 2"))
     assert_equal Flag.new(a: { "b" => true }), De.from_str([:struct, Flag, { a: :any }], "a { b; }")
   end
+
+  # A struct is made by sending its class `new` with the values built for
+  # it, which wait in a Rust Vec that the garbage collector does not read,
+  # while `new` allocates. A collection there freed the values and gave their
+  # slots to later structs, which made the chain a cycle (on Windows, at
+  # 37,748 levels, the walk of a read never ended). Collecting at every
+  # allocation reaches it at 20 levels.
+  def test_structs_survive_a_collection_while_they_are_made
+    depth = in_child(<<~RUBY)
+      Link = Data.define(:a)
+      link = [:struct, Link, fields = {}]
+      fields[:a] = [:option, link]
+      GC.stress = true
+      data = Ferro::Kdl::De.from_str(link, ("a {" * 20) + ("}" * 20))
+      GC.stress = false
+      seen = {}.compare_by_identity
+      depth = 0
+      while data.a && !seen[data]
+        seen[data] = true
+        data = data.a
+        depth += 1
+      end
+      depth
+    RUBY
+
+    assert_equal 20, depth
+  end
 end

@@ -21,6 +21,7 @@ use std::vec;
 
 use kdl::de;
 use kdl::KdlDiagnostic;
+use magnus::value::BoxValue;
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Symbol, TryConvert, Value};
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Unexpected, Visitor};
 
@@ -244,7 +245,15 @@ fn made(ruby: &Ruby, make: &Make, items: RArray, classes: RArray) -> Result<Valu
         }
         Make::Struct(class) => {
             let class: Value = classes.entry(isize::try_from(*class).unwrap_or(isize::MAX))?;
-            let values: Vec<Value> = items.into_iter().collect();
+            // The values are in `items` and then in `values`, a Rust Vec the
+            // garbage collector does not read, and `new` is handed a
+            // pointer into it, not copies on Ruby's stack. `items` would
+            // hold the values up if the compiler kept it, but it is dead
+            // once `values` is made, and a collection while `new`
+            // allocates then frees them. The box registers `items` with the
+            // collector until `new` returns.
+            let held = BoxValue::new(items);
+            let values: Vec<Value> = held.into_iter().collect();
             class.funcall("new", values.as_slice())?
         }
         Make::Variant(name) => {

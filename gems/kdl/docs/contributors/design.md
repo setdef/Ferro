@@ -1030,7 +1030,17 @@ compaction updates, rather than as raw values in a Rust `Vec`, which
 compaction would leave pointing at a moved object. A struct's `new` is
 the caller's class's, so it runs the caller's code there, with the lock
 held, and an exception it raises leaves the rest of the tree to drop
-without recursion.
+without recursion. `funcall` hands `new` a pointer into a Rust `Vec` of the
+values, not copies on Ruby's stack, so the Array they came from stays
+registered with the collector (`BoxValue`) until `new` returns. Without it
+the Array is dead once the `Vec` is made, and a collection while `new`
+allocates freed the values and gave their slots to later structs. On
+Windows that made a chain of structs a cycle, at 37,748 levels in a typed
+read of `struct Link(Option<Box<Link>>)` and, with `GC.stress`, at five
+(`test_de_typed.rb`); a walk of it never ended, which is why the two
+typed-read tests of `test_stack.rb` timed out there. `GC.stress` did not
+show it on Linux, where the compiler evidently kept the Array on the
+stack.
 
 `Data` drops without recursion wherever it drops (`Parsed` and
 `Pending`): the build moves each container's items out as it goes, and
