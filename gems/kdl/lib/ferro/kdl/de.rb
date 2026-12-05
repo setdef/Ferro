@@ -24,6 +24,26 @@ module Ferro
           described(Native.de_error_from(error.input, fields))
         end
 
+        def self.missing_field(field)
+          described(Native.de_error_missing_field(field))
+        end
+
+        def self.duplicate_field(field)
+          described(Native.de_error_duplicate_field(field))
+        end
+
+        def self.unknown_field(field, expected)
+          described(Native.de_error_unknown_field(field, expected))
+        end
+
+        def self.unknown_variant(variant, expected)
+          described(Native.de_error_unknown_variant(variant, expected))
+        end
+
+        def self.invalid_length(len, exp)
+          described(Native.de_error_invalid_length(Arguments.typed(::Integer, len), exp))
+        end
+
         def self.described(description)
           message, span, diagnostic, debug = description
           new(message).tap do |error|

@@ -232,6 +232,11 @@ module Ferro
       def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
       def self.de_error_from: (String input, Array[diagnostic_fields] diagnostics) -> de_error_parts
       def self.de_error_custom: (String message) -> de_error_parts
+      def self.de_error_missing_field: (String field) -> de_error_parts
+      def self.de_error_duplicate_field: (String field) -> de_error_parts
+      def self.de_error_unknown_field: (String field, Array[String] expected) -> de_error_parts
+      def self.de_error_unknown_variant: (String variant, Array[String] expected) -> de_error_parts
+      def self.de_error_invalid_length: (Integer len, String expected) -> de_error_parts
 
       # Ruby's data as `Tokens` writes it for the native layer.
       type se_token = Symbol | String | Integer | Float | bool | nil

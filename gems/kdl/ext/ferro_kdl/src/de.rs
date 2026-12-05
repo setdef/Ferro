@@ -308,10 +308,93 @@ fn error_custom(ruby: &Ruby, message: String) -> Result<Value, Error> {
     described(ruby, &error)
 }
 
+/// Gives `value` the `'static` lifetime that serde's constructors ask for.
+///
+/// serde's `missing_field`, `duplicate_field`, `unknown_field`, and
+/// `unknown_variant` declare `&'static str` and `&'static [&'static str]`
+/// parameters, but a Ruby String lives as long as its caller keeps it. Each
+/// caller keeps `value` alive past its own call of serde's constructor, and
+/// lets nothing of the reference escape that call.
+const fn forged<T: ?Sized>(value: &T) -> &'static T {
+    // SAFETY: serde_core 1.0.229 `src/de/mod.rs:245-298` only reads each of
+    // these parameters, inside `format_args!`, and hands the formatted text
+    // to kdl's `custom` (`src/de.rs:315-319`), which keeps a `String` made
+    // from it (`Error::new`, `:224-232`). The reference is never stored,
+    // never sent to another thread, and never returned from the caller, so
+    // none outlives the `value` the caller holds.
+    #[allow(unsafe_code)]
+    unsafe {
+        &*std::ptr::from_ref(value)
+    }
+}
+
+/// Makes one of serde's constructors' errors as `described` gives it, with
+/// any panic captured.
+fn constructed(ruby: &Ruby, build: impl FnOnce() -> de::Error) -> Result<Value, Error> {
+    let error = capture(build).map_err(|panic| panic.into_error(ruby))?;
+    described(ruby, &error)
+}
+
+/// serde's `missing_field` (`src/de/mod.rs:289-291`).
+fn error_missing_field(ruby: &Ruby, field: String) -> Result<Value, Error> {
+    constructed(ruby, move || {
+        <de::Error as serde::de::Error>::missing_field(forged(field.as_str()))
+    })
+}
+
+/// serde's `duplicate_field` (`src/de/mod.rs:296-298`).
+fn error_duplicate_field(ruby: &Ruby, field: String) -> Result<Value, Error> {
+    constructed(ruby, move || {
+        <de::Error as serde::de::Error>::duplicate_field(forged(field.as_str()))
+    })
+}
+
+/// serde's `unknown_field` (`src/de/mod.rs:270-283`).
+fn error_unknown_field(ruby: &Ruby, field: String, expected: Vec<String>) -> Result<Value, Error> {
+    constructed(ruby, move || {
+        let names: Vec<&'static str> = expected.iter().map(|name| forged(name.as_str())).collect();
+        <de::Error as serde::de::Error>::unknown_field(&field, forged(names.as_slice()))
+    })
+}
+
+/// serde's `unknown_variant` (`src/de/mod.rs:252-265`).
+fn error_unknown_variant(
+    ruby: &Ruby,
+    variant: String,
+    expected: Vec<String>,
+) -> Result<Value, Error> {
+    constructed(ruby, move || {
+        let names: Vec<&'static str> = expected.iter().map(|name| forged(name.as_str())).collect();
+        <de::Error as serde::de::Error>::unknown_variant(&variant, forged(names.as_slice()))
+    })
+}
+
+/// serde's `invalid_length`, with `Expected`'s impl for `&str`
+/// (`src/de/mod.rs:245-247`, `:499-503`).
+fn error_invalid_length(ruby: &Ruby, len: usize, expected: String) -> Result<Value, Error> {
+    constructed(ruby, move || {
+        <de::Error as serde::de::Error>::invalid_length(len, &expected.as_str())
+    })
+}
+
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("de_from_str", function!(from_str, 1))?;
     native.define_singleton_method("de_error_from", function!(error_from, 2))?;
-    native.define_singleton_method("de_error_custom", function!(error_custom, 1))
+    native.define_singleton_method("de_error_custom", function!(error_custom, 1))?;
+    native.define_singleton_method("de_error_missing_field", function!(error_missing_field, 1))?;
+    native.define_singleton_method(
+        "de_error_duplicate_field",
+        function!(error_duplicate_field, 1),
+    )?;
+    native.define_singleton_method("de_error_unknown_field", function!(error_unknown_field, 2))?;
+    native.define_singleton_method(
+        "de_error_unknown_variant",
+        function!(error_unknown_variant, 2),
+    )?;
+    native.define_singleton_method(
+        "de_error_invalid_length",
+        function!(error_invalid_length, 2),
+    )
 }
 
 #[cfg(test)]
@@ -320,7 +403,7 @@ mod tests {
 
     use kdl::de;
 
-    use super::{dismantle, Data, Parsed};
+    use super::{dismantle, forged, Data, Parsed};
 
     fn from_str(text: &str) -> Data {
         de::from_str::<Data>(text).unwrap()
@@ -417,6 +500,82 @@ mod tests {
         assert_eq!(
             format!("{custom:?}"),
             "Error { msg: \"expected a port\", input: None, span: None, label: None, diagnostics: [] }"
+        );
+    }
+
+    /// The texts the Ruby tests pin for serde's provided constructors
+    /// (`serde_core` 1.0.229 `src/de/mod.rs:245-298`), formatted by serde
+    /// itself.
+    #[test]
+    fn serdes_constructors_print_as_the_ruby_tests_pin() {
+        type Serde = dyn Fn() -> de::Error;
+        let cases: Vec<(&Serde, &str)> = vec![
+            (
+                &|| serde::de::Error::missing_field("port"),
+                "missing field `port`",
+            ),
+            (
+                &|| serde::de::Error::duplicate_field("port"),
+                "duplicate field `port`",
+            ),
+            (
+                &|| serde::de::Error::unknown_field("prot", &[]),
+                "unknown field `prot`, there are no fields",
+            ),
+            (
+                &|| serde::de::Error::unknown_field("prot", &["port"]),
+                "unknown field `prot`, expected `port`",
+            ),
+            (
+                &|| serde::de::Error::unknown_field("prot", &["port", "host"]),
+                "unknown field `prot`, expected `port` or `host`",
+            ),
+            (
+                &|| serde::de::Error::unknown_field("prot", &["port", "host", "tls"]),
+                "unknown field `prot`, expected one of `port`, `host`, `tls`",
+            ),
+            (
+                &|| serde::de::Error::unknown_variant("x", &[]),
+                "unknown variant `x`, there are no variants",
+            ),
+            (
+                &|| serde::de::Error::unknown_variant("x", &["a", "b", "c"]),
+                "unknown variant `x`, expected one of `a`, `b`, `c`",
+            ),
+            (
+                &|| serde::de::Error::invalid_length(2, &"a tuple of 3"),
+                "invalid length 2, expected a tuple of 3",
+            ),
+        ];
+        for (build, text) in cases {
+            let error = build();
+            assert_eq!(error.to_string(), text);
+            assert_eq!(
+                format!("{error:?}"),
+                format!(
+                    "Error {{ msg: {text:?}, input: None, span: None, label: None, diagnostics: [] }}"
+                )
+            );
+        }
+    }
+
+    /// A constructor's message is a `String` of its own, so the text it was
+    /// made from can go before the error does (`forged`'s SAFETY).
+    #[test]
+    fn a_constructed_message_outlives_the_text_it_was_made_from() {
+        let error = {
+            let field = String::from("port");
+            let names = [String::from("host"), String::from("tls")];
+            let forged_names: Vec<&'static str> =
+                names.iter().map(|name| forged(name.as_str())).collect();
+            <de::Error as serde::de::Error>::unknown_field(
+                forged(field.as_str()),
+                forged(forged_names.as_slice()),
+            )
+        };
+        assert_eq!(
+            error.to_string(),
+            "unknown field `port`, expected `host` or `tls`"
         );
     }
 }

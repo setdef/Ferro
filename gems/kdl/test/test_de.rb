@@ -320,4 +320,86 @@ class TestDeError < Minitest::Test
     assert_equal 'Error { msg: "expected a port", input: None, span: None, label: None, diagnostics: [] }',
       error.debug
   end
+
+  # serde's provided constructors take only text and numbers, and build the
+  # error through `custom` (serde_core 1.0.229 src/de/mod.rs:245-296). The
+  # text is what serde formats.
+  def test_missing_field_is_serdes_message
+    error = De::Error.missing_field("port")
+
+    assert_instance_of De::Error, error
+    assert_equal "missing field `port`", error.message
+    assert_nil error.span
+    assert_nil error.diagnostic
+    assert_equal 'Error { msg: "missing field `port`", input: None, span: None, label: None, diagnostics: [] }',
+      error.debug
+  end
+
+  def test_duplicate_field_is_serdes_message
+    assert_equal "duplicate field `port`", De::Error.duplicate_field("port").message
+  end
+
+  # The names an unknown field or variant was expected to be are one, two,
+  # or more, or none (src/de/mod.rs:259-292, OneOf at :2333-2355).
+  def test_unknown_field_lists_what_was_expected
+    assert_equal "unknown field `prot`, there are no fields", De::Error.unknown_field("prot", []).message
+    assert_equal "unknown field `prot`, expected `port`", De::Error.unknown_field("prot", ["port"]).message
+    assert_equal "unknown field `prot`, expected `port` or `host`",
+      De::Error.unknown_field("prot", %w[port host]).message
+    assert_equal "unknown field `prot`, expected one of `port`, `host`, `tls`",
+      De::Error.unknown_field("prot", %w[port host tls]).message
+  end
+
+  def test_unknown_variant_lists_what_was_expected
+    assert_equal "unknown variant `x`, there are no variants", De::Error.unknown_variant("x", []).message
+    assert_equal "unknown variant `x`, expected `a`", De::Error.unknown_variant("x", ["a"]).message
+    assert_equal "unknown variant `x`, expected `a` or `b`", De::Error.unknown_variant("x", %w[a b]).message
+    assert_equal "unknown variant `x`, expected one of `a`, `b`, `c`",
+      De::Error.unknown_variant("x", %w[a b c]).message
+  end
+
+  # `&dyn Expected` is a String, since serde implements `Expected` for
+  # `&str` (src/de/mod.rs:499-503) and a Ruby caller has no other.
+  def test_invalid_length_is_serdes_message
+    assert_equal "invalid length 2, expected a tuple of 3", De::Error.invalid_length(2, "a tuple of 3").message
+    assert_equal "invalid length 0, expected ", De::Error.invalid_length(0, "").message
+    assert_equal "invalid length #{(2 ** 64) - 1}, expected x", De::Error.invalid_length((2 ** 64) - 1, "x").message
+  end
+
+  def test_the_constructors_answer_an_instance_of_their_receiver
+    subclass = Class.new(De::Error)
+
+    assert_instance_of subclass, subclass.missing_field("a")
+    assert_instance_of subclass, subclass.duplicate_field("a")
+    assert_instance_of subclass, subclass.unknown_field("a", ["b"])
+    assert_instance_of subclass, subclass.unknown_variant("a", ["b"])
+    assert_instance_of subclass, subclass.invalid_length(1, "b")
+  end
+
+  def test_the_constructors_keep_text_as_given
+    assert_equal "missing field `na\u00EFve \n`", De::Error.missing_field("na\u00EFve \n").message
+    assert_equal "unknown field `\u00E9`, expected `\u00FC`", De::Error.unknown_field("\u00E9", ["\u00FC"]).message
+  end
+
+  def test_the_constructors_refuse_what_is_not_text_or_a_count
+    assert_raises(TypeError) { De::Error.missing_field(:port) }
+    assert_raises(TypeError) { De::Error.duplicate_field(nil) }
+    assert_raises(TypeError) { De::Error.unknown_field(1, []) }
+    assert_raises(TypeError) { De::Error.unknown_field("a", "b") }
+    assert_raises(TypeError) { De::Error.unknown_field("a", [:b]) }
+    assert_raises(TypeError) { De::Error.unknown_variant("a", nil) }
+    assert_raises(TypeError) { De::Error.unknown_variant("a", ["b", 1]) }
+    assert_raises(TypeError) { De::Error.invalid_length("1", "b") }
+    assert_raises(TypeError) { De::Error.invalid_length(1.5, "b") }
+    assert_raises(TypeError) { De::Error.invalid_length(1, :b) }
+  end
+
+  def test_invalid_length_refuses_what_a_usize_cannot_hold
+    assert_raises(RangeError) { De::Error.invalid_length(-1, "b") }
+    assert_raises(RangeError) { De::Error.invalid_length(2 ** 64, "b") }
+  end
+
+  def test_the_constructors_refuse_text_that_is_not_utf8
+    assert_raises(EncodingError) { De::Error.missing_field("\xFF".b.force_encoding(Encoding::UTF_8)) }
+  end
 end

@@ -173,13 +173,22 @@ module Ferro
       # alone, as Rust code that fits data to a type raises it. The crate
       # derives no `PartialEq`, so `==` is Ruby's, for an exception.
       #
+      # Error.missing_field, Error.duplicate_field, Error.unknown_field,
+      # Error.unknown_variant, and Error.invalid_length are serde's provided
+      # constructors of the same names, which Rust code that fits data to a
+      # type calls. Each holds the message alone, as `Error.new` does, with
+      # the text serde formats.
+      #
       # Mirrors the crate's `de::Error`
       # ([src/de.rs:213-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#213-319)).
       # The crate also gives it miette's `Diagnostic` trait, which only Rust
       # code that depends on miette reaches, and which renders a report the
       # gem does not render; its position and label are in `span` and
-      # `diagnostic`. serde's other ways to make one, such as `invalid_type`,
-      # take serde's values, which only Rust code has.
+      # `diagnostic`. serde's `invalid_type` and `invalid_value` are not
+      # bound: they take serde's `Unexpected`, which kdl does not re-export
+      # and so has no Ruby counterpart
+      # ([serde_core 1.0.229 src/de/mod.rs:213](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#213),
+      # [:231](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#231)).
       #
       # ### Example
       #
@@ -211,10 +220,133 @@ module Ferro
         #     end
         def self.from: (KdlError kdl_error) -> Error
 
+        # Makes the error serde's `missing_field` makes: a `Deserialize` type
+        # asked for a required field that the input lacks. The message is
+        # ``missing field `field` ``, and the error has no `span` or
+        # `diagnostic`. Called on a subclass, it answers an instance of the
+        # subclass.
+        #
+        # field
+        # :   String, the name of the field. Anything else raises TypeError.
+        #
+        # Mirrors serde's `de::Error::missing_field`
+        # ([serde_core 1.0.229 src/de/mod.rs:289-291](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#289-291)),
+        # which kdl's error gets by implementing serde's trait
+        # ([src/de.rs:315-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#315-319)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.missing_field("port").message
+        #     # => "missing field `port`"
+        def self.missing_field: (String field) -> Error
+
+        # Makes the error serde's `duplicate_field` makes: a `Deserialize`
+        # type received one field more than once. The message is
+        # ``duplicate field `field` ``, and the error has no `span` or
+        # `diagnostic`. Called on a subclass, it answers an instance of the
+        # subclass.
+        #
+        # field
+        # :   String, the name of the field. Anything else raises TypeError.
+        #
+        # Mirrors serde's `de::Error::duplicate_field`
+        # ([serde_core 1.0.229 src/de/mod.rs:296-298](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#296-298)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.duplicate_field("port").message
+        #     # => "duplicate field `port`"
+        def self.duplicate_field: (String field) -> Error
+
+        # Makes the error serde's `unknown_field` makes: a `Deserialize`
+        # type received a field it has no name for. The message lists the
+        # names expected: one name, two joined by `or`, three or more after
+        # `one of`, and, for none, says there are no fields. The error has
+        # no `span` or `diagnostic`. Called on a subclass, it answers an
+        # instance of the subclass.
+        #
+        # field
+        # :   String, the name received. Anything else raises TypeError.
+        #
+        # expected
+        # :   Array of Strings, the names expected, which may be empty.
+        #     Anything else raises TypeError. Rust takes a
+        #     `&'static [&'static str]`, which an Array of Strings stands for.
+        #
+        # Mirrors serde's `de::Error::unknown_field`
+        # ([serde_core 1.0.229 src/de/mod.rs:270-283](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#270-283)),
+        # which formats the names as its private `OneOf` does
+        # ([:2333-2355](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#2333-2355)).
+        #
+        # ### Examples
+        #
+        #     Ferro::Kdl::De::Error.unknown_field("prot", ["port"]).message
+        #     # => "unknown field `prot`, expected `port`"
+        #
+        #     Ferro::Kdl::De::Error.unknown_field("prot", %w[port host tls]).message
+        #     # => "unknown field `prot`, expected one of `port`, `host`, `tls`"
+        #
+        #     Ferro::Kdl::De::Error.unknown_field("prot", []).message
+        #     # => "unknown field `prot`, there are no fields"
+        def self.unknown_field: (String field, Array[String] expected) -> Error
+
+        # Makes the error serde's `unknown_variant` makes: a `Deserialize`
+        # enum received a variant it has no name for. The message lists the
+        # names expected as Error.unknown_field's does, and, for none, says
+        # there are no variants. The error has no `span` or `diagnostic`.
+        # Called on a subclass, it answers an instance of the subclass.
+        #
+        # variant
+        # :   String, the name received. Anything else raises TypeError.
+        #
+        # expected
+        # :   Array of Strings, the names expected, which may be empty.
+        #     Anything else raises TypeError.
+        #
+        # Mirrors serde's `de::Error::unknown_variant`
+        # ([serde_core 1.0.229 src/de/mod.rs:252-265](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#252-265)).
+        #
+        # ### Examples
+        #
+        #     Ferro::Kdl::De::Error.unknown_variant("x", %w[a b]).message
+        #     # => "unknown variant `x`, expected `a` or `b`"
+        #
+        #     Ferro::Kdl::De::Error.unknown_variant("x", []).message
+        #     # => "unknown variant `x`, there are no variants"
+        def self.unknown_variant: (String variant, Array[String] expected) -> Error
+
+        # Makes the error serde's `invalid_length` makes: a `Deserialize`
+        # type received a sequence or map with too many or too few elements.
+        # The message is `invalid length len, expected exp`, and the error
+        # has no `span` or `diagnostic`. Called on a subclass, it answers an
+        # instance of the subclass.
+        #
+        # len
+        # :   Integer, how many elements were received, from 0 to
+        #     `2**64 - 1`, the range of Rust's `usize`. Another class raises
+        #     TypeError, and an Integer outside the range raises RangeError.
+        #
+        # exp
+        # :   String, what was expected, such as `a tuple of 3`. Rust takes a
+        #     `&dyn Expected`, which serde implements for `&str` and for
+        #     each `Visitor`; a Ruby caller has no `Visitor`, so it gives the
+        #     String. Anything else raises TypeError.
+        #
+        # Mirrors serde's `de::Error::invalid_length`
+        # ([serde_core 1.0.229 src/de/mod.rs:245-247](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#245-247)),
+        # with `Expected` for `&str`
+        # ([:499-503](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#499-503)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.invalid_length(2, "a tuple of 3").message
+        #     # => "invalid length 2, expected a tuple of 3"
+        def self.invalid_length: (Integer len, String exp) -> Error
+
         # Where the fault is in the text, a Range of byte offsets, which
         # `String#byteslice` reads, or `nil` for an error with no position:
-        # one made with Error.new, and one made from a KdlError with no
-        # diagnostics.
+        # one made with Error.new or by one of serde's constructors, and one
+        # made from a KdlError with no diagnostics.
         #
         # Mirrors the crate's `span`
         # ([src/de.rs:234-237](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#234-237)).
