@@ -14,6 +14,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Added
 
+- Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
 - `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
 - `De::Error.missing_field`, `.duplicate_field`, `.unknown_field`, `.unknown_variant`, and `.invalid_length`, serde's provided constructors of `de::Error`, which answer an error that holds serde's message alone; serde's `invalid_type` and `invalid_value` take its `Unexpected`, which kdl does not re-export, and are not bound.
 - The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.

@@ -1726,11 +1726,9 @@ carries the defaults, so it does not link them.
 
 ## Precompiled gems
 
-CI builds the gem precompiled for `arm64-darwin`, `x86_64-linux-gnu`,
-`aarch64-linux-gnu`, and `x64-mingw-ucrt` in every run, as it builds
-ferro-url's and ferro-usage_lib's, and a release tag's run puts those
-gems in the release ([`repository.md`](../repository.md), "Precompiled
-gems"). The precompiled gem packs the source gem's files, so it carries
+CI builds the gem precompiled for each platform that "Precompiled
+gems" in [`repository.md`](../repository.md) lists, in every run, and a
+release tag's run puts those gems in the release. The precompiled gem packs the source gem's files, so it carries
 `NOTICE` as the source gem does, and its `LICENSE-DEPENDENCIES.md`
 quotes the kdl crate's `NOTICE` again beside every other crate's. The
 extension is built in rb-sys's release profile, the profile "What a level
