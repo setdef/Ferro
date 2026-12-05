@@ -199,13 +199,26 @@ class TestReceiver < Minitest::Test
     assert_operator now - started, :>=, 0.2
   end
 
+  # A deadline already past makes crossbeam's recv_deadline return its
+  # timeout without parking (src/channel.rs:932; the list flavor checks
+  # the deadline before it waits). A call that did wait would take as long
+  # as a call that does, so each past deadline is timed against one that
+  # waits, on the same machine at the same moment, not against a number of
+  # seconds a loaded machine can exceed.
   def test_recv_deadline_with_a_deadline_already_past_does_not_wait
+    waited = elapsed { assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(now + 0.5) } }
     started = now
 
     [started - 5, 0, -1.5, started - (1/2r)].each do |past|
-      assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(past) }
+      took = elapsed { assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(past) } }
+      assert_operator took, :<, waited, "recv_deadline(#{past}) took as long as a wait of 0.5 s"
     end
-    assert_operator now - started, :<, 0.5
+  end
+
+  private def elapsed
+    started = now
+    yield
+    now - started
   end
 
   def test_a_deadline_wait_lets_other_threads_run
