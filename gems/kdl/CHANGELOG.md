@@ -14,32 +14,44 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Added
 
-- Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
-- `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
-- `De::Error.missing_field`, `.duplicate_field`, `.unknown_field`, `.unknown_variant`, `.invalid_length`, `.invalid_type`, and `.invalid_value`, serde's provided constructors of `de::Error`, which answer an error that holds serde's message alone. The last two take serde's `Unexpected` as a Symbol for a variant that holds nothing (`:Seq`) or a one-pair Hash for one that holds a value (`{Bool: true}`).
-- The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
 - `De.from_str(type, text)`, `Se.to_string(type, value)`, and `Se.to_document(type, value)`, which take the type a Rust caller names, described in serde's data model, so the crate's special field names (`#0`, `#args`, `#rest`, `#@name`, `#name`, `#type`), enum variants, tuples, structs, and integer widths reach Ruby: a struct is a `Data` class, a unit variant a Symbol, and a variant that holds a value a Hash of one pair. A type may hold itself as a Rust type can, and a document the crate would read round it without end, or a value `Se` would walk round it without end, raises `ArgumentError`, naming the cycle. A name that holds a NUL byte, a `Data` class's included, raises `ArgumentError`.
-- `Se.to_string` and `Se.to_document`, the crate's `se::to_string` and `se::to_document`, which write Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil` as KDL, and `Se::Error`, with its `debug`; a Hash or an Array that holds itself raises `ArgumentError`.
-- The crate's `v1` feature, offered at install (`gem install ferro-kdl -- --features=v1`), which links kdl 4.7.1 and its dependencies (miette 5, thiserror 1, and once_cell): `parse_v1` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`, defined only in that build, and `Ferro::Kdl::FEATURES`, which lists what the build has. Precompiled gems carry the defaults, without it. A KDL 1 parse's memory grows with the square of the nesting depth, about 0.5 KB times the depth squared. In that build, `KdlEntry#autoformat` rewrites an entry that `keep_format` marked as KDL 2, as `ensure_v2` does, so a String a bare identifier can write loses its quotes.
-- `KdlDocument.v1_to_v2` and `KdlDocument.v2_to_v1`, which convert a document's text between KDL 1 and KDL 2, and `ensure_v1` on `KdlDocument`, `KdlNode`, and `KdlEntry`, which rewrites a tree in KDL 1's syntax in place, answering `nil`; each exists only in a build with `v1`. `ensure_v1` cuts an Integer in an entry with no format to 64 bits, as the crate does.
-- miette's `Diagnostic` trait, which the crate implements for `KdlError`, `KdlDiagnostic`, and `De::Error`: `code`, `severity`, `help`, `url`, `source_code`, `labels`, `related`, and `diagnostic_source` on each, where on `KdlDiagnostic` the trait's `help` and `severity` are the class methods `KdlDiagnostic.help` and `.severity`, since its fields have those names. A labeled span is a Hash of `label`, `span`, and `primary`.
 - std's `Error` on `KdlError`, `KdlDiagnostic`, `De::Error`, and `Se::Error`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `KdlDiagnostic#cause`, which answers what `source` does, warns as deprecated too; on the three exceptions `cause` stays Ruby's `Exception#cause`.
-- The crate's `v1-fallback` feature, offered at install (`gem install ferro-kdl -- --features=v1-fallback`), which implies `v1`: `parse` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier` reads KDL 1 where KDL 2 fails, and so does `from_str` on all of them but `KdlNode`, as in the crate, and `De.from_str`, which reads KDL 1 text as data. `Ferro::Kdl::FEATURES` lists `"v1-fallback"` in that build. Precompiled gems carry the defaults, without it, and a KDL 1 parse, `De.from_str`'s included, costs the memory `parse_v1` does.
 
 ### Changed
 
 - **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `EntryIterMut` or `ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
 - **Breaking:** `EntryIter` and `ChildrenIter`, which `KdlNode#iter` and `#iter_children` answer, are `Ferro::Kdl::EntryIter` and `Ferro::Kdl::ChildrenIter`, where kdl re-exports them at its root, instead of `Ferro::Kdl::KdlNode::EntryIter` and `Ferro::Kdl::KdlNode::ChildrenIter`. The old paths are gone.
-- The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
 
 - Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+- `Se.to_string` and `Se.to_document` raise `ArgumentError` for data nested more deeply than the crate's serializer can recurse on the gem's 256 MiB stack (on macOS, past about 225,000 levels of nested Hashes), where the process ended.
+
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
+- `De.from_str`, the crate's `de::from_str`, which reads a document as Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil`, and `De::Error`, with its `span`, `diagnostic`, `debug`, and `De::Error.from`.
+- `De::Error.missing_field`, `.duplicate_field`, `.unknown_field`, `.unknown_variant`, `.invalid_length`, `.invalid_type`, and `.invalid_value`, serde's provided constructors of `de::Error`, which answer an error that holds serde's message alone. The last two take serde's `Unexpected` as a Symbol for a variant that holds nothing (`:Seq`) or a one-pair Hash for one that holds a value (`{Bool: true}`).
+- The crate's `serde` feature is built in, and the gem depends on serde 1.0.229.
+- `Se.to_string` and `Se.to_document`, the crate's `se::to_string` and `se::to_document`, which write Hashes, Arrays, Strings, Integers, Floats, `true`, `false`, and `nil` as KDL, and `Se::Error`, with its `debug`; a Hash or an Array that holds itself raises `ArgumentError`.
+- The crate's `v1` feature, offered at install (`gem install ferro-kdl -- --features=v1`), which links kdl 4.7.1 and its dependencies (miette 5, thiserror 1, and once_cell): `parse_v1` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`, defined only in that build, and `Ferro::Kdl::FEATURES`, which lists what the build has. Precompiled gems carry the defaults, without it. A KDL 1 parse's memory grows with the square of the nesting depth, about 0.5 KB times the depth squared. In that build, `KdlEntry#autoformat` rewrites an entry that `keep_format` marked as KDL 2, as `ensure_v2` does, so a String a bare identifier can write loses its quotes.
+- `KdlDocument.v1_to_v2` and `KdlDocument.v2_to_v1`, which convert a document's text between KDL 1 and KDL 2, and `ensure_v1` on `KdlDocument`, `KdlNode`, and `KdlEntry`, which rewrites a tree in KDL 1's syntax in place, answering `nil`; each exists only in a build with `v1`. `ensure_v1` cuts an Integer in an entry with no format to 64 bits, as the crate does.
+- miette's `Diagnostic` trait, which the crate implements for `KdlError`, `KdlDiagnostic`, and `De::Error`: `code`, `severity`, `help`, `url`, `source_code`, `labels`, `related`, and `diagnostic_source` on each, where on `KdlDiagnostic` the trait's `help` and `severity` are the class methods `KdlDiagnostic.help` and `.severity`, since its fields have those names. A labeled span is a Hash of `label`, `span`, and `primary`.
+- The crate's `v1-fallback` feature, offered at install (`gem install ferro-kdl -- --features=v1-fallback`), which implies `v1`: `parse` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier` reads KDL 1 where KDL 2 fails, and so does `from_str` on all of them but `KdlNode`, as in the crate, and `De.from_str`, which reads KDL 1 text as data. `Ferro::Kdl::FEATURES` lists `"v1-fallback"` in that build. Precompiled gems carry the defaults, without it, and a KDL 1 parse, `De.from_str`'s included, costs the memory `parse_v1` does.
+
+### Fixed
+
 - `KdlError.new`, `KdlDiagnostic.new`, and the three format classes' `new` raise `TypeError` at once for a field of the wrong class, where `KdlError.new(input: 5, diagnostics: [])` kept `-5` and `diagnostics: "abc"` failed later with `NoMethodError`.
 - `KdlIdentifier.from` and `KdlEntry.from`, called on a subclass with an instance of the base class, answer an instance of the subclass, a copy for an entry, as every other constructor does, where they answered the instance given.
 - `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
-- `Se.to_string` and `Se.to_document` raise `ArgumentError` for data nested more deeply than the crate's serializer can recurse on the gem's 256 MiB stack (on macOS, past about 225,000 levels of nested Hashes), where the process ended.
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.
+
+### Changed
+
+- **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `KdlNode::EntryIterMut` or `KdlNode::ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
+- The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ## [0.2.0] - 2026-12-04
 
@@ -113,7 +125,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.2.0
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.3
