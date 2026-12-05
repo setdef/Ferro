@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Iso8601 with any Config (docs/contributors/design/gems/time.md,
+# Iso8601 with any Config (gems/time/docs/contributors/design.md,
 # "Formatting and parsing"). The extension's iso8601::tests checks the gem's
 # composition against time's own formatter; these check the Ruby side:
 # Config's setters, what each configuration writes, the refusals Rust's
@@ -148,7 +148,7 @@ class TestIso8601 < Minitest::Test
   end
 
   # format_into keeps what time wrote before it stopped
-  # (docs/contributors/design/gems/time.md, "Formatting and parsing").
+  # (gems/time/docs/contributors/design.md, "Formatting and parsing").
   def test_format_into_keeps_the_parts_written_before_a_failure
     output = +"> "
     value = datetime(2021, 1, 2, 3, 4, 5).assume_offset(offset(0, 0, 1))

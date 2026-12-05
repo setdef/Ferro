@@ -6,7 +6,7 @@
 //! Every operation time documents as panicking is refused first, with
 //! `RangeError` and the message time's `expect` or `panic!` carries, by
 //! checking the condition time checks
-//! (`docs/contributors/design/gems/time.md`, "Panics"). The tests drive each
+//! (`gems/time/docs/contributors/design.md`, "Panics"). The tests drive each
 //! real operation into its panic and compare messages.
 
 // SPDX-SnippetBegin
@@ -357,7 +357,7 @@ fn duration_op(
 
 /// An Integer scalar, as the `i32` impl takes it, Rust's type for an
 /// integer literal; magnus raises `RangeError` outside it
-/// (`docs/contributors/design/gems/time.md`, "Numbers").
+/// (`gems/time/docs/contributors/design.md`, "Numbers").
 fn scalar(value: Value) -> Result<i128, Error> {
     integer::<i32>(value).map(i128::from)
 }

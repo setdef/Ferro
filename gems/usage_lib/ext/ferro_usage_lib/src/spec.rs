@@ -24,7 +24,7 @@ use crate::Panic;
 use crate::{gvl, settle};
 
 /// `Ferro::UsageLib::Spec`, holding a `usage::Spec`
-/// (`docs/contributors/design/gems/usage_lib.md`, "Owned values"; `held.rs`). A
+/// (`gems/usage_lib/docs/contributors/design.md`, "Owned values"; `held.rs`). A
 /// frozen one is shareable, and its writers raise `FrozenError`.
 #[derive(Default)]
 #[magnus::wrap(
@@ -63,7 +63,7 @@ fn wrap_spec_as(ruby: &Ruby, spec: Spec, class: RClass) -> Result<Value, Error> 
 }
 
 /// Reads a spec with the GVL released, since a read may read files and run a
-/// `mount`'s command (`docs/contributors/design/gems/usage_lib.md`, "The GVL").
+/// `mount`'s command (`gems/usage_lib/docs/contributors/design.md`, "The GVL").
 fn read(
     ruby: &Ruby,
     class: RClass,
@@ -163,7 +163,7 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
 
 /// `Spec::parse_spec` (`src/spec/mod.rs:372-375`), deprecated in usage with no
 /// note, and bound as every deprecated item is
-/// (`docs/contributors/design/gems/usage_lib.md`, "The deprecated
+/// (`gems/usage_lib/docs/contributors/design.md`, "The deprecated
 /// `parse_spec`"); Ruby warns.
 fn spec_parse_spec(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
     read(ruby, class, move || {

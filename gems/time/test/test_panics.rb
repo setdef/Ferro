@@ -48,7 +48,7 @@ class TestPanics < Minitest::Test
   end
 
   # Rust picks Mul<i32> for an integer literal; an Integer outside it is
-  # refused by magnus before time runs (docs/contributors/design/gems/time.md,
+  # refused by magnus before time runs (gems/time/docs/contributors/design.md,
   # "Numbers").
   def test_an_integer_scalar_is_an_i32
     assert_equal Duration.seconds((2 ** 31) - 1), Duration::SECOND * ((2 ** 31) - 1)

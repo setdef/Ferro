@@ -19,7 +19,7 @@
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into global-hotkey runs under `catch_unwind` and fails with
 //!   `Ferro::GlobalHotkey::Error` instead
-//!   (`docs/contributors/design/gems/global_hotkey.md`, "Panics").
+//!   (`gems/global_hotkey/docs/contributors/design.md`, "Panics").
 //! - A wait for an event runs with the GVL released and can be
 //!   interrupted (`gvl.rs`).
 
@@ -138,7 +138,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let native = global_hotkey.define_module("Native")?;
     // Ruby never allocates a manager: `manager_new` makes one, so a panic
-    // in global-hotkey's `new` is caught (docs/contributors/design/gems/global_hotkey.md,
+    // in global-hotkey's `new` is caught (gems/global_hotkey/docs/contributors/design.md,
     // "Dropping a manager").
     native
         .define_class("Manager", ruby.class_object())?
@@ -148,7 +148,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // fill it, and the loser would block in the lock, holding its Ractor's
     // GVL, while the winner looks the class up, which allocates and may wait
     // at a GC barrier for that same Ractor
-    // (docs/contributors/design/gems/global_hotkey.md, "Ractors").
+    // (gems/global_hotkey/docs/contributors/design.md, "Ractors").
     let _ = <manager::Manager as magnus::TypedData>::class(ruby);
     native.define_singleton_method("manager_new", function!(manager::manager_new, 0))?;
     native.define_singleton_method("manager_register", function!(manager::manager_register, 2))?;

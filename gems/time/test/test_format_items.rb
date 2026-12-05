@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The Ruby side of the format-item tree (docs/contributors/design/gems/time.md,
+# The Ruby side of the format-item tree (gems/time/docs/contributors/design.md,
 # "Format items"): what Rust's type checker and visibility give a Rust caller,
 # the hidden alias left unbound, the conversions time's tests leave out, and
 # the nesting limit.
@@ -96,7 +96,7 @@ class TestFormatItems < Minitest::Test
   # Every item and component variant is a tuple variant in Rust, so its one
   # field is positional: deconstruct and to_a give it, and no reader names
   # it (docs/contributors/design/translation.md;
-  # docs/contributors/design/gems/time.md, "Items and components").
+  # gems/time/docs/contributors/design.md, "Items and components").
   def test_a_variants_field_is_positional
     day = C::Day.new(M::Day.default)
     literal = B::StringLiteral.new("-")
@@ -199,7 +199,7 @@ class TestFormatItems < Minitest::Test
 
   # time hides its +FormatItem+ alias, which is therefore outside its
   # public API and unbound (docs/contributors/design/translation.md;
-  # docs/contributors/design/gems/time.md, "Hidden items").
+  # gems/time/docs/contributors/design.md, "Hidden items").
   def test_the_hidden_alias_is_unbound
     refute FD.const_defined?(:FormatItem, false), "FormatItem"
   end

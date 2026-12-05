@@ -10,7 +10,7 @@ require "open3"
 require "rbconfig"
 
 # Every call into arboard can block, so each releases Ruby's global VM lock
-# (docs/contributors/design/gems/arboard.md, "Which calls release the GVL").
+# (gems/arboard/docs/contributors/design.md, "Which calls release the GVL").
 # On every system a read can block on the program that owns the clipboard,
 # and a write or a clear on the system's clipboard service; on Linux a write
 # that waits serves the clipboard until another program takes it.
@@ -61,7 +61,7 @@ class TestGvl < Minitest::Test
   # it may set a format with delayed rendering and render it only when
   # asked (WM_RENDERFORMAT). Either way the read lasts as long as the owner
   # takes, so it releases the lock
-  # (docs/contributors/design/gems/arboard.md, "Which calls release the
+  # (gems/arboard/docs/contributors/design.md, "Which calls release the
   # GVL"). Each owner below, in a child process, supplies "lazy" two
   # seconds after it is asked, and a thread here notes the time every
   # hundredth of a second, which it can do in the middle of the read only if
@@ -213,7 +213,7 @@ class TestGvl < Minitest::Test
   # Windows while arboard retries opening the clipboard (src/platform/
   # windows.rs:536-561), on macOS for the pasteboard server. So each
   # releases the lock, as every call into arboard but opening on macOS and
-  # Windows does (docs/contributors/design/gems/arboard.md, "Which calls
+  # Windows does (gems/arboard/docs/contributors/design.md, "Which calls
   # release the GVL").
   def test_writes_and_clears_release_the_lock
     assert_equal 1, releases { clipboard.set_text("short") }

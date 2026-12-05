@@ -12,7 +12,7 @@ and file lists through NSPasteboard on macOS, X11 selections on Linux
 (and Wayland's data-control protocol in a build that offers it), and the
 Win32 clipboard on Windows. This document explains how the gem is built
 and why, for the people who change it. The translation rules every gem
-follows are in [`translation.md`](../translation.md); this document
+follows are in [`translation.md`](../../../../docs/contributors/design/translation.md); this document
 records how ferro-arboard applies them, the cases they leave open, and
 the traps in arboard and in Ruby that shape the code.
 
@@ -125,7 +125,7 @@ nor a Marshal hook, and refuses only a typed data object with no hook, so
 each builder holds a `Native::NoClone`, a typed data object that holds
 nothing, and Ruby 4.1 refuses the builder with `Ractor::Error`
 (`translation.md`, "Sending to another Ractor"; [ferro-url's
-design](url.md), "Builders that borrow a Url", has the same marker).
+design](../../../url/docs/contributors/design.md), "Builders that borrow a Url", has the same marker).
 
 There is no block form. A Rust builder ties nothing to a scope that a Ruby
 block would need to end, because the gem opens nothing until the terminal
@@ -899,7 +899,7 @@ on Linux.
 arboard 3.7.0 declares six features (`Cargo.toml:32-45`, with
 `wl-clipboard-rs` an optional dependency): `image-data` (the default),
 `core-graphics`, `image`, `windows-sys`, `wayland-data-control`, and
-`wl-clipboard-rs`. [`cargo-features.md`](../cargo-features.md) sorts them.
+`wl-clipboard-rs`. [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md) sorts them.
 `wl-clipboard-rs` is dropped: it only turns on the dependency of that
 name, and no arboard code is gated on it, only on `wayland-data-control`,
 which implies it (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`). A
@@ -936,7 +936,7 @@ safe way to copy a String's bytes) and `rb-sys` (its public `protect`,
 which "Running without the GVL" uses; the feature adds no crate, since
 magnus depends on rb-sys already), and on rb-sys 0.9.130. The gem
 carries magnus patched in `vendor/magnus_arboard` for Ruby 4.1 on
-Windows, as every gem does ([`repository.md`](../repository.md),
+Windows, as every gem does ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Builds"), and its `extconf.rb` keeps rb_sys from handing rb-sys's build
 script an empty `CPPFLAGS` there, as its comment explains.
 
@@ -1121,7 +1121,7 @@ no Ruby counterpart, each for the reason given:
   (`src/lib.rs:18-34`). No row of `translation.md` covers a conversion into
   another crate's type, so this is the gem's decision. A Ruby counterpart
   would have to answer a wl-clipboard-rs value, which only a gem binding
-  that crate could define ([`repository.md`](../repository.md), one gem
+  that crate could define ([`repository.md`](../../../../docs/contributors/design/repository.md), one gem
   per crate), so the gem binds none. The conversion's one effect arboard's
   own API shows, Secondary raising `ClipboardNotSupported` on Wayland, is
   reached through the builders, and `LinuxClipboardKind`'s RDoc says what a

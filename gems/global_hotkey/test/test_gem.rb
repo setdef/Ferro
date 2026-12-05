@@ -24,7 +24,7 @@ class TestGem < Minitest::Test
 
   # Neither of global-hotkey's features, serde and tracing, is built
   # (docs/contributors/design/cargo-features.md;
-  # docs/contributors/design/gems/global_hotkey.md, "What the gem does not bind").
+  # gems/global_hotkey/docs/contributors/design.md, "What the gem does not bind").
   def test_the_manifest_pins_that_global_hotkey_with_no_feature
     manifest = File.read(File.join(ROOT, "ext/ferro_global_hotkey/Cargo.toml"))
     global_hotkey = manifest[/^global-hotkey = .*$/]

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! rfd's `FileHandle`, rebuilt from its path for each call
-//! (`docs/contributors/design/gems/rfd.md`, "`FileHandle`"). On native platforms
+//! (`gems/rfd/docs/contributors/design.md`, "`FileHandle`"). On native platforms
 //! it wraps only a path (rfd `src/file_handle/native.rs:8-10`), so the Ruby
 //! `FileHandle` keeps the path and these functions run rfd's code on it.
 

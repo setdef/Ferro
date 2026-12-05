@@ -12,7 +12,7 @@ require "test_helper"
 # as rfd never follows it as a pointer; otherwise the gem resolves it
 # itself: an AppKit window by its number, and a Wayland surface with its
 # display refused where rfd would read both as libwayland objects
-# (docs/contributors/design/gems/rfd.md, "Which kinds are sound").
+# (gems/rfd/docs/contributors/design.md, "Which kinds are sound").
 class TestHandles < Minitest::Test
   include RfdSuite
 
@@ -24,7 +24,7 @@ class TestHandles < Minitest::Test
   WAYLAND_DISPLAY = Ferro::Rfd::WaylandDisplayHandle.new(display: 0x20)
 
   # Handles from another gem, named for raw-window-handle's structs as
-  # Tokra's are (docs/contributors/design/gems/rfd.md, "The protocol, and handles
+  # Tokra's are (gems/rfd/docs/contributors/design.md, "The protocol, and handles
   # from any gem").
   module Elsewhere
     Win32WindowHandle = Data.define(:hwnd, :hinstance)
@@ -177,7 +177,7 @@ class TestHandles < Minitest::Test
   # libwayland objects for a file dialog (src/backend/xdg_desktop_portal/
   # window_identifier/mod.rs:33-38), which no Integer can be checked to be,
   # so that build's file dialogs refuse the pair in their terminal methods
-  # (docs/contributors/design/gems/rfd.md, "Wayland"). rfd's set_parent
+  # (gems/rfd/docs/contributors/design.md, "Wayland"). rfd's set_parent
   # copies the pair without reading it, so set_parent takes it and Debug
   # shows it.
   def test_the_portal_with_wayland_refuses_a_wayland_window_with_a_wayland_display
@@ -378,7 +378,7 @@ class TestHandles < Minitest::Test
   end
 
   # The portal ignores an AppKit window, so it is no parent there, and
-  # nothing looks it up (docs/contributors/design/gems/rfd.md, "AppKit windows by
+  # nothing looks it up (gems/rfd/docs/contributors/design.md, "AppKit windows by
   # number"); Windows refuses it, and macOS looks the number up when rfd's
   # Debug text or dialog needs it, so one that names no window of the app
   # is a wrong argument.

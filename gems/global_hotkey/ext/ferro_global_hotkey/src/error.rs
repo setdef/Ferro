@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The failures the native layer hands Ruby
-//! (`docs/contributors/design/gems/global_hotkey.md`, "Errors"), and the `Debug`
+//! (`gems/global_hotkey/docs/contributors/design.md`, "Errors"), and the `Debug`
 //! text of each error type, rebuilt from its field.
 //!
 //! A function that can fail returns `[:ok, value]` or

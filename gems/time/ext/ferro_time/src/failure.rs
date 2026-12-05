@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a call into time can fail with, in Rust values, and the Ruby
-//! exception each becomes (`docs/contributors/design/gems/time.md`, "Errors").
+//! exception each becomes (`gems/time/docs/contributors/design.md`, "Errors").
 //!
 //! time's error types are enums of enums. Each leaf is a Ruby class nested
 //! under the variant it sits in, so a parse that fails on its year raises
@@ -35,10 +35,10 @@ pub enum Failure {
     /// time's `TryFromParsed`, alone, as `TryFrom<Parsed>` fails.
     TryFromParsed(error::TryFromParsed),
     /// Ruby's `RangeError`: an input time would panic on
-    /// (`docs/contributors/design/gems/time.md`, "Panics").
+    /// (`gems/time/docs/contributors/design.md`, "Panics").
     Range(String),
     /// Ruby's `TypeError`: what Rust's compiler would refuse
-    /// (`docs/contributors/design/gems/time.md`, "Compile-time errors").
+    /// (`gems/time/docs/contributors/design.md`, "Compile-time errors").
     Type(String),
     /// Ruby's `ArgumentError`.
     Argument(String),

@@ -3,7 +3,7 @@
 
 //! What notify-rust compiles for macOS without `preview-macos-un`: the
 //! `NSUserNotificationCenter` handle, scheduling, and mac-notification-sys's
-//! two application functions (`docs/contributors/design/gems/notify_rust.md`,
+//! two application functions (`gems/notify_rust/docs/contributors/design.md`,
 //! "macOS sends when the handle drops" and "Why no other gem may link
 //! notify-rust").
 //!
@@ -13,7 +13,7 @@
 //! with the GVL released and no unblocking function, and lasts about two
 //! seconds at most (`:5`, `:161-180`). The handle's waits for the person
 //! run on a thread of the gem's, which an interrupt does not wait for
-//! (`wait_thread.rs`; `docs/contributors/design/gems/notify_rust.md`, "A
+//! (`wait_thread.rs`; `gems/notify_rust/docs/contributors/design.md`, "A
 //! wait for the person on macOS and Windows").
 
 use std::sync::{Mutex, PoisonError};
@@ -36,7 +36,7 @@ pub const NAME: &str = "macos";
 /// until a wait or the end of `show` takes it, as notify-rust's waits take
 /// `self` (`:32`, `:73`, `:113`) and Rust drops a handle at the end of its
 /// scope; then every call raises `IOError` naming the call that took it
-/// (`docs/contributors/design/gems/notify_rust.md`, "Consumed handles";
+/// (`gems/notify_rust/docs/contributors/design.md`, "Consumed handles";
 /// `docs/contributors/design/translation.md`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",
@@ -205,7 +205,7 @@ fn schedule_raw(
 
 /// `#native_schedule` (`src/notification.rs:521-528`), given the time's
 /// seconds since the epoch, which is what notify-rust reads of a chrono
-/// `DateTime` (`docs/contributors/design/gems/notify_rust.md`, "Conversions").
+/// `DateTime` (`gems/notify_rust/docs/contributors/design.md`, "Conversions").
 fn schedule(ruby: &Ruby, rb_self: Obj<Notification>, seconds: i64) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.copy(ruby)?;
     let Some(time) = chrono::DateTime::from_timestamp(seconds, 0) else {
@@ -273,7 +273,7 @@ pub fn define_notification(_ruby: &Ruby, class: RClass) -> Result<(), Error> {
 
 /// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`): `nil`,
 /// or the tag of the mac-notification-sys error it returned, which Ruby raises
-/// as `MacOsError` (`docs/contributors/design/gems/notify_rust.md`, "macOS
+/// as `MacOsError` (`gems/notify_rust/docs/contributors/design.md`, "macOS
 /// errors").
 fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<RArray>, Error> {
     let outcome = crate::capture(move || notify_rust::set_application(&bundle_ident));

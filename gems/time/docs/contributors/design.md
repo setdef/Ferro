@@ -14,7 +14,7 @@ and the extension traits. This document explains the gem to the people
 who change it: how its Ruby and Rust halves divide the work, why each
 translation from Rust is the one it is, where the traps are, and what
 the gem leaves unbound. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-time applies them and the cases they leave to the gem.
 
 ## Sources
@@ -56,7 +56,7 @@ A bare `Time` inside `module Ferro` refers to `Ferro::Time` wherever
 ferro-time is loaded, since Ruby looks a constant up in the enclosing
 modules before `Object`, and every Ferro gemspec loads its `version.rb`,
 so a bundle holding ferro-time defines the module in every process.
-[`translation.md`](../translation.md), "Ruby's `Time` and `Date`", has
+[`translation.md`](../../../../docs/contributors/design/translation.md), "Ruby's `Time` and `Date`", has
 the rule this forces on the other gems and the checks that enforce it.
 Inside ferro-time a bare `Time` and `Date` are the crate's types, and
 Ruby's are always `::Time` and `::Date`.
@@ -169,7 +169,7 @@ crate, so they have no `to_i`.
 ### Conversions
 
 `FromStr`, `TryFrom`, and `From<X> for Y` follow the translation
-table's `FromStr` and `From` rows ([`translation.md`](../translation.md)). A conversion into a
+table's `FromStr` and `From` rows ([`translation.md`](../../../../docs/contributors/design/translation.md)). A conversion into a
 type Ruby already has is the method Ruby names it with: `From<Month> for
 u8` is `Month#to_i`, and the conversions into a std `Duration` and a
 `SystemTime` are `#to_r` and `#to_time` ("std's Duration", "System
@@ -240,7 +240,7 @@ shareable (`obj_traverse_replace_i`, `obj_refer_only_shareables_p`). An
 Enumerator refers to its generator, which is not, so Ruby 4.0 refuses to
 copy an iterator, with `Ractor::Error`, "can not copy
 Ferro::Time::Iter::MonthIter object.", a difference Ruby 4.0 forces, as
-[`url.md`](url.md), "Ractors", records for ferro-url's `Parse`. A
+[ferro-url's design](../../../url/docs/contributors/design.md), "Ractors", records for ferro-url's `Parse`. A
 `Parsed` copies. Ruby 4.0 refuses to move an iterator too, but it
 reaches the iterator's instance variable first, so its message names
 the native object's class: "can not move Ferro::Time::Native::MonthIter
@@ -967,7 +967,7 @@ from both ends, as `FusedIterator`'s contract has it.
 
 `peek` steps a clone of the Rust value, since time's iterators are
 `Clone`, and keeps nothing. ferro-url's `Parse` keeps the item it peeked
-([`url.md`](url.md), "Iterators"), but here `next_back`, `len`, `==`, and
+([ferro-url's design](../../../url/docs/contributors/design.md), "Iterators"), but here `next_back`, `len`, `==`, and
 `debug` read the Rust value, which a kept item would have moved past, so
 each would disagree with what `next` answers next.
 
@@ -1210,7 +1210,7 @@ reader takes them together. The Ruby side builds the value with the
 checked constructors, which answer the same for input time-macros
 accepted. A refusal raises `ArgumentError` with time-macros' text, as
 usage-lib's macros refuse at run time what rustc refuses as it compiles
-(`gems/usage_lib.md`, "The macros"), and a String rustc cannot lex raises
+(`gems/usage_lib/docs/contributors/design.md`, "The macros"), and a String rustc cannot lex raises
 `ArgumentError` with proc-macro2's "cannot parse string into token
 stream". The extension's Rust tests pin every message time's compile-fail
 tests expect (`tests/integration/compile-fail/invalid_*.rs`), branching on
@@ -1690,7 +1690,7 @@ Arrays.
 main Ractor, beside the code that defines its class (`values.rs`,
 `format.rs`, `parsed.rs`, `copy.rs`, and `iter.rs`, whose macro for the
 iterator classes writes it), so that Ractors which each make their first
-value at once never race for it ([ferro-arboard's design](arboard.md),
+value at once never race for it ([ferro-arboard's design](../../../arboard/docs/contributors/design.md),
 "Ractors", has the hang). The test helper's `ClassLookups.watch` fails a
 test in which magnus looks a class up, so a wrapped type added later
 without the line fails the suite that wraps it.
@@ -1698,7 +1698,7 @@ without the line fails the suite that wraps it.
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection
 while the main Ractor has another thread asleep and its main thread
-waits in `Ractor#value`. [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+waits in `Ractor#value`. [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
 barrier on Windows", traces the bug through Ruby's source.
 
 ## Tests
@@ -1792,7 +1792,7 @@ The gem carries magnus 0.9.4 in `vendor/magnus_time`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for
-the reasons in [`repository.md`](../repository.md), "Builds", and the
+the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md), "Builds", and the
 comments in `Cargo.toml` and `extconf.rb` say when each goes.
 
 With the workspace's release profile, Cargo keeps symbols and leaves

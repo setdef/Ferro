@@ -41,7 +41,7 @@ strip = false
 # tests that encode Strings of 4 GiB run them over every byte.
 # debug-assertions and overflow-checks stay on for them, and
 # the release profile above is untouched, so an installed gem builds as it
-# did (docs/contributors/design/gems/url.md, "Builds and dependencies").
+# did (gems/url/docs/contributors/design.md, "Builds and dependencies").
 [profile.dev.package.url]
 opt-level = 3
 

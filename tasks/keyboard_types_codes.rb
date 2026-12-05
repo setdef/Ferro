@@ -17,7 +17,7 @@ require "open3"
 # signatures beside it, which carry the documentation, from the
 # keyboard-types that gem's Cargo.lock pins, and a tooling test checks the
 # committed files are what this writes
-# (docs/contributors/design/gems/global_hotkey.md, "Code").
+# (gems/global_hotkey/docs/contributors/design.md, "Code").
 class KeyboardTypesCodes
   # One variant: its name, its rustdoc lines, and its deprecation note.
   Variant = Data.define(:name, :docs, :deprecated)

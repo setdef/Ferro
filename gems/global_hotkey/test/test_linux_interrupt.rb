@@ -11,7 +11,7 @@ require "test_helper"
 # from a thread the manager started, and the crate cannot end that wait
 # (x11/mod.rs:42-92). So the call runs on a thread of the gem's, and
 # Timeout, Thread#kill, Thread#raise, a signal's handler, and the process's
-# exit end the Ruby call (docs/contributors/design/gems/global_hotkey.md,
+# exit end the Ruby call (gems/global_hotkey/docs/contributors/design.md,
 # "Manager calls on Linux"). Each test makes the wait last: a child stops
 # the private X server, so no reply comes, or forks, so the child has no
 # X11 thread at all.

@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The Ruby side of time's units (docs/contributors/design/gems/time.md,
+# The Ruby side of time's units (gems/time/docs/contributors/design.md,
 # "Units"): every +per+ and +per_t+ against time-core's documented values, the
 # refusals Rust's compiler stands for, ordering across units and Unit's
 # variants, and the deprecated Convert.

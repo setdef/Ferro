@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Places in a `Tree`, and how a native object holds one
-//! (`docs/contributors/design/gems/kdl.md`, "Readers" and "Changes").
+//! (`gems/kdl/docs/contributors/design.md`, "Readers" and "Changes").
 //!
 //! A reader answers its value's place in the tree it came from, a shared
 //! `Arc` and a path, instead of a clone. A path is the index of a node in
@@ -194,7 +194,7 @@ fn lent_message(method: &str) -> String {
 }
 
 /// How a change stands to a loan of the object's place to a block
-/// (`docs/contributors/design/gems/kdl.md`, "Borrows").
+/// (`gems/kdl/docs/contributors/design.md`, "Borrows").
 #[derive(Clone, PartialEq, Eq)]
 pub enum Loan {
     /// An ordinary change, which a loan refuses.
@@ -542,7 +542,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     class.undef_default_alloc_func();
     class.define_private_method("_dump_data", method!(refuse_marshal, 0))?;
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (gems/kdl/docs/contributors/design.md, "Ractors").
     let _ = <Snapshot as TypedData>::class(ruby);
     Ok(())
 }

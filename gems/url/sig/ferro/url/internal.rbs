@@ -25,7 +25,7 @@ end
 module Ferro
   module Url
     # Converts the gem's Ruby values to what the native layer takes, and its
-    # results back (docs/contributors/design/gems/url.md, "How the halves
+    # results back (gems/url/docs/contributors/design.md, "How the halves
     # divide the work"). Private to the gem.
     module Arguments
       # The Url holding `native`, an instance of `receiver`.
@@ -64,7 +64,7 @@ module Ferro
       # A path's String: a String as it is, or another object through
       # File.path, as Ruby's file methods take one. A String is not passed
       # through File.path, which refuses a NUL byte that a Rust path may hold
-      # (docs/contributors/design/gems/url.md, "Text, paths, and network
+      # (gems/url/docs/contributors/design.md, "Text, paths, and network
       # types").
       def self.path: (String | _ToPath path) -> String
       # `value` itself when it responds to `each`, as Rust's IntoIterator is,

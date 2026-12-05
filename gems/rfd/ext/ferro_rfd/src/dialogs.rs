@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! rfd's four builders, replayed from the settings a Ruby builder kept
-//! (`docs/contributors/design/gems/rfd.md`, "Replay"), and their terminal calls.
+//! (`gems/rfd/docs/contributors/design.md`, "Replay"), and their terminal calls.
 //!
 //! A file dialog's settings arrive as `[filters, directory, file_name,
 //! title, parent, can_create_directories, show_hidden_files,
@@ -104,7 +104,7 @@ fn refuse_filter(ruby: &Ruby, filter: &(String, Vec<String>)) -> Result<(), Erro
 /// custom labels, title, and description (`message_dialog.rs:44-82`).
 /// It does so on GTK's thread, inside a `GLib` callback, an `extern "C"`
 /// frame, so the panic aborts the process rather than unwinding, and only
-/// a refusal beforehand keeps Ruby alive (`docs/contributors/design/gems/rfd.md`,
+/// a refusal beforehand keeps Ruby alive (`gems/rfd/docs/contributors/design.md`,
 /// "Inputs rfd is known to panic on").
 fn text_panic(text: &[u8]) -> Option<String> {
     CString::new(text)
@@ -200,7 +200,7 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
 /// directory and file name GTK4 cannot (`refuse_path`), and a parent
 /// (`handles::refuse_parent`). rfd's setters take them, and its `Debug`
 /// shows them, so the refusal waits for the terminal call, as rfd's panic
-/// does (`docs/contributors/design/gems/rfd.md`, "Inputs rfd is known to
+/// does (`gems/rfd/docs/contributors/design.md`, "Inputs rfd is known to
 /// panic on").
 fn refuse_file(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), Error> {
     for filter in &settings.filters {
@@ -290,7 +290,7 @@ fn finish<T>(
 
 /// Runs `job` with `parent`, for a `debug` text: with the GVL released
 /// only when the parent looks a window up, which may wait for the main
-/// thread (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
+/// thread (`gems/rfd/docs/contributors/design.md`, "`AppKit` windows by number").
 pub fn describe<T: Send>(
     ruby: &Ruby,
     parent: Option<ParentSpec>,
@@ -306,7 +306,7 @@ pub fn describe<T: Send>(
 }
 
 /// `Native.file_dialog_debug`: rfd's `Debug` of the `FileDialog`
-/// (`docs/contributors/design/gems/rfd.md`, "Debug and inspect").
+/// (`gems/rfd/docs/contributors/design.md`, "Debug and inspect").
 pub fn file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<String, Error> {
     let settings = file_settings(ruby, args)?;
     describe(ruby, settings.parent, move |parent| {
@@ -410,7 +410,7 @@ impl Picked {
 /// any, with rfd's panic text, raised before rfd's side effects: a call
 /// made from the wrong thread raises Ruby's class for it, as a caught
 /// panic of rfd's for the same call does (`crate::panic_error`;
-/// `docs/contributors/design/gems/rfd.md`, "Threads and event loops"; the
+/// `gems/rfd/docs/contributors/design.md`, "Threads and event loops"; the
 /// error rule in `docs/contributors/design/translation.md`).
 fn refuse(ruby: &Ruby, refusal: Option<&'static str>) -> Result<(), Error> {
     refusal.map_or(Ok(()), |message| {
@@ -419,7 +419,7 @@ fn refuse(ruby: &Ruby, refusal: Option<&'static str>) -> Result<(), Error> {
 }
 
 /// Runs a sync dialog with `parent`, with the GVL released
-/// (`docs/contributors/design/gems/rfd.md`, "The GVL").
+/// (`gems/rfd/docs/contributors/design.md`, "The GVL").
 fn show<T: Send>(
     ruby: &Ruby,
     parent: Option<ParentSpec>,
@@ -448,7 +448,7 @@ pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Err
 
 /// Starts rfd's future for `op` (rfd `src/file_dialog.rs:314-383`). The
 /// call to rfd happens here, not when the future is first polled, since
-/// on macOS that call opens the dialog (`docs/contributors/design/gems/rfd.md`,
+/// on macOS that call opens the dialog (`gems/rfd/docs/contributors/design.md`,
 /// "Futures").
 fn start(op: FileOp, dialog: AsyncFileDialog) -> crate::future::Pending {
     match op {

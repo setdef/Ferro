@@ -8,7 +8,7 @@
 //! kin) end when a toast does, and on a machine with no desktop session
 //! Windows ends the toast at once, so a test that needs a wait still
 //! running when it interrupts it cannot lean on one
-//! (`docs/contributors/design/gems/notify_rust.md`, "A wait for the person on
+//! (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
 //! macOS and Windows"). [`hold`] makes the same call the handle's waits do,
 //! `wait_thread::run`, around a wait that ends only when [`release`] is
 //! called, on every system.

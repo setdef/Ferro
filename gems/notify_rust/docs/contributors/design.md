@@ -14,8 +14,8 @@ change it: how its Ruby and Rust halves divide the work, how a Rust
 handle that sends when it drops becomes a Ruby object, how the gem waits
 for a person without stopping Ruby, where the traps are, and what the
 gem leaves unbound. The rules every gem follows are in
-[`translation.md`](../translation.md) and
-[`cargo-features.md`](../cargo-features.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md) and
+[`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md); this document records how
 ferro-notify_rust applies them and the cases they leave to the gem.
 
 ## Sources
@@ -56,7 +56,7 @@ mac-usernotifications.
 notify-rust's name has a hyphen, which Cargo turns into an underscore
 for the name Rust code imports, `notify_rust`. The gem is
 `ferro-notify_rust`, by the translation table's row for a crate with a
-hyphen ([`translation.md`](../translation.md), "Names"): its folder,
+hyphen ([`translation.md`](../../../../docs/contributors/design/translation.md), "Names"): its folder,
 task names, and commit scope are `notify_rust`, its tags
 `ferro-notify_rust/vX.Y.Z`, its require path `ferro/notify_rust`, its
 module `Ferro::NotifyRust`, and its extension `ferro_notify_rust`. A
@@ -80,7 +80,7 @@ center's one delegate (mac-notification-sys `src/lib.rs:119-158`,
 the process would undo the first copy's swap and take its delegate, so
 notifications would come from the wrong application and their answers
 would reach the wrong copy. notify-rust therefore has exactly one native
-home ([`repository.md`](../repository.md), "Which crates, in which gem"),
+home ([`repository.md`](../../../../docs/contributors/design/repository.md), "Which crates, in which gem"),
 which is this gem, and the README tells users that no other library in
 the process may link notify-rust or mac-notification-sys.
 
@@ -139,7 +139,7 @@ what only Linux with `z` has, `Error::Zbus`, `show_async_at_bus`, and
 with `d`, and `linux-d-only` for one with `d` and without `z`, so
 `rbs:parity` checks each against its files. Each side of `z` is a
 signature platform, not a `feature_sigs` side
-([`cargo-features.md`](../cargo-features.md), "Tests and CI build every
+([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md), "Tests and CI build every
 offered option"): a build without `z` only lacks what the others
 declare, and leaving `async.rbs` out of Steep there would leave UN's
 `Future` undeclared, since Steep checks every platform's code in every
@@ -286,7 +286,7 @@ take `self` on every platform, and so does the Linux `close`
 (`src/xdg/mod.rs:101`, `:134`, `:214`, `:269`;
 `src/macos/nsusernotifications.rs:32`, `:73`, `:113`;
 `src/windows.rs:111`, `:123`, `:136`). Each uses the handle up, as the
-consumed-value row of [`translation.md`](../translation.md) has it, and
+consumed-value row of [`translation.md`](../../../../docs/contributors/design/translation.md) has it, and
 so does the end of `show`'s block, where Rust drops it. Every native
 handle keeps a `Slot` (`slot.rs`): live until a consuming call takes it,
 then the name of that call, which the message of every later
@@ -647,7 +647,7 @@ program whose `main` returns ends its waiting threads with it.
 
 So the gem runs the call on a thread of its own (`wait_thread.rs`, the
 same module ferro-arboard has for its write that waits, "A write that
-waits" in [`arboard.md`](arboard.md), without the turn with a clipboard,
+waits" in [ferro-arboard's design](../../../arboard/docs/contributors/design.md), without the turn with a clipboard,
 since `handle_action` shares nothing with another call). The calling
 thread starts the thread and waits for its outcome with the GVL released,
 through `wait_until`. Ruby's unblocking function sets a flag and wakes the
@@ -870,7 +870,7 @@ and Windows' `CloseHandler`, `src/response.rs:124-166`,
 without the GVL. So the native layer records what the closure received,
 and Ruby yields it once the wait returns, with the GVL held. A wait
 takes the block alone, as the closure row of
-[`translation.md`](../translation.md) has it for a method that exists to
+[`translation.md`](../../../../docs/contributors/design/translation.md) has it for a method that exists to
 hand a value to its closure. `on_close` yields the `CloseReason`, and a
 block that takes no argument ignores it, which covers both
 `CloseHandler` impls.
@@ -1024,7 +1024,7 @@ mac-notification-sys errors derive only `Debug` (`src/error.rs:12`, `:42`,
 ### Conversions
 
 `From`, `TryFrom`, and `FromStr` follow the translation table's `From`
-and `FromStr` rows ([`translation.md`](../translation.md)).
+and `FromStr` rows ([`translation.md`](../../../../docs/contributors/design/translation.md)).
 `From<Timeout> for i32` is `Timeout#to_i`, and `Urgency#to_i` is Rust's
 `as` (Low 0, Normal 1, Critical 2). `FromStr for Timeout` returns
 std's `ParseIntError`, so it raises `ArgumentError` with Rust's text, as
@@ -1180,7 +1180,7 @@ and no test can make them happen.
 ### Errors from Ruby's rules
 
 A breach of Ruby's rules raises Ruby's class, as the error rule in
-[`translation.md`](../translation.md) has it: `IOError` for a used-up
+[`translation.md`](../../../../docs/contributors/design/translation.md) has it: `IOError` for a used-up
 handle or `Future`, `TypeError` for a notification only allocated or an
 argument of the wrong class, `ArgumentError` for a wait without its
 block, `FrozenError` for a setter on a frozen receiver, and `ThreadError`
@@ -1320,12 +1320,12 @@ on every Ruby.
 `Notification`, the `Image` on Linux, and each platform's handle, on the
 main Ractor, beside the code that defines its class, so that Ractors which
 each make their first object at once never race for it ([ferro-arboard's
-design](arboard.md), "Ractors", has the hang). The test helper's
+design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test helper's
 `ClassLookups.watch` fails a test in which magnus looks a class up, so a
 wrapped type added later without the line fails the suite that wraps it.
 
 On Windows the Ractor tests run in a child Ruby, for the Ruby 4.0.9
-scheduler bug [`arboard.md`](arboard.md), "Ruby 4.0's Ractor barrier on
+scheduler bug [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor barrier on
 Windows", traces.
 
 ## Tests and the resources they need
@@ -1333,7 +1333,7 @@ Windows", traces.
 The tests run against the real crate and the real notification service.
 Those that show a notification on macOS or Windows live in
 `test/desktop/` and run only with `FERRO_DESKTOP=1`, as
-[`gate.md`](../gate.md), "The desktop tests", describes; on Linux the
+[`gate.md`](../../../../docs/contributors/design/gate.md), "The desktop tests", describes; on Linux the
 suite starts a private server, so its tests run with the rest. Each
 system makes the service hard to reach in a different way, and these
 facts shape the helpers in `test/test_helper.rb`.
@@ -1354,7 +1354,7 @@ default, so a test closes dunst's notification itself first. The tests
 that need the server skip, naming what is missing, where `Xvfb`,
 `dbus-daemon`, `dunst`, `dunstctl`, or `dbus-send` is absent. CI
 installs those, and `libdbus-1-dev` for `d`. Showing a notification is
-guarded as a desktop call ([`gate.md`](../gate.md), "The tripwire"), and
+guarded as a desktop call ([`gate.md`](../../../../docs/contributors/design/gate.md), "The tripwire"), and
 the guard lets it through only while the process talks to the suite's
 private bus, so a test that shows one without the server raises
 `Desktop::Outside` instead of reaching the session's.
@@ -1442,7 +1442,7 @@ under `cfg(test)`.
 
 ## Cargo features and dependencies
 
-notify-rust's features sort as [`cargo-features.md`](../cargo-features.md)
+notify-rust's features sort as [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)
 sorts every crate's:
 
 - **Built in:** `images` with `images_no_default_features`, and
@@ -1526,7 +1526,7 @@ mentions the feature or that bus name, so no test of notify-rust's sets
 it. Both definitions of the static are `#[doc(hidden)]`, outside the
 crate's public API, and a feature whose only effect is a hidden item's
 value is outside it too, as a feature that only exposes one is
-([`translation.md`](../translation.md), the hidden-item row). A build
+([`translation.md`](../../../../docs/contributors/design/translation.md), the hidden-item row). A build
 with it would send every call to `de.hoodie.Notifications`, which only a
 server that owns that name answers.
 
@@ -1550,9 +1550,9 @@ The gem carries magnus 0.9.4 in `vendor/magnus_notify_rust`, patched to
 pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same
-change, for the reasons in [`repository.md`](../repository.md),
+change, for the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md),
 "Builds". `extconf.rb` also reads `--features` and
-`--no-default-features`, as [`cargo-features.md`](../cargo-features.md),
+`--no-default-features`, as [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md),
 "Choosing at install", has every offering gem do.
 
 ## What the gem does not bind

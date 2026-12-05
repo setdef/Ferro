@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The clipboard's lock: a mutex whose wait Ruby can cut short
-//! (`docs/contributors/design/gems/arboard.md`, "The clipboard's lock").
+//! (`gems/arboard/docs/contributors/design.md`, "The clipboard's lock").
 //!
 //! arboard's methods take `&mut self`, and any Ruby thread, or any Ractor
 //! given a frozen clipboard, may call them, so one call at a time holds
@@ -20,7 +20,7 @@
 //! two clipboards run at once, unless it is given one to share. On macOS and
 //! Windows every clipboard's lock shares the one gate of the process, so one
 //! call at a time reaches the system's clipboard, whichever clipboard it
-//! comes through (`docs/contributors/design/gems/arboard.md`, "The system's
+//! comes through (`gems/arboard/docs/contributors/design.md`, "The system's
 //! lock").
 //!
 //! A lock lives in an `Arc`, so a turn can outlive the caller that took it:

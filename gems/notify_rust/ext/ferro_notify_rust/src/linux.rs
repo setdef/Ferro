@@ -4,7 +4,7 @@
 //! What notify-rust compiles for its XDG platforms, `all(unix, not(target_os =
 //! "macos"))`, with the `images` feature and `z` (zbus), `d` (dbus-rs), or
 //! both: the D-Bus handle, the image type, the hint and urgency setters, and
-//! the module functions (`docs/contributors/design/gems/notify_rust.md`,
+//! the module functions (`gems/notify_rust/docs/contributors/design.md`,
 //! "Showing and handles").
 //!
 //! Through zbus, showing and waiting poll notify-rust's own futures with
@@ -32,7 +32,7 @@ use crate::{
 mod handle;
 
 // With dbus-rs built, notify-rust's handle is neither Send nor Sync, so it
-// lives on a thread of its own (docs/contributors/design/gems/notify_rust.md,
+// lives on a thread of its own (gems/notify_rust/docs/contributors/design.md,
 // "The Linux handle with dbus-rs").
 #[cfg(any(feature = "d", feature = "d_vendored"))]
 #[path = "linux_home.rs"]

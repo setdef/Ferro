@@ -14,7 +14,7 @@ require "test_helper"
 # zbus runs a connection on zruntime's process-wide runtime, whose helper
 # thread a fork does not copy, so a child forked while a handle is alive
 # has no thread to run the connection's tasks
-# ("Forking" in docs/contributors/design/gems/notify_rust.md).
+# ("Forking" in gems/notify_rust/docs/contributors/design.md).
 class TestFork < Minitest::Test
   include NotifySuite
 

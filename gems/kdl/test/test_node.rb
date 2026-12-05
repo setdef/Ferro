@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlNode: a node parsed alone or read from a document, its readers, and
-# what its derives give it (docs/contributors/design/gems/kdl.md, "Readers").
+# what its derives give it (gems/kdl/docs/contributors/design.md, "Readers").
 class TestNode < Minitest::Test
   include KdlSuite
 

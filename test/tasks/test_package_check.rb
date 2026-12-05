@@ -7,6 +7,7 @@
 
 require "test_helper"
 require "tmpdir"
+require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/package_check"
 
 # Tests the packaging gate against throwaway gems in their own git
@@ -458,5 +459,15 @@ class TestPackageCheck < Minitest::Test
 
     assert_equal ["library/x.rb", "LICENSES/MIT.txt"],
       PackageCheck.unexpected_files(gem, ["lib/a.rb", "LICENSE", "library/x.rb", "LICENSES/MIT.txt"])
+  end
+
+  # A gem's design document sits in its docs folder, which is for the
+  # people who change the gem (docs/contributors/design/repository.md,
+  # "Layout"), so no gem's package may hold it.
+  def test_no_gem_packages_its_docs_folder
+    FERRO_GEMS.each do |gem|
+      assert_equal ["docs/contributors/design.md"],
+        PackageCheck.unexpected_files(gem.package_target, ["docs/contributors/design.md"]), gem.name
+    end
   end
 end

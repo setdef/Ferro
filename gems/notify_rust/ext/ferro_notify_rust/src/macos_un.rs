@@ -5,7 +5,7 @@
 //! `UNUserNotificationCenter` handle, `show_async`, scheduling, the
 //! interruption level, the authorization and settings functions, and
 //! mac-notification-sys's two application functions, which notify-rust
-//! deprecates there (`docs/contributors/design/gems/notify_rust.md`, "Deprecated
+//! deprecates there (`gems/notify_rust/docs/contributors/design.md`, "Deprecated
 //! items" and "The bundle swap with preview-macos-un").
 //!
 //! notify-rust's `show`, `update`, and the waits block in
@@ -48,7 +48,7 @@ pub const NAME: &str = "macos";
 /// `UNUserNotificationCenter` then throws an Objective-C exception that aborts
 /// the process. Once this is `true`, every call that would reach the center is
 /// refused with `NoBundleIdentifier`, what `check_bundle` reported before the
-/// swap (`docs/contributors/design/gems/notify_rust.md`, "The bundle swap with
+/// swap (`gems/notify_rust/docs/contributors/design.md`, "The bundle swap with
 /// preview-macos-un").
 static UNBUNDLED_BEFORE_SWAP: OnceLock<bool> = OnceLock::new();
 
@@ -423,7 +423,7 @@ pub fn schedule_raw<T: Holds + TypedData>(
 
 /// `#native_schedule` (`src/notification.rs:521-528`), given the time's
 /// seconds since the epoch, which is what notify-rust reads of a chrono
-/// `DateTime` (`docs/contributors/design/gems/notify_rust.md`, "Conversions").
+/// `DateTime` (`gems/notify_rust/docs/contributors/design.md`, "Conversions").
 pub fn schedule<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -706,7 +706,7 @@ fn get_notification_settings(ruby: &Ruby) -> Result<RArray, Error> {
 /// notify-rust deprecates here: `nil`, or the mac-notification-sys error's
 /// `Display` and `Debug` texts, which Ruby raises as
 /// `Error::MacNotificationSys`, since notify-rust exports no name for that
-/// error in this build (`docs/contributors/design/gems/notify_rust.md`, "macOS
+/// error in this build (`gems/notify_rust/docs/contributors/design.md`, "macOS
 /// errors"). Before the process's first call, it records whether `check_bundle`
 /// failed.
 fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<(String, String)>, Error> {

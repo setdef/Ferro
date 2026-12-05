@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 
 # kdl's `v1` and `v1-fallback`, offered at install as Cargo's own
 # --features, each forwarding to kdl's (docs/contributors/design/cargo-features.md;
-# docs/contributors/design/gems/kdl.md, "Cargo features"). `v1` reads KDL
+# gems/kdl/docs/contributors/design.md, "Cargo features"). `v1` reads KDL
 # version 1.0.0 through kdl 4.7.1, and changes what an entry's autoformat
 # writes for a kept format. `v1-fallback` makes every `parse` fall back to
 # KDL 1, and implies `v1`, as kdl's does (kdl 6.7.1 `Cargo.toml:53`), so
@@ -28,20 +28,20 @@ v1-fallback = ["v1", "kdl/v1-fallback"]
 # kdl's default features are span and serde. The gem builds both in, on
 # the dependency line so that no install option can leave them out. Its
 # `v1` and `v1-fallback` come from [features] above
-# (docs/contributors/design/gems/kdl.md, "Cargo features").
+# (gems/kdl/docs/contributors/design.md, "Cargo features").
 kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
 magnus = { version = "0.9.4", features = ["rb-sys"] }
 # Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
 # which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
 # derived `Debug` can print a value rebuilt from Ruby's fields
-# (docs/contributors/design/gems/kdl.md, "Errors"). It is the version and the
+# (gems/kdl/docs/contributors/design.md, "Errors"). It is the version and the
 # features kdl locks, so Cargo.lock gains no crate.
 miette = { version = "=7.6.0", default-features = false }
 rb-sys = "0.9.130"
 # The Deserialize and Visitor traits, so that the gem's own tree of Ruby's
 # data can take what kdl::de::from_str hands a self-describing visitor,
 # and the Serialize trait, so that kdl::se can write such a tree
-# (docs/contributors/design/gems/kdl.md, "Deserializing" and
+# (gems/kdl/docs/contributors/design.md, "Deserializing" and
 # "Serializing"). kdl does not re-export serde. It is the version Cargo
 # locks for kdl's serde, so the lockfile gains no crate beyond the
 # feature's.

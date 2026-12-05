@@ -702,7 +702,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // copy gives it one (`place.rs`).
     define_copies!(native.define_class("Node", ruby.class_object())?, Node);
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (gems/kdl/docs/contributors/design.md, "Ractors").
     let _ = <Node as magnus::TypedData>::class(ruby);
     native.define_singleton_method("node_new", function!(new, 1))?;
     native.define_singleton_method("node_parse", function!(parse, 1))?;

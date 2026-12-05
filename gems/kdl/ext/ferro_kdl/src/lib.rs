@@ -16,18 +16,18 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into kdl runs under `catch_unwind` and raises `Ferro::Kdl::Error`
-//!   instead (`docs/contributors/design/gems/kdl.md`, "Panics").
+//!   instead (`gems/kdl/docs/contributors/design.md`, "Panics").
 //! - A call that parses or prints a document runs without Ruby's global VM
 //!   lock, on Rust values only, so another Ruby thread runs meanwhile
-//!   (`gvl.rs`; `docs/contributors/design/gems/kdl.md`, "The GVL").
+//!   (`gvl.rs`; `gems/kdl/docs/contributors/design.md`, "The GVL").
 //! - A call that recurses over a document runs on a thread with a large
 //!   stack, and a document drops without recursion, so nesting a Ruby
 //!   thread's stack could not hold ends no process (`stack.rs`;
-//!   `docs/contributors/design/gems/kdl.md`, "Stack overflow").
+//!   `gems/kdl/docs/contributors/design.md`, "Stack overflow").
 //! - A change runs on a tree no other object holds, copying the value at
 //!   its place first when another does, so a reader, a copy, or a print
 //!   without the GVL never sees a value change under it (`place.rs`;
-//!   `docs/contributors/design/gems/kdl.md`, "Changes").
+//!   `gems/kdl/docs/contributors/design.md`, "Changes").
 
 mod borrow;
 mod de;

@@ -15,7 +15,7 @@
 //! field. Nothing changes a native value once it is made: a writer answers
 //! a new one, which Ruby's object replaces its own with, so a frozen one
 //! is shareable between Ractors, as `identifier.rs` does for an identifier
-//! (`docs/contributors/design/gems/kdl.md`, "Formatting configuration").
+//! (`gems/kdl/docs/contributors/design.md`, "Formatting configuration").
 //!
 //! kdl's `autoformat_config` adds one to `indent_level` for the children of
 //! a node (`src/node.rs:319`), which panics where the level is
@@ -297,7 +297,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         .define_class("FormatConfigBuilder", ruby.class_object())?
         .undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (gems/kdl/docs/contributors/design.md, "Ractors").
     let _ = <Config as magnus::TypedData>::class(ruby);
     let _ = <Builder as magnus::TypedData>::class(ruby);
     native.define_singleton_method("format_config_default", function!(config_default, 0))?;

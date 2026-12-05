@@ -12,7 +12,7 @@ require "test_helper"
 # the end there (src/slicing.rs:145 and :154, byte_at(username_end) with
 # username_end == serialization.len(); src/lib.rs:2770-2772), so Rust panics.
 # The gem refuses the slice first, as it refuses a backward one
-# (docs/contributors/design/gems/url.md, "Inputs url panics on"), so Rust's
+# (gems/url/docs/contributors/design.md, "Inputs url panics on"), so Rust's
 # panic hook prints nothing.
 class TestSlicingEmptyAuthority < Minitest::Test
   include UrlSuite

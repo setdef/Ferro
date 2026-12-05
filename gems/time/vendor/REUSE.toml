@@ -16,7 +16,7 @@ SPDX-License-Identifier = "MIT"
 
 # time-macros 0.2.32's source and license files, as crates.io serves them,
 # with the patch ext/ferro_time/src/macros.rs records and tests
-# (docs/contributors/design/gems/time.md, "Macros"). The gem's own files
+# (gems/time/docs/contributors/design.md, "Macros"). The gem's own files
 # there, Cargo.toml, rustfmt.toml, src/ferro.rs, and src/proc_macro.rs, carry headers
 # of their own, which take precedence.
 [[annotations]]

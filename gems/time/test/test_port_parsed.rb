@@ -19,7 +19,7 @@ require "test_helper"
 # the hidden, deprecated +offset_minute+ and +offset_second+ accessors,
 # all of +getters_setters_fail+ and +builder_methods_fail+ among them, are
 # left out: the gem does not bind those accessors
-# (docs/contributors/design/gems/time.md, "Hidden items").
+# (gems/time/docs/contributors/design.md, "Hidden items").
 class TestPortParsed < Minitest::Test
   include TimeSuite
 

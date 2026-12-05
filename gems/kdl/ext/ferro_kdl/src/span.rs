@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The argument of every `set_span`, an `impl Into<SourceSpan>`, as Ruby
-//! passes it (`docs/contributors/design/gems/kdl.md`, "Conversions").
+//! passes it (`gems/kdl/docs/contributors/design.md`, "Conversions").
 //!
 //! miette's `SourceSpan` has no class in Ruby, since kdl does not re-export
 //! it, so Ruby passes two numbers and which of miette's three conversions

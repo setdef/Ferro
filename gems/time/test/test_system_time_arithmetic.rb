@@ -10,7 +10,7 @@ require "test_helper"
 using Ferro::Time::SystemTimeArithmetic
 
 # time's impls with SystemTime on the left, under the refinement that
-# binds them on Ruby's ::Time (docs/contributors/design/gems/time.md,
+# binds them on Ruby's ::Time (gems/time/docs/contributors/design.md,
 # "System time").
 class TestSystemTimeArithmetic < Minitest::Test
   include TimeSuite

@@ -3,7 +3,7 @@
 
 //! The Linux `NotificationHandle` of a build with `d` or `d_vendored`, whose
 //! notify-rust handle lives on a thread of its own (`home.rs`;
-//! `docs/contributors/design/gems/notify_rust.md`, "The Linux handle with
+//! `gems/notify_rust/docs/contributors/design.md`, "The Linux handle with
 //! dbus-rs"), and the calls that show a notification and make one.
 //!
 //! The Ruby object keeps the handle's notification, which Ruby's setters

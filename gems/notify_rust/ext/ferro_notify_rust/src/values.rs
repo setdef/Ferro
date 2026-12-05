@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! notify-rust's enums, as Ruby and the native layer pass them
-//! (`docs/contributors/design/gems/notify_rust.md`, "Values").
+//! (`gems/notify_rust/docs/contributors/design.md`, "Values").
 //!
 //! The Ruby classes (`lib/ferro/notify_rust`) own the public values. Across
 //! the boundary each travels as a tag: a unit variant as its name, a
@@ -263,7 +263,7 @@ pub fn schedule_delay(timestamp: f64, now: f64) -> Result<std::time::Duration, S
 
 /// `Native.timeout_from_str`: `FromStr for Timeout` (`src/timeout.rs:68-78`),
 /// raising `ArgumentError` with Rust's `ParseIntError` text
-/// (`docs/contributors/design/gems/notify_rust.md`, "Conversions").
+/// (`gems/notify_rust/docs/contributors/design.md`, "Conversions").
 pub fn timeout_from_str(ruby: &Ruby, string: RString) -> Result<Value, Error> {
     match string.to_string()?.parse::<Timeout>() {
         Ok(timeout) => Ok(timeout_to_ruby(ruby, timeout)),
@@ -333,7 +333,7 @@ pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Notificatio
 
 /// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:128-144`),
 /// raising `RuntimeError` with its `String` error, which is only a message
-/// (`docs/contributors/design/gems/notify_rust.md`, "Conversions").
+/// (`gems/notify_rust/docs/contributors/design.md`, "Conversions").
 pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<RArray, Error> {
     match Hint::from_key_val(&name.to_string()?, &value.to_string()?) {
         Ok(hint) => Ok(hint_to_ruby(ruby, &hint)),
@@ -425,7 +425,7 @@ pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
 /// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:78-91`).
 /// magnus converts the argument, raising `TypeError` or `RangeError` where
 /// Rust's type checker would refuse it, so the Ruby variant holds what Rust
-/// would (`docs/contributors/design/gems/notify_rust.md`, "Variants with data").
+/// would (`gems/notify_rust/docs/contributors/design.md`, "Variants with data").
 #[must_use]
 pub const fn i32(value: i32) -> i32 {
     value

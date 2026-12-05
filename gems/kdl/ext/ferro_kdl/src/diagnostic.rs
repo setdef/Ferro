@@ -14,7 +14,7 @@
 //! variant's name, a `LabeledSpan` as its label, offset, length, and
 //! whether it is primary, the `&dyn SourceCode` as the whole text it reads,
 //! and each `&dyn Diagnostic` as the `KdlDiagnostic` behind it
-//! (`docs/contributors/design/gems/kdl.md`, "Diagnostic").
+//! (`gems/kdl/docs/contributors/design.md`, "Diagnostic").
 
 use std::sync::Arc;
 

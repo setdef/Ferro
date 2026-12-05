@@ -12,7 +12,7 @@ url re-exports. This document explains the gem to the people who change
 it: how its Ruby and Rust halves divide the work, why each translation
 from Rust is the one it is, where the traps are, and what the gem leaves
 unbound. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-url applies them and the cases they leave to the gem.
 
 Ruby's `URI` parses by RFC 3986, so it accepts and refuses other strings
@@ -20,7 +20,7 @@ than a browser does, and has no WHATWG setters, no IDNA, no origin, and
 no `application/x-www-form-urlencoded` serializer with url's encodings.
 So url does not duplicate Ruby's standard library, and a Ruby program
 that must agree with a browser, or with a Rust program that uses url,
-needs it ([`repository.md`](../repository.md), "Which crates, in which
+needs it ([`repository.md`](../../../../docs/contributors/design/repository.md), "Which crates, in which
 gem").
 
 ## Sources
@@ -49,7 +49,7 @@ url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
 url's public API, and the gem binds it as `Ferro::Url::FormUrlencoded`.
 url does not re-export idna or percent-encoding, so neither has API
 here. idna has a separate gem, ferro-idna, and the extension links a
-second copy of idna, which is harmless ([`idna.md`](idna.md), "Why idna
+second copy of idna, which is harmless ([ferro-idna's design](../../../idna/docs/contributors/design.md), "Why idna
 is a separate gem").
 
 ## How the halves divide the work
@@ -76,7 +76,7 @@ variant. Operations of the two borrowing builders cross as
 The native layer raises an exception of a nested class, such as
 `ParseError::RelativeUrlWithoutBase`, by walking the path under
 `Ferro::Url` with `const_get` on plain values, since magnus's `RModule`
-refuses a class at the first nested step ([`idna.md`](idna.md), "How the
+refuses a class at the first nested step ([ferro-idna's design](../../../idna/docs/contributors/design.md), "How the
 halves divide the work", has the citation).
 
 ## Url is an entity
@@ -230,7 +230,7 @@ stay Ruby's, since url derives no `Hash` for them to follow.
 (`src/parser.rs:100-104`), which drops the `Errors` and answers
 `IdnaError`. ferro-idna binds `Errors` as `Ferro::Idna::Errors`, and this
 gem does not depend on ferro-idna, so `from` takes the value by its class
-name, as [`repository.md`](../repository.md), "Window handles between
+name, as [`repository.md`](../../../../docs/contributors/design/repository.md), "Window handles between
 gems", has ferro-rfd take a handle: any object whose class or an ancestor
 is named `Ferro::Idna::Errors` converts, and anything else raises
 `TypeError`. The test loads `Errors` from `gems/idna`, which a checkout
@@ -243,7 +243,7 @@ Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,
 `set_ip_host`, `set_password`, `set_username`, `set_scheme`,
 `path_segments_mut`, `from_file_path`, `from_directory_path`, and
 `to_file_path`. The `Result<T, ()>` row of the translation table
-([`translation.md`](../translation.md), "Errors") has each raise the
+([`translation.md`](../../../../docs/contributors/design/translation.md), "Errors") has each raise the
 gem's base `Error`, `Ferro::Url::Error < StandardError`, whose message
 carries the function's name, `url::Url::set_port returned Err(())`,
 since `()` has no text. Returning `false` or `nil` would let a failed
@@ -260,7 +260,7 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
 `src/error.rs:295-299`), so every call into url runs under
 `catch_unwind`, and the panics a Ruby caller can reach are refused
 first, with Ruby's classes and the panic's text, as the error rule in
-[`translation.md`](../translation.md) has it. Each is driven against the
+[`translation.md`](../../../../docs/contributors/design/translation.md) has it. Each is driven against the
 real panic by a Rust test. The trait impls the gem calls on url's values
 outside a `Url`'s `read` or `mutate` (`Debug`, `Display`, `Clone`,
 `PartialEq`, and `Hash`, for the error texts, the copies a call takes,
@@ -314,7 +314,7 @@ positional, as the translation table's tuple-variant row has it: `new`
 takes them by position, and `deconstruct` and `to_a` give them back, so
 `in Host::Domain[domain]` reads as Rust's pattern does. The variants are
 plain frozen classes, not `Data`, for the reason
-[`time.md`](time.md), "Items and components", gives: `Data` puts a name
+[ferro-time's design](../../../time/docs/contributors/design.md), "Items and components", gives: `Data` puts a name
 on every member, in its readers, keyword `new`, `to_h`,
 `deconstruct_keys`, `with`, and `inspect`, and url's authors gave these
 fields no names. The names
@@ -548,7 +548,7 @@ start inside a character passes `for_suffix` and the appends, but
 trait of `as_mut_string`, `finish`, and the associated type `Finished`
 (`fu:src/lib.rs:182-206`), and a Rust caller implements it for a buffer
 type it defines. A trait bound is a duck type in Ruby, as
-[`rfd.md`](rfd.md), "The protocol, and handles from any gem", has it, so
+[ferro-rfd's design](../../../rfd/docs/contributors/design.md), "The protocol, and handles from any gem", has it, so
 any object that answers `as_mut_string` and `finish` is a target. The
 serializer calls `as_mut_string` where form_urlencoded does, once in
 `for_suffix` to clamp the start and once for each operation, and changes
@@ -590,7 +590,7 @@ url types as `Parse`, `src/lib.rs:1484-1510`) answer a `Parse`, and
 
 Each holds form_urlencoded's iterator, and `next` and `peek` read it
 directly, as global-hotkey's `TryIter` does
-([`global_hotkey.md`](global_hotkey.md), "The receiver"), so `next`
+([ferro-global_hotkey's design](../../../global_hotkey/docs/contributors/design.md), "The receiver"), so `next`
 moves it as Rust's `next` moves the crate's iterator, and a later walk
 starts where it stands, which an Enumerator's own `next`, run on a
 separate walk of the generator, would not do. A walk with `each` or any
@@ -745,7 +745,7 @@ keeps it private too, so the gem gives it no `debug`.
 The Ruby classes that hold no Rust value (the enums, the error classes,
 `Host`, `Origin`) send the variant, or the value's parts, to a native
 function that builds the Rust value and formats it, as ferro-idna does
-([`idna.md`](idna.md), "Debug and inspect").
+([ferro-idna's design](../../../idna/docs/contributors/design.md), "Debug and inspect").
 
 ### PathSegmentsMut's Debug
 
@@ -788,7 +788,7 @@ test.
 ## Conversions
 
 `FromStr` and `TryFrom<&str>` follow the translation table's `FromStr`
-row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`: both
+row ([`translation.md`](../../../../docs/contributors/design/translation.md)). `Display` and `From<Url> for String` are `to_s`: both
 give a Rust caller the serialization as a `String`, and `to_s`, which
 `String(url)` and interpolation call, is Ruby's conversion of an object
 to its text. That is the translation table's row for a `From` impl into
@@ -818,7 +818,7 @@ method: it calls `warn` with `category: :deprecated` and `uplevel: 1`,
 so it prints only when `Warning[:deprecated]` is on, naming the caller's
 line. The gem marks every deprecated item this way; ferro-idna's
 deprecated items are types, so it uses `deprecate_constant`
-([`idna.md`](idna.md), "The deprecated Config and Idna"). `into_string`
+([ferro-idna's design](../../../idna/docs/contributors/design.md), "The deprecated Config and Idna"). `into_string`
 takes `self` by value, so a `Url` that is not frozen is consumed, as the
 consumed-value row has it: any later call on it, or any call that takes
 it as an argument, raises `IOError` ("Ferro::Url::Url consumed by
@@ -905,7 +905,7 @@ rather than raise an error url never returns.
 The wait and the fallback release the GVL with the plain
 `rb_thread_call_without_gvl`, inside magnus's `protect`, and never run
 with the GVL held. ferro-arboard's `gvl.rs` set that design, and
-[`arboard.md`](arboard.md), "Running without the GVL", gives its reasons
+[ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Running without the GVL", gives its reasons
 and the trap in `rb_thread_call_without_gvl2`; `gvl.rs`'s module comment
 adds what the lookup thread changes. An interrupt that arrives after the
 lookup answered, but before the GVL is back, raises then and drops the
@@ -948,7 +948,7 @@ Four more hooks, `string_len`, `string_bytes`, `array_len`, and
 `array_values` (`lengths.rs`), read a String's or an Array's length the
 ways magnus does. They test the copy of magnus that every gem carries,
 which reads those lengths itself on Ruby 4.1
-([`repository.md`](../repository.md), "magnus and rb-sys on Ruby 4.1"),
+([`repository.md`](../../../../docs/contributors/design/repository.md), "magnus and rb-sys on Ruby 4.1"),
 and they live here because url's tests already build with hooks and
 open no desktop.
 
@@ -984,7 +984,7 @@ which is safe only because nothing of Ruby's happens under it.
 `Init_` resolves magnus's lazy class lookup for each wrapped type, `Url`,
 `Parse`, `ByteSerialize`, `OpaqueOrigin`, `Snapshot`, and `NoClone`, on the
 main Ractor, so that Ractors which each make their first object at once
-never race for it ([ferro-arboard's design](arboard.md), "Ractors", has the
+never race for it ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ractors", has the
 hang). The test helper's `ClassLookups.watch` fails a test in which magnus
 looks a class up, so a wrapped type added later without the line fails the
 suite that wraps it.
@@ -1045,7 +1045,7 @@ copies a plain object field by field and asks it for no hook, never has
 one to copy.
 
 On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
-scheduler bug that [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+scheduler bug that [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
 barrier on Windows", traces.
 
 ## Conformance tests
@@ -1109,13 +1109,13 @@ build of those crates beside an unoptimized one.
 The gem carries magnus 0.9.4 in `vendor/magnus_url`, patched, and its
 `extconf.rb` keeps rb_sys's Makefile from passing, on Windows, RbConfig
 keys that differ only in case, as every Ferro gem does
-([`repository.md`](../repository.md), "Builds").
+([`repository.md`](../../../../docs/contributors/design/repository.md), "Builds").
 
 The ICU4X crates under idna are Unicode-3.0. The source gem ships none
 of their code, so it carries no copy of that license. A precompiled gem
 holds their compiled code and data, so it carries
 `LICENSES/Unicode-3.0.txt`, which `PlatformGem` takes from ICU4X's
-`LICENSE` ([`repository.md`](../repository.md), "Builds"), and the
+`LICENSE` ([`repository.md`](../../../../docs/contributors/design/repository.md), "Builds"), and the
 README says so. CI builds ferro-url's precompiled gems in every run, and
 a `ferro-url/v*` tag's run puts them in the release. ferro-url's smoke script
 parses, joins, raises url's error, refuses a backward slice, and fails
@@ -1173,7 +1173,7 @@ url has four features (`Cargo.toml`, `[features]`).
 - `std` is the default, and is built: it gives `socket_addrs` and the
   file-path functions.
 - `serde` is dropped, as reaching only Rust
-  ([`cargo-features.md`](../cargo-features.md)): it adds serde's traits
+  ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)): it adds serde's traits
   for `Url` and `Host` and the two `*_internal` functions. Ruby has no
   serde, and the string serde writes is `Url#as_str`, which `Url.parse`
   reads.

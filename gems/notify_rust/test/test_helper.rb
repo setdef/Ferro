@@ -253,7 +253,7 @@ module NotifySuite
 
   # An application bundle around this Ruby, signed ad hoc, inside which a script
   # reaches UNUserNotificationCenter, which serves only a process that is part
-  # of one (docs/contributors/design/gems/notify_rust.md, "macOS with
+  # of one (gems/notify_rust/docs/contributors/design.md, "macOS with
   # preview-macos-un").
   #
   # The bundle holds a copy of the Ruby executable and a link to its

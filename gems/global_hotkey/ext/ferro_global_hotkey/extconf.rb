@@ -28,7 +28,7 @@ require "tmpdir"
 # There bindgen got an empty CPPFLAGS and lost RubyInstaller's
 # -DSIZEOF_RB_LEN_T=8, binding Ruby 4.1's 64-bit lengths as 32 bits
 # (docs/contributors/design/repository.md, "Builds";
-# docs/contributors/design/gems/global_hotkey.md, "Builds and dependencies").
+# gems/global_hotkey/docs/contributors/design.md, "Builds and dependencies").
 # rb_sys writes no Makefile line for a nil
 # value (mkmf.rb, env_line), and an entry the Makefile leaves out, rb-sys
 # reads from RbConfig.

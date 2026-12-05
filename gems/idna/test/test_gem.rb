@@ -23,7 +23,7 @@ class TestGem < Minitest::Test
   end
 
   # idna's defaults, std and compiled_data, build all three of its features
-  # (docs/contributors/design/gems/idna.md, "Cargo features").
+  # (gems/idna/docs/contributors/design.md, "Cargo features").
   def test_the_manifest_pins_that_idna_with_its_default_features
     manifest = File.read(File.join(ROOT, "ext/ferro_idna/Cargo.toml"))
 

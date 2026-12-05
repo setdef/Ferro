@@ -113,7 +113,7 @@ class TestWindows < Minitest::Test
   # given, and for one at or above 2**32 writes a different image, panics, or
   # may abort the process, which a Ruby process cannot rescue, so the gem
   # refuses it and each shape runs in a child process
-  # (docs/contributors/design/gems/arboard.md, "The image guard"). The PNG step
+  # (gems/arboard/docs/contributors/design.md, "The image guard"). The PNG step
   # sees each size's low 32 bits, and flip_v (src/platform/windows.rs:267-289)
   # the full ones: it allocates a row of width * 4 bytes, and slices height
   # rows of it. A run of arboard alone wrote the 2 by 1 image for a width of

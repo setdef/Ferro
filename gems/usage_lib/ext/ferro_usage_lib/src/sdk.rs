@@ -4,7 +4,7 @@
 //! `usage::sdk` (usage-lib 7.5.0 `src/sdk/mod.rs:15-44`,
 //! `src/sdk/python/mod.rs:23`, `src/sdk/typescript/mod.rs:10`): client
 //! libraries for a spec's program, in TypeScript and Python
-//! (`docs/contributors/design/gems/usage_lib.md`, "Completions, SDKs, and Go").
+//! (`gems/usage_lib/docs/contributors/design.md`, "Completions, SDKs, and Go").
 //! They are text usage writes; nothing runs, so the GVL stays held.
 
 use std::path::PathBuf;

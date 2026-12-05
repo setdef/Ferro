@@ -11,7 +11,7 @@ keeps their formatting. This document explains the gem to the people who
 change it: how its Ruby and Rust halves divide the work, why each
 translation from Rust is the one it is, where the traps are, and what the
 gem does not bind. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-kdl applies them and the cases they leave to the gem.
 
 The gem was built in slices, each recorded on setdef/Ferro#273: reading
@@ -616,7 +616,7 @@ test try seeded comparisons until one panics.
 `KdlNode.new` (`src/node.rs:56`), `KdlEntry.new` (`src/entry.rs:43`), and
 `KdlEntry.new_prop` (`:131`) are the crate's constructors, and each answers
 an unfrozen instance of its receiver, a subclass included
-([translation.md](../translation.md), the row for a class method that makes
+([translation.md](../../../../docs/contributors/design/translation.md), the row for a class method that makes
 a value). `new` is Ruby's `Class#new` with an `initialize` that calls the
 native constructor, so a subclass reaches it with `super`. `new_prop` and
 `default` are class methods. The crate has no `Default` for `KdlNode` or
@@ -1572,12 +1572,12 @@ calls only one pair of them on any one Ruby.
 `Document`, `Entry`, `FormatConfig`, `FormatConfigBuilder`, `Identifier`,
 `Node`, and `Snapshot`, on the main Ractor, so that Ractors which
 each make their first object at once never race for it
-([ferro-arboard's design](arboard.md), "Ractors", has the hang). The test
+([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test
 helper's `ClassLookups.watch` fails a test in which magnus looks a class up,
 so a wrapped type added later without the line fails the suite that wraps it.
 
 On Windows the Ractor tests run in a child Ruby, because of the Ruby 4.0
-bug [`arboard.md`](arboard.md), "Ruby 4.0's Ractor barrier on Windows",
+bug [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor barrier on Windows",
 traces, and the gem's README describes it for users.
 
 ## Printing
@@ -1702,7 +1702,7 @@ the crate's Zellij document. The test's last two assertions call
 `detect_v1` and `detect_v2`, which are `pub(crate)` (`src/document.rs:475`,
 `:507`), so they are outside the crate's public API and the gem does not
 bind them ("Deprecated, hidden, and private items" in
-[`translation.md`](../translation.md)).
+[`translation.md`](../../../../docs/contributors/design/translation.md)).
 
 ### Falling back to KDL 1
 
@@ -1761,7 +1761,7 @@ does not re-export (`src/lib.rs:189-215` names nothing of `kdlv1`):
 (`src/entry.rs:386`), `From<kdlv1::KdlIdentifier>` (`src/identifier.rs:118`),
 `From<kdlv1::KdlValue>` (`src/value.rs:246`), and `From<kdlv1::KdlError>`
 (`src/error.rs:121`). The gem binds none of them, by the row of
-[`translation.md`](../translation.md) for an impl converting into or from a
+[`translation.md`](../../../../docs/contributors/design/translation.md) for an impl converting into or from a
 type of another crate that the crate does not re-export. No Ferro gem binds
 kdl 4.7.1, which is not kdl's latest release, and magnus raises `TypeError`
 for a value that another extension wraps (ADR 003), so no Ruby value holds
@@ -1823,7 +1823,7 @@ carries the defaults, so it does not link them.
 ## Precompiled gems
 
 CI builds the gem precompiled for each platform that "Precompiled
-gems" in [`repository.md`](../repository.md) lists, in every run, and a
+gems" in [`repository.md`](../../../../docs/contributors/design/repository.md) lists, in every run, and a
 release tag's run puts those gems in the release. The precompiled gem packs the source gem's files, so it carries
 `NOTICE` as the source gem does, and its `LICENSE-DEPENDENCIES.md`
 quotes the kdl crate's `NOTICE` again beside every other crate's. The

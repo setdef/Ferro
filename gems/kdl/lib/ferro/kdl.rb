@@ -47,6 +47,6 @@ module Ferro
 end
 
 # kdl's `v1` adds parse_v1 to the four types that parse, so only a build
-# with it defines them (docs/contributors/design/gems/kdl.md, "Cargo
+# with it defines them (gems/kdl/docs/contributors/design.md, "Cargo
 # features").
 require_relative "kdl/v1" if Ferro::Kdl::FEATURES.include?("v1")

@@ -15,7 +15,7 @@ resolver = "2"
 # bits where long is 32, and it reads a String's and an Array's length from
 # Ruby's structures, since rb-sys's compiled C returns them as long
 # (docs/contributors/design/repository.md, "Builds";
-# docs/contributors/design/gems/time.md, "Builds and dependencies"). The
+# gems/time/docs/contributors/design.md, "Builds and dependencies"). The
 # folder is byte for byte ferro-url's. The gem ships it, so an installed gem
 # builds the same, and Cargo.lock names it as a path package, so --locked
 # holds. It goes when magnus and rb-sys releases make both changes unneeded.

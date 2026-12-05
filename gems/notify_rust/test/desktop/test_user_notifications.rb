@@ -11,7 +11,7 @@ require "test_helper"
 # preview-macos-un backend, from inside an application bundle.
 #
 # The center serves only a process that is part of a signed application bundle,
-# launched through Launch Services (docs/contributors/design/gems/notify_rust.md,
+# launched through Launch Services (gems/notify_rust/docs/contributors/design.md,
 # "macOS with preview-macos-un"). NotifySuite::AppBundle builds one around this
 # Ruby and runs a script in it; the script reports what it saw through a file.
 # Each notification has a two-second timeout, after which notify-rust removes it
@@ -33,7 +33,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # that has not registered the application does, makes the body unreachable:
   # GitHub's macOS runner answers request_auth false at once and rejects show,
   # as the center does for a bundle that Launch Services did not start
-  # (docs/contributors/design/gems/notify_rust.md, "macOS with
+  # (gems/notify_rust/docs/contributors/design.md, "macOS with
   # preview-macos-un"). The script then reports the rejection and the settings
   # it read first, which the test checks before it skips the rest, saying why.
   private def shown(body)

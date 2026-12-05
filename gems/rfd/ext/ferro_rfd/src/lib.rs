@@ -6,7 +6,7 @@
 //! Ruby owns the public API (`lib/ferro/rfd`). The Ruby builders keep the
 //! arguments their setters received, and each terminal method hands them
 //! to a function here, which builds rfd's builder with rfd's own setters
-//! and runs the terminal call (`docs/contributors/design/gems/rfd.md`,
+//! and runs the terminal call (`gems/rfd/docs/contributors/design.md`,
 //! "Replay"). The functions live
 //! on `Ferro::Rfd::Native`, a private module, and `Native::Future` wraps
 //! rfd's futures for the Ruby `Ferro::Rfd::Future`.
@@ -16,7 +16,7 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into rfd runs under `catch_unwind` and raises `Ferro::Rfd::Error`
-//!   instead (`docs/contributors/design/gems/rfd.md`, "Panics and errors").
+//!   instead (`gems/rfd/docs/contributors/design.md`, "Panics and errors").
 //! - A call that shows a dialog runs with the GVL released (`gvl.rs`).
 
 mod dialogs;
@@ -76,7 +76,7 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 /// (`src/message_dialog.rs:24-26`). It holds nothing and has no Marshal
 /// hook, so Ruby refuses to copy the dialog for another Ractor or to make
 /// it shareable, as the translation table's Ractor row for a type that is
-/// `Send` and not `Sync` has it (`docs/contributors/design/gems/rfd.md`,
+/// `Send` and not `Sync` has it (`gems/rfd/docs/contributors/design.md`,
 /// "Ractors").
 #[magnus::wrap(class = "Ferro::Rfd::Native::NoClone", free_immediately, size)]
 struct NoClone;

@@ -17,7 +17,7 @@ class TestSubclassEnums < Minitest::Test
   # Each enum with the classes' own word for its first variant, which
   # +from_str+ reads.
   # A build without the markdown feature has no MarkdownTheme
-  # (docs/contributors/design/gems/usage_lib.md, "Cargo features").
+  # (gems/usage_lib/docs/contributors/design.md, "Cargo features").
   MARKDOWN = U.const_defined?(:Docs, false) && U::Docs.const_defined?(:Markdown, false)
 
   ENUMS = [

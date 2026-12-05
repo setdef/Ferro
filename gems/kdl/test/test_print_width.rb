@@ -9,7 +9,7 @@ require "test_helper"
 
 # kdl 6.7.1 prints a node that has no format data after four columns for
 # each level it nests, and Rust's format width is 16 bits, so it panics for
-# a node 16,385 levels down (docs/contributors/design/gems/kdl.md,
+# a node 16,385 levels down (gems/kdl/docs/contributors/design.md,
 # "Printing too deeply"). The gem refuses that print first, with the panic's text and
 # RangeError. Each test runs in a child Ruby, on a Ruby thread, since the
 # trees are deep.

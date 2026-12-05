@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `Ferro::NotifyRust::Notification`, notify-rust's builder, and the private
-//! methods that run its setters (`docs/contributors/design/gems/notify_rust.md`,
+//! methods that run its setters (`gems/notify_rust/docs/contributors/design.md`,
 //! "Notification is a native object").
 //!
 //! The same methods serve every object that holds a notification: the
@@ -28,7 +28,7 @@ use crate::{capture, settle, values, Panic};
 pub trait Holds {
     /// Runs `operation` on the notification. Raises when there is none:
     /// `TypeError` for a notification only allocated, `IOError` for a handle a
-    /// consuming call used up (`docs/contributors/design/gems/notify_rust.md`,
+    /// consuming call used up (`gems/notify_rust/docs/contributors/design.md`,
     /// "Consumed handles").
     fn with<R>(
         &self,
@@ -62,7 +62,7 @@ pub trait Holds {
 ///
 /// notify-rust's `Notification` is `Send` and `Sync`; the `Mutex` lets a frozen
 /// one be shared between Ractors
-/// (`docs/contributors/design/gems/notify_rust.md`, "Ractors"). Every setter
+/// (`gems/notify_rust/docs/contributors/design.md`, "Ractors"). Every setter
 /// runs with the GVL held and takes the lock only for its own call, so the lock
 /// is never held across a wait.
 ///
@@ -71,7 +71,7 @@ pub trait Holds {
 /// `src/notification.rs:24-33`), and a panic inside magnus's `extern "C"`
 /// allocator would abort the process. So `initialize`, a method magnus guards,
 /// builds the notification under `capture`, and a panic raises `Error`
-/// (`docs/contributors/design/gems/notify_rust.md`, "Allocation").
+/// (`gems/notify_rust/docs/contributors/design.md`, "Allocation").
 #[magnus::wrap(
     class = "Ferro::NotifyRust::Notification",
     free_immediately,

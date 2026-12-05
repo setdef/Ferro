@@ -18,7 +18,7 @@ require "test_helper"
 # ported: each method is the Rust test of the same name. Rust's
 # +matches!+ and its <tt>TryFrom<Item></tt> for a slice or a +Vec+ are
 # Ruby patterns here, since each variant's field is positional, and <tt>slice == item</tt> is not ported, since Ruby's Array keeps
-# its own equality (docs/contributors/design/gems/time.md,
+# its own equality (gems/time/docs/contributors/design.md,
 # "Items and components").
 class TestPortFormatDescription < Minitest::Test
   include TimeSuite

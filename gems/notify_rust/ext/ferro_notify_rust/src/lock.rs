@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short
-//! (`docs/contributors/design/gems/notify_rust.md`, "The Linux handle's lock").
+//! (`gems/notify_rust/docs/contributors/design.md`, "The Linux handle's lock").
 //!
 //! notify-rust's `NotificationHandle` waits and closes through `&self` and
 //! changes through `&mut self` (`src/xdg/mod.rs:67-354` at 4.19.0), and
@@ -41,7 +41,7 @@
 //! with the name of the call that retired the lock.
 //!
 //! This module is ferro-arboard's `lock.rs`
-//! (`docs/contributors/design/gems/arboard.md`, "The clipboard's lock"), grown
+//! (`gems/arboard/docs/contributors/design.md`, "The clipboard's lock"), grown
 //! from one turn to a reader-writer lock. Its author, Kerrick Long, licenses
 //! this copy as MIT OR Apache-2.0 with the rest of ferro-notify_rust.
 

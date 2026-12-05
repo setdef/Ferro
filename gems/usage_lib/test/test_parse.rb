@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Parsing a command line (usage-lib 7.5.0 src/parse.rs;
-# docs/contributors/design/gems/usage_lib.md, "Parsing").
+# gems/usage_lib/docs/contributors/design.md, "Parsing").
 class TestParse < Minitest::Test
   include UsageSuite
 
@@ -309,7 +309,7 @@ class TestParse < Minitest::Test
   # initialize_copy. Ruby 4.1 copies one field by field, so a Parser holds a
   # Native::NoClone, a typed data object with no Marshal hook, which Ruby 4.1
   # refuses. A frozen Parser is shareable, and another Ractor gets the object
-  # itself (docs/contributors/design/gems/usage_lib.md, "Ractors").
+  # itself (gems/usage_lib/docs/contributors/design.md, "Ractors").
   def test_a_parser_is_refused_to_another_ractor_unless_it_is_frozen
     refused, shareable, shared = run_ractor_script(<<~RUBY)
       spec = Ferro::UsageLib::Spec.from_str(%(bin "ex")).freeze

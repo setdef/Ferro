@@ -11,7 +11,7 @@ require "tmpdir"
 # A spec file that includes itself, or two that include each other, never
 # ends in usage-lib's reader: each include reads the file again, and no stack
 # is large enough. The gem refuses a cycle before the read
-# (docs/contributors/design/gems/usage_lib.md, "Include cycles"). Each read
+# (gems/usage_lib/docs/contributors/design.md, "Include cycles"). Each read
 # runs in a child Ruby, so a crash fails the test where it would end this
 # process.
 class TestIncludeCycle < Minitest::Test

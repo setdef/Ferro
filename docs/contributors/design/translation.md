@@ -45,7 +45,7 @@ the require path writes as a `/` and the module as `::`. A Ferro gem's
 name is that of an extension of `ferro`, so `Bundler.require` loads
 `ferro/notify_rust` with no `require:` option, where a hyphen kept from
 the crate would have it look for `ferro/notify/rust`, a nesting the
-crate lacks ([`notify_rust.md`](gems/notify_rust.md), "Names"). The part
+crate lacks ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "Names"). The part
 of the name after `ferro-` is the gem's folder, task names, and commit
 scope, and its tags are its name and version, as
 `ferro-notify_rust/vX.Y.Z`.
@@ -56,7 +56,7 @@ require path, module, and extension. usage-lib's library is
 crate as `usage-lib`, the name a dependency on it gives, and `usage` is
 another crate's package, whose gem would be `ferro-usage`. So the gem is
 `ferro-usage_lib`, with `require "ferro/usage_lib"` and the module
-`Ferro::UsageLib` ([`gems/usage_lib.md`](gems/usage_lib.md), "Names").
+`Ferro::UsageLib` ([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Names").
 
 ### Values
 
@@ -105,12 +105,12 @@ Ruby's `Time#subsec` and `Time#to_r` do, and never as
 Ruby has no trait for a byte sink, so any object that answers `write`
 (an IO, a StringIO) stands for an `io::Write`, and a failed `write` is the
 `io::Error` that the paragraph after the errors table gives
-([ferro-time's design](gems/time.md), "Formatting and parsing" and
+([ferro-time's design](../../../gems/time/docs/contributors/design.md), "Formatting and parsing" and
 "io::Error"). It stands for a `fmt::Write`, a sink of text, the same way,
 and the pieces it is given are Strings; a failed `write` is the
 `fmt::Error`, which holds nothing, so the exception is kept as the
 `cause` of the error the crate's `Err` becomes
-([ferro-idna's design](gems/idna.md), "Sinks"). A Ruby sink is given what
+([ferro-idna's design](../../../gems/idna/docs/contributors/design.md), "Sinks"). A Ruby sink is given what
 the crate wrote only after the crate returns, in both gems.
 
 A parameter `impl Into<T>` accepts the types that have a `From` impl for
@@ -126,7 +126,7 @@ refuses it, and `NodeKey::Key.new(identifier)` is Rust's
 its `from`, so `KdlValue.from` is what an `impl Into<KdlValue>` parameter
 takes. Where it has none (miette's `SourceSpan`, which kdl does not
 re-export), the conversion is a private helper of the gem
-([ferro-kdl's design](gems/kdl.md), "Conversions").
+([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Conversions").
 
 Code written against a trait works with every type that implements it:
 miette's handlers render a report for any value whose type implements
@@ -170,7 +170,7 @@ document would say so.
 
 A Ruby String is always owned, so a method that only makes a borrowing
 type owning changes nothing in Ruby; it is bound all the same, because a
-method the crate has stays ([ferro-url's design](gems/url.md),
+method the crate has stays ([ferro-url's design](../../../gems/url/docs/contributors/design.md),
 "Conversions").
 
 ### Errors
@@ -189,7 +189,7 @@ with no code, it raises `IOError` with Rust's text, since Windows' codes
 are not `errno` values.
 
 A crate that gives an error no type gets no invented one from the gem
-([`gems/usage_lib.md`](gems/usage_lib.md), "Errors that are only a
+([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Errors that are only a
 message"). How an error type compares is in the equality rows, and which
 errors a gem raises where its crate would not is [the error
 rule](#the-error-rule).
@@ -201,10 +201,10 @@ rule](#the-error-rule).
 | a struct with public fields | `Data.define`, with `==`, `eql?`, and `hash` as the equality rows allow |
 | a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a class that wraps the native value, with a reader and a writer (`name=`) per public field. A struct that is `Copy` (time's format-description modifiers) is a frozen `Data` class instead, as the `Copy` row has it: a reader per public field and no writer, and Ruby code changes a field with `Data#with`, which answers a new value and leaves the receiver as it was, since Rust's write to a field of a `Copy` value changes only that copy |
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
-| a variant's fields with names (arboard's `Error::Unknown { description }`) | by name, as Rust's pattern gives them: `deconstruct_keys` answering a Hash of the crate's field names, and a reader for each, so `in Unknown(description:)` reads as Rust's pattern does. An exception class or other class defines no `deconstruct`, since Rust's pattern with names has no position; a `Data` class (ferro-time's `Iso8601::TimePrecision`) keeps the positional `deconstruct` that `Data` gives ([ferro-time's design](gems/time.md), "Errors") |
+| a variant's fields with names (arboard's `Error::Unknown { description }`) | by name, as Rust's pattern gives them: `deconstruct_keys` answering a Hash of the crate's field names, and a reader for each, so `in Unknown(description:)` reads as Rust's pattern does. An exception class or other class defines no `deconstruct`, since Rust's pattern with names has no position; a `Data` class (ferro-time's `Iso8601::TimePrecision`) keeps the positional `deconstruct` that `Data` gives ([ferro-time's design](../../../gems/time/docs/contributors/design.md), "Errors") |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible; Ruby code stores a new variant instead |
-| a method that takes `&mut self` and changes the receiver in place (kdl's `set_name`, `clear_format`, `autoformat`) | changes the receiver and answers `nil` for the crate's `()`, or what the crate answers otherwise, by the row for its type; a frozen receiver raises `FrozenError`, and nothing a reader answered or a `dup` made changes with it ([ferro-kdl's design](gems/kdl.md), "Changes") |
-| a method answering `&mut` into a value the gem wraps in a class, or into a `Vec` (kdl's `KdlNode::name_mut`, `entries_mut`, `entry_mut`) | takes a block, the reference's scope, and yields a copy that is the caller's, unfrozen (an `Array` of copies for a `Vec`); when the block ends, however it ends, the copy is stored in the place and frozen. A receiver the block froze refuses the store with `FrozenError`, as `Array#map!` does, unless the block is already raising, and a copy that is not stored is not frozen. The loan ends once, however the block ends, an asynchronous exception included. Where Rust answers `None`, it answers `nil` and yields nothing. Without a block it answers a frozen copy, as a reader does, so a chain that would change a lost copy raises `FrozenError`. With a block it answers what the block answers ([ferro-kdl's design](gems/kdl.md), "Borrows") |
+| a method that takes `&mut self` and changes the receiver in place (kdl's `set_name`, `clear_format`, `autoformat`) | changes the receiver and answers `nil` for the crate's `()`, or what the crate answers otherwise, by the row for its type; a frozen receiver raises `FrozenError`, and nothing a reader answered or a `dup` made changes with it ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Changes") |
+| a method answering `&mut` into a value the gem wraps in a class, or into a `Vec` (kdl's `KdlNode::name_mut`, `entries_mut`, `entry_mut`) | takes a block, the reference's scope, and yields a copy that is the caller's, unfrozen (an `Array` of copies for a `Vec`); when the block ends, however it ends, the copy is stored in the place and frozen. A receiver the block froze refuses the store with `FrozenError`, as `Array#map!` does, unless the block is already raising, and a copy that is not stored is not frozen. The loan ends once, however the block ends, an asynchronous exception included. Where Rust answers `None`, it answers `nil` and yields nothing. Without a block it answers a frozen copy, as a reader does, so a chain that would change a lost copy raises `FrozenError`. With a block it answers what the block answers ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Borrows") |
 | a method answering `&mut` into a place Ruby holds as a frozen value: an enum value whole, a `Data` class, or an `Option<T>` the crate lends whole (kdl's `KdlEntry::value_mut`, `KdlNode::format_mut`, `KdlNode::ty_mut`) | takes a block, yields the frozen value (`nil` for `None`), and stores what the block answers, which must be of the place's class, or `nil` for `None` in an `Option`, and raises `TypeError` otherwise. Without a block it answers the value. With a block it answers what the block answers |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
 | an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it. A builder that is `Copy` (url's `ParseOptions`) is a frozen value instead, as the `Copy` row has it: each method answers a new one and leaves the receiver as it was, and its terminal method (`parse`) uses nothing up |
@@ -246,7 +246,7 @@ A struct the crate takes back into itself, with hidden state, is not a
 `Data` class, because `Data.define` would drop the hidden state and give
 it `with` and a constructor from its fields, which Rust code outside the
 crate cannot write. Its wrapping class keeps Rust's ownership rules
-([`gems/usage_lib.md`](gems/usage_lib.md), "Owned values"):
+([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Owned values"):
 
 - An object a function, a constructor, or `Default` answers is the
   caller's own and not frozen, as Rust's owned value is.
@@ -263,23 +263,23 @@ crate cannot write. Its wrapping class keeps Rust's ownership rules
 Ruby holds every enum variant as a value that does not change (the
 tuple-variant row), so a mutable reference into one, whatever its payload
 (a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at
-([`gems/usage_lib.md`](gems/usage_lib.md), "ParseValue").
+([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "ParseValue").
 
 Rust compiles a type for each value of a const parameter, and Ruby has
 one class, so the parameter becomes what the class's instances hold, as
 ferro-time's `Iso8601` holds its `Config`. Rust compares only values of
 one parameter, even where no method reads it, so a Ruby value of another
 parameter is as unrelated as a value of another class
-([`gems/time.md`](gems/time.md), "Units"). A unit whose Ruby counterpart
+([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Units"). A unit whose Ruby counterpart
 is a frozen value takes its parameter with `[]`, since it has no `new`,
 and `[]` reads as Rust's turbofish.
 
 Builders and fields of one name are in
-[`gems/usage_lib.md`](gems/usage_lib.md), "Builders" and "A field and a
+[`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Builders" and "A field and a
 method of one name". A method and a field that both take no argument
 cannot share a Ruby name, and the class method keeps the crate's name, so
 nothing is invented. `Default` and `new` are in
-[`gems/usage_lib.md`](gems/usage_lib.md), "Default, new, and
+[`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Default, new, and
 constructors".
 
 `X::from(v)` and `X::from_iter(iter)` are associated functions, which
@@ -335,7 +335,7 @@ which also leaves `clamp` and `between?` out, since Rust's `clamp` and
 `Ord::max` need `Ord`. A type whose `PartialEq` normalizes what its
 `PartialOrd` does not (kdl's `KdlValue` equals NaN to NaN and orders it
 nowhere) keeps both as the crate has them, so `==` is true where `<=>` is
-`nil` ([ferro-kdl's design](gems/kdl.md), "Values").
+`nil` ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Values").
 
 Every Ruby object has identity equality, and a gem adds no equality the
 crate lacks, so where the crate has no `PartialEq`, two values built
@@ -375,7 +375,7 @@ The `Copy` row has three exceptions:
 | Rust | Ruby |
 |---|---|
 | a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`. A method whose closure is its last parameter takes a block in its place; giving both raises `ArgumentError`, as does giving neither where Rust requires the closure |
-| a closure answering `Ordering` (kdl's `KdlNode::sort_by`), or a key that is `Ord` (`sort_by_key`) | a callable answering what `Array#sort`'s block answers, read as `Array#sort` reads it, through Ruby's `rb_cmpint`: an Integer by its sign, any other object by whether it is `> 0` or `< 0`, and `nil` raising `ArgumentError`, in the words `Array#sort` uses on the Ruby that runs it. Keys compare by `<=>`, whose answer is read the same way, as `Array#sort_by` reads it ([ferro-kdl's design](gems/kdl.md), "Editing entries") |
+| a closure answering `Ordering` (kdl's `KdlNode::sort_by`), or a key that is `Ord` (`sort_by_key`) | a callable answering what `Array#sort`'s block answers, read as `Array#sort` reads it, through Ruby's `rb_cmpint`: an Integer by its sign, any other object by whether it is `> 0` or `< 0`, and `nil` raising `ArgumentError`, in the words `Array#sort` uses on the Ruby that runs it. Keys compare by `<=>`, whose answer is read the same way, as `Array#sort_by` reads it ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Editing entries") |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
 | a method returning `impl Iterator`, an iterator type from Rust's standard library (url's `path_segments` answers std's `str::Split`), or one the crate defines that the next two rows do not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
 | an iterator type the crate defines, with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration`. A mutable iterator the crate lends for a block's life (kdl's `EntryIterMut`) yields each item once, so its `rewind` raises `TypeError` rather than lend an item a second time |
@@ -388,7 +388,7 @@ methods Ruby code expects of an enumerator (`peek`, `rewind`, and
 `StopIteration` at the end) are still there, except that `rewind` of a
 mutable iterator the crate lends for a block's life raises `TypeError`,
 since going back would lend an item a second time
-([ferro-kdl's design](gems/kdl.md), "Iterating with a loan"). The subclass adds only the
+([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Iterating with a loan"). The subclass adds only the
 methods and the `debug` text the crate's type has, and nothing else. An
 iterator type without `Clone` is such a subclass even when it has neither,
 so that its `dup` raises `TypeError`: a plain `Enumerator`'s `dup` makes one,
@@ -399,7 +399,7 @@ which are part of its API. An iterator type from Rust's standard library,
 such as `str::Split`, takes its Ruby counterpart, the plain `Enumerator`,
 whatever `Debug` or `Clone` it has, as a Ruby `String` stands for std's
 `String`
-([ferro-url's design](gems/url.md), "Iterators").
+([ferro-url's design](../../../gems/url/docs/contributors/design.md), "Iterators").
 
 idna's `to_user_interface` and global-hotkey's `set_event_handler` take
 a block in place of their last parameter. Rust also calls
@@ -422,7 +422,7 @@ master adds the reason, `comparator returned nil` (`bignum.c`,
 A frozen, shareable value is not consumed because Rust's move of a value
 nothing can change cannot be told from a copy, and a frozen object cannot
 record that it was used up without changing
-([`gems/time.md`](gems/time.md), "Formatting and parsing").
+([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Formatting and parsing").
 
 An `Array` loses an iterator's laziness and cannot hold an endless
 iterator.
@@ -459,21 +459,21 @@ frozen one in Ruby lets a second Ractor in, since Ruby's lock no longer
 keeps the calls one at a time. The gem then serializes the calls that
 reach the platform with a lock of its own, and a second Ractor waits its
 turn, as the error rule has it
-([ferro-global_hotkey's design](gems/global_hotkey.md), "Carbon's lock").
+([ferro-global_hotkey's design](../../../gems/global_hotkey/docs/contributors/design.md), "Carbon's lock").
 ferro-arboard's one lock, which every `Clipboard` in the process shares,
-does it for arboard ([its design](gems/arboard.md), "The system's lock").
+does it for arboard ([its design](../../../gems/arboard/docs/contributors/design.md), "The system's lock").
 A gem can also hold a crate's `Send` type behind a lock the gem adds, which
 makes the gem's type `Sync`, so the rule above holds of it. The future rfd
 answers is `Send` alone, and ferro-rfd's `Future` holds it behind a `Mutex`
 (`Sync` for what is `Send`), so a frozen one is shared and each waiter
-takes the lock for one poll ([ferro-rfd's design](gems/rfd.md),
+takes the lock for one poll ([ferro-rfd's design](../../../gems/rfd/docs/contributors/design.md),
 "Ractors").
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
 4.1 copies a typed data object only through a Marshal hook, so the class
 answers private `_dump_data` and `_load_data` around a frozen, shareable
 snapshot of the value, which Ruby hands to the receiver as it is
-([`gems/time.md`](gems/time.md), "Copies between Ractors").
+([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Copies between Ractors").
 
 A plain object (not typed data) is another case on Ruby 4.1.
 4.1.0-preview1 asks it for a Marshal hook too, so its private
@@ -489,14 +489,14 @@ such an object (arboard's `ImageData`, idna's enum values, notify-rust's
 and rfd's tuple and unit variants, rfd's `FileHandle`), so its hooks
 serve Marshal alone. A plain object that must be refused holds a typed data field with
 no hook, which Ruby 4.1 refuses with `Ractor::Error` (`Native::NoClone`
-in url, arboard, and usage-lib; [ferro-url's design](gems/url.md),
+in url, arboard, and usage-lib; [ferro-url's design](../../../gems/url/docs/contributors/design.md),
 "Builders that borrow a Url").
 
 A Rust caller can move a value without `Clone` to another thread but
 cannot copy it, so no copy exists for a hook to give, and a hook that
 made a second value (a second clipboard) would invent behavior the crate
-lacks ([ferro-arboard's design](gems/arboard.md), "Ractors", and
-[ferro-rfd's design](gems/rfd.md), "Ractors").
+lacks ([ferro-arboard's design](../../../gems/arboard/docs/contributors/design.md), "Ractors", and
+[ferro-rfd's design](../../../gems/rfd/docs/contributors/design.md), "Ractors").
 
 ### Platforms, features, and the host
 
@@ -534,7 +534,7 @@ is not deferred for that reason.
 | an item whose type is `pub(crate)`, or `pub` inside a private module that the crate does not re-export | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral. A value of such a type that the public API hands out (notify-rust's `SPEC_VERSION`) is bound by what the gem's Ruby answers for it |
 | an impl converting into or from a type of another crate that the crate does not re-export (arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`, kdl's `From<kdlv1::KdlDocument>`) | unbound; its counterpart belongs to a gem binding that crate, and the gem's RDoc says what a Rust caller has there. Where no Ferro gem binds that crate's version, as none binds kdl 4.7.1, which is not kdl's latest release, no Ruby value can hold the type, so the impl is impossible to bind, and the RDoc names the crate's method that composes the conversion, where there is one (kdl's `parse_v1`) |
 
-Each gem's design document (`docs/contributors/design/gems/<folder>.md`)
+Each gem's design document (`gems/<folder>/docs/contributors/design.md`)
 says how it marks a deprecated item, and a gem does it one way
 throughout. Deprecated is the crate's word for "prefer another item",
 and the item stays in the crate's public API at that version, so an
@@ -546,7 +546,7 @@ authors tell its users not to call it. It is not "impossible to bind",
 and no project's need for it changes that, because the crate is the only
 answer key. No code outside the crate can name a `pub(crate)` type or
 one in a private module, so its items are no part of what the gem binds
-either. [notify-rust's design](gems/notify_rust.md), "What the gem does
+either. [notify-rust's design](../../../gems/notify_rust/docs/contributors/design.md), "What the gem does
 not bind", lists its `HintMessage`, `TimeoutMessage`, `ImageMessage`,
 and handle conversions as the example.
 
@@ -577,15 +577,15 @@ gem's design document records its cases.
   Ruby raises for the same failure, as `Array#fetch` and `Hash#fetch` do:
   `IndexError` for an index out of range and `KeyError` for a missing key,
   with the panic's text (kdl's `KdlNode#[]`, [ferro-kdl's
-  design](gems/kdl.md), "Index"). A Rust test that drives the real panic
+  design](../../../gems/kdl/docs/contributors/design.md), "Index"). A Rust test that drives the real panic
   pins each such refusal.
 - An input on which the crate recurses without end, so that no stack is
   large enough and the call would end the process, is refused first with
   `ArgumentError`, naming what the cycle holds. usage-lib's `include` of a
-  file that includes itself is one (`gems/usage_lib.md`, "Include cycles").
+  file that includes itself is one (`gems/usage_lib/docs/contributors/design.md`, "Include cycles").
   It is a property of the input, not a limit the gem invents.
 - Where no check before the call can find such an input, as with usage's
-  mount `run` (`gems/usage_lib.md`, "Inputs refused when usage panics"),
+  mount `run` (`gems/usage_lib/docs/contributors/design.md`, "Inputs refused when usage panics"),
   the caught panic, known by its whole message, raises that class and
   text instead.
 - A call the crate panics on because it comes from the wrong thread, as
@@ -607,7 +607,7 @@ gem's design document records its cases.
   `RuntimeError`, from any thread, as Ruby's `Hash` raises one for a key
   added during its iteration, rather than letting the store at the
   block's end lose it (kdl's `KdlNode#entries_mut`, [ferro-kdl's
-  design](gems/kdl.md), "Borrows").
+  design](../../../gems/kdl/docs/contributors/design.md), "Borrows").
 - The gem's own machinery is not a source of errors. It waits rather
   than refuses, as Ruby's `Mutex` makes a second thread wait, never runs
   blocking work with the GVL held, and falls back to the crate's own
@@ -647,7 +647,7 @@ magnus finds the Ruby class of each type a gem wraps the first time Ruby
 wraps one, with `Module#const_get` under a `OnceLock`. Ractors that each
 make their first object at once leave one to look the class up, which may
 wait at a GC barrier, while the rest wait in the lock without joining it,
-and the process hangs ([ferro-arboard's design](gems/arboard.md),
+and the process hangs ([ferro-arboard's design](../../../gems/arboard/docs/contributors/design.md),
 "Ractors"). So `Init_` resolves that lookup for every type a gem wraps,
 on the main Ractor, and each gem's test helper calls
 `ClassLookups.watch` (`tasks/class_lookups.rb`), which fails a test in
@@ -656,7 +656,7 @@ which magnus looks a class up.
 ## Ruby's `Time` and `Date`
 
 ferro-time binds the time crate as the module `Ferro::Time`, with the
-crate's `Date` as `Ferro::Time::Date` ([`gems/time.md`](gems/time.md),
+crate's `Date` as `Ferro::Time::Date` ([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md),
 "Names"). Every Ferro gemspec loads its `version.rb`, so wherever
 ferro-time is in a bundle, `Ferro::Time` exists, and a bare `Time`
 written anywhere inside `module Ferro` resolves to it instead of Ruby's

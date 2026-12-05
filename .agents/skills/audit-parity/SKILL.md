@@ -23,7 +23,7 @@ PAGER=cat git diff <base>..<head> -- gems
 ```
 
 Read the brief you were given, the commit messages and issues the change
-cites, the gem's design document (`docs/contributors/design/gems/<name>.md`,
+cites, the gem's design document (`gems/<name>/docs/contributors/design.md`,
 where it exists), and the ADRs it cites. List every behavior the change adds or alters; each one gets checked.
 
 ## 2. Verify against the crate

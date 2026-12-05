@@ -44,7 +44,7 @@ class TestGem < Minitest::Test
 
   # Two copies of idna's tables are harmless, but two releases of idna or
   # of anything under it would let Url.parse and Ferro::Idna disagree about
-  # a domain (docs/contributors/design/gems/idna.md, "Why idna is a separate
+  # a domain (gems/idna/docs/contributors/design.md, "Why idna is a separate
   # gem"), so every package both lockfiles name is the same release in
   # both: idna, idna_adapter, every icu_ crate and its data.
   def test_url_locks_what_ferro_idna_locks

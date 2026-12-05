@@ -44,7 +44,7 @@ build is the crate's default features plus every built-in one, so
   `Cargo.toml:68`, `:74-78`; zbus 6.5.0 `src/runtime/mod.rs:57-93`,
   `src/utils.rs:139-184`). That leaves notify-rust's API, errors, and
   messages as they are, while the gem drives every future it polls
-  itself ([`notify_rust.md`](gems/notify_rust.md), "tokio and
+  itself ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "tokio and
   z-with-tokio").
 - notify-rust's `env_logger` is an optional dependency that `src/` never
   uses (`Cargo.toml:119-121`).
@@ -53,27 +53,27 @@ build is the crate's default features plus every built-in one, so
   it: the Wayland clipboard is gated on `wayland-data-control`
   (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`), which implies it, so
   a build that offers `wayland-data-control` builds it too
-  ([`arboard.md`](gems/arboard.md), "Dependencies and Cargo features").
+  ([ferro-arboard's design](../../../gems/arboard/docs/contributors/design.md), "Dependencies and Cargo features").
 - notify-rust's `debug_namespace` only switches
   `NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
   `de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with
   the features that reach only hidden items (the offered-features
   section's last paragraph).
 - url's `debugger_visualizer` cannot build from the published crate
-  ([`gems/url.md`](gems/url.md), "Cargo features").
+  ([`gems/url/docs/contributors/design.md`](../../../gems/url/docs/contributors/design.md), "Cargo features").
 - rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`,
   `wayland-backend`, `wayland-client`, and `wayland-protocols` are the
   features Cargo makes for optional dependencies that no feature lists
   with `dep:` (rfd 0.18.0 `Cargo.toml:91-134`). Each only compiles its
   crate, which rfd's code reads only under `gtk3`, `xdg-portal`, or
   `wayland`, and those turn it on ([ferro-rfd's
-  design](gems/rfd.md), "Backends and Cargo features").
+  design](../../../gems/rfd/docs/contributors/design.md), "Backends and Cargo features").
 - kdl's `kdlv1` is the feature Cargo makes for its optional dependency on
   kdl 4.7.1, which no feature lists with `dep:` (kdl 6.7.1 `Cargo.toml:52`,
   `:75-78`).
   Only `v1` turns it on, and no code in kdl's `src/` is gated on
   `feature = "kdlv1"`: the `v1` code names the crate directly
-  ([ferro-kdl's design](gems/kdl.md), "Cargo features").
+  ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Cargo features").
 
 ### Features that change or replace behavior
 
@@ -84,7 +84,7 @@ One build cannot hold both sides of these.
   (`src/entry.rs:184-185`). Its `v1-fallback` makes every `parse`, and the
   `FromStr` of all types but `KdlNode`, read KDL 1 where KDL 2 fails
   (`src/document.rs:347-369`, `src/node.rs:812-818`), so a text that
-  raised `KdlError` is data ([ferro-kdl's design](gems/kdl.md), "Cargo
+  raised `KdlError` is data ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Cargo
   features").
 - usage-lib's `validation` evaluates expressions its default build
   refuses, and its `unstable_choices_env` reads choices from the
@@ -95,12 +95,12 @@ One build cannot hold both sides of these.
   `markdown` and `manpage` under it, each need `cli-help`
   (`Cargo.toml:45-64`), so a build can leave `cli-help` out only by
   leaving out the renderers with it, which takes them out of what Ruby
-  can reach ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo
+  can reach ([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Cargo
   features").
 - rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its build
   script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
 - time's `large-dates` widens years to ±999,999 and changes `Display`
-  and RFC 2822 ([`gems/time.md`](gems/time.md), "Large dates").
+  and RFC 2822 ([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Large dates").
   ferro-time forwards it to time and to its vendored time-macros
   (`time_macros/large-dates`), as time's own feature turns on
   time-macros' (time 0.3.55 `Cargo.toml`), so the gem's macros read the
@@ -108,7 +108,7 @@ One build cannot hold both sides of these.
 - notify-rust's `preview-macos-un` replaces the macOS backend and its
   API (notify-rust 4.19.0 `src/lib.rs:183-204`), and works only inside a
   signed app bundle that Launch Services started; its tests build one
-  around the test's Ruby ([`notify_rust.md`](gems/notify_rust.md),
+  around the test's Ruby ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md),
   "macOS with preview-macos-un").
 - notify-rust's `z`, its default, is zbus. Beside `d` it makes every
   Linux call go through zbus unless `DBUSRS` is set, where a build
@@ -118,12 +118,12 @@ One build cannot hold both sides of these.
   building `d` or `d_vendored` in its place, which notify-rust's README
   describes (`README.md:67-69`); with neither, notify-rust does not
   compile on Linux (`src/xdg/mod.rs:394-399`)
-  ([`notify_rust.md`](gems/notify_rust.md), "Cargo features and
+  ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "Cargo features and
   dependencies").
 - arboard's `wayland-data-control` makes a clipboard on a Wayland
   session try the Wayland protocol before X11 (arboard 3.7.0
   `src/platform/linux/mod.rs:132-149`), which changes what a Ruby caller
-  reads and writes there ([`arboard.md`](gems/arboard.md), "Wayland").
+  reads and writes there ([ferro-arboard's design](../../../gems/arboard/docs/contributors/design.md), "Wayland").
 
 ### Features that need what not every machine has
 
@@ -132,9 +132,9 @@ One build cannot hold both sides of these.
   `ruby.exe` whose manifest does not select ComCtl32 v6, as the stock
   one's does not. That is a requirement the crate puts on its host
   application, so the gem supplies the equivalent, a manifest in its
-  extension ([ferro-rfd's design](gems/rfd.md), "common-controls-v6").
+  extension ([ferro-rfd's design](../../../gems/rfd/docs/contributors/design.md), "common-controls-v6").
 - notify-rust's `d` links `libdbus-1`, and `d_vendored` builds it from
-  source ([`notify_rust.md`](gems/notify_rust.md), "Cargo features and
+  source ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "Cargo features and
   dependencies").
 
 A default feature that needs a system library may be left out at
@@ -147,20 +147,20 @@ the features wanted; rfd's `wayland` is such a case.
 |---|---|---|---|
 | ferro-rfd | `--no-default-features --features=gtk3` | GTK3 dialogs on Linux, as Tauri's dialog plugin builds; needs GTK 3's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
 | ferro-rfd | `--no-default-features --features=gtk4` | GTK4 dialogs on Linux; needs GTK 4.10's headers or later | the same |
-| ferro-rfd | `--no-default-features --features=xdg-portal` | the portal without `wayland`, so the extension builds and runs without libwayland; a Wayland parent is no parent ([ferro-rfd's design](gems/rfd.md), "Backends and Cargo features") | leaves out the default `wayland` |
-| ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](gems/rfd.md), "common-controls-v6") | coexists, and changes behavior |
+| ferro-rfd | `--no-default-features --features=xdg-portal` | the portal without `wayland`, so the extension builds and runs without libwayland; a Wayland parent is no parent ([ferro-rfd's design](../../../gems/rfd/docs/contributors/design.md), "Backends and Cargo features") | leaves out the default `wayland` |
+| ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](../../../gems/rfd/docs/contributors/design.md), "common-controls-v6") | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify_rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
-| ferro-usage_lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.5.0 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | coexists, and changes behavior |
-| ferro-usage_lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | replaces the defaults |
+| ferro-usage_lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.5.0 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Cargo features") | coexists, and changes behavior |
+| ferro-usage_lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage_lib/docs/contributors/design.md`](../../../gems/usage_lib/docs/contributors/design.md), "Cargo features") | replaces the defaults |
 | ferro-usage_lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
 | ferro-usage_lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
-| ferro-kdl | `--features=v1` | reads KDL version 1.0.0: `parse_v1` on the four types that parse, `v1_to_v2`, `v2_to_v1`, and `ensure_v1`; links kdl 4.7.1 and its dependencies, and a KDL 1 parse's memory grows with the square of the nesting depth ([ferro-kdl's design](gems/kdl.md), "Cargo features") | coexists, and changes behavior |
-| ferro-kdl | `--features=v1-fallback` | implies `v1`, and every `parse`, and `from_str` but `KdlNode`'s, reads KDL 1 where KDL 2 fails ([ferro-kdl's design](gems/kdl.md), "Falling back to KDL 1") | coexists, and changes behavior |
-| ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
-| ferro-notify_rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | coexists |
+| ferro-kdl | `--features=v1` | reads KDL version 1.0.0: `parse_v1` on the four types that parse, `v1_to_v2`, `v2_to_v1`, and `ensure_v1`; links kdl 4.7.1 and its dependencies, and a KDL 1 parse's memory grows with the square of the nesting depth ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Cargo features") | coexists, and changes behavior |
+| ferro-kdl | `--features=v1-fallback` | implies `v1`, and every `parse`, and `from_str` but `KdlNode`'s, reads KDL 1 where KDL 2 fails ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Falling back to KDL 1") | coexists, and changes behavior |
+| ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([ferro-arboard's design](../../../gems/arboard/docs/contributors/design.md), "Wayland") | coexists, and changes behavior |
+| ferro-notify_rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify_rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
-| ferro-notify_rust | `--no-default-features --features=d` | dbus-rs alone on Linux, for every call whatever `DBUSRS` holds, with no async methods, no `Future` there, and no `Error::Zbus`; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | leaves out the default `z` |
+| ferro-notify_rust | `--no-default-features --features=d` | dbus-rs alone on Linux, for every call whatever `DBUSRS` holds, with no async methods, no `Future` there, and no `Error::Zbus`; needs libdbus-1's headers ([ferro-notify_rust's design](../../../gems/notify_rust/docs/contributors/design.md), "The Linux handle with dbus-rs") | leaves out the default `z` |
 | ferro-notify_rust | `--no-default-features --features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | leaves out the default `z` |
 
 A feature is offered unless offering it is impossible. The crate is the

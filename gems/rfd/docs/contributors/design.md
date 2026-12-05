@@ -13,8 +13,8 @@ explains the gem to the people who change it: how its Ruby and Rust
 halves divide the work, why each translation from Rust is the one it is,
 how it keeps a dialog from stalling Ruby or crashing the process, where
 the traps are, and what the gem leaves unbound. The rules every gem
-follows are in [`translation.md`](../translation.md) and
-[`cargo-features.md`](../cargo-features.md); this document records how
+follows are in [`translation.md`](../../../../docs/contributors/design/translation.md) and
+[`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md); this document records how
 ferro-rfd applies them and the cases they leave to the gem.
 
 ## Sources
@@ -483,7 +483,7 @@ sync dialog is open raises when it closes, and the person's answer is
 discarded. The RDoc and README say so. A future's answer is not lost
 that way ("Futures").
 
-The design is ferro-arboard's ([`arboard.md`](arboard.md), "The GVL and
+The design is ferro-arboard's ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "The GVL and
 the clipboard's lock"). ferro-global_hotkey copies ferro-rfd's, and
 ferro-notify_rust takes ferro-rfd's wait on a future.
 
@@ -709,7 +709,7 @@ reaches rfd as it is, and so does a subclass of ferro-rfd's class. A
 value of another kind, or of an unnamed class, raises `TypeError`, and
 one missing a field of its kind raises `NoMethodError` naming it. The
 kind cannot come from the fields alone, since Xlib and Xcb windows both
-have `window` and `visual_id`. [`repository.md`](../repository.md),
+have `window` and `visual_id`. [`repository.md`](../../../../docs/contributors/design/repository.md),
 "Window handles between gems", says why handles cross between gems this
 way rather than through a shared gem.
 
@@ -865,7 +865,7 @@ option set's CI job.
 
 ## Backends and Cargo features
 
-rfd's features sort as [`cargo-features.md`](../cargo-features.md) has
+rfd's features sort as [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md) has
 it. `cargo metadata` lists fourteen for rfd 0.18.0: `default`, the six
 others in its `[features]` table (`Cargo.toml:38-56`), and seven that
 Cargo makes for optional dependencies that no feature lists with `dep:`
@@ -1059,14 +1059,14 @@ says `freeze` drops.
 `Init_` resolves magnus's lazy class lookup for each wrapped type, `Future`
 and `NoClone`, on the main Ractor, so that Ractors which each make their
 first object at once never race for it ([ferro-arboard's
-design](arboard.md), "Ractors", has the hang). The test helper's
+design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test helper's
 `ClassLookups.watch` fails a test in which magnus looks a class up, so a
 wrapped type added later without the line fails the suite that wraps it.
 
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection
 while the main Ractor has another thread asleep and its main thread
-waits in `Ractor#value`. [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+waits in `Ractor#value`. [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
 barrier on Windows", traces the bug, and the gem's README describes it
 for users.
 
@@ -1091,7 +1091,7 @@ The gem carries magnus 0.9.4 in `vendor/magnus_rfd`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for
-the reasons in [`repository.md`](../repository.md), "Builds", and the
+the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md), "Builds", and the
 comments in `Cargo.toml` and `extconf.rb` say when each goes.
 `extconf.rb` also reads Cargo's `--features` and `--no-default-features`
 and hands them to rb_sys, refusing a bare `--features`, as

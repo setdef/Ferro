@@ -359,7 +359,7 @@ FERRO_GEMS = [
     test_hooks: true,
     # arboard's Wayland data-control clipboard, which arboard leaves off and
     # which changes the clipboard a Ruby caller reaches on a Wayland session
-    # (docs/contributors/design/gems/arboard.md, "Dependencies and Cargo
+    # (gems/arboard/docs/contributors/design.md, "Dependencies and Cargo
     # features").
     option_sets: { "wayland-data-control" => %w[--features=wayland-data-control] },
     option_platforms: { "wayland-data-control" => %w[linux] },
@@ -376,7 +376,7 @@ FERRO_GEMS = [
       # The extension proves it loads and runs arboard's code by formatting
       # arboard's Debug texts, as the debug methods do through Native. A
       # Clipboard would open the desktop of whoever runs the check, which only
-      # the desktop tests may do (docs/contributors/design/gems/arboard.md,
+      # the desktop tests may do (gems/arboard/docs/contributors/design.md,
       # "Tests").
       error = Ferro::Arboard::Error::ContentNotAvailable.new.debug
       abort "ContentNotAvailable debugs as \#{error.inspect}" unless error.start_with?('ContentNotAvailable - "')
@@ -400,7 +400,7 @@ FERRO_GEMS = [
     platform_probe: %(require "ferro/rfd"; print Ferro::Rfd.const_get(:PLATFORM)),
     # rfd's other Linux backends, which exclude its default portal, the
     # portal without Wayland, and Windows' task dialogs
-    # (docs/contributors/design/gems/rfd.md, "Backends and Cargo features").
+    # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
     option_sets: {
       "gtk3" => %w[--no-default-features --features=gtk3],
       "gtk4" => %w[--no-default-features --features=gtk4],
@@ -505,7 +505,7 @@ FERRO_GEMS = [
     RUBY
     test_hooks: true,
     # notify-rust's UNUserNotificationCenter backend for macOS
-    # (docs/contributors/design/gems/notify_rust.md, "Cargo features and
+    # (gems/notify_rust/docs/contributors/design.md, "Cargo features and
     # dependencies").
     option_sets: {
       "preview-macos-un" => %w[--features=preview-macos-un],
@@ -647,7 +647,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/time"; print "any"),
     # time's wider years, which change Display and RFC 2822
-    # (docs/contributors/design/gems/time.md, "Large dates"). The
+    # (gems/time/docs/contributors/design.md, "Large dates"). The
     # extension's [features] table forwards it to time and to the vendored
     # time-macros, so the macros read the wider years too.
     option_sets: { "large-dates" => %w[--features=large-dates] },
@@ -694,7 +694,7 @@ FERRO_GEMS = [
     # usage-lib's features that change what a parse accepts, and its
     # default renderers left out, all of them or all but cli-help, which
     # the Markdown and man page renderers need
-    # (docs/contributors/design/gems/usage_lib.md, "Cargo features").
+    # (gems/usage_lib/docs/contributors/design.md, "Cargo features").
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],
@@ -769,7 +769,7 @@ FERRO_GEMS = [
     platform_probe: %(require "ferro/kdl"; print "any"),
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1
-    # (docs/contributors/design/gems/kdl.md, "Cargo features"). kdl is pure
+    # (gems/kdl/docs/contributors/design.md, "Cargo features"). kdl is pure
     # computation, so each changes code on every system.
     option_sets: { "v1" => %w[--features=v1], "v1-fallback" => %w[--features=v1-fallback] },
     option_platforms: { "v1" => FerroGem::PLATFORMS, "v1-fallback" => FerroGem::PLATFORMS },

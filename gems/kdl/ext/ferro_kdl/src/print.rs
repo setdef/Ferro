@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Refuses the prints on which kdl 6.7.1 panics
-//! (`docs/contributors/design/gems/kdl.md`, "Printing too deeply").
+//! (`gems/kdl/docs/contributors/design.md`, "Printing too deeply").
 //!
 //! `Display` for `KdlNode` writes a node that has no format data after four
 //! columns for each level it nests, and writes a closing brace the same way

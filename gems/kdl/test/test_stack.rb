@@ -9,7 +9,7 @@ require "test_helper"
 
 # kdl recurses once for each level of a document, with no limit, so the gem
 # runs each call that recurses on a thread with a large stack, and frees a
-# document without recursion (docs/contributors/design/gems/kdl.md, "Stack
+# document without recursion (gems/kdl/docs/contributors/design.md, "Stack
 # overflow"). Each test runs in a child Ruby, since an overflow ends the
 # process or hangs the thread, which would end or stop the suite.
 class TestStack < Minitest::Test

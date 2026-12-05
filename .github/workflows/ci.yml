@@ -377,7 +377,7 @@ jobs:
             os: windows-latest
             ruby: "4.0"
           # notify-rust's UNUserNotificationCenter backend
-          # (docs/contributors/design/gems/notify_rust.md, "Cargo features
+          # (gems/notify_rust/docs/contributors/design.md, "Cargo features
           # and dependencies"),
           # whose desktop tests launch an application bundle around the
           # runner's Ruby.

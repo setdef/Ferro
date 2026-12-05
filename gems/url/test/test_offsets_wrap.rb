@@ -12,7 +12,7 @@ require "test_helper"
 # query_start and fragment_start with plain u32 arithmetic after its
 # to_u32(..).unwrap() of the path's end, so a release build wraps them
 # where it should panic. The gem puts the Url back and raises
-# ParseError::Overflow (docs/contributors/design/gems/url.md, "Url is an
+# ParseError::Overflow (gems/url/docs/contributors/design.md, "Url is an
 # entity").
 #
 # The Url holds 4 GiB that url writes, and the gem's copy of it another 4

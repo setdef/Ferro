@@ -4,7 +4,7 @@
 //! What differs by platform: its name, which window handles rfd takes
 //! there, and on macOS, the thread checks rfd would otherwise fail with a
 //! panic and the lookup of a window by its number
-//! (`docs/contributors/design/gems/rfd.md`, "Threads and event loops" and
+//! (`gems/rfd/docs/contributors/design.md`, "Threads and event loops" and
 //! "`AppKit` windows by number").
 
 use crate::handles::{ParentSpec, WindowSpec};
@@ -120,7 +120,7 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
 /// a Wayland display's `wl_display` to libwayland-client, only as a pair
 /// (rfd `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
 /// `wayland.rs:33-41`). Every other backend compares or ignores them
-/// (`docs/contributors/design/gems/rfd.md`, "Wayland").
+/// (`gems/rfd/docs/contributors/design.md`, "Wayland").
 pub const READS_WAYLAND: bool = PORTAL && cfg!(feature = "wayland");
 
 /// The gem's refusal of a Wayland window with a Wayland display where rfd
@@ -220,7 +220,7 @@ mod apple {
     }
 
     /// What `debug` raises from another thread when no app runs to reach
-    /// the main thread through (`docs/contributors/design/gems/rfd.md`,
+    /// the main thread through (`gems/rfd/docs/contributors/design.md`,
     /// "`AppKit` windows by number"): `ThreadError`, Ruby's
     /// class for a wait that could never finish, since nothing would drain
     /// the main queue (the error rule in `docs/contributors/design/translation.md`).

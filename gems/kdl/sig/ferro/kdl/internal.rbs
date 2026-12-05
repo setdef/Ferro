@@ -197,7 +197,7 @@ module Ferro
 
     # What FormatConfig and FormatConfigBuilder share: freezing one freezes
     # the native value it holds, which makes a frozen one shareable between
-    # Ractors (docs/contributors/design/gems/kdl.md, "Formatting
+    # Ractors (gems/kdl/docs/contributors/design.md, "Formatting
     # configuration"). Private to the gem.
     module NotClone
       @native: Native::FormatConfig | Native::FormatConfigBuilder
@@ -304,7 +304,7 @@ module Ferro
     end
 
     # A loan of a native value's place to the block of a `&mut` accessor
-    # (docs/contributors/design/gems/kdl.md, "The loan"). It lasts while
+    # (gems/kdl/docs/contributors/design.md, "The loan"). It lasts while
     # the block given to `during` runs, and ends with the store `finish`
     # runs or, when nothing stored, when that block ends, however it ends.
     # Asynchronous exceptions wait while it starts, while a store runs,
@@ -334,7 +334,7 @@ module Ferro
       def release: () -> void
     end
 
-    # What a mutable iterator lends (docs/contributors/design/gems/kdl.md,
+    # What a mutable iterator lends (gems/kdl/docs/contributors/design.md,
     # "Iterating with a loan"): where it stands, the item it gave last and
     # has not stored, the item `peek` lent ahead, and whether its block has
     # ended. Each step runs under its lock, so two threads never lend one

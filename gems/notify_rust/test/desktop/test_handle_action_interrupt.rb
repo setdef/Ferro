@@ -12,7 +12,7 @@ require "test_helper"
 # either wait: by Thread#kill, by Timeout, and by exiting. The gem runs
 # notify-rust's wait on a thread of its own, so the Ruby call ends while
 # that thread dies with the process, as a Rust program's does
-# (docs/contributors/design/gems/notify_rust.md, "A wait for the person on
+# (gems/notify_rust/docs/contributors/design.md, "A wait for the person on
 # Linux"). Each test runs a child Ruby, which test_helper's in_child kills
 # if it cannot finish, so a wait that cannot end fails the test and does
 # not hang the suite. No notification has the id 4242, so only the

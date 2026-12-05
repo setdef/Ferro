@@ -9,7 +9,7 @@ require "test_helper"
 
 # rfd's enums: unit variants are frozen constants, tuple variants are
 # classes whose fields are positional, Default is .default
-# (docs/contributors/design/gems/rfd.md, "Enums").
+# (gems/rfd/docs/contributors/design.md, "Enums").
 class TestEnums < Minitest::Test
   include RfdSuite
 

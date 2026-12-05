@@ -44,7 +44,7 @@ require_relative "usage_lib/warn"
 require_relative "usage_lib/parse"
 # usage has its help, Markdown, and man page renderers, and the error its
 # template engine raises, only with the features that build them
-# (docs/contributors/design/gems/usage_lib.md, "Cargo features").
+# (gems/usage_lib/docs/contributors/design.md, "Cargo features").
 if Ferro::UsageLib::FEATURES.include?("cli-help")
   require_relative "usage_lib/tera_error"
   require_relative "usage_lib/docs"

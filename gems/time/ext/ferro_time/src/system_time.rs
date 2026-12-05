@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Ruby's `::Time` as std's `SystemTime`
-//! (`docs/contributors/design/gems/time.md`, "System time"),
+//! (`gems/time/docs/contributors/design.md`, "System time"),
 //! and time's impls with it (time 0.3.55
 //! `src/interop/offsetdatetime_systemtime.rs`,
 //! `src/interop/utcdatetime_systemtime.rs`,
 //! `src/interop/systemdatetime_timestamp.rs`, and `Add` and `Sub` of
 //! `SignedDuration` for `SystemTime` in `src/signed_duration.rs:1939-2000`),
-//! on either side (`docs/contributors/design/gems/time.md`,
+//! on either side (`gems/time/docs/contributors/design.md`,
 //! "System time").
 //!
 //! A `::Time` crosses as its whole seconds since the epoch and its

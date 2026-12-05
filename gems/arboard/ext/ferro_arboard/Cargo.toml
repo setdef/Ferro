@@ -19,7 +19,7 @@ crate-type = ["cdylib"]
 # arboard leaves off, changes which clipboard a Ruby caller reaches on a
 # Wayland session, so it is the gem's own feature below
 # (docs/contributors/design/cargo-features.md;
-# docs/contributors/design/gems/arboard.md, "Dependencies and Cargo features").
+# gems/arboard/docs/contributors/design.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
 # to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
@@ -28,7 +28,7 @@ rb-sys = "0.9.130"
 
 # The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
 # pins and with the feature arboard enables there, so a Rust test can drive the
-# panic the image guard refuses (docs/contributors/design/gems/arboard.md, "The
+# panic the image guard refuses (gems/arboard/docs/contributors/design.md, "The
 # image guard").
 [target.'cfg(not(target_os = "macos"))'.dev-dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["png"] }

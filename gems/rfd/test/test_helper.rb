@@ -38,7 +38,7 @@ module RfdSuite
   LIB = File.expand_path("../lib", __dir__)
 
   # The Cargo features the extension was built with
-  # (docs/contributors/design/gems/rfd.md, "Backends and Cargo features").
+  # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
   FEATURES = Ferro::Rfd::FEATURES
 
   # Whether rfd's XDG desktop portal backend serves this build: Linux, with
@@ -49,7 +49,7 @@ module RfdSuite
   GTK3 = PLATFORM == :linux && FEATURES.include?("gtk3")
 
   # Whether this build's rfd reads through a Wayland window and display:
-  # the portal built with wayland (docs/contributors/design/gems/rfd.md, "Wayland").
+  # the portal built with wayland (gems/rfd/docs/contributors/design.md, "Wayland").
   READS_WAYLAND = PORTAL && FEATURES.include?("wayland")
 
   private def skip_unless_platform(platform)
@@ -61,7 +61,7 @@ module RfdSuite
   end
 
   # Whether this build's rfd runs GTK4, which raises Error without a display
-  # (docs/contributors/design/gems/rfd.md, "The GTK backends").
+  # (gems/rfd/docs/contributors/design.md, "The GTK backends").
   GTK4 = PLATFORM == :linux && FEATURES.include?("gtk4")
 
   # Whether a terminal method that rfd runs without a window, off the

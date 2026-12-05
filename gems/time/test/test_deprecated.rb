@@ -9,7 +9,7 @@ require "test_helper"
 
 # time's deprecated items are bound, and each warns as Ruby warns of a
 # deprecated item when its deprecation warnings are on
-# (docs/contributors/design/gems/time.md, "Deprecated items"): a constant
+# (gems/time/docs/contributors/design.md, "Deprecated items"): a constant
 # through deprecate_constant, a method through Kernel#warn's deprecated
 # category, which names the caller's line.
 class TestDeprecated < Minitest::Test
@@ -63,7 +63,7 @@ class TestDeprecated < Minitest::Test
   end
 
   # The two variants whose one field is +Infallible+ have no value, so
-  # their classes have no instance (docs/contributors/design/gems/time.md,
+  # their classes have no instance (gems/time/docs/contributors/design.md,
   # "Variants no value can have"), and each sits under its enum's class, where
   # +rescue+ finds it.
   def test_the_infallible_variants_have_no_instances

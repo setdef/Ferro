@@ -16,21 +16,21 @@ crate-type = ["cdylib"]
 # preview-macos-un, d, and d_vendored, are offered at install, below, so
 # --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
 # and env_logger are dropped, as docs/contributors/design/cargo-features.md
-# sorts them and docs/contributors/design/gems/notify_rust.md, "Cargo features
+# sorts them and gems/notify_rust/docs/contributors/design.md, "Cargo features
 # and dependencies", says why.
 notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # chrono, notify-rust's own, to build the DateTime `schedule` takes
-# (docs/contributors/design/gems/notify_rust.md, "Conversions").
+# (gems/notify_rust/docs/contributors/design.md, "Conversions").
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
 # notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
 # pins for it: notify-rust returns mac-usernotifications's settings types
 # without exporting their names, and one of its errors holds futures-channel's
 # Canceled, so the native layer names them through their crates to build the
-# values Ruby holds (docs/contributors/design/gems/notify_rust.md,
+# values Ruby holds (gems/notify_rust/docs/contributors/design.md,
 # "Dependencies").
 mac-usernotifications = { version = "0.3.1", optional = true }
 futures-channel = { version = "0.3.34", optional = true }

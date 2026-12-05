@@ -1899,11 +1899,11 @@ module Ferro
       def self.iso_week_date: ([Integer, Integer, Integer] parts) -> [Integer, Integer, Weekday]
       # The native form of a description: a version 3 description itself, a
       # well-known format's name, an ISO 8601 configuration's settings, or
-      # format items (docs/contributors/design/gems/time.md, "Formatting and
+      # format items (gems/time/docs/contributors/design.md, "Formatting and
       # parsing" and "Crossing to Rust").
       def self.description: (FormatDescription::description description) -> native_description
       # The native form of an item, or an Array of items of one family, used
-      # as a description (docs/contributors/design/gems/time.md, "Crossing to
+      # as a description (gems/time/docs/contributors/design.md, "Crossing to
       # Rust").
       def self.items_description: (FormatDescription::item | Array[FormatDescription::item] description) -> [Symbol, Object]
       # The field a format item's `new` keeps, checked as Rust's type checker
@@ -1996,14 +1996,14 @@ module Ferro
       # The nanoseconds from `now`, a reading of the monotonic clock in
       # nanoseconds, to `instant`, a reading in seconds, a fraction of a
       # nanosecond dropped toward the past
-      # (docs/contributors/design/gems/time.md, "std's Instant").
+      # (gems/time/docs/contributors/design.md, "std's Instant").
       def self.instant_offset: (Object instant, Integer now) -> Integer
       # InstantExt's `name` on `instant` with `duration`: the resulting
       # reading of the monotonic clock, as a Rational number of seconds, or
       # `nil` where a `checked_` method answers `None`.
       def self.instant_signed: (Numeric instant, :add_signed | :sub_signed | :checked_add_signed | :checked_sub_signed name, Object duration) -> Rational?
       # The whole seconds and nanoseconds since the epoch of Ruby's `time`,
-      # the parts of a `SystemTime` (docs/contributors/design/gems/time.md,
+      # the parts of a `SystemTime` (gems/time/docs/contributors/design.md,
       # "System time").
       def self.system_time: (::Time time) -> [Integer, Integer]
       # Ruby's ::Time, in UTC, at `seconds` and `nanoseconds` after the epoch.

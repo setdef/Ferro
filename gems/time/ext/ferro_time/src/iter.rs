@@ -3,7 +3,7 @@
 
 //! time's `iter` module: `DateIter`, `MonthIter`, `WeekdayIter`, and
 //! `Rev` (time 0.3.55 `src/iter/*.rs`;
-//! `docs/contributors/design/gems/time.md`, "Iterators").
+//! `gems/time/docs/contributors/design.md`, "Iterators").
 //!
 //! Each public iterator is a Ruby subclass of `Enumerator`, whose own
 //! methods read only Enumerator's data, so the Rust iterator lives in a
@@ -13,7 +13,7 @@
 //! `Mutex`, as `Parsed`'s does. The lock is held only to clone the iterator
 //! out or write it back: every crate call works on the copy, so no Ruby
 //! code, and no crate code, runs under it
-//! (`docs/contributors/design/gems/url.md`,
+//! (`gems/url/docs/contributors/design.md`,
 //! "Nothing of Ruby's under a Url's lock"). A month crosses as its number and
 //! a weekday as its days from Monday, as everywhere in the gem.
 
@@ -43,7 +43,7 @@ pub enum State<T> {
 
 /// A native iterator as its Ruby object holds it: where it stands, and
 /// where `rewind` takes it back to, the place it stood when it was made or
-/// copied (`docs/contributors/design/gems/time.md`, "Iterators").
+/// copied (`gems/time/docs/contributors/design.md`, "Iterators").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Iterating<T> {
     /// Where the iterator stood when it was made or copied.
@@ -158,7 +158,7 @@ macro_rules! held {
         impl Default for $wrapper {
             /// What Ruby's allocator makes before `initialize_copy` or
             /// `_load_data` replaces it: a value time's public API also
-            /// builds (`docs/contributors/design/gems/time.md`,
+            /// builds (`gems/time/docs/contributors/design.md`,
             /// "Mutable values").
             fn default() -> Self {
                 Self::live($placeholder)
@@ -200,7 +200,7 @@ fn consuming(name: &str) -> Result<&'static str, Failure> {
 }
 
 /// time's two `Rev` types, which Ruby holds in one class
-/// (`docs/contributors/design/gems/time.md`, "Rev").
+/// (`gems/time/docs/contributors/design.md`, "Rev").
 #[derive(Clone, PartialEq, Eq)]
 pub enum Reversed {
     /// `Rev<MonthIter>`.
@@ -260,7 +260,7 @@ pub trait Cycle: Clone + PartialEq + Debug {
     fn any_numbers(&mut self, f: &mut dyn FnMut(u8) -> bool) -> bool;
 
     /// `max`, `min`, and `is_sorted`, which only month iterators have
-    /// (`docs/contributors/design/gems/time.md`, "Rev").
+    /// (`gems/time/docs/contributors/design.md`, "Rev").
     fn ordered(&self) -> Option<Ordered>;
 }
 
@@ -550,7 +550,7 @@ where
 /// `count` or `last` on one of the infinite iterators: each takes the
 /// iterator by value, so it is used up, and then time panics, so the gem
 /// refuses with `RangeError` and time's message, never calling it
-/// (`docs/contributors/design/gems/time.md`,
+/// (`gems/time/docs/contributors/design.md`,
 /// "Methods that take the iterator by value").
 fn cycle_infinite<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<(), Error>
 where
@@ -573,7 +573,7 @@ where
 /// to the block. `yield_value` runs the block under `rb_protect`, so an
 /// exception or a `break` comes back as an `Err`, which stops time's loop
 /// and resumes in Ruby once this returns
-/// (`docs/contributors/design/gems/time.md`, "all and any"). time's overrides
+/// (`gems/time/docs/contributors/design.md`, "all and any"). time's overrides
 /// leave the iterator unchanged, so nothing is written back.
 fn cycle_test<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<bool, Error>
 where
@@ -712,7 +712,7 @@ macro_rules! native_class {
         let class = $native.define_class($name, $ruby.class_object())?;
         class.define_alloc_func::<$wrapper>();
         // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-        // Ractor races for it (docs/contributors/design/gems/time.md, "The GVL
+        // Ractor races for it (gems/time/docs/contributors/design.md, "The GVL
         // and Ractors").
         let _ = <$wrapper as magnus::TypedData>::class($ruby);
         class.define_method("initialize_copy", method!(initialize_copy::<$wrapper>, 1))?;

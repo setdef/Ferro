@@ -6,7 +6,7 @@
 //! `src/interop/timestamp_utcdatetime.rs`,
 //! `src/interop/offsetdatetime_timestamp.rs`,
 //! `src/interop/systemdatetime_timestamp.rs`;
-//! `docs/contributors/design/gems/time.md`, "Timestamp").
+//! `gems/time/docs/contributors/design.md`, "Timestamp").
 //!
 //! A `Timestamp` holds a Unix time in seconds and nanoseconds, over the
 //! range of a `UtcDateTime`. Its readers, `replace_*`, and arithmetic
@@ -14,7 +14,7 @@
 //! `datetime.rs`; `Timestamp` has no `truncate_to_*`, so it has its own
 //! module. Each conversion time panics on is refused first with
 //! `RangeError` and time's own message
-//! (`docs/contributors/design/gems/time.md`, "Panics").
+//! (`gems/time/docs/contributors/design.md`, "Panics").
 
 use std::time::SystemTime;
 

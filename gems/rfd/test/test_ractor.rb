@@ -10,11 +10,11 @@ require "test_helper"
 # rfd's builders are Send (src/file_dialog.rs:32-35,
 # src/message_dialog.rs:24-26), so the extension is marked Ractor-safe and a
 # shareable builder or FileHandle may cross Ractors
-# (docs/contributors/design/gems/rfd.md, "Ractors"). Without rb_ext_ractor_safe,
+# (gems/rfd/docs/contributors/design.md, "Ractors"). Without rb_ext_ractor_safe,
 # every native call from a non-main Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug that docs/contributors/design/gems/arboard.md describes ("Ruby
+# barrier bug that gems/arboard/docs/contributors/design.md describes ("Ruby
 # 4.0's Ractor barrier on Windows"): a GC inside a Ractor waits forever while
 # the main Ractor has a sleeping thread, and Minitest and the watchdog keep
 # some. Elsewhere it runs in this process.
@@ -103,7 +103,7 @@ class TestRactor < Minitest::Test
   # Ractor can get a copy, and Ruby cannot move a typed data object: the
   # send is refused, with Ruby 4.0's TypeError from Future#initialize_copy
   # or Ruby 4.1's Ractor::Error, which has no hook to copy the native
-  # future with (docs/contributors/design/gems/rfd.md, "Ractors").
+  # future with (gems/rfd/docs/contributors/design.md, "Ractors").
   def test_an_unfrozen_future_is_refused_to_another_ractor
     refusal = run_script(<<~RUBY)
       -> do

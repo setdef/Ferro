@@ -6,11 +6,11 @@
 //! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
 //!
 //! A parse runs without the GVL, since it can run a `choices run=` or a mount's
-//! command (`docs/contributors/design/gems/usage_lib.md`, "The GVL"). Its output
+//! command (`gems/usage_lib/docs/contributors/design.md`, "The GVL"). Its output
 //! is held whole by a `ParseOutput` object that is the caller's own, not
 //! frozen, whose readers convert each field when read and hand out the parse's
 //! own `Arc`s of flags and arguments
-//! (`docs/contributors/design/gems/usage_lib.md`, "`ParseOutput`").
+//! (`gems/usage_lib/docs/contributors/design.md`, "`ParseOutput`").
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -30,7 +30,7 @@ use crate::stack::{dismantle_output, Nested};
 use crate::{gvl, on, settle};
 
 /// `Ferro::UsageLib::ParseOutput`, holding usage's output of a parse: the caller's
-/// own, with a writer per field (`docs/contributors/design/gems/usage_lib.md`,
+/// own, with a writer per field (`gems/usage_lib/docs/contributors/design.md`,
 /// "`ParseOutput`"). usage's `ParseOutput` is not `Clone`, so the class has no
 /// allocator, and `dup` and another Ractor's copy raise, as for `Parser`.
 #[magnus::wrap(
@@ -122,7 +122,7 @@ fn constant(ruby: &Ruby, path: &str) -> Result<Value, Error> {
 /// A variant of a `#[non_exhaustive]` enum that a later usage adds, which this
 /// gem does not bind: a value of the enum's module whose `debug` is usage's
 /// text for it, as `UsageErr`'s falls back to its base class
-/// (`docs/contributors/design/gems/usage_lib.md`, "Errors").
+/// (`gems/usage_lib/docs/contributors/design.md`, "Errors").
 fn unrecognized(ruby: &Ruby, path: &str, value: &impl std::fmt::Debug) -> Result<Value, Error> {
     let text = on(ruby, || format!("{value:?}"))?;
     build(ruby, path, &[text.to_ruby(ruby)?])
@@ -417,7 +417,7 @@ pub const MOUNT_PANIC: &str = "mount command should be valid shell syntax: Parse
 
 /// Runs a parse of `input` by `spec` in `mode`, raising `ArgumentError`
 /// with the panic's text for a mount whose `run` is not valid shell words
-/// (`docs/contributors/design/gems/usage_lib.md`, "Inputs refused when
+/// (`gems/usage_lib/docs/contributors/design.md`, "Inputs refused when
 /// usage panics"), and the gem's base `Error` for any other panic.
 fn run(spec: &Spec, options: Options, input: &[String], mode: Mode) -> Result<Outcome, Failure> {
     crate::capture(|| parse_in(spec, options, input, mode)).unwrap_or_else(|panic| {
@@ -753,7 +753,7 @@ fn warning_kind_default(ruby: &Ruby) -> Result<Value, Error> {
 }
 
 /// A writer for each of `ParseOutput`'s public fields: the Ruby value converted
-/// as a model writer converts it (`docs/contributors/design/gems/usage_lib.md`,
+/// as a model writer converts it (`gems/usage_lib/docs/contributors/design.md`,
 /// "Readers and writers"), then stored. A frozen output raises `FrozenError`.
 macro_rules! output_writers {
     ($class:expr, [$($field:ident),* $(,)?]) => {{

@@ -3,7 +3,7 @@
 
 //! Values whose destructor must not run in the garbage collector, and on
 //! Windows must run on the thread that made them
-//! (`docs/contributors/design/gems/global_hotkey.md`, "Dropping a manager").
+//! (`gems/global_hotkey/docs/contributors/design.md`, "Dropping a manager").
 //!
 //! Ruby's garbage collector frees an unreachable object on whichever thread
 //! sweeps it (Ruby v4.0.9 `gc.c`, `gc/default/default.c`), and magnus's
@@ -92,7 +92,7 @@ impl<T: Send + 'static> Owned<T> {
 
     /// The value, on any thread. Calls through it reach the platform from
     /// the calling thread, which global-hotkey's own error paths cover
-    /// (`docs/contributors/design/gems/global_hotkey.md`, "The Windows manager and
+    /// (`gems/global_hotkey/docs/contributors/design.md`, "The Windows manager and
     /// Send").
     pub const fn get(&self) -> Option<&T> {
         self.value.as_ref()

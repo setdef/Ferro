@@ -28,7 +28,7 @@ require "test_helper"
 # not fire the hotkey on GitHub's macOS 26 runner, where the process may
 # post, and Apple documents no rule for when a posted key reaches the
 # hotkey table, so no test here can count on it
-# (docs/contributors/design/gems/global_hotkey.md, "Tests").
+# (gems/global_hotkey/docs/contributors/design.md, "Tests").
 class TestMacosEvents < Minitest::Test
   include HotkeySuite
 

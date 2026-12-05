@@ -9,7 +9,7 @@ require "test_helper"
 require "blocking_source"
 
 # Future#value waits for rfd's future with the GVL released and an unblocking
-# function (docs/contributors/design/gems/rfd.md, "Futures"). A BlockingSource
+# function (gems/rfd/docs/contributors/design.md, "Futures"). A BlockingSource
 # makes a future that finishes only when the test says: a FIFO on Unix, whose
 # open blocks until a writer comes, and a named pipe on Windows, whose read
 # blocks until its server writes.

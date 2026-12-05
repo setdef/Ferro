@@ -8,7 +8,7 @@
 require "test_helper"
 
 # kdl's `v1-fallback` feature, which makes `parse` try KDL version 2 and
-# then KDL version 1 (docs/contributors/design/gems/kdl.md, "Cargo
+# then KDL version 1 (gems/kdl/docs/contributors/design.md, "Cargo
 # features"). TestFeatures checks both sides of what it changes, so these
 # tests run in a build with the feature, and look at the errors and the
 # edges.
@@ -126,7 +126,7 @@ class TestV1Fallback < Minitest::Test
 
   # kdl 4.7.1's parser needs more stack a level than a Ruby thread has, so
   # the fallback reads a document KDL 2 refuses on the gem's large stack, as
-  # parse_v1 does (docs/contributors/design/gems/kdl.md, "KDL 1").
+  # parse_v1 does (gems/kdl/docs/contributors/design.md, "KDL 1").
   def test_a_kdl_1_document_nested_deeper_than_a_ruby_thread_s_stack_parses_through_parse
     depth = 700
     script = <<~RUBY

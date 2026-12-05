@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 
 //! usage's spec model as Ruby reads it (usage-lib 7.5.0 `src/spec/`;
-//! `docs/contributors/design/gems/usage_lib.md`, "The spec model").
+//! `gems/usage_lib/docs/contributors/design.md`, "The spec model").
 //!
 //! Each `#[non_exhaustive]` struct is a Ruby class whose object owns its Rust
 //! value (`held.rs`), with a reader and a writer for each public field defined
 //! here. A reader converts the field's value to Ruby (`ToRuby`) as a frozen
 //! copy, since Rust's `&` borrow can be read and not written. A writer stores a
 //! copy of its argument, and raises `FrozenError` on a frozen object
-//! (`docs/contributors/design/gems/usage_lib.md`, "Owned values").
+//! (`gems/usage_lib/docs/contributors/design.md`, "Owned values").
 //! `SpecFlag` and `SpecArg` are held in an `Arc`, as a parse holds them, so a
 //! flag a parse hands out keeps its identity
-//! (`docs/contributors/design/gems/usage_lib.md`, "`ParseOutput`"). Each
+//! (`gems/usage_lib/docs/contributors/design.md`, "`ParseOutput`"). Each
 //! exhaustive struct becomes the Ruby `Data` class of its name, and each
 //! fieldless enum the frozen constant of its variant, both defined in Ruby.
 
@@ -48,7 +48,7 @@ use crate::spec::RSpec;
 use crate::stack::Nested;
 use crate::{gvl, on, settle};
 
-/// A Rust value as Ruby reads it (`docs/contributors/design/gems/usage_lib.md`,
+/// A Rust value as Ruby reads it (`gems/usage_lib/docs/contributors/design.md`,
 /// "Owned values").
 pub trait ToRuby {
     /// A frozen copy, deeply: what a reader answers, as Rust's `&` lets a
@@ -83,7 +83,7 @@ impl ToRuby for char {
 }
 
 /// A path as Ruby text: UTF-8, as every String this gem answers is
-/// (`docs/contributors/design/gems/usage_lib.md`, "Text and paths"), where the
+/// (`gems/usage_lib/docs/contributors/design.md`, "Text and paths"), where the
 /// path is valid UTF-8, and otherwise its bytes, as magnus converts a path,
 /// since no UTF-8 String holds them. magnus alone tags a Windows path with the
 /// filesystem's encoding.
@@ -196,7 +196,7 @@ pub trait Wraps: TypedData + DataTypeFunctions + Default + Sized {
 }
 
 /// An object of `W` holding `value`, the caller's own
-/// (`docs/contributors/design/gems/usage_lib.md`, "Owned values").
+/// (`gems/usage_lib/docs/contributors/design.md`, "Owned values").
 pub fn owned<W: Wraps>(ruby: &Ruby, value: W::Value) -> Value {
     ruby.obj_wrap(W::wrap(Held::new(value))).as_value()
 }
@@ -268,7 +268,7 @@ macro_rules! wrapped {
     )+
 
     /// Resolves magnus's lazy class lookup for each type `wrapped!` makes
-    /// (`docs/contributors/design/gems/usage_lib.md`, "Ractors").
+    /// (`gems/usage_lib/docs/contributors/design.md`, "Ractors").
     pub fn resolve_wrapped_classes(ruby: &Ruby) {
         $(let _ = <$wrapper as TypedData>::class(ruby);)+
     }};
@@ -299,7 +299,7 @@ wrapped! {
 }
 
 /// `Ferro::UsageLib::SpecFlag`, holding usage's flag in an `Arc`, as a parse holds
-/// it (`docs/contributors/design/gems/usage_lib.md`, "`ParseOutput`").
+/// it (`gems/usage_lib/docs/contributors/design.md`, "`ParseOutput`").
 #[derive(Default)]
 #[magnus::wrap(
     class = "Ferro::UsageLib::SpecFlag",
@@ -640,7 +640,7 @@ macro_rules! readers {
 }
 
 /// A writer for each public field of a wrapped class
-/// (`docs/contributors/design/gems/usage_lib.md`, "Readers and writers"): the
+/// (`gems/usage_lib/docs/contributors/design.md`, "Readers and writers"): the
 /// Ruby value converted to the field's type, then stored, a copy of what the
 /// caller gave. A frozen object raises `FrozenError`.
 macro_rules! writers {
@@ -669,7 +669,7 @@ pub fn initialize_copy<W: Wraps>(ruby: &Ruby, rb_self: Obj<W>, other: Value) -> 
 }
 
 /// `Default::default()`, as `Klass.default`
-/// (`docs/contributors/design/gems/usage_lib.md`, "Default, new, and
+/// (`gems/usage_lib/docs/contributors/design.md`, "Default, new, and
 /// constructors").
 pub fn default<W: Wraps>(ruby: &Ruby, class: RClass) -> Result<Value, Error>
 where
@@ -680,7 +680,7 @@ where
 }
 
 /// A builder method of usage's that takes `mut self` and one argument, and
-/// shares its name with a field (`docs/contributors/design/gems/usage_lib.md`,
+/// shares its name with a field (`gems/usage_lib/docs/contributors/design.md`,
 /// "A field and a method of one name"): with no argument, the field's reader;
 /// with one, the builder, changing the receiver and answering it.
 macro_rules! builder_or_reader {
@@ -887,7 +887,7 @@ fn command_all_subcommands(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Err
             .collect::<Vec<_>>()
     })?;
     // Each copy moves into its object, so none drops here
-    // (`docs/contributors/design/gems/usage_lib.md`, "Stack overflow").
+    // (`gems/usage_lib/docs/contributors/design.md`, "Stack overflow").
     let array = ruby.ary_new();
     for command in all {
         array.push(frozen(ruby, RCommand(Held::new(command))))?;
@@ -947,7 +947,7 @@ fn choices_env(ruby: &Ruby, rb_self: &RChoices) -> Result<Value, Error> {
 
 /// `SpecChoices::run` (`src/spec/choices.rs:105`), a class method that takes
 /// the choices, since the field `run` keeps the instance's name
-/// (`docs/contributors/design/gems/usage_lib.md`, "A field and a method of
+/// (`gems/usage_lib/docs/contributors/design.md`, "A field and a method of
 /// one name").
 fn choices_run(ruby: &Ruby, choices: Value) -> Result<Value, Error> {
     let choices = held::<RChoices>(choices)?.0.get(ruby)?;
@@ -965,7 +965,7 @@ fn choices_matches(ruby: &Ruby, choices: Value, value: String) -> Result<bool, E
 }
 
 /// `SpecChoices::values_from_run` and `resolved_values`, which run the choices'
-/// command, so without the GVL (`docs/contributors/design/gems/usage_lib.md`,
+/// command, so without the GVL (`gems/usage_lib/docs/contributors/design.md`,
 /// "The GVL").
 fn choices_run_values(
     ruby: &Ruby,
@@ -1334,7 +1334,7 @@ macro_rules! class {
 }
 
 /// usage's constructors, each answering a value that is the caller's own
-/// (`docs/contributors/design/gems/usage_lib.md`, "Default, new, and
+/// (`gems/usage_lib/docs/contributors/design.md`, "Default, new, and
 /// constructors"): `SpecExample::new`, `SpecHeading::new`, `SpecExitCode::new`,
 /// `SpecEnv::new`, `SpecChoices::new`, `SpecOutput::new`, `SpecUnknownEnv::new`,
 /// `SpecComplete::new`, `SpecMount::new` and `overriding_default`, and
@@ -1592,7 +1592,7 @@ fn init_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     Ok(())
 }
 
-/// `SpecFlag`'s writers (`docs/contributors/design/gems/usage_lib.md`, "Readers
+/// `SpecFlag`'s writers (`gems/usage_lib/docs/contributors/design.md`, "Readers
 /// and writers").
 fn flag_writers(flag: RClass) -> Result<(), Error> {
     writers!(
@@ -1734,7 +1734,7 @@ fn init_flag(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     Ok(())
 }
 
-/// `SpecArg`'s writers (`docs/contributors/design/gems/usage_lib.md`, "Readers
+/// `SpecArg`'s writers (`gems/usage_lib/docs/contributors/design.md`, "Readers
 /// and writers").
 fn arg_writers(arg: RClass) -> Result<(), Error> {
     writers!(
@@ -2002,7 +2002,7 @@ fn spec_class(usage: RModule) -> Result<RClass, Error> {
     usage.const_get("Spec")
 }
 
-/// The config model's classes (`docs/contributors/design/gems/usage_lib.md`,
+/// The config model's classes (`gems/usage_lib/docs/contributors/design.md`,
 /// "The config tree").
 fn init_config(ruby: &Ruby, spec: RClass) -> Result<(), Error> {
     let module = spec.define_module("Config")?;

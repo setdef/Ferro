@@ -8,7 +8,7 @@
 require "test_helper"
 
 # usage's errors as Ruby classes (usage-lib 7.5.0 src/error.rs, src/miette.rs;
-# docs/contributors/design/gems/usage_lib.md, "Errors").
+# gems/usage_lib/docs/contributors/design.md, "Errors").
 class TestError < Minitest::Test
   include UsageSuite
 

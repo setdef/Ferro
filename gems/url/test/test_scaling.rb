@@ -12,7 +12,7 @@ require "test_helper"
 # PathSegmentsMut::push write onto the end of the URL's serialization. A
 # call that also copied the whole Url would cost the URL's length, and the
 # loop would cost the square of the URL's final length
-# (docs/contributors/design/gems/url.md, "Url is an entity").
+# (gems/url/docs/contributors/design.md, "Url is an entity").
 class TestScaling < Minitest::Test
   include UrlSuite
 

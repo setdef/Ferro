@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Runs a kdl call with Ruby's global VM lock released
-//! (`docs/contributors/design/gems/kdl.md`, "The GVL").
+//! (`gems/kdl/docs/contributors/design.md`, "The GVL").
 //!
 //! Parsing and printing a document is computation that grows with the
 //! document: a megabyte takes hundreds of milliseconds. Holding the GVL

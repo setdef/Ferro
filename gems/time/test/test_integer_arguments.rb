@@ -9,7 +9,7 @@ require "test_helper"
 
 # Where time takes one of Rust's integer types, Rust's compiler refuses a
 # float, so the gem refuses a Float or a Rational with TypeError rather
-# than cut it toward zero (docs/contributors/design/gems/time.md,
+# than cut it toward zero (gems/time/docs/contributors/design.md,
 # "Numbers"). Each row reaches one native conversion of an integer
 # argument.
 class TestIntegerArguments < Minitest::Test

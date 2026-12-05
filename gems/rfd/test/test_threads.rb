@@ -11,7 +11,7 @@ require "test_helper"
 # application runs its event loop, after creating the NSApplication from
 # that thread (src/backend/macos/utils.rs:20-31, modal_future.rs:104-119).
 # ferro-rfd refuses first, with ThreadError, Ruby's class for a call made
-# from the wrong thread, and rfd's message (docs/contributors/design/gems/rfd.md,
+# from the wrong thread, and rfd's message (gems/rfd/docs/contributors/design.md,
 # "Threads and event loops"; the error rule
 # in docs/contributors/design/translation.md). The test process runs no application, so a
 # Ruby thread is such a thread.

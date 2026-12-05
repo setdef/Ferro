@@ -31,7 +31,7 @@ class TestGem < Minitest::Test
 
   # notify-rust with images and chrono built in, and its default z kept
   # by the extension's own default, so --no-default-features leaves it out;
-  # docs/contributors/design/gems/notify_rust.md, "Cargo features and
+  # gems/notify_rust/docs/contributors/design.md, "Cargo features and
   # dependencies", sorts the other features.
   def test_the_manifest_pins_that_notify_rust_with_its_features
     manifest = File.read(File.join(ROOT, "ext/ferro_notify_rust/Cargo.toml"))

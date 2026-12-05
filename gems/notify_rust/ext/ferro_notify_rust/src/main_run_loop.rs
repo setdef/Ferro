@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The process's main thread and its run loop, for a wait for the person on
-//! NS (`docs/contributors/design/gems/notify_rust.md`, "A wait for the person
+//! NS (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person
 //! on macOS and Windows").
 //!
 //! mac-notification-sys hears the person's answer through its delegate and

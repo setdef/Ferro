@@ -9,7 +9,7 @@ require "test_helper"
 
 # KdlNode#iter and #iter_children, Enumerator subclasses for the crate's
 # EntryIter and ChildrenIter, and KdlDocument#each, the crate's IntoIterator
-# (docs/contributors/design/gems/kdl.md, "Iterators").
+# (gems/kdl/docs/contributors/design.md, "Iterators").
 class TestIterators < Minitest::Test
   include KdlSuite
 

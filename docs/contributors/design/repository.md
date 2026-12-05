@@ -107,7 +107,7 @@ raw-window-handle or a native handle (wry 0.54.1
 
 A window handle crosses from one gem to another as a plain Ruby value,
 since by the first limit a wrapped Rust value cannot. ferro-rfd is the
-one gem that takes a window ([`gems/rfd.md`](gems/rfd.md), "Parent
+one gem that takes a window ([`gems/rfd/docs/contributors/design.md`](../../../gems/rfd/docs/contributors/design.md), "Parent
 windows"), and two parts of its design concern any gem or project that
 hands it one.
 
@@ -138,6 +138,12 @@ Submodules would split the history without making a gem clonable on its
 own, since each gem still needs the root tooling. Scoped Conventional
 Commits, such as `fix(arboard): ...`, keep `git log -- gems/arboard`
 reading as the gem's history.
+
+A gem's design document lives in the gem, at
+`gems/<name>/docs/contributors/design.md`, so it moves, and is renamed,
+with the gem. The gemspec's `packaged` list leaves `docs/` out, and the
+packaging check fails a gem that ships it, so an installed gem holds no
+design document.
 
 A renamed gem moves to the folder of its new name in one commit, and
 its files keep their contents across the move but for the name, so git
@@ -229,7 +235,7 @@ The folder holds the crate's files,
 patched as little as the gem's design document records, beside the
 gem's files, and a Rust test in the extension fails when a vendored
 file differs from the registry copy `Cargo.lock` pins by anything else
-([`gems/time.md`](gems/time.md), "Macros").
+([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Macros").
 
 ### magnus and rb-sys on Ruby 4.1
 

@@ -14,7 +14,7 @@ generates completions and clients. This document explains the gem to the
 people who change it: how its Ruby and Rust halves divide the work, why
 each translation from Rust is the one it is, where the traps are, and
 what the gem leaves unbound. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-usage_lib applies them and the cases they leave to the gem.
 
 usage generates parsers for Go and clients for TypeScript and Python,
@@ -779,7 +779,7 @@ A stack overflow ends the process, and `catch_unwind` cannot catch it.
 The gem adds no limit, since a limit is a rule usage-lib lacks. It gives
 that recursion a stack large enough that no spec a Ruby program can hold
 overflows it (`ext/ferro_usage_lib/src/stack.rs`), as ferro-kdl does for
-kdl ([`kdl.md`](kdl.md), "Stack overflow").
+kdl ([ferro-kdl's design](../../../kdl/docs/contributors/design.md), "Stack overflow").
 
 ### What a level costs
 
@@ -961,7 +961,7 @@ usage-lib's validation of every node into the gem.
   spec reader looks at a node's name, so the text holds no `cmd` level for
   the gem to count, and the 256 MiB stack ends first on Linux, where a
   level costs far less memory than a `cmd` level does (setdef/Ferro#283).
-  ferro-kdl has the same hazard ([`kdl.md`](kdl.md), "Stack overflow").
+  ferro-kdl has the same hazard ([ferro-kdl's design](../../../kdl/docs/contributors/design.md), "Stack overflow").
 - A spec that nests more than a read's stack holds, about 21,900 levels on
   macOS (not found on the other systems, which ran out of memory or time
   first), and a spec whose memory exceeds the machine's (about 28 GB at
@@ -1113,7 +1113,7 @@ refuse it. Ruby 4.1 copies a plain object field by field and runs
 neither `initialize_copy` nor a Marshal hook, so a `Parser` holds a
 `Native::NoClone`, a typed data object with nothing in it and no hook,
 and Ruby 4.1 refuses the object that holds one with `Ractor::Error`, as
-ferro-url's builders do ([`url.md`](url.md), "Builders that borrow a
+ferro-url's builders do ([ferro-url's design](../../../url/docs/contributors/design.md), "Builders that borrow a
 Url"). A frozen `Parser` is not used up, and `Ractor.make_shareable`
 makes one that every Ractor can parse with, as "Parser" says. It needs
 no marker, and one would keep it from being shareable, so `freeze` drops
@@ -1124,7 +1124,7 @@ the parser's instance variables (`ractor.c`, `make_shareable_freeze`).
 main Ractor (`resolve_classes` in `ext/ferro_usage_lib/src/lib.rs`, and
 `resolve_wrapped_classes`, which the macro that makes the model's wrappers
 writes with them), so that Ractors which each make their first object at
-once never race for it ([ferro-arboard's design](arboard.md), "Ractors",
+once never race for it ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ractors",
 has the hang). The test helper's `ClassLookups.watch` fails a test in which
 magnus looks a class up, so a wrapped type left out of the list fails the
 suite that wraps it.
@@ -1135,7 +1135,7 @@ spec's `Change`, the manpage renderer's, and three parse tests. Elsewhere
 they run in the test process. The reason is a bug in Ruby 4.0's Windows
 VM barrier: a full suite keeps threads asleep in the test process, and a
 GC inside a Ractor then waits for them forever.
-`docs/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
+`gems/arboard/docs/contributors/design.md`, "Ruby 4.0's Ractor barrier on
 Windows", has the bug. The child reads its program from standard input,
 because Ruby on Windows brace-expands and globs its command-line
 arguments, and the parse test's script, which holds a whole spec, would
@@ -1144,7 +1144,7 @@ expand into hundreds of millions of patterns given as `-e`.
 ## Cargo features
 
 usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
-[`cargo-features.md`](../cargo-features.md) sorts them:
+[`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md) sorts them:
 
 - **Dropped:** `miette`, which implements the miette crate's
   `Diagnostic` trait for `UsageErr` (`src/error.rs:208-280`), and the
@@ -1192,7 +1192,7 @@ usage-lib's, `extconf.rb` passes the flags to rb_sys, and
 with, read with `cfg!(feature = ...)`; a Rust test checks that it lists
 exactly the `[features]` table. `tasks/ferro_gems.rb` gives the gem an
 option set per feature, each built and tested as
-[`cargo-features.md`](../cargo-features.md), "Tests and CI build every
+[`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md), "Tests and CI build every
 offered option", says. `validation` needs a C compiler, for its
 parser's stack guard.
 
@@ -1204,7 +1204,7 @@ for each side. The
 signatures of each side are in files of their own,
 `sig/ferro/usage_lib/spec/choices_with_env.rbs` and
 `choices_without_env.rbs`, which `feature_sigs` in `tasks/ferro_gems.rb`
-lists for the option set, as [`cargo-features.md`](../cargo-features.md)
+lists for the option set, as [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)
 describes; `SpecChoices#env` answers a different type in each build, so
 it has a signature in both.
 
@@ -1222,7 +1222,7 @@ The gem carries magnus 0.9.4 in `vendor/magnus_usage_lib`, patched to
 pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same
-change, for the reasons in [`repository.md`](../repository.md),
+change, for the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md),
 "Builds".
 
 usage-lib's help, Markdown, and man page renderers, which its default
@@ -1233,7 +1233,7 @@ load faster.
 ## Precompiled gems
 
 CI builds the gem precompiled for each platform that "Precompiled
-gems" in [`repository.md`](../repository.md) lists, in every run, and a
+gems" in [`repository.md`](../../../../docs/contributors/design/repository.md) lists, in every run, and a
 release tag's run puts those gems in the release. Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
 `NOTICE.md` and the `third-party/LICENSE-APACHE-2.0` the NOTICE points to,
 which usage-lib's package holds below its top level, since the

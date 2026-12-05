@@ -26,7 +26,7 @@ class TestGem < Minitest::Test
   # each forwarding to rfd's, so an installer chooses one with Cargo's
   # flags; file-handle-inner is built in, on the dependency line, where
   # --no-default-features cannot remove it
-  # (docs/contributors/design/gems/rfd.md, "Backends and Cargo features").
+  # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
   def test_the_manifest_pins_that_rfd_and_forwards_its_backends
     manifest = File.read(File.join(ROOT, "ext/ferro_rfd/Cargo.toml"))
     rfd = manifest[/^rfd = .*$/]
@@ -63,7 +63,7 @@ class TestGem < Minitest::Test
 
   # An installed gem compiles from its packaged files, and with
   # common-controls-v6 on Windows build.rs links this manifest in
-  # (docs/contributors/design/gems/rfd.md, "common-controls-v6").
+  # (gems/rfd/docs/contributors/design.md, "common-controls-v6").
   def test_the_gem_ships_the_manifest_its_build_script_links
     %w[build.rs common-controls-v6.rc common-controls-v6.manifest].each do |file|
       assert_includes SPEC.files, "ext/ferro_rfd/#{file}"

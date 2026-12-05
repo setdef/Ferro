@@ -10,7 +10,7 @@
 //! 4), which is also the order the derived `PartialOrd` sorts them in. The
 //! functions here rebuild the crate's value from that pair and call the
 //! crate's own methods on it, so what Ruby answers cannot drift from the
-//! crate (`docs/contributors/design/gems/kdl.md`, "Values").
+//! crate (`gems/kdl/docs/contributors/design.md`, "Values").
 
 use std::cmp::Ordering;
 
@@ -59,7 +59,7 @@ fn guarded<T>(ruby: &Ruby, call: impl FnOnce() -> T) -> Result<T, Error> {
 }
 
 /// `text`, as magnus converts a String for Rust's `String` (the encoding
-/// rules of `docs/contributors/design/gems/kdl.md`, "Strings and
+/// rules of `gems/kdl/docs/contributors/design.md`, "Strings and
 /// encodings"): a new String in UTF-8.
 const fn text(text: String) -> String {
     text

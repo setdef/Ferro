@@ -15,7 +15,7 @@ on a crossbeam channel or to a handler. This document explains the gem to
 the people who change it: how its Ruby and Rust halves divide the work,
 why each translation from Rust is the one it is, where the traps are, and
 what the gem leaves unbound. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-global_hotkey applies them and the cases they leave to the gem.
 
 ## Sources
@@ -52,7 +52,7 @@ line.
 
 global-hotkey keeps state the operating system holds once per process,
 so no other library loaded into the same process may link it
-([`repository.md`](../repository.md), "Which crates, in which gem"). On
+([`repository.md`](../../../../docs/contributors/design/repository.md), "Which crates, in which gem"). On
 macOS each copy installs a Carbon handler on the application's event
 target (`macos/mod.rs:69-76`), and the handler of an earlier release answers `noErr` for every
 hot key event, so Carbon gives no earlier handler the event: such a copy
@@ -285,7 +285,7 @@ begin a wait inside `Exception#backtrace` with `Thread#wakeup` pending,
 and pin the choice.
 
 The design is ferro-rfd's and ferro-arboard's
-([`arboard.md`](arboard.md), "The GVL and the clipboard's lock").
+([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "The GVL and the clipboard's lock").
 
 ### An interrupt leaves the event
 
@@ -339,8 +339,8 @@ whose `main` returns ends its waiting threads with it.
 
 So the gem makes the crate's call on a thread of the gem's
 (`wait_thread.rs`), the module ferro-notify_rust has for its waits for the
-person and ferro-arboard for its write that waits ([`notify_rust.md`](notify_rust.md),
-"A wait for the person on Linux"; [`arboard.md`](arboard.md), "A write
+person and ferro-arboard for its write that waits ([ferro-notify_rust's design](../../../notify_rust/docs/contributors/design.md),
+"A wait for the person on Linux"; [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "A write
 that waits"), copied, not shared, as each gem builds from its own source. The
 calling thread starts the thread and waits for its outcome with the GVL
 released, through `gvl.rs`'s `wait_until`. Ruby's unblocking function sets
@@ -431,7 +431,7 @@ call reaching Carbon takes: the manager's four methods and `new`
 (`manager.rs`, `Manager::with` and `manager_new`), and the `Drop` of
 `Platform`, which the graveyard runs (`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
 `Mutex` makes a second thread wait, and as the error rule of
-[`translation.md`](../translation.md) asks of anything the gem adds.
+[`translation.md`](../../../../docs/contributors/design/translation.md) asks of anything the gem adds.
 The crate has no such lock, and the gem adds one: in Rust you choose where
 to share the manager, and in Ruby one call to `Ractor.make_shareable` makes
 it reachable from every Ractor.
@@ -478,7 +478,7 @@ should be assumed to be unsafe after a fork() unless explicitly documented
 to be safe or async-signal safe. If you need to use these frameworks in
 the child process, you must exec." Carbon is one of them, so a child that
 uses it has no support from the gem, which invents no error, as
-ferro-arboard does for its clipboard ([`arboard.md`](arboard.md), "A clipboard's lifetime"). The manager's RDoc says it.
+ferro-arboard does for its clipboard ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "A clipboard's lifetime"). The manager's RDoc says it.
 
 The gem's lock adds a hang the crate lacks, and the gem ends it. `fork`
 copies the flag as it is, so a child forked while another thread of the
@@ -1144,7 +1144,7 @@ wait's flag, or on Linux the wait's flag, mutex, and condition variable.
 `Init_` resolves magnus's lazy class lookup for the one wrapped type,
 `Native::Manager`, on the main Ractor, so that Ractors which each make their
 first manager at once never race for it ([ferro-arboard's
-design](arboard.md), "Ractors", has the hang). The test helper's
+design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test helper's
 `ClassLookups.watch` fails a test in which magnus looks a class up, so a
 wrapped type added later without the line fails the suite that wraps it.
 
@@ -1189,7 +1189,7 @@ ferro-arboard's `Clipboard` and ferro-rfd's `Future` do. Without that,
 Rust caller can make.
 
 On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
-scheduler bug that [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+scheduler bug that [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
 barrier on Windows", traces.
 
 ## Builds and dependencies
@@ -1208,7 +1208,7 @@ The gem carries magnus 0.9.4 in `vendor/magnus_global_hotkey`, patched
 to pass and read Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
 keeps rb_sys's Makefile from passing, on Windows, environment variables
 whose names differ only in case. Every Ferro gem carries the same
-change, for the reasons in [`repository.md`](../repository.md),
+change, for the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md),
 "Builds", and the comments in `Cargo.toml` and `extconf.rb` say when
 each goes.
 
@@ -1396,8 +1396,8 @@ These have no Ruby counterpart:
 | global-hotkey 0.11.0 | Citation | Why |
 |---|---|---|
 | `Result<T>` | `src/error.rs:27-28` | an alias for a `Result`, which a Ruby method expresses by answering or raising |
-| feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:80-101`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
-| feature `tracing` | `Cargo.toml` `[features]`; `x11/mod.rs:34-37` | dropped ([`cargo-features.md`](../cargo-features.md)): it logs only why the X11 thread stopped, to a tracing subscriber a Ruby process never has ("Linux and the X server") |
+| feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:80-101`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
+| feature `tracing` | `Cargo.toml` `[features]`; `x11/mod.rs:34-37` | dropped ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)): it logs only why the X11 thread stopped, to a tracing subscriber a Ruby process never has ("Linux and the X server") |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe, the values are shareable, and a manager is shareable where the crate's is `Sync` ("Ractors") |
 | `UnwindSafe` and `RefUnwindSafe` for the receiver | `crossbeam-channel src/channel.rs:739-740` | dropped: unwind safety is a Rust compiler's check on a value that crosses `catch_unwind`, and has no Ruby meaning |
 

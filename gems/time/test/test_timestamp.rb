@@ -10,9 +10,9 @@ require "open3"
 
 # What Timestamp promises beyond time's own tests (test_port_timestamp.rb):
 # its Ruby contracts, its interop with UtcDateTime, OffsetDateTime, and
-# Ruby's ::Time (docs/contributors/design/gems/time.md, "Timestamp"), the same
+# Ruby's ::Time (gems/time/docs/contributors/design.md, "Timestamp"), the same
 # results as UtcDateTime for formatting and parsing, and the refusal of every
-# input time would panic on (docs/contributors/design/gems/time.md, "Panics").
+# input time would panic on (gems/time/docs/contributors/design.md, "Panics").
 class TestTimestamp < Minitest::Test
   include TimeSuite
 
@@ -353,7 +353,7 @@ class TestTimestamp < Minitest::Test
   end
 
   # Prints nothing and raises nothing near the ends of the range: no input
-  # reaches a Rust panic (docs/contributors/design/gems/time.md, "Panics").
+  # reaches a Rust panic (gems/time/docs/contributors/design.md, "Panics").
   # The child prints each unexpected failure, and Rust's panic hook would
   # write to its standard error.
   FUZZ = <<~'RUBY'

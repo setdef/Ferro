@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Runs a usage call with Ruby's global VM lock released
-//! (`docs/contributors/design/gems/usage_lib.md`, "The GVL").
+//! (`gems/usage_lib/docs/contributors/design.md`, "The GVL").
 //!
 //! Reading a spec reads its file and the files it includes, and runs a
 //! `mount`'s command (usage-lib 7.5.0 `src/spec/mod.rs:210-262`); a parse
@@ -70,7 +70,7 @@ extern "C" fn run<F: FnOnce() -> T + Send, T: Send>(data: *mut c_void) -> *mut c
 /// magnus to raise. Work over more than `stack::SHALLOW` levels runs on a
 /// thread with a large stack, since the calling thread's stack is small, and
 /// an overflow in a block where the GVL is released hangs the thread
-/// (`docs/contributors/design/gems/usage_lib.md`, "Stack overflow").
+/// (`gems/usage_lib/docs/contributors/design.md`, "Stack overflow").
 pub fn released<F, T>(ruby: &Ruby, levels: usize, work: F) -> Result<Result<T, Failure>, Error>
 where
     F: FnOnce() -> Result<T, Failure> + Send,

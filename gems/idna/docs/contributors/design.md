@@ -12,7 +12,7 @@ every option of UTS #46, and Punycode. This document explains the gem to
 the people who change it: how its Ruby and Rust halves divide the work,
 why each translation from Rust is the one it is, where the traps are,
 and what the gem leaves unbound. The rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
+[`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-idna applies them and the cases they leave to the gem.
 
 ## Sources
@@ -40,7 +40,7 @@ ferro-url links a second copy of idna into its extension.
 
 The two copies are harmless. A copy of a crate is dangerous only when the
 crate keeps state the operating system holds once per process
-([`repository.md`](../repository.md), "Which crates, in which gem"), and
+([`repository.md`](../../../../docs/contributors/design/repository.md), "Which crates, in which gem"), and
 idna keeps none: `Uts46::new` is a `const fn` over
 `idna_adapter::Adapter::new()` (`src/uts46.rs:500-508`), which reads
 ICU4X's compiled data, immutable statics private to each extension. Each
@@ -139,7 +139,7 @@ message defaulting to idna's, and `default` answers what `new` does.
 The gem raises `Errors` only for what idna returns. A panic inside idna
 raises the gem's base class, `Ferro::Idna::Error`, with the message
 `idna panicked: ...`, as the error rule in
-[`translation.md`](../translation.md) has it. `Errors` is not a subclass
+[`translation.md`](../../../../docs/contributors/design/translation.md) has it. `Errors` is not a subclass
 of `Error`: a caller who rescues `Error` to catch a panic does not catch
 every bad domain with it.
 
@@ -357,7 +357,7 @@ afterwards. Ruby's `sink` and `ascii_sink` are each a mutable String,
 which the call appends to, or any object that answers `write`, which it
 gives each piece idna wrote; `ascii_sink` may be `nil`, Rust's `None`.
 This is ferro-time's design for `format_into`
-([`time.md`](time.md), "Formatting and parsing"), so the two gems give
+([ferro-time's design](../../../time/docs/contributors/design.md), "Formatting and parsing"), so the two gems give
 a Ruby sink what a crate writes the same way: the extension hands idna a
 writer that records each `write_str` (`Pieces`, in `src/uts46.rs`), and
 Ruby gives the sinks what it recorded once idna returns, `sink` first
@@ -464,7 +464,7 @@ deny list constants while it loads, which resolves the lookup too, so no
 Ractor that starts after `require` could race for it; the line holds for a
 Ractor that starts while `require` is still running, and for a gem that
 loads the extension alone
-([ferro-arboard's design](arboard.md), "Ractors", has the hang that
+([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang that
 Ractors racing for a lookup caused there). `test_class_lookups.rb` loads
 the extension alone and fails if the first deny list it wraps looks a
 class up.
@@ -488,7 +488,7 @@ objects that Ruby copies for another Ractor.
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection
 while the main Ractor has another thread asleep and its main thread
-waits in `Ractor#value`. [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+waits in `Ractor#value`. [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
 barrier on Windows", traces the bug through Ruby's source, and the gem's
 README describes it for users.
 
@@ -525,7 +525,7 @@ The gem carries magnus 0.9.4 in `vendor/magnus_idna`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
 rb_sys's Makefile from passing, on Windows, environment variables whose
 names differ only in case. Every Ferro gem carries the same change, for
-the reasons in [`repository.md`](../repository.md), "Builds", and the
+the reasons in [`repository.md`](../../../../docs/contributors/design/repository.md), "Builds", and the
 comments in `Cargo.toml` and `extconf.rb` say when each goes.
 
 With the workspace's release profile, Cargo keeps symbols and leaves

@@ -3,7 +3,7 @@
 
 //! Runs one of notify-rust's waits for the person on a thread of its own,
 //! so that an interrupt and the process's exit end the Ruby call
-//! (`docs/contributors/design/gems/notify_rust.md`, "A wait for the person on
+//! (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
 //! Linux" and "A wait for the person on macOS and Windows").
 //!
 //! Linux's `handle_action` waits for the notification server's
@@ -36,7 +36,7 @@
 //! (`Handoff::wait_pumping`, `main_run_loop.rs`).
 //!
 //! This is ferro-arboard's `wait_thread.rs` (`gems/arboard`;
-//! `docs/contributors/design/gems/arboard.md`, "A write that waits"), without
+//! `gems/arboard/docs/contributors/design.md`, "A write that waits"), without
 //! the turn with a clipboard, since no wait for the person shares anything
 //! with another call. Their author, Kerrick Long, licenses this copy as MIT OR
 //! Apache-2.0 with the rest of ferro-notify_rust.

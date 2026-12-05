@@ -8,7 +8,7 @@
 require "test_helper"
 
 # time's macros as module functions of Ferro::Time, run by time-macros'
-# own parsers (docs/contributors/design/gems/time.md, "Macros"). The
+# own parsers (gems/time/docs/contributors/design.md, "Macros"). The
 # extension's Rust tests pin every refusal time's compile-fail tests
 # expect; these pin what Ruby sees.
 class TestMacros < Minitest::Test

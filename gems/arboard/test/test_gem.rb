@@ -25,7 +25,7 @@ class TestGem < Minitest::Test
   # arboard's default, image-data, is built in, on the dependency line, where
   # --no-default-features cannot remove it. wayland-data-control is the
   # gem's feature, forwarding to arboard's, off unless an installer asks
-  # (docs/contributors/design/gems/arboard.md, "Dependencies and Cargo
+  # (gems/arboard/docs/contributors/design.md, "Dependencies and Cargo
   # features").
   def test_the_manifest_pins_that_arboard_and_forwards_wayland_data_control
     manifest = File.read(File.join(ROOT, "ext/ferro_arboard/Cargo.toml"))

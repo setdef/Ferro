@@ -15,7 +15,7 @@ require "tmpdir"
 # Rust threads end in a segmentation fault, or an abort, though arboard
 # asserts its Clipboard is Sync. The gem takes one lock across all
 # Clipboards there, so a second caller waits its turn
-# (docs/contributors/design/gems/arboard.md, "The system's lock").
+# (gems/arboard/docs/contributors/design.md, "The system's lock").
 #
 # Each test runs its threads or Ractors in a child process, so a crash
 # fails the test and leaves the suite running.
@@ -74,7 +74,7 @@ class TestSystemLock < Minitest::Test
 
   # A child that never finished here once, in CI on Linux with Ruby 4.0.10:
   # Ractors that each wrapped their first object at once deadlocked on
-  # magnus's class lookup (docs/contributors/design/gems/arboard.md,
+  # magnus's class lookup (gems/arboard/docs/contributors/design.md,
   # "Ractors"; test_class_lookups.rb). A child that outlives CHILD_LIMIT is
   # ended and reported by BoundedChild.
   def test_ractors_that_each_hold_a_clipboard_may_call_at_once

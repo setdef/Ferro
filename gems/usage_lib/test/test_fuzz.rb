@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Random specs and command lines reach no panic in usage
-# (docs/contributors/design/gems/usage_lib.md, "The fuzz test"). A caught panic
+# (gems/usage_lib/docs/contributors/design.md, "The fuzz test"). A caught panic
 # raises Ferro::UsageLib::Error, which these tests refuse: usage raises its own
 # errors for a bad spec or line, and the gem must refuse first any input usage
 # would panic on.

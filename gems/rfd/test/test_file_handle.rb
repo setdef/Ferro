@@ -8,7 +8,7 @@
 require "test_helper"
 
 # FileHandle wraps a path and runs rfd's FileHandle code on it
-# (docs/contributors/design/gems/rfd.md, "FileHandle").
+# (gems/rfd/docs/contributors/design.md, "FileHandle").
 class TestFileHandle < Minitest::Test
   include RfdSuite
 
@@ -76,7 +76,7 @@ class TestFileHandle < Minitest::Test
   # rfd's file_name is empty without a final component or for a name that
   # is not UTF-8 (src/file_handle/native.rs:20-27). A Unix path is any
   # bytes, so \xFF makes one that is not UTF-8. A Windows path goes to
-  # rfd as UTF-8 (docs/contributors/design/gems/rfd.md, "Strings and
+  # rfd as UTF-8 (gems/rfd/docs/contributors/design.md, "Strings and
   # paths"), so Ruby cannot pass a name that is not UTF-8, an unpaired
   # surrogate's bytes included, and raises EncodingError instead.
   def test_file_name_is_empty_where_rfd_has_none

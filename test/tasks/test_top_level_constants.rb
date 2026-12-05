@@ -16,7 +16,7 @@ require "test_helper"
 # ferro-kdl's KdlValue has variant classes named String, Integer, and Float,
 # so inside module KdlValue those three names stand for the variants, and
 # a bare one in ferro-kdl's signatures there may name the wrong class
-# (docs/contributors/design/gems/kdl.md, "Values"). gems/kdl/.rubocop.yml
+# (gems/kdl/docs/contributors/design.md, "Values"). gems/kdl/.rubocop.yml
 # lists them for the gem's Ruby, and this test checks its signatures.
 class TestTopLevelConstants < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

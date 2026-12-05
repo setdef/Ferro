@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# usage-lib's offered features (docs/contributors/design/gems/usage_lib.md,
+# usage-lib's offered features (gems/usage_lib/docs/contributors/design.md,
 # "Cargo features"): each test passes in the build it runs in, the default or
 # one FERRO_OPTIONS chose, and fails if a feature leaks into a build that did
 # not ask for it.

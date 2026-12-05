@@ -10,12 +10,12 @@ require "test_helper"
 # kdl's types are Send and Sync, nothing changes a tree that two places
 # hold, and the extension keeps no Ruby value in a static, so the extension
 # is marked Ractor-safe and a frozen native value is shareable
-# (docs/contributors/design/gems/kdl.md, "Ractors"). Without
+# (gems/kdl/docs/contributors/design.md, "Ractors"). Without
 # rb_ext_ractor_safe, every native call from a non-main Ractor raises
 # Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug that docs/contributors/design/gems/arboard.md describes ("Ruby
+# barrier bug that gems/arboard/docs/contributors/design.md describes ("Ruby
 # 4.0's Ractor barrier on Windows"). Elsewhere it runs in this process.
 class TestRactor < Minitest::Test
   include KdlSuite
@@ -103,7 +103,7 @@ class TestRactor < Minitest::Test
 
   # A document the sender can change is copied for the receiver, so a
   # change on either side stays there, and no tree is changed under
-  # another Ractor (docs/contributors/design/gems/kdl.md, "Ractors").
+  # another Ractor (gems/kdl/docs/contributors/design.md, "Ractors").
   def test_a_changed_document_sent_to_another_ractor_changes_apart
     result = run_script(<<~RUBY)
       document = Ferro::Kdl::KdlDocument.parse("a { b }\\n")

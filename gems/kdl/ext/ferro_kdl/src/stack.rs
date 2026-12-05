@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Gives kdl's recursion a large stack
-//! (`docs/contributors/design/gems/kdl.md`, "Stack overflow").
+//! (`gems/kdl/docs/contributors/design.md`, "Stack overflow").
 //!
 //! kdl recurses once for each level of a document in its parser, `Display`,
 //! `PartialEq`, `Hash`, `Debug`, and `Drop`, and once for each `*`, `/`, or

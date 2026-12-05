@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Gives usage-lib's recursion a large stack
-//! (`docs/contributors/design/gems/usage_lib.md`, "Stack overflow").
+//! (`gems/usage_lib/docs/contributors/design.md`, "Stack overflow").
 //!
 //! usage-lib recurses once for each level of `cmd` blocks in a spec, in
 //! reading one (through kdl's parser), in `Display`, `Debug`, `Clone`, and

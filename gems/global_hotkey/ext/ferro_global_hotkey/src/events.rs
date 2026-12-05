@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! global-hotkey's event channel and handler (global-hotkey 0.11.0
-//! `src/lib.rs:83-133`; `docs/contributors/design/gems/global_hotkey.md`, "Events").
+//! `src/lib.rs:83-133`; `gems/global_hotkey/docs/contributors/design.md`, "Events").
 //!
 //! global-hotkey keeps its channel in a static whose sender never drops,
 //! so every function here reads that one channel. Its handler runs on the
@@ -162,7 +162,7 @@ pub fn receiver_recv(ruby: &Ruby, seconds: Option<f64>) -> Result<RArray, Error>
 }
 
 /// The point `remaining` seconds after `now`, as a deadline for
-/// `recv_deadline` (`docs/contributors/design/gems/global_hotkey.md`, "Timeouts
+/// `recv_deadline` (`gems/global_hotkey/docs/contributors/design.md`, "Timeouts
 /// and deadlines"). A negative count is a deadline already past. A NaN or
 /// infinite count, or one past the clock's range, fails with the message
 /// Rust gives for it (core

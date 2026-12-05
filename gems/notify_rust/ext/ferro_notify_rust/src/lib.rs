@@ -8,7 +8,7 @@
 //! wrapped types, `Notification`, `NotificationHandle`, and on Linux `Image`,
 //! with private methods that run notify-rust's own calls, and the conversions
 //! on `Ferro::NotifyRust::Native`, a private module
-//! (`docs/contributors/design/gems/notify_rust.md`, "How the halves divide the
+//! (`gems/notify_rust/docs/contributors/design.md`, "How the halves divide the
 //! work").
 //!
 //! Two rules hold for every function:
@@ -17,10 +17,10 @@
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
 //!   notify-rust runs under `catch_unwind` and raises
 //!   `Ferro::NotifyRust::Error` instead
-//!   (`docs/contributors/design/gems/notify_rust.md`, "Panics").
+//!   (`gems/notify_rust/docs/contributors/design.md`, "Panics").
 //! - A call that talks to the notification server or waits for the user
 //!   runs with the GVL released, and never with it held (`gvl.rs`;
-//!   `docs/contributors/design/gems/notify_rust.md`, "The GVL").
+//!   `gems/notify_rust/docs/contributors/design.md`, "The GVL").
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod descriptors;

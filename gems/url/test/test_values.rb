@@ -10,7 +10,7 @@ require "ipaddr"
 
 # What the binding adds around url's API: its errors, values, builders,
 # callbacks, and the refusals of what Rust would panic on
-# (docs/contributors/design/gems/url.md).
+# (gems/url/docs/contributors/design.md).
 class TestValues < Minitest::Test
   include UrlSuite
 
@@ -109,7 +109,7 @@ class TestValues < Minitest::Test
 
   # url derives PartialEq and Eq on ParseError, which compare variants, and
   # no Hash; Ruby's Exception#== would compare backtraces too
-  # (docs/contributors/design/gems/url.md, "ParseError").
+  # (gems/url/docs/contributors/design.md, "ParseError").
   # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
   # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
   # does not depend on that gem (repository.md, "Window handles between
@@ -220,7 +220,7 @@ class TestValues < Minitest::Test
   end
 
   # url hides these with #[doc(hidden)], so they are outside its public API
-  # and no part of what the gem binds (docs/contributors/design/gems/url.md,
+  # and no part of what the gem binds (gems/url/docs/contributors/design.md,
   # "What the gem does not bind").
   def test_hidden_items_are_not_bound
     target = url("https://example.net/")

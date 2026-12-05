@@ -40,7 +40,7 @@ no user needing it is unfinished work, which CONTRIBUTING.md ("What the
 project is") says keeps a gem from 1.0.0, and it goes in a GitHub issue.
 Nothing is left off the list because it looked unimportant. The notes are
 working material. What lasts is the code, its RDoc, and the gem's design
-document, `docs/contributors/design/gems/<name>.md`, which says what the gem
+document, `gems/<name>/docs/contributors/design.md`, which says what the gem
 deliberately does not bind and why (CONTRIBUTING.md, "Writing things down").
 
 ## 3. Translate, never port Rust machinery
@@ -85,7 +85,7 @@ A test sometimes needs a probe inside the native layer, such as how many
 events wait in a channel. The crate has no such method and a gem adds
 nothing its crate lacks, so the hook exists only in the repository's own
 build. ferro-global_hotkey is the model
-(`docs/contributors/design/gems/global_hotkey.md`, "Test hooks"):
+(`gems/global_hotkey/docs/contributors/design.md`, "Test hooks"):
 
 - `Cargo.toml` of the extension declares an empty feature,
   `test-hooks = []`, and the Rust code gates each hook behind

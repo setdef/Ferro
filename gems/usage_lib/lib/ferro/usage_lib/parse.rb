@@ -278,7 +278,7 @@ module Ferro
           # A frozen parser drops the marker that stops Ruby 4.1 from copying
           # one, so another Ractor can share it, and Ractor.make_shareable
           # calls this method before it reads the parser's instance variables
-          # (docs/contributors/design/gems/usage_lib.md, "Ractors").
+          # (gems/usage_lib/docs/contributors/design.md, "Ractors").
           @no_clone = nil unless frozen?
           super
         end
