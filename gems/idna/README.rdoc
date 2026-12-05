@@ -163,7 +163,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.4.2",
+  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.4.3",
     glob: "gems/idna/*.gemspec"
 
 --
@@ -193,15 +193,15 @@ same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
 "Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
 checksum:
 
-  shasum -a 256 ferro-idna-0.4.2.gem
+  shasum -a 256 ferro-idna-0.4.3.gem
 
 and in PowerShell, this does:
 
-  Get-FileHash ferro-idna-0.4.2.gem
+  Get-FileHash ferro-idna-0.4.3.gem
 
 Then install:
 
-  gem install ./ferro-idna-0.4.2.gem
+  gem install ./ferro-idna-0.4.3.gem
 
 With either, require it:
 
