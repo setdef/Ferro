@@ -19,8 +19,10 @@ use std::vec;
 
 use kdl::de;
 use kdl::KdlDiagnostic;
-use magnus::{function, prelude::*, Error, RArray, RHash, RModule, Ruby, TryConvert, Value};
-use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
+use magnus::{
+    function, prelude::*, Error, RArray, RHash, RModule, Ruby, Symbol, TryConvert, Value,
+};
+use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Unexpected, Visitor};
 
 use crate::error::{self, Fields};
 use crate::{capture, diagnostic, document, gvl, stack, Panic};
@@ -425,6 +427,119 @@ fn error_invalid_length(ruby: &Ruby, len: usize, expected: String) -> Result<Val
     constructed(ruby, move || invalid_length(len, &expected))
 }
 
+/// serde's `Unexpected` (`serde_core` 1.0.229 `src/de/mod.rs:338-399`), with
+/// what it borrows owned, from the name of a variant and the value Ruby
+/// gives for it, whose class `Arguments.unexpected` has checked.
+enum Unexpectedly {
+    Bool(bool),
+    Unsigned(u64),
+    Signed(i64),
+    Float(f64),
+    Char(char),
+    Str(String),
+    Bytes(Vec<u8>),
+    Unit,
+    Option,
+    NewtypeStruct,
+    Seq,
+    Map,
+    Enum,
+    UnitVariant,
+    NewtypeVariant,
+    TupleVariant,
+    StructVariant,
+    Other(String),
+}
+
+impl Unexpectedly {
+    /// The variant named `name`, holding `held` converted as its field's
+    /// type takes it: magnus raises `RangeError` for an Integer outside
+    /// `u64` or `i64`, and `TypeError` for a String that is not one
+    /// character.
+    fn new(ruby: &Ruby, name: Symbol, held: Value) -> Result<Self, Error> {
+        Ok(match &*name.name()? {
+            "Bool" => Self::Bool(bool::try_convert(held)?),
+            "Unsigned" => Self::Unsigned(u64::try_convert(held)?),
+            "Signed" => Self::Signed(i64::try_convert(held)?),
+            "Float" => Self::Float(f64::try_convert(held)?),
+            "Char" => Self::Char(char::try_convert(held)?),
+            "Str" => Self::Str(String::try_convert(held)?),
+            "Bytes" => Self::Bytes(Vec::try_convert(held)?),
+            "Other" => Self::Other(String::try_convert(held)?),
+            "Unit" => Self::Unit,
+            "Option" => Self::Option,
+            "NewtypeStruct" => Self::NewtypeStruct,
+            "Seq" => Self::Seq,
+            "Map" => Self::Map,
+            "Enum" => Self::Enum,
+            "UnitVariant" => Self::UnitVariant,
+            "NewtypeVariant" => Self::NewtypeVariant,
+            "TupleVariant" => Self::TupleVariant,
+            "StructVariant" => Self::StructVariant,
+            other => {
+                return Err(Error::new(
+                    ruby.exception_arg_error(),
+                    format!("no variant {other} in serde's Unexpected"),
+                ))
+            }
+        })
+    }
+
+    /// serde's value, borrowing what this one owns.
+    fn unexpected(&self) -> Unexpected<'_> {
+        match self {
+            Self::Bool(value) => Unexpected::Bool(*value),
+            Self::Unsigned(value) => Unexpected::Unsigned(*value),
+            Self::Signed(value) => Unexpected::Signed(*value),
+            Self::Float(value) => Unexpected::Float(*value),
+            Self::Char(value) => Unexpected::Char(*value),
+            Self::Str(value) => Unexpected::Str(value),
+            Self::Bytes(value) => Unexpected::Bytes(value),
+            Self::Unit => Unexpected::Unit,
+            Self::Option => Unexpected::Option,
+            Self::NewtypeStruct => Unexpected::NewtypeStruct,
+            Self::Seq => Unexpected::Seq,
+            Self::Map => Unexpected::Map,
+            Self::Enum => Unexpected::Enum,
+            Self::UnitVariant => Unexpected::UnitVariant,
+            Self::NewtypeVariant => Unexpected::NewtypeVariant,
+            Self::TupleVariant => Unexpected::TupleVariant,
+            Self::StructVariant => Unexpected::StructVariant,
+            Self::Other(value) => Unexpected::Other(value),
+        }
+    }
+}
+
+/// serde's own `invalid_type` (`serde_core` 1.0.229 `src/de/mod.rs:213-215`)
+/// on kdl's error, with `Expected` for `&str` (`:499-503`). `Unexpected`
+/// borrows for the call alone, so serde's method takes Ruby's text as it is
+/// and formats it itself.
+fn error_invalid_type(
+    ruby: &Ruby,
+    name: Symbol,
+    held: Value,
+    expected: String,
+) -> Result<Value, Error> {
+    let unexpected = Unexpectedly::new(ruby, name, held)?;
+    constructed(ruby, move || {
+        serde::de::Error::invalid_type(unexpected.unexpected(), &expected.as_str())
+    })
+}
+
+/// serde's own `invalid_value` (`serde_core` 1.0.229 `src/de/mod.rs:231-233`)
+/// on kdl's error, as `error_invalid_type` calls `invalid_type`.
+fn error_invalid_value(
+    ruby: &Ruby,
+    name: Symbol,
+    held: Value,
+    expected: String,
+) -> Result<Value, Error> {
+    let unexpected = Unexpectedly::new(ruby, name, held)?;
+    constructed(ruby, move || {
+        serde::de::Error::invalid_value(unexpected.unexpected(), &expected.as_str())
+    })
+}
+
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("de_from_str", function!(from_str, 1))?;
     native.define_singleton_method("de_error_from", function!(error_from, 2))?;
@@ -442,7 +557,9 @@ pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
         "de_error_invalid_length",
         function!(error_invalid_length, 2),
-    )
+    )?;
+    native.define_singleton_method("de_error_invalid_type", function!(error_invalid_type, 3))?;
+    native.define_singleton_method("de_error_invalid_value", function!(error_invalid_value, 3))
 }
 
 #[cfg(test)]

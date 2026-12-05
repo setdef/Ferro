@@ -248,6 +248,12 @@ module Ferro
       def self.de_error_unknown_field: (String field, Array[String] expected) -> de_error_parts
       def self.de_error_unknown_variant: (String variant, Array[String] expected) -> de_error_parts
       def self.de_error_invalid_length: (Integer len, String expected) -> de_error_parts
+      # serde's `Unexpected` as `Arguments.unexpected` gives it: the name of
+      # a variant, and what it holds, or `nil`, with bytes as an Array.
+      type unexpected_held = bool | Integer | Float | String | Array[Integer] | nil
+      type unexpected_parts = [Symbol, unexpected_held]
+      def self.de_error_invalid_type: (Symbol name, unexpected_held held, String expected) -> de_error_parts
+      def self.de_error_invalid_value: (Symbol name, unexpected_held held, String expected) -> de_error_parts
 
       # Ruby's data as `Tokens` writes it for the native layer.
       type se_token = Symbol | String | Integer | Float | bool | nil

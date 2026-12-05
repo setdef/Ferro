@@ -44,6 +44,16 @@ module Ferro
           described(Native.de_error_invalid_length(Arguments.typed(::Integer, len), exp))
         end
 
+        def self.invalid_type(unexp, exp)
+          name, held = Arguments.unexpected(unexp)
+          described(Native.de_error_invalid_type(name, held, exp))
+        end
+
+        def self.invalid_value(unexp, exp)
+          name, held = Arguments.unexpected(unexp)
+          described(Native.de_error_invalid_value(name, held, exp))
+        end
+
         def self.described(description)
           message, span, diagnostic, debug, answers = description
           new(message).tap do |error|

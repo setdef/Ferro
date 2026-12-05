@@ -93,6 +93,10 @@ module Ferro
       # Ruby's data, as De.from_str answers it.
       type value = Hash[String, value] | Array[value] | String | Integer | Float | bool | nil
 
+      # serde's `Unexpected`, as Error.invalid_type and Error.invalid_value
+      # take it ([What serde received](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
+      type unexpected = Symbol | Hash[Symbol, bool | Integer | Float | String]
+
       # Reads a KDL document as Ruby's data, by the mapping this module
       # describes ([De](rdoc-ref:Ferro::Kdl::De)).
       #
@@ -174,21 +178,52 @@ module Ferro
       # derives no `PartialEq`, so `==` is Ruby's, for an exception.
       #
       # Error.missing_field, Error.duplicate_field, Error.unknown_field,
-      # Error.unknown_variant, and Error.invalid_length are serde's provided
-      # constructors of the same names, which Rust code that fits data to a
-      # type calls. Each holds the message alone, as `Error.new` does, with
-      # the text serde formats.
+      # Error.unknown_variant, Error.invalid_length, Error.invalid_type, and
+      # Error.invalid_value are serde's provided constructors of the same
+      # names, which Rust code that fits data to a type calls. Each holds the
+      # message alone, as `Error.new` does, with the text serde formats.
       #
       # Mirrors the crate's `de::Error`
       # ([src/de.rs:213-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#213-319)).
       # The crate gives it miette's `Diagnostic` trait, the methods miette's
       # handlers call to render a report, as it gives KdlError and
       # KdlDiagnostic: `code`, `severity`, `help`, `url`, `source_code`,
-      # `labels`, `related`, and `diagnostic_source`. serde's `invalid_type`
-      # and `invalid_value` are not bound: they take serde's `Unexpected`,
-      # which kdl does not re-export and so has no Ruby counterpart
-      # ([serde_core 1.0.229 src/de/mod.rs:213](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#213),
-      # [:231](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#231)).
+      # `labels`, `related`, and `diagnostic_source`.
+      #
+      # ### What serde received
+      #
+      # serde's `Unexpected` enum says what a `Deserialize` type received,
+      # in the errors of Error.invalid_type and Error.invalid_value. kdl
+      # does not re-export it, so it has no class here, and a variant is
+      # written as serde's own formats write a variant of an enum:
+      #
+      # *   a variant that holds nothing is the Symbol of its name: `:Unit`,
+      #     `:Option`, `:NewtypeStruct`, `:Seq`, `:Map`, `:Enum`,
+      #     `:UnitVariant`, `:NewtypeVariant`, `:TupleVariant`, or
+      #     `:StructVariant`;
+      # *   a variant that holds a value is a Hash of one pair, from the
+      #     Symbol of its name to the value: `{Bool: true}` or
+      #     `{Bool: false}`,
+      #     `{Unsigned: n}` for an Integer from 0 to `2**64 - 1`,
+      #     `{Signed: n}` for one from `-2**63` to `2**63 - 1`,
+      #     `{Float: f}` for a Float, `{Char: c}` for a one-character
+      #     String, `{Str: s}` and `{Other: s}` for a String read as UTF-8,
+      #     and `{Bytes: s}` for a String's bytes, whatever its encoding.
+      #
+      # Another class raises TypeError, and so does a value of another
+      # class than its variant holds, such as an Integer for `Float`, since
+      # Rust's field takes only its own type, and a `Char` that is not one
+      # character. An Integer outside its variant's range raises
+      # RangeError. A name that
+      # is not one of serde's eighteen, a variant that holds a value given
+      # as a Symbol, one that holds nothing given as a Hash, and a Hash of
+      # another size raise ArgumentError.
+      #
+      # serde prints `Unsigned` and `Signed` alike, so either form of a
+      # number that both hold gives one message.
+      #
+      # Mirrors serde's `Unexpected`
+      # ([serde_core 1.0.229 src/de/mod.rs:338-399](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#338-399)).
       #
       # ### Example
       #
@@ -342,6 +377,51 @@ module Ferro
         #     Ferro::Kdl::De::Error.invalid_length(2, "a tuple of 3").message
         #     # => "invalid length 2, expected a tuple of 3"
         def self.invalid_length: (Integer len, String exp) -> Error
+
+      # Makes the error serde's `invalid_type` makes: a `Deserialize` type
+      # received a value of a kind it does not take, such as a map where it
+      # takes a string. The message is `invalid type: unexp, expected exp`,
+      # with `unexp` printed as serde prints its `Unexpected`, and the error
+      # has no `span` or `diagnostic`. Called on a subclass, it answers an
+      # instance of the subclass.
+      #
+      # unexp
+      # :   What was received, as serde's `Unexpected` enum, which kdl does
+      #     not re-export: the Symbol of a variant that holds nothing, or a
+      #     Hash of one pair from the Symbol of a variant to what it holds
+      #     ([unexpected](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
+      #
+      # exp
+      # :   String, what was expected, as Error.invalid_length takes it.
+      #     Anything else raises TypeError.
+      #
+      # Mirrors serde's `de::Error::invalid_type`
+      # ([serde_core 1.0.229 src/de/mod.rs:213-215](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#213-215)),
+      # which the gem calls, with `Expected` for `&str`.
+      #
+      # ### Examples
+      #
+      #     Ferro::Kdl::De::Error.invalid_type({Str: "8080"}, "u16").message
+      #     # => "invalid type: string \"8080\", expected u16"
+      #
+      #     Ferro::Kdl::De::Error.invalid_type(:Map, "a port").message
+      #     # => "invalid type: map, expected a port"
+      def self.invalid_type: (unexpected unexp, String exp) -> Error
+
+      # Makes the error serde's `invalid_value` makes: a `Deserialize` type
+      # received a value of a kind it takes that is wrong for another
+      # reason, such as an integer out of its range. The message is
+      # `invalid value: unexp, expected exp`, and it is otherwise as
+      # Error.invalid_type is, with the same arguments.
+      #
+      # Mirrors serde's `de::Error::invalid_value`
+      # ([serde_core 1.0.229 src/de/mod.rs:231-233](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#231-233)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::De::Error.invalid_value({Unsigned: 70_000}, "u16").message
+      #     # => "invalid value: integer `70000`, expected u16"
+      def self.invalid_value: (unexpected unexp, String exp) -> Error
 
         # Where the fault is in the text, a Range of byte offsets, which
         # `String#byteslice` reads, or `nil` for an error with no position:

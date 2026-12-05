@@ -67,7 +67,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | a tuple (the `(String, String)` pair form_urlencoded's `Parse` yields, the `(i32, Month, u8)` time's `Date::to_calendar_date` answers) | an `Array` of its items in order, each as the row for its type has it, made anew for each value and not frozen. A `Result` inside one is the value, not a raise (idna's `(String, Result<(), Errors>)` is `[text, nil]` or `[text, errors]`). Where a function takes one (url's pairs for `Url.parse_with_params`), the argument is an `Array` of that length, and another length raises `ArgumentError` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | a parameter `impl Into<T>` for a type `T` of the crate's (kdl's `impl Into<KdlValue>`, and `impl Into<SourceSpan>`, which is miette's) | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class; `T` itself is one of them, by Rust's `From<T> for T`. Another of the crate's types is accepted only where a `From` impl converts it |
-| a trait of another crate that the crate implements for types it defines, whose methods answer that crate's types (miette's `Diagnostic` on kdl's `KdlError`, `KdlDiagnostic`, and `de::Error`) | each method of the trait is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default where the impl keeps it; no module is named for the trait. Each answer takes the row for its type: a boxed `Display` is the `String` it writes, an `Option` `nil`, an iterator an `Enumerator`, and a trait object (`&dyn SourceCode`, `&dyn Diagnostic`) the Ruby counterpart of the value the crate hands over behind it (its input `String`, a `KdlDiagnostic`). A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class named for it: a span of bytes is a `Range`, a fieldless enum the `Symbol` of its variant's name, and a struct a `Hash` of its fields by name (miette's `LabeledSpan` as `{label:, span:, primary:}`). A method with the name of a public field is the class method the field-and-method row gives (`KdlDiagnostic.help`). A method whose answer no Ruby value can hold is impossible to bind |
+| a trait of another crate that the crate implements for types it defines, whose methods take or answer that crate's types (miette's `Diagnostic` on kdl's `KdlError`, `KdlDiagnostic`, and `de::Error`; serde's `de::Error` on kdl's `de::Error`) | each method of the trait is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default where the impl keeps it; no module is named for the trait. Each answer takes the row for its type: a boxed `Display` is the `String` it writes, an `Option` `nil`, an iterator an `Enumerator`, and a trait object (`&dyn SourceCode`, `&dyn Diagnostic`) the Ruby counterpart of the value the crate hands over behind it (its input `String`, a `KdlDiagnostic`). A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class named for it, and a parameter of that type takes the same value: a span of bytes is a `Range`, a fieldless enum the `Symbol` of its variant's name, a struct a `Hash` of its fields by name (miette's `LabeledSpan` as `{label:, span:, primary:}`), and an enum whose variants hold data each variant as serde's own formats write one, the `Symbol` of its name for a variant that holds nothing and a `Hash` of one pair from that `Symbol` to what it holds for one that holds a value (serde's `Unexpected`, which `invalid_type` takes, as `:Seq` or `{Bool: true}`). A method with the name of a public field is the class method the field-and-method row gives (`KdlDiagnostic.help`). A method whose answer no Ruby value can hold is impossible to bind |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -159,6 +159,23 @@ from, the `KdlDiagnostic` behind each `&dyn Diagnostic` kdl's `related`
 yields ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Diagnostic"). Such a value
 keeps Ruby's equality and order, as a `Symbol` for `Severity` does not
 order as the variants do, and the RDoc says so where it matters.
+
+An enum of the other crate whose variants hold data has no such value in
+Ruby, and Ruby has no sum type to hold one. serde's default form for an enum,
+which serde_derive calls externally tagged (serde_derive 1.0.229
+`src/de/enum_externally.rs`), writes a variant by its name, alone for a
+variant that holds nothing and as the one key of a map for one that holds
+something, and serde_json writes the two as `"Seq"` and `{"Bool": true}`
+(serde_json 1.0.145 `src/ser.rs:214-221`, `:233-265`). So a Ruby caller writes serde's `Unexpected` the
+same way, with a `Symbol` for the name, as a fieldless enum's variant is
+one: `:Seq`, and `{Bool: true}`. Each value is the class the row for its type
+gives, so `{Char: "x"}` is a one-character String, and a value of another
+class raises `TypeError`, as Rust's field takes only its own type
+([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "De::Error"). A class for each
+variant, as the gem's own enums have, lost: it would name another
+crate's type at the gem's path, as a class for `LabeledSpan` would. So did
+an `Array` of the name and the value, which gives a variant's one value a
+position.
 
 The row for an impl that converts into another crate's type differs:
 there the answer is a value of the other crate's type, which only a gem

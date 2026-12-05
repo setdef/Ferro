@@ -366,6 +366,65 @@ class TestDeError < Minitest::Test
     assert_equal "invalid length #{(2 ** 64) - 1}, expected x", De::Error.invalid_length((2 ** 64) - 1, "x").message
   end
 
+  # serde's `invalid_type` and `invalid_value` take its `Unexpected`
+  # (serde_core 1.0.229 src/de/mod.rs:213, :231, :338-399): a variant
+  # without data is its Symbol, and one with data a Hash of one pair from
+  # its Symbol to what it holds. The text is serde's `Display`.
+  def test_invalid_type_and_invalid_value_are_serdes_messages
+    assert_equal "invalid type: boolean `true`, expected a string",
+      De::Error.invalid_type({ Bool: true }, "a string").message
+    assert_equal "invalid value: integer `7`, expected a port",
+      De::Error.invalid_value({ Unsigned: 7 }, "a port").message
+    assert_equal 'Error { msg: "invalid type: map, expected a port", input: None, span: None, label: None, ' \
+      "diagnostics: [] }", De::Error.invalid_type(:Map, "a port").debug
+  end
+
+  def test_unexpected_prints_each_variant_as_serde_does
+    [
+      [{ Bool: false }, "boolean `false`"],
+      [{ Unsigned: (2 ** 64) - 1 }, "integer `#{(2 ** 64) - 1}`"],
+      [{ Signed: -(2 ** 63) }, "integer `#{-(2 ** 63)}`"],
+      [{ Float: 1.0 }, "floating point `1.0`"],
+      [{ Float: 1.5 }, "floating point `1.5`"],
+      [{ Float: Float::INFINITY }, "floating point `inf`"],
+      [{ Char: "\u00E9" }, "character `\u00E9`"],
+      [{ Str: "a \"b\"\n" }, 'string "a \\"b\\"\\n"'],
+      [{ Bytes: "\xFF".b }, "byte array"],
+      [{ Other: "unoriginal superhero" }, "unoriginal superhero"],
+      [:Unit, "unit value"],
+      [:Option, "Option value"],
+      [:NewtypeStruct, "newtype struct"],
+      [:Seq, "sequence"],
+      [:Map, "map"],
+      [:Enum, "enum"],
+      [:UnitVariant, "unit variant"],
+      [:NewtypeVariant, "newtype variant"],
+      [:TupleVariant, "tuple variant"],
+      [:StructVariant, "struct variant"],
+    ].each do |unexp, text|
+      assert_equal "invalid type: #{text}, expected x", De::Error.invalid_type(unexp, "x").message, unexp.inspect
+    end
+  end
+
+  def test_unexpected_refuses_what_serde_does_not_hold
+    assert_raises(TypeError) { De::Error.invalid_type("Unit", "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ "Bool" => true }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Bool: 1 }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Unsigned: 1.0 }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Float: 1 }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Str: :a }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Bytes: [1] }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_type({ Char: "ab" }, "x") }
+    assert_raises(TypeError) { De::Error.invalid_value(:Unit, :x) }
+    assert_raises(ArgumentError) { De::Error.invalid_type(:Bool, "x") }
+    assert_raises(ArgumentError) { De::Error.invalid_type({ Unit: nil }, "x") }
+    assert_raises(ArgumentError) { De::Error.invalid_type(:Struct, "x") }
+    assert_raises(ArgumentError) { De::Error.invalid_type({ Bool: true, Seq: nil }, "x") }
+    assert_raises(ArgumentError) { De::Error.invalid_type({}, "x") }
+    assert_raises(RangeError) { De::Error.invalid_type({ Unsigned: -1 }, "x") }
+    assert_raises(RangeError) { De::Error.invalid_type({ Signed: 2 ** 63 }, "x") }
+  end
+
   def test_the_constructors_answer_an_instance_of_their_receiver
     subclass = Class.new(De::Error)
 
@@ -374,6 +433,8 @@ class TestDeError < Minitest::Test
     assert_instance_of subclass, subclass.unknown_field("a", ["b"])
     assert_instance_of subclass, subclass.unknown_variant("a", ["b"])
     assert_instance_of subclass, subclass.invalid_length(1, "b")
+    assert_instance_of subclass, subclass.invalid_type(:Seq, "b")
+    assert_instance_of subclass, subclass.invalid_value(:Seq, "b")
   end
 
   def test_the_constructors_keep_text_as_given

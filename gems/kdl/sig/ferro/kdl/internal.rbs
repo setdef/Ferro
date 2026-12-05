@@ -80,6 +80,18 @@ module Ferro
       # raises `TypeError`, an Array of another size `ArgumentError`.
       def self.span: (top value) -> [Integer, Integer, Integer]
       def self.closure: [C] (String name, C? callable, C? block) -> C
+      # The class Ruby gives the value of each variant of serde's
+      # `Unexpected` that holds one, or `:boolean` for `true` or `false`.
+      UNEXPECTED_VALUES: Hash[Symbol, Class | Symbol]
+      # The variants of serde's `Unexpected` that hold nothing.
+      UNEXPECTED_KINDS: Array[Symbol]
+      # serde's `Unexpected` as the native layer takes it, from the Symbol of
+      # a variant that holds nothing or the one-pair Hash of one that holds a
+      # value (De::Error.invalid_type). A String for `Bytes` is its bytes.
+      # Anything else raises `TypeError`, and a variant serde lacks, or one
+      # given in the other form, `ArgumentError`.
+      def self.unexpected: (De::unexpected value) -> Native::unexpected_parts
+      private def self.unexpected_variant: (Symbol name, top held, bool holds) -> Native::unexpected_parts
       private def self.pair: (Array[top] value) -> [Integer, Integer, Integer]
       private def self.range: (Range[top] value) -> [Integer, Integer, Integer]
       # How Ruby's `TypeError` messages show `value`: `nil`, `true`, and

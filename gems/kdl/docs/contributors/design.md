@@ -1023,9 +1023,27 @@ integers: anything but a String or an Array of Strings raises `TypeError`,
 and an Integer outside `usize` raises `RangeError`. `Expected` is
 implemented for each `Visitor` and for `&str` (`:490-503`); a Ruby caller
 has no `Visitor`, so `invalid_length` takes a String, and the RDoc says so.
-`invalid_type` and `invalid_value` take serde's `Unexpected` (`:213`,
-`:231`), which kdl does not re-export, so Ruby has no value to give and
-they stay unbound. miette's `Diagnostic` is bound on it as on `KdlError`
+`invalid_type` and `invalid_value` (`:213-215`, `:231-233`) take serde's
+`Unexpected` (`:338-399`), which kdl does not re-export, and a `&dyn
+Expected`, a String as for `invalid_length`. `Unexpected` borrows its text
+and bytes only for the call, so these two need no copy of serde's
+formatting: the native layer converts Ruby's value to an owned stand-in,
+lends serde's enum from it, and calls serde's own methods. A Ruby caller
+writes a variant by the translation table's row for a trait of another
+crate, as serde's default form for an enum writes one: `:Seq` for a
+variant that holds nothing, and `{Bool: true}` for one that holds a value.
+`Arguments.unexpected` checks the form and the class of the value, so
+`{Float: 1}` raises `TypeError`, as Rust's field takes an `f64` alone, and
+magnus's conversion raises `RangeError` for an Integer past `Unsigned`'s
+`u64` or `Signed`'s `i64`. serde prints `Unsigned` and `Signed` alike, as
+the word `integer` and the number, so an Integer both hold gives one
+message whichever the caller names. Two other forms lost. A class for each of `Unexpected`'s
+eighteen variants under `De` would name serde's type at a kdl path, which
+the gem gives miette's types none of ("Errors"). An Array, `[:Bool,
+true]`, gives the variant's one value a position the enum does not, and
+reads less like the variant it is. A Rust test is not needed to hold a
+copy to serde, since nothing is copied; `test_de.rb` pins the text of
+every variant. miette's `Diagnostic` is bound on it as on `KdlError`
 ("Diagnostic").
 
 A Rust test in `de.rs` holds the copy to serde: for each method, and for

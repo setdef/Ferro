@@ -58,6 +58,46 @@ module Ferro
         closure
       end
 
+      UNEXPECTED_VALUES = {
+        Bool: :boolean,
+        Unsigned: ::Integer,
+        Signed: ::Integer,
+        Float: ::Float,
+        Char: ::String,
+        Str: ::String,
+        Bytes: ::String,
+        Other: ::String,
+      }.freeze
+
+      UNEXPECTED_KINDS = %i[
+        Unit Option NewtypeStruct Seq Map Enum UnitVariant NewtypeVariant TupleVariant StructVariant
+      ].freeze
+
+      def self.unexpected(value)
+        case value
+        when ::Symbol then unexpected_variant(value, nil, false)
+        when ::Hash
+          raise ArgumentError, "an Unexpected that holds a value is a Hash of one pair, not #{value.size}" unless value.size == 1
+
+          name, held = value.first
+          unexpected_variant(typed(::Symbol, name), held, true)
+        else raise TypeError, "no implicit conversion of #{shown(value)} into Unexpected"
+        end
+      end
+
+      def self.unexpected_variant(name, held, holds)
+        type = UNEXPECTED_VALUES[name]
+        unless type || UNEXPECTED_KINDS.include?(name)
+          raise ArgumentError, "no variant #{name} in serde's Unexpected: #{[*UNEXPECTED_VALUES.keys, *UNEXPECTED_KINDS].join(', ')}"
+        end
+        raise ArgumentError, "Unexpected::#{name} holds a value: give {#{name}: value}" if type && !holds
+        raise ArgumentError, "Unexpected::#{name} holds no value: give :#{name}" if holds && !type
+        return [name, nil] unless type
+
+        held = type.is_a?(::Class) ? typed(type, held) : boolean(held)
+        [name, (held.is_a?(::String) && name == :Bytes) ? held.bytes : held]
+      end
+
       def self.span(value)
         case value
         when ::Integer then [value, 0, OFFSET_AND_LENGTH]
@@ -81,7 +121,7 @@ module Ferro
 
         [typed(::Integer, first), typed(::Integer, last), value.exclude_end? ? EXCLUSIVE_RANGE : INCLUSIVE_RANGE]
       end
-      private_class_method :pair, :range
+      private_class_method :pair, :range, :unexpected_variant
 
       def self.shown(value)
         object = _ = value
