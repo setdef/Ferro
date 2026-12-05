@@ -31,17 +31,26 @@ class TestBoundedChild < Minitest::Test
     assert_raises(Errno::ESRCH) { Process.kill(0, pid) } unless Gem.win_platform?
   end
 
+  # The state letter is the scheduler's at that instant (a loaded machine
+  # may still be starting the child, which then runs), so the test asks
+  # for a state, not for a sleeping one.
   def test_the_report_names_each_thread_of_a_child_on_linux
     skip "reads /proc" unless RUBY_PLATFORM.include?("linux")
 
-    _status, output = BoundedChild.run(RbConfig.ruby, "-e", "Thread.new { sleep }; sleep", limit: 2)
+    pid = nil
+    _status, output = BoundedChild.run(RbConfig.ruby, "-e", "Thread.new { sleep }; sleep", limit: 2) do |child|
+      pid = child
+    end
 
     threads = output.lines.grep(/^thread \d+ /)
+    ids = threads.map { |line| line[/^thread (\d+) /, 1].to_i }
 
     assert_operator threads.size, :>=, 2, output
-    assert_match(/state=S/, threads.first)
-    assert_match(/wchan=/, threads.first)
-    assert_match(/syscall=/, threads.first)
+    assert_equal threads.size, ids.uniq.size, output
+    assert_includes ids, pid, output
+    threads.each do |line|
+      assert_match(/ state=[A-Za-z] wchan=\S+ syscall=/, line)
+    end
   end
 
   def test_the_report_holds_rubys_own_account_of_a_child_on_linux
