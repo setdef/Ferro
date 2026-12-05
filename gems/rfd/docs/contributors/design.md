@@ -1191,13 +1191,16 @@ the dialog they show, and a change to them is checked by hand:
 The gem binds every public item of rfd 0.18.0 that a system Ruby runs on
 compiles, and defers nothing. rfd has no `#[doc(hidden)]` or
 `#[deprecated]` item. rfd's public surface is what `src/lib.rs:133-148`
-re-exports.
+re-exports. No type it exports implements std's `Error`, so the
+translation table's row for that trait gives the gem no methods to bind;
+the two types that do, in the table below, are private to rfd.
 
 | rfd 0.18.0 | Citation | Why |
 |---|---|---|
 | the backend traits | `src/backend.rs:28-96` | `pub` inside the private `backend` module, so no caller can name them |
 | `Filter` | `src/file_dialog.rs:8-13` | `pub(crate)` |
-| `oneshot`'s `Sender`, `Sender::send`, `Receiver`, `channel`, and `Canceled` | `src/oneshot.rs:10-111`, `src/lib.rs:138` | `pub` inside the private `oneshot` module, which rfd's async backends use to hand a result to a future |
+| `oneshot`'s `Sender`, `Sender::send`, `Receiver`, `channel`, and `Canceled` | `src/oneshot.rs:10-111`, `src/lib.rs:138` | `pub` inside the private `oneshot` module, which rfd's async backends use to hand a result to a future. `Canceled` implements std's `Error` (`:119`), and has no counterpart for that reason |
+| `ZenityError`, which implements std's `Error` | `src/backend/linux/zenity.rs:8-14` | `pub` inside the private `backend` module, which the Linux backend that runs `zenity` uses and no caller can name |
 | `DialogFutureType` | `src/backend.rs:63-67` | `pub` inside the private `backend` module; the `impl Future` the async terminal methods answer is its public face, which Future binds |
 | WebAssembly: `FileHandle` over a JavaScript `File`, async-only dialogs | `src/file_handle/web.rs`, `src/backend/wasm.rs` | Ruby does not run there |
 | `Send` and `Sync` on the builders | `src/file_dialog.rs:32-35`, `src/message_dialog.rs:24-26` | translated: the extension is Ractor-safe |
