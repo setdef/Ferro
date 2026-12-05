@@ -68,6 +68,51 @@ module Ferro
     #     end
     #     # prints Could not copy: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
     class Error < StandardError
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for `error`, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong. It is
+      # the same for every variant.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and arboard's impl keeps the trait's default
+      # ([src/common.rs:67](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#67)).
+      # The native layer asks the crate's value for the text. Calling it warns
+      # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+      #
+      # This is a class method, which Rust spells `Error::description(&error)`,
+      # because Error::Unknown has a field of that name, and #description is
+      # that field on an instance of it, so no instance has std's method under
+      # that name ([the field-and-method row of
+      # the translation table](https://github.com/setdef/Ferro/blob/trunk/docs/contributors/design/translation.md)).
+      # It answers for an instance of every variant, and is the only way to
+      # reach std's text, so `error.description` never means two things.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # error
+      # :   Error. Another class raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     error = Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
+      #     Ferro::Arboard::Error.description(error) # => "description() is deprecated; use Display"
+      #     error.description # => "pasteboard unavailable"
+      def self.description: (Error error) -> String
+
+      # The error that caused this one, or `nil`. No variant of arboard's
+      # `Error` holds another error, and its impl keeps the trait's default,
+      # which answers `None`, so this is `nil`.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised, and which the gem leaves as it is: Rust's
+      # deprecated `cause` on an exception is that method.
+      #
+      # ### Example
+      #
+      #     Ferro::Arboard::Error::ClipboardOccupied.new.source # => nil
+      def source: () -> nil
+
       # The clipboard holds no data in the format a read asked for.
       #
       # Either the clipboard is empty, or it holds something else, as when
@@ -293,6 +338,10 @@ module Ferro
         # What went wrong, in the system's words, as the crate gives it:
         # `"X11 server connection timed out because it was unreachable"`,
         # say.
+        #
+        # The field shares its name with std's `Error::description`, so the
+        # field keeps the name on the instance, and std's method, which is
+        # deprecated, is the class method Error.description.
         #
         # ### Example
         #

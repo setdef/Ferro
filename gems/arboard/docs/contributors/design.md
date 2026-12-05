@@ -169,6 +169,29 @@ be transferred"). `Unknown` takes the description, keeps it as
 (`src/common.rs:62`), and answers `deconstruct_keys` with that field by the
 crate's name, as the translation table's named-field row has it.
 
+arboard implements std's `Error` for `Error` with an empty body
+(`src/common.rs:67`), so the trait's defaults answer. The gem binds it by
+the translation table's row for std's `Error` on a type the crate
+defines: `source` answers `nil`, since no variant holds an error;
+`description` answers std's text, `description() is deprecated; use
+Display`, and warns as a deprecated method does (`warn` with `uplevel: 1`
+and `category: :deprecated`, std's note after the name); and `cause` is
+Ruby's `Exception#cause`, which the gem leaves alone. The native layer
+calls the methods on the crate's value for the variant (`error_std`), and
+the base `Error`, which is no variant, answers as any variant does, since
+the impl is the same for every one.
+
+`Unknown { description }` has a field that shares its name with the
+trait's `description`, which the table's row for a method and a field of
+one name settles: the field keeps the name on the instance, and std's
+method is the class method `Error.description(error)`, as Rust's
+`Error::description(&error)` spells the call. The class method answers
+for an instance of every variant, and no instance answers std's method
+under that name, so `error.description` never means two things. The
+alternative, an instance method on every variant but `Unknown`, lost
+because the same call would answer the field on one variant and std's
+text on the others.
+
 arboard's `Error` is `#[non_exhaustive]` (`src/common.rs:19`). A variant a
 later arboard adds raises the base `Error`, with its `Display` text, until
 the gem gives it a class. arboard 3.7.0 has no such variant, so the

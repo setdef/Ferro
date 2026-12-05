@@ -6,6 +6,11 @@ module Ferro
     module Native
       def self.features: () -> Array[String]
       def self.error_debug: (Symbol name, String? description) -> String
+      # What std's `Error` answers for the variant `name`, or for any
+      # variant where it is `nil`: its `description`, and `nil` for its
+      # `source` and `cause`, which arboard's impl keeps at the trait's
+      # defaults. `description` is the `Unknown` field, for that variant.
+      def self.error_std: (Symbol? name, String? description) -> [String, nil, nil]
       def self.image_data_debug: (Integer width, Integer height, String bytes) -> String
       def self.no_clone: () -> NoClone
 

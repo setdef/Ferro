@@ -3,6 +3,25 @@
 
 module Ferro
   module Arboard
+    class Error
+      # The names of arboard's `Error` variants, which a variant's class is
+      # told by.
+      VARIANTS: Array[Symbol]
+
+      # What std's `Error` answers for the error, as the native layer reads
+      # it from the crate's value.
+      private def std_answers: () -> [String, nil, nil]
+
+      # The name of the error's variant, `nil` for the base class.
+      private def variant: () -> Symbol?
+
+      class Unknown
+        # What std's `Error` answers for the `Unknown` error, which holds
+        # its description.
+        private def std_answers: () -> [String, nil, nil]
+      end
+    end
+
     # What Get, Set, and Clear share as arboard's builders: Rust's terminal
     # methods take `self` (`src/lib.rs:189-212`,
     # `:227-263`, `:275`), so a builder works once, and

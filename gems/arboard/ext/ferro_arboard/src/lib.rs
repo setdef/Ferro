@@ -155,14 +155,18 @@ fn class_and_message(failure: &Failure) -> (Option<&'static str>, String) {
     (Some(variant), error.to_string())
 }
 
+/// `Ferro::Arboard::Error`, the base class.
+fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
+    ruby.class_object()
+        .const_get::<_, RModule>("Ferro")?
+        .const_get::<_, RModule>("Arboard")?
+        .const_get("Error")
+}
+
 /// Builds the exception for `failure`, or returns the error that looking
 /// up its class raised.
 fn exception(ruby: &Ruby, failure: &Failure) -> Result<Error, Error> {
-    let base: ExceptionClass = ruby
-        .class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Arboard")?
-        .const_get("Error")?;
+    let base = base_error(ruby)?;
     let (variant, message) = class_and_message(failure);
     let class = match variant {
         Some(name) => base.const_get(name)?,
@@ -661,6 +665,50 @@ fn error_debug(ruby: &Ruby, name: Symbol, description: Option<String>) -> Result
     arboard_error(ruby, name, description).map(|error| debug_text(&error))
 }
 
+/// What the three methods of std's `Error` answer for `error`, each error
+/// as its `Display` text. `description` and `cause` are deprecated, and
+/// bound all the same, as the translation table's row for std's `Error`
+/// has it.
+#[allow(deprecated)]
+fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
+    (
+        error.description().to_owned(),
+        error.source().map(ToString::to_string),
+        error.cause().map(ToString::to_string),
+    )
+}
+
+/// What std's `Error` answers for the variant `name`: `description`, then
+/// `source` and `cause`, which are `nil` where arboard's impl keeps the
+/// trait's defaults, as its empty `impl Error for Error {}` does
+/// (`src/common.rs:67`). A `name` of `nil` stands for no variant, and the
+/// impl is the same for every one. An answer that is an error is raised
+/// as `ArgumentError`, since the gem has no Ruby value for one.
+fn error_std(
+    ruby: &Ruby,
+    name: Option<Symbol>,
+    description: Option<String>,
+) -> Result<RArray, Error> {
+    let error = match name {
+        None => arboard::Error::ContentNotAvailable,
+        Some(name) => arboard_error(ruby, name, description)?,
+    };
+    let (description, source, cause) =
+        panic::catch_unwind(AssertUnwindSafe(|| std_answers(&error)))
+            .map_err(|payload| raise(ruby, &Failure::Panic(panic_message(payload.as_ref()))))?;
+    if let Some(held) = source.or(cause) {
+        return Err(Error::new(
+            base_error(ruby)?,
+            format!("arboard's Error answered an error the gem has no Ruby value for: {held}"),
+        ));
+    }
+    Ok(ruby.ary_new_from_values(&[
+        ruby.str_new(&description).as_value(),
+        ruby.qnil().as_value(),
+        ruby.qnil().as_value(),
+    ]))
+}
+
 /// `ImageData#debug`: the `Debug` arboard derives for `ImageData`
 /// (`src/common.rs:126`), formatted by Rust over the same fields.
 fn image_data_debug(width: usize, height: usize, bytes: RString) -> String {
@@ -1093,6 +1141,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     define_test_hooks(class, native)?;
     native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("error_debug", function!(error_debug, 2))?;
+    native.define_singleton_method("error_std", function!(error_std, 2))?;
     native.define_singleton_method("image_data_debug", function!(image_data_debug, 3))?;
     #[cfg(all(
         unix,
@@ -1125,7 +1174,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 mod tests {
     use super::{
         capture, class_and_message, deadline, debug_text, dibv5_takes,
-        is_drawable_by_core_graphics, panic_message, png_encoder_takes, Failure,
+        is_drawable_by_core_graphics, panic_message, png_encoder_takes, std_answers, Failure,
     };
     use std::borrow::Cow;
     use std::panic::{self, AssertUnwindSafe};
@@ -1341,6 +1390,56 @@ mod tests {
             deadline(now, huge),
             Err("overflow when adding duration to instant".to_owned())
         );
+    }
+
+    /// arboard's `impl std::error::Error for Error {}` is empty
+    /// (`src/common.rs:67`), so each variant answers the trait's defaults:
+    /// std's `description` text, and no source or cause.
+    #[test]
+    fn every_error_answers_the_defaults_of_stds_error() {
+        for error in [
+            arboard::Error::ContentNotAvailable,
+            arboard::Error::ClipboardNotSupported,
+            arboard::Error::ClipboardOccupied,
+            arboard::Error::ConversionFailure,
+            arboard::Error::Unknown {
+                description: "pasteboard unavailable".to_owned(),
+            },
+        ] {
+            assert_eq!(
+                std_answers(&error),
+                (
+                    "description() is deprecated; use Display".to_owned(),
+                    None,
+                    None
+                ),
+                "{error:?}"
+            );
+        }
+    }
+
+    /// An error that holds another answers it from `source`, and `cause`
+    /// follows it, so the gem raises where it has no Ruby value for one.
+    #[test]
+    fn an_error_with_a_source_answers_it_for_source_and_cause() {
+        #[derive(Debug)]
+        struct Outer;
+        impl std::fmt::Display for Outer {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "outer")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&arboard::Error::ClipboardOccupied)
+            }
+        }
+        let (_, source, cause) = std_answers(&Outer);
+        assert_eq!(
+            source.as_deref(),
+            Some("The native clipboard is not accessible due to being held by another party.")
+        );
+        assert_eq!(cause, source);
     }
 
     #[test]

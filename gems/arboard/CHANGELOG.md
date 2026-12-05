@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- std's `Error` on `Error`: `source`, which answers `nil`, and the class method `Error.description(error)`, which answers std's default text for any variant and warns as deprecated. It is a class method because `Error::Unknown` has a field named `description`. `cause` stays Ruby's `Exception#cause`.
+
 ### Changed
 
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.

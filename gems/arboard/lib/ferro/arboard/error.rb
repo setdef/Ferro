@@ -18,6 +18,29 @@ module Ferro
     #++
 
     class Error < StandardError
+      VARIANTS = %i[ContentNotAvailable ClipboardNotSupported ClipboardOccupied ConversionFailure Unknown].freeze
+      private_constant :VARIANTS
+
+      def self.description(error)
+        raise TypeError, "wrong argument type #{error.class} (expected Ferro::Arboard::Error)" unless error.is_a?(Error)
+
+        warn("Ferro::Arboard::Error.description is deprecated: use the Display impl or to_string()", uplevel: 1,
+          category: :deprecated)
+        error.__send__(:std_answers).first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      private def std_answers
+        Native.error_std(variant, nil)
+      end
+
+      private def variant
+        self.class.ancestors.filter_map { |klass| klass.name.to_s.split("::").last&.to_sym }.find { |name| VARIANTS.include?(name) }
+      end
+
       class ContentNotAvailable < Error
         def initialize(message = nil)
           super(message || "The clipboard contents were not available in the requested format or the clipboard " \
@@ -74,6 +97,10 @@ module Ferro
 
         def debug
           Native.error_debug(:Unknown, description)
+        end
+
+        private def std_answers
+          Native.error_std(:Unknown, description)
         end
       end
     end
