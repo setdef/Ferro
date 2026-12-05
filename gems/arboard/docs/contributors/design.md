@@ -1141,11 +1141,12 @@ no Ruby counterpart, each for the reason given:
   LinuxClipboardKind`** (`src/platform/linux/wayland.rs:30-54`), compiled
   only with `wayland-data-control`: each converts a selection into a type
   of wl-clipboard-rs, which arboard does not re-export
-  (`src/lib.rs:18-34`). No row of `translation.md` covers a conversion into
-  another crate's type, so this is the gem's decision. A Ruby counterpart
-  would have to answer a wl-clipboard-rs value, which only a gem binding
-  that crate could define ([`repository.md`](../../../../docs/contributors/design/repository.md), one gem
-  per crate), so the gem binds none. The conversion's one effect arboard's
+  (`src/lib.rs:18-34`). The row of `translation.md` for an impl converting
+  into or from a type of another crate that the crate does not re-export
+  ([`translation.md`](../../../../docs/contributors/design/translation.md),
+  "Deprecated, hidden, and private items") has this impl as its
+  example: unbound, since its counterpart belongs to a gem binding
+  wl-clipboard-rs, and no Ferro gem binds that crate. The conversion's one effect arboard's
   own API shows, Secondary raising `ClipboardNotSupported` on Wayland, is
   reached through the builders, and `LinuxClipboardKind`'s RDoc says what a
   Rust caller has there.
