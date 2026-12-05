@@ -11,7 +11,7 @@ require_relative "package_check"
 require_relative "platform_gem"
 
 # Each gem's precompiled gem for this platform and Ruby
-# (doc/contributors/design/repository.md, "Builds"). Neither task is in
+# (docs/contributors/design/repository.md, "Builds"). Neither task is in
 # the gate: the build compiles the extension from the source gem, and the
 # check installs what it built. Nothing here tags, releases, or pushes a
 # gem anywhere.

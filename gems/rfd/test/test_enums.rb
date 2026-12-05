@@ -9,7 +9,7 @@ require "test_helper"
 
 # rfd's enums: unit variants are frozen constants, tuple variants are
 # classes whose fields are positional, Default is .default
-# (doc/contributors/design/gems/rfd.md, "Enums").
+# (docs/contributors/design/gems/rfd.md, "Enums").
 class TestEnums < Minitest::Test
   include RfdSuite
 
@@ -38,7 +38,7 @@ class TestEnums < Minitest::Test
 
   # MessageLevel derives Copy and Clone (src/message_dialog.rs:153), so a
   # Rust copy is the value itself, and the three constants stay the only
-  # instances (doc/contributors/design/translation.md, the Copy row).
+  # instances (docs/contributors/design/translation.md, the Copy row).
   # MessageButtons and MessageDialogResult derive no Copy, so they keep
   # their frozen, equal copies (test_a_tuple_variant_and_its_copies_are_frozen).
   def test_a_copy_of_a_message_level_is_the_level
@@ -54,7 +54,7 @@ class TestEnums < Minitest::Test
 
   # MessageLevel is fieldless and gives no discriminants
   # (src/message_dialog.rs:153-159), so Rust's `as` numbers the variants
-  # in order (doc/contributors/design/translation.md, the fieldless-enum
+  # in order (docs/contributors/design/translation.md, the fieldless-enum
   # row). The Rust test message_levels_cast_to_their_order pins rfd's.
   def test_to_i_is_the_integer_rusts_as_gives_a_level
     level = Ferro::Rfd::MessageLevel

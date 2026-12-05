@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Gives kdl's recursion a large stack
-//! (`doc/contributors/design/gems/kdl.md`, "Stack overflow").
+//! (`docs/contributors/design/gems/kdl.md`, "Stack overflow").
 //!
 //! kdl recurses once for each level of a document in its parser, `Display`,
 //! `PartialEq`, `Hash`, `Debug`, and `Drop`, and once for each `*`, `/`, or
@@ -57,7 +57,7 @@ pub fn over<T: Send>(depth: usize, work: impl FnOnce() -> T + Send) -> Result<T,
 /// Runs `work` on a new thread with a stack of `size` bytes. When no such
 /// thread can start, it runs `work` on the calling thread, as kdl itself
 /// would run, rather than fail a call kdl would make
-/// (`doc/contributors/design/translation.md`, "The gem's own machinery is not a
+/// (`docs/contributors/design/translation.md`, "The gem's own machinery is not a
 /// source of errors").
 fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     // The thread takes the work out of the slot, so the work stays here

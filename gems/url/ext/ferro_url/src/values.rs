@@ -8,7 +8,7 @@
 //! A host crosses as `[variant, value]`: `["Domain", String]`,
 //! `["Ipv4", Integer]`, or `["Ipv6", Integer]`, the address as its number. An
 //! origin crosses as `["Opaque", Native::OpaqueOrigin]` or
-//! `["Tuple", scheme, host, port]` (`doc/contributors/design/gems/url.md`,
+//! `["Tuple", scheme, host, port]` (`docs/contributors/design/gems/url.md`,
 //! "How the halves divide the work").
 
 use std::cmp::Ordering;
@@ -202,7 +202,7 @@ pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
 /// The base `ParseError` for a variant the gem has no class for, which a
 /// later url may add, since the enum is `#[non_exhaustive]`: built by the
 /// Ruby class's private `reported`, so that its `debug` answers url's
-/// `Debug` text and its integer value (`doc/contributors/design/gems/url.md`,
+/// `Debug` text and its integer value (`docs/contributors/design/gems/url.md`,
 /// "Errors").
 fn reported_parse_error(ruby: &Ruby, debug: &str, message: &str, to_i: u8) -> Error {
     class(ruby, "ParseError")

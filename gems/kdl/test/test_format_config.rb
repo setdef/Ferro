@@ -9,7 +9,7 @@ require "test_helper"
 
 # FormatConfig and FormatConfigBuilder, and the autoformat_config methods
 # that take one (kdl 6.7.1 src/fmt.rs:3-112, src/document.rs:253, and
-# src/node.rs:277; doc/contributors/design/gems/kdl.md, "Formatting
+# src/node.rs:277; docs/contributors/design/gems/kdl.md, "Formatting
 # configuration").
 class TestFormatConfig < Minitest::Test
   include KdlSuite

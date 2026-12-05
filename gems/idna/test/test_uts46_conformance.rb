@@ -23,7 +23,7 @@ require "test_helper"
 # idna_adapter 1.2.2 that Cargo locks reads ICU4X 2.4's newer Unicode
 # data, which assigns some code points those lines expect to be
 # disallowed (V7). idna's own suite, run against this lockfile, fails
-# exactly the lines below (doc/contributors/design/gems/idna.md,
+# exactly the lines below (docs/contributors/design/gems/idna.md,
 # "Conformance data"). Each test checks that the binding fails those lines
 # and no others, so the Ruby answers match the Rust ones line for line.
 class TestUts46Conformance < Minitest::Test

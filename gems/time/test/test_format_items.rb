@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The Ruby side of the format-item tree (doc/contributors/design/gems/time.md,
+# The Ruby side of the format-item tree (docs/contributors/design/gems/time.md,
 # "Format items"): what Rust's type checker and visibility give a Rust caller,
 # the hidden alias left unbound, the conversions time's tests leave out, and
 # the nesting limit.
@@ -49,7 +49,7 @@ class TestFormatItems < Minitest::Test
 
   # TrailingInput alone of the modifier enums is exhaustive, so Rust may
   # cast it (modifier.rs:1145-1152); to_i answers that cast
-  # (doc/contributors/design/translation.md). The non_exhaustive ones
+  # (docs/contributors/design/translation.md). The non_exhaustive ones
   # have none.
   def test_trailing_input_answers_rusts_cast_and_the_others_none
     assert_equal [0, 1], [M::TrailingInput::Prohibit, M::TrailingInput::Discard].map(&:to_i)
@@ -95,8 +95,8 @@ class TestFormatItems < Minitest::Test
 
   # Every item and component variant is a tuple variant in Rust, so its one
   # field is positional: deconstruct and to_a give it, and no reader names
-  # it (doc/contributors/design/translation.md;
-  # doc/contributors/design/gems/time.md, "Items and components").
+  # it (docs/contributors/design/translation.md;
+  # docs/contributors/design/gems/time.md, "Items and components").
   def test_a_variants_field_is_positional
     day = C::Day.new(M::Day.default)
     literal = B::StringLiteral.new("-")
@@ -153,7 +153,7 @@ class TestFormatItems < Minitest::Test
   # (borrowed_format_item.rs:13-14, :59), OwnedFormatItem
   # (owned_format_item.rs:13, :57), Component (component.rs:8), and each
   # modifier (modifier.rs), so == compares by value and eql? and hash stay
-  # Ruby's identity (doc/contributors/design/translation.md).
+  # Ruby's identity (docs/contributors/design/translation.md).
   def test_a_type_that_derives_eq_without_hash_compares_by_value_and_keeps_rubys_eql_and_hash
     day = M::Day.default
     [
@@ -198,8 +198,8 @@ class TestFormatItems < Minitest::Test
   end
 
   # time hides its +FormatItem+ alias, which is therefore outside its
-  # public API and unbound (doc/contributors/design/translation.md;
-  # doc/contributors/design/gems/time.md, "Hidden items").
+  # public API and unbound (docs/contributors/design/translation.md;
+  # docs/contributors/design/gems/time.md, "Hidden items").
   def test_the_hidden_alias_is_unbound
     refute FD.const_defined?(:FormatItem, false), "FormatItem"
   end

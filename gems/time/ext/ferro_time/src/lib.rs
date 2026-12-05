@@ -15,16 +15,16 @@
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). The panics
 //!   time documents are refused first with `RangeError` and time's own
 //!   message, and every call runs under `catch_unwind` as a net, raising
-//!   `Ferro::Time::Error` (`doc/contributors/design/gems/time.md`, "Panics").
+//!   `Ferro::Time::Error` (`docs/contributors/design/gems/time.md`, "Panics").
 //! - The value types are never changed after they are made, so they need
 //!   no lock. The two mutable kinds, `Parsed` and the iterators, hold their
 //!   value behind a `Mutex` that is held only to copy the value out or write
 //!   it back, so nothing of Ruby's, and no crate code, runs while it is held
-//!   (`doc/contributors/design/gems/url.md`,
+//!   (`docs/contributors/design/gems/url.md`,
 //!   "Nothing of Ruby's under a Url's lock";
-//!   `doc/contributors/design/gems/time.md`, "Mutable values").
+//!   `docs/contributors/design/gems/time.md`, "Mutable values").
 //! - Every call keeps the GVL: each is short CPU work or one system call
-//!   (`doc/contributors/design/gems/time.md`, "The GVL and Ractors").
+//!   (`docs/contributors/design/gems/time.md`, "The GVL and Ractors").
 
 mod calendar;
 mod clock;
@@ -89,7 +89,7 @@ thread_local! {
 }
 
 /// Runs `operation`, catching a panic without printing it: the one panic
-/// the gem cannot refuse beforehand (`doc/contributors/design/gems/time.md`,
+/// the gem cannot refuse beforehand (`docs/contributors/design/gems/time.md`,
 /// "The leap second time's public API cannot refuse"), which it turns into
 /// the refusal time's message names. The hook `init` installs prints every
 /// other panic as Rust's default hook would. Each extension links its own
@@ -124,7 +124,7 @@ pub(crate) fn guarded<T>(
 }
 
 /// `value` wrapped as its Ruby class and frozen: every value this gem
-/// makes is immutable and shareable (`doc/contributors/design/gems/time.md`,
+/// makes is immutable and shareable (`docs/contributors/design/gems/time.md`,
 /// "The GVL and Ractors").
 pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
     let object = ruby.obj_wrap(value);
@@ -134,7 +134,7 @@ pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
 
 /// `value` wrapped as an instance of `class`, a subclass of its Ruby class
 /// (`Ruby::obj_wrap_as`), and frozen: what a class method that makes a value
-/// answers when a subclass calls it (`doc/contributors/design/gems/time.md`,
+/// answers when a subclass calls it (`docs/contributors/design/gems/time.md`,
 /// "Subclasses").
 pub(crate) fn frozen_as<T: TypedData>(ruby: &Ruby, value: T, class: RClass) -> Obj<T> {
     let object = ruby.obj_wrap_as(value, class);
@@ -159,7 +159,7 @@ pub(crate) fn namespace(ruby: &Ruby) -> Result<RModule, Error> {
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Time::FEATURES`
-/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// (`docs/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 1] = [("large-dates", cfg!(feature = "large-dates"))];
 

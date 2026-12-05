@@ -10,7 +10,7 @@ require "test_helper"
 # The methods that change a document, a node, or an entry in place, as the
 # crate's `&mut self` methods do: each answers nil, refuses a frozen
 # receiver, and changes nothing a reader answered or a copy holds
-# (doc/contributors/design/gems/kdl.md, "Changes").
+# (docs/contributors/design/gems/kdl.md, "Changes").
 class TestChanges < Minitest::Test
   include KdlSuite
 

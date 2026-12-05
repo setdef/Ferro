@@ -5,7 +5,7 @@
 //! owned items of versions 1 and 2 and `strftime` descriptions (time 0.3.55
 //! `src/format_description/component.rs`, `modifier.rs`,
 //! `borrowed_format_item.rs`, `owned_format_item.rs`;
-//! `doc/contributors/design/gems/time.md`, "Format items").
+//! `docs/contributors/design/gems/time.md`, "Format items").
 //!
 //! Ruby owns the tree as `Data` values. It crosses as nested Arrays: an
 //! item is `[tag, payload]`, its tag the variant's place in time's enum
@@ -18,7 +18,7 @@
 //! `Ignore::count`) and `with_*` builders. It reads one back without
 //! touching its `pub(crate)` fields: `modifier.with_field(v) == modifier`
 //! holds exactly when the field is `v`, since each builder sets one field
-//! and `PartialEq` is derived (`doc/contributors/design/gems/time.md`,
+//! and `PartialEq` is derived (`docs/contributors/design/gems/time.md`,
 //! "Crossing to Rust").
 
 #![allow(deprecated)]
@@ -42,7 +42,7 @@ use crate::{guarded, Failure};
 /// at, a `u8` count (`src/format_description/parse/lexer_ast.rs:330`,
 /// `:502-509`). A deeper tree would recurse toward a stack overflow, which
 /// aborts the process instead of raising
-/// (`doc/contributors/design/gems/time.md`, "Crossing to Rust").
+/// (`docs/contributors/design/gems/time.md`, "Crossing to Rust").
 pub const MAX_DEPTH: usize = 255;
 
 /// A modifier field as it crosses to and from Ruby.
@@ -403,7 +403,7 @@ pub fn items_to(ruby: &Ruby, items: &[OwnedFormatItem]) -> Result<RArray, Error>
 
 /// Borrowed items, each owned through time's `From<&BorrowedFormatItem>`
 /// (`owned_format_item.rs:85-107`): in Ruby a borrowed item holds its
-/// own contents (`doc/contributors/design/gems/time.md`, "Crossing to Rust").
+/// own contents (`docs/contributors/design/gems/time.md`, "Crossing to Rust").
 fn owned_items(items: &[BorrowedFormatItem<'_>]) -> Vec<OwnedFormatItem> {
     items.iter().map(OwnedFormatItem::from).collect()
 }
@@ -529,7 +529,7 @@ fn variant_debug<F: Field + std::fmt::Debug>(index: u64) -> Result<String, Failu
 
 /// time's derived `Debug` for the variant at `index` of the modifier enum
 /// named `name` (`src/format_description/modifier.rs`), so a variant's
-/// `debug` is Rust's text (`doc/contributors/design/translation.md`).
+/// `debug` is Rust's text (`docs/contributors/design/translation.md`).
 fn modifier_enum_debug(ruby: &Ruby, name: Symbol, index: u64) -> Result<String, Error> {
     let name = name.name()?;
     guarded(ruby, || match name.as_ref() {
@@ -549,7 +549,7 @@ fn modifier_enum_debug(ruby: &Ruby, name: Symbol, index: u64) -> Result<String, 
 /// `TrailingInput::X as u8` for the variant at `index`
 /// (`src/format_description/modifier.rs:1145-1152`): the one modifier enum
 /// that is exhaustive and fieldless, so Rust may cast it, and `to_i` binds
-/// the cast (`doc/contributors/design/translation.md`).
+/// the cast (`docs/contributors/design/translation.md`).
 fn trailing_input_to_i(ruby: &Ruby, index: u64) -> Result<u8, Error> {
     guarded(ruby, || {
         TrailingInput::decode(Encoded::Int(index))

@@ -7,7 +7,7 @@
 //!
 //! A parse answers the document, or `[input, diagnostics]` for the
 //! `KdlError` kdl returns in `Err`, so Ruby builds the exception, where its
-//! class is defined (`doc/contributors/design/gems/kdl.md`, "Errors").
+//! class is defined (`docs/contributors/design/gems/kdl.md`, "Errors").
 //! Each diagnostic is `[message, label, help, severity, offset, length]`: the
 //! three optional texts as Strings or `nil`, the severity as a Symbol named
 //! for miette's variant, and the span as the byte offset and length miette's
@@ -36,7 +36,7 @@ use crate::{capture, digest, gvl, value, Panic};
 /// place in the tree it came from (`place.rs`). A change copies a tree that
 /// anything else holds before it changes it, and kdl's document is `Send`
 /// and `Sync`, so a frozen one is shareable
-/// (`doc/contributors/design/gems/kdl.md`, "Ractors"). The tree's `Arc`
+/// (`docs/contributors/design/gems/kdl.md`, "Ractors"). The tree's `Arc`
 /// lets work without the GVL keep the document it reads, whatever Ruby does
 /// with the object meanwhile, and whichever of them drops it last takes it
 /// apart without recursion (`Tree`).
@@ -549,7 +549,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         Document
     );
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Document as magnus::TypedData>::class(ruby);
     native.define_singleton_method("document_new", function!(new, 0))?;
     native.define_singleton_method("parse", function!(parse, 1))?;

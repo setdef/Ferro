@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Gives usage-lib's recursion a large stack
-//! (`doc/contributors/design/gems/usage_lib.md`, "Stack overflow").
+//! (`docs/contributors/design/gems/usage_lib.md`, "Stack overflow").
 //!
 //! usage-lib recurses once for each level of `cmd` blocks in a spec, in
 //! reading one (through kdl's parser), in `Display`, `Debug`, `Clone`, and
@@ -60,7 +60,7 @@ pub fn over<T: Send>(levels: usize, work: impl FnOnce() -> T + Send) -> Result<T
 /// Runs `work` on a new thread with a stack of `size` bytes. When no such
 /// thread can start, it runs `work` on the calling thread, as usage-lib
 /// itself would run, rather than fail a call usage-lib would make
-/// (`doc/contributors/design/translation.md`, "The gem's own machinery is
+/// (`docs/contributors/design/translation.md`, "The gem's own machinery is
 /// not a source of errors").
 fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     // The thread takes the work out of the slot, so the work stays here

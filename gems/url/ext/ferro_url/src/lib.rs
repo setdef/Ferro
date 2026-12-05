@@ -15,11 +15,11 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into url runs under `catch_unwind` and raises `Ferro::Url::Error`
-//!   instead (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
+//!   instead (`docs/contributors/design/gems/url.md`, "Inputs url panics on").
 //! - Nothing of Ruby's is touched while a `Url`'s lock is held: no method
 //!   call, no allocation, no class lookup. Work under the lock returns Rust
 //!   values and a Rust `Failure`, and Ruby values and exceptions are built
-//!   only once the lock is released (`doc/contributors/design/gems/url.md`,
+//!   only once the lock is released (`docs/contributors/design/gems/url.md`,
 //!   "Nothing of Ruby's under a Url's lock"). A Ruby call can switch threads
 //!   or start a garbage collection, and another thread or Ractor waiting for
 //!   the same lock would then hold up the whole VM.
@@ -65,7 +65,7 @@ impl Panic {
     /// url's `ParseError` that this panic stands for, known by its whole
     /// message: `Overflow`, for a change whose result is 4 GiB or more,
     /// which no check before the call can foresee
-    /// (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
+    /// (`docs/contributors/design/gems/url.md`, "Inputs url panics on").
     pub(crate) fn parse_error(&self) -> Option<url::ParseError> {
         (self.0 == OVERFLOW).then_some(url::ParseError::Overflow)
     }
@@ -132,13 +132,13 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The message of the `Error` a panic raises
-/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
+/// (`docs/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("url panicked: {}", panic.0)
 }
 
 /// The message of the `Error` a `Result<_, ()>` raises
-/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`"):
+/// (`docs/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`"):
 /// `url::Url::set_port returned Err(())`.
 pub(crate) fn unit_error(function: &str) -> String {
     format!("{function} returned Err(())")
@@ -209,7 +209,7 @@ pub(crate) fn guarded<T>(
 /// no `Clone`. It holds nothing and has no Marshal hook, so Ruby 4.1, which
 /// copies a plain object for another Ractor field by field, refuses the
 /// object that holds it, as the translation table's Ractor row has it, and
-/// Marshal refuses it too (`doc/contributors/design/gems/url.md`, "Builders
+/// Marshal refuses it too (`docs/contributors/design/gems/url.md`, "Builders
 /// that borrow a Url").
 #[magnus::wrap(class = "Ferro::Url::Native::NoClone", free_immediately, size)]
 struct NoClone;
@@ -253,7 +253,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     }
 
     // Ruby 4.1's allocators clone these, since an allocator has no way to
-    // raise (doc/contributors/design/gems/url.md, "Ractors").
+    // raise (docs/contributors/design/gems/url.md, "Ractors").
     native_url::prepare().map_err(|panic| panic.into_error(ruby))?;
     iter::prepare().map_err(|panic| panic.into_error(ruby))?;
 
@@ -261,7 +261,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = url.define_module("Native")?;
     // Ruby allocates neither of these itself: the functions below make them,
     // so a panic while building one is caught
-    // (doc/contributors/design/gems/url.md, "Url is an entity").
+    // (docs/contributors/design/gems/url.md, "Url is an entity").
     native
         .define_class("OpaqueOrigin", ruby.class_object())?
         .undef_default_alloc_func();
@@ -291,7 +291,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // at once would race to fill it, and the loser would block in the lock,
     // holding its Ractor's GVL, while the winner looks the class up, which
     // allocates and may wait at a GC barrier for that same Ractor
-    // (doc/contributors/design/gems/url.md, "Ractors").
+    // (docs/contributors/design/gems/url.md, "Ractors").
     let _ = <NativeUrl as magnus::TypedData>::class(ruby);
     let _ = <NativeParse as magnus::TypedData>::class(ruby);
     let _ = <iter::NativeByteSerialize as magnus::TypedData>::class(ruby);

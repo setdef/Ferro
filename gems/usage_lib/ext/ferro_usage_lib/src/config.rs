@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! usage's config model (usage-lib 7.5.0 `src/spec/config.rs`,
-//! `src/spec/config_type.rs`; `doc/contributors/design/gems/usage_lib.md`, "The
+//! `src/spec/config_type.rs`; `docs/contributors/design/gems/usage_lib.md`, "The
 //! config tree"): the structs as the rest of the spec model holds them
 //! (`model.rs`), and the three enums with data, `SpecConfigValue`, `Base`, and
 //! `SpecConfigType`, as Ruby values built from their variants' parts.

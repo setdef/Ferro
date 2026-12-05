@@ -73,7 +73,7 @@ Two technical limits decide what can be split between gems.
    even at another version, is harmless.
 
 The sources for the table are in Tokra's native layer design
-(`doc/contributors/design/native.md`, "Where each crate lives"), at the
+(`docs/contributors/design/native.md`, "Where each crate lives"), at the
 versions it read, which are not the versions the gems bind
 (ferro-global_hotkey binds global-hotkey 0.11.0): objc2 0.6.3 and 0.6.5
 (`define_class.rs`), tao 0.37.2, wry 0.54.1 and 0.57.1 (commit 40a7032,

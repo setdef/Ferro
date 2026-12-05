@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! `Ferro::Rfd::Native::Future`: one of rfd's futures, waited on from Ruby
-//! through `Ferro::Rfd::Future` (`doc/contributors/design/gems/rfd.md`,
+//! through `Ferro::Rfd::Future` (`docs/contributors/design/gems/rfd.md`,
 //! "Futures").
 //!
 //! rfd's async methods return `impl Future`. Ruby has no futures to poll,
@@ -74,7 +74,7 @@ impl Output {
     /// The tagged Array Ruby's `Future#value` turns into its value:
     /// `[:handle, path]`, `[:handles, paths]`, `[:result, result]`,
     /// `[:bytes, bytes]`, `[:written, nil]`, or, for a failed write,
-    /// `[:raise, exception]` (`doc/contributors/design/gems/rfd.md`, "Futures").
+    /// `[:raise, exception]` (`docs/contributors/design/gems/rfd.md`, "Futures").
     fn to_ruby(&self, ruby: &Ruby) -> Result<RArray, Error> {
         let path = |handle: &FileHandle| path_to_ruby(ruby, handle.path()).as_value();
         Ok(match self {
@@ -193,7 +193,7 @@ impl Wake for Wakers {
 /// the holder needs nothing that thread has, not even its Ractor's GVL.
 /// rfd's polls are brief and never call Ruby (they check a channel, start
 /// the thread a file is read on, or read a dialog's state), and a wake
-/// takes only the wakers' lock (`doc/contributors/design/gems/rfd.md`,
+/// takes only the wakers' lock (`docs/contributors/design/gems/rfd.md`,
 /// "Waiters").
 struct Shared {
     slot: Mutex<Slot>,
@@ -306,7 +306,7 @@ impl Shared {
 /// a `Mutex`, and so does the list of its waiters. A `Mutex` is `Sync`
 /// when what it holds is `Send`, so a frozen instance may be shared
 /// between Ractors, whose threads change it only under those locks
-/// (`doc/contributors/design/gems/rfd.md`, "Ractors").
+/// (`docs/contributors/design/gems/rfd.md`, "Ractors").
 #[magnus::wrap(
     class = "Ferro::Rfd::Native::Future",
     free_immediately,

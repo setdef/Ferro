@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# kdl's offered features (doc/contributors/design/gems/kdl.md, "Cargo
+# kdl's offered features (docs/contributors/design/gems/kdl.md, "Cargo
 # features"): each test passes in the build it runs in, the default or the
 # one FERRO_OPTIONS chose, and fails if a feature leaks into a build that
 # did not ask for it, or never reaches Cargo.

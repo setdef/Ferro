@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlDocument's readers: each answers a frozen snapshot of what it reads
-# (doc/contributors/design/gems/kdl.md, "Readers").
+# (docs/contributors/design/gems/kdl.md, "Readers").
 class TestDocument < Minitest::Test
   include KdlSuite
 

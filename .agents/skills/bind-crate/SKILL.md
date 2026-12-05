@@ -10,15 +10,15 @@ description: Binds a Rust crate's public API to a Ferro gem one to one, or chang
 
 AGENTS.md is the contract: design precedence, RBS and RDoc rules, commands,
 changelog, and the definition of done.
-`doc/contributors/design/translation.md` holds the translation table. This
+`docs/contributors/design/translation.md` holds the translation table. This
 skill is the workflow around them. Read both first, then
-`doc/contributors/documentation_style.md` before writing prose.
+`docs/contributors/documentation_style.md` before writing prose.
 
 ## 1. Find the authority, never guess
 
 | Source | Where |
 |---|---|
-| The crate you bind | Its latest release on crates.io, in every gem (`doc/contributors/design/repository.md`, "Versions and releases"). Add it to the gem's `Cargo.toml`, run `cargo metadata --format-version 1` in `gems/<name>`, and read the directory of the package's `manifest_path`. |
+| The crate you bind | Its latest release on crates.io, in every gem (`docs/contributors/design/repository.md`, "Versions and releases"). Add it to the gem's `Cargo.toml`, run `cargo metadata --format-version 1` in `gems/<name>`, and read the directory of the package's `manifest_path`. |
 | magnus, rb-sys | The locked copies, found the same way. `pins:check` keeps every gem on the same ones. |
 | The crate's dependencies | The locked copies again, when the crate's behavior depends on them (arboard's PNG encoder asserts its buffer length). |
 | Ruby itself | The tag of the Ruby version you run (`gc.c` at `v4.0.1`, for example). |
@@ -40,7 +40,7 @@ no user needing it is unfinished work, which CONTRIBUTING.md ("What the
 project is") says keeps a gem from 1.0.0, and it goes in a GitHub issue.
 Nothing is left off the list because it looked unimportant. The notes are
 working material. What lasts is the code, its RDoc, and the gem's design
-document, `doc/contributors/design/gems/<name>.md`, which says what the gem
+document, `docs/contributors/design/gems/<name>.md`, which says what the gem
 deliberately does not bind and why (CONTRIBUTING.md, "Writing things down").
 
 ## 3. Translate, never port Rust machinery
@@ -50,7 +50,7 @@ error variant is a class with the crate's `Display` text; `Option` is
 `nil`; strings, bytes, and paths are Strings; public-field structs are
 `Data.define`; builders hold their receiver; lifetimes and `Send` bounds
 disappear; a consumed value raises on further use; Cargo features are built
-in, dropped, or offered as `doc/contributors/design/cargo-features.md`
+in, dropped, or offered as `docs/contributors/design/cargo-features.md`
 sorts them; platform items exist only on their platform. A case the table
 does not cover is a design decision: make it while you build, by AGENTS.md's
 design precedence, and record it as built, in the gem's design document and
@@ -59,7 +59,7 @@ in the RDoc a user reads.
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of methods that reach the crate, private
 except where a gem defines a public method in Rust and documents it on its
-declaration in `sig/` (ADR 005, `doc/contributors/adr/005.md`), each
+declaration in `sig/` (ADR 005, `docs/contributors/adr/005.md`), each
 citing the crate function it calls.
 
 ## 4. Test first, against the real crate
@@ -71,7 +71,7 @@ citing the crate function it calls.
   it around the suite.
 - A test that uses the session's desktop (the clipboard, a notification, a
   dialog, a hotkey) goes in the gem's `test/desktop/`, which only the gate
-  runs (`doc/contributors/design/gate.md`, "The desktop tests"), and the
+  runs (`docs/contributors/design/gate.md`, "The desktop tests"), and the
   helper guards the gem's way onto the desktop with `Desktop.guard`.
 - A platform-only test skips elsewhere and says which platform it needs.
 - For each behavior, name the test that fails if its line is reverted, and
@@ -85,7 +85,7 @@ A test sometimes needs a probe inside the native layer, such as how many
 events wait in a channel. The crate has no such method and a gem adds
 nothing its crate lacks, so the hook exists only in the repository's own
 build. ferro-global_hotkey is the model
-(`doc/contributors/design/gems/global_hotkey.md`, "Test hooks"):
+(`docs/contributors/design/gems/global_hotkey.md`, "Test hooks"):
 
 - `Cargo.toml` of the extension declares an empty feature,
   `test-hooks = []`, and the Rust code gates each hook behind

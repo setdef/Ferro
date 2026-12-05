@@ -15,7 +15,7 @@ namespace :docs do
     task "placement:#{gem.short_name}" do
       found = DocPlacement.violations(lib: File.join(gem.dir, "lib"), sig: File.join(gem.dir, "sig"))
       abort <<~ERROR if found.any?
-        ❌ Documentation out of place in #{gem.name} (doc/contributors/design/gate.md, "Doc comments in sig/"):
+        ❌ Documentation out of place in #{gem.name} (docs/contributors/design/gate.md, "Doc comments in sig/"):
         #{found.map { |line| "  #{line}" }.join("\n")}
 
         Write each doc comment on the declaration in sig/, and keep lib/'s comments inside the code they explain.
@@ -35,7 +35,7 @@ namespace :docs do
       requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
       found = DocVisibility.violations(gem.dir, requires:)
       abort <<~ERROR if found.any?
-        ❌ #{gem.name}'s RDoc lists what a caller cannot call (doc/contributors/design/gate.md, "Doc comments in sig/"):
+        ❌ #{gem.name}'s RDoc lists what a caller cannot call (docs/contributors/design/gate.md, "Doc comments in sig/"):
         #{found.map { |line| "  #{line}" }.join("\n")}
 
         Declare it where RDoc does not read it, or in a form RDoc hides.
@@ -55,7 +55,7 @@ namespace :docs do
       requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
       found = DocPages.violations(gem.dir, requires:)
       abort <<~ERROR if found.any?
-        ❌ RubyGems' RDoc for #{gem.name} has a page for what a caller cannot name (doc/contributors/design/gate.md, "Doc comments in sig/"):
+        ❌ RubyGems' RDoc for #{gem.name} has a page for what a caller cannot name (docs/contributors/design/gate.md, "Doc comments in sig/"):
         #{found.map { |line| "  #{line}" }.join("\n")}
 
         Define each private constant in a file under lib/ferro/<gem>/internal/, which the gemspec excludes, or make it public.

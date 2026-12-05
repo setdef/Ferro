@@ -61,7 +61,7 @@ class TestErrors < Minitest::Test
   end
 
   # A tuple variant's field is positional, as Rust leaves it
-  # (doc/contributors/design/translation.md): deconstruct and to_a, so
+  # (docs/contributors/design/translation.md): deconstruct and to_a, so
   # an array pattern reads as Rust's does, and no reader the crate does
   # not name.
   def test_a_failure_with_a_hotkey_carries_it_by_position

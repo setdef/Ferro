@@ -13,15 +13,15 @@ crate-type = ["cdylib"]
 
 # time's large-dates, which an installer chooses with Cargo's own flag, as
 # in `gem install ferro-time -- --features=large-dates`: extconf.rb hands
-# it to Cargo (doc/contributors/design/cargo-features.md;
-# doc/contributors/design/gems/time.md, "Large dates"). It is off by default,
+# it to Cargo (docs/contributors/design/cargo-features.md;
+# docs/contributors/design/gems/time.md, "Large dates"). It is off by default,
 # as it is in time. Ruby reads the features built from Ferro::Time::FEATURES,
 # and a test checks that list against this table.
 [features]
 large-dates = ["time/large-dates", "time_macros/large-dates"]
 
 [dependencies]
-# doc/contributors/design/cargo-features.md sorts time's features: std,
+# docs/contributors/design/cargo-features.md sorts time's features: std,
 # formatting, parsing, and local-offset are built in, and macros stays on
 # as its table leaves it; serde, serde-human-readable, serde-well-known,
 # rand, rand08, rand09, rand010, quickcheck, and wasm-bindgen reach only
@@ -31,7 +31,7 @@ magnus = { version = "0.9.4", features = ["bytes"] }
 rb-sys = "0.9.130"
 # time-macros 0.2.32, vendored and patched to run in the extension, so
 # the macros' module functions accept and refuse exactly what time's
-# macros do (doc/contributors/design/gems/time.md, "Macros").
+# macros do (docs/contributors/design/gems/time.md, "Macros").
 time_macros = { package = "time_macros_time", path = "../../vendor/time_macros_time" }
 
 # Each crate states its lints itself instead of inheriting them with

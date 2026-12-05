@@ -11,7 +11,7 @@ require "open3"
 require "rbconfig"
 require_relative "../../tasks/test_shard"
 
-# The test tasks sort each gem's desktop tests from the rest (doc/contributors/design/gate.md, "The desktop tests"):
+# The test tasks sort each gem's desktop tests from the rest (docs/contributors/design/gate.md, "The desktop tests"):
 # the core tasks never run a file in a gem's test/desktop/ and take
 # FERRO_DESKTOP from their test processes; the desktop tasks run only those
 # files, and only when FERRO_DESKTOP is 1; and the gate sets it before any

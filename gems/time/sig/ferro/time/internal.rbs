@@ -113,7 +113,7 @@ module Ferro
         def hash: () -> Integer
         # time-core's derived `Debug` text for this unit, formatted by Rust:
         # the struct's name, whatever its `N`. `inspect` stays Ruby's
-        # (doc/contributors/design/translation.md). Mirrors time-core's
+        # (docs/contributors/design/translation.md). Mirrors time-core's
         # derived `Debug` (`time-core-0.1.9/src/unit.rs:21-28`).
         #
         # ### Example
@@ -316,7 +316,7 @@ module Ferro
       #
       # So `new` takes the field by position, `deconstruct` and `to_a` give it
       # back, and no reader names it, since time names none
-      # (doc/contributors/design/translation.md). Ruby's `Data` would name it
+      # (docs/contributors/design/translation.md). Ruby's `Data` would name it
       # in a reader, a keyword, `to_h`, and `with`, so a variant is a plain
       # class. It is frozen, compares by class and field as time's derived
       # `PartialEq` and `Eq` do; time derives no `Hash` for these types, so
@@ -414,11 +414,11 @@ module Ferro
           def initialize: (Integer index, Symbol name) -> void
           # time's derived `Debug` text for this variant, formatted by Rust:
           # its name. `inspect` stays Ruby's
-          # (doc/contributors/design/translation.md).
+          # (docs/contributors/design/translation.md).
           def debug: () -> String
           # The variant itself: time derives `Copy` for every modifier enum
           # (src/format_description/modifier.rs:260-1147), as the `Copy` row
-          # of doc/contributors/design/translation.md has it.
+          # of docs/contributors/design/translation.md has it.
           def dup: () -> self
           # The variant itself, as #dup is; `ArgumentError` for an unfrozen
           # clone.
@@ -1876,7 +1876,7 @@ module Ferro
       # The whole seconds and nanoseconds of the std `Duration` that `seconds`
       # names, the pair the native layer reads as a
       # `std::time::Duration`
-      # (doc/contributors/design/translation.md). A Float goes through core's
+      # (docs/contributors/design/translation.md). A Float goes through core's
       # `Duration::try_from_secs_f64`, which rounds to the nearest
       # nanosecond, ties to even, and refuses a negative, NaN, infinite, or
       # too large count with `ArgumentError` and core's text. Any other
@@ -1891,7 +1891,7 @@ module Ferro
       def self.std_duration_or_nil: (Object seconds) -> [Integer, Integer]?
       # A Rational number of seconds from a std `Duration`'s whole
       # `nanoseconds`, exact to the nanosecond
-      # (doc/contributors/design/translation.md).
+      # (docs/contributors/design/translation.md).
       def self.seconds: (Integer nanoseconds) -> Rational
       # A year, month number, and day, with the month as a Month.
       def self.calendar_date: ([Integer, Integer, Integer] parts) -> [Integer, Month, Integer]
@@ -1899,11 +1899,11 @@ module Ferro
       def self.iso_week_date: ([Integer, Integer, Integer] parts) -> [Integer, Integer, Weekday]
       # The native form of a description: a version 3 description itself, a
       # well-known format's name, an ISO 8601 configuration's settings, or
-      # format items (doc/contributors/design/gems/time.md, "Formatting and
+      # format items (docs/contributors/design/gems/time.md, "Formatting and
       # parsing" and "Crossing to Rust").
       def self.description: (FormatDescription::description description) -> native_description
       # The native form of an item, or an Array of items of one family, used
-      # as a description (doc/contributors/design/gems/time.md, "Crossing to
+      # as a description (docs/contributors/design/gems/time.md, "Crossing to
       # Rust").
       def self.items_description: (FormatDescription::item | Array[FormatDescription::item] description) -> [Symbol, Object]
       # The field a format item's `new` keeps, checked as Rust's type checker
@@ -1996,14 +1996,14 @@ module Ferro
       # The nanoseconds from `now`, a reading of the monotonic clock in
       # nanoseconds, to `instant`, a reading in seconds, a fraction of a
       # nanosecond dropped toward the past
-      # (doc/contributors/design/gems/time.md, "std's Instant").
+      # (docs/contributors/design/gems/time.md, "std's Instant").
       def self.instant_offset: (Object instant, Integer now) -> Integer
       # InstantExt's `name` on `instant` with `duration`: the resulting
       # reading of the monotonic clock, as a Rational number of seconds, or
       # `nil` where a `checked_` method answers `None`.
       def self.instant_signed: (Numeric instant, :add_signed | :sub_signed | :checked_add_signed | :checked_sub_signed name, Object duration) -> Rational?
       # The whole seconds and nanoseconds since the epoch of Ruby's `time`,
-      # the parts of a `SystemTime` (doc/contributors/design/gems/time.md,
+      # the parts of a `SystemTime` (docs/contributors/design/gems/time.md,
       # "System time").
       def self.system_time: (::Time time) -> [Integer, Integer]
       # Ruby's ::Time, in UTC, at `seconds` and `nanoseconds` after the epoch.
@@ -2024,7 +2024,7 @@ end
 
 # Each `initialize` below is private in Ruby, and so is its class's `new`.
 # RDoc 8.1 publishes a public `new` from any `initialize` it reads, so they
-# are declared here, where it reads none (doc/contributors/design/gate.md,
+# are declared here, where it reads none (docs/contributors/design/gate.md,
 # "Doc comments in sig/"). Iso8601#config is protected, which RBS cannot
 # say, and is declared here for the same reason.
 module Ferro

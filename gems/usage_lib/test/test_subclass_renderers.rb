@@ -8,7 +8,7 @@
 require_relative "test_helper"
 
 # A renderer's +new+ on a subclass answers an instance of the subclass
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass).
 class TestSubclassRenderers < Minitest::Test
   include UsageSuite

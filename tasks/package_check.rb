@@ -287,7 +287,7 @@ class PackageCheck
     dir
   end
 
-  # Checks a precompiled gem (doc/contributors/design/repository.md,
+  # Checks a precompiled gem (docs/contributors/design/repository.md,
   # "Builds"), built here or on another machine: refuses one that is for
   # every platform, has an extension to compile, or lacks its compiled
   # extension; installs it into an empty GEM_HOME with no directory

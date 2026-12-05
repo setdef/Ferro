@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlError, which kdl returns in Err and the gem raises, and KdlDiagnostic,
-# which it holds (doc/contributors/design/gems/kdl.md, "Errors").
+# which it holds (docs/contributors/design/gems/kdl.md, "Errors").
 class TestErrors < Minitest::Test
   include KdlSuite
 

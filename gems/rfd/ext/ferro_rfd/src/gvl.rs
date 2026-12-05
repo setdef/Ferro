@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Runs rfd's work with Ruby's global VM lock released
-//! (`doc/contributors/design/gems/rfd.md`, "The GVL").
+//! (`docs/contributors/design/gems/rfd.md`, "The GVL").
 //!
 //! A dialog waits for a person, so holding the GVL through one would stop
 //! every other Ruby thread until the person answers. Two kinds of work run
@@ -49,7 +49,7 @@
 //! Ruby calls.
 //!
 //! The design is ferro-arboard's (`gems/arboard`;
-//! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! `docs/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"), whose author, Kerrick Long, licenses this copy as MIT with the rest
 //! of ferro-rfd. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so
 //! this module calls rb-sys directly.
@@ -293,7 +293,7 @@ fn wait_until_ready<T, E>(
 }
 
 /// Waits for `poll` to be ready with the GVL released, letting Ruby
-/// interrupt the wait (`doc/contributors/design/gems/rfd.md`, "Futures").
+/// interrupt the wait (`docs/contributors/design/gems/rfd.md`, "Futures").
 ///
 /// Returns the ready value, or the payload of a panic in `poll`, or the
 /// exception an interrupt raised; then the caller still holds whatever

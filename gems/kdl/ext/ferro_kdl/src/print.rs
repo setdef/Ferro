@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Refuses the prints on which kdl 6.7.1 panics
-//! (`doc/contributors/design/gems/kdl.md`, "Printing too deeply").
+//! (`docs/contributors/design/gems/kdl.md`, "Printing too deeply").
 //!
 //! `Display` for `KdlNode` writes a node that has no format data after four
 //! columns for each level it nests, and writes a closing brace the same way
@@ -44,7 +44,7 @@ const LEVELS_THAT_FIT: usize = FIRST_LEVEL;
 pub struct Refused;
 
 /// The `RangeError` that refuses a print, with the panic's text
-/// (`doc/contributors/design/translation.md`, "The error rule").
+/// (`docs/contributors/design/translation.md`, "The error rule").
 pub fn refusal(ruby: &Ruby) -> Error {
     Error::new(ruby.exception_range_error(), OUT_OF_RANGE)
 }

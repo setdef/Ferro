@@ -190,7 +190,7 @@ class TestReceiver < Minitest::Test
 
   # crossbeam's recv_deadline takes an Instant (src/channel.rs:932); Ruby
   # takes the seconds on the monotonic clock, as ferro-arboard's Instant
-  # parameters do (doc/contributors/design/translation.md).
+  # parameters do (docs/contributors/design/translation.md).
   def test_recv_deadline_times_out_at_its_deadline
     started = now
     error = assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(started + 0.2) }
@@ -416,7 +416,7 @@ class TestReceiver < Minitest::Test
   end
 
   # A timeout is any Numeric number of seconds
-  # (doc/contributors/design/translation.md: durations), a Rational
+  # (docs/contributors/design/translation.md: durations), a Rational
   # included.
   def test_a_rational_timeout_is_seconds
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)

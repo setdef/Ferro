@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Lending a place to a block, as the crate's `&mut` accessors lend one
-//! (`doc/contributors/design/gems/kdl.md`, "Borrows").
+//! (`docs/contributors/design/gems/kdl.md`, "Borrows").
 //!
 //! Ruby's accessor lends its receiver's place, yields a copy, and stores
 //! the copy back when the block ends, through a function that ends the

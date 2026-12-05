@@ -10,7 +10,7 @@ require "test_helper"
 # socket_addrs resolves through the system's resolver, which can wait for
 # DNS, so it runs the lookup on a thread of its own and waits with Ruby's
 # global VM lock released, where an interrupt ends the wait; every other
-# call keeps the lock (doc/contributors/design/gems/url.md,
+# call keeps the lock (docs/contributors/design/gems/url.md,
 # "socket_addrs and the GVL"). The native layer counts each release.
 #
 # The lookups resolve localhost, which the system answers without the

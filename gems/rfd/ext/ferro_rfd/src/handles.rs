@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! The parent window rfd's `set_parent` reads
-//! (`doc/contributors/design/gems/rfd.md`, "Parent windows").
+//! (`docs/contributors/design/gems/rfd.md`, "Parent windows").
 //!
 //! Ruby passes each handle as a tagged Array built from a handle value,
 //! named for raw-window-handle's variant and holding its struct's fields in
@@ -69,7 +69,7 @@ pub enum WindowSpec {
     Wayland { surface: NonZeroUsize },
     /// An `AppKit` window by its `windowNumber`, which stands in for
     /// raw-window-handle's `AppKitWindowHandle`
-    /// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
+    /// (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
     AppKit { window_number: isize },
     /// raw-window-handle's `UiKitWindowHandle` (`src/uikit.rs:87-92`).
     UiKit {
@@ -144,7 +144,7 @@ pub struct ParentSpec {
 
 impl ParentSpec {
     /// Whether building the parent looks a window up, which happens on the
-    /// main thread (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by
+    /// main thread (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by
     /// number"). Only macOS looks one up; the portal ignores an `AppKit`
     /// window.
     pub const fn needs_main_thread(&self) -> bool {
@@ -349,7 +349,7 @@ impl DisplaySpec {
 impl Parent {
     /// The parent `spec` describes with no lookup: every kind but an
     /// `AppKit` window, which the portal ignores off macOS
-    /// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
+    /// (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
     fn without_lookup(spec: ParentSpec) -> Self {
         Self {
             window: spec.window.and_then(WindowSpec::raw),
@@ -381,7 +381,7 @@ impl Parent {
 /// is it, else through the running app's main thread, as rfd hops there
 /// for a sync dialog (rfd
 /// `src/backend/macos/utils.rs:20-27`); with no running app it is
-/// refused (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by
+/// refused (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by
 /// number"). The parent lives until `job` returns,
 /// and both run before any Ruby value is made. Run it with the GVL
 /// released where it may wait for the main thread.
@@ -566,7 +566,7 @@ pub fn parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<Par
 /// (`file`), the Wayland pair the portal would read. rfd's portal message
 /// dialogs run `zenity` and never read the parent
 /// (`src/backend/xdg_desktop_portal.rs:292-320`), so a message dialog takes
-/// the pair (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known
+/// the pair (`docs/contributors/design/gems/rfd.md`, "Inputs rfd is known
 /// to panic on" and "Wayland"). rfd panics only in the terminal call, so
 /// the refusal waits for it, and `debug` shows the parent as rfd holds it.
 pub fn refuse_parent(ruby: &Ruby, spec: &ParentSpec, file: bool) -> Result<(), Error> {
@@ -637,7 +637,7 @@ fn display_struct_debug(raw: RawDisplayHandle) -> String {
 /// `Native.window_handle_debug`: raw-window-handle's `Debug` of the window
 /// handle a tagged Array describes. An `AppKit` window is looked up, as a
 /// dialog's would be, for the content view its `ns_view` holds
-/// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number"); Ruby
+/// (`docs/contributors/design/gems/rfd.md`, "`AppKit` windows by number"); Ruby
 /// asks for that only on macOS, and elsewhere there is no view to show.
 pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
     let spec = ParentSpec::of_window(window(ruby, tuple)?);
@@ -752,7 +752,7 @@ mod tests {
 
     /// The test harness runs tests off the main thread, with no app, so
     /// macOS cannot reach the main thread to look the window up; the
-    /// portal ignores an `AppKit` window (`doc/contributors/design/gems/rfd.md`,
+    /// portal ignores an `AppKit` window (`docs/contributors/design/gems/rfd.md`,
     /// "`AppKit` windows by number").
     #[test]
     fn an_appkit_window_is_looked_up_only_on_macos() {

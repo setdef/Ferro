@@ -8,7 +8,7 @@
 require "test_helper"
 
 # FileDialog keeps its options and rfd replays them
-# (doc/contributors/design/gems/rfd.md, "Replay").
+# (docs/contributors/design/gems/rfd.md, "Replay").
 # Each test reads the options back through rfd's own Debug text, so an
 # option that never reached rfd fails it.
 class TestFileDialog < Minitest::Test
@@ -313,7 +313,7 @@ class TestFileDialog < Minitest::Test
   end
 
   # inspect is Ruby's, naming the class
-  # (doc/contributors/design/translation.md); rfd's Debug text is debug.
+  # (docs/contributors/design/translation.md); rfd's Debug text is debug.
   def test_inspect_stays_rubys
     subject = dialog.set_title("Open")
 
@@ -323,7 +323,7 @@ class TestFileDialog < Minitest::Test
 
   # A frozen dialog is not used up: Rust's move of a value nothing can
   # change cannot be told from a copy, and a frozen object cannot record
-  # the mark (doc/contributors/design/translation.md, the consumed-value
+  # the mark (docs/contributors/design/translation.md, the consumed-value
   # row). So each terminal method runs rfd's call, as often as it is
   # called. Windows and GTK3 show a real dialog for a sync call, so
   # test/desktop checks both there (SYNC_SHOWS_A_DIALOG).

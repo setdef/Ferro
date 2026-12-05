@@ -124,7 +124,7 @@ fn unknown(ruby: &Ruby, enumeration: &str, name: &str) -> Error {
 }
 
 /// A String's bytes, whatever its encoding
-/// (`doc/contributors/design/gems/idna.md`, "Strings and encodings").
+/// (`docs/contributors/design/gems/idna.md`, "Strings and encodings").
 fn bytes(domain: RString) -> Vec<u8> {
     domain.to_bytes().to_vec()
 }
@@ -195,7 +195,7 @@ pub fn punycode_encode_str(ruby: &Ruby, input: String) -> Result<Option<String>,
 
 /// `punycode::encode(input)` (`src/punycode.rs:332-345`). magnus converts
 /// each element to a `char`, raising `TypeError` for a String that is not
-/// one character (`doc/contributors/design/gems/idna.md`, "Strings and
+/// one character (`docs/contributors/design/gems/idna.md`, "Strings and
 /// encodings").
 pub fn punycode_encode(ruby: &Ruby, input: Vec<char>) -> Result<Option<String>, Error> {
     guarded(ruby, move || Ok(idna::punycode::encode(&input)))
@@ -282,7 +282,7 @@ pub fn uts46_to_user_interface(
 /// What idna wrote to a sink, one entry for each `write_str` call (and
 /// each `write_char`, which `fmt::Write` makes a `write_str` of the
 /// character), so Ruby can give its sink the same calls
-/// (`doc/contributors/design/gems/idna.md`, "Sinks"). A `write_str` of no
+/// (`docs/contributors/design/gems/idna.md`, "Sinks"). A `write_str` of no
 /// text is a call too, as a Rust writer would see it.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Pieces(pub Vec<String>);
@@ -302,7 +302,7 @@ type Processed = (String, Vec<String>, Option<Vec<String>>);
 /// `Uts46::process(domain_name, ascii_deny_list, hyphens, error_policy,
 /// output_as_unicode, sink, ascii_sink)` (`src/uts46.rs:693-1045`), with a
 /// Ruby callable as the closure and a recording writer for each sink
-/// (`doc/contributors/design/gems/idna.md`, "Sinks"): the outcome's
+/// (`docs/contributors/design/gems/idna.md`, "Sinks"): the outcome's
 /// variant name, under `ProcessingSuccess` or `ProcessingError`, and the
 /// pieces each sink received, unwritten, so Ruby gives them to its sinks
 /// once idna has returned. `ascii_sink` is `None` unless

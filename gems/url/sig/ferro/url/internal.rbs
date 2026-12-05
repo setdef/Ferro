@@ -25,7 +25,7 @@ end
 module Ferro
   module Url
     # Converts the gem's Ruby values to what the native layer takes, and its
-    # results back (doc/contributors/design/gems/url.md, "How the halves
+    # results back (docs/contributors/design/gems/url.md, "How the halves
     # divide the work"). Private to the gem.
     module Arguments
       # The Url holding `native`, an instance of `receiver`.
@@ -64,7 +64,7 @@ module Ferro
       # A path's String: a String as it is, or another object through
       # File.path, as Ruby's file methods take one. A String is not passed
       # through File.path, which refuses a NUL byte that a Rust path may hold
-      # (doc/contributors/design/gems/url.md, "Text, paths, and network
+      # (docs/contributors/design/gems/url.md, "Text, paths, and network
       # types").
       def self.path: (String | _ToPath path) -> String
       # `value` itself when it responds to `each`, as Rust's IntoIterator is,
@@ -98,7 +98,7 @@ module Ferro
     # What the variants of Host and Origin share, each a tuple variant in
     # the url crate (url 2.5.9 src/host.rs:46-63, src/origin.rs:58-64):
     # fields by position, as the tuple-variant row of
-    # doc/contributors/design/translation.md has it, so `in
+    # docs/contributors/design/translation.md has it, so `in
     # Host::Domain[domain]` reads as Rust's pattern does. Ruby's `Data`
     # would name them in readers, keywords, `to_h`, and `with`, so each
     # variant is a plain class, as ferro-time's, ferro-rfd's, and
@@ -127,7 +127,7 @@ end
 # Each `initialize` in this file is private in Ruby, as is the `new` of its class,
 # and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
 # so they are declared here, where it reads none
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module Url
     class OpaqueOrigin
@@ -189,7 +189,7 @@ end
 # Each `initialize` in this file runs from a public `new` that its class's
 # signature declares with the class it returns, since RDoc 8.1 would show
 # an `initialize` it reads as a `new` that returns `void`. RDoc reads no
-# `initialize` here (doc/contributors/design/gate.md, "Doc comments in
+# `initialize` here (docs/contributors/design/gate.md, "Doc comments in
 # sig/").
 module Ferro
   module Url

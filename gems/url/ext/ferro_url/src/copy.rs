@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The copy another Ractor gets of a native `Url` or `Parse`
-//! (`doc/contributors/design/gems/url.md`, "Ractors").
+//! (`docs/contributors/design/gems/url.md`, "Ractors").
 //!
 //! Ruby 4.0 copies an unshareable object for another Ractor with `clone`
 //! (Ruby v4.0.9 `ractor.c`, `copy_enter`), which runs the Ruby class's

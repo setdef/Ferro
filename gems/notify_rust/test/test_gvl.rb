@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Every call that blocks runs with Ruby's global VM lock released, and never
-# with it held (doc/contributors/design/gems/notify_rust.md, "The GVL"). These
+# with it held (docs/contributors/design/gems/notify_rust.md, "The GVL"). These
 # tests count the releases (gvl.rs RELEASES) rather than time a spinning thread:
 # a released lock does not promise another thread runs, since from Ruby 4.0.6 on
 # a thread back from a short blocking region takes the lock straight back when

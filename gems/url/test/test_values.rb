@@ -10,7 +10,7 @@ require "ipaddr"
 
 # What the binding adds around url's API: its errors, values, builders,
 # callbacks, and the refusals of what Rust would panic on
-# (doc/contributors/design/gems/url.md).
+# (docs/contributors/design/gems/url.md).
 class TestValues < Minitest::Test
   include UrlSuite
 
@@ -109,7 +109,7 @@ class TestValues < Minitest::Test
 
   # url derives PartialEq and Eq on ParseError, which compare variants, and
   # no Hash; Ruby's Exception#== would compare backtraces too
-  # (doc/contributors/design/gems/url.md, "ParseError").
+  # (docs/contributors/design/gems/url.md, "ParseError").
   # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
   # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
   # does not depend on that gem (repository.md, "Window handles between
@@ -220,7 +220,7 @@ class TestValues < Minitest::Test
   end
 
   # url hides these with #[doc(hidden)], so they are outside its public API
-  # and no part of what the gem binds (doc/contributors/design/gems/url.md,
+  # and no part of what the gem binds (docs/contributors/design/gems/url.md,
   # "What the gem does not bind").
   def test_hidden_items_are_not_bound
     target = url("https://example.net/")
@@ -249,7 +249,7 @@ class TestValues < Minitest::Test
   end
 
   # A frozen Url cannot record that it was used up
-  # (doc/contributors/design/translation.md, the consumed-value row).
+  # (docs/contributors/design/translation.md, the consumed-value row).
   def test_into_string_does_not_consume_a_frozen_url
     target = url("https://example.net/a").freeze
 
@@ -465,7 +465,7 @@ class TestValues < Minitest::Test
 
   # url 2.5.9 declares every variant of Host and Origin as a tuple variant
   # (src/host.rs:46-63, src/origin.rs:58-64), so each is positional, as the
-  # tuple-variant row of doc/contributors/design/translation.md has it: no
+  # tuple-variant row of docs/contributors/design/translation.md has it: no
   # reader, keyword, to_h, or with names a field url does not name.
   def test_host_and_origin_variants_are_positional
     opaque = U::Origin.new_opaque.to_a.first
@@ -648,7 +648,7 @@ class TestValues < Minitest::Test
   # url derives Copy and Clone on Position (src/slicing.rs:104),
   # SyntaxViolation (src/parser.rs:112), and ParseOptions (src/lib.rs:252),
   # so a Rust copy is the value itself, as the Copy row of
-  # doc/contributors/design/translation.md has it.
+  # docs/contributors/design/translation.md has it.
   def test_a_copy_of_a_copy_value_is_the_value
     [
       U::Position::BeforePath,

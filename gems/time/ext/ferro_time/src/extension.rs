@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's extension traits (time 0.3.55 `src/ext/`), which Ruby brings in as
-//! refinements (`doc/contributors/design/translation.md`): `NumericalDuration`
+//! refinements (`docs/contributors/design/translation.md`): `NumericalDuration`
 //! on `i64` and `f64`, `NumericalStdDuration` on `u64` and `f64`, and
 //! `SystemTimeExt` on `SystemTime`, Ruby's `::Time`, and `InstantExt` on
 //! std's `Instant`, Ruby's monotonic seconds
-//! (`doc/contributors/design/gems/time.md`, "std's Instant").
+//! (`docs/contributors/design/gems/time.md`, "std's Instant").
 //! `NumericalDuration`'s `i64` impl calls `SignedDuration`'s own constructors
 //! (`src/ext/numerical_duration.rs:79-125`), so Ruby's Integer refinement
 //! calls `Native.duration_unit`.

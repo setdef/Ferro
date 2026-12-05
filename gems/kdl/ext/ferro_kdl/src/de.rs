@@ -12,7 +12,7 @@
 //! stands for the Ruby values to be made, and the calling thread then
 //! builds the Ruby values from it with a stack of its own rather than by
 //! recursion, and takes the tree apart without recursion as it goes
-//! (`doc/contributors/design/gems/kdl.md`, "Deserializing").
+//! (`docs/contributors/design/gems/kdl.md`, "Deserializing").
 
 use std::fmt;
 use std::vec;

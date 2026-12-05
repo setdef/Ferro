@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A value that a consuming call uses up, and the name of the call that
-//! did (`doc/contributors/design/translation.md`: a consumed value
+//! did (`docs/contributors/design/translation.md`: a consumed value
 //! raises on further use).
 //!
 //! notify-rust's handle waits take `self` on every platform (notify-rust

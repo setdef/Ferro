@@ -3,7 +3,7 @@
 
 # time-macros 0.2.32's source, built as a library ferro-time's extension
 # calls at run time, since a proc-macro crate runs only inside rustc
-# (doc/contributors/design/gems/time.md, "Macros"). src/ is time-macros'
+# (docs/contributors/design/gems/time.md, "Macros"). src/ is time-macros'
 # own, patched only as ext/ferro_time/src/macros.rs records and tests,
 # beside two files of the gem's own: src/proc_macro.rs, the compiler API
 # time-macros calls, over proc-macro2's lexer, and src/ferro.rs, the

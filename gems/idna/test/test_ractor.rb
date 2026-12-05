@@ -9,12 +9,12 @@ require "test_helper"
 
 # idna's values are plain data and the extension keeps no Ruby value in a
 # static, so the extension is marked Ractor-safe and every value the gem
-# makes is shareable (doc/contributors/design/gems/idna.md, "The GVL and
+# makes is shareable (docs/contributors/design/gems/idna.md, "The GVL and
 # Ractors"). Without rb_ext_ractor_safe, every native call from a non-main
 # Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# barrier bug that docs/contributors/design/gems/arboard.md describes ("Ruby
 # 4.0's Ractor barrier on Windows"). Elsewhere it runs in this process.
 class TestRactor < Minitest::Test
   include IdnaSuite
@@ -75,7 +75,7 @@ class TestRactor < Minitest::Test
 
   # Every native value is frozen when made, so Ruby 4.1, which copies a
   # typed data object only through Marshal hooks idna's values lack, never
-  # needs to copy one (doc/contributors/design/gems/idna.md, "The GVL and
+  # needs to copy one (docs/contributors/design/gems/idna.md, "The GVL and
   # Ractors"): each is shareable as made, with no make_shareable, and
   # crosses by reference.
   def test_the_gems_values_cross_to_another_ractor_by_reference

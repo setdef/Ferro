@@ -93,7 +93,7 @@ class TestErrors < Minitest::Test
 
   # notify-rust re-exports mac-notification-sys's three error types
   # (src/error.rs:9-10), so they keep a tree of their own, apart from
-  # notify-rust's Error (doc/contributors/design/translation.md): a
+  # notify-rust's Error (docs/contributors/design/translation.md): a
   # MacOsError variant holds an ApplicationError or a NotificationError by
   # position, as Rust's pattern MacOsError::Application(error) reaches it.
   def test_mac_notification_sys_errors_keep_their_own_tree

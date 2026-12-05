@@ -12,7 +12,7 @@ require "objspace"
 # of magnus every gem carries reads them from Ruby's structures, as
 # Ruby's inline RSTRING_LEN and RARRAY_LEN do, rather than through
 # rb-sys's compiled C, which returns them as a long, 32 bits on Windows
-# (doc/contributors/design/repository.md, "magnus and rb-sys on Ruby 4.1").
+# (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby 4.1").
 # These check that read on every system, on Strings and Arrays in each
 # layout Ruby keeps them in, which ObjectSpace.dump reports: inside the
 # object (embedded), in a buffer of their own, and, for an Array, in a

@@ -14,7 +14,7 @@ require "yaml"
 require_relative "../../tasks/clang_headers"
 require_relative "../../tasks/setup"
 
-# Tests tasks/setup.rb (doc/contributors/design/setup.md): what it installs for a person,
+# Tests tasks/setup.rb (docs/contributors/design/setup.md): what it installs for a person,
 # for a CI runner, and for the gate, and the pre-push stub it writes. It
 # runs in a real repository with a recorder in place of the command runner,
 # so the tests assert on the commands it would run and need no stand-in for

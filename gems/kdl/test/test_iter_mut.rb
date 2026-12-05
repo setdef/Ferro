@@ -10,7 +10,7 @@ require "test_helper"
 # KdlNode#iter_mut and #iter_children_mut (kdl 6.7.1 src/node.rs:534, :546),
 # whose block gets an EntryIterMut or a ChildrenIterMut, the crate's types
 # (:494-525), which work while the block runs, as Rust's iterator works
-# while its scope lasts (doc/contributors/design/gems/kdl.md, "Iterating
+# while its scope lasts (docs/contributors/design/gems/kdl.md, "Iterating
 # with a loan"). The node is lent for the whole block. Each item the
 # iterator gives is a copy the caller owns, stored in its place when it
 # stops being the current item and, for the last, when the block ends,

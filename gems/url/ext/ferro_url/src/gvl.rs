@@ -3,7 +3,7 @@
 
 //! Runs url's `socket_addrs` on a thread of its own and waits for it with
 //! Ruby's global VM lock released, so an interrupt ends the wait
-//! (`doc/contributors/design/gems/url.md`, "`socket_addrs` and the GVL").
+//! (`docs/contributors/design/gems/url.md`, "`socket_addrs` and the GVL").
 //!
 //! `socket_addrs` resolves a domain through the system's resolver (url
 //! 2.5.9 `src/lib.rs:1360-1364`), which can wait seconds for DNS, and std
@@ -21,7 +21,7 @@
 //!
 //! If the operating system will not start the thread, the gem falls back to
 //! url's own behavior rather than raising an error of its own
-//! (`doc/contributors/design/translation.md`, the error rule): the lookup
+//! (`docs/contributors/design/translation.md`, the error rule): the lookup
 //! runs on the calling thread, with the GVL still released, and no interrupt
 //! can end it, as Ruby says of a call without an unblocking function
 //! (`thread.c:1676-1679` warns that built-in or missing ones leave a program
@@ -62,7 +62,7 @@
 //! which Ruby warns about for short calls (`thread.c:1721-1723`).
 //!
 //! The design is ferro-arboard's (`gems/arboard`;
-//! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! `docs/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"). magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this
 //! module calls rb-sys directly.
 

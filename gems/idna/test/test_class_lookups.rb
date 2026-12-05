@@ -10,7 +10,7 @@ require "test_helper"
 # The gem's Ruby makes the deny list constants while it loads, so the suite
 # never sees the first wrap of a deny list look a class up. A Ractor could
 # still wrap the first one before that load ends, so <tt>Init_</tt> finds
-# the class itself (doc/contributors/design/gems/idna.md, "The GVL and
+# the class itself (docs/contributors/design/gems/idna.md, "The GVL and
 # Ractors"). This loads the extension alone, and wraps the first deny list
 # after it.
 class TestClassLookups < Minitest::Test

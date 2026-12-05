@@ -3,7 +3,7 @@
 
 //! time's value types as Ruby classes, and what every one of them shares:
 //! equality, ordering, hashing, `Display`, and `Debug`
-//! (`doc/contributors/design/gems/time.md`, "Copy values").
+//! (`docs/contributors/design/gems/time.md`, "Copy values").
 //!
 //! Each wrapper's class is the public Ruby class. Ruby never allocates one
 //! (`undef_default_alloc_func`), so every instance holds a value time made,
@@ -258,7 +258,7 @@ pub fn define(ruby: &Ruby, time: RModule) -> Result<(), Error> {
     shared!(native, "utc_offset", NUtcOffset);
     shared!(native, "duration", NDuration);
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // races for it (docs/contributors/design/gems/time.md, "The GVL and
     // Ractors").
     let _ = <NDate as TypedData>::class(ruby);
     let _ = <NTime as TypedData>::class(ruby);

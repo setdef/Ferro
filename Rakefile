@@ -10,7 +10,7 @@ require_relative "tasks/impact"
 
 # Every gem compiles into one target directory during development, so a
 # shared dependency such as magnus compiles once
-# (doc/contributors/design/repository.md). rb_sys's generated Makefile
+# (docs/contributors/design/repository.md). rb_sys's generated Makefile
 # honors RB_SYS_CARGO_TARGET_DIR; the cargo tasks read CARGO_TARGET_DIR.
 # An installed gem builds on its own.
 ENV["RB_SYS_CARGO_TARGET_DIR"] ||= File.expand_path("target", __dir__)
@@ -21,6 +21,6 @@ Dir.glob("tasks/*.rake").each { |file| import file }
 # The gate runs the desktop tests too, in the session that runs it, so its
 # first step sets FERRO_DESKTOP=1. Its checks are Impact::CHECKS, which also
 # says how each is cut to the gems a push changes (rake gate:affected).
-# doc/contributors/design/gate.md explains both.
+# docs/contributors/design/gate.md explains both.
 desc "The gate: every check, across every gem, the desktop tests included"
 task default: ["test:allow_desktop", *Impact::CHECKS.keys]

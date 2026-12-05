@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Iso8601 with any Config (doc/contributors/design/gems/time.md,
+# Iso8601 with any Config (docs/contributors/design/gems/time.md,
 # "Formatting and parsing"). The extension's iso8601::tests checks the gem's
 # composition against time's own formatter; these check the Ruby side:
 # Config's setters, what each configuration writes, the refusals Rust's
@@ -88,7 +88,7 @@ class TestIso8601 < Minitest::Test
   end
 
   # Rust's `as` on these exhaustive, fieldless enums reads each variant's
-  # discriminant, which to_i answers (doc/contributors/design/translation.md).
+  # discriminant, which to_i answers (docs/contributors/design/translation.md).
   def test_fieldless_enums_answer_their_discriminant
     assert_equal (0..6).to_a, %i[None Date Time Offset DateTime DateTimeOffset TimeOffset].map { |name| Iso8601::FormattedComponents.const_get(name).to_i }
     assert_equal [0, 1, 2], %i[Calendar Week Ordinal].map { |name| Iso8601::DateKind.const_get(name).to_i }
@@ -148,7 +148,7 @@ class TestIso8601 < Minitest::Test
   end
 
   # format_into keeps what time wrote before it stopped
-  # (doc/contributors/design/gems/time.md, "Formatting and parsing").
+  # (docs/contributors/design/gems/time.md, "Formatting and parsing").
   def test_format_into_keeps_the_parts_written_before_a_failure
     output = +"> "
     value = datetime(2021, 1, 2, 3, 4, 5).assume_offset(offset(0, 0, 1))

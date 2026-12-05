@@ -77,7 +77,7 @@ class TestHotKey < Minitest::Test
   # both take no argument (src/hotkey.rs:60-61, :103-107). The field keeps
   # the name on the instance, and the method is the class method that takes
   # the receiver, as Rust's `HotKey::id(&hotkey)` spells it
-  # (doc/contributors/design/translation.md, the field-and-method row).
+  # (docs/contributors/design/translation.md, the field-and-method row).
   def test_the_method_id_is_a_class_method_that_takes_the_hotkey
     computed = HotKey.new(Mods::SHIFT, Code::KeyD)
     literal = HotKey.new(Mods::SHIFT, Code::KeyD, false, 7)
@@ -113,7 +113,7 @@ class TestHotKey < Minitest::Test
 
   # The literal path checks its fields as the constructor does: a Rust
   # literal with the wrong types would not compile
-  # (doc/contributors/design/gems/global_hotkey.md, "HotKey").
+  # (docs/contributors/design/gems/global_hotkey.md, "HotKey").
   def test_the_literal_checks_its_fields
     assert_raises(TypeError) { HotKey.new(mods: "junk", key: Code::KeyA, id: 3) }
     assert_raises(TypeError) { HotKey.new(mods: nil, key: Code::KeyA, id: 3) }

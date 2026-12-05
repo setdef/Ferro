@@ -10,11 +10,11 @@ require "test_helper"
 # rfd's builders are Send (src/file_dialog.rs:32-35,
 # src/message_dialog.rs:24-26), so the extension is marked Ractor-safe and a
 # shareable builder or FileHandle may cross Ractors
-# (doc/contributors/design/gems/rfd.md, "Ractors"). Without rb_ext_ractor_safe,
+# (docs/contributors/design/gems/rfd.md, "Ractors"). Without rb_ext_ractor_safe,
 # every native call from a non-main Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# barrier bug that docs/contributors/design/gems/arboard.md describes ("Ruby
 # 4.0's Ractor barrier on Windows"): a GC inside a Ractor waits forever while
 # the main Ractor has a sleeping thread, and Minitest and the watchdog keep
 # some. Elsewhere it runs in this process.
@@ -72,7 +72,7 @@ class TestRactor < Minitest::Test
   # rfd's MessageDialog is Send and not Sync (src/message_dialog.rs:24-26),
   # and AsyncMessageDialog holds one, so Rust code moves one to another
   # thread and never shares one: by the Ractor row for such a type in
-  # doc/contributors/design/translation.md, another Ractor is refused a
+  # docs/contributors/design/translation.md, another Ractor is refused a
   # message dialog, frozen or not, and Ractor.make_shareable refuses one.
   # A file dialog, which rfd makes Sync, still crosses.
   def test_a_message_dialog_is_refused_to_another_ractor_frozen_or_not
@@ -103,7 +103,7 @@ class TestRactor < Minitest::Test
   # Ractor can get a copy, and Ruby cannot move a typed data object: the
   # send is refused, with Ruby 4.0's TypeError from Future#initialize_copy
   # or Ruby 4.1's Ractor::Error, which has no hook to copy the native
-  # future with (doc/contributors/design/gems/rfd.md, "Ractors").
+  # future with (docs/contributors/design/gems/rfd.md, "Ractors").
   def test_an_unfrozen_future_is_refused_to_another_ractor
     refusal = run_script(<<~RUBY)
       -> do
@@ -121,7 +121,7 @@ class TestRactor < Minitest::Test
 
   # A frozen Future is shareable: another Ractor gets the object itself, and
   # waits on it as the main Ractor does (the Send-without-Clone row of
-  # doc/contributors/design/translation.md). The native future answers the
+  # docs/contributors/design/translation.md). The native future answers the
   # same outcome to each Ractor, so the file is read once.
   def test_a_shareable_future_answers_in_another_ractor
     answers = run_script(<<~RUBY)

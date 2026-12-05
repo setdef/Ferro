@@ -118,7 +118,7 @@ class TestAsyncFileDialog < Minitest::Test
     assert_raises(IOError) { subject.set_format_label("l") }
   end
 
-  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # A frozen dialog is not used up (docs/contributors/design/translation.md,
   # the consumed-value row), so each terminal method starts rfd's call, as
   # often as it is called; where rfd refuses, the refusal leaves it unused.
   def test_a_frozen_dialog_is_not_used_up

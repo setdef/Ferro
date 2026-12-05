@@ -242,7 +242,7 @@ only from a spec, and a caller copies it.
 ### Constructors on a subclass
 
 A class method that makes a value answers an instance of its receiver
-(`doc/contributors/design/translation.md`, the rows for a class method on a
+(`docs/contributors/design/translation.md`, the rows for a class method on a
 subclass). For the classes that hold a usage-lib value, the native layer takes
 the receiver and wraps the value into it (`wrap_as`, through
 `model::owned_as`), and the Ruby methods that call it pass `self`. A receiver
@@ -1135,7 +1135,7 @@ spec's `Change`, the manpage renderer's, and three parse tests. Elsewhere
 they run in the test process. The reason is a bug in Ruby 4.0's Windows
 VM barrier: a full suite keeps threads asleep in the test process, and a
 GC inside a Ractor then waits for them forever.
-`doc/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
+`docs/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
 Windows", has the bug. The child reads its program from standard input,
 because Ruby on Windows brace-expands and globs its command-line
 arguments, and the parse test's script, which holds a whole spec, would

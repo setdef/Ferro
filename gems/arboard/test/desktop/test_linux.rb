@@ -235,7 +235,7 @@ class TestLinuxClipboard < Minitest::Test
 
   # arboard's wait_until takes an Instant (src/platform/linux/mod.rs:344);
   # any Numeric number of seconds on the monotonic clock stands for one
-  # (doc/contributors/design/translation.md, the Duration row).
+  # (docs/contributors/design/translation.md, the Duration row).
   def test_wait_until_takes_any_numeric
     error = assert_raises(TypeError) { clipboard.set.wait_until("soon") }
     assert_equal "wrong argument type String (expected Numeric)", error.message
@@ -403,7 +403,7 @@ class TestLinuxClipboard < Minitest::Test
   # clipboard manager and waits up to 100 ms for it (src/platform/linux/
   # x11.rs:770-797). Ruby drops a clipboard as it frees it during a garbage
   # collection, holding the global VM lock, so the gem drops it on a thread
-  # of its own (doc/contributors/design/gems/arboard.md, "A clipboard's
+  # of its own (docs/contributors/design/gems/arboard.md, "A clipboard's
   # lifetime"). A child process here leaves its only clipboard to the
   # collector while a manager that never answers waits; the collection that
   # frees it must not last the 100 ms.

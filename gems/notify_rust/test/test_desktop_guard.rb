@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Outside a desktop run, showing a notification raises instead of reaching
-# this session (doc/contributors/design/gate.md, "The tripwire"), except on
+# this session (docs/contributors/design/gate.md, "The tripwire"), except on
 # Linux while the process talks to the suite's own server. The first test
 # reads each method's owner, so it shows nothing even where a guard is
 # missing.

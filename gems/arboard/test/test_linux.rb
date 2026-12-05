@@ -106,7 +106,7 @@ class TestLinux < Minitest::Test
   end
 
   # LinuxClipboardKind derives Debug (src/platform/linux/mod.rs:104), which
-  # Rust formats; inspect stays Ruby's (doc/contributors/design/translation.md).
+  # Rust formats; inspect stays Ruby's (docs/contributors/design/translation.md).
   def test_the_kinds_debug_as_arboards_variants
     assert_equal %w[Clipboard Primary Secondary], [kinds::Clipboard, kinds::Primary, kinds::Secondary].map(&:debug)
     assert_match(/\A#<Ferro::Arboard::LinuxClipboardKind[ :]/, kinds::Primary.inspect)
@@ -134,7 +134,7 @@ class TestLinux < Minitest::Test
 
   # LinuxClipboardKind derives Copy and Clone (src/platform/linux/mod.rs:104),
   # so a Rust copy is the value itself, as the Copy row of
-  # doc/contributors/design/translation.md has it.
+  # docs/contributors/design/translation.md has it.
   def test_a_copy_of_a_kind_is_the_kind
     [kinds::Clipboard, kinds::Primary, kinds::Secondary].each do |kind|
       assert_same kind, kind.dup

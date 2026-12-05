@@ -4,7 +4,7 @@
 //! What differs by platform: its name, which window handles rfd takes
 //! there, and on macOS, the thread checks rfd would otherwise fail with a
 //! panic and the lookup of a window by its number
-//! (`doc/contributors/design/gems/rfd.md`, "Threads and event loops" and
+//! (`docs/contributors/design/gems/rfd.md`, "Threads and event loops" and
 //! "`AppKit` windows by number").
 
 use crate::handles::{ParentSpec, WindowSpec};
@@ -45,7 +45,7 @@ pub const GTK4: bool = cfg!(all(
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
-/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// (`docs/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
 pub const FEATURES: [(&str, bool); 5] = [
     ("xdg-portal", cfg!(feature = "xdg-portal")),
@@ -84,7 +84,7 @@ pub const FALLBACK_OFF_MAIN: &str = "Fallback Sync Dialog Must Be Spawned On Mai
 /// thread macOS cannot show it from, `NON_WINDOWED` or
 /// `FALLBACK_OFF_MAIN`: a call made from the wrong thread, for which Ruby
 /// raises `ThreadError`, whether the gem refuses it first or catches
-/// rfd's panic (the error rule in `doc/contributors/design/translation.md`).
+/// rfd's panic (the error rule in `docs/contributors/design/translation.md`).
 pub fn thread_panic(message: &str) -> bool {
     message == NON_WINDOWED || message == FALLBACK_OFF_MAIN
 }
@@ -93,7 +93,7 @@ pub fn thread_panic(message: &str) -> bool {
 /// for finishes on the main thread's run loop. rfd has no such message:
 /// it would deadlock. The class is `ThreadError`, Ruby's own for a thread
 /// that would wait on itself, as `Thread#join` of the current thread and
-/// a second `Mutex#lock` raise (`doc/contributors/design/translation.md`).
+/// a second `Mutex#lock` raise (`docs/contributors/design/translation.md`).
 pub const WAIT_ON_MAIN: &str = "waiting on the main thread would deadlock: this dialog finishes on the main thread's run loop, so start it on the main thread and wait for it on another (rfd src/lib.rs:79-86)";
 
 /// What rfd panics with for a window handle it cannot use here: on
@@ -102,7 +102,7 @@ pub const WAIT_ON_MAIN: &str = "waiting on the main thread would deadlock: this 
 /// (`src/backend/macos/utils.rs:43`). The portal backend ignores a handle
 /// it cannot use (`window_identifier/mod.rs:41`), so Linux refuses none.
 /// The text is the panic's verbatim, `unreachable!`'s prefix included, as
-/// the error rule in `doc/contributors/design/translation.md` asks of an
+/// the error rule in `docs/contributors/design/translation.md` asks of an
 /// `ArgumentError` refusal; the tests in `handles.rs` drive rfd's real
 /// panic and compare.
 pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
@@ -120,7 +120,7 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
 /// a Wayland display's `wl_display` to libwayland-client, only as a pair
 /// (rfd `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
 /// `wayland.rs:33-41`). Every other backend compares or ignores them
-/// (`doc/contributors/design/gems/rfd.md`, "Wayland").
+/// (`docs/contributors/design/gems/rfd.md`, "Wayland").
 pub const READS_WAYLAND: bool = PORTAL && cfg!(feature = "wayland");
 
 /// The gem's refusal of a Wayland window with a Wayland display where rfd
@@ -220,10 +220,10 @@ mod apple {
     }
 
     /// What `debug` raises from another thread when no app runs to reach
-    /// the main thread through (`doc/contributors/design/gems/rfd.md`,
+    /// the main thread through (`docs/contributors/design/gems/rfd.md`,
     /// "`AppKit` windows by number"): `ThreadError`, Ruby's
     /// class for a wait that could never finish, since nothing would drain
-    /// the main queue (the error rule in `doc/contributors/design/translation.md`).
+    /// the main queue (the error rule in `docs/contributors/design/translation.md`).
     pub const LOOKUP_OFF_MAIN: &str = "an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one";
 
     /// Why a parent's window cannot be looked up.
@@ -232,7 +232,7 @@ mod apple {
         /// The window number names none of the app's windows, or a window
         /// without a content view: the argument is wrong, so Ruby's
         /// `ArgumentError`, with this message
-        /// (`doc/contributors/design/translation.md`). In Rust the parent
+        /// (`docs/contributors/design/translation.md`). In Rust the parent
         /// would be a dangling `NSView`.
         Unknown(String),
         /// No thread can reach the main thread: `ThreadError`, with

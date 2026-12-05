@@ -13,7 +13,7 @@ RuboCop::RakeTask.new
 
 # RDoc reads each gem's lib/ and its sig/, but for the files that hold
 # what Ruby keeps from users: the coverage check counts what a user's RDoc
-# shows (doc/contributors/design/gate.md,
+# shows (docs/contributors/design/gate.md,
 # "Doc comments in sig/").
 RDoc::Task.new do |rdoc|
   rdoc.rdoc_dir = ENV["RDOC_OUTPUT"] || "tmp/rdoc"
@@ -31,7 +31,7 @@ namespace :rdoc do
 end
 
 # RuboCop judges each file alone, so the pre-push gate inspects only the
-# files a push changes (Impact; doc/contributors/design/gate.md, "What a push can affect").
+# files a push changes (Impact; docs/contributors/design/gate.md, "What a push can affect").
 namespace :rubocop do
   desc "Run RuboCop on the files changed since BASE that a whole run would inspect"
   task :changed, [:base] do |_, args|

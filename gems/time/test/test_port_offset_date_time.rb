@@ -758,7 +758,7 @@ class TestPortOffsetDateTime < Minitest::Test
 
   # <tt>offset_date_time.rs:772</tt>, +std_add_duration+: a SystemTime is a
   # Ruby ::Time, and Add with it on the left is the refinement
-  # SystemTimeArithmetic (doc/contributors/design/gems/time.md,
+  # SystemTimeArithmetic (docs/contributors/design/gems/time.md,
   # "System time").
   def test_std_add_duration
     [
@@ -840,7 +840,7 @@ class TestPortOffsetDateTime < Minitest::Test
   end
 
   # <tt>offset_date_time.rs:905</tt>, +sub_std+: a SystemTime is a Ruby
-  # ::Time (doc/contributors/design/gems/time.md,
+  # ::Time (docs/contributors/design/gems/time.md,
   # "System time").
   def test_sub_std
     [
@@ -863,7 +863,7 @@ class TestPortOffsetDateTime < Minitest::Test
 
   # <tt>offset_date_time.rs:922</tt>, +std_eq+: Ruby's ::Time#== asks
   # OffsetDateTime#<=>
-  # (doc/contributors/design/gems/time.md, "System time").
+  # (docs/contributors/design/gems/time.md, "System time").
   def test_std_eq
     [T::OffsetDateTime.now_utc].each do |now_datetime|
       now_systemtime = now_datetime.to_time
@@ -895,7 +895,7 @@ class TestPortOffsetDateTime < Minitest::Test
 
   # <tt>offset_date_time.rs:1073</tt>, +std_ord+: Ruby's ::Time#<=> asks
   # OffsetDateTime#<=> and inverts it
-  # (doc/contributors/design/gems/time.md, "System time").
+  # (docs/contributors/design/gems/time.md, "System time").
   def test_std_ord
     [
       [in_utc(2019, 1, 1).to_time, in_utc(2019, 1, 1), 0],

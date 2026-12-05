@@ -21,7 +21,7 @@ AllCops:
     - "target/**/*"
     - "gems/*/tmp/**/*"
     # A crate's own sources, vendored and patched
-    # (doc/contributors/design/repository.md, "Builds")
+    # (docs/contributors/design/repository.md, "Builds")
     - "gems/*/vendor/**/*"
     - "vendor/bundle/**/*"
 
@@ -34,7 +34,7 @@ Layout/EndOfLine:
   Enabled: <%= !Gem.win_platform? %>
 
 # RDoc mis-parses endless methods: the methods after one lose their comments
-# and visibility (doc/contributors/documentation_style.md, section 5). Every
+# and visibility (docs/contributors/documentation_style.md, section 5). Every
 # file RDoc reads uses def ... end.
 Style/EndlessMethod:
   Enabled: true
@@ -45,7 +45,7 @@ Style/EndlessMethod:
 # ferro-time defines Ferro::Time and Ferro::Time::Date, so a bare Time or
 # Date inside module Ferro can name the binding instead of Ruby's class
 # wherever ferro-time is bundled. Every other gem names Ruby's from the
-# top level (doc/contributors/design/translation.md);
+# top level (docs/contributors/design/translation.md);
 # test/tasks/test_top_level_constants.rb checks the signatures.
 Lint/ConstantResolution:
   Enabled: true

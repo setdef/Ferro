@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! notify-rust's errors as Ruby exceptions
-//! (`doc/contributors/design/gems/notify_rust.md`, "Errors").
+//! (`docs/contributors/design/gems/notify_rust.md`, "Errors").
 //!
 //! notify-rust's `Error` keeps its `ErrorKind` in a private field and has no
 //! accessor (notify-rust 4.19.0 `src/error.rs:16-19`), so the variant is
@@ -12,7 +12,7 @@
 //!
 //! Each exception raised for a value notify-rust returned keeps that
 //! value's `Debug` text, formatted here, as `@debug`, which its Ruby
-//! `debug` answers (`doc/contributors/design/translation.md`).
+//! `debug` answers (`docs/contributors/design/translation.md`).
 
 use magnus::{
     prelude::*, Error, ExceptionClass, RClass, RModule, RObject, Ruby, Symbol, TryConvert, Value,
@@ -74,7 +74,7 @@ pub fn base(ruby: &Ruby, message: impl Into<String>) -> Error {
 }
 
 /// The `IOError` a handle that a consuming call used up raises, as a
-/// closed IO does (`doc/contributors/design/translation.md`); `by`
+/// closed IO does (`docs/contributors/design/translation.md`); `by`
 /// names that call.
 pub fn consumed(ruby: &Ruby, by: &str) -> Error {
     Error::new(
@@ -123,7 +123,7 @@ pub struct Raise {
 /// under `Error` (`src/error.rs:24-50`). `MacUserNotifications` exists in
 /// a build with `preview-macos-un`, `Dbus` in one with `d` or
 /// `d_vendored`, and `Zbus` in one with `z`
-/// (`doc/contributors/design/gems/notify_rust.md`, "Errors").
+/// (`docs/contributors/design/gems/notify_rust.md`, "Errors").
 const KINDS: &[&str] = &[
     "Msg",
     #[cfg(all(
@@ -323,7 +323,7 @@ mod tests {
     /// notify-rust's error around mac-notification-sys's raises its own
     /// variant's class, with the inner error's text: notify-rust keeps the
     /// inner error private, so no class is chosen by it
-    /// (`doc/contributors/design/gems/notify_rust.md`, "macOS errors").
+    /// (`docs/contributors/design/gems/notify_rust.md`, "macOS errors").
     #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
     #[test]
     fn a_mac_notification_sys_error_raises_notify_rusts_variant() {
@@ -355,7 +355,7 @@ mod tests {
     /// With `preview-macos-un`, mac-usernotifications's error, which
     /// notify-rust re-exports as `MacOsError` there, raises notify-rust's
     /// `MacUserNotifications` variant with its text
-    /// (`doc/contributors/design/gems/notify_rust.md`, "macOS errors").
+    /// (`docs/contributors/design/gems/notify_rust.md`, "macOS errors").
     #[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
     #[test]
     fn a_mac_usernotifications_error_raises_notify_rusts_variant() {

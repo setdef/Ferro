@@ -14,7 +14,7 @@ crate-type = ["cdylib"]
 # rfd's defaults, its two other backends, and common-controls-v6, which
 # an installer chooses with Cargo's own flags, as in `gem install ferro-rfd
 # -- --no-default-features --features=gtk3`: extconf.rb hands them to
-# Cargo (doc/contributors/design/cargo-features.md; doc/contributors/design/gems/rfd.md,
+# Cargo (docs/contributors/design/cargo-features.md; docs/contributors/design/gems/rfd.md,
 # "Backends and Cargo features").
 # Exactly one backend is built, or rfd's build.rs refuses. Ruby reads the
 # features built from Ferro::Rfd::FEATURES, and a test checks that list
@@ -29,7 +29,7 @@ common-controls-v6 = ["rfd/common-controls-v6", "dep:embed-resource"]
 
 # Compiles the manifest common-controls-v6 links into the extension on
 # Windows (build.rs), as rfd's example does; the feature alone turns
-# it on (doc/contributors/design/gems/rfd.md, "common-controls-v6").
+# it on (docs/contributors/design/gems/rfd.md, "common-controls-v6").
 [build-dependencies]
 embed-resource = { version = "3.0.12", optional = true }
 
@@ -37,7 +37,7 @@ embed-resource = { version = "3.0.12", optional = true }
 # file-handle-inner is built in, so --no-default-features cannot remove
 # it.
 rfd = { version = "=0.18.0", default-features = false, features = ["file-handle-inner"] }
-# rfd's own, to hand rfd a parent window (doc/contributors/design/gems/rfd.md,
+# rfd's own, to hand rfd a parent window (docs/contributors/design/gems/rfd.md,
 # "Parent windows").
 raw-window-handle = "0.6.2"
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
@@ -46,7 +46,7 @@ rb-sys = "0.9.130"
 # rfd's own Objective-C crate, to check the thread and NSApp before rfd
 # would panic, and to look a parent window up by its number. dispatch2
 # is rfd's own too, for the same hop to the main thread rfd makes
-# (doc/contributors/design/gems/rfd.md, "Threads and event loops" and
+# (docs/contributors/design/gems/rfd.md, "Threads and event loops" and
 # "AppKit windows by number").
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"

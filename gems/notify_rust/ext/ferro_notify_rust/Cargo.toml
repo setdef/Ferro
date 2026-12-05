@@ -15,22 +15,22 @@ crate-type = ["cdylib"]
 # notify-rust's images and chrono, which are built in. Its default z, and
 # preview-macos-un, d, and d_vendored, are offered at install, below, so
 # --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
-# and env_logger are dropped, as doc/contributors/design/cargo-features.md
-# sorts them and doc/contributors/design/gems/notify_rust.md, "Cargo features
+# and env_logger are dropped, as docs/contributors/design/cargo-features.md
+# sorts them and docs/contributors/design/gems/notify_rust.md, "Cargo features
 # and dependencies", says why.
 notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # chrono, notify-rust's own, to build the DateTime `schedule` takes
-# (doc/contributors/design/gems/notify_rust.md, "Conversions").
+# (docs/contributors/design/gems/notify_rust.md, "Conversions").
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
 # notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
 # pins for it: notify-rust returns mac-usernotifications's settings types
 # without exporting their names, and one of its errors holds futures-channel's
 # Canceled, so the native layer names them through their crates to build the
-# values Ruby holds (doc/contributors/design/gems/notify_rust.md,
+# values Ruby holds (docs/contributors/design/gems/notify_rust.md,
 # "Dependencies").
 mac-usernotifications = { version = "0.3.1", optional = true }
 futures-channel = { version = "0.3.34", optional = true }
@@ -42,7 +42,7 @@ futures-channel = { version = "0.3.34", optional = true }
 # builds turn this on (.agents/skills/bind-crate/SKILL.md, Test hooks). The
 # hooks are off unless the installer passes `--enable-test-hooks` to
 # extconf.rb, which only the repository's own build does, and it is no
-# option an app chooses (doc/contributors/design/cargo-features.md).
+# option an app chooses (docs/contributors/design/cargo-features.md).
 test-hooks = []
 # notify-rust's default, zbus with its async API, kept by default and left out
 # with --no-default-features, which then needs d or d_vendored on Linux: there

@@ -10,7 +10,7 @@ require "open3"
 require "rbconfig"
 
 # Finds each method and attribute a gem's RDoc lists that a caller outside
-# its class cannot call (doc/contributors/design/gate.md, "Doc comments in
+# its class cannot call (docs/contributors/design/gate.md, "Doc comments in
 # sig/").
 #
 # RDoc 8.1 reads a gem's Ruby files and its signatures, and publishes

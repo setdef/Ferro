@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlIdentifier: the crate's readers, setters, parsing, and text, and what
-# its derives give it (doc/contributors/design/gems/kdl.md, "Identifiers").
+# its derives give it (docs/contributors/design/gems/kdl.md, "Identifiers").
 class TestIdentifier < Minitest::Test
   include KdlSuite
 

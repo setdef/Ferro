@@ -15,7 +15,7 @@ require "tmpdir"
 require_relative "package_check"
 
 # Builds a gem's precompiled gem, for the platform and Ruby it runs on, from
-# its source gem (doc/contributors/design/repository.md, "Builds").
+# its source gem (docs/contributors/design/repository.md, "Builds").
 #
 # A source gem compiles its extension when it installs, which needs Rust and
 # libclang. A precompiled gem carries the compiled extension instead, as

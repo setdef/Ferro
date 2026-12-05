@@ -13,7 +13,7 @@ require "test_helper"
 # src/error/invalid_format_description.rs). A value of another class has no
 # crate value behind it, so `new` raises TypeError, as Rust's type checker
 # would refuse it; an Integer a `usize` cannot hold raises RangeError
-# (doc/contributors/design/translation.md, "The error rule").
+# (docs/contributors/design/translation.md, "The error rule").
 class TestErrorFields < Minitest::Test
   include TimeSuite
 

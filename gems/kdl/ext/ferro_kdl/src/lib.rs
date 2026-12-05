@@ -16,18 +16,18 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into kdl runs under `catch_unwind` and raises `Ferro::Kdl::Error`
-//!   instead (`doc/contributors/design/gems/kdl.md`, "Panics").
+//!   instead (`docs/contributors/design/gems/kdl.md`, "Panics").
 //! - A call that parses or prints a document runs without Ruby's global VM
 //!   lock, on Rust values only, so another Ruby thread runs meanwhile
-//!   (`gvl.rs`; `doc/contributors/design/gems/kdl.md`, "The GVL").
+//!   (`gvl.rs`; `docs/contributors/design/gems/kdl.md`, "The GVL").
 //! - A call that recurses over a document runs on a thread with a large
 //!   stack, and a document drops without recursion, so nesting a Ruby
 //!   thread's stack could not hold ends no process (`stack.rs`;
-//!   `doc/contributors/design/gems/kdl.md`, "Stack overflow").
+//!   `docs/contributors/design/gems/kdl.md`, "Stack overflow").
 //! - A change runs on a tree no other object holds, copying the value at
 //!   its place first when another does, so a reader, a copy, or a print
 //!   without the GVL never sees a value change under it (`place.rs`;
-//!   `doc/contributors/design/gems/kdl.md`, "Changes").
+//!   `docs/contributors/design/gems/kdl.md`, "Changes").
 
 mod borrow;
 mod de;
@@ -57,7 +57,7 @@ use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Kdl::FEATURES`
-/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// (`docs/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 2] = [
     ("v1", cfg!(feature = "v1")),
@@ -293,7 +293,7 @@ mod tests {
     }
 
     /// A panic raises the gem's base `Error` with this message, as the
-    /// error rule has it (`doc/contributors/design/translation.md`).
+    /// error rule has it (`docs/contributors/design/translation.md`).
     #[test]
     fn a_caught_panic_raises_the_base_error_worded_kdl_panicked() {
         let panic = capture::<()>(|| panic!("boom")).unwrap_err();

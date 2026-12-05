@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs a write that waits on a thread of its own, so that an interrupt and
-//! the process's exit end the Ruby call (`doc/contributors/design/gems/arboard.md`,
+//! the process's exit end the Ruby call (`docs/contributors/design/gems/arboard.md`,
 //! "A write that waits").
 //!
 //! On Linux, a `Set` with `wait`, `wait_until`, or `wait_once` serves the

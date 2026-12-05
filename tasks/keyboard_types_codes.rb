@@ -17,7 +17,7 @@ require "open3"
 # signatures beside it, which carry the documentation, from the
 # keyboard-types that gem's Cargo.lock pins, and a tooling test checks the
 # committed files are what this writes
-# (doc/contributors/design/gems/global_hotkey.md, "Code").
+# (docs/contributors/design/gems/global_hotkey.md, "Code").
 class KeyboardTypesCodes
   # One variant: its name, its rustdoc lines, and its deprecation note.
   Variant = Data.define(:name, :docs, :deprecated)
@@ -113,7 +113,7 @@ class KeyboardTypesCodes
       .flat_map { |lines| lines.first.empty? ? lines : [lines.map { |line| markdown(line) }.join(" ")] }
     docs = ["The key whose W3C code value is `#{variant.name}`; keyboard-types describes it no further."] if docs.empty?
     # A deprecated variant is bound and documented like the rest, as every
-    # public item of the crate is (doc/contributors/design/translation.md),
+    # public item of the crate is (docs/contributors/design/translation.md),
     # with its deprecation and the warning Ruby gives for it.
     if variant.deprecated
       warning = "Ruby warns when code refers to this constant, once `Warning[:deprecated]` is true; " \

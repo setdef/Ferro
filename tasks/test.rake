@@ -26,7 +26,7 @@ namespace :test do
 
   # The tests in each gem's test/desktop/, which use the session's desktop:
   # the clipboard, notifications, dialogs, and hotkeys (tasks/desktop.rb;
-  # doc/contributors/design/gate.md, "The desktop tests"). Each gem that has them adds its own task below.
+  # docs/contributors/design/gate.md, "The desktop tests"). Each gem that has them adds its own task below.
   desc "Run each gem's desktop tests, in this session, if #{Desktop::VARIABLE}=1 (the gate sets it)"
   task :desktop
 
@@ -60,7 +60,7 @@ namespace :test do
 
   # The pre-push hook's runs start the tooling's tests in separate
   # processes, beside their other checks, each running a share of the
-  # tests, and wait for them at the end (doc/contributors/design/gate.md,
+  # tests, and wait for them at the end (docs/contributors/design/gate.md,
   # "Checks that run beside the others"). Each runs the tests' own command,
   # not a rake, and this rake fetches the crates once for them all.
   tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
@@ -124,7 +124,7 @@ namespace :test do
   # The pre-push hook's runs start each gem's tests that leave the desktop
   # alone in a rake of its own, once the gem is compiled, and go on with
   # the other checks, the desktop tests among them, meanwhile
-  # (doc/contributors/design/gate.md, "Checks that run beside the others").
+  # (docs/contributors/design/gate.md, "Checks that run beside the others").
   # The child takes the extension as compiled, and so does this rake from
   # then on, so neither writes it while the other has it loaded.
   core = FERRO_GEMS.to_h do |gem|

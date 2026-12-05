@@ -61,7 +61,7 @@ class TestEvent < Minitest::Test
   # no argument (src/lib.rs:77-80, :91-100). The fields keep the names on
   # the instance, and the methods are the class methods that take the
   # receiver, as Rust's `GlobalHotKeyEvent::id(&event)` spells them
-  # (doc/contributors/design/translation.md, the field-and-method row).
+  # (docs/contributors/design/translation.md, the field-and-method row).
   def test_the_methods_id_and_state_are_class_methods_that_take_the_event
     pressed = Event.new(id: 7, state: State::Pressed)
     released = Event.new(id: 4_294_967_295, state: State::Released)
@@ -100,7 +100,7 @@ class TestEvent < Minitest::Test
 
   # global-hotkey derives PartialEq and Eq for GlobalHotKeyEvent
   # (src/lib.rs:74) and no Hash, so == compares by value and eql? and hash
-  # stay Ruby's identity (doc/contributors/design/translation.md).
+  # stay Ruby's identity (docs/contributors/design/translation.md).
   def test_an_event_compares_by_value_and_keeps_rubys_eql_and_hash
     event = Event.new(id: 1, state: State::Pressed)
     same = Event.new(id: 1, state: State::Pressed)

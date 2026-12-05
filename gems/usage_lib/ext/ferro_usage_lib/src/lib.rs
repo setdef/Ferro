@@ -7,7 +7,7 @@
 //! Ruby owns the public API (`lib/ferro/usage_lib`). The functions here live on
 //! `Ferro::UsageLib::Native`, a private module. The spec model's classes
 //! (`Ferro::UsageLib::Spec` and the rest) hold usage's values, and each defines a
-//! reader per public field here (`doc/contributors/design/gems/usage_lib.md`,
+//! reader per public field here (`docs/contributors/design/gems/usage_lib.md`,
 //! "The spec model").
 //!
 //! Three rules hold for every function:
@@ -16,21 +16,21 @@
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into usage runs under `catch_unwind`, and a panic raises
 //!   `Ferro::UsageLib::Error` as `usage panicked: ...`
-//!   (`doc/contributors/design/gems/usage_lib.md`, "Panics").
+//!   (`docs/contributors/design/gems/usage_lib.md`, "Panics").
 //! - A call that can fail answers `[:ok, value]` or
 //!   `[:error, path, message, debug, fields]`, and Ruby raises the class
 //!   at `path` (`failure.rs`), so every exception is built in Ruby, where
 //!   its class is defined.
 //! - A call that may run a command or read a file runs without Ruby's
 //!   global VM lock, converting its arguments before and its answer after
-//!   (`gvl.rs`; `doc/contributors/design/gems/usage_lib.md`, "The GVL").
+//!   (`gvl.rs`; `docs/contributors/design/gems/usage_lib.md`, "The GVL").
 
 mod builder;
 mod complete;
 mod config;
 // usage builds docs::cli with cli-help, docs::markdown with markdown, and
 // docs::manpage with manpage (src/docs/mod.rs:5-15), and the gem binds
-// each only where usage has it (doc/contributors/design/gems/usage_lib.md,
+// each only where usage has it (docs/contributors/design/gems/usage_lib.md,
 // "Cargo features").
 #[cfg(feature = "cli-help")]
 mod docs;
@@ -114,7 +114,7 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::UsageLib::FEATURES`
-/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// (`docs/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 7] = [
     ("docs", cfg!(feature = "docs")),
@@ -169,7 +169,7 @@ pub(crate) fn settle<T>(
 /// Marshal hook, so Ruby 4.1, which copies a plain object for another Ractor
 /// field by field, refuses the parser that holds it, as the translation
 /// table's Ractor row has it, and Marshal refuses it too
-/// (`doc/contributors/design/gems/usage_lib.md`, "Ractors").
+/// (`docs/contributors/design/gems/usage_lib.md`, "Ractors").
 #[magnus::wrap(class = "Ferro::UsageLib::Native::NoClone", free_immediately, size)]
 struct NoClone;
 
@@ -245,7 +245,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 /// once would race to fill it, and the loser would block in the lock,
 /// holding its Ractor's GVL, while the winner looks the class up, which
 /// allocates and may wait at a GC barrier for that same Ractor
-/// (`doc/contributors/design/gems/usage_lib.md`, "Ractors"). Filled here, it
+/// (`docs/contributors/design/gems/usage_lib.md`, "Ractors"). Filled here, it
 /// never blocks again. A wrapped type that is not listed here fails the test
 /// that first wraps one (`tasks/class_lookups.rb`).
 fn resolve_classes(ruby: &Ruby) {

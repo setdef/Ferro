@@ -11,7 +11,7 @@ require "test_helper"
 # feature, which notify-rust uses while DBUSRS is set, and always in a build
 # without its default z (src/xdg/mod.rs:410-475).
 # The handle lives on a thread of its own there, since dbus-rs makes it neither
-# Send nor Sync (doc/contributors/design/gems/notify_rust.md, "The Linux handle
+# Send nor Sync (docs/contributors/design/gems/notify_rust.md, "The Linux handle
 # with dbus-rs"); these tests drive it against dunst, as test_linux.rb drives
 # the zbus one, which runs the same way in such a build.
 class TestLinuxDbusNotifications < Minitest::Test

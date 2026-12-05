@@ -31,7 +31,7 @@ ruby.compile = false
 
 [tools]
 # The Ruby Fledge builds with, so Ferro's gems are tested on the Ruby
-# Fledge packages apps with (doc/contributors/design/setup.md, "The Ruby pins"): 4.1.0-preview1 on Linux and macOS.
+# Fledge packages apps with (docs/contributors/design/setup.md, "The Ruby pins"): 4.1.0-preview1 on Linux and macOS.
 # On Windows mise's ruby installs RubyInstaller's build of a version, and
 # RubyInstaller builds no preview, so there the tables below install
 # RubyInstaller's build of Ruby's master instead. Ferro supports Ruby 4.0

@@ -11,7 +11,7 @@ require "test_helper"
 # preview-macos-un backend, from inside an application bundle.
 #
 # The center serves only a process that is part of a signed application bundle,
-# launched through Launch Services (doc/contributors/design/gems/notify_rust.md,
+# launched through Launch Services (docs/contributors/design/gems/notify_rust.md,
 # "macOS with preview-macos-un"). NotifySuite::AppBundle builds one around this
 # Ruby and runs a script in it; the script reports what it saw through a file.
 # Each notification has a two-second timeout, after which notify-rust removes it
@@ -33,7 +33,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # that has not registered the application does, makes the body unreachable:
   # GitHub's macOS runner answers request_auth false at once and rejects show,
   # as the center does for a bundle that Launch Services did not start
-  # (doc/contributors/design/gems/notify_rust.md, "macOS with
+  # (docs/contributors/design/gems/notify_rust.md, "macOS with
   # preview-macos-un"). The script then reports the rejection and the settings
   # it read first, which the test checks before it skips the rest, saying why.
   private def shown(body)
@@ -157,7 +157,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   end
 
   # NotificationHandle.new makes a handle in the class it is called on, as
-  # Class#new does (doc/contributors/design/translation.md, "A class method
+  # Class#new does (docs/contributors/design/translation.md, "A class method
   # that makes a value"), with and without a block.
   def test_notification_handle_new_on_a_subclass_answers_an_instance_of_it
     outcome = shown(<<~RUBY)

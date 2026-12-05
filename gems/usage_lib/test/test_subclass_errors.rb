@@ -9,7 +9,7 @@ require_relative "test_helper"
 
 # An exception class's +new+ on a subclass answers the subclass with the
 # fields it was given, as Ruby's Exception.new does
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass).
 class TestSubclassErrors < Minitest::Test
   include UsageSuite

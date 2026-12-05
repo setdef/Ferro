@@ -15,7 +15,7 @@ require "rubygems/package"
 require_relative "../../tasks/crate_watch"
 
 # Tests the daily check for crate releases newer than a gem's pin
-# (doc/contributors/design/repository.md, "Watching the crates"), on a repository
+# (docs/contributors/design/repository.md, "Watching the crates"), on a repository
 # made in a temporary folder, crates.io's answers held in memory, and a
 # server on the loopback interface. Nothing here reaches the internet.
 class TestCrateWatch < Minitest::Test

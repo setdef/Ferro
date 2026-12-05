@@ -16,7 +16,7 @@ rescue CargoOutput::Failure => e
 end
 
 # Each gem's crate is its own Cargo workspace
-# (doc/contributors/design/repository.md), so every cargo task runs once
+# (docs/contributors/design/repository.md), so every cargo task runs once
 # per gem.
 namespace :rust do
   FERRO_GEMS.each do |gem|

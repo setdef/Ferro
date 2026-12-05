@@ -10,7 +10,7 @@ require "minitest"
 require "zlib"
 
 # One of several processes that run a suite's tests between them, each
-# test in exactly one (doc/contributors/design/gate.md, "Checks that run
+# test in exactly one (docs/contributors/design/gate.md, "Checks that run
 # beside the others").
 #
 # The tooling's tests run one at a time, and the pre-push hook waits for

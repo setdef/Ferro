@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `Ferro::NotifyRust::Notification`, notify-rust's builder, and the private
-//! methods that run its setters (`doc/contributors/design/gems/notify_rust.md`,
+//! methods that run its setters (`docs/contributors/design/gems/notify_rust.md`,
 //! "Notification is a native object").
 //!
 //! The same methods serve every object that holds a notification: the
@@ -28,7 +28,7 @@ use crate::{capture, settle, values, Panic};
 pub trait Holds {
     /// Runs `operation` on the notification. Raises when there is none:
     /// `TypeError` for a notification only allocated, `IOError` for a handle a
-    /// consuming call used up (`doc/contributors/design/gems/notify_rust.md`,
+    /// consuming call used up (`docs/contributors/design/gems/notify_rust.md`,
     /// "Consumed handles").
     fn with<R>(
         &self,
@@ -62,7 +62,7 @@ pub trait Holds {
 ///
 /// notify-rust's `Notification` is `Send` and `Sync`; the `Mutex` lets a frozen
 /// one be shared between Ractors
-/// (`doc/contributors/design/gems/notify_rust.md`, "Ractors"). Every setter
+/// (`docs/contributors/design/gems/notify_rust.md`, "Ractors"). Every setter
 /// runs with the GVL held and takes the lock only for its own call, so the lock
 /// is never held across a wait.
 ///
@@ -71,7 +71,7 @@ pub trait Holds {
 /// `src/notification.rs:24-33`), and a panic inside magnus's `extern "C"`
 /// allocator would abort the process. So `initialize`, a method magnus guards,
 /// builds the notification under `capture`, and a panic raises `Error`
-/// (`doc/contributors/design/gems/notify_rust.md`, "Allocation").
+/// (`docs/contributors/design/gems/notify_rust.md`, "Allocation").
 #[magnus::wrap(
     class = "Ferro::NotifyRust::Notification",
     free_immediately,
@@ -90,7 +90,7 @@ impl Default for Notification {
 /// What a notification not yet initialized, one from
 /// `Notification.allocate`, raises: Ruby's own `TypeError` in Ruby's words,
 /// as `Time.allocate.year` raises "uninitialized Time"
-/// (`doc/contributors/design/translation.md`: a breach of Ruby's rules
+/// (`docs/contributors/design/translation.md`: a breach of Ruby's rules
 /// raises Ruby's class).
 const UNINITIALIZED: &str = "uninitialized Ferro::NotifyRust::Notification";
 

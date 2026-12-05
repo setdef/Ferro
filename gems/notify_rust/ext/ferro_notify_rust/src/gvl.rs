@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs notify-rust's work with Ruby's global VM lock released
-//! (`doc/contributors/design/gems/notify_rust.md`, "The GVL").
+//! (`docs/contributors/design/gems/notify_rust.md`, "The GVL").
 //!
 //! Showing a notification talks to D-Bus, the notification center, or a
 //! toast, and waiting for one waits for a person, so holding the GVL
@@ -48,7 +48,7 @@
 //! finished harmful and recommends `rb_thread_call_without_gvl2` instead.
 //! That function was rejected: it skips the work while any interrupt is
 //! pending, which led to running the work with the GVL held
-//! (`doc/contributors/design/gems/notify_rust.md`, "The GVL").
+//! (`docs/contributors/design/gems/notify_rust.md`, "The GVL").
 //!
 //! The work runs with no Ruby API in reach: callers convert every argument
 //! to Rust values first and build Ruby values after it returns, and the
@@ -56,9 +56,9 @@
 //! panic cannot unwind out of the `extern "C"` function Ruby calls.
 //!
 //! This module is ferro-arboard's (`gems/arboard`;
-//! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! `docs/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"), with the future wait of ferro-rfd's
-//! (`doc/contributors/design/gems/rfd.md`, "Futures"). Their author, Kerrick
+//! (`docs/contributors/design/gems/rfd.md`, "Futures"). Their author, Kerrick
 //! Long, licenses this copy as MIT OR Apache-2.0 with the rest of
 //! ferro-notify_rust. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`,
 //! so this module calls rb-sys directly.
@@ -386,7 +386,7 @@ pub fn poll_until<T>(
 
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Waits for `poll` to be ready with the GVL released, letting Ruby interrupt
-/// the wait (`doc/contributors/design/gems/notify_rust.md`, "Which waits an
+/// the wait (`docs/contributors/design/gems/notify_rust.md`, "Which waits an
 /// interrupt can end").
 ///
 /// Returns the ready value, or the payload of a panic in `poll`, or the

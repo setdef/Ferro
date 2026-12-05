@@ -3,7 +3,7 @@
 
 //! `form_urlencoded` 1.2.3, which url re-exports as `url::form_urlencoded`
 //! (url 2.5.9 `src/lib.rs:151`): `Serializer` over a String target
-//! (`doc/contributors/design/gems/url.md`, "Serializer"). Its iterators,
+//! (`docs/contributors/design/gems/url.md`, "Serializer"). Its iterators,
 //! `parse` and `byte_serialize`, are in `iter.rs`.
 //!
 //! A `Serializer` operation crosses as `[name, args...]`, and runs on a
@@ -113,7 +113,7 @@ pub const fn encoder<F: for<'b> Fn(&'b str) -> Cow<'b, [u8]>>(encode: F) -> F {
 
 /// The encodings a Ruby callable gave for an operation's names and values,
 /// computed before `form_urlencoded` runs, in the order it encodes them
-/// (`doc/contributors/design/gems/url.md`, "`ParseOptions` and callbacks"),
+/// (`docs/contributors/design/gems/url.md`, "`ParseOptions` and callbacks"),
 /// so no Ruby code runs while a `Url` is locked.
 pub struct Encodings {
     given: bool,
@@ -239,7 +239,7 @@ fn refusal(target: &str, start_position: usize, operation: &Operation) -> Option
 }
 
 /// The start a `Serializer::for_suffix(target, start_position)` keeps, which
-/// the Ruby `Serializer` stores (`doc/contributors/design/gems/url.md`,
+/// the Ruby `Serializer` stores (`docs/contributors/design/gems/url.md`,
 /// "Serializer").
 fn form_suffix_start(target: RString, start_position: usize) -> usize {
     suffix_start(target.len(), start_position)

@@ -3,7 +3,7 @@
 
 //! The `output_as_unicode` callback idna's `to_user_interface` and
 //! `process` take, run as a Ruby callable
-//! (`doc/contributors/design/gems/idna.md`, "Callbacks and sinks").
+//! (`docs/contributors/design/gems/idna.md`, "Callbacks and sinks").
 //!
 //! idna calls it inside its processing, on the calling thread with the GVL
 //! held, so Ruby code may run there. magnus calls Ruby under `rb_protect`,
@@ -51,7 +51,7 @@ impl<'r> OutputAsUnicode<'r> {
 
     /// `chars` as Ruby holds a `&[char]`: an Array of one-character
     /// Strings, as `Punycode.decode` answers one
-    /// (`doc/contributors/design/translation.md`, the `char` row).
+    /// (`docs/contributors/design/translation.md`, the `char` row).
     fn chars(&self, chars: &[char]) -> RArray {
         self.ruby
             .ary_from_vec(chars.iter().map(char::to_string).collect::<Vec<_>>())

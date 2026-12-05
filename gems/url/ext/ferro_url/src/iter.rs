@@ -4,9 +4,9 @@
 //! `form_urlencoded`'s iterators, `Parse` and `ByteSerialize`
 //! (`form_urlencoded` 1.2.3 `src/lib.rs:31-172`), held by Ruby Enumerators
 //! whose walks call `next` one item at a time
-//! (`doc/contributors/design/translation.md`: an iterator type with an
+//! (`docs/contributors/design/translation.md`: an iterator type with an
 //! inherent method or a `Debug` of its own is a subclass of `Enumerator`;
-//! `doc/contributors/design/gems/url.md`, "Iterators").
+//! `docs/contributors/design/gems/url.md`, "Iterators").
 //!
 //! Each iterator borrows the bytes it reads, and a Ruby object outlives the
 //! call that made it, so the bytes travel with the iterator in `Owned`.
@@ -128,7 +128,7 @@ static EMPTY_QUERY: OnceLock<Owned<Parse<'static>>> = OnceLock::new();
 /// Makes the `Parse` over nothing that the allocator copies, once, as the
 /// extension is initialized (after `native_url::prepare`), so that no
 /// allocator calls into url
-/// (`doc/contributors/design/gems/url.md`, "Ractors").
+/// (`docs/contributors/design/gems/url.md`, "Ractors").
 pub fn prepare() -> Result<(), Panic> {
     if EMPTY_QUERY.get().is_none() {
         // A second thread that gets here first has set an equal value.
@@ -238,7 +238,7 @@ fn form_byte_serialize(ruby: &Ruby, input: RString) -> Result<NativeByteSerializ
 /// A copy of `input`'s bytes, as a binary String: what a `&[u8]` argument
 /// takes. The Ruby `ByteSerialize` keeps it, so that each walk of the
 /// Enumerator starts a new `form_urlencoded::byte_serialize` over the same
-/// bytes (`doc/contributors/design/gems/url.md`, "Iterators").
+/// bytes (`docs/contributors/design/gems/url.md`, "Iterators").
 fn bytes(ruby: &Ruby, input: RString) -> RString {
     ruby.str_from_slice(&input.to_bytes())
 }

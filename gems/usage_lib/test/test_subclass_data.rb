@@ -9,7 +9,7 @@ require_relative "test_helper"
 
 # The class methods of the gem's Ruby-defined value classes answer an
 # instance of their receiver, as the native ones do
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass).
 class TestSubclassData < Minitest::Test
   include UsageSuite

@@ -14,7 +14,7 @@ require "tmpdir"
 # document, and has unbuilt work stay in an issue. A plan written ahead of
 # the code breaks that rule, and a file that cites one points a reader at a
 # page that does not exist. This test holds both ends: git tracks nothing
-# under doc/contributors/plan/, and no tracked file cites a plan of this
+# under docs/contributors/plan/, and no tracked file cites a plan of this
 # repository, by a link into a plan folder or by "plan 017".
 #
 # Three things are left out. The released sections of a gem's CHANGELOG.md
@@ -25,10 +25,10 @@ require "tmpdir"
 class TestNoPlans < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   SELF = "test/tasks/test_no_plans.rb"
-  PLAN_FOLDER = "doc/contributors/plan"
+  PLAN_FOLDER = "docs/contributors/plan"
 
   # A link, or a path, into a plan folder.
-  PLAN_PATH = %r{doc/contributors/plan\b|\.\./plan/|\(plan/|/plan/\d}
+  PLAN_PATH = %r{docs/contributors/plan\b|\.\./plan/|\(plan/|/plan/\d}
 
   # A reference such as "plan 17" or "plans 017 and 018".
   PLAN_NUMBER = /\bplans?\s+\d+\b/i
@@ -40,7 +40,7 @@ class TestNoPlans < Minitest::Test
   # How far before a citation the word Tokra marks it as that repository's.
   NAMING_REACH = 40
 
-  WHERE_A_DESIGN_GOES = "Ferro keeps no plans. Record a design in doc/contributors/design/ as it is " \
+  WHERE_A_DESIGN_GOES = "Ferro keeps no plans. Record a design in docs/contributors/design/ as it is " \
     "built, and keep unbuilt work in an issue (CONTRIBUTING.md, \"Writing things down\")."
 
   # The paths under the plan folder that git tracks in +root+.
@@ -87,10 +87,10 @@ class TestNoPlans < Minitest::Test
   end
 
   def test_the_check_finds_a_link_into_a_plan_folder
-    assert_equal [2], plan_citations("a.md", "See\n[the plan](doc/contributors/plan/017.md).\n")
+    assert_equal [2], plan_citations("a.md", "See\n[the plan](docs/contributors/plan/017.md).\n")
     assert_equal [1], plan_citations("a.md", "[the plan](../plan/017.md)\n")
     assert_equal [1], plan_citations("a.md", "[the plan](plan/017.md)\n")
-    assert_equal [1], plan_citations("a.md", "https://github.com/setdef/Ferro/blob/trunk/doc/contributors/plan/017.md\n")
+    assert_equal [1], plan_citations("a.md", "https://github.com/setdef/Ferro/blob/trunk/docs/contributors/plan/017.md\n")
   end
 
   def test_the_check_finds_a_plan_number
@@ -101,7 +101,7 @@ class TestNoPlans < Minitest::Test
 
   def test_the_check_finds_a_citation_across_a_line_break
     assert_equal [2], plan_citations("a.md", "Decided in the\nplan\n017 of this repository.\n")
-    assert_equal [1, 2], plan_citations("a.md", "Decided in [plan\n017](doc/contributors/plan/017.md).\n")
+    assert_equal [1, 2], plan_citations("a.md", "Decided in [plan\n017](docs/contributors/plan/017.md).\n")
   end
 
   def test_a_plan_of_another_repository_is_left_alone

@@ -67,7 +67,7 @@ push runs.
 
 The pre-push hook (`.githooks/pre-push`, which `bin/setup` installs) runs
 the gate on that commit, cut to the gems the push changes since the
-commit it replaces on `trunk` (`rake gate:affected`, `doc/contributors/design/gate.md`), or every
+commit it replaces on `trunk` (`rake gate:affected`, `docs/contributors/design/gate.md`), or every
 check when the push changes the tooling. It refuses the push while
 anything is uncommitted or untracked, since the gate would test it. The
 gate passes with zero errors and zero warnings, or nothing is pushed: fix

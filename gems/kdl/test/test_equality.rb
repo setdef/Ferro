@@ -9,7 +9,7 @@ require "test_helper"
 
 # What KdlDocument takes from kdl's derives: Clone for dup and clone,
 # PartialEq, Eq, and Hash for ==, eql?, and hash, and Debug for debug
-# (doc/contributors/design/translation.md, "Equality and copies").
+# (docs/contributors/design/translation.md, "Equality and copies").
 class TestEquality < Minitest::Test
   include KdlSuite
 

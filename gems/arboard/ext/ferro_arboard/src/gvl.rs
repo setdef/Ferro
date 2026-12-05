@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs an arboard call with Ruby's global VM lock released
-//! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! (`docs/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock").
 //!
 //! Every call into arboard can block. On Linux, a `Set` with `wait`,

@@ -11,7 +11,7 @@ require "rbconfig"
 require_relative "../../tasks/test_shard"
 
 # Tests the filter that splits a suite's tests among processes
-# (doc/contributors/design/gate.md, "Checks that run beside the others"),
+# (docs/contributors/design/gate.md, "Checks that run beside the others"),
 # on its own and on a throwaway suite run once for each shard.
 class TestTestShard < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

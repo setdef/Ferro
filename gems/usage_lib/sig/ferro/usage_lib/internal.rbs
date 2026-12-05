@@ -179,7 +179,7 @@ module Ferro
     # What every method does with its arguments before the native layer sees
     # them, and with the native layer's answers: Strings to UTF-8, paths
     # through `File.path`, and each tagged answer to its value or
-    # its exception (doc/contributors/design/gems/usage_lib.md, "Text and
+    # its exception (docs/contributors/design/gems/usage_lib.md, "Text and
     # paths" and "How the halves divide the work"). Private to the gem.
     module Arguments
       # `value` as a UTF-8 String, as Rust's `&str` holds text.
@@ -300,7 +300,7 @@ end
 # Each `initialize` below is private in Ruby, as is the `new` of its class,
 # and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
 # so they are declared here, where it reads none
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module UsageLib
     module Miette

@@ -214,7 +214,7 @@ class TestModifiers < Minitest::Test
 
   # bitflags' iter and iter_names return iterators (src/iter.rs), so the
   # Ruby methods return Enumerators, never Arrays
-  # (doc/contributors/design/translation.md: iterators); IntoIterator is
+  # (docs/contributors/design/translation.md: iterators); IntoIterator is
   # each.
   def test_iterators_are_enumerators_and_into_iterator_is_each
     mods = Mods::SHIFT | Mods::ALT

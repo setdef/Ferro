@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The Ruby side of time's iterators (doc/contributors/design/gems/time.md,
+# The Ruby side of time's iterators (docs/contributors/design/gems/time.md,
 # "Iterators"): Enumerator subclasses whose +next+ and +peek+ raise
 # StopIteration while time's other steps answer +nil+, +rewind+ and +size+,
 # argument types, Enumerable over a copy, the overrides' argument forms,
@@ -212,8 +212,8 @@ class TestIter < Minitest::Test
   end
 
   # A consumed iterator raises IOError on any later use, as a closed IO
-  # does (doc/contributors/design/translation.md;
-  # doc/contributors/design/gems/time.md,
+  # does (docs/contributors/design/translation.md;
+  # docs/contributors/design/gems/time.md,
   # "Methods that take the iterator by value"), naming the method that
   # consumed it.
   def test_a_method_that_takes_the_iterator_by_value_uses_it_up
@@ -421,7 +421,7 @@ class TestIter < Minitest::Test
 
   # Rust's all and any take a closure, which the translation table's
   # closure row makes a callable or a block in its place
-  # (doc/contributors/design/translation.md).
+  # (docs/contributors/design/translation.md).
   def test_all_and_any_take_a_callable_or_a_block_and_not_both
     cycles = [
       Month.iter_from(Month::May),
@@ -548,7 +548,7 @@ class TestIter < Minitest::Test
 
   # Ruby 4.1 copies an iterator for another Ractor through its Marshal
   # hooks, _dump_data on the original and _load_data on an object it
-  # allocates (doc/contributors/design/gems/time.md,
+  # allocates (docs/contributors/design/gems/time.md,
   # "Copies between Ractors"). Ruby 4.0 copies no Enumerator to another
   # Ractor and never calls them, so they are driven here as Ruby 4.1 drives
   # them, on every Ruby; test_ractor.rb sends the iterators themselves.

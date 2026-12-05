@@ -18,8 +18,8 @@ crate-type = ["cdylib"]
 # --no-default-features cannot remove it. wayland-data-control, which
 # arboard leaves off, changes which clipboard a Ruby caller reaches on a
 # Wayland session, so it is the gem's own feature below
-# (doc/contributors/design/cargo-features.md;
-# doc/contributors/design/gems/arboard.md, "Dependencies and Cargo features").
+# (docs/contributors/design/cargo-features.md;
+# docs/contributors/design/gems/arboard.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
 # to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
@@ -28,7 +28,7 @@ rb-sys = "0.9.130"
 
 # The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
 # pins and with the feature arboard enables there, so a Rust test can drive the
-# panic the image guard refuses (doc/contributors/design/gems/arboard.md, "The
+# panic the image guard refuses (docs/contributors/design/gems/arboard.md, "The
 # image guard").
 [target.'cfg(not(target_os = "macos"))'.dev-dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
@@ -40,14 +40,14 @@ image = { version = "=0.25.10", default-features = false, features = ["png"] }
 # this on (.agents/skills/bind-crate/SKILL.md, Test hooks). The hooks are off
 # unless the installer passes `--enable-test-hooks` to extconf.rb, which
 # only the repository's own build does, and it is no option an app
-# chooses (doc/contributors/design/cargo-features.md).
+# chooses (docs/contributors/design/cargo-features.md).
 test-hooks = []
 # arboard's wayland-data-control, off as arboard ships it: on a Wayland
 # session, arboard then tries the data-control protocol before X11
 # (arboard 3.7.0 src/platform/linux/mod.rs:132-149). It implies
 # wl-clipboard-rs, whose client is pure Rust, so it needs no system library.
 # An installer chooses it with `--features=wayland-data-control`
-# (doc/contributors/design/cargo-features.md, "Choosing at install").
+# (docs/contributors/design/cargo-features.md, "Choosing at install").
 wayland-data-control = ["arboard/wayland-data-control"]
 
 # Each crate states its lints itself instead of inheriting them with

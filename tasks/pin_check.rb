@@ -10,13 +10,13 @@
 # Each gem is its own Cargo workspace with its own Cargo.lock, so nothing
 # stops two gems from drifting to different versions of the binding
 # crates. Then a fix in one magnus reaches only some gems, and the shared
-# target directory compiles both. doc/contributors/design/repository.md
+# target directory compiles both. docs/contributors/design/repository.md
 # makes agreement a gate: every gem's lockfile names the same version and
 # source of each crate below, and every gemspec asks for the same rb_sys
 # gem.
 #
 # A gem may vendor one of these crates, patched, at the version the others
-# lock (doc/contributors/design/repository.md, "Builds"). Its lockfile
+# lock (docs/contributors/design/repository.md, "Builds"). Its lockfile
 # names it as a path package, with no source, so a local pin agrees with
 # any source of the same version. Every copy is the same patched crate, so
 # the copies must also be identical, file for file: one gem's copy is the

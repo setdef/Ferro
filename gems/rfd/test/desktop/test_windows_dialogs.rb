@@ -21,7 +21,7 @@ require "test_helper"
 # :204-222). Built with rfd's common-controls-v6 feature, it is a task
 # dialog, whose buttons carry the custom labels and answer Custom with the
 # label pressed (:70-198); the extension then loads in a stock ruby.exe
-# through the manifest it carries (doc/contributors/design/gems/rfd.md,
+# through the manifest it carries (docs/contributors/design/gems/rfd.md,
 # "common-controls-v6"). Each build runs
 # its own side's tests.
 class TestWindowsDialogs < Minitest::Test
@@ -252,7 +252,7 @@ class TestWindowsDialogs < Minitest::Test
     assert_nil second
   end
 
-  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # A frozen dialog is not used up (docs/contributors/design/translation.md,
   # the consumed-value row): it shows its dialog at each call.
   def test_a_frozen_sync_file_dialog_shows_at_each_call
     (first, second), = in_child(<<~RUBY)

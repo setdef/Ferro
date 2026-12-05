@@ -10,7 +10,7 @@ require "tmpdir"
 require_relative "../../tasks/package_check"
 require_relative "../../tasks/platform_gem"
 
-# Tests the precompiled gem (doc/contributors/design/repository.md,
+# Tests the precompiled gem (docs/contributors/design/repository.md,
 # "Builds") against a throwaway gem in its own git repository, built with
 # the real gem command and compiled with its own extconf.rb and the real
 # make, whose Makefile copies a file where Cargo would build the extension,

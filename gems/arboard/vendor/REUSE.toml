@@ -6,7 +6,7 @@ version = 1
 # magnus 0.9.4 as crates.io serves it, with two changes for Ruby
 # 4.1: lengths and indices pass as rb_len_t, and a String's and an
 # Array's length are read from Ruby's structures
-# (doc/contributors/design/repository.md, "Builds"). Its LICENSE is
+# (docs/contributors/design/repository.md, "Builds"). Its LICENSE is
 # MIT. This file ships in the gem, so the package is
 # REUSE-compliant on its own.
 [[annotations]]

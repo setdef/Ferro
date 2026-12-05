@@ -3,7 +3,7 @@
 
 //! A D-Bus connection that cannot open because the process has no file
 //! descriptor left, and the one retry Ruby's own `IO` makes for it
-//! (`doc/contributors/design/gems/notify_rust.md`, "Descriptors").
+//! (`docs/contributors/design/gems/notify_rust.md`, "Descriptors").
 //!
 //! A Rust caller's `NotificationHandle` closes its connection when it drops,
 //! so a loop of `show` calls holds one connection at a time. A Ruby handle

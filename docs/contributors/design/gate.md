@@ -527,7 +527,7 @@ system it runs on.
 
 The pin check compares the gems' lockfiles and `rb_sys` requirements, and
 the bytes of every file of the vendored magnus copies
-(`doc/contributors/design/repository.md`, "A crate patched in `vendor/`").
+(`docs/contributors/design/repository.md`, "A crate patched in `vendor/`").
 It reads the files git tracks, so the copies a gem's build leaves are not
 compared.
 

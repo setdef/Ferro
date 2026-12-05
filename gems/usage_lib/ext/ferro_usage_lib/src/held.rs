@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! How a Ruby object holds one of usage's values
-//! (`doc/contributors/design/gems/usage_lib.md`, "How an object holds its
+//! (`docs/contributors/design/gems/usage_lib.md`, "How an object holds its
 //! value").
 //!
 //! The value sits in an `Arc` behind a `Mutex`. A reader takes the `Arc`,
@@ -60,7 +60,7 @@ impl<T: Named> Held<T> {
 
     /// Holds the value `value` points to, keeping its identity: a flag a parse
     /// hands out is the parse's own `Arc`
-    /// (`doc/contributors/design/gems/usage_lib.md`, "`ParseOutput`").
+    /// (`docs/contributors/design/gems/usage_lib.md`, "`ParseOutput`").
     pub const fn shared(value: Arc<T>) -> Self {
         Self(Mutex::new(Some(value)))
     }

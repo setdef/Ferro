@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Parsing a command line (usage-lib 7.5.0 src/parse.rs;
-# doc/contributors/design/gems/usage_lib.md, "Parsing").
+# docs/contributors/design/gems/usage_lib.md, "Parsing").
 class TestParse < Minitest::Test
   include UsageSuite
 
@@ -309,7 +309,7 @@ class TestParse < Minitest::Test
   # initialize_copy. Ruby 4.1 copies one field by field, so a Parser holds a
   # Native::NoClone, a typed data object with no Marshal hook, which Ruby 4.1
   # refuses. A frozen Parser is shareable, and another Ractor gets the object
-  # itself (doc/contributors/design/gems/usage_lib.md, "Ractors").
+  # itself (docs/contributors/design/gems/usage_lib.md, "Ractors").
   def test_a_parser_is_refused_to_another_ractor_unless_it_is_frozen
     refused, shareable, shared = run_ractor_script(<<~RUBY)
       spec = Ferro::UsageLib::Spec.from_str(%(bin "ex")).freeze
@@ -416,7 +416,7 @@ class TestParse < Minitest::Test
   end
 
   # The other enums of usage's with variants that have named fields answer
-  # them by usage's names (src/parse.rs:282-340; doc/contributors/design/
+  # them by usage's names (src/parse.rs:282-340; docs/contributors/design/
   # translation.md, "a variant's fields with names").
   def test_value_origins_and_token_roles_answer_their_fields_by_name
     assert_equal({ selector: "s", when: nil }, P::ValueOrigin::DefaultIf.new("s", nil).deconstruct_keys(nil))

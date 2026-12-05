@@ -16,7 +16,7 @@ require "test_helper"
 
 # The methods that add, remove, keep, and sort a node's entries, its
 # IndexMut, and KdlEntry.from, with the inputs the crate panics on refused
-# first (doc/contributors/design/gems/kdl.md, "Editing entries").
+# first (docs/contributors/design/gems/kdl.md, "Editing entries").
 class TestEditing < Minitest::Test
   include KdlSuite
 

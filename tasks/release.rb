@@ -18,7 +18,7 @@ require_relative "gem_version"
 # Bundler's release task tags each release <tt>v0.1.0</tt>. In a repository
 # of many gems, each with its own version, those tags collide. This release
 # names the tag for the gem, <tt>ferro-arboard/v0.1.0</tt>
-# (doc/contributors/design/repository.md), and otherwise does what
+# (docs/contributors/design/repository.md), and otherwise does what
 # Bundler's does: build the gem, push the branch, tag the commit, push the
 # tag, and push the gem. The branch goes before the tag because a push of
 # it runs the gate (the pre-push hook): a push the gate refuses then leaves
@@ -28,7 +28,7 @@ require_relative "gem_version"
 # but a pushed tag is enough for Bundler's git sources, which is how Tokra
 # uses a Ferro gem. #tag_commit! tags a trunk commit whose CI run passed, at
 # the version Cutter's preview of that run gives, and the tag's own CI run
-# releases it through Cutter (doc/contributors/design/repository.md,
+# releases it through Cutter (docs/contributors/design/repository.md,
 # "Releasing through Cutter").
 #
 # Publishing with #run! is the maintainer's step alone; agents may run

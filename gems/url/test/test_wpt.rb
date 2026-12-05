@@ -25,7 +25,7 @@ require "test_helper"
 #
 # wpt.rs reads the getters, and runs setters_tests.json, through url's
 # +quirks+ module, which url hides with <tt>#[doc(hidden)]</tt> and the gem
-# therefore does not bind (doc/contributors/design/translation.md). The
+# therefore does not bind (docs/contributors/design/translation.md). The
 # getters are one-liners over Url's public API, so this port computes them
 # as quirks.rs does. The setters are not: they drive url's private parser,
 # so setters_tests.json and its expected failures are not ported.

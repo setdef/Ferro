@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's `Debug` text for its errors, which every Ruby error class
-//! answers as `debug` (`doc/contributors/design/translation.md`;
-//! `doc/contributors/design/gems/time.md`, "debug").
+//! answers as `debug` (`docs/contributors/design/translation.md`;
+//! `docs/contributors/design/gems/time.md`, "debug").
 //!
 //! A Ruby error class and its fields name exactly one time value: the
-//! type the class stands for (`doc/contributors/design/gems/time.md`,
+//! type the class stands for (`docs/contributors/design/gems/time.md`,
 //! "debug"), holding those fields. time builds most of those values only
 //! inside the crate (`ComponentRange`'s fields are `pub(crate)`, and most
 //! variants are `#[non_exhaustive]`), so this module formats a copy of each

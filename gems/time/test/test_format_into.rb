@@ -10,7 +10,7 @@ require "tempfile"
 require "test_helper"
 
 # `format_into` on every type that formats: what time wrote reaches the
-# sink as the bytes it wrote (doc/contributors/design/gems/time.md,
+# sink as the bytes it wrote (docs/contributors/design/gems/time.md,
 # "Formatting and parsing"), whatever text the sink already holds, and a
 # sink that is not a String is any object that answers `write`, which gets
 # a call for each `write_all` time makes, and whose exception is time's

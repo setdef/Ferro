@@ -8,7 +8,7 @@
 require "test_helper"
 
 # A class method that makes a new value answers an instance of its receiver,
-# as Class#new does (doc/contributors/design/translation.md, "A class
+# as Class#new does (docs/contributors/design/translation.md, "A class
 # method that makes a value").
 class TestSubclass < Minitest::Test
   include UrlSuite

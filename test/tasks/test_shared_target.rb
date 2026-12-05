@@ -17,7 +17,7 @@ require_relative "../../tasks/ferro_gems"
 # once was at vendor/magnus, then share one unit: each gem's compile
 # fingerprinted it by its copy's file times, so the next gem's found it
 # stale, and a whole rake compile with nothing changed rebuilt magnus and
-# five gems' crates (doc/contributors/design/repository.md, "A crate
+# five gems' crates (docs/contributors/design/repository.md, "A crate
 # patched in vendor/").
 class TestSharedTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlNode: a node parsed alone or read from a document, its readers, and
-# what its derives give it (doc/contributors/design/gems/kdl.md, "Readers").
+# what its derives give it (docs/contributors/design/gems/kdl.md, "Readers").
 class TestNode < Minitest::Test
   include KdlSuite
 
@@ -151,7 +151,7 @@ class TestNode < Minitest::Test
   end
 
   # The constructors answer an instance of their receiver, and what a reader
-  # answers is the crate's type (doc/contributors/design/translation.md).
+  # answers is the crate's type (docs/contributors/design/translation.md).
   def test_parse_on_a_subclass_answers_the_subclass
     subclass = Class.new(Node)
 

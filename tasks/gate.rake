@@ -28,12 +28,12 @@ namespace :gate do
   end
 end
 
-# The pre-push hook's gate (doc/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
+# The pre-push hook's gate (docs/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
 # by Impact from the files it changes since BASE, the commit it replaces on
 # the remote, or the whole gate when Impact cannot rule anything out. The
 # checks that read only what git tracks run in a rake of their own,
 # lint:static, beside the others, as the tooling's tests do
-# (doc/contributors/design/gate.md, "Checks that run beside the others").
+# (docs/contributors/design/gate.md, "Checks that run beside the others").
 namespace :gate do
   desc "Run the gate's checks for what changed since BASE, or every check"
   task :affected, [:base] => "test:allow_desktop" do |_, args|

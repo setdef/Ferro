@@ -29,7 +29,7 @@ use crate::{capture, cloned, guarded, Failure, Panic};
 /// url's `Url` is `Send` and `Sync`, and a Ruby object may be reached from
 /// several threads, so it sits behind a `Mutex`. The lock is held only around
 /// url's own work, which touches nothing of Ruby's: no call, no allocation,
-/// no class lookup (`doc/contributors/design/gems/url.md`,
+/// no class lookup (`docs/contributors/design/gems/url.md`,
 /// "Nothing of Ruby's under a Url's lock"). `read` and `mutate` return Rust
 /// values and a `Failure`, and callers build Ruby values once the lock is
 /// released.
@@ -68,7 +68,7 @@ impl NativeUrl {
 
     /// Runs `change` on the `Url` under `catch_unwind`, with the lock held
     /// only for the call. If url panics, the `Url` is put back as it was, so
-    /// no broken offsets survive (`doc/contributors/design/gems/url.md`,
+    /// no broken offsets survive (`docs/contributors/design/gems/url.md`,
     /// "Url is an entity"). `change` touches nothing of Ruby's.
     pub fn mutate<T>(
         &self,
@@ -110,7 +110,7 @@ fn parse_placeholder() -> Result<Url, Panic> {
 
 /// Parses the `placeholder` once, as the extension is initialized, so that
 /// no allocator calls into url
-/// (`doc/contributors/design/gems/url.md`, "Ractors").
+/// (`docs/contributors/design/gems/url.md`, "Ractors").
 pub fn prepare() -> Result<(), Panic> {
     if PLACEHOLDER.get().is_none() {
         // A second thread that gets here first has set the same value.
@@ -155,7 +155,7 @@ impl Copied for NativeUrl {
 /// magnus 0.9.4's `check_frozen` (`value.rs:1064-1072`), which works like
 /// Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`. A frozen
 /// `Ferro::Url::Url` freezes its native URL, so this refuses a change however
-/// the native URL is reached (`doc/contributors/design/gems/url.md`,
+/// the native URL is reached (`docs/contributors/design/gems/url.md`,
 /// "Url is an entity").
 pub fn writable(url: &Obj<NativeUrl>) -> Result<&NativeUrl, Error> {
     url.check_frozen()?;
@@ -163,7 +163,7 @@ pub fn writable(url: &Obj<NativeUrl>) -> Result<&NativeUrl, Error> {
 }
 
 /// `Err(())` as a `Failure` naming `function`
-/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
+/// (`docs/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
 pub const fn unit(result: Result<(), ()>, function: &'static str) -> Result<(), Failure> {
     match result {
         Ok(()) => Ok(()),
@@ -187,7 +187,7 @@ fn unknown(ruby: &Ruby, what: &str, name: &str) -> Error {
 /// them past 4 GiB with no panic. Every offset is at most the
 /// serialization's length, so a serialization within `u32::MAX` holds none
 /// that wrapped, and this check is exact
-/// (`doc/contributors/design/gems/url.md`, "Url is an entity").
+/// (`docs/contributors/design/gems/url.md`, "Url is an entity").
 fn change_or_restore<T>(url: &mut Url, change: impl FnOnce(&mut Url) -> T) -> Result<T, Panic> {
     let before = cloned(&*url)?;
     let outcome = capture(|| change(url));
@@ -226,7 +226,7 @@ const LONGEST: usize = {
 /// `src/path_segments.rs:52`) and where a `String` grows, and none of those
 /// lengths passes the `Url`'s length before the change plus `growth`. So an
 /// operation within `LONGEST` cannot panic, and needs no copy to put back
-/// (`doc/contributors/design/gems/url.md`, "Url is an entity", gives the
+/// (`docs/contributors/design/gems/url.md`, "Url is an entity", gives the
 /// rest of the proof).
 fn change_within<T>(
     url: &mut Url,
@@ -275,7 +275,7 @@ impl Failures {
 /// Ruby `ParseOptions` holds: a copy of the base URL, and the Ruby callables
 /// for the encoding override and the syntax violations, which the Ruby side
 /// wraps to take and return plain values
-/// (`doc/contributors/design/gems/url.md`, "`ParseOptions` and callbacks").
+/// (`docs/contributors/design/gems/url.md`, "`ParseOptions` and callbacks").
 fn url_options_parse(
     ruby: &Ruby,
     input: String,
@@ -474,7 +474,7 @@ fn url_socket_addrs_asks_for_port(ruby: &Ruby, url: &NativeUrl) -> Result<bool, 
 }
 
 /// A resolved address as Ruby builds an `Addrinfo` from it: the IP, the port,
-/// and an IPv6 scope id (`doc/contributors/design/gems/url.md`,
+/// and an IPv6 scope id (`docs/contributors/design/gems/url.md`,
 /// "Text, paths, and network types").
 type Address = (String, u16, u32);
 
@@ -487,7 +487,7 @@ fn address(socket: SocketAddr) -> Address {
 
 /// `socket_addrs(|| default_port)` (`src/lib.rs:1304-1365`), on a thread of
 /// its own while this one waits with the GVL released, so an interrupt ends
-/// the wait (`doc/contributors/design/gems/url.md`,
+/// the wait (`docs/contributors/design/gems/url.md`,
 /// "`socket_addrs` and the GVL"). An `io::Error` raises the `Errno` class of
 /// its OS code on Unix, and `IOError` with Rust's text otherwise.
 fn url_socket_addrs(
@@ -528,7 +528,7 @@ fn io_error(ruby: &Ruby, errno: Option<i32>, message: String) -> Error {
 
 /// The `errno` of an `io::Error` on Unix, where Ruby's `Errno` classes
 /// match it; `None` elsewhere, where Windows' codes are not errno values
-/// (`doc/contributors/design/gems/rfd.md`, "The errors the gem raises
+/// (`docs/contributors/design/gems/rfd.md`, "The errors the gem raises
 /// itself").
 #[cfg(unix)]
 fn io_errno(failure: &std::io::Error) -> Option<i32> {
@@ -767,7 +767,7 @@ impl PathOperation {
 
 /// `path_segments_mut` (`src/lib.rs:1791-1801`) and one `PathSegmentsMut`
 /// operation (`src/path_segments.rs:77-267`), dropped at once, which puts
-/// back the rest of the URL (`doc/contributors/design/gems/url.md`,
+/// back the rest of the URL (`docs/contributors/design/gems/url.md`,
 /// "Builders that borrow a Url"). `[:none]` only asks for it, raising `Error`
 /// for a cannot-be-a-base URL.
 fn url_path_segments_mut(ruby: &Ruby, url: Obj<NativeUrl>, operation: RArray) -> Result<(), Error> {
@@ -793,7 +793,7 @@ fn url_path_segments_mut(ruby: &Ruby, url: Obj<NativeUrl>, operation: RArray) ->
 /// offsets the guard has cut away, and panics or reads the wrong bytes. Where
 /// it would panic, `guard_debug_panic` says so first and this raises
 /// `ArgumentError` with std's text; where it reads the wrong bytes, this
-/// answers them, as url does (`doc/contributors/design/gems/url.md`,
+/// answers them, as url does (`docs/contributors/design/gems/url.md`,
 /// "`PathSegmentsMut`'s Debug").
 fn path_segments_mut_debug(
     ruby: &Ruby,
@@ -909,7 +909,7 @@ pub fn slice_panic(text: &str, begin: usize, end: usize) -> Option<String> {
 
 /// `query_pairs_mut` (`src/lib.rs:1668-1718`) and one `Serializer` operation
 /// over its `UrlQuery`, dropped at once, which puts the fragment back
-/// (`doc/contributors/design/gems/url.md`, "Builders that borrow a Url").
+/// (`docs/contributors/design/gems/url.md`, "Builders that borrow a Url").
 fn url_query_pairs_mut(
     ruby: &Ruby,
     url: Obj<NativeUrl>,
@@ -1039,7 +1039,7 @@ fn offset(url: &Url, position: Position) -> usize {
 /// `username_end` is the serialization's length (`src/slicing.rs:145`,
 /// `:154`; `src/lib.rs:2770-2772`). Every slice that names such a position
 /// reaches it, so `url_slice` checks both ends first
-/// (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
+/// (`docs/contributors/design/gems/url.md`, "Inputs url panics on").
 pub fn past_the_end(url: &Url, position: Position) -> Option<String> {
     let password = matches!(position, Position::BeforePassword | Position::AfterPassword);
     let nothing_after_slashes = url.as_str().len() == url.scheme().len() + "://".len();
@@ -1052,7 +1052,7 @@ pub fn past_the_end(url: &Url, position: Position) -> Option<String> {
 /// What Rust's string slicing panics with when `url[start..end]` runs
 /// backward, as url's `Index<Range<Position>>` slices its serialization
 /// (`src/slicing.rs:34-39`), or `None`
-/// (`doc/contributors/design/gems/url.md`, "Slicing"). The text is std's,
+/// (`docs/contributors/design/gems/url.md`, "Slicing"). The text is std's,
 /// which a test drives.
 pub fn backward(url: &Url, start: Position, end: Position) -> Option<String> {
     let (from, to) = (offset(url, start), offset(url, end));
@@ -1416,7 +1416,7 @@ mod tests {
     // SPDX-SnippetEnd
 
     /// url's real panic for a URL of 4 GiB or more, which the gem raises as
-    /// url's `ParseError::Overflow` (`doc/contributors/design/gems/url.md`,
+    /// url's `ParseError::Overflow` (`docs/contributors/design/gems/url.md`,
     /// "Inputs url panics on"). A query takes 256 pairs of 16 MiB, which
     /// puts the serialization past `u32::MAX`, and putting the fragment
     /// back when the serializer drops reads its length through

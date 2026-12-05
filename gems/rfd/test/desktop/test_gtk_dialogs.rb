@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Real GTK dialogs, for a build that chose rfd's GTK3 or GTK4 backend at install
-# (doc/contributors/design/gems/rfd.md, "The GTK backends"). rfd runs GTK on a
+# (docs/contributors/design/gems/rfd.md, "The GTK backends"). rfd runs GTK on a
 # thread of its own (src/backend/gtk3/utils.rs:17-50,
 # src/backend/gtk4.rs:15-43), which opens the dialog on the X display. While it
 # is open, another Ruby thread finds the child's window with xdotool, focuses
@@ -186,7 +186,7 @@ class TestGtkDialogs < Minitest::Test
     assert_nil second
   end
 
-  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # A frozen dialog is not used up (docs/contributors/design/translation.md,
   # the consumed-value row): it shows its dialog at each call.
   def test_a_frozen_sync_file_dialog_shows_at_each_call
     skip_unless_gtk3

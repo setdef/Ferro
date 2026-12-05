@@ -16,7 +16,7 @@ require "zlib"
 
 # Finds each crate whose latest release on crates.io is newer than the
 # version a gem pins, and keeps one GitHub issue that lists them
-# (doc/contributors/design/repository.md, "Watching the crates", and
+# (docs/contributors/design/repository.md, "Watching the crates", and
 # .github/workflows/crate-watch.yml, which runs this daily).
 #
 # Every gem binds its crate's latest release, and nothing else tells
@@ -24,7 +24,7 @@ require "zlib"
 # the package in its Cargo.lock whose name matches the gem's folder
 # (+notify-rust+ for <tt>gems/notify_rust</tt>), and magnus and rb-sys, whose patched copy
 # and compiled helpers return Ruby 4.1's 64-bit lengths as C +long+
-# (doc/contributors/design/repository.md, "magnus and rb-sys on Ruby
+# (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby
 # 4.1"). For those two, the report also reads the latest release's source,
 # so the issue shows when the patch could go.
 #
@@ -289,7 +289,7 @@ class CrateWatch
       rstring_len_line(compiled, files[compiled]),
       "`#{ruby_4_1}` #{files.key?(ruby_4_1) ? 'exists' : 'does not exist'}",
       "The patched copy of magnus can go when rb-sys no longer returns these lengths as `long` " \
-        "(doc/contributors/design/repository.md, \"magnus and rb-sys on Ruby 4.1\").",
+        "(docs/contributors/design/repository.md, \"magnus and rb-sys on Ruby 4.1\").",
     ]
   end
 
@@ -311,7 +311,7 @@ class CrateWatch
     [
       *lines,
       "The patched copy of magnus can go when magnus no longer reads these lengths as `long` " \
-        "(doc/contributors/design/repository.md, \"magnus and rb-sys on Ruby 4.1\").",
+        "(docs/contributors/design/repository.md, \"magnus and rb-sys on Ruby 4.1\").",
 ]
   end
 end

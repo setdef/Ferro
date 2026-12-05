@@ -9,7 +9,7 @@ require "test_helper"
 require_relative "../../tasks/keyboard_types_codes"
 
 # The generator for ferro-global_hotkey's Code constants
-# (doc/contributors/design/gems/global_hotkey.md, "Code"), and the file it
+# (docs/contributors/design/gems/global_hotkey.md, "Code"), and the file it
 # wrote.
 class TestKeyboardTypesCodes < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -37,7 +37,7 @@ class TestKeyboardTypesCodes < Minitest::Test
   end
 
   # The documentation goes on the signatures, which RDoc reads as
-  # Markdown (doc/contributors/design/gate.md, "Doc comments in sig/").
+  # Markdown (docs/contributors/design/gate.md, "Doc comments in sig/").
   def test_rustdoc_markup_becomes_markdown
     assert_equal "Use NumLock for `,<`; (x)", KeyboardTypesCodes.markdown(KeyboardTypesCodes.variants(SOURCE).last.docs.first)
     assert_equal "`` `~ `` on a US keyboard.", KeyboardTypesCodes.markdown("<kbd>`~</kbd> on a US keyboard.")

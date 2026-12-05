@@ -12,7 +12,7 @@ require_relative "../../tasks/doc_visibility"
 require_relative "../../tasks/ferro_gems"
 
 # Tests the check that a gem's RDoc lists nothing Ruby keeps from its
-# callers (doc/contributors/design/gate.md, "Doc comments in sig/"): RDoc
+# callers (docs/contributors/design/gate.md, "Doc comments in sig/"): RDoc
 # 8.1 runs over the files the gemspec gives it, as RubyGems runs it, and
 # each method and attribute it lists is looked up in the loaded gem.
 class TestDocVisibility < Minitest::Test

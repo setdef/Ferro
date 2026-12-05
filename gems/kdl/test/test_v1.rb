@@ -8,7 +8,7 @@
 require "test_helper"
 
 # kdl's `v1` feature, which reads KDL version 1.0.0 through kdl 4.7.1
-# (doc/contributors/design/gems/kdl.md, "Cargo features" and "KDL 1").
+# (docs/contributors/design/gems/kdl.md, "Cargo features" and "KDL 1").
 # A default build has no parse_v1, which TestFeatures checks, so these
 # tests run in a build with the feature.
 return unless Ferro::Kdl::FEATURES.include?("v1")
@@ -349,7 +349,7 @@ class TestV1 < Minitest::Test
   # Ruby thread's 1 MiB cannot read this; the gem's large stack can, and
   # the conversion to kdl 6.7.1's tree clones each level's subtree, so the
   # memory grows with the square of the depth
-  # (doc/contributors/design/gems/kdl.md, "KDL 1").
+  # (docs/contributors/design/gems/kdl.md, "KDL 1").
   def test_a_document_nested_deeper_than_a_ruby_thread_s_stack_parses_on_another_thread
     depth = 700
     script = <<~RUBY

@@ -9,7 +9,7 @@ require "test_helper"
 
 # NodeKey: the crate's two variants, the conversions into them, and its
 # derived PartialEq and Eq without Hash
-# (doc/contributors/design/translation.md, "Equality and copies").
+# (docs/contributors/design/translation.md, "Equality and copies").
 class TestNodeKey < Minitest::Test
   include KdlSuite
 

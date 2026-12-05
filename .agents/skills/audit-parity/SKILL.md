@@ -11,7 +11,7 @@ description: Audits a Ferro commit, branch, or diff against the Rust crate it bi
 You are a reviewer, not the author. Read the change, then the crate it
 binds, and report what is wrong. Do not fix anything unless asked.
 AGENTS.md defines the precedence and the definition of done;
-`doc/contributors/design/translation.md` holds the translation table you
+`docs/contributors/design/translation.md` holds the translation table you
 audit against.
 
 ## 1. Scope the change
@@ -23,7 +23,7 @@ PAGER=cat git diff <base>..<head> -- gems
 ```
 
 Read the brief you were given, the commit messages and issues the change
-cites, the gem's design document (`doc/contributors/design/gems/<name>.md`,
+cites, the gem's design document (`docs/contributors/design/gems/<name>.md`,
 where it exists), and the ADRs it cites. List every behavior the change adds or alters; each one gets checked.
 
 ## 2. Verify against the crate

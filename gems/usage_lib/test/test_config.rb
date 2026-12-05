@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The config model (doc/contributors/design/gems/usage_lib.md, "The config
+# The config model (docs/contributors/design/gems/usage_lib.md, "The config
 # tree"), with the tests of usage-lib 7.5.0's src/spec/config_type.rs and specs
 # that declare a config block.
 class TestConfig < Minitest::Test

@@ -8,7 +8,7 @@
 //! wrapped types, `Notification`, `NotificationHandle`, and on Linux `Image`,
 //! with private methods that run notify-rust's own calls, and the conversions
 //! on `Ferro::NotifyRust::Native`, a private module
-//! (`doc/contributors/design/gems/notify_rust.md`, "How the halves divide the
+//! (`docs/contributors/design/gems/notify_rust.md`, "How the halves divide the
 //! work").
 //!
 //! Two rules hold for every function:
@@ -17,10 +17,10 @@
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
 //!   notify-rust runs under `catch_unwind` and raises
 //!   `Ferro::NotifyRust::Error` instead
-//!   (`doc/contributors/design/gems/notify_rust.md`, "Panics").
+//!   (`docs/contributors/design/gems/notify_rust.md`, "Panics").
 //! - A call that talks to the notification server or waits for the user
 //!   runs with the GVL released, and never with it held (`gvl.rs`;
-//!   `doc/contributors/design/gems/notify_rust.md`, "The GVL").
+//!   `docs/contributors/design/gems/notify_rust.md`, "The GVL").
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod descriptors;
@@ -72,7 +72,7 @@ use std::path::PathBuf;
 ///
 /// They are the gem's `[features]` table (`Cargo.toml`), `test-hooks`
 /// and `default` aside, for `Ferro::NotifyRust::FEATURES`
-/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// (`docs/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
 pub const FEATURES: [(&str, bool); 4] = [
     ("z", cfg!(feature = "z")),

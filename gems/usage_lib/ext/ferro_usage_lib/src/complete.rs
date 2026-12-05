@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! `usage::complete` (usage-lib 7.5.0 `src/complete/mod.rs:9-90`): shell
-//! completion scripts (`doc/contributors/design/gems/usage_lib.md`,
+//! completion scripts (`docs/contributors/design/gems/usage_lib.md`,
 //! "Completions, SDKs, and Go"). They are text usage writes from the options it
 //! is given; nothing runs, so the GVL stays held.
 

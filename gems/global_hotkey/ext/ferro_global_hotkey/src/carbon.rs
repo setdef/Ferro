@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The one lock every macOS call that reaches Carbon takes
-//! (`doc/contributors/design/gems/global_hotkey.md`, "Carbon's lock").
+//! (`docs/contributors/design/gems/global_hotkey.md`, "Carbon's lock").
 //!
 //! Apple documents Carbon's `RegisterEventHotKey` as not thread safe
 //! (`CarbonEvents.h`). global-hotkey's macOS manager calls it before it
@@ -23,7 +23,7 @@
 //! lacks, so a child's wait for it would have no end. The flag holds no
 //! mutex that `fork` could copy locked, and nothing in it is reset in a
 //! child: a child must not use Carbon at all
-//! (`doc/contributors/design/gems/global_hotkey.md`, "Forking on macOS").
+//! (`docs/contributors/design/gems/global_hotkey.md`, "Forking on macOS").
 //!
 //! Only macOS has Carbon's calls to serialize.
 

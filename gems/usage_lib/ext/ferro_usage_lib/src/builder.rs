@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! usage's three builders (usage-lib 7.5.0 `src/spec/builder.rs`;
-//! `doc/contributors/design/gems/usage_lib.md`, "Builders"): `SpecFlagBuilder`,
+//! `docs/contributors/design/gems/usage_lib.md`, "Builders"): `SpecFlagBuilder`,
 //! `SpecArgBuilder`, and `SpecCommandBuilder`. Each method of Rust's takes
 //! `mut self` and answers `Self`; the Ruby method changes the builder and
 //! answers it. `build` takes `self`, so it uses an unfrozen builder up, and
@@ -29,7 +29,7 @@ use crate::on;
 /// The instance variable a builder made by `Sub.builder` keeps `Sub` in, so
 /// that its `build` answers an instance of `Sub`, as the builder a subclass
 /// asks for builds the subclass's value
-/// (`doc/contributors/design/translation.md`, the rows for a class method on
+/// (`docs/contributors/design/translation.md`, the rows for a class method on
 /// a subclass). A builder made by `SpecFlag.builder` keeps nothing, and `dup`
 /// carries what there is. The name has no `@`, so no Ruby code can name it:
 /// `instance_variables` and `inspect` skip it, and a caller's own `@built`
@@ -119,7 +119,7 @@ impl<B: Clone> Builder<B> {
     /// The builder `build` turns into a value. An unfrozen builder is taken,
     /// so `build` uses it up. A frozen one is copied and stays as it was,
     /// since a frozen object cannot record that it was used
-    /// (`doc/contributors/design/translation.md`, the consumed-value row).
+    /// (`docs/contributors/design/translation.md`, the consumed-value row).
     fn finish(&self, ruby: &Ruby, class: &str, frozen: bool) -> Result<B, Error> {
         if frozen {
             return self.copy(ruby, class);

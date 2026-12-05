@@ -3,7 +3,7 @@
 
 //! time's `unit` module, which is time-core 0.1.9's (`src/unit.rs`,
 //! re-exported at time 0.3.55 `src/lib.rs:139`;
-//! `doc/contributors/design/gems/time.md`, "Units").
+//! `docs/contributors/design/gems/time.md`, "Units").
 //!
 //! Ruby holds the units and `Unit`'s variants as frozen values and passes
 //! their names here; each function names time-core's own types and calls
@@ -62,7 +62,7 @@ per_table! {
 
 /// The diagnostic time-core gives when `larger` does not hold a whole
 /// number of `small` (`#[diagnostic::on_unimplemented]`, `src/unit.rs:167`),
-/// with the types' names (`doc/contributors/design/gems/time.md`, "Units").
+/// with the types' names (`docs/contributors/design/gems/time.md`, "Units").
 fn not_a_multiple(larger: &str, small: &str) -> String {
     format!("`{larger}` is not an integer multiple of `{small}`")
 }

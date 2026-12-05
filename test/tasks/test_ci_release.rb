@@ -11,7 +11,7 @@ require_relative "../../tasks/ferro_gems"
 
 # Tests that CI's release job can release every gem: Cutter releases a tag
 # only of a gem its packages input lists, and only when every other job of
-# the tag's run passed (doc/contributors/design/repository.md, "Versions and
+# the tag's run passed (docs/contributors/design/repository.md, "Versions and
 # releases").
 class TestCiRelease < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

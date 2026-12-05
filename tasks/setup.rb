@@ -12,7 +12,7 @@ require "timeout"
 require "yaml"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
-# (doc/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
+# (docs/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
 #
 #   mise trust -q mise.toml
 #   mise x -- ruby tasks/setup.rb [--gate]
@@ -39,7 +39,7 @@ require "yaml"
 #
 # It fetches the repository's release tags, which the tooling's
 # tests read (test/tasks/test_changelog_links.rb) and a checkout on a
-# build machine lacks (doc/contributors/design/setup.md, "The tags").
+# build machine lacks (docs/contributors/design/setup.md, "The tags").
 #
 # Adapted from Tokra's tasks/setup.rb (setdef/Tokra, plans 073 and 074).
 #

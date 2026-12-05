@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Get, Set, and Clear: arboard's builders, holding their clipboard
-# (doc/contributors/design/gems/arboard.md, "Builders").
+# (docs/contributors/design/gems/arboard.md, "Builders").
 class TestBuilders < Minitest::Test
   include ClipboardSuite
 
@@ -24,7 +24,7 @@ class TestBuilders < Minitest::Test
   # arboard 3.7.0's Get, Set, and Clear derive nothing (src/lib.rs:183,
   # :222, :268), so no Rust caller can copy one, and a Ruby copy would be a
   # second builder over the same clipboard that has not been used up
-  # (doc/contributors/design/translation.md).
+  # (docs/contributors/design/translation.md).
   def test_a_builder_refuses_a_copy
     {
       clipboard.get => "arboard's Get is not Clone",
@@ -42,7 +42,7 @@ class TestBuilders < Minitest::Test
   # arboard's Clipboard is not Clone (src/lib.rs:70), and a Rust caller
   # cannot copy one, so Ruby cannot either: the class has no allocator, and
   # Ruby raises TypeError for a copy, as for any object it cannot allocate
-  # (doc/contributors/design/translation.md, the row for a value of a type
+  # (docs/contributors/design/translation.md, the row for a value of a type
   # that implements neither Copy nor Clone).
   def test_a_clipboard_refuses_a_copy
     expected = "allocator undefined for Ferro::Arboard::Clipboard"
@@ -61,7 +61,7 @@ class TestBuilders < Minitest::Test
   # arboard's terminal methods take self (src/lib.rs:189-212, :227-263,
   # :275; ClearExtLinux::clipboard, src/platform/linux/mod.rs:452-456), so
   # a builder works once. Here a used builder raises IOError, as a closed
-  # IO does (doc/contributors/design/translation.md).
+  # IO does (docs/contributors/design/translation.md).
   def test_a_get_is_consumed_by_its_terminal_method
     get = clipboard.get
     clipboard.set_text("first")

@@ -10,7 +10,7 @@ require "open3"
 require "rbconfig"
 require "tasks/class_lookups"
 
-# Tests ClassLookups (doc/contributors/design/translation.md, "Ractors"):
+# Tests ClassLookups (docs/contributors/design/translation.md, "Ractors"):
 # which constant lookups it records, and that it fails the test that made one.
 class TestClassLookups < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

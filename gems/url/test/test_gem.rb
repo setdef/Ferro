@@ -26,7 +26,7 @@ class TestGem < Minitest::Test
     assert_equal locked("form_urlencoded"), SPEC.metadata.fetch("form_urlencoded_version")
   end
 
-  # serde reaches only Rust (doc/contributors/design/cargo-features.md), and
+  # serde reaches only Rust (docs/contributors/design/cargo-features.md), and
   # expose_internals adds only items to url's hidden quirks module, which is
   # outside url's public API, so both are off.
   def test_the_manifest_pins_that_url_and_form_urlencoded
@@ -44,7 +44,7 @@ class TestGem < Minitest::Test
 
   # Two copies of idna's tables are harmless, but two releases of idna or
   # of anything under it would let Url.parse and Ferro::Idna disagree about
-  # a domain (doc/contributors/design/gems/idna.md, "Why idna is a separate
+  # a domain (docs/contributors/design/gems/idna.md, "Why idna is a separate
   # gem"), so every package both lockfiles name is the same release in
   # both: idna, idna_adapter, every icu_ crate and its data.
   def test_url_locks_what_ferro_idna_locks

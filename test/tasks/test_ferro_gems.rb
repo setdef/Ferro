@@ -146,7 +146,7 @@ class TestFerroGems < Minitest::Test
   end
 
   # RDoc reads neither the Native module's signatures nor those of what
-  # Ruby keeps internal (doc/contributors/design/gate.md, "Doc comments in
+  # Ruby keeps internal (docs/contributors/design/gate.md, "Doc comments in
   # sig/").
   def test_a_hidden_signature_file_is_named_native_or_internal
     assert FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/native.rbs")

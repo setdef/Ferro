@@ -14,7 +14,7 @@ require "rbconfig"
 require "yaml"
 require_relative "../../tasks/impact"
 
-# Tests the tasks the pre-push hook runs (doc/contributors/design/gate.md, "What a push can affect") against the real
+# Tests the tasks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect") against the real
 # Rakefile: that the gate is Impact::CHECKS, that every task a selection
 # names exists for every gem, that a gem's selection reaches each of that
 # gem's tasks the whole gate reaches, and that gate:affected and
@@ -309,7 +309,7 @@ class TestGateAffected < Minitest::Test
   # A push that changes a gem checks each of the gem's option sets that
   # changes code on this system, in a checkout of its own beside the other
   # checks, and then its desktop tests, after the gate's own
-  # (doc/contributors/design/cargo-features.md, "Tests and CI build every
+  # (docs/contributors/design/cargo-features.md, "Tests and CI build every
   # offered option").
   def test_a_gem_s_selection_checks_each_of_its_option_sets_on_this_system
     platform = answers.fetch("platform")

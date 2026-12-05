@@ -12,7 +12,7 @@ require "rbconfig"
 # program takes it, and arboard has no call that ends the wait. The gem runs
 # it on a thread of its own, so an interrupt and the process's exit end the
 # Ruby call, as a Rust program whose main returns ends its waiting threads
-# (doc/contributors/design/gems/arboard.md, "A write that waits").
+# (docs/contributors/design/gems/arboard.md, "A write that waits").
 #
 # Each test runs a child Ruby, so a child that cannot exit fails the test
 # rather than hanging the suite: the test waits for it a bounded time, then

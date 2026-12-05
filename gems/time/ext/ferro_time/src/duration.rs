@@ -6,7 +6,7 @@
 //! Every operation time documents as panicking is refused first, with
 //! `RangeError` and the message time's `expect` or `panic!` carries, by
 //! checking the condition time checks
-//! (`doc/contributors/design/gems/time.md`, "Panics"). The tests drive each
+//! (`docs/contributors/design/gems/time.md`, "Panics"). The tests drive each
 //! real operation into its panic and compare messages.
 
 // SPDX-SnippetBegin
@@ -130,7 +130,7 @@ pub fn mul_int(value: SignedDuration, scalar: i128) -> Result<SignedDuration, Fa
 
 /// The panic of Rust's own integer division by zero, which `Div<i32>`
 /// reaches (`:1681-1694`); the error rule in
-/// `doc/contributors/design/translation.md` refuses it with `RangeError` and this text.
+/// `docs/contributors/design/translation.md` refuses it with `RangeError` and this text.
 pub const DIVIDE_BY_ZERO: &str = "attempt to divide by zero";
 
 /// `Div<i32>` (`:1681-1694`), refusing a zero divisor with Rust's panic
@@ -357,7 +357,7 @@ fn duration_op(
 
 /// An Integer scalar, as the `i32` impl takes it, Rust's type for an
 /// integer literal; magnus raises `RangeError` outside it
-/// (`doc/contributors/design/gems/time.md`, "Numbers").
+/// (`docs/contributors/design/gems/time.md`, "Numbers").
 fn scalar(value: Value) -> Result<i128, Error> {
     integer::<i32>(value).map(i128::from)
 }

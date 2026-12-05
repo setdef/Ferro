@@ -108,7 +108,7 @@ class TestValues < Minitest::Test
   end
 
   # Rust reads a tuple variant by position
-  # (doc/contributors/design/translation.md), and deconstruct and to_a give
+  # (docs/contributors/design/translation.md), and deconstruct and to_a give
   # the fields in Rust order.
   def test_tuple_variants_are_positional_through_deconstruct_and_to_a
     close = NotifyRust::CloseReason
@@ -156,7 +156,7 @@ class TestValues < Minitest::Test
   # notify-rust derives Copy and Clone for Urgency (src/urgency.rs:27),
   # Timeout (src/timeout.rs:13), and CloseReason (src/response.rs:21), so a
   # Rust copy is the value itself, as the Copy row of
-  # doc/contributors/design/translation.md has it. A tuple variant's field
+  # docs/contributors/design/translation.md has it. A tuple variant's field
   # is a number, so its copy is the variant itself too.
   def test_a_copy_of_a_copy_value_is_the_value
     [
@@ -235,7 +235,7 @@ class TestValues < Minitest::Test
   end
 
   # From<Duration> for Timeout (src/timeout.rs:46-56), with the Duration as
-  # seconds (doc/contributors/design/translation.md). An Integer is
+  # seconds (docs/contributors/design/translation.md). An Integer is
   # From<i32>'s milliseconds, as an integer literal is in Rust, so a
   # Duration is any other Numeric. Ports the doc tests at
   # src/notification.rs:370-384.
@@ -377,7 +377,7 @@ class TestValues < Minitest::Test
   # notify-rust derives PartialEq and Eq for Timeout (src/timeout.rs:13) and
   # NotificationId (src/notification_id.rs:19) and no Hash, so == compares
   # by value and eql? and hash stay Ruby's identity, as
-  # doc/contributors/design/translation.md has it: Ruby requires objects that
+  # docs/contributors/design/translation.md has it: Ruby requires objects that
   # are eql? to hash alike, and Rust has no hash for eql? to agree with.
   def test_a_type_that_derives_eq_without_hash_compares_by_value_and_keeps_rubys_eql_and_hash
     [
@@ -402,7 +402,7 @@ class TestValues < Minitest::Test
   # notify-rust derives only Clone and Debug for ActionResponse
   # (src/response.rs:110), so Rust code cannot compare two, and none of
   # == (even for the same fields), eql?, and hash goes beyond identity
-  # (doc/contributors/design/translation.md).
+  # (docs/contributors/design/translation.md).
   def test_action_response_compares_by_identity
     response = NotifyRust::ActionResponse
     [response::Custom.new("clicked_a"), response::Closed.new(NotifyRust::CloseReason::Dismissed)].each do |first|

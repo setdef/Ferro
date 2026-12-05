@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlEntry: an entry parsed alone or read from a node, its readers, and what
-# its derives give it (doc/contributors/design/gems/kdl.md, "Readers").
+# its derives give it (docs/contributors/design/gems/kdl.md, "Readers").
 class TestEntry < Minitest::Test
   include KdlSuite
 

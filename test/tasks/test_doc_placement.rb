@@ -11,7 +11,7 @@ require "tmpdir"
 require_relative "../../tasks/doc_placement"
 
 # Tests the check that keeps a gem's documentation on its signatures
-# (doc/contributors/design/gate.md, "Doc comments in sig/"): what it
+# (docs/contributors/design/gate.md, "Doc comments in sig/"): what it
 # refuses in lib/, what it refuses in sig/, and what it leaves alone.
 class TestDocPlacement < Minitest::Test
   def test_a_comment_directly_above_a_definition_is_documentation

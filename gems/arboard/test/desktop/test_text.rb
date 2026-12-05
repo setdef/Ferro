@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Text and paths cross into arboard as Rust strings and paths
-# (doc/contributors/design/gems/arboard.md, "Text and paths").
+# (docs/contributors/design/gems/arboard.md, "Text and paths").
 class TestText < Minitest::Test
   include ClipboardSuite
 

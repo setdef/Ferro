@@ -8,7 +8,7 @@
 require "open3"
 
 # What a push can affect, from the files it changes, and so which of the
-# gate's checks the pre-push hook runs (doc/contributors/design/gate.md, "What a push can affect").
+# gate's checks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect").
 #
 # The whole gate checks all of Ferro's gems, which takes minutes, and a
 # push to a busy trunk that takes minutes to check is often refused
@@ -51,7 +51,7 @@ class Impact
   # The checks that read only files git tracks, and nothing a compile or a
   # test writes, so the pre-push gate runs them in a rake of their own,
   # beside the compiles and the tests (lint:static;
-  # doc/contributors/design/gate.md, "Checks that run beside the others").
+  # docs/contributors/design/gate.md, "Checks that run beside the others").
   # REUSE is not one of them: it lists the files git ignores once, as it
   # starts, and would find an extension a compile wrote meanwhile
   # unlicensed. Nor is the RBS check, whose parity half loads the compiled
@@ -64,7 +64,7 @@ class Impact
   # Paths that no check reads but the tooling's tests, RuboCop, and REUSE,
   # which every push runs: the documents and the agents' skills.
   DOCUMENTS = [
-    %r{\Adoc/},
+    %r{\Adocs/},
     %r{\A\.agents/},
     %r{\A\.claude/},
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,

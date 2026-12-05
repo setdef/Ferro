@@ -13,7 +13,7 @@ require "yaml"
 require_relative "../../tasks/ferro_gems"
 
 # Tests the Cargo features a gem offers at install
-# (doc/contributors/design/cargo-features.md): how FERRO_OPTIONS chooses
+# (docs/contributors/design/cargo-features.md): how FERRO_OPTIONS chooses
 # one for the repository's own build, that Clippy, CI, and the packaging
 # check cover each, and that each offering gem's real extconf.rb hands an
 # installer's arguments to Cargo.
@@ -90,7 +90,7 @@ class TestOptionSets < Minitest::Test
     assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, gem.package_target.option_sets)
   end
 
-  # CI runs one job per option set (doc/contributors/design/cargo-features.md,
+  # CI runs one job per option set (docs/contributors/design/cargo-features.md,
   # "Tests and CI build every offered option").
   def test_ci_runs_a_job_for_every_option_set
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))

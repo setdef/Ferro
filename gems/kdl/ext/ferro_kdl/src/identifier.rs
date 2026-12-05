@@ -8,13 +8,13 @@
 //! the crate spells `&mut self` answers a changed copy, and Ruby's
 //! `KdlIdentifier` replaces the native value it holds, so a frozen native
 //! value is shareable between Ractors and a Ruby `dup` shares it safely
-//! (`doc/contributors/design/gems/kdl.md`, "Identifiers").
+//! (`docs/contributors/design/gems/kdl.md`, "Identifiers").
 //!
 //! A parse answers the identifier, or `[input, diagnostics]` for the
 //! `KdlError` kdl returns in `Err`, as `document.rs` does. It runs on a thread
 //! with a large stack, since a parse that fails to find the end of an
 //! identifier recurses over a comment after it
-//! (`doc/contributors/design/gems/kdl.md`, "Identifiers").
+//! (`docs/contributors/design/gems/kdl.md`, "Identifiers").
 
 use kdl::{KdlError, KdlIdentifier};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
@@ -200,7 +200,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
         .define_class("Identifier", ruby.class_object())?
         .undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Identifier as magnus::TypedData>::class(ruby);
     native.define_singleton_method("identifier_from", function!(from, 1))?;
     native.define_singleton_method("identifier_parse", function!(parse, 1))?;

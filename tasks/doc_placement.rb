@@ -10,7 +10,7 @@ require "rbs"
 require_relative "ferro_gems"
 
 # Finds documentation written where a gem's RDoc does not read it as
-# documentation (doc/contributors/design/gate.md, "Doc comments in sig/").
+# documentation (docs/contributors/design/gate.md, "Doc comments in sig/").
 #
 # A gem's doc comments go on the declarations in its sig/, which RDoc 8.1
 # reads as Markdown. RDoc also reads lib/, so a comment directly above a

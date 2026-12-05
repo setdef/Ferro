@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Nothing of Ruby's runs, allocates, or is looked up while a Url's lock is
-# held (doc/contributors/design/gems/url.md,
+# held (docs/contributors/design/gems/url.md,
 # "Nothing of Ruby's under a Url's lock"). Ruby code under the lock could
 # switch to another thread, or start a garbage collection that waits for
 # every Ractor, while another thread or Ractor sits in the lock holding

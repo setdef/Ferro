@@ -10,7 +10,7 @@ require "tmpdir"
 
 # A class method that makes a value answers an instance of its receiver, named
 # or anonymous, as Class#new does
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass). The value is the caller's own, as the same call on the parent's
 # answers.
 class TestSubclassValues < Minitest::Test

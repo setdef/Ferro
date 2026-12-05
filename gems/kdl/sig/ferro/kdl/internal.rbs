@@ -59,7 +59,7 @@ module Ferro
     #
     # So `new` takes the fields by position, #deconstruct and #to_a give them
     # back, and no reader names them, since kdl names none
-    # (doc/contributors/design/translation.md): `n, = value.to_a` and the
+    # (docs/contributors/design/translation.md): `n, = value.to_a` and the
     # pattern `in KdlValue::Integer[n]` both read as Rust's does. Ruby's
     # `Data` would name them in readers, keywords, `to_h`, and `with`, so each
     # variant is a plain class, as the other Ferro gems' are. It is frozen,
@@ -163,7 +163,7 @@ module Ferro
 
     # What FormatConfig and FormatConfigBuilder share: freezing one freezes
     # the native value it holds, which makes a frozen one shareable between
-    # Ractors (doc/contributors/design/gems/kdl.md, "Formatting
+    # Ractors (docs/contributors/design/gems/kdl.md, "Formatting
     # configuration"). Private to the gem.
     module NotClone
       @native: Native::FormatConfig | Native::FormatConfigBuilder
@@ -270,7 +270,7 @@ module Ferro
     end
 
     # A loan of a native value's place to the block of a `&mut` accessor
-    # (doc/contributors/design/gems/kdl.md, "The loan"). It lasts while
+    # (docs/contributors/design/gems/kdl.md, "The loan"). It lasts while
     # the block given to `during` runs, and ends with the store `finish`
     # runs or, when nothing stored, when that block ends, however it ends.
     # Asynchronous exceptions wait while it starts, while a store runs,
@@ -300,7 +300,7 @@ module Ferro
       def release: () -> void
     end
 
-    # What a mutable iterator lends (doc/contributors/design/gems/kdl.md,
+    # What a mutable iterator lends (docs/contributors/design/gems/kdl.md,
     # "Iterating with a loan"): where it stands, the item it gave last and
     # has not stored, the item `peek` lent ahead, and whether its block has
     # ended. Each step runs under its lock, so two threads never lend one

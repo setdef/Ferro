@@ -5,7 +5,7 @@
 # binds, and of magnus and rb-sys, and keeps one open issue that lists each
 # crate whose latest release is newer than what a gem pins, closing it when
 # none is (tasks/crate_watch.rb;
-# doc/contributors/design/repository.md, "Watching the crates"). It writes
+# docs/contributors/design/repository.md, "Watching the crates"). It writes
 # nothing else: no commit, no branch, no pull request. It gates nothing, and
 # CI does not run it.
 #

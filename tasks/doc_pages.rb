@@ -11,7 +11,7 @@ require "rbconfig"
 require "tmpdir"
 
 # Finds each page a gem's RDoc publishes for a class or module that Ruby
-# keeps private (doc/contributors/design/gate.md, "Doc comments in
+# keeps private (docs/contributors/design/gate.md, "Doc comments in
 # sig/").
 #
 # RubyGems builds an installed gem's RDoc with RDoc 8.1's documentation

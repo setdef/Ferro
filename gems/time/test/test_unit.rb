@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The Ruby side of time's units (doc/contributors/design/gems/time.md,
+# The Ruby side of time's units (docs/contributors/design/gems/time.md,
 # "Units"): every +per+ and +per_t+ against time-core's documented values, the
 # refusals Rust's compiler stands for, ordering across units and Unit's
 # variants, and the deprecated Convert.
@@ -143,7 +143,7 @@ class TestUnit < Minitest::Test
 
   # time-core derives Clone and Copy for the units and Unit (src/unit.rs:25,
   # :289), so a copy is the value itself, as for an Integer
-  # (doc/contributors/design/translation.md, the Copy row).
+  # (docs/contributors/design/translation.md, the Copy row).
   def test_copies_are_the_value_itself
     (LENGTHS.keys + VARIANTS + [U::Second[60], U::Unit::Second[60]]).each do |value|
       assert_same value, value.dup, value.inspect

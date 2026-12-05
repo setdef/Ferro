@@ -70,7 +70,7 @@ class TestNotification < Minitest::Test
 
   # notify-rust's Notification has private fields and goes back into the
   # crate, so a reader answers a frozen copy, deeply
-  # (doc/contributors/design/translation.md): a change through it raises
+  # (docs/contributors/design/translation.md): a change through it raises
   # FrozenError and cannot be lost in a copy.
   def test_readers_answer_frozen_copies_deeply
     built = notification.subtitle("inbox").action("default", "Open")

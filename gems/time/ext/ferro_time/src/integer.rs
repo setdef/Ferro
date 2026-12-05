@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! An integer argument, taken as Rust's type checker takes one
-//! (`doc/contributors/design/gems/time.md`, "Numbers").
+//! (`docs/contributors/design/gems/time.md`, "Numbers").
 //!
 //! magnus converts any Numeric to a Rust integer through Ruby's `to_int`,
 //! which cuts a Float or a Rational toward zero, where Rust's compiler

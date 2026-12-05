@@ -4,7 +4,7 @@
 # Future's `initialize` is private in Ruby, as is its `new`, and RDoc 8.1
 # would publish a public `new` from any `initialize` it reads, so it is
 # declared here, where it reads none, beside the async signatures
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module NotifyRust
     class Future[T]

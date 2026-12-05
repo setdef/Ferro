@@ -6,7 +6,7 @@ version = 1
 # magnus 0.9.4 as crates.io serves it, with two changes for Ruby
 # 4.1: lengths and indices pass as rb_len_t, and a String's and an
 # Array's length are read from Ruby's structures
-# (doc/contributors/design/repository.md, "Builds"). Its LICENSE is
+# (docs/contributors/design/repository.md, "Builds"). Its LICENSE is
 # MIT. This file ships in the gem, so the package is
 # REUSE-compliant on its own.
 [[annotations]]
@@ -16,7 +16,7 @@ SPDX-License-Identifier = "MIT"
 
 # time-macros 0.2.32's source and license files, as crates.io serves them,
 # with the patch ext/ferro_time/src/macros.rs records and tests
-# (doc/contributors/design/gems/time.md, "Macros"). The gem's own files
+# (docs/contributors/design/gems/time.md, "Macros"). The gem's own files
 # there, Cargo.toml, rustfmt.toml, src/ferro.rs, and src/proc_macro.rs, carry headers
 # of their own, which take precedence.
 [[annotations]]

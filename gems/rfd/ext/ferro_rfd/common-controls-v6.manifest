@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 
 Selects version 6 of Windows' common controls, which alone has the task
 dialog rfd's common-controls-v6 feature shows
-(doc/contributors/design/gems/rfd.md, "common-controls-v6").
+(docs/contributors/design/gems/rfd.md, "common-controls-v6").
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <dependency>

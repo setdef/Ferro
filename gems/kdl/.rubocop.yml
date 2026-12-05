@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Inside module KdlValue, String, Integer, and Float name the variants
-# (doc/contributors/design/gems/kdl.md, "Values"), so a bare one in this
+# (docs/contributors/design/gems/kdl.md, "Values"), so a bare one in this
 # gem's Ruby may name the wrong class, as a bare Time or Date may anywhere
-# in module Ferro (doc/contributors/design/translation.md). The root
+# in module Ferro (docs/contributors/design/translation.md). The root
 # configuration lists Time and Date for every gem; RuboCop reads one
 # configuration for a file, the nearest, so this one lists the three more
 # for this gem alone, and repeats each setting of the root's that names a

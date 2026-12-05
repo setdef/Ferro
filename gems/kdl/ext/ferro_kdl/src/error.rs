@@ -8,7 +8,7 @@
 //! `Severity`, which only miette builds. So Ruby sends the fields of the
 //! value it holds, and this builds the crate's value from them and formats
 //! it, so a `KdlError` made by hand has the crate's `Debug` text too
-//! (`doc/contributors/design/gems/kdl.md`, "Errors"). A diagnostic crosses
+//! (`docs/contributors/design/gems/kdl.md`, "Errors"). A diagnostic crosses
 //! as a tuple of its input, its span as the three numbers `span.rs` reads,
 //! its three optional texts, and its severity's name.
 

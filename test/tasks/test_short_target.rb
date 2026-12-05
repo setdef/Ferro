@@ -17,7 +17,7 @@ require "tmpdir"
 # source) failed to compile (setdef/Ferro #300). When ./target is deep and
 # the installer set no RB_SYS_CARGO_TARGET_DIR, extconf.rb builds in a
 # short folder of the temporary folder instead
-# (doc/contributors/design/repository.md, "Builds"). Each test writes the
+# (docs/contributors/design/repository.md, "Builds"). Each test writes the
 # gem's real Makefile with its real extconf.rb, on every system, with
 # Gem.win_platform? answering true where it would not.
 class TestShortTarget < Minitest::Test

@@ -8,7 +8,7 @@
 require "test_helper"
 
 # KdlValue, its variants, and what the crate's derives and impls give them
-# (doc/contributors/design/translation.md, "Equality and copies").
+# (docs/contributors/design/translation.md, "Equality and copies").
 class TestValue < Minitest::Test
   include KdlSuite
 

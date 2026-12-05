@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Building and changing a spec (doc/contributors/design/gems/usage_lib.md, "The
+# Building and changing a spec (docs/contributors/design/gems/usage_lib.md, "The
 # spec model"): each object owns its value, readers answer frozen copies,
 # writers replace a field.
 class TestChange < Minitest::Test

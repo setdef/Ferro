@@ -13,7 +13,7 @@
 //! `lib/ferro/kdl/internal/tokens.rb`). This module reads the tokens into
 //! `Data`, a tree of Rust values that implements `Serialize` as the Ruby
 //! value it stands for, in a loop, and the tree takes itself apart without
-//! recursion wherever it drops (`doc/contributors/design/gems/kdl.md`,
+//! recursion wherever it drops (`docs/contributors/design/gems/kdl.md`,
 //! "Serializing").
 
 use kdl::se;

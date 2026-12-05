@@ -8,7 +8,7 @@
 require "test_helper"
 
 # The crate's &mut accessors on a node and an entry, as the decision on
-# setdef/Ferro#273 has them (doc/contributors/design/gems/kdl.md,
+# setdef/Ferro#273 has them (docs/contributors/design/gems/kdl.md,
 # "Borrows"). An accessor to a value the gem wraps in a class, or to a
 # Vec, yields a copy that is the caller's, unfrozen, and stores it back and
 # freezes it when the block ends, however it ends. An accessor to a place

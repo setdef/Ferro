@@ -11,7 +11,7 @@ require "tmpdir"
 require_relative "../../tasks/doc_pages"
 
 # Tests the check that a gem's RDoc, built as RubyGems builds it, has no
-# page for a constant Ruby keeps private (doc/contributors/design/gate.md,
+# page for a constant Ruby keeps private (docs/contributors/design/gate.md,
 # "Doc comments in sig/"): RubyGems' hook renders every class and module it
 # reads, +:nodoc:+ ones too, and each page's constant is looked up in the
 # loaded gem.

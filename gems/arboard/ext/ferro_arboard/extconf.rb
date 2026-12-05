@@ -17,7 +17,7 @@ require "tmpdir"
 # arboard's wayland-data-control at install, as in gem install
 # ferro-arboard -- --features=wayland-data-control, or Bundler's
 # build.ferro-arboard setting
-# (doc/contributors/design/cargo-features.md). mkmf reads them from the
+# (docs/contributors/design/cargo-features.md). mkmf reads them from the
 # arguments RubyGems passes after --, and rb_sys hands them to Cargo, which
 # refuses a feature Cargo.toml lacks. Given without =, --features reads as
 # true.
@@ -35,7 +35,7 @@ require "tmpdir"
 # ignore case, so keys that differ only in case, as CPPFLAGS and cppflags do,
 # arrive as one variable with either value. There bindgen got an empty CPPFLAGS
 # and lost RubyInstaller's -DSIZEOF_RB_LEN_T=8, binding Ruby 4.1's 64-bit
-# lengths as 32 bits (doc/contributors/design/repository.md, "Builds"). rb_sys
+# lengths as 32 bits (docs/contributors/design/repository.md, "Builds"). rb_sys
 # writes no Makefile line for a nil value (mkmf.rb, env_line), and an entry
 # the Makefile leaves out, rb-sys reads from RbConfig.
 features = arg_config("--features")
@@ -55,7 +55,7 @@ end
 # no folder, Cargo builds in a short folder of the temporary folder named
 # for the build folder, which the install removes with its other
 # artifacts (rubygems_clean_dirs)
-# (doc/contributors/design/repository.md, "Long paths on Windows").
+# (docs/contributors/design/repository.md, "Long paths on Windows").
 short_target = nil
 if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pwd, "target").size > 100
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")

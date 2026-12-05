@@ -10,7 +10,7 @@ module Ferro
     #
     # So `new` takes the fields by position, `deconstruct` and `to_a` give them
     # back, and no reader names them, since rfd names none
-    # (doc/contributors/design/translation.md). Each of the four classes defines
+    # (docs/contributors/design/translation.md). Each of the four classes defines
     # the two itself, so that RDoc documents them: RBS parity refuses a
     # signature on a class for a method only an included module defines. Ruby's
     # `Data` would name them in readers, keywords, `to_h`, and `with`, so each
@@ -43,7 +43,7 @@ module Ferro
     # and here any call on a builder a terminal method has used raises
     # `IOError`, as a closed IO does.
     # A frozen builder is never used up, as the consumed-value row of
-    # doc/contributors/design/translation.md has it. rfd has no such type, so
+    # docs/contributors/design/translation.md has it. rfd has no such type, so
     # the module is private.
     module Builder
       @consumed_by: String?
@@ -187,7 +187,7 @@ end
 # Each `initialize` below is private in Ruby, as is the `new` of its class,
 # and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
 # so they are declared here, where it reads none
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module Rfd
     class Future
@@ -198,7 +198,7 @@ module Ferro
       private def initialize_copy: (Future original) -> bot
       # Lets go of the lock before it freezes, since a Mutex cannot be shared
       # between Ractors, and a frozen Future is never used up, so needs none
-      # (doc/contributors/design/gems/rfd.md, "Futures").
+      # (docs/contributors/design/gems/rfd.md, "Futures").
       def freeze: () -> self
     end
 

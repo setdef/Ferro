@@ -9,14 +9,14 @@ require "test_helper"
 
 # ferro-time defines Ferro::Time and Ferro::Time::Date, so inside module
 # Ferro a bare Time or Date can name the binding, not Ruby's class
-# (doc/contributors/design/translation.md). RuboCop's
+# (docs/contributors/design/translation.md). RuboCop's
 # Lint/ConstantResolution refuses one in every other gem's lib; RuboCop does
 # not read RBS, so this test refuses one in every other gem's signatures.
 #
 # ferro-kdl's KdlValue has variant classes named String, Integer, and Float,
 # so inside module KdlValue those three names stand for the variants, and
 # a bare one in ferro-kdl's signatures there may name the wrong class
-# (doc/contributors/design/gems/kdl.md, "Values"). gems/kdl/.rubocop.yml
+# (docs/contributors/design/gems/kdl.md, "Values"). gems/kdl/.rubocop.yml
 # lists them for the gem's Ruby, and this test checks its signatures.
 class TestTopLevelConstants < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -76,7 +76,7 @@ class TestTopLevelConstants < Minitest::Test
     offenses = files.flat_map do |path|
       bare_references(File.read(File.join(ROOT, path))).map { |reference| "#{path}:#{reference}" }
     end
-    assert_empty offenses, "write ::Time and ::Date (doc/contributors/design/translation.md)"
+    assert_empty offenses, "write ::Time and ::Date (docs/contributors/design/translation.md)"
   end
 
   def test_signatures_in_ferro_kdl_name_the_variant_or_ruby_s_class_inside_kdl_value

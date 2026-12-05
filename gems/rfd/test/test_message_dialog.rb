@@ -242,7 +242,7 @@ class TestMessageDialog < Minitest::Test
     end
   end
 
-  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # A frozen dialog is not used up (docs/contributors/design/translation.md,
   # the consumed-value row), so show runs rfd's call each time. A sync show
   # opens a real dialog on Windows and under GTK3, so the desktop tests
   # check that there (SYNC_SHOWS_A_DIALOG).

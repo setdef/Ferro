@@ -9,7 +9,7 @@ require "test_helper"
 
 # An AppKitWindowHandle names its window by number, and the gem looks the window
 # up on the main thread when the dialog runs
-# (doc/contributors/design/gems/rfd.md, "AppKit windows by number"). Each test
+# (docs/contributors/design/gems/rfd.md, "AppKit windows by number"). Each test
 # runs in a child Ruby that makes, through Fiddle, an NSApplication with the
 # Prohibited activation policy and an NSWindow it never orders front, so nothing
 # appears on screen. Only refusals reach a terminal call, and each refuses
@@ -148,7 +148,7 @@ class TestAppkitParent < Minitest::Test
   end
 
   # While debug waits for the main queue, it holds no GVL, so another
-  # Ruby thread runs (doc/contributors/design/gems/rfd.md, "AppKit windows by
+  # Ruby thread runs (docs/contributors/design/gems/rfd.md, "AppKit windows by
   # number"). The proof is by order, not
   # by rate: the main queue stays blocked until a second Ruby thread
   # unlocks a mutex, and that thread waits to do so until debug has
@@ -193,7 +193,7 @@ class TestAppkitParent < Minitest::Test
 
   # A number that names no window is a wrong argument, as a dangling
   # NSView would be in Rust, so it raises ArgumentError
-  # (doc/contributors/design/translation.md).
+  # (docs/contributors/design/translation.md).
   def test_a_number_that_names_no_window_is_refused_before_any_dialog
     messages, = in_child(<<~RUBY)
       #{APPKIT}
@@ -262,7 +262,7 @@ class TestAppkitParent < Minitest::Test
     assert_match(/\AThreadError: You are running RFD in NonWindowed environment/, pick_message)
   end
 
-  # inspect is Ruby's (doc/contributors/design/translation.md), so it
+  # inspect is Ruby's (docs/contributors/design/translation.md), so it
   # looks nothing up: a number that names no window, which debug refuses,
   # inspects freely.
   def test_inspect_looks_no_window_up

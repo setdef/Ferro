@@ -3,13 +3,13 @@
 
 //! Format descriptions, and `format`, `format_into`, and `parse` on every
 //! type (time 0.3.55 `src/format_description`, `src/formatting`,
-//! `src/parsing`; `doc/contributors/design/gems/time.md`,
+//! `src/parsing`; `docs/contributors/design/gems/time.md`,
 //! "Formatting and parsing").
 //!
 //! A description crosses from Ruby as one of four things: a wrapped
 //! `FormatDescriptionV3`, the Symbol `:rfc2822` or `:rfc3339`, an
 //! `Iso8601` configuration's seven settings in an Array, or format items
-//! (`items::Items`, `doc/contributors/design/gems/time.md`,
+//! (`items::Items`, `docs/contributors/design/gems/time.md`,
 //! "Crossing to Rust").
 
 use std::io;
@@ -192,7 +192,7 @@ formatted!(OffsetDateTime, |v| (Some(v.date()), Some(v.time()), Some(v.offset())
 
 /// What time wrote to its writer, and where each of its `write` calls
 /// ended, so Ruby can hand a sink the same calls
-/// (`doc/contributors/design/gems/time.md`, "Formatting and parsing").
+/// (`docs/contributors/design/gems/time.md`, "Formatting and parsing").
 /// time writes each part of a format with `write_all`, and
 /// `Write::write_all` makes one `write` call for what it is given, so a
 /// piece is what one `write_all` wrote. A `write_all` of no bytes makes no
@@ -262,7 +262,7 @@ type Written = (RString, Vec<usize>, Option<usize>, Option<Exception>);
 /// time wrote, where each of its `write` calls ended, and the count time
 /// returned or the failure it stopped with, unraised, so Ruby writes the
 /// pieces to its sink before it raises
-/// (`doc/contributors/design/gems/time.md`, "Formatting and parsing").
+/// (`docs/contributors/design/gems/time.md`, "Formatting and parsing").
 fn format_into<W: Wrapped>(ruby: &Ruby, value: &W, description: Value) -> Result<Written, Error>
 where
     W::Inner: Formatted,
@@ -305,7 +305,7 @@ where
 /// `parse_borrowed::<VERSION>` or `parse_owned::<VERSION>`
 /// (`src/format_description/parse/mod.rs:116-187`) for any version but 1
 /// and 2, whose items `items.rs` parses
-/// (`doc/contributors/design/gems/time.md`,
+/// (`docs/contributors/design/gems/time.md`,
 /// "Versions 1 and 2, and strftime"). Version 3 returns a
 /// `FormatDescriptionV3`; any other fails time's `assert_version!`, which
 /// Rust's compiler would refuse.
@@ -367,7 +367,7 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
         .define_class("FormatDescriptionV3", ruby.class_object())?
         .undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // races for it (docs/contributors/design/gems/time.md, "The GVL and
     // Ractors").
     let _ = <NFormat as magnus::TypedData>::class(ruby);
     native.define_singleton_method(

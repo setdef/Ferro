@@ -10,7 +10,7 @@ require "date"
 
 # Ruby's ::Time stands for Rust's SystemTime, and OffsetDateTime and
 # UtcDateTime convert to and from it and compare with it through time's
-# own impls (doc/contributors/design/gems/time.md,
+# own impls (docs/contributors/design/gems/time.md,
 # "System time"). Ferro::Time is not ::Time, and code in the
 # Ferro namespace names Ruby's with ::Time.
 class TestSystemTime < Minitest::Test

@@ -10,7 +10,7 @@ require "test_helper"
 using Ferro::Time::Ext::InstantExt
 
 # time's InstantExt on monotonic seconds
-# (doc/contributors/design/gems/time.md, "std's Instant").
+# (docs/contributors/design/gems/time.md, "std's Instant").
 class TestInstantExt < Minitest::Test
   include TimeSuite
 

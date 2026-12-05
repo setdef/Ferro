@@ -8,7 +8,7 @@
 require "test_helper"
 
 # ImageData, and the shapes ferro-arboard refuses before arboard sees them
-# (doc/contributors/design/gems/arboard.md, "The image guard").
+# (docs/contributors/design/gems/arboard.md, "The image guard").
 class TestClipboardImageData < Minitest::Test
   include ClipboardSuite
 

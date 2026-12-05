@@ -10,7 +10,7 @@ require "open3"
 require "rbconfig"
 require "tasks/desktop"
 
-# Tests Desktop (doc/contributors/design/gate.md, "The desktop tests"): the variable that lets a test process use the
+# Tests Desktop (docs/contributors/design/gate.md, "The desktop tests"): the variable that lets a test process use the
 # desktop, the guard that refuses the desktop to every other process, the
 # skip where there is no desktop session, and launchd's answer on macOS.
 class TestDesktop < Minitest::Test
@@ -44,7 +44,7 @@ class TestDesktop < Minitest::Test
 
     error = assert_raises(Desktop::Outside) { klass.open("a", size: 2) }
     assert_equal "open shows a window, so only a desktop test may call it. Move the test to the gem's test/desktop/, " \
-      "which the desktop tasks run with FERRO_DESKTOP=1 (doc/contributors/design/gate.md, \"The tripwire\").", error.message
+      "which the desktop tasks run with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, \"The tripwire\").", error.message
     assert Desktop.guarded?(klass.singleton_class, :open)
   end
 

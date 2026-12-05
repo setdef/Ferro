@@ -12,12 +12,12 @@ require "test_helper"
 # query_start and fragment_start with plain u32 arithmetic after its
 # to_u32(..).unwrap() of the path's end, so a release build wraps them
 # where it should panic. The gem puts the Url back and raises
-# ParseError::Overflow (doc/contributors/design/gems/url.md, "Url is an
+# ParseError::Overflow (docs/contributors/design/gems/url.md, "Url is an
 # entity").
 #
 # The Url holds 4 GiB that url writes, and the gem's copy of it another 4
 # GiB, so a child holds about 8 GB however the test builds its Strings
-# (doc/contributors/design/gate.md, "Tests that hold gigabytes"). The
+# (docs/contributors/design/gate.md, "Tests that hold gigabytes"). The
 # Strings it passes are zero bytes, which url percent-encodes to three
 # bytes each and which Ruby allocates without writing, and the child reads
 # the Url through Position slices, not copies of it, so the test's own

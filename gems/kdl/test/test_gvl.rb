@@ -8,7 +8,7 @@
 require "test_helper"
 
 # kdl parses and prints a document with Ruby's global VM lock released, so
-# another Ruby thread runs meanwhile (doc/contributors/design/gems/kdl.md,
+# another Ruby thread runs meanwhile (docs/contributors/design/gems/kdl.md,
 # "The GVL"). The main thread sleeps for a millisecond at a time while a
 # worker thread makes the call: it wakes only when it can take the lock, so
 # a call that held the lock would leave it with a wake or two, those the

@@ -3,7 +3,7 @@
 
 //! Test hooks that read a String's or an Array's length the ways magnus
 //! does, so the tests check the reads the gem's copy of magnus patches
-//! (`doc/contributors/design/repository.md`, "magnus and rb-sys on Ruby
+//! (`docs/contributors/design/repository.md`, "magnus and rb-sys on Ruby
 //! 4.1"). Every gem carries the same copy, so these check it for all of
 //! them. Only a build with the `test-hooks` feature has them (`Cargo.toml`).
 

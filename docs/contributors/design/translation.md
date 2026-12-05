@@ -493,7 +493,7 @@ is not deferred for that reason.
 | an item whose type is `pub(crate)`, or `pub` inside a private module that the crate does not re-export | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral. A value of such a type that the public API hands out (notify-rust's `SPEC_VERSION`) is bound by what the gem's Ruby answers for it |
 | an impl converting into or from a type of another crate that the crate does not re-export (arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`, kdl's `From<kdlv1::KdlDocument>`) | unbound; its counterpart belongs to a gem binding that crate, and the gem's RDoc says what a Rust caller has there. Where no Ferro gem binds that crate's version, as none binds kdl 4.7.1, which is not kdl's latest release, no Ruby value can hold the type, so the impl is impossible to bind, and the RDoc names the crate's method that composes the conversion, where there is one (kdl's `parse_v1`) |
 
-Each gem's design document (`doc/contributors/design/gems/<folder>.md`)
+Each gem's design document (`docs/contributors/design/gems/<folder>.md`)
 says how it marks a deprecated item, and a gem does it one way
 throughout. Deprecated is the crate's word for "prefer another item",
 and the item stays in the crate's public API at that version, so an

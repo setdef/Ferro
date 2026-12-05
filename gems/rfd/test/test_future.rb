@@ -9,7 +9,7 @@ require "test_helper"
 require "blocking_source"
 
 # Future#value waits for rfd's future with the GVL released and an unblocking
-# function (doc/contributors/design/gems/rfd.md, "Futures"). A BlockingSource
+# function (docs/contributors/design/gems/rfd.md, "Futures"). A BlockingSource
 # makes a future that finishes only when the test says: a FIFO on Unix, whose
 # open blocks until a writer comes, and a named pipe on Windows, whose read
 # blocks until its server writes.
@@ -149,7 +149,7 @@ class TestFuture < Minitest::Test
 
   # .await takes the future, so the answer comes once; a later value
   # raises IOError, as a closed IO does
-  # (doc/contributors/design/translation.md).
+  # (docs/contributors/design/translation.md).
   def test_value_uses_the_future_up
     future = read_source
     writer = Thread.new { @source.release("once") }
@@ -161,7 +161,7 @@ class TestFuture < Minitest::Test
   end
 
   # A frozen, shareable value is not consumed (the consumed-value row of
-  # doc/contributors/design/translation.md): a frozen Future cannot record
+  # docs/contributors/design/translation.md): a frozen Future cannot record
   # that it was used up, so each value answers what rfd's future finished
   # with, as the native future keeps it.
   def test_a_frozen_future_answers_its_value_at_each_call
@@ -192,7 +192,7 @@ class TestFuture < Minitest::Test
   end
 
   # A frozen Future holds no Ruby lock, so its waiters wait together in the
-  # native layer, as the error rule in doc/contributors/design/translation.md
+  # native layer, as the error rule in docs/contributors/design/translation.md
   # has a second thread wait rather than be refused, and each gets what the
   # work finished with. A waiter that raised would end before it slept.
   def test_a_second_waiter_on_a_frozen_future_waits_for_the_same_answer

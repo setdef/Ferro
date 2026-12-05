@@ -113,7 +113,7 @@ class TestWindows < Minitest::Test
   # given, and for one at or above 2**32 writes a different image, panics, or
   # may abort the process, which a Ruby process cannot rescue, so the gem
   # refuses it and each shape runs in a child process
-  # (doc/contributors/design/gems/arboard.md, "The image guard"). The PNG step
+  # (docs/contributors/design/gems/arboard.md, "The image guard"). The PNG step
   # sees each size's low 32 bits, and flip_v (src/platform/windows.rs:267-289)
   # the full ones: it allocates a row of width * 4 bytes, and slices height
   # rows of it. A run of arboard alone wrote the 2 by 1 image for a width of
@@ -201,7 +201,7 @@ class TestWindows < Minitest::Test
   # as a negative length, and the copy of the bytes ended the process; and it
   # read 4 GiB and N bytes as N bytes. The copy of magnus each gem carries now
   # reads the length from the String itself
-  # (doc/contributors/design/repository.md, "magnus and rb-sys on Ruby 4.1").
+  # (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby 4.1").
   # So each test below passes the longest String its Ruby can build, and what
   # the gem must answer for it, in place of a size the Ruby cannot reach.
   LONGEST_NARROW_STRING = (2 ** 31) - 2

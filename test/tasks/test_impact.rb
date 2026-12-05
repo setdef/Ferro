@@ -11,7 +11,7 @@ require "tmpdir"
 require_relative "../../tasks/impact"
 
 # Tests how the pre-push gate chooses its checks from the files a push
-# changes (doc/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
+# changes (docs/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
 # and how the base the push replaces is read from git.
 class TestImpact < Minitest::Test
   # Impact reads only a gem's short name, name, and folder.
@@ -129,7 +129,7 @@ class TestImpact < Minitest::Test
 
   def test_documents_select_no_gem_and_run_only_the_repository_s_checks
     paths = %w[
-      doc/contributors/design/gate.md
+      docs/contributors/design/gate.md
       .agents/skills/bind-crate/SKILL.md
       .claude/skills/bind-crate
       README.md
@@ -170,7 +170,7 @@ class TestImpact < Minitest::Test
       .config/mise/windows-x64.env
       .pre-commit-config.yaml
       .gitignore
-      docs/new.md
+      doc/new.md
       README.rdoc
       doc
     ].each do |path|
@@ -430,7 +430,7 @@ class TestImpact < Minitest::Test
 
     assert_predicate renamed, :full?
     assert_equal %w[url arboard], renamed.changed_gems.map(&:short_name)
-    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb", "doc/x.md").changed_gems.map(&:short_name)
+    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb", "docs/x.md").changed_gems.map(&:short_name)
     assert_empty impact("Gemfile.lock", lockfiles: [LOCK, LOCK]).changed_gems
     assert_empty impact("tasks/test.rake").changed_gems
   end

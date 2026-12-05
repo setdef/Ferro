@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Refuses a spec whose `include` nodes lead back to a file already being
-//! read (`doc/contributors/design/gems/usage_lib.md`, "Include cycles").
+//! read (`docs/contributors/design/gems/usage_lib.md`, "Include cycles").
 //!
 //! usage-lib reads an included file with no check for a cycle
 //! (`src/spec/mod.rs:902-940`; its cycle check covers a flagset's `use`

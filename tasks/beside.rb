@@ -9,7 +9,7 @@ require "fileutils"
 
 # A rake task's work run in a child process, a rake or the command the
 # task would run, beside the rake that starts it, which goes on with its
-# other tasks meanwhile (doc/contributors/design/gate.md,
+# other tasks meanwhile (docs/contributors/design/gate.md,
 # "Checks that run beside the others"). What the child prints goes to a
 # log, shown when the rake that started it waits for it, so the two runs'
 # output does not interleave.

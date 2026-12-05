@@ -21,7 +21,7 @@ using Ferro::Time::Ext::SystemTimeExt
 
 # time's own tests in <tt>tests/integration/ext.rs</tt>, ported, with the
 # refinements in scope as Rust's tests bring the traits in with +use+
-# (doc/contributors/design/translation.md). A std +Duration+ is a
+# (docs/contributors/design/translation.md). A std +Duration+ is a
 # Rational number of seconds.
 class TestPortExt < Minitest::Test
   include TimeSuite

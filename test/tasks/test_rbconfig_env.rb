@@ -14,7 +14,7 @@ require "tmpdir"
 # script: every RbConfig entry as RBCONFIG_<key>, except on Windows, where
 # keys that differ only in case would arrive as one variable, so bindgen
 # lost CPPFLAGS and with it -DSIZEOF_RB_LEN_T=8
-# (doc/contributors/design/repository.md, "Builds"). Each test writes the
+# (docs/contributors/design/repository.md, "Builds"). Each test writes the
 # gem's real Makefile with its real extconf.rb.
 class TestRbconfigEnv < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

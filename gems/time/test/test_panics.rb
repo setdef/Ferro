@@ -9,7 +9,7 @@ require "test_helper"
 
 # Where time panics, the gem raises RangeError with time's own message,
 # checked before time runs, and Rust's own words for an integer division
-# by zero (doc/contributors/design/translation.md). The Rust tests
+# by zero (docs/contributors/design/translation.md). The Rust tests
 # compare each message with the panic time really raises; these check
 # the Ruby side gets them.
 class TestPanics < Minitest::Test
@@ -48,7 +48,7 @@ class TestPanics < Minitest::Test
   end
 
   # Rust picks Mul<i32> for an integer literal; an Integer outside it is
-  # refused by magnus before time runs (doc/contributors/design/gems/time.md,
+  # refused by magnus before time runs (docs/contributors/design/gems/time.md,
   # "Numbers").
   def test_an_integer_scalar_is_an_i32
     assert_equal Duration.seconds((2 ** 31) - 1), Duration::SECOND * ((2 ** 31) - 1)

@@ -3,7 +3,7 @@
 
 # The ferro-usage_lib gem's Cargo workspace. It ships in the gem beside
 # Cargo.lock, so an installed gem compiles against exactly the dependency
-# versions this repository tests (doc/contributors/design/repository.md).
+# versions this repository tests (docs/contributors/design/repository.md).
 
 [workspace]
 members = ["ext/ferro_usage_lib"]
@@ -14,7 +14,7 @@ resolver = "2"
 # 4.1's lengths and indices as rb_len_t, which RubyInstaller's Ruby makes
 # 64 bits where long is 32, and it reads a String's and an Array's length
 # from Ruby's structures, since rb-sys's compiled C returns them as long
-# (doc/contributors/design/repository.md, "Builds"). The gem ships the
+# (docs/contributors/design/repository.md, "Builds"). The gem ships the
 # folder, so an installed gem builds the same, and Cargo.lock names it as
 # a path package, so --locked holds. It goes when magnus and rb-sys
 # releases make both changes unneeded.
@@ -23,13 +23,13 @@ resolver = "2"
 # into one target directory during development, where Cargo tells path
 # packages apart by their path in the workspace, so copies at one path
 # would share one build that each gem's compile made stale for the next
-# (doc/contributors/design/repository.md, "A crate patched in vendor/").
+# (docs/contributors/design/repository.md, "A crate patched in vendor/").
 [patch.crates-io]
 magnus = { path = "vendor/magnus_usage_lib" }
 
 # Keep symbols in released builds, as the other gems do, so a crash or panic
 # backtrace from an installed gem names Ferro's and usage's functions. Debug
-# info stays off (doc/contributors/design/repository.md, "Builds"). Profiles
+# info stays off (docs/contributors/design/repository.md, "Builds"). Profiles
 # take effect only at the workspace root, so this lives here, beside the
 # lockfile the gem ships.
 [profile.release]

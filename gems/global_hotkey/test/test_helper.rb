@@ -19,7 +19,7 @@ ClassLookups.watch
 
 # A manager registers its hotkeys with the session on macOS and Windows,
 # so only the desktop tests, in test/desktop/, make one in the test process
-# (doc/contributors/design/gate.md, "The tripwire").
+# (docs/contributors/design/gate.md, "The tripwire").
 Desktop.guard(Ferro::GlobalHotkey::GlobalHotKeyManager.singleton_class, :new,
   "GlobalHotKeyManager.new makes a manager that registers hotkeys with this session")
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Drops a value on a thread of its own, and waits at exit for every such
-//! drop to end (`doc/contributors/design/gems/arboard.md`, "A clipboard's
+//! drop to end (`docs/contributors/design/gems/arboard.md`, "A clipboard's
 //! lifetime").
 //!
 //! Ruby frees a clipboard during a GC sweep, holding the GVL, and a free

@@ -41,7 +41,7 @@ require "rbs"
 # marked +:nodoc:+, a helper such as Arguments. Ruby must make each a
 # private constant, so a caller who names it from outside gets NameError
 # rather than code with no compatibility promise
-# (doc/contributors/design/repository.md, "Builds"). A class that a public
+# (docs/contributors/design/repository.md, "Builds"). A class that a public
 # file also declares, which an internal file reopens to declare a constant
 # of its own, is public and not checked.
 class RbsParity

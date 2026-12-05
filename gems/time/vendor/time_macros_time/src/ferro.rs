@@ -3,7 +3,7 @@
 
 //! What ferro-time asks of time-macros: each macro run on a String, and
 //! what it expanded to, read back as numbers
-//! (`doc/contributors/design/gems/time.md`, "Macros").
+//! (`docs/contributors/design/gems/time.md`, "Macros").
 //!
 //! Each function lexes the String as rustc lexes a macro's input, runs
 //! time-macros' own entry point on the tokens, and reads its expansion: a
@@ -269,7 +269,7 @@ pub const BYTE_ESCAPE_OVERFLOW: &str = "attempt to multiply with overflow";
 /// parser counts nesting in a `u8` and stops past this
 /// (`src/format_description/parse/lexer_ast.rs:495-515`), while time-macros
 /// has no limit and recurses at every level, toward a native stack
-/// overflow (`doc/contributors/design/gems/time.md`, "Macros").
+/// overflow (`docs/contributors/design/gems/time.md`, "Macros").
 pub const MAX_DEPTH: u32 = 255;
 
 /// The refusal of a description nested deeper than `MAX_DEPTH`, in the

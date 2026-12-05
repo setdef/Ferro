@@ -5,7 +5,7 @@
 # Builds a gem's precompiled musl Linux gem inside the Alpine image that
 # carries the Ruby Fledge builds with, then installs it into a container of
 # the same image that has no compiler and no Rust, and loads it
-# (doc/contributors/design/repository.md, "Precompiled gems").
+# (docs/contributors/design/repository.md, "Precompiled gems").
 #
 #   .github/scripts/musl-gem.sh IMAGE GEM [TAG]
 #

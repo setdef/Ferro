@@ -9,7 +9,7 @@ require "test_helper"
 
 # A class method that makes a new value answers an instance of its receiver,
 # as Class#new does, and one that looks up a predefined value answers that
-# value (doc/contributors/design/translation.md, "A class method that makes
+# value (docs/contributors/design/translation.md, "A class method that makes
 # a value").
 class TestSubclass < Minitest::Test
   include HotkeySuite

@@ -47,7 +47,7 @@ class TestError < Minitest::Test
   end
 
   # arboard's Unknown has a named field, so a pattern names it as Rust's
-  # does, `Unknown { description }` (doc/contributors/design/translation.md).
+  # does, `Unknown { description }` (docs/contributors/design/translation.md).
   def test_unknown_matches_by_the_name_of_its_field
     error = Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
 

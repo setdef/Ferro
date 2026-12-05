@@ -30,7 +30,7 @@ require "rbconfig"
 #
 # It also holds the lock that keeps a test's child process, which holds a
 # String of 2 GiB or more, from running beside another's, in any gem's
-# tests (doc/contributors/design/gate.md, "Tests that hold gigabytes").
+# tests (docs/contributors/design/gate.md, "Tests that hold gigabytes").
 module TestWatchdog
   # Seconds a test may take.
   LIMIT = Float(ENV.fetch("FERRO_TEST_TIMEOUT", "60"))

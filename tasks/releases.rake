@@ -9,7 +9,7 @@ require_relative "release"
 require_relative "version_files"
 
 # Replaces bundler/gem_tasks, whose v0.1.0 tags would collide between gems
-# (doc/contributors/design/repository.md). release:<gem>:tag[X.Y.Z,COMMIT]
+# (docs/contributors/design/repository.md). release:<gem>:tag[X.Y.Z,COMMIT]
 # tags a trunk commit for Cutter to release at the version the commit's CI
 # run says it would release as, and pushes only the tag; agents may run it
 # once the gate and CI pass for that commit. release:<gem> also tags and

@@ -19,7 +19,7 @@ require "tasks/class_lookups"
 ClassLookups.watch
 
 # A clipboard is the session's, so only the desktop tests, in
-# test/desktop/, open one (doc/contributors/design/gate.md, "The tripwire").
+# test/desktop/, open one (docs/contributors/design/gate.md, "The tripwire").
 Desktop.guard(Ferro::Arboard::Clipboard.singleton_class, :new, "Clipboard.new opens this session's clipboard")
 
 # The desktop tests drive the real system clipboard, so they overwrite
@@ -59,7 +59,7 @@ module ClipboardSuite
   # (x11.rs:233-242), and so does a child process that takes a selection this
   # process owns. A test that writes the selection before the thread reaches
   # the event then reads nothing back, so one test's clear could fail whichever
-  # test ran next (doc/contributors/design/gems/arboard.md, "A write right
+  # test ran next (docs/contributors/design/gems/arboard.md, "A write right
   # after a clear, on X11").
   #
   # So after each desktop test on X11, the suite waits until the thread

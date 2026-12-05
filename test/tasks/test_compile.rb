@@ -15,7 +15,7 @@ require_relative "../../tasks/test_shard"
 # RB_SYS_CARGO_MANIFEST_DIR once per rake run to the first gem's crate, and
 # each Makefile's ?= let that win, so the second gem compiled the first
 # gem's crate and shipped a stale extension
-# (doc/contributors/design/repository.md, "Builds"). This
+# (docs/contributors/design/repository.md, "Builds"). This
 # loads the real Rakefile, with every gem's extension task, in a child
 # rake and runs the task.
 class TestCompile < Minitest::Test

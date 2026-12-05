@@ -9,7 +9,7 @@ require "test_helper"
 require_relative "../../tasks/pin_check"
 
 # Tests the check that every gem links the same magnus and rb-sys
-# (doc/contributors/design/repository.md), on lockfiles shaped like Cargo's.
+# (docs/contributors/design/repository.md), on lockfiles shaped like Cargo's.
 class TestPinCheck < Minitest::Test
   REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 
@@ -70,7 +70,7 @@ class TestPinCheck < Minitest::Test
   end
 
   # A gem that vendors magnus, patched, locks it as a path package, with no
-  # source (doc/contributors/design/repository.md, "Builds").
+  # source (docs/contributors/design/repository.md, "Builds").
   def test_a_vendored_magnus_of_the_same_version_passes
     pins = check({ "ferro-a" => lock, "ferro-b" => lock(magnus_source: nil) })
 

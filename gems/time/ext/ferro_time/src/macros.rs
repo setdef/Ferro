@@ -3,7 +3,7 @@
 
 //! time's macros (time 0.3.55 `src/macros.rs`), run on a Ruby String by
 //! time-macros 0.2.32's own parsers, vendored in `vendor/time_macros_time`
-//! (`doc/contributors/design/gems/time.md`, "Macros"). `date!` to
+//! (`docs/contributors/design/gems/time.md`, "Macros"). `date!` to
 //! `timestamp!` answer the numbers the macro's expansion hands time's
 //! constructors, and the Ruby side builds the value from them.
 //! `format_description!` answers the items of a version 1 or 2 expansion,
@@ -594,7 +594,7 @@ mod tests {
             );
             // With large-dates, time's parser refuses version 3's last_two
             // years, which time-macros accepts
-            // (doc/contributors/design/gems/time.md, "Large dates").
+            // (docs/contributors/design/gems/time.md, "Large dates").
             if cfg!(feature = "large-dates") && input.contains("last_two") {
                 assert!(parse_owned::<3>(&input).is_err(), "{input}");
                 assert!(

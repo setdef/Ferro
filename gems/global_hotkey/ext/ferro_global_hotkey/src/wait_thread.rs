@@ -3,7 +3,7 @@
 
 //! Runs a Linux manager call on a thread of its own, so that an interrupt
 //! and the process's exit end the Ruby call
-//! (`doc/contributors/design/gems/global_hotkey.md`, "Manager calls on
+//! (`docs/contributors/design/gems/global_hotkey.md`, "Manager calls on
 //! Linux").
 //!
 //! `register`, `unregister`, and their `_all` forms send their work to the
@@ -29,9 +29,9 @@
 //! it ends a Rust program's.
 //!
 //! This is ferro-notify_rust's `wait_thread.rs` (`gems/notify_rust`;
-//! `doc/contributors/design/gems/notify_rust.md`, "A wait for the person on
+//! `docs/contributors/design/gems/notify_rust.md`, "A wait for the person on
 //! Linux"), itself ferro-arboard's (`gems/arboard`;
-//! `doc/contributors/design/gems/arboard.md`, "A write that waits"), without
+//! `docs/contributors/design/gems/arboard.md`, "A write that waits"), without
 //! the pumping of a main run loop and the turn with a clipboard. Their
 //! author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT with the
 //! rest of ferro-global_hotkey.

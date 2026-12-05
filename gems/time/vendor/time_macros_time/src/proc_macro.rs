@@ -4,7 +4,7 @@
 //! The part of the compiler's `proc_macro` API that time-macros calls,
 //! over proc-macro2's own lexer and token types, so time-macros' parsers
 //! run in a program rather than in rustc
-//! (`doc/contributors/design/gems/time.md`, "Macros").
+//! (`docs/contributors/design/gems/time.md`, "Macros").
 //!
 //! The compiler's types panic outside a procedural macro, and
 //! proc-macro2's differ from them in two places time-macros relies on: a

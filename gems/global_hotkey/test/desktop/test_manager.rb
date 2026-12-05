@@ -135,7 +135,7 @@ class TestManager < Minitest::Test
   # a frozen one is shareable and another Ractor gets the object itself.
   # Windows' holds an HWND, a raw pointer (windows/mod.rs:25-27), and so is
   # neither Send nor Sync: Ruby cannot make it shareable, and it crosses
-  # to no Ractor, frozen or not (doc/contributors/design/gems/
+  # to no Ractor, frozen or not (docs/contributors/design/gems/
   # global_hotkey.md, "Ractors"). Linux's is in test/test_linux_manager.rb.
   def test_a_frozen_manager_crosses_to_another_ractor_only_where_the_crate_lets_it
     skip_unless_platform(:macos) unless PLATFORM == :windows
@@ -170,7 +170,7 @@ class TestManager < Minitest::Test
   # A frozen manager shared between Ractors reaches Carbon from each, and
   # Carbon's RegisterEventHotKey is not thread safe (CarbonEvents.h), so the
   # gem takes one lock in the process around every call that reaches Carbon
-  # (doc/contributors/design/gems/global_hotkey.md, "Carbon's lock"). The
+  # (docs/contributors/design/gems/global_hotkey.md, "Carbon's lock"). The
   # test build's probe counts the calls inside the lock and the most there
   # were at once; two Ractors that register and unregister together must
   # never be seen in Carbon together. Removing the lock makes the peak 2.

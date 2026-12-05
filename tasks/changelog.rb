@@ -9,7 +9,7 @@
 #
 # Each gem keeps a Keep a Changelog file whose Unreleased section collects
 # changes since its last tag. Cutter dates that section and moves the
-# links at release time (doc/contributors/design/repository.md,
+# links at release time (docs/contributors/design/repository.md,
 # "Releasing through Cutter"); this class only reads the file, to say
 # whether a release has an entry to publish and whether a version already
 # has its section.

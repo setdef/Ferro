@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's operations with std's `Duration`
-//! (`doc/contributors/design/translation.md`: any Numeric number of
+//! (`docs/contributors/design/translation.md`: any Numeric number of
 //! seconds in, a Rational number of seconds out).
 //!
 //! Ruby hands a std `Duration` over as its whole seconds and nanoseconds,
@@ -27,7 +27,7 @@ use crate::{duration, frozen, frozen_option, guarded, Failure};
 
 /// A std `Duration` from Ruby's `[seconds, nanoseconds]`. magnus refuses
 /// seconds outside `u64` with `RangeError`, as it refuses every Integer
-/// outside a Rust parameter's type (`doc/contributors/design/gems/time.md`,
+/// outside a Rust parameter's type (`docs/contributors/design/gems/time.md`,
 /// "Numbers").
 #[derive(Clone, Copy)]
 pub struct Std(pub StdDuration);

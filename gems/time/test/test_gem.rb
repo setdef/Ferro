@@ -10,7 +10,7 @@ require "test_helper"
 # The gem names the time it binds in one place a user reads (README), one
 # a tool reads (metadata), and two Cargo reads (manifest, lockfile). They
 # must agree, and the features must be the ones
-# doc/contributors/design/gems/time.md, "Builds and dependencies", lists.
+# docs/contributors/design/gems/time.md, "Builds and dependencies", lists.
 class TestGem < Minitest::Test
   ROOT = TimeSuite::ROOT
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-time.gemspec"))
@@ -23,10 +23,10 @@ class TestGem < Minitest::Test
     assert_equal locked("time"), SPEC.metadata.fetch("time_version")
   end
 
-  # The features doc/contributors/design/cargo-features.md builds in are on,
+  # The features docs/contributors/design/cargo-features.md builds in are on,
   # the ones it drops (serde, rand, quickcheck) are off, and large-dates is
   # the gem's own feature, forwarding to time's and to the vendored
-  # time-macros', which an installer chooses (doc/contributors/design/gems/time.md, "Large dates").
+  # time-macros', which an installer chooses (docs/contributors/design/gems/time.md, "Large dates").
   def test_the_manifest_pins_that_time_and_offers_large_dates
     manifest = File.read(File.join(ROOT, "ext/ferro_time/Cargo.toml"))
     time = manifest[/^time = .*$/]

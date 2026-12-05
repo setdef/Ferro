@@ -24,7 +24,7 @@ class TestGem < Minitest::Test
 
   # The crate's default features come from the native crate's own default,
   # so --no-default-features can leave them out, and that default is the
-  # crate's (doc/contributors/design/cargo-features.md).
+  # crate's (docs/contributors/design/cargo-features.md).
   def test_the_manifest_pins_that_usage_lib_with_its_defaults
     manifest = File.read(File.join(ROOT, "ext/ferro_usage_lib/Cargo.toml"))
 

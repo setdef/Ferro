@@ -12,7 +12,7 @@
 //! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
 //! the inputs idna is known to panic on are refused first
-//! (`doc/contributors/design/gems/idna.md`, "Inputs idna panics on").
+//! (`docs/contributors/design/gems/idna.md`, "Inputs idna panics on").
 
 mod callback;
 mod deprecated;
@@ -73,7 +73,7 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The message of the `Error` a panic raises
-/// (`doc/contributors/design/gems/idna.md`, "Errors").
+/// (`docs/contributors/design/gems/idna.md`, "Errors").
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("idna panicked: {}", panic.0)
 }
@@ -106,7 +106,7 @@ pub(crate) fn errors(ruby: &Ruby, error: &idna::Errors) -> Error {
 
 /// The class a caught panic raises, under `Ferro::Idna`: the gem's base
 /// `Error`, never the crate's `Errors`, which idna's own results raise
-/// (`doc/contributors/design/translation.md`, the error rule).
+/// (`docs/contributors/design/translation.md`, the error rule).
 pub(crate) const PANIC_CLASS: &str = "Error";
 
 /// `Errors`' `Debug` text (`src/lib.rs:64`), formatted by Rust so Ruby's
@@ -158,7 +158,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     // Ruby never allocates a deny list: the functions below make one, so
     // idna's panicking assertions are refused first
-    // (doc/contributors/design/gems/idna.md, "AsciiDenyList").
+    // (docs/contributors/design/gems/idna.md, "AsciiDenyList").
     native
         .define_class("AsciiDenyList", ruby.class_object())?
         .undef_default_alloc_func();
@@ -167,7 +167,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // to fill it, and the loser would block in the lock, holding its
     // Ractor's GVL, while the winner looks the class up, which allocates and
     // may wait at a GC barrier for that same Ractor
-    // (doc/contributors/design/gems/idna.md, "The GVL and Ractors").
+    // (docs/contributors/design/gems/idna.md, "The GVL and Ractors").
     let _ = <uts46::DenyList as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "ascii_deny_list_new",

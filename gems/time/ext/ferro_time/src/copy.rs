@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The copy another Ractor gets of a mutable value, `Parsed` or an
-//! iterator (`doc/contributors/design/gems/time.md`,
+//! iterator (`docs/contributors/design/gems/time.md`,
 //! "Copies between Ractors").
 //!
 //! Ruby 4.0 copies an unshareable object for another Ractor with `clone`,
@@ -99,7 +99,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     let class = native.define_class("Snapshot", ruby.class_object())?;
     class.undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (doc/contributors/design/gems/time.md, "The GVL and
+    // races for it (docs/contributors/design/gems/time.md, "The GVL and
     // Ractors").
     let _ = <Snapshot as magnus::TypedData>::class(ruby);
     class.define_private_method("_dump_data", method!(refuse_marshal, 0))?;

@@ -1371,7 +1371,7 @@ long comment can reach.
 When no thread can start (the system refuses the stack, or has run out of
 threads), the call runs on the calling thread, as kdl would, since the
 gem's own machinery is not a source of errors
-(`doc/contributors/design/translation.md`).
+(`docs/contributors/design/translation.md`).
 
 ### Dropping a document
 

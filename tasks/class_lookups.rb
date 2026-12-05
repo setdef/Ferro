@@ -8,7 +8,7 @@
 require "minitest"
 
 # Fails the test that makes magnus look a wrapped type's class up, once the
-# gem is loaded (doc/contributors/design/translation.md, "Ractors").
+# gem is loaded (docs/contributors/design/translation.md, "Ractors").
 #
 # magnus finds the Ruby class of each type a gem wraps the first time
 # Ruby wraps one, by calling <tt>Object.const_get("Ferro::Gem::Type")</tt>
@@ -76,7 +76,7 @@ module ClassLookups
       names = paths.uniq.join(", ")
       "magnus looked up #{names} while the test ran, so Init_ has not resolved it. " \
         "Call `<Type as magnus::TypedData>::class(ruby)` for each wrapped type in " \
-        "Init_ (doc/contributors/design/translation.md, \"Ractors\")."
+        "Init_ (docs/contributors/design/translation.md, \"Ractors\")."
     end
   end
 end

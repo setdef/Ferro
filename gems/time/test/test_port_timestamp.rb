@@ -24,7 +24,7 @@ using Ferro::Time::SystemTimeArithmetic
 # in test_port_std_duration.rb, with time's other tests of std's Duration.
 # <tt>system_time_sub_timestamp</tt> needs <tt>Sub</tt> with a SystemTime on
 # the left, which the refinement SystemTimeArithmetic binds
-# (doc/contributors/design/gems/time.md, "System time"). The rest are all
+# (docs/contributors/design/gems/time.md, "System time"). The rest are all
 # here.
 class TestPortTimestamp < Minitest::Test
   include TimeSuite
@@ -921,7 +921,7 @@ class TestPortTimestamp < Minitest::Test
 
   # <tt>timestamp.rs:954</tt>, +system_time_sub_timestamp+: Sub with a
   # SystemTime on the left is the refinement SystemTimeArithmetic
-  # (doc/contributors/design/gems/time.md, "System time").
+  # (docs/contributors/design/gems/time.md, "System time").
   def test_system_time_sub_timestamp
     assert_equal Duration::ZERO, ::Time.at(0) - stamp("0")
     assert_equal Duration.seconds(-5), ::Time.at(-5) - stamp("0")

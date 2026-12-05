@@ -11,7 +11,7 @@ require "rb_sys/extensiontask"
 #
 # rb_sys finds the crate by running cargo metadata in the working directory.
 # Rake runs at the repository root, and each gem is its own Cargo workspace
-# (doc/contributors/design/repository.md), so this task asks Cargo from
+# (docs/contributors/design/repository.md), so this task asks Cargo from
 # inside the gem. Every other path stays relative to the root. It takes no
 # gemspec: rake-compiler would stage the gemspec's files, which are relative
 # to the gem, for native gems Ferro does not build.
@@ -72,7 +72,7 @@ class FerroExtensionTask < RbSys::ExtensionTask
   # compile:assume:<gem>, which a rake runs once the gem's extension is
   # compiled at the commit it checks, by itself or by the rake that started
   # it, and which leaves every later compile of the gem in that rake
-  # nothing to do (doc/contributors/design/gate.md, "Checks that run beside
+  # nothing to do (docs/contributors/design/gate.md, "Checks that run beside
   # the others"). Without it each rake that compiles the gem runs its
   # extconf.rb, make, and make install again, since the rb_sys:env:default
   # task every Makefile depends on is a task, not a file, and so always

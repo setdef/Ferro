@@ -9,7 +9,7 @@ require_relative "test_helper"
 
 # A class method that looks up a closed enum's predefined value answers that
 # value whatever its receiver, as Rust's enum has no other values
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass).
 class TestSubclassEnums < Minitest::Test
   include UsageSuite
@@ -17,7 +17,7 @@ class TestSubclassEnums < Minitest::Test
   # Each enum with the classes' own word for its first variant, which
   # +from_str+ reads.
   # A build without the markdown feature has no MarkdownTheme
-  # (doc/contributors/design/gems/usage_lib.md, "Cargo features").
+  # (docs/contributors/design/gems/usage_lib.md, "Cargo features").
   MARKDOWN = U.const_defined?(:Docs, false) && U::Docs.const_defined?(:Markdown, false)
 
   ENUMS = [

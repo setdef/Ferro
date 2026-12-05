@@ -134,7 +134,7 @@ offsets wrap, and through `set_fragment` in Rust, which makes the `Url`
 too long with no offset to wrap, since a debug build panics at the
 addition instead. Rust's tests of 4 GiB hold a lock, so that one runs at
 a time. Each of Ruby's runs in a child that ends before the next begins,
-under the gate's memory lock (`doc/contributors/design/gate.md`, "Tests
+under the gate's memory lock (`docs/contributors/design/gate.md`, "Tests
 that hold gigabytes"). It holds the `Url` and the gem's copy of it, about
 8 GB, and passes zero bytes, which url encodes to `%00`, so that the
 Strings the test builds cost almost nothing beside those.

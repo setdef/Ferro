@@ -12,7 +12,7 @@ require "tmpdir"
 
 # arboard's Clipboard is Send and Sync (src/lib.rs:510-516), so the extension
 # is marked Ractor-safe and a frozen clipboard may be shared
-# (doc/contributors/design/gems/arboard.md, "Ractors"). Without
+# (docs/contributors/design/gems/arboard.md, "Ractors"). Without
 # rb_ext_ractor_safe, every call from a non-main Ractor raises
 # Ractor::UnsafeError.
 #
@@ -25,7 +25,7 @@ require "tmpdir"
 # ractor.c:781-790, thread.c:170-178 and :1535 at v4.0.9), and Minitest and the
 # test watchdog always keep threads asleep here. A child process has only its
 # main thread. Elsewhere the script runs in this process.
-# doc/contributors/design/gems/arboard.md, "Ruby 4.0's Ractor barrier on
+# docs/contributors/design/gems/arboard.md, "Ruby 4.0's Ractor barrier on
 # Windows", has the evidence.
 class TestRactor < Minitest::Test
   include ClipboardSuite
@@ -94,7 +94,7 @@ class TestRactor < Minitest::Test
   # object: the send is refused, with Ruby 4.0's TypeError (the class has no
   # allocator) or Ruby 4.1's Ractor::Error (the class has no Marshal hook to
   # copy it with). Only a frozen clipboard crosses, as shared
-  # (doc/contributors/design/gems/arboard.md, "Ractors"). The script runs in a
+  # (docs/contributors/design/gems/arboard.md, "Ractors"). The script runs in a
   # lambda, so its locals stay out of the binding every script shares, where
   # another script's Ractor block would see them as outer variables.
   def test_an_unfrozen_clipboard_is_refused_to_another_ractor
@@ -117,7 +117,7 @@ class TestRactor < Minitest::Test
   # another Ractor may share. Ruby 4.0 copies with clone, which raises the
   # TypeError of initialize_copy. Ruby 4.1 copies a plain object field by
   # field, so each builder holds a Native::NoClone, a typed data object with
-  # no Marshal hook, which Ruby 4.1 refuses (doc/contributors/design/gems/
+  # no Marshal hook, which Ruby 4.1 refuses (docs/contributors/design/gems/
   # arboard.md, "Builders").
   def test_a_builder_is_refused_to_another_ractor_even_over_a_shared_clipboard
     refusals = run_script(<<~RUBY)

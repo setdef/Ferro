@@ -8,7 +8,7 @@
 require "test_helper"
 
 # usage's errors as Ruby classes (usage-lib 7.5.0 src/error.rs, src/miette.rs;
-# doc/contributors/design/gems/usage_lib.md, "Errors").
+# docs/contributors/design/gems/usage_lib.md, "Errors").
 class TestError < Minitest::Test
   include UsageSuite
 
@@ -69,7 +69,7 @@ class TestError < Minitest::Test
 
   # Each variant with named fields answers them by usage's names, as Rust's
   # `UsageErr::MissingGroup { group, members }` pattern gives them
-  # (src/error.rs:20-169; doc/contributors/design/translation.md, "a
+  # (src/error.rs:20-169; docs/contributors/design/translation.md, "a
   # variant's fields with names").
   def test_each_struct_variant_answers_its_fields_by_name
     span = M::SourceSpan.from([0, 5])

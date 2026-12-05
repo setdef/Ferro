@@ -12,7 +12,7 @@ require_relative "setup"
 # RubyInstaller's Ruby, as CI's Windows job sets it
 # (.github/workflows/ci.yml): tasks/setup.rb runs bundle install through
 # it, and .githooks/pre-push the gate
-# (doc/contributors/design/setup.md, "Windows"). Adapted from Tokra's
+# (docs/contributors/design/setup.md, "Windows"). Adapted from Tokra's
 # tasks/windows_env.rb (setdef/Tokra, plan 074).
 #
 # RubyInstaller's Ruby is a MinGW build, and rb-sys refuses to build it
@@ -27,7 +27,7 @@ require_relative "setup"
 # RubyInstaller looks for its MSYS2 in MSYS2_PATH, beside Ruby, at
 # C:\msys64, in the registry, and among PATH's entries for an MSYS2's
 # root. Under mise, MSYS2_PATH names the MSYS2 that mise installs
-# (doc/contributors/design/setup.md, "The Ruby pins"). When it is unset,
+# (docs/contributors/design/setup.md, "The Ruby pins"). When it is unset,
 # as for a Ruby of your own, and PATH leads to an MSYS2 (an entry that is
 # its usr/bin or its ucrt64/bin, as in an MSYS2's own bash) with the
 # UCRT64 compiler, Ruby builds gems with that one. Git for Windows'

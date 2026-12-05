@@ -9,7 +9,7 @@ require_relative "test_helper"
 
 # A builder a subclass asks for builds the subclass's value, and a subclass of
 # a builder is a builder of its own class
-# (doc/contributors/design/translation.md, the rows for a class method on a
+# (docs/contributors/design/translation.md, the rows for a class method on a
 # subclass).
 class TestSubclassBuilders < Minitest::Test
   include UsageSuite

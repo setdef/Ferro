@@ -97,7 +97,7 @@ class TestPackageCheck < Minitest::Test
   # Full mode installs a gem once with no options, then once per option set
   # with the set's arguments after --, each into a GEM_HOME of its own, and
   # each smoke script learns from FERRO_OPTIONS which build it runs
-  # (doc/contributors/design/cargo-features.md).
+  # (docs/contributors/design/cargo-features.md).
   def test_full_mode_installs_each_option_set_and_names_it_to_the_smoke_script
     smoke = %(require "fixture"\nputs [Fixture::PART, ENV.fetch("FERRO_OPTIONS", "default"), Gem.dir].join(" "))
     sets = { "fixture:big" => %w[--features=big], "fixture:small" => %w[--no-default-features] }

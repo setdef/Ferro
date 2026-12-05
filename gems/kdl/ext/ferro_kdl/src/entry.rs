@@ -9,7 +9,7 @@
 //! the top of a tree of its own (`place.rs`). A parse runs as a document's
 //! does, without the GVL and on a large stack, since the parser's recovery
 //! from a bad entry reads a block comment after it recursively, as it does
-//! after an identifier (`doc/contributors/design/gems/kdl.md`,
+//! after an identifier (`docs/contributors/design/gems/kdl.md`,
 //! "Identifiers").
 
 use kdl::{KdlEntry, KdlEntryFormat, KdlError, KdlValue};
@@ -485,7 +485,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // the copy gives it one (`place.rs`).
     define_copies!(native.define_class("Entry", ruby.class_object())?, Entry);
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-    // Ractor races for it (doc/contributors/design/gems/kdl.md, "Ractors").
+    // Ractor races for it (docs/contributors/design/gems/kdl.md, "Ractors").
     let _ = <Entry as magnus::TypedData>::class(ruby);
     native.const_set("ARGUMENT_OUT_OF_RANGE", ARGUMENT_OUT_OF_RANGE)?;
     native.const_set("NO_SUCH_PROPERTY", NO_SUCH_PROPERTY)?;

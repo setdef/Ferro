@@ -8,7 +8,7 @@
 require "rbconfig"
 
 # Which test processes may use the desktop of the session that runs them
-# (doc/contributors/design/gate.md, "The desktop tests").
+# (docs/contributors/design/gate.md, "The desktop tests").
 #
 # Some of each gem's tests use the session's desktop: they write the
 # clipboard, show notifications and dialogs, and register hotkeys for
@@ -95,7 +95,7 @@ module Desktop
       return if allowed?(env)
 
       message = "#{what}, so only a desktop test may call it. Move the test to the gem's test/desktop/, " \
-        "which the desktop tasks run with #{VARIABLE}=1 (doc/contributors/design/gate.md, \"The tripwire\")."
+        "which the desktop tasks run with #{VARIABLE}=1 (docs/contributors/design/gate.md, \"The tripwire\")."
       guard = Module.new do
         define_method(name) do |*arguments, **options, &block|
           raise Outside, message unless stand_in&.call

@@ -226,7 +226,7 @@ class TestMacOSNotifications < Minitest::Test
   end
 
   # NotificationHandle.new makes a handle in the class it is called on, as
-  # Class#new does (doc/contributors/design/translation.md, "A class method
+  # Class#new does (docs/contributors/design/translation.md, "A class method
   # that makes a value"), with and without a block.
   def test_notification_handle_new_on_a_subclass_answers_an_instance_of_it
     outcome, = in_child(<<~RUBY)

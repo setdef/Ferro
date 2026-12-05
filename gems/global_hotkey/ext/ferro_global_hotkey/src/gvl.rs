@@ -5,7 +5,7 @@
 //! the manager's other waits the same way: the Linux manager's, which wait
 //! on a thread of the gem's (`wait_thread.rs`), and macOS's, which wait for
 //! Carbon's lock (`carbon.rs`) and then call Carbon
-//! (`doc/contributors/design/gems/global_hotkey.md`, "The GVL").
+//! (`docs/contributors/design/gems/global_hotkey.md`, "The GVL").
 //!
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an
@@ -52,9 +52,9 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! The design is ferro-rfd's (`gems/rfd`; `doc/contributors/design/gems/rfd.md`,
+//! The design is ferro-rfd's (`gems/rfd`; `docs/contributors/design/gems/rfd.md`,
 //! "The GVL"), itself ferro-arboard's
-//! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! (`docs/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"), whose author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT
 //! with the rest of ferro-global_hotkey. magnus 0.9.4 does not wrap
 //! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.

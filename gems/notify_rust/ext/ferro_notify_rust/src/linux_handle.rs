@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Linux `NotificationHandle`, and the calls that show a notification and
-//! make one (`doc/contributors/design/gems/notify_rust.md`, "Showing and
+//! make one (`docs/contributors/design/gems/notify_rust.md`, "Showing and
 //! handles").
 
 use std::future::Future;
@@ -27,7 +27,7 @@ use crate::{descriptors, error, gvl, panic_of, values};
 ///
 /// It takes the turns Rust's borrow checker hands out, at run time, as a
 /// reader-writer lock does (`lock.rs`;
-/// `doc/contributors/design/gems/notify_rust.md`, "The Linux handle's lock"). A
+/// `docs/contributors/design/gems/notify_rust.md`, "The Linux handle's lock"). A
 /// wait, `close`, their async forms, `id`, and the field readers take a shared
 /// turn, as notify-rust's `&self` methods borrow the handle, so
 /// `wait_for_action_async` and `close_async` run together, as notify-rust's own
@@ -44,7 +44,7 @@ use crate::{descriptors, error, gvl, panic_of, values};
 /// `close` take `self` (`src/xdg/mod.rs:101`, `:134`, `:214`, `:269`), and
 /// Rust drops the handle at the end of its scope, so each of those, and
 /// the end of `show`'s block, uses the handle up (`spent`): every later
-/// call raises `IOError` (`doc/contributors/design/translation.md`).
+/// call raises `IOError` (`docs/contributors/design/translation.md`).
 /// `wait_for_action_async` and `close_async` borrow it (`:183`, `:229`),
 /// so they do not. A call already under way on another thread when the
 /// handle is used up finishes.

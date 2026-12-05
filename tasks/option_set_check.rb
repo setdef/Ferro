@@ -10,7 +10,7 @@ require "open3"
 require_relative "beside"
 
 # One option set of one gem, checked as CI's options job checks it, beside
-# the pre-push gate (doc/contributors/design/gate.md, "Option sets beside
+# the pre-push gate (docs/contributors/design/gate.md, "Option sets beside
 # the gate"): its tests that leave the desktop alone and its signature
 # checks in a rake beside the gate's checks, and its desktop tests after
 # the gate's own.

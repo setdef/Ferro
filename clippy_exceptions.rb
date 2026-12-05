@@ -13,4 +13,4 @@ allow "gems/global_hotkey/ext/ferro_global_hotkey/src/manager.rs", line: 78,
     "Windows manager holds an HWND, so its wrapper asserts Send and the lint names that field. The handle " \
     "may move: another thread's register and unregister fail through global-hotkey's own errors, and the " \
     "wrapper (owned.rs) defers the destructor to the window's thread, the one DestroyWindow needs " \
-    "(doc/contributors/design/gems/global_hotkey.md, \"The Windows manager and Send\")."
+    "(docs/contributors/design/gems/global_hotkey.md, \"The Windows manager and Send\")."

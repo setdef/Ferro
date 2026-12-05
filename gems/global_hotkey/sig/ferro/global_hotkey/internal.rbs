@@ -46,7 +46,7 @@ module Ferro
     # no name, so the class gives it none either: #deconstruct and #to_a
     # return it in a one-element Array, and Ruby's pattern
     # `in Error::FailedToRegister[reason]` reads as Rust's does
-    # (doc/contributors/design/translation.md).
+    # (docs/contributors/design/translation.md).
     #
     # Each class that includes this says what its field holds: a String, a
     # Hotkey::HotKey, a Hotkey::HotKeyParseError, or an `io::Error`
@@ -187,7 +187,7 @@ end
 # Each `initialize` in this group of declarations is private in Ruby, as
 # is the `new` of its class, and RDoc 8.1 would publish a public `new` from
 # any `initialize` it reads, so they are declared here, where it reads none
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module GlobalHotkey
     class HotKeyState

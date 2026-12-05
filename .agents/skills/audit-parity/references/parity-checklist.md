@@ -36,7 +36,7 @@ the item's RDoc.
   builder; the terminal method does the work.
 - Rust machinery is translated, not ported: lifetimes, moves, `Send`, and
   `Sync` have no Ruby API. Each Cargo feature is built in, dropped, or
-  offered at install, as `doc/contributors/design/cargo-features.md`
+  offered at install, as `docs/contributors/design/cargo-features.md`
   sorts it; an offered one is in the gem's `[features]` table, its
   `extconf.rb`, `FEATURES`, and an option set in `tasks/ferro_gems.rb`. A feature is
   offered unless that is impossible; "until someone asks" is unfinished

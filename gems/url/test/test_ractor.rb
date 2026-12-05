@@ -9,12 +9,12 @@ require "test_helper"
 
 # url's types are Send and Sync and the extension keeps no Ruby value in a
 # static, so the extension is marked Ractor-safe, and a frozen Url and
-# url's values may cross Ractors (doc/contributors/design/gems/url.md,
+# url's values may cross Ractors (docs/contributors/design/gems/url.md,
 # "Ractors"). Without rb_ext_ractor_safe, every native call from a
 # non-main Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# barrier bug that docs/contributors/design/gems/arboard.md describes ("Ruby
 # 4.0's Ractor barrier on Windows"). Elsewhere it runs in this process.
 class TestRactor < Minitest::Test
   include UrlSuite
@@ -45,7 +45,7 @@ class TestRactor < Minitest::Test
 
   # Ruby 4.0 copies an unshareable object for another Ractor with clone,
   # which runs initialize_copy; Ruby 4.1 copies a typed data object only
-  # through its Marshal hooks (doc/contributors/design/gems/url.md,
+  # through its Marshal hooks (docs/contributors/design/gems/url.md,
   # "Ractors"). Rust's Url and Parse are Clone and Copy, and Send, so a Rust
   # caller hands a copy to another thread, and the other Ractor gets one
   # here, which changes apart from the original.
@@ -67,7 +67,7 @@ class TestRactor < Minitest::Test
   # Serializer is Clone, and the Serializer is not Send either, so no copy of one exists to send:
   # Ruby 4.0's clone raises the TypeError of initialize_copy, and Ruby 4.1
   # refuses the native value each holds for the purpose, as the translation
-  # table's Ractor row has it (doc/contributors/design/gems/url.md,
+  # table's Ractor row has it (docs/contributors/design/gems/url.md,
   # "Builders that borrow a Url").
   def test_a_path_segments_mut_and_a_serializer_are_refused_to_another_ractor
     result = run_script(<<~RUBY)

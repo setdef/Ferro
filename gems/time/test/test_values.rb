@@ -9,7 +9,7 @@ require "test_helper"
 
 # Every value the gem makes holds a value time made, is frozen, and
 # compares, orders, and hashes as time's traits say
-# (doc/contributors/design/gems/time.md, "Values").
+# (docs/contributors/design/gems/time.md, "Values").
 class TestValues < Minitest::Test
   include TimeSuite
 
@@ -56,7 +56,7 @@ class TestValues < Minitest::Test
   # src/format_description/modifier.rs:260-1147,
   # src/format_description/well_known/iso8601.rs:31-148), so a copy of a
   # variant is the variant itself, as for an Integer
-  # (doc/contributors/design/translation.md, the Copy row).
+  # (docs/contributors/design/translation.md, the Copy row).
   def test_copies_of_copy_variants_are_the_variant_itself
     copy_variants.each do |value|
       assert_same value, value.dup, value.inspect
@@ -71,7 +71,7 @@ class TestValues < Minitest::Test
   # (src/format_description/well_known/rfc2822.rs:29-30, rfc3339.rs:29-30,
   # iso8601.rs:31-32). The gem passes each unit-struct value as its class, so a
   # copy of the class is the class itself, which every format takes, as Rust's
-  # copy of the value is the same value (doc/contributors/design/translation.md,
+  # copy of the value is the same value (docs/contributors/design/translation.md,
   # the Copy row). Ruby's Class#dup would make a new class no format takes.
   def test_copies_of_a_class_standing_for_a_unit_struct_are_the_class_itself
     well_known = T::FormatDescription::WellKnown
@@ -222,7 +222,7 @@ class TestValues < Minitest::Test
   # A number on the left reaches, through coerce, time's impls with a
   # number on the left: the reflexive Mul<SignedDuration> for i32 and f64,
   # and std Duration's Add, Sub, Div, and PartialOrd with a SignedDuration
-  # (doc/contributors/design/translation.md). Every other operator keeps
+  # (docs/contributors/design/translation.md). Every other operator keeps
   # Ruby's own words.
   def test_a_number_on_the_left_reaches_only_times_impls
     second = Duration::SECOND
@@ -256,7 +256,7 @@ class TestValues < Minitest::Test
   def test_month_and_weekday_numbers
     assert_equal (1..12).to_a, (1..12).map { |n| Month.try_from(n).to_i }
     # Weekday is #[repr(u8)], so Rust's `as u8` reads 0 for Monday to 6
-    # for Sunday, which to_i answers (doc/contributors/design/translation.md).
+    # for Sunday, which to_i answers (docs/contributors/design/translation.md).
     assert_equal (0..6).to_a, %i[Monday Tuesday Wednesday Thursday Friday Saturday Sunday].map { |day| Weekday.const_get(day).to_i }
     assert_equal [1, 2, 0, 1], [
       Weekday::Monday.number_from_monday,

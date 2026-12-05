@@ -36,7 +36,7 @@ class TestGemspecDocs < Minitest::Test
     end
 
     # A user's RDoc reads the same signatures as the repository's: each
-    # but the hidden files (doc/contributors/design/gate.md, "Doc comments
+    # but the hidden files (docs/contributors/design/gate.md, "Doc comments
     # in sig/").
     define_method("test_#{ferro_gem.short_name.tr('-', '_')}_lists_the_signatures_its_rdoc_reads") do
       spec = Dir.chdir(ROOT) { ferro_gem.spec }

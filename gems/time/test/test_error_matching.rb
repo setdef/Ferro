@@ -11,7 +11,7 @@ require "test_helper"
 # `InvalidModifier { value, index, .. }`, so its class answers
 # `deconstruct_keys` with the crate's field names, in the crate's order, and
 # has no `deconstruct`, since Rust's pattern with names has no position
-# (doc/contributors/design/translation.md; time 0.3.55
+# (docs/contributors/design/translation.md; time 0.3.55
 # src/error/invalid_format_description.rs:11-84,
 # src/format_description/well_known/iso8601.rs:125-144).
 class TestErrorMatching < Minitest::Test

@@ -9,7 +9,7 @@ require_relative "test_helper"
 
 # An instance of a subclass, named or anonymous, answers each public instance
 # method as an instance of its parent does, and goes wherever the parent's
-# instance goes as an argument (doc/contributors/design/translation.md, the
+# instance goes as an argument (docs/contributors/design/translation.md, the
 # rows for a class method on a subclass).
 class TestSubclassInstances < Minitest::Test
   include UsageSuite

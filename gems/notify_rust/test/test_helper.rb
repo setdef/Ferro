@@ -253,7 +253,7 @@ module NotifySuite
 
   # An application bundle around this Ruby, signed ad hoc, inside which a script
   # reaches UNUserNotificationCenter, which serves only a process that is part
-  # of one (doc/contributors/design/gems/notify_rust.md, "macOS with
+  # of one (docs/contributors/design/gems/notify_rust.md, "macOS with
   # preview-macos-un").
   #
   # The bundle holds a copy of the Ruby executable and a link to its
@@ -358,7 +358,7 @@ module NotifySuite
 end
 
 # Showing a notification shows it on this session, so only the desktop
-# tests, in test/desktop/, do it (doc/contributors/design/gate.md, "The
+# tests, in test/desktop/, do it (docs/contributors/design/gate.md, "The
 # tripwire"). On Linux a notification goes to the session bus the process
 # names, and a test may show one once NotifySuite::Server has pointed the
 # process at the suite's own bus, whose dunst draws on the suite's own

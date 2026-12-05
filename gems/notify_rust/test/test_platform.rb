@@ -120,7 +120,7 @@ class TestPlatform < Minitest::Test
 
   # notify-rust hides at_bus (src/notification.rs:141-142), so it is
   # outside the crate's public API and not bound anywhere
-  # (doc/contributors/design/translation.md, the hidden-item row).
+  # (docs/contributors/design/translation.md, the hidden-item row).
   # Deprecated items are bound: the actions setter everywhere, show_debug
   # on Linux (src/notification.rs:461-475, :588-601).
   def test_hidden_items_are_not_bound_and_deprecated_ones_are
