@@ -43,7 +43,7 @@ class TestServer < Minitest::Test
 
   def test_terminate_passes_over_a_process_that_has_already_gone
     skip_unless_platform(:linux)
-    pid = spawn(RbConfig.ruby, "-e", "")
+    pid = spawn(UNBUNDLED, RbConfig.ruby, "--disable-gems", "-e", "")
     Process.wait(pid)
 
     Server.terminate(pid)
@@ -58,7 +58,7 @@ class TestServer < Minitest::Test
   end
 
   private def spawn_slow_exiter(dir)
-    spawn(RbConfig.ruby, "-e", slow_exiter(dir))
+    spawn(UNBUNDLED, RbConfig.ruby, "--disable-gems", "-e", slow_exiter(dir))
   end
 
   private def write_slow_exiter(dir)
@@ -70,14 +70,18 @@ class TestServer < Minitest::Test
   # Starts a process that init, not this one, parents, as dbus-daemon's
   # fork leaves it, and returns its pid once it is ready to be ended.
   private def spawn_orphan(dir)
-    system("sh", "-c", '"$0" "$1" >/dev/null 2>&1 </dev/null & echo $! > "$2"',
+    system(UNBUNDLED, "sh", "-c", '"$0" --disable-gems "$1" >/dev/null 2>&1 </dev/null & echo $! > "$2"',
       RbConfig.ruby, write_slow_exiter(dir), File.join(dir, "pid"), exception: true)
     wait_for_file(File.join(dir, "ready"))
     Integer(File.read(File.join(dir, "pid")))
   end
 
+  # Waits for the stand-in to write +path+, as long as a child may run.
   private def wait_for_file(path)
-    400.times { File.exist?(path) ? (return) : sleep(0.025) }
-    flunk "#{path} did not appear"
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + CHILD_LIMIT
+    until File.exist?(path)
+      flunk "#{path} did not appear within #{CHILD_LIMIT} s" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.025
+    end
   end
 end
