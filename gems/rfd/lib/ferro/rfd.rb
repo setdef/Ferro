@@ -8,6 +8,7 @@
 require_relative "rfd/version"
 require "ferro/rfd/ferro_rfd"
 require_relative "rfd/error"
+require_relative "rfd/internal/data_members"
 require_relative "rfd/handles"
 require_relative "rfd/message_level"
 require_relative "rfd/message_buttons"
@@ -92,4 +93,11 @@ module Ferro
   #--
   # SPDX-SnippetEnd
   #++
+end
+
+module Ferro
+  module Rfd
+    DataMembers.resolve
+    private_constant :DataMembers
+  end
 end

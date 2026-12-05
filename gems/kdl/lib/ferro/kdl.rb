@@ -9,6 +9,7 @@ require_relative "kdl/version"
 require "ferro/kdl/ferro_kdl"
 require_relative "kdl/error"
 require_relative "kdl/internal/identity"
+require_relative "kdl/internal/data_members"
 require_relative "kdl/kdl_diagnostic"
 require_relative "kdl/kdl_error"
 require_relative "kdl/internal/arguments"
@@ -51,3 +52,10 @@ end
 # with it defines them (gems/kdl/docs/contributors/design.md, "Cargo
 # features").
 require_relative "kdl/v1" if Ferro::Kdl::FEATURES.include?("v1")
+
+module Ferro
+  module Kdl
+    DataMembers.resolve
+    private_constant :DataMembers
+  end
+end

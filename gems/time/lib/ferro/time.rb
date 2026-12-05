@@ -9,6 +9,7 @@ require_relative "time/version"
 require "ferro/time/ferro_time"
 require_relative "time/error"
 require_relative "time/internal/identity"
+require_relative "time/internal/data_members"
 require_relative "time/internal/arguments"
 require_relative "time/month"
 require_relative "time/weekday"
@@ -61,4 +62,11 @@ module Ferro
   #--
   # SPDX-SnippetEnd
   #++
+end
+
+module Ferro
+  module Time
+    DataMembers.resolve
+    private_constant :DataMembers
+  end
 end

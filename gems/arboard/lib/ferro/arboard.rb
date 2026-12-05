@@ -9,6 +9,7 @@ require_relative "arboard/version"
 require "ferro/arboard/ferro_arboard"
 require_relative "arboard/error"
 require_relative "arboard/internal/identity"
+require_relative "arboard/internal/data_members"
 require_relative "arboard/image_data"
 require_relative "arboard/get"
 require_relative "arboard/set"
@@ -23,5 +24,12 @@ module Ferro
     FEATURES = Native.features.map(&:-@).freeze
 
     private_constant :PLATFORM, :Native
+  end
+end
+
+module Ferro
+  module Arboard
+    DataMembers.resolve
+    private_constant :DataMembers
   end
 end

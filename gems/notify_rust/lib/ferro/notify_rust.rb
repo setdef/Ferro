@@ -12,6 +12,7 @@ require_relative "notify_rust/error"
 require_relative "notify_rust/internal/tuple_variant"
 require_relative "notify_rust/internal/copy_value"
 require_relative "notify_rust/internal/identity"
+require_relative "notify_rust/internal/data_members"
 require_relative "notify_rust/internal/unit_variant"
 require_relative "notify_rust/urgency"
 require_relative "notify_rust/timeout"
@@ -57,4 +58,11 @@ module Ferro
   #--
   # SPDX-SnippetEnd
   #++
+end
+
+module Ferro
+  module NotifyRust
+    DataMembers.resolve
+    private_constant :DataMembers
+  end
 end

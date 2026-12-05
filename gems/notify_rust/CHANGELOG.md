@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `Notification#finalize` on an instance of a subclass of `Notification` answered a base `Notification`; it now answers an instance of the subclass, as `dup` does. A handle's `finalize` still answers a `Notification`.
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.
 
 ## [0.11.1] - 2026-12-04

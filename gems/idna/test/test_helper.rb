@@ -11,10 +11,16 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tasks/class_lookups"
+require "tasks/data_members"
 
 # Fails each test in which magnus looks up a wrapped type's class, which
 # Init_ resolves so that Ractors never race for it.
 ClassLookups.watch
+
+# Fails the suite if a Data subclass of the gem had no members resolved
+# when the gem loaded, so that Ractors never make the first write of them
+# (docs/contributors/design/translation.md, "Ractors").
+DataMembers.watch("Ferro::Idna", require: "ferro/idna", lib: File.expand_path("../lib", __dir__))
 
 # What the idna tests share: the idna source the gem's Cargo.lock pins,
 # whose own test data are the answer key, and a child Ruby for the

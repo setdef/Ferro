@@ -15,6 +15,7 @@ module Ferro
 end
 
 require_relative "usage_lib/internal/arguments"
+require_relative "usage_lib/internal/data_members"
 require_relative "usage_lib/internal/diagnosis"
 require_relative "usage_lib/error"
 require_relative "usage_lib/miette"
@@ -62,5 +63,12 @@ require_relative "usage_lib/internal/macros"
 module Ferro
   module UsageLib
     private_constant :Native, :Arguments
+  end
+end
+
+module Ferro
+  module UsageLib
+    DataMembers.resolve
+    private_constant :DataMembers
   end
 end

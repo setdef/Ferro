@@ -38,6 +38,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Fixed
 
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
 - `KdlIdentifier.from` and `KdlEntry.from`, called on a subclass with an instance of the base class, answer an instance of the subclass, a copy for an entry, as every other constructor does, where they answered the instance given.
 - `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
 - `Se.to_string` and `Se.to_document` raise `ArgumentError` for data nested more deeply than the crate's serializer can recurse on the gem's 256 MiB stack (on macOS, past about 225,000 levels of nested Hashes), where the process ended.

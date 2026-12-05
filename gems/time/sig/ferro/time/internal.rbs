@@ -2139,5 +2139,25 @@ module Ferro
     #--
     # SPDX-SnippetEnd
     #++
+
+    # Reads the members of every `Data` subclass the gem defines, on the main
+    # Ractor when the gem loads, as Ruby's `struct.c` does on a subclass's first
+    # use: `Data.members` copies `__members__` onto the subclass, and the
+    # first `Data#initialize` with keywords copies `__back_members__`
+    # (`struct_ivar_get`, `struct_member_pos`, lines 39-57 and 149-160 of
+    # Ruby 4.1.0-preview1's and 4.0.10's). Two Ractors that make the first
+    # instances of a subclass at once can read one half written, and
+    # `Data#initialize` raises `TypeError`, "corrupted struct"
+    # (https://github.com/setdef/Ferro/issues/262), so each gem makes the
+    # reads itself, before any Ractor can (docs/contributors/design/translation.md,
+    # "Ractors"). Private to the gem.
+    module DataMembers
+      # The start of the name of each class this reads.
+      NAMESPACE: String
+
+      # Reads the members of each subclass of `root`, and of theirs, whose
+      # name starts with NAMESPACE, as `Data.new` would.
+      def self.resolve: (?Class root) -> void
+    end
   end
 end

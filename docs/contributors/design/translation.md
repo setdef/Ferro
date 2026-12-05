@@ -777,6 +777,24 @@ on the main Ractor, and each gem's test helper calls
 `ClassLookups.watch` (`tasks/class_lookups.rb`), which fails a test in
 which magnus looks a class up.
 
+Ruby copies the members of a `Data` class onto a subclass the first time
+anything reads them: `Data.members` writes `__members__`, and the first
+`Data#initialize` with keywords writes `__back_members__`
+(`struct_ivar_get` and `struct_member_pos`, `struct.c` lines 39-57 and
+149-160, the same in Ruby 4.1.0-preview1 and 4.0.10). Two Ractors that make
+the first instances of a subclass at once can read one of the two half
+written, and `Data#initialize` raises `TypeError`, "corrupted struct"
+(setdef/Ferro#262). So a gem that defines `class X < Data.define(...)`
+ends its load with `DataMembers.resolve`, which makes both reads on the
+main Ractor for every `Data` subclass named under the gem's module, so no
+Ractor makes the first write. Each gem carries its own copy
+(`lib/ferro/<name>/internal/data_members.rb`): an installed gem holds only
+its own files, and no gem depends on another. Each gem's test helper calls
+`DataMembers.watch` (`tasks/data_members.rb`), which adds two tests: one
+fails for each subclass whose members the load left unread, found by
+reading them again and seeing the class change, and the other races six
+Ractors at the gem's subclasses in 50 fresh Rubies.
+
 ## Ruby's `Time` and `Date`
 
 ferro-time binds the time crate as the module `Ferro::Time`, with the

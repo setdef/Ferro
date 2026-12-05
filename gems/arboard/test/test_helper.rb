@@ -13,10 +13,16 @@ require "rbconfig"
 require "tmpdir"
 require "tasks/desktop"
 require "tasks/class_lookups"
+require "tasks/data_members"
 
 # Fails each test in which magnus looks up a wrapped type's class, which
 # Init_ resolves so that Ractors never race for it.
 ClassLookups.watch
+
+# Fails the suite if a Data subclass of the gem had no members resolved
+# when the gem loaded, so that Ractors never make the first write of them
+# (docs/contributors/design/translation.md, "Ractors").
+DataMembers.watch("Ferro::Arboard", require: "ferro/arboard", lib: File.expand_path("../lib", __dir__))
 
 # A clipboard is the session's, so only the desktop tests, in
 # test/desktop/, open one (docs/contributors/design/gate.md, "The tripwire").

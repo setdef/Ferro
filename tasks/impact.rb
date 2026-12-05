@@ -84,6 +84,7 @@ class Impact
     "tasks/class_lookups.rb" => %w[test],
     "tasks/codes.rake" => [],
     "tasks/crate_watch.rb" => [],
+    "tasks/data_members.rb" => %w[test],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/desktop.rb" => %w[test],
     "tasks/doc_pages.rb" => %w[docs:placement docs:visibility docs:pages],
