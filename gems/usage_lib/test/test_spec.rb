@@ -271,25 +271,65 @@ class TestSpec < Minitest::Test
     assert_includes U::Spec.from_str((+"bin \"caf\xE9\"").force_encoding(Encoding::ISO_8859_1)).to_s, "café"
   end
 
+  # Every read of a spec runs without the GVL, since it may read files and
+  # run a mount's command (UsageSuite#releases_during).
+  def test_every_read_of_a_spec_releases_the_gvl
+    text = %(bin "ex"\nflag "--shared"\n)
+    Dir.mktmpdir do |dir|
+      file = File.join(dir, "ex.usage.kdl")
+      File.write(file, text)
+      script = File.join(dir, "ex.sh")
+      File.write(script, "#!/usr/bin/env bash\n#USAGE bin \"ex\"\n#USAGE flag \"--shared\"\n")
+      {
+        from_str: [text],
+        parse_file: [file],
+        parse_script: [script],
+        parse_script_str: [File.read(script)],
+        parse_str_with_path: [text, file],
+        parse_str_with_path_and_env: [text, file, { "A" => "1" }],
+      }.each do |reader, arguments|
+        spec = assert_released(reader) { U::Spec.public_send(reader, *arguments) }
+
+        assert_equal ["shared"], spec.cmd.flags.map(&:name), reader
+      end
+    end
+    assert_includes assert_released("parse_spec") { silence_deprecation { U::Spec.parse_spec(text) } }.to_s, "flag --shared"
+  end
+
+  # A call that keeps the lock releases none, so the helper sees no release
+  # and does not wait for one.
+  def test_a_call_that_keeps_the_lock_releases_none
+    spec = spec(%(bin "ex"\n))
+    released, debug = releases_during { spec.debug }
+
+    assert_equal 0, released
+    assert_includes debug, "Spec"
+  end
+
+  private def silence_deprecation
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    yield
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
   # An included file that is a pipe blocks usage's read until another
-  # process writes it, so the read lasts as long as the test wants without a
-  # command of ours. A process writes it, not a Ruby thread, which a read
-  # holding the GVL would keep from ever running. The writer holds the pipe
-  # open for a second after it writes, so the read lasts until it closes:
-  # on macOS under load, a reader still waking in open(2) when a writer has
-  # already written and closed a FIFO finds no writer and blocks for good
-  # (seen on CI, and in 2 of 150 runs of this test beside five others).
-  def test_reading_a_spec_releases_the_gvl_while_a_file_is_read
+  # process writes it, so the read lasts until a command of ours writes,
+  # which the include walk must leave alone: a pipe gives its bytes to one
+  # reader (include_cycle.rs). A process writes it, not a Ruby thread. The
+  # writer holds the pipe open for a second after it writes, so the read
+  # lasts until it closes: on macOS under load, a reader still waking in
+  # open(2) when a writer has already written and closed a FIFO finds no
+  # writer and blocks for good (seen on CI, and in 2 of 150 runs of this
+  # test beside five others).
+  def test_reading_a_spec_reads_an_included_pipe_whole
     Dir.mktmpdir do |dir|
       source = SlowFile.for(Gem.win_platform?, dir, %(flag "--shared"))
-      ticks = 0
-      ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
       spec = U::Spec.parse_str_with_path(%(bin "ex"\ninclude file=#{source.path.dump}\n), File.join(dir, "ex.usage.kdl"))
-      ticker.kill
       source.wait
 
       assert_equal ["shared"], spec.cmd.flags.map(&:name)
-      assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a 1 s read"
     end
   end
 

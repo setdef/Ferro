@@ -59,13 +59,11 @@ class TestSh < Minitest::Test
     assert_raises(TypeError) { S.sh_with_env("echo", "A=1") }
   end
 
+  # A script may run as long as it likes, so both entry points run it
+  # without the GVL (UsageSuite#releases_during).
   def test_other_threads_run_while_the_script_does
-    ticks = 0
-    ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
-    S.sh("sleep 1")
-    ticker.kill
-
-    assert_operator ticks, :>, 10
+    assert_includes assert_released("sh") { S.sh("echo hello") }, "hello"
+    assert_includes assert_released("sh_with_env") { S.sh_with_env("echo hello", { "A" => "1" }) }, "hello"
   end
 
   # A script that runs this Ruby on a file holding +code+. usage runs a

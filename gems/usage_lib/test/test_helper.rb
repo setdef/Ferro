@@ -56,6 +56,47 @@ module UsageSuite
     U::Spec.from_str(kdl)
   end
 
+  # Makes the call +call+ on another thread, and answers how many pieces of
+  # work it started with Ruby's global VM lock released, and its value.
+  #
+  # The work is held where it runs without the lock until this thread,
+  # which sees the work start and then lets it go on, has run. This
+  # thread can run meanwhile only if the work released the lock; work that
+  # held it would keep this thread from ever running, so the test would
+  # not end until the watchdog ended it (TestWatchdog). No pass condition
+  # reads a clock, so a slow or a loaded machine cannot fail it. Counting
+  # the wakes of a thread that sleeps a little at a time did: a call that
+  # releases the lock does not promise the thread a turn at once (from
+  # Ruby 4.0.6 on, a thread back from a short blocking region takes the
+  # lock straight back when the thread it woke has not started yet,
+  # thread_pthread.c:846-867 and :1055-1066 at v4.0.9), and a call's share
+  # without the lock varies with the machine.
+  #
+  # The hooks, Native.gvl_releases and Native.gvl_hold, exist only in the
+  # repository's build (the test-hooks feature,
+  # .agents/skills/bind-crate/SKILL.md, Test hooks); the packaged gem has
+  # none.
+  private def releases_during(&call)
+    native = U.const_get(:Native)
+    before = native.__send__(:gvl_releases)
+    native.__send__(:gvl_hold, true)
+    worker = Thread.new(&call)
+    Thread.pass while native.__send__(:gvl_releases) == before && worker.alive?
+    native.__send__(:gvl_hold, false)
+    value = worker.value
+    [native.__send__(:gvl_releases) - before, value]
+  ensure
+    native.__send__(:gvl_hold, false)
+  end
+
+  # Asserts that +call+ ran with the lock released, and answers its value.
+  private def assert_released(message = nil, &call)
+    released, value = releases_during(&call)
+
+    assert_predicate released, :positive?, message || "the call kept the global VM lock"
+    value
+  end
+
   # The value of +script+, which sends objects to another Ractor. On
   # Windows it runs in a child process, because of the Ruby 4.0 barrier bug
   # that gems/arboard/docs/contributors/design.md describes ("Ruby 4.0's

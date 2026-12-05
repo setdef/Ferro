@@ -617,20 +617,22 @@ class TestMarkdown < Minitest::Test
     assert_includes debug, "header_level: 3"
   end
 
-  # A template can loop for as long as it likes, so a render runs without
-  # the GVL: the ticker runs only if the render released it, and a render
-  # holding it would leave the ticker at 0.
+  # A template can loop for as long as it likes, so every render runs
+  # without the GVL (UsageSuite#releases_during).
   def test_rendering_lets_other_threads_run
-    loops = "{% for i in range(end=100000) %}{% for j in range(end=200) %}{% endfor %}{% endfor %}"
-    renderer = R.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, loops)
-    ticks = 0
-    ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    renderer.render_spec
-    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-    ticker.kill
-
-    assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a #{took.round(2)} s render"
+    spec = spec(%(bin "ex"\nflag "--force"\narg "<file>"\n))
+    renderer = R.new(spec)
+    cmd = spec.cmd
+    {
+      render_spec: [],
+      render_index: [],
+      render_config: [],
+      render_cmd: [cmd],
+      render_arg: [cmd.args.first],
+      render_flag: [cmd.flags.first],
+    }.each do |render, arguments|
+      assert_released(render) { renderer.public_send(render, *arguments) }
+    end
   end
 
   # usage reads each of these values as text with as_str().unwrap()

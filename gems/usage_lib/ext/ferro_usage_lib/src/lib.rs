@@ -139,6 +139,35 @@ fn features() -> Vec<&'static str> {
         .collect()
 }
 
+/// `Native.gvl_releases`: how many pieces of work have started with the
+/// GVL released, for the tests. A hook.
+#[cfg(feature = "test-hooks")]
+fn gvl_releases() -> usize {
+    gvl::RELEASES.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// `Native.gvl_hold`: whether work that starts waits until the tests let
+/// it go on, so a test decides when a call ends with no clock. A hook.
+#[cfg(feature = "test-hooks")]
+fn gvl_hold(held: bool) -> bool {
+    gvl::HOLD.store(held, std::sync::atomic::Ordering::SeqCst);
+    held
+}
+
+/// The test hooks, private singleton methods of `Native` that only a build
+/// with the `test-hooks` feature has (`Cargo.toml`), so a gem built without
+/// the option has none, and `rbs:parity` needs no signature for them.
+/// `Native::TEST_HOOKS` marks such a build, so the packaging check refuses
+/// any package that has it.
+#[cfg(feature = "test-hooks")]
+fn define_test_hooks(native: RModule) -> Result<(), Error> {
+    native.const_set("TEST_HOOKS", true)?;
+    let hooks = native.singleton_class()?;
+    hooks.define_private_method("gvl_releases", magnus::function!(gvl_releases, 0))?;
+    hooks.define_private_method("gvl_hold", magnus::function!(gvl_hold, 1))?;
+    Ok(())
+}
+
 /// `Ferro::UsageLib::Error`, the class a caught panic raises.
 fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
     ruby.class_object()
@@ -212,6 +241,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let usage = ruby.define_module("Ferro")?.define_module("UsageLib")?;
     let native = usage.define_module("Native")?;
     native.define_singleton_method("features", magnus::function!(features, 0))?;
+    #[cfg(feature = "test-hooks")]
+    define_test_hooks(native)?;
     // Ruby allocates none of these: `no_clone` makes the one object.
     native
         .define_class("NoClone", ruby.class_object())?
@@ -304,7 +335,7 @@ mod tests {
             .skip(1)
             .take_while(|line| !line.starts_with('['))
             .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
-            .filter(|name| !name.starts_with('#') && *name != "default")
+            .filter(|name| !name.starts_with('#') && !["default", "test-hooks"].contains(name))
             .collect();
         let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
         assert_eq!(names, table);

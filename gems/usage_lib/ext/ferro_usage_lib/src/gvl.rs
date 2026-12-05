@@ -34,12 +34,42 @@
 
 use std::ffi::c_void;
 use std::ptr;
+#[cfg(feature = "test-hooks")]
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+#[cfg(feature = "test-hooks")]
+use std::thread;
+#[cfg(feature = "test-hooks")]
+use std::time::Duration;
 
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{Error, Ruby};
 
 use crate::failure::Failure;
 use crate::Panic;
+
+/// How many pieces of work have started with the GVL released in this
+/// process, for the tests (`Native.gvl_releases`, a hook that only a build
+/// with the `test-hooks` feature has).
+#[cfg(feature = "test-hooks")]
+pub static RELEASES: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether work that has started waits before it goes on, for the tests
+/// (`Native.gvl_hold`, a hook).
+#[cfg(feature = "test-hooks")]
+pub static HOLD: AtomicBool = AtomicBool::new(false);
+
+/// Counts the work that has started, then waits while the tests hold it.
+/// No Ruby value is touched here. A test lets the work go on from a Ruby
+/// thread, which can run only because the work released the GVL, so a
+/// call that held the GVL would wait here for good, with no clock to
+/// read.
+#[cfg(feature = "test-hooks")]
+fn hold() {
+    RELEASES.fetch_add(1, Ordering::SeqCst);
+    while HOLD.load(Ordering::SeqCst) {
+        thread::sleep(Duration::from_millis(1));
+    }
+}
 
 /// One piece of work, the levels it recurses over, and the slot its outcome
 /// lands in.
@@ -58,6 +88,8 @@ extern "C" fn run<F: FnOnce() -> T + Send, T: Send>(data: *mut c_void) -> *mut c
     // at Ruby v4.0.9), so nothing else holds the reference meanwhile.
     #[allow(unsafe_code)]
     let call = unsafe { &mut *data.cast::<Call<F, T>>() };
+    #[cfg(feature = "test-hooks")]
+    hold();
     if let Some(work) = call.work.take() {
         call.outcome = Some(crate::stack::over(call.levels, work));
     }

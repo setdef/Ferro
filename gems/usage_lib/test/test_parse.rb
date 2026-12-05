@@ -512,18 +512,18 @@ class TestParse < Minitest::Test
     assert_equal ["status", ["json"]], result
   end
 
+  # A parse runs a choices command to check a value, so every entry point
+  # that reaches usage's parse runs it without the GVL
+  # (UsageSuite#releases_during).
   def test_a_parse_releases_the_gvl_while_a_command_runs
-    spec = spec(%(arg "<x>" { choices run="sleep 1; echo a" }\n))
-    ticks = 0
-    ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
-    output = U::Parser.new(spec).with_env({}).parse(%w[cmd a])
-    ticker.kill
+    spec = spec(%(arg "<x>" { choices run="echo a" }\n))
+    output = assert_released("parse") { U::Parser.new(spec).with_env({}).parse(%w[cmd a]) }
 
     assert_equal "a", output.args.values.first.try_as_string
-    # With the GVL held through the command, the ticker would not run at
-    # all until it ended. A loaded machine's sleep 0.01 can take far more
-    # than 10 ms (17 ticks in the second on a CI macOS runner), so the test
-    # asks only that the ticker ran several times.
-    assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a 1 s command"
+    assert_released("explain") { U::Parser.new(spec).with_env({}).explain(%w[cmd a]) }
+    assert_released("explain_refused") { U::Parser.new(spec).with_env({}).explain_refused(%w[cmd a]) }
+    assert_released("Parse.parse") { U.parse(spec, %w[cmd a]) }
+    assert_released("parse_partial") { P.parse_partial(spec, %w[cmd a]) }
+    assert_released("parse_partial_for_completion") { P.parse_partial_for_completion(spec, %w[cmd a]) }
   end
 end

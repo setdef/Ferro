@@ -98,4 +98,13 @@ class TestDocs < Minitest::Test
     assert_includes C.render_help(spec, spec.cmd, true), "output of `echo listed-value`"
     assert_includes C.render_runtime_help(spec, spec.cmd, true, C::Style::PLAIN, nil), "possible values: listed-value"
   end
+
+  # The page runs each choices command, so it runs without the GVL
+  # (UsageSuite#releases_during).
+  def test_runtime_help_releases_the_gvl
+    spec = spec(%(bin "ex"\narg "<x>" help="a thing" { choices run="echo listed-value" }\n))
+    page = assert_released { C.render_runtime_help(spec, spec.cmd, true, C::Style::PLAIN, nil) }
+
+    assert_includes page, "possible values: listed-value"
+  end
 end

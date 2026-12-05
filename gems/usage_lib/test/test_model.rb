@@ -288,6 +288,15 @@ class TestModel < Minitest::Test
     assert_equal %w[a b c], run.resolved_values({ "X" => "1" })
   end
 
+  # Both run the choices' command, so both run without the GVL
+  # (UsageSuite#releases_during).
+  def test_running_the_choices_command_releases_the_gvl
+    run = spec(%(arg "<x>" { choices "a" run="echo b; echo c" }\n)).cmd.args.first.choices
+
+    assert_equal %w[b c], assert_released("values_from_run") { run.values_from_run(nil) }
+    assert_equal %w[a b c], assert_released("resolved_values") { run.resolved_values(nil) }
+  end
+
   def test_fieldless_enums_are_frozen_constants
     effect = U::SpecCommandEffect
 

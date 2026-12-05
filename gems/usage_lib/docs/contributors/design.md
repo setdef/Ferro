@@ -930,7 +930,7 @@ would refuse a spec usage-lib reads or let one through:
   a file in the cycle is that file.
 - The walk reads a regular file only. A pipe hands its bytes to one reader,
   and `Spec` reads an included pipe itself (`test_spec.rb` reads one
-  slowly to show the GVL is released), so a walk that read it first would
+  slowly), so a walk that read it first would
   leave usage-lib nothing. A pipe, a device, or a folder is a leaf, and the
   walk follows nothing inside it. It tells them by what the file system
   says without opening the path, and a Windows device path (`\\.\pipe\`)
@@ -1020,7 +1020,10 @@ The work goes through `rb_thread_call_without_gvl` inside magnus's
 `Err` once every Rust value of the call has been dropped. usage-lib
 offers no way to cancel a call, so no unblocking function is given:
 `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call
-returns.
+returns. The `unsafe` blocks in `gvl.rs`, which Ruby's
+`rb_thread_call_without_gvl` and the call's data pointer need, have
+`SAFETY` comments citing Ruby's source, and each call site has a test
+that fails if its release is removed ("Test hooks").
 
 Without `Parser#with_env`, usage-lib reads the process environment with
 Rust's `std::env::var`, and Ruby changes `ENV` under a lock that Rust
@@ -1033,6 +1036,57 @@ command and no template of the caller's. `HelpTemplate.substitute` runs
 Ruby code inside usage-lib's work, which needs the lock anyway. A call
 over a spec that nests more than 8 levels waits, still holding the GVL,
 for the thread that does its work ("Stack overflow").
+
+### Test hooks
+
+The GVL tests decide when a call ends, with no clock, through two private
+singleton methods of `Native`: `gvl_releases` counts each piece of work
+that started without the GVL, and `gvl_hold` holds work that starts, on
+the thread that runs it without the GVL, until a test lets it go. The
+hold sits in `gvl.rs` where Ruby calls the work, before the work moves
+to a thread with a large stack, so a call over a deep spec is held too.
+A test makes its call on a worker thread, waits until the count grows,
+and lets the work go on (`UsageSuite#releases_during` and
+`#assert_released`). The main thread can run meanwhile only because the
+work released the GVL; work that held it would wait for a release that
+no thread could make, until the watchdog (`tasks/test_watchdog.rb`)
+ended the run. So a slow or loaded machine cannot fail a test, and each
+call runs on a spec, a script, or a template of a few bytes.
+
+Each of the six calls that release the GVL (`sh.rs`, `docs.rs`,
+`spec.rs`, `model.rs`, `parse.rs`, `markdown.rs`) has a test that asserts
+a release for each entry point that reaches it: `test_sh.rb`
+(`Sh.sh` and `Sh.sh_with_env`), `test_docs.rb` (`render_runtime_help`),
+`test_spec.rb` (the seven readers of a spec), `test_model.rb`
+(`values_from_run` and `resolved_values`), `test_parse.rb` (`parse`,
+`explain`, `explain_refused`, and the three module functions), and
+`test_markdown.rb` (the six `render_` methods). `Spec#debug`, which
+keeps the GVL, releases none, and a test says so
+(`test_a_call_that_keeps_the_lock_releases_none`), so the helper's count
+is not one that every call answers.
+
+The tests do not count the wakes of a thread that sleeps a little at a
+time, which a call that released the GVL does not promise: a thread back
+from a released region takes the lock straight back when the thread it
+woke has not started yet (`thread_pthread.c:846-867` and `:1055-1066` at
+Ruby v4.0.9), so the wakes a call allows depend on how long it runs
+without the lock, on the machine, and on its load. This gem's earlier
+tests asked for more than five or ten ticks of a thread that slept 10 ms
+while a call ran for a second, and a CI macOS runner gave 17 ticks in
+that second where a quiet machine gives about 100 (setdef/Ferro#303).
+ferro-kdl's, ferro-arboard's, and ferro-notify_rust's tests count
+releases for the same reason ([ferro-kdl's design](../../../kdl/docs/contributors/design.md),
+"Test hooks").
+
+A gem adds nothing its crate lacks, so the hooks exist only in a build
+with the empty `test-hooks` feature, which `extconf.rb` turns on for
+`--enable-test-hooks` and only the repository's compile task passes (the
+`bind-crate` skill, "Test hooks"). The feature is not one of
+`Ferro::UsageLib::FEATURES`, and the Rust test that compares that list
+with the `[features]` table leaves it out. Such a build defines
+`Native::TEST_HOOKS`; `tasks/ferro_gems.rb` gives the gem
+`test_hooks: true`, so the packaging check rebuilds the extension from
+the package and its smoke script fails on the marker.
 
 ## Renderers and generators
 

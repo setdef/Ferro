@@ -691,6 +691,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::UsageLib",
     platform_sigs: {},
     platform_probe: %(require "ferro/usage_lib"; print "any"),
+    test_hooks: true,
     # usage-lib's features that change what a parse accepts, and its
     # default renderers left out, all of them or all but cli-help, which
     # the Markdown and man page renderers need
@@ -749,6 +750,9 @@ FERRO_GEMS = [
         "cli-help" => %w[cli-help],
       }.fetch(set)
       abort "built with \#{Ferro::UsageLib::FEATURES}, not \#{chosen}" unless Ferro::UsageLib::FEATURES == chosen
+      # The package is built without the hooks the repository's tests
+      # read; a build with them defines Native::TEST_HOOKS.
+      abort "the package has test hooks" if Ferro::UsageLib.const_get(:Native).const_defined?(:TEST_HOOKS)
       spec = Ferro::UsageLib::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
       abort "usage did not read the spec: \#{spec}" unless spec.to_s.include?(%(flag "-v --verbose"))
       begin
