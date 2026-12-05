@@ -26,10 +26,6 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - std's `Error` on `KdlError`, `KdlDiagnostic`, `De::Error`, and `Se::Error`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `KdlDiagnostic#cause`, which answers what `source` does, warns as deprecated too; on the three exceptions `cause` stays Ruby's `Exception#cause`.
 - The crate's `v1-fallback` feature, offered at install (`gem install ferro-kdl -- --features=v1-fallback`), which implies `v1`: `parse` on `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier` reads KDL 1 where KDL 2 fails, and so does `from_str` on all of them but `KdlNode`, as in the crate, and `De.from_str`, which reads KDL 1 text as data. `Ferro::Kdl::FEATURES` lists `"v1-fallback"` in that build. Precompiled gems carry the defaults, without it, and a KDL 1 parse, `De.from_str`'s included, costs the memory `parse_v1` does.
 
-### Fixed
-
-- `KdlError.new`, `KdlDiagnostic.new`, and the three format classes' `new` raise `TypeError` at once for a field of the wrong class, where `KdlError.new(input: 5, diagnostics: [])` kept `-5` and `diagnostics: "abc"` failed later with `NoMethodError`.
-
 ### Changed
 
 - **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `EntryIterMut` or `ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
@@ -39,6 +35,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 ### Fixed
 
 - Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+- `KdlError.new`, `KdlDiagnostic.new`, and the three format classes' `new` raise `TypeError` at once for a field of the wrong class, where `KdlError.new(input: 5, diagnostics: [])` kept `-5` and `diagnostics: "abc"` failed later with `NoMethodError`.
 - `KdlIdentifier.from` and `KdlEntry.from`, called on a subclass with an instance of the base class, answer an instance of the subclass, a copy for an entry, as every other constructor does, where they answered the instance given.
 - `KdlDocument#to_s`, `#len`, and `#is_empty`, and `KdlNode#to_s`, raise `RangeError` ("Formatting argument out of range") instead of `Error` ("kdl panicked: ...") for a node without format data 16,385 levels below the one printed.
 - `Se.to_string` and `Se.to_document` raise `ArgumentError` for data nested more deeply than the crate's serializer can recurse on the gem's 256 MiB stack (on macOS, past about 225,000 levels of nested Hashes), where the process ended.
