@@ -269,6 +269,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(values::server_information_debug, 4),
     )?;
     native.define_singleton_method("error_debug", function!(error::error_debug, 2))?;
+    native.define_singleton_method("error_std", function!(error::error_std, 0))?;
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;
 

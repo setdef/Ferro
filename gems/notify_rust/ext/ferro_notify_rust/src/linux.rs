@@ -103,12 +103,78 @@ fn image_error(ruby: &Ruby, failure: &ImageError) -> Error {
         ImageError::CantOpen(_) => "CantOpen",
         ImageError::CantConvert => "CantConvert",
     };
-    error::raise(
+    let source = held_source(ruby, failure);
+    error::raise_keeping(
         ruby,
         &["ImageError", leaf],
         &[failure.to_string()],
         Some(format!("{failure:?}")),
+        source.as_ref().map(|value| ("@source", *value)),
     )
+}
+
+/// The image crate's error that `ImageError::CantOpen` holds, which is its
+/// `source` (`src/image.rs:139-146`), as the value the translation table's
+/// row for an error type of another crate gives: an `io::Error` the image
+/// crate wraps is `[:io, code, text]`, for Ruby's io rule, and any other
+/// is `[:text, text]`, for `RuntimeError` with its `Display` text. `None`
+/// for a variant that holds no error.
+///
+/// The image crate's `source` for its `IoError` skips the `io::Error`
+/// (image 0.25.9 `src/error.rs:372-383`), and its type is another crate's,
+/// so the variant is read from the `Debug` text, `IoError(..)`, as this
+/// gem reads notify-rust's own variants (`error.rs`), and the OS code from
+/// the `(os error N)` that `io::Error`'s `Display` ends with.
+fn held_source(ruby: &Ruby, failure: &ImageError) -> Option<Value> {
+    use std::error::Error as _;
+    let held = failure.source()?;
+    let text = held.to_string();
+    let values: Vec<Value> = if format!("{held:?}").starts_with("IoError(") {
+        vec![
+            ruby.to_symbol("io").as_value(),
+            os_code(&text).map_or_else(|| ruby.qnil().as_value(), |code| ruby.into_value(code)),
+            ruby.str_new(&text).as_value(),
+        ]
+    } else {
+        vec![
+            ruby.to_symbol("text").as_value(),
+            ruby.str_new(&text).as_value(),
+        ]
+    };
+    Some(ruby.ary_new_from_values(&values).as_value())
+}
+
+/// The OS error code that an `io::Error`'s `Display` text ends with,
+/// `(os error N)`.
+fn os_code(text: &str) -> Option<i32> {
+    text.strip_suffix(')')?
+        .rsplit_once("(os error ")?
+        .1
+        .parse()
+        .ok()
+}
+
+/// `Native.image_error_std`: what std's `Error` answers for notify-rust's
+/// `ImageError`: `description`, and `nil` for `source`, which the variants
+/// that hold nothing answer `None` for (`src/image.rs:139-146`).
+/// `description` is the trait's default for every variant, `CantOpen`'s
+/// included, which holds a value no Ruby value can rebuild, so the answer
+/// is read from a variant that holds nothing.
+fn image_error_std(ruby: &Ruby) -> Result<RArray, Error> {
+    let (description, source, _) =
+        settle(ruby, capture(|| error::std_answers(&ImageError::TooBig)))?;
+    if let Some(held) = source {
+        return Err(error::base(
+            ruby,
+            format!(
+                "notify-rust's ImageError answered an error the gem has no Ruby value for: {held}"
+            ),
+        ));
+    }
+    Ok(ruby.ary_new_from_values(&[
+        ruby.str_new(&description).as_value(),
+        ruby.qnil().as_value(),
+    ]))
 }
 
 /// `Native.image_error_debug`: notify-rust's derived `Debug` text
@@ -425,5 +491,20 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     native.define_singleton_method("version_debug", function!(version_debug, 2))?;
     native.define_singleton_method("dbus_stack_debug", function!(dbus_stack_debug, 1))?;
     native.define_singleton_method("image_error_debug", function!(image_error_debug, 1))?;
+    native.define_singleton_method("image_error_std", function!(image_error_std, 0))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod image_source_tests {
+    use super::os_code;
+
+    /// `io::Error`'s `Display` ends an OS error with `(os error N)`.
+    #[test]
+    fn the_os_code_is_read_from_ios_display_text() {
+        let text = std::io::Error::from_raw_os_error(2).to_string();
+        assert_eq!(os_code(&text), Some(2));
+        assert_eq!(os_code("custom"), None);
+        assert_eq!(os_code("odd (os error x)"), None);
+    }
 }

@@ -389,6 +389,12 @@ module Ferro
       #++
     end
 
+    class Error
+      # What std's `Error` answers for the error, as the native layer reads
+      # it from the crate's value.
+      private def std_answers: () -> [String, nil, nil]
+    end
+
     # Urgency's `initialize` is private in Ruby, as is its `new`, and RDoc
     # 8.1 would publish a public `new` from any `initialize` it reads, so
     # it is declared here, where it reads none

@@ -26,6 +26,19 @@ module Ferro
         @debug
       end
 
+      def description
+        warn "use the Display impl or to_string()", category: :deprecated, uplevel: 1
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      private def std_answers
+        Native.error_std
+      end
+
       class Msg < Error
         def debug
           @debug || Native.error_debug(:Msg, message)

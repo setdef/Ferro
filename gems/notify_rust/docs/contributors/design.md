@@ -1133,13 +1133,31 @@ adds `Conversion Error: ` (`src/error.rs:68`). zbus's and dbus-rs's errors
 are other crates' values, so `Error::Zbus` and `Error::Dbus` carry their
 text and no subclasses.
 
-`Error` keeps its kind in a private field and has no accessor and no
-`source` (`src/error.rs:16-19`), so the native layer reads the variant's
+`Error` keeps its kind in a private field and has no accessor
+(`src/error.rs:16-19`), so the native layer reads the variant's
 name from the derived `Debug` text, `Error { kind: Zbus(...) }`. Rust
 tests in `error.rs` build every variant through the public
 `From<ErrorKind>` and pin both that text and the `Display` text the Ruby
 classes copy. `ErrorKind` is `#[non_exhaustive]` (`src/error.rs:23`), so
 a variant the gem does not know raises the base class.
+
+notify-rust implements std's `Error` for `Error` with an empty body
+(`src/error.rs:80`), so the trait's defaults answer for every kind, and
+the gem binds them by the translation table's row for std's `Error` on a
+type the crate defines. `source` answers `nil`, even where the kind holds
+another crate's error: the impl does not write it. `description` answers
+std's text, `description() is deprecated; use Display`, and warns as the
+gem's other deprecated methods do ("Deprecated items"): `warn` with
+`category: :deprecated` and `uplevel: 1`, with std's note, `use the
+Display impl or to_string()`, as the message. `cause` is Ruby's
+`Exception#cause`, which the gem leaves alone. The native layer asks the
+crate's value (`error_std`): an error of the kind that holds text, since the
+impl is one for every kind, and the kinds that hold another crate's
+value cannot be rebuilt. An impl that answered an error from `source`
+or `cause` would raise `Error`, naming it, since the gem has no Ruby
+value for one. A Rust test pins the defaults. Overriding
+`Exception#cause` to answer `source` was weighed and lost: it would
+change what every `raise` inside a `rescue` sets.
 
 `Error.from(text)` is `From<&str> for Error` (`src/error.rs:82-88`): it
 answers the `Error::Msg` that notify-rust makes of the text, a class
@@ -1157,6 +1175,25 @@ makes is rebuilt where the variant holds only text or nothing (`Msg`,
 `SpecVersion`, `Conversion`, `ImplementationMissing`, and `ImageError`'s
 `TooBig`, `WrongDataSize`, and `CantConvert`), and otherwise answers
 `nil`, as does a panic, which is no value of the crate's.
+
+`ImageError` implements std's `Error` too, and writes `source`: `CantOpen`
+answers the image crate's error it holds, and the other variants `None`
+(`src/image.rs:139-146`). `description` is std's default for every variant,
+`description() is deprecated; use Display`, deprecated and marked as
+`Error`'s is, and `cause` is Ruby's. `CantOpen#source` is the Ruby value of
+the image crate's error by the translation table's row for an error type of
+another crate that the crate does not re-export: notify-rust does not
+re-export `image`'s error, and no Ferro gem binds it, so no class is named
+for it. An `io::Error` it wraps (the image crate's `IoError`, whose own
+`source` is that `io::Error`) is what the `io::Error` rule gives, the
+`SystemCallError` of its OS code or an `IOError` with its text, and any
+other image error, a file that does not decode, is a `RuntimeError` with its
+`Display` text. The native layer keeps that value when it raises `CantOpen`
+(`@source`, `linux.rs`), since a Ruby-made `CantOpen` holds nothing to ask:
+its `source` is `nil`. Binding the `image` crate's error as a class and
+leaving `source` unbound were weighed and lost: the row names the built-in
+classes, and the row's "impossible" case needs a value no Ruby class can
+hold.
 
 `ImageError` is an exception apart from `Error`, as it is a separate type
 that `Image`'s constructors return (`src/image.rs:126-165`). Its

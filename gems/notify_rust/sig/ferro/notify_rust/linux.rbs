@@ -243,6 +243,38 @@ module Ferro
       #     end
       def debug: () -> String?
 
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and notify-rust's impl of `Error` for `ImageError`
+      # writes only `source`
+      # ([src/image.rs:139-146](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#139-146)).
+      # The native layer asks the crate's value. Calling it warns, with the
+      # note, when `Warning[:deprecated]` is on.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::NotifyRust::ImageError::TooBig.new
+      #     error.description # => "description() is deprecated; use Display"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. Only CantOpen has one, the
+      # image crate's error, which notify-rust answers from `source`
+      # ([src/image.rs:139-146](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#139-146)).
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised, and which the gem leaves as it is.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::ImageError::TooBig.new.source # => nil
+      def source: () -> Exception?
+
       # The image is too big: D-Bus has only 32 bits for its width and height.
       #
       # ### Example
@@ -281,6 +313,31 @@ module Ferro
       #     Ferro::NotifyRust::Image.open("/no/such.png")
       #     # raises Ferro::NotifyRust::ImageError::CantOpen
       class CantOpen < ImageError
+        @source: Native::image_source?
+
+        # The image crate's error that this one holds, as Ruby has it. The
+        # image crate is not notify-rust's, which does not re-export its
+        # error type, and no Ferro gem binds it, so the gem names no class
+        # for it. By the translation table's row for an error type of
+        # another crate that the crate does not re-export, it is the
+        # built-in class Ruby raises for the same failure, with the type's
+        # `Display` text: an `io::Error` the image crate wraps is the
+        # `SystemCallError` of its code, or an `IOError` with its text where
+        # it has none, as the `io::Error` rule gives; any other image error
+        # (a file that does not decode) is a `RuntimeError`. `nil` for a
+        # CantOpen Ruby code made, which holds no error.
+        #
+        # Mirrors the `source` of notify-rust's `ImageError`
+        # ([src/image.rs:139-146](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#139-146)).
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::NotifyRust::Image.open("/no/such.png")
+        #     rescue Ferro::NotifyRust::ImageError::CantOpen => e
+        #       e.source # => #<Errno::ENOENT: No such file or directory>
+        #     end
+        def source: () -> Exception?
       end
 
       # The file decoded to a pixel format other than 8-bit RGB or RGBA.

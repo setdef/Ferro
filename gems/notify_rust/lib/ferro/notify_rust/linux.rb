@@ -46,6 +46,15 @@ module Ferro
         @debug
       end
 
+      def description
+        warn "use the Display impl or to_string()", category: :deprecated, uplevel: 1
+        Native.image_error_std.first
+      end
+
+      def source
+        nil
+      end
+
       class TooBig < ImageError
         def debug
           @debug || Native.image_error_debug(:TooBig)
@@ -59,6 +68,14 @@ module Ferro
       end
 
       class CantOpen < ImageError
+        def source
+          case @source
+          in [:io, Integer => code, _] then SystemCallError.new(nil, code)
+          in [:io, nil, String => text] then IOError.new(text)
+          in [:text, String => text] then RuntimeError.new(text)
+          else nil
+          end
+        end
       end
 
       class CantConvert < ImageError

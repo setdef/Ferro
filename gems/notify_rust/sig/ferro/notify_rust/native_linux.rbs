@@ -12,6 +12,14 @@ module Ferro
       def self.version_debug: (Integer major, Integer minor) -> String
       def self.dbus_stack_debug: (:Dbus | :Zbus name) -> String
       def self.image_error_debug: (:TooBig | :WrongDataSize | :CantConvert name) -> String
+      # What std's `Error` answers for notify-rust's `ImageError`: its
+      # `description`, and `nil` for the `source` of a variant that holds
+      # nothing.
+      def self.image_error_std: () -> [String, nil]
+      # The image crate's error a CantOpen holds, as the native layer words
+      # it: `[:io, code, text]` for an `io::Error` the image crate wraps,
+      # `[:text, text]` for any other.
+      type image_source = [:io, Integer?, String] | [:text, String]
     end
   end
 end

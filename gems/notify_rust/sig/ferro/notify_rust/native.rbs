@@ -31,6 +31,10 @@ module Ferro
       def self.notification_id_debug: ([:Xdg, Integer] | [:Mac, String] tag) -> String
       def self.server_information_debug: (String name, String vendor, String version, String spec_version) -> String
       def self.error_debug: (Symbol kind, String? text) -> String?
+      # What std's `Error` answers for notify-rust's `Error`: its
+      # `description`, and `nil` for its `source` and `cause`, which its
+      # impl keeps at the trait's defaults.
+      def self.error_std: () -> [String, nil, nil]
     end
   end
 end

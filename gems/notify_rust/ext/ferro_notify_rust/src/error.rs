@@ -15,7 +15,8 @@
 //! `debug` answers (`docs/contributors/design/translation.md`).
 
 use magnus::{
-    prelude::*, Error, ExceptionClass, RClass, RModule, RObject, Ruby, Symbol, TryConvert, Value,
+    prelude::*, Error, ExceptionClass, RArray, RClass, RModule, RObject, Ruby, Symbol, TryConvert,
+    Value,
 };
 
 use crate::Panic;
@@ -37,6 +38,18 @@ pub fn class_at(ruby: &Ruby, path: &[&str]) -> Result<RClass, Error> {
 /// keeping `debug`, the `Debug` text of the Rust value it stands for, if
 /// there is one; or the error looking it up raised.
 pub fn raise(ruby: &Ruby, path: &[&str], arguments: &[String], debug: Option<String>) -> Error {
+    raise_keeping(ruby, path, arguments, debug, None)
+}
+
+/// `raise`, also keeping `extra`, an instance variable's name and value,
+/// on the exception.
+pub fn raise_keeping(
+    ruby: &Ruby,
+    path: &[&str],
+    arguments: &[String],
+    debug: Option<String>,
+    extra: Option<(&str, Value)>,
+) -> Error {
     let made = class_at(ruby, path).and_then(|class| {
         let class = ExceptionClass::from_value(class.as_value()).ok_or_else(|| {
             Error::new(
@@ -58,6 +71,9 @@ pub fn raise(ruby: &Ruby, path: &[&str], arguments: &[String], debug: Option<Str
             // An exception is a plain object, which holds instance
             // variables as any object does.
             RObject::try_convert(exception.as_value())?.ivar_set("@debug", text)?;
+        }
+        if let Some((name, value)) = extra {
+            RObject::try_convert(exception.as_value())?.ivar_set(name, value)?;
         }
         Ok(exception)
     });
@@ -215,6 +231,49 @@ fn rebuilt(kind: &str, text: Option<String>) -> Option<notify_rust::error::Error
     }))
 }
 
+/// What the three methods of std's `Error` answer for `error`, each error
+/// as its `Display` text. `description` and `cause` are deprecated, and
+/// bound all the same, as the translation table's row for std's `Error`
+/// has it.
+#[allow(deprecated)]
+pub fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
+    (
+        error.description().to_owned(),
+        error.source().map(ToString::to_string),
+        error.cause().map(ToString::to_string),
+    )
+}
+
+/// `Native.error_std`: what std's `Error` answers for notify-rust's `Error`:
+/// `description`, then `source` and `cause`, which are `nil` where
+/// notify-rust's impl keeps the trait's defaults, as its empty `impl
+/// std::error::Error for Error {}` does (`src/error.rs:80`). The impl is
+/// one for every kind, including the kinds that hold another crate's
+/// value, which no Ruby value is, so the answer is read from an error of
+/// the kind that holds a message. An answer that is an error raises
+/// `Ferro::NotifyRust::Error`, since the gem has no Ruby value for one.
+pub fn error_std(ruby: &Ruby) -> Result<RArray, Error> {
+    let (description, source, cause) = crate::settle(
+        ruby,
+        crate::capture(|| std_answers(&notify_rust::error::Error::from(""))),
+    )?;
+    if let Some(held) = source.or(cause) {
+        return Err(raise(
+            ruby,
+            &["Error"],
+            &[format!(
+                "notify-rust's Error answered an error the gem has no Ruby value for: {held}"
+            )],
+            None,
+        ));
+    }
+    Ok(ruby.ary_new_from_values(&[
+        ruby.str_new(&description).as_value(),
+        ruby.qnil().as_value(),
+        ruby.qnil().as_value(),
+    ]))
+}
+
 /// `Native.error_debug`: notify-rust's `Debug` text (`src/error.rs:16`,
 /// `:22`) for the error of variant `kind` holding `text`, which an
 /// exception Ruby code made stands for, or `nil` for a variant that holds
@@ -233,7 +292,7 @@ pub fn error_debug(kind: Symbol, text: Option<String>) -> Result<Option<String>,
 
 #[cfg(test)]
 mod tests {
-    use super::{classify, rebuilt, variant_after, Raise};
+    use super::{classify, rebuilt, std_answers, variant_after, Raise};
     use notify_rust::error::{Error, ErrorKind};
 
     fn target(error: &Error) -> Raise {
@@ -245,6 +304,54 @@ mod tests {
             path: path.to_vec(),
             arguments: vec![text.to_owned()],
         }
+    }
+
+    /// notify-rust's `impl std::error::Error for Error {}` is empty
+    /// (`src/error.rs:80`), so every kind answers the trait's defaults:
+    /// std's `description` text, and no source or cause.
+    #[test]
+    fn every_kind_answers_the_defaults_of_stds_error() {
+        use notify_rust::error::ErrorKind;
+        let parse = "x".parse::<u32>().expect_err("not a number");
+        for kind in [
+            ErrorKind::Msg("m".to_owned()),
+            ErrorKind::SpecVersion("v".to_owned()),
+            ErrorKind::Conversion("c".to_owned()),
+            ErrorKind::Parse(parse),
+            ErrorKind::ImplementationMissing,
+        ] {
+            let error = Error::from(kind);
+            assert_eq!(
+                std_answers(&error),
+                (
+                    "description() is deprecated; use Display".to_owned(),
+                    None,
+                    None
+                ),
+                "{error:?}"
+            );
+        }
+    }
+
+    /// An error that holds another answers it from `source`, and `cause`
+    /// follows it, so the gem raises where it has no Ruby value for one.
+    #[test]
+    fn an_error_with_a_source_answers_it_for_source_and_cause() {
+        #[derive(Debug)]
+        struct Outer(Error);
+        impl std::fmt::Display for Outer {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "outer")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let (_, source, cause) = std_answers(&Outer(Error::from("inner")));
+        assert_eq!(source.as_deref(), Some("inner"));
+        assert_eq!(cause, source);
     }
 
     #[test]
