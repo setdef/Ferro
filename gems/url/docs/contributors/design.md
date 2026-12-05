@@ -1120,6 +1120,15 @@ native layer runs a `Serializer` over String targets and over url's
 bytes whatever its encoding, and its `rb-sys` feature, for `protect`;
 and rb-sys 0.9.130. It depends on nothing else.
 
+The README's minimum Rust, 1.91, comes from the extension's source. The
+locked crates ask for less (icu 2.4.0 declares 1.88, the vendored magnus
+1.85), but `native_url.rs` words a char-boundary panic as std does with
+`str::floor_char_boundary` and `ceil_char_boundary`, which stable Rust
+has from 1.91. Built as `gem install` builds it (`extconf.rb`, then
+`make`, with `--locked`), the extension fails on 1.88.0 and 1.90.0 with
+E0658, "use of unstable library feature `round_char_boundary`", and builds
+on 1.91.0. A change that moves the floor changes the README's line too.
+
 idna stays url's private dependency. Two copies of idna's tables are
 harmless, but two releases of idna, or of the ICU4X data under it, would
 let `Url.parse` and `Ferro::Idna` disagree about a domain, so
