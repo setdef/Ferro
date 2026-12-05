@@ -245,6 +245,14 @@ module Ferro
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
+      # A path that holds a NUL byte raises `ArgumentError` (`path name
+      # contains null byte`), as `File.open` does. Ruby refuses the whole
+      # list, where the crate leaves out a path it cannot resolve and keeps
+      # the rest
+      # ([src/platform/linux/mod.rs:81-92](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#81-92)).
+      # The Set stays unused, so you can call `file_list` again with the
+      # path removed.
+      #
       # On Linux and macOS a path passes to the crate byte for byte, in
       # whatever encoding its String has. On Windows a path is converted to
       # UTF-8 first, and one that cannot be, such as a binary String with a

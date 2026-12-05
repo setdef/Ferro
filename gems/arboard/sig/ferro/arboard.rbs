@@ -280,9 +280,10 @@ module Ferro
   #
   # ArgumentError
   # :   A call Ruby's rules refuse: a wrong number of arguments,
-  #     ImageData.new without all three fields, or
-  #     `clone(freeze: false)` on a LinuxClipboardKind, which is always
-  #     frozen.
+  #     ImageData.new without all three fields, a path holding a NUL byte
+  #     in the list given to Set#file_list (`path name contains null
+  #     byte`), or `clone(freeze: false)` on a LinuxClipboardKind, which is
+  #     always frozen.
   #
   # NoMethodError
   # :   An option of another system, such as SetExtLinux#wait on macOS.

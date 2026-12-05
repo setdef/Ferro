@@ -78,6 +78,25 @@ class TestText < Minitest::Test
     assert_raises(TypeError) { clipboard.set.file_list([1]) }
   end
 
+  # Ruby's own rule for a path (File.path) refuses a NUL byte, so the whole
+  # list is refused where arboard would leave the path out
+  # (arboard 3.7.0 src/platform/linux/mod.rs:81-92). Nothing reaches the
+  # clipboard, and the Set is still unused.
+  def test_a_path_holding_a_nul_byte_refuses_the_whole_list
+    readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
+    clipboard.set_text("kept")
+    set = clipboard.set
+
+    error = assert_raises(ArgumentError) { set.file_list([readme, "bad\0name"]) }
+
+    assert_match(/null byte/, error.message)
+    assert_equal "kept", clipboard.get_text
+
+    set.file_list([readme])
+
+    assert_equal [native_path(readme)], clipboard.get.file_list
+  end
+
   def test_reading_files_from_text_raises_content_not_available
     clipboard.set_text("no files here")
 
