@@ -674,7 +674,13 @@ SPDX-SnippetEnd
 ++
 
 A parse can give several diagnostics, in the order the crate reports
-them. Ferro::Kdl::KdlError is not a subclass of Ferro::Kdl::Error, which
+them. The error and each diagnostic also answer the methods of miette's
++Diagnostic+ trait, which miette's handlers call to render a report: +source_code+ is the text,
++labels+ yields each span to mark as a Hash of its +label+, +span+, and
++primary+, and +related+ yields the error's diagnostics, so code that
+renders a report reads a KdlError, a KdlDiagnostic, and a
+Ferro::Kdl::De::Error alike.
+Ferro::Kdl::KdlError is not a subclass of Ferro::Kdl::Error, which
 the gem raises for a crash inside the crate. {Exceptions}[rdoc-ref:Ferro::Kdl@Exceptions],
 on the Ferro::Kdl page, lists every exception the gem raises, when, and
 the +rescue+ clause that covers it.
@@ -694,8 +700,8 @@ the reference's Ferro::Kdl page says more.
 
 The gem keeps the crate's names and translates what Ruby lacks the same
 way everywhere: a +Result+ becomes the value or an exception, a span is a
-Range of byte offsets, a severity is a Symbol, and an enum's variants are
-classes. The
+Range of byte offsets, a severity is a Symbol, miette's labeled span is a
+Hash, and an enum's variants are classes. The
 {Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] section of the
 reference's Ferro::Kdl page lists each translation.
 

@@ -31,6 +31,7 @@
 
 mod borrow;
 mod de;
+mod diagnostic;
 mod document;
 mod edit;
 mod entry;
@@ -204,6 +205,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     borrow::define(native)?;
     error::define(native)?;
     de::define(native)?;
+    diagnostic::define(native)?;
     se::define(native)?;
     edit::define(native)?;
     document::define(ruby, native)?;

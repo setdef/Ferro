@@ -52,7 +52,7 @@ fn severity(ruby: &Ruby, name: &str) -> Result<Severity, Error> {
 
 /// The `KdlDiagnostic` that `fields` stand for, a struct literal as Rust
 /// code builds one (`src/error.rs:67-86`).
-fn diagnostic(ruby: &Ruby, fields: Fields) -> Result<KdlDiagnostic, Error> {
+pub fn diagnostic(ruby: &Ruby, fields: Fields) -> Result<KdlDiagnostic, Error> {
     let (input, first, second, shape, message, label, help, name) = fields;
     Ok(KdlDiagnostic {
         input: Arc::new(input),

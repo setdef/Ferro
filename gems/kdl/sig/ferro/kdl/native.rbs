@@ -221,13 +221,24 @@ module Ferro
       def self.error_debug: (String input, Array[diagnostic_fields] diagnostics) -> String
       def self.diagnostic_debug: (diagnostic_fields diagnostic) -> String
 
+      # What miette's `Diagnostic` answers for one value: its code, its
+      # severity's name, its help, its URL, its source text, each labeled
+      # span as its label, offset, length, and whether it is primary, and
+      # each related diagnostic and its diagnostic source as their input
+      # and six fields.
+      type diagnostic_answers = [String?, Symbol?, String?, String?, String?, Array[[String?, Integer, Integer, bool]]?,
+        Array[[String, diagnostic_parts]]?, [String, diagnostic_parts]?]
+
+      def self.error_answers: (String input, Array[diagnostic_fields] diagnostics) -> diagnostic_answers
+      def self.diagnostic_answers: (diagnostic_fields diagnostic) -> diagnostic_answers
+
       # The six fields of one diagnostic, as a failed parse sends each.
       type diagnostic_parts = [String?, String?, String?, Symbol, Integer, Integer]
 
       # A `de::Error` as Ruby makes one: its message, its span as an offset
-      # and a length, its diagnostic as its input and its six fields, and its
-      # `Debug` text.
-      type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String]
+      # and a length, its diagnostic as its input and its six fields, its
+      # `Debug` text, and what miette's `Diagnostic` answers for it.
+      type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String, diagnostic_answers]
 
       def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
       def self.de_error_from: (String input, Array[diagnostic_fields] diagnostics) -> de_error_parts

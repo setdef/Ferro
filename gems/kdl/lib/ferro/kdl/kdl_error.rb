@@ -31,6 +31,38 @@ module Ferro
       def ==(other)
         other.is_a?(KdlError) && input == other.input && diagnostics == other.diagnostics
       end
+
+      def code
+        Diagnosis.of_error(self).code
+      end
+
+      def severity
+        Diagnosis.of_error(self).severity
+      end
+
+      def help
+        Diagnosis.of_error(self).help
+      end
+
+      def url
+        Diagnosis.of_error(self).url
+      end
+
+      def source_code
+        Diagnosis.of_error(self).source_code
+      end
+
+      def labels
+        Diagnosis.of_error(self).labels
+      end
+
+      def related
+        Diagnosis.of_error(self).related
+      end
+
+      def diagnostic_source
+        Diagnosis.of_error(self).diagnostic_source
+      end
     end
 
     #--

@@ -131,6 +131,14 @@ module Ferro
   #     Symbol named for the variant, `:Advice`, `:Warning`, or `:Error`. The
   #     crate does not re-export either type, so the gem gives neither a
   #     class.
+  # *   A trait of another crate that kdl implements for types it defines,
+  #     miette's `Diagnostic` on KdlError, KdlDiagnostic, and De::Error:
+  #     the trait's methods on each class, under their names, answering
+  #     what the crate's impl answers, with KdlDiagnostic.help and
+  #     KdlDiagnostic.severity where a field takes the name. A miette
+  #     `LabeledSpan` is a Hash of its `label`, its `span` as a Range, and
+  #     whether it is `primary` (KdlDiagnostic#labels), and a miette
+  #     `&dyn SourceCode` the text it reads (KdlError#source_code).
   # *   An enum with data in its variants, such as the crate's `KdlValue`:
   #     a module that a class per variant includes, with a field by position
   #     ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and a frozen

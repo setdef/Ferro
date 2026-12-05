@@ -67,6 +67,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | a tuple (the `(String, String)` pair form_urlencoded's `Parse` yields, the `(i32, Month, u8)` time's `Date::to_calendar_date` answers) | an `Array` of its items in order, each as the row for its type has it, made anew for each value and not frozen. A `Result` inside one is the value, not a raise (idna's `(String, Result<(), Errors>)` is `[text, nil]` or `[text, errors]`). Where a function takes one (url's pairs for `Url.parse_with_params`), the argument is an `Array` of that length, and another length raises `ArgumentError` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | a parameter `impl Into<T>` for a type `T` of the crate's (kdl's `impl Into<KdlValue>`, and `impl Into<SourceSpan>`, which is miette's) | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class; `T` itself is one of them, by Rust's `From<T> for T`. Another of the crate's types is accepted only where a `From` impl converts it |
+| a trait of another crate that the crate implements for types it defines, whose methods answer that crate's types (miette's `Diagnostic` on kdl's `KdlError`, `KdlDiagnostic`, and `de::Error`) | each method of the trait is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default where the impl keeps it; no module is named for the trait. Each answer takes the row for its type: a boxed `Display` is the `String` it writes, an `Option` `nil`, an iterator an `Enumerator`, and a trait object (`&dyn SourceCode`, `&dyn Diagnostic`) the Ruby counterpart of the value the crate hands over behind it (its input `String`, a `KdlDiagnostic`). A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class named for it: a span of bytes is a `Range`, a fieldless enum the `Symbol` of its variant's name, and a struct a `Hash` of its fields by name (miette's `LabeledSpan` as `{label:, span:, primary:}`). A method with the name of a public field is the class method the field-and-method row gives (`KdlDiagnostic.help`). A method whose answer no Ruby value can hold is impossible to bind |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -126,6 +127,46 @@ its `from`, so `KdlValue.from` is what an `impl Into<KdlValue>` parameter
 takes. Where it has none (miette's `SourceSpan`, which kdl does not
 re-export), the conversion is a private helper of the gem
 ([ferro-kdl's design](gems/kdl.md), "Conversions").
+
+Code written against a trait works with every type that implements it:
+miette's handlers render a report for any value whose type implements
+`Diagnostic`, and a Rust caller of kdl calls `labels` or `related` on
+kdl's errors with miette's trait in scope. The impl is the crate's, in the
+crate's source, so its methods are part of what the gem binds. Ruby has no
+traits, and Ruby code asks a value for a method by its name, so each
+method of the trait is a method of the class, as an inherent method is,
+and no module stands for the trait, which is the other crate's to name.
+Each answers what the crate's impl answers, read from the crate's value,
+so where the impl keeps the trait's default the method answers that:
+`code` is `nil` for every kdl error, as it is for a Rust caller.
+
+The trait's methods answer the other crate's types, which the crate does
+not re-export, and the gem gives none of them a class, as it gives none to
+miette's `SourceSpan` and `Severity`
+([ferro-kdl's design](gems/kdl.md), "Errors"). A class
+`Ferro::Kdl::LabeledSpan` would claim a name kdl does not have, and a
+second gem whose crate implements the same trait would need a second class
+for the same type, so Ruby code that reads both gems' reports could not
+take their values alike. A value Ruby already has, holding what the type's
+public methods read, stands for it instead. A struct is a `Hash` keyed by
+its fields' names, as `Etc.uname` answers C's `utsname` and as miette's
+`serde` impl writes a `LabeledSpan`, a map of `label`, `span`, and
+`primary`. A trait object hides the type behind it, which only the crate's
+source names, and Rust code reaches the value through the trait's methods
+alone; the gem answers the Ruby counterpart of that value, which holds
+everything those methods read: the text a `&dyn SourceCode` reads lines
+from, the `KdlDiagnostic` behind each `&dyn Diagnostic` kdl's `related`
+yields ([ferro-kdl's design](gems/kdl.md), "Diagnostic"). Such a value
+keeps Ruby's equality and order, as a `Symbol` for `Severity` does not
+order as the variants do, and the RDoc says so where it matters.
+
+The row for an impl that converts into another crate's type differs:
+there the answer is a value of the other crate's type, which only a gem
+binding that crate could hold, while here each answer is data a Ruby value
+already holds. A trait method whose answer is a type with behavior no
+Ruby value has, such as a handle that only the other crate's functions
+take, would be impossible to bind, and its RDoc and the gem's design
+document would say so.
 
 A Ruby String is always owned, so a method that only makes a borrowing
 type owning changes nothing in Ruby; it is bound all the same, because a

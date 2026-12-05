@@ -18,12 +18,44 @@ module Ferro
     class KdlDiagnostic < Data.define(:input, :span, :message, :label, :help, :severity)
       include HashByIdentity
 
+      def self.help(diagnostic)
+        Diagnosis.of_diagnostic(Arguments.typed(KdlDiagnostic, diagnostic)).help
+      end
+
+      def self.severity(diagnostic)
+        Diagnosis.of_diagnostic(Arguments.typed(KdlDiagnostic, diagnostic)).severity
+      end
+
       def to_s
         message || "Unexpected error"
       end
 
       def debug
         Native.diagnostic_debug(Arguments.diagnostic_fields(self))
+      end
+
+      def code
+        Diagnosis.of_diagnostic(self).code
+      end
+
+      def url
+        Diagnosis.of_diagnostic(self).url
+      end
+
+      def source_code
+        Diagnosis.of_diagnostic(self).source_code
+      end
+
+      def labels
+        Diagnosis.of_diagnostic(self).labels
+      end
+
+      def related
+        Diagnosis.of_diagnostic(self).related
+      end
+
+      def diagnostic_source
+        Diagnosis.of_diagnostic(self).diagnostic_source
       end
     end
 

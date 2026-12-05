@@ -25,8 +25,18 @@ module Ferro
     # crate derives no `Hash`, so `eql?` and `hash` are Ruby's, for the
     # object. `to_s` is the crate's `Display`.
     #
+    # The crate gives it miette's `Diagnostic` trait, the methods miette's
+    # handlers call to render a report, as it gives KdlError and De::Error:
+    # `code`, `url`, `source_code`, `labels`, `related`, and
+    # `diagnostic_source` here, and KdlDiagnostic.help and
+    # KdlDiagnostic.severity, since the fields have those names on the
+    # instance. So code that renders a report for a Rust caller, as miette's
+    # handlers do, reads the same answers in Ruby from any of the three.
+    # miette's types have no class in the gem: a labeled span is a Hash
+    # (#labels), a span a Range, and a severity a Symbol.
+    #
     # Mirrors the crate's `KdlDiagnostic`
-    # ([src/error.rs:64-96](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#64-96)).
+    # ([src/error.rs:64-118](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#64-118)).
     #
     # ### Example
     #
@@ -66,7 +76,7 @@ module Ferro
       attr_reader message: String?
 
       # The label text for the span, or `nil`. The crate's field comment says
-      # it defaults to `here`, which a report renders where this is `nil`.
+      # it defaults to `here`, which #labels answers where this is `nil`.
       attr_reader label: String?
 
       # The suggestion for fixing the fault, or `nil`.
@@ -77,6 +87,11 @@ module Ferro
       # diagnostic `:Error`. Symbols do not order as miette's `Severity` does,
       # `Advice < Warning < Error`.
       attr_reader severity: Symbol
+
+      # A span of the text with its label, as #labels yields it: the
+      # `label`, the `span` as a Range of byte offsets, and whether the span
+      # is `primary`, keyed by the field names of miette's `LabeledSpan`.
+      type labeled_span = { label: String?, span: Range[Integer], primary: bool }
 
       # Returns a new KdlDiagnostic, a frozen value whose members are
       # `input`, `span`, `message`, `label`, `help`, and `severity`, in that
@@ -111,6 +126,169 @@ module Ferro
       #       # => "KdlDiagnostic { input: \"foo 1.\", span: SourceSpan { offset: SourceOffset(4), length: 2 }, message: Some(\"Non-digit character found after the '.' of a float\"), label: Some(\"not float\"), help: None, severity: Error }"
       #     end
       def debug: () -> String
+
+      # The suggestion for fixing the fault, or `nil`, as miette's
+      # `Diagnostic::help` answers it for `diagnostic`: the `help` field's
+      # text.
+      #
+      # The field and the trait method share the name, so the instance's
+      # `help` is the field, and this class method is the trait's, as Rust
+      # spells the call `KdlDiagnostic::help(&diagnostic)`. The two answer
+      # equal Strings for every diagnostic.
+      #
+      # diagnostic
+      # :   KdlDiagnostic. Anything else raises TypeError.
+      #
+      # Mirrors the crate's `help`
+      # ([src/error.rs:108-110](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#108-110)).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("node 1asdf 2")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       Ferro::Kdl::KdlDiagnostic.help(e.diagnostics.first)
+      #       # => "A valid value was partially parsed, but was not followed by a value terminator. Did you want a space here?"
+      #     end
+      def self.help: (KdlDiagnostic diagnostic) -> String?
+
+      # How serious `diagnostic` is, as miette's `Diagnostic::severity`
+      # answers it: the `severity` field's Symbol, never `nil`.
+      #
+      # The field and the trait method share the name, so the instance's
+      # `severity` is the field, and this class method is the trait's, as
+      # Rust spells the call `KdlDiagnostic::severity(&diagnostic)`. The two
+      # answer the same Symbol for every diagnostic.
+      #
+      # diagnostic
+      # :   KdlDiagnostic. Anything else raises TypeError.
+      #
+      # Mirrors the crate's `severity`
+      # ([src/error.rs:104-106](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#104-106)).
+      #
+      # ### Example
+      #
+      #     warning = Ferro::Kdl::KdlDiagnostic.new(input: "x", span: 0...1, message: nil, label: nil, help: nil,
+      #       severity: :Warning)
+      #     Ferro::Kdl::KdlDiagnostic.severity(warning) # => :Warning
+      def self.severity: (KdlDiagnostic diagnostic) -> Symbol?
+
+      # A code naming the kind of fault, for looking up more about it, or
+      # `nil`. kdl gives its diagnostics none, so this is `nil`.
+      #
+      # Mirrors miette's `Diagnostic::code`
+      # ([miette 7.6.0 src/protocol.rs:26-28](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#26-28)),
+      # whose default the crate keeps
+      # ([src/error.rs:99-118](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#99-118)).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.code # => nil
+      #     end
+      def code: () -> String?
+
+      # A URL with more about the fault, or `nil`. kdl gives its
+      # diagnostics none, so this is `nil`.
+      #
+      # Mirrors miette's `Diagnostic::url`
+      # ([miette 7.6.0 src/protocol.rs:47-49](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#47-49)),
+      # whose default the crate keeps.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.url # => nil
+      #     end
+      def url: () -> String?
+
+      # The text #labels point into: the `input`, a frozen String.
+      #
+      # Rust's answer is a `&dyn SourceCode`, which reads lines around a span
+      # of the text it holds, and the crate hands over its input. Ruby has
+      # no such trait, so this is the text itself, which `byteslice` reads
+      # by a label's span.
+      #
+      # Mirrors the crate's `source_code`
+      # ([src/error.rs:100-102](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#100-102)).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       diagnostic = e.diagnostics.first
+      #       diagnostic.source_code.byteslice(diagnostic.labels.first[:span]) # => "1."
+      #     end
+      def source_code: () -> String?
+
+      # The spans of #source_code to mark in a report, each with its label: one,
+      # the diagnostic's `span`, labeled with `label`, or with `here` where
+      # `label` is `nil`, and not primary.
+      #
+      # Each span is a Hash with the keys `label`, `span`, and `primary`,
+      # the fields of miette's `LabeledSpan` (`labeled_span`). The gem gives
+      # no class for a type of miette's, which kdl does not re-export, so
+      # the Hash holds what the type's readers give: `label` is the text or
+      # `nil`, `span` a Range of byte offsets, as the diagnostic's `span`
+      # is, and `primary` whether the span is the main one of the report.
+      # Each call answers new Hashes, yours to change.
+      #
+      # Answers an Enumerator, as Rust's answer is an iterator, which is
+      # never `nil` here.
+      #
+      # Mirrors the crate's `labels`
+      # ([src/error.rs:112-117](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#112-117)).
+      #
+      # ### Examples
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.labels.to_a # => [{label: "not float", span: 4...6, primary: false}]
+      #     end
+      #
+      #     unlabeled = Ferro::Kdl::KdlDiagnostic.new(input: "x", span: 0...1, message: nil, label: nil, help: nil,
+      #       severity: :Error)
+      #     unlabeled.labels.first # => {label: "here", span: 0...1, primary: false}
+      def labels: () -> Enumerator[labeled_span, void]?
+
+      # The diagnostics related to this one, or `nil`. kdl gives a
+      # diagnostic none, so this is `nil`; KdlError#related answers its
+      # diagnostics.
+      #
+      # Mirrors miette's `Diagnostic::related`
+      # ([miette 7.6.0 src/protocol.rs:62-64](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#62-64)),
+      # whose default the crate keeps.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.related # => nil
+      #     end
+      def related: () -> Enumerator[KdlDiagnostic, void]?
+
+      # The diagnostic that caused this one, or `nil`. kdl gives a
+      # diagnostic none, so this is `nil`.
+      #
+      # Mirrors miette's `Diagnostic::diagnostic_source`
+      # ([miette 7.6.0 src/protocol.rs:67-69](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#67-69)),
+      # whose default the crate keeps.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+      #     rescue Ferro::Kdl::KdlError => e
+      #       e.diagnostics.first.diagnostic_source # => nil
+      #     end
+      def diagnostic_source: () -> KdlDiagnostic?
     end
 
     #--

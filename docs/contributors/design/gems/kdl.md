@@ -38,8 +38,9 @@ prose derived from the crate sit between SPDX snippet markers that carry
 crate's `NOTICE` byte for byte as `NOTICE`, with a `NOTICE.license`
 beside it, since Apache-2.0 section 4(d) asks that a derived work carry
 the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
-reaches Ruby through miette's `SourceSpan` and `Severity`, which kdl does
-not re-export, so the Ruby API refers to neither. The extension depends on
+reaches Ruby through miette's `SourceSpan`, `Severity`, and `LabeledSpan`,
+and its `Diagnostic` trait, none of which kdl re-exports, so the Ruby API
+refers to none of them ("Errors", "Diagnostic"). The extension depends on
 miette 7.6.0 directly, for the reason "Errors" gives, and on serde 1.0.229,
 for the reasons "Deserializing" and "Serializing" give.
 
@@ -86,6 +87,11 @@ And the crate's `se` module ("Serializing"): `Se.to_string` and
 `Se.to_document`, which are `se::to_string` and `se::to_document` handed
 Ruby's data, and `Se::Error`, with `debug` and serde's `custom`
 (`Se::Error.new`).
+And miette's `Diagnostic` trait on the three types kdl implements it for
+("Diagnostic"): `code`, `severity`, `help`, `url`, `source_code`, `labels`,
+`related`, and `diagnostic_source` on `KdlError` and `De::Error`, and on
+`KdlDiagnostic`, where `help` and `severity` are the class methods
+`KdlDiagnostic.help` and `.severity`, since its fields have those names.
 In a build with the `v1` feature ("Cargo features"), `parse_v1` on
 `KdlDocument`, `KdlNode`, `KdlEntry`, and `KdlIdentifier`
 (`src/document.rs:377`, `src/node.rs:352`, `src/entry.rs:218`,
@@ -770,11 +776,8 @@ gem answers `:Advice`, `:Warning`, or `:Error` without naming the type
 variants do; the RDoc says so. The parser gives every diagnostic
 `Severity::Error` (`src/v2_parser.rs:58`).
 
-The crate gives both types miette's `Diagnostic` trait, which only Rust
-code that depends on miette reaches, and which renders a report. The gem
-does not render one. Everything the trait gives is in the fields, except
-that `labels()` answers `here` where `label` is `None`
-(`src/error.rs:113`); the RDoc of `KdlDiagnostic#label` says so.
+The crate gives both types miette's `Diagnostic` trait, which the gem
+binds on each ("Diagnostic").
 
 Both types derive `Debug` (`src/error.rs:36`, `:67`), and the derive
 prints miette's `SourceSpan` and `Severity`. So `debug` needs the value
@@ -800,6 +803,99 @@ A `KdlError` with no diagnostics can exist: `try_parse` returns one when
 the parser answers no value and no error (`src/v2_parser.rs:34-39`). No
 input is known to do it, and `KdlError.new(input:, diagnostics: [])` makes
 one.
+
+### Diagnostic
+
+kdl implements miette's `Diagnostic` trait for `KdlError`, `KdlDiagnostic`,
+and `de::Error` (`src/error.rs:52-62`, `:99-118`, `src/de.rs:287-313`):
+the eight methods miette's handlers read to render a report (miette 7.6.0
+`src/protocol.rs:20-70`). The gem binds them on the three classes, by the
+translation table's row for a trait of another crate, and renders no
+report, as kdl renders none. What each answers:
+
+| Method | `KdlError` | `KdlDiagnostic` | `De::Error` |
+|---|---|---|---|
+| `code`, `url`, `diagnostic_source` | `nil` | `nil` | `nil` |
+| `severity` | `nil` | the field (`KdlDiagnostic.severity`) | `:Error` |
+| `help` | `nil` | the field (`KdlDiagnostic.help`) | `nil` |
+| `source_code` | `input` | `input` | the text parsed, or `nil` |
+| `labels` | `nil` | the span, labeled `label` or `here` | the span, if any, labeled with the first diagnostic's `label`, `nil` included |
+| `related` | each diagnostic | `nil` | each diagnostic of the parse, or `nil` for none |
+
+The native layer calls all eight methods on the crate's value and answers
+them at once (`diagnostic.rs`): on the `KdlError` or `KdlDiagnostic` it
+builds from the Ruby fields, as `debug` does, and on a `de::Error` when it
+is made, beside its `Debug` text. So every answer is the crate's, the
+trait's defaults included, and a release that changes an impl changes the
+gem's answer with it. Ruby, which holds the fields, could have computed
+the answers itself, `label || "here"` among them, but that repeats rules
+the crate could change, and Ruby holds no fields of a `de::Error`. The
+Rust tests in `diagnostic.rs` pin each impl's answers and port kdl's
+`kdl_error` and `kdl_diagnostic` tests (`src/error.rs:142-212`), as
+`test_diagnostic.rb` does in Ruby. A call on a `KdlError` or a
+`KdlDiagnostic` copies its text to Rust, as `debug` does, so it takes time
+in proportion to the text.
+
+The answers' types follow the table's rows. A boxed `Display` (`code`,
+`help`, `url`) is the frozen String it writes, `Severity` the Symbol a
+diagnostic's `severity` is, and `labels` and `related` an `Enumerator`
+over values made when the method is called, as `iter_args` answers, or
+`nil` where Rust answers `None`. The other three answers are miette's
+types:
+
+- **`LabeledSpan`** is a Hash, `{label:, span:, primary:}`: the label, or
+  `nil`, frozen as `LabeledSpan::label` lends it; the span as a Range of
+  byte offsets, as a diagnostic's `span` is; and whether the span is
+  primary, which kdl never makes one. The keys are the struct's field
+  names, which the derived `Debug` prints and miette's `serde` impl writes.
+  Each call answers new Hashes, the caller's own.
+- **`&dyn SourceCode`** is the text. kdl hands over its input, an
+  `Arc<String>`. The native layer reads it through the trait, as Rust code
+  reaches it, by asking for a span at offset 0 with no length and more
+  lines after it than any text has, which reads every byte
+  (`src/source_impls.rs:8-93`), and a Rust test pins that for texts with
+  each kind of line ending. Binding `read_span` instead would have needed
+  miette's `SpanContents` and `MietteError` in Ruby, and the text gives
+  Ruby code what `read_span` reads, through `byteslice` and `lines`.
+- **`&dyn Diagnostic`**, which `related` yields, is the `KdlDiagnostic`
+  behind it, since kdl's impls hand over their diagnostics
+  (`src/error.rs:57-61`, `src/de.rs:305-312`). Rust code sees the trait
+  alone there, and the native layer recovers the value from what the
+  trait gives: its input, its span, its help, and its severity. Two
+  answers stand for two values each, the `Display` `Unexpected error` for
+  no message as well as for that message, and the label `here` for no
+  label as well as for that label, so the native layer builds each
+  candidate and takes the one whose `Debug` text, which prints every
+  field, is the item's (`recovered`). A Rust test recovers every such
+  pair exactly, and an item that is not a `KdlDiagnostic`, which kdl 6.7.1
+  never yields, raises the gem's base `Error`, naming it. A `KdlError`'s
+  related diagnostics equal its `diagnostics` and are not the same
+  objects, since one way serves both errors and Ruby holds no fields of a
+  `de::Error` to find them among.
+
+`KdlDiagnostic`'s fields `help` and `severity` share their names with
+trait methods, so by the table's row for a field and a method of one name,
+the field keeps the name on the instance and the trait's method is the
+class method `KdlDiagnostic.help(diagnostic)`, as Rust spells the call
+`KdlDiagnostic::help(&diagnostic)`. The two answer the same values for
+every diagnostic, which the Rust tests pin, so Ruby code that reads a
+report asks any of the three classes for `help` and `severity` alike.
+
+Other ways lost:
+
+- A `Data` class of the gem's for `LabeledSpan`, `Ferro::Kdl::LabeledSpan`,
+  would put a name kdl lacks at a kdl path, where the gem already gives
+  `SourceSpan` and `Severity` none ("Errors"), and another gem whose crate
+  implements the trait would need a second class for the same type.
+- An Array, `[label, span, primary]`, gives the fields positions the crate
+  does not; a struct is not a tuple. Leaving `primary` out would drop what
+  a Rust caller reads.
+- Leaving the trait unbound, as only Rust code that depends on miette
+  reaches, which the gem did before, left methods a Ruby value can answer,
+  which the 1.0.0 test counts (setdef/Ferro#273).
+- A module named for the trait, included in the three classes, would name
+  miette's trait at a kdl path, and Ruby code calls the methods by name
+  with no module.
 
 ## Deserializing
 
@@ -929,8 +1025,8 @@ implemented for each `Visitor` and for `&str` (`:490-503`); a Ruby caller
 has no `Visitor`, so `invalid_length` takes a String, and the RDoc says so.
 `invalid_type` and `invalid_value` take serde's `Unexpected` (`:213`,
 `:231`), which kdl does not re-export, so Ruby has no value to give and
-they stay unbound. miette's `Diagnostic`, as on `KdlError`, renders a
-report the gem does not render.
+they stay unbound. miette's `Diagnostic` is bound on it as on `KdlError`
+("Diagnostic").
 
 A Rust test in `de.rs` holds the copy to serde: for each method, and for
 every branch of `OneOf` (no names, one, two, and more than two) and for

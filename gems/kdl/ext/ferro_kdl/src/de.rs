@@ -23,7 +23,7 @@ use magnus::{function, prelude::*, Error, RArray, RHash, RModule, Ruby, TryConve
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::error::{self, Fields};
-use crate::{capture, document, gvl, stack, Panic};
+use crate::{capture, diagnostic, document, gvl, stack, Panic};
 
 /// A value of the document, as the Ruby value it becomes: what kdl hands a
 /// visitor that takes whatever it is given (`src/de.rs:498-513`, `:572`,
@@ -238,8 +238,9 @@ fn build(ruby: &Ruby, parsed: Parsed) -> Result<Value, Error> {
 
 /// What Ruby makes a `De::Error` from: its `Display` text, its `span` as
 /// `[offset, length]` or `nil`, its `diagnostic` as the input and the six
-/// fields `document.rs` sends for one, or `nil`, and its derived `Debug`
-/// text (`src/de.rs:213-283`).
+/// fields `document.rs` sends for one, or `nil`, its derived `Debug` text
+/// (`src/de.rs:213-283`), and what miette's `Diagnostic` answers for it
+/// (`:287-313`), as `diagnostic.rs` gives it.
 fn described(ruby: &Ruby, error: &de::Error) -> Result<Value, Error> {
     let (message, span, diagnostic, debug) = capture(|| {
         (
@@ -273,6 +274,7 @@ fn described(ruby: &Ruby, error: &de::Error) -> Result<Value, Error> {
             span,
             diagnostic,
             ruby.str_new(&debug).as_value(),
+            diagnostic::answers(ruby, error)?,
         ])
         .as_value())
 }

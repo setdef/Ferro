@@ -45,17 +45,54 @@ module Ferro
         end
 
         def self.described(description)
-          message, span, diagnostic, debug = description
+          message, span, diagnostic, debug, answers = description
           new(message).tap do |error|
             error.instance_variable_set(:@span, span && Snapshot.span(span))
             error.instance_variable_set(:@diagnostic, diagnostic && Arguments.diagnostic(-diagnostic[0], diagnostic[1]))
             error.instance_variable_set(:@debug, debug)
+            error.instance_variable_set(:@diagnosis, Diagnosis.read(answers))
           end
         end
         private_class_method :described
 
         def debug
           @debug || Native.de_error_custom(message)[3]
+        end
+
+        def code
+          diagnosis.code
+        end
+
+        def severity
+          diagnosis.severity
+        end
+
+        def help
+          diagnosis.help
+        end
+
+        def url
+          diagnosis.url
+        end
+
+        def source_code
+          diagnosis.source_code
+        end
+
+        def labels
+          diagnosis.labels
+        end
+
+        def related
+          diagnosis.related
+        end
+
+        def diagnostic_source
+          diagnosis.diagnostic_source
+        end
+
+        private def diagnosis
+          @diagnosis || Diagnosis.read(Native.de_error_custom(message)[4])
         end
       end
     end

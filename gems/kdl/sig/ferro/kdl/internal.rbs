@@ -13,6 +13,40 @@ module Ferro
       def hash: () -> Integer
     end
 
+    # What miette's `Diagnostic` answers for a KdlError, a KdlDiagnostic, or
+    # a De::Error, as the native layer reads it from the crate's impl, with
+    # the readers that give each answer as the gem's Ruby value. Private to
+    # the gem.
+    class Diagnosis < Data
+      attr_reader code: String?
+      attr_reader severity: Symbol?
+      attr_reader help: String?
+      attr_reader url: String?
+      attr_reader text: String?
+      attr_reader spans: Array[[String?, Integer, Integer, bool]]?
+      attr_reader diagnostics: Array[[String, Native::diagnostic_parts]]?
+      attr_reader source: [String, Native::diagnostic_parts]?
+
+      def self.new: (code: String?, severity: Symbol?, help: String?, url: String?, text: String?,
+                     spans: Array[[String?, Integer, Integer, bool]]?, diagnostics: Array[[String, Native::diagnostic_parts]]?,
+                     source: [String, Native::diagnostic_parts]?) -> instance
+      # The answers for the KdlError Rust builds from `error`'s fields.
+      def self.of_error: (KdlError error) -> Diagnosis
+      # The answers for the KdlDiagnostic Rust builds from `diagnostic`'s
+      # fields.
+      def self.of_diagnostic: (KdlDiagnostic diagnostic) -> Diagnosis
+      # The answers the native layer gives, with each text frozen.
+      def self.read: (Native::diagnostic_answers answers) -> Diagnosis
+      # The source text, frozen, or `nil`.
+      def source_code: () -> String?
+      # New Hashes for the labeled spans, or `nil`.
+      def labels: () -> Enumerator[KdlDiagnostic::labeled_span, void]?
+      # The related diagnostics as KdlDiagnostic values, or `nil`.
+      def related: () -> Enumerator[KdlDiagnostic, void]?
+      # The diagnostic source as a KdlDiagnostic, or `nil`.
+      def diagnostic_source: () -> KdlDiagnostic?
+    end
+
     # Converts what the native layer answers to the gem's Ruby values.
     # Private to the gem.
     module Arguments
@@ -434,10 +468,16 @@ module Ferro
         @span: Range[Integer]?
         @diagnostic: KdlDiagnostic?
         @debug: String?
+        @diagnosis: Diagnosis?
 
         # An instance of the receiver, a subclass included, for the
         # `de::Error` the native layer describes.
         private def self.described: (Native::de_error_parts description) -> Error
+
+        # What miette's `Diagnostic` answers for the error: as the native
+        # layer described it, or, for an error made with `new`, as it
+        # answers for serde's `custom` error of the message.
+        private def diagnosis: () -> Diagnosis
       end
     end
 

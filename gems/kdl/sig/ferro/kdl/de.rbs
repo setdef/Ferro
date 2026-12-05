@@ -181,12 +181,12 @@ module Ferro
       #
       # Mirrors the crate's `de::Error`
       # ([src/de.rs:213-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#213-319)).
-      # The crate also gives it miette's `Diagnostic` trait, which only Rust
-      # code that depends on miette reaches, and which renders a report the
-      # gem does not render; its position and label are in `span` and
-      # `diagnostic`. serde's `invalid_type` and `invalid_value` are not
-      # bound: they take serde's `Unexpected`, which kdl does not re-export
-      # and so has no Ruby counterpart
+      # The crate gives it miette's `Diagnostic` trait, the methods miette's
+      # handlers call to render a report, as it gives KdlError and
+      # KdlDiagnostic: `code`, `severity`, `help`, `url`, `source_code`,
+      # `labels`, `related`, and `diagnostic_source`. serde's `invalid_type`
+      # and `invalid_value` are not bound: they take serde's `Unexpected`,
+      # which kdl does not re-export and so has no Ruby counterpart
       # ([serde_core 1.0.229 src/de/mod.rs:213](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#213),
       # [:231](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#231)).
       #
@@ -386,6 +386,137 @@ module Ferro
         #     Ferro::Kdl::De::Error.new("expected a port").debug
         #     # => "Error { msg: \"expected a port\", input: None, span: None, label: None, diagnostics: [] }"
         def debug: () -> String
+
+        # A code naming the kind of fault, for looking up more about it, or
+        # `nil`. kdl gives its error none, so this is `nil`.
+        #
+        # Mirrors miette's `Diagnostic::code`
+        # ([miette 7.6.0 src/protocol.rs:26-28](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#26-28)),
+        # whose default the crate keeps
+        # ([src/de.rs:287-313](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#287-313)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").code # => nil
+        def code: () -> String?
+
+        # How serious the error is: always `:Error`, the Symbol named for
+        # miette's `Severity::Error`.
+        #
+        # Mirrors the crate's `severity`
+        # ([src/de.rs:293-295](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#293-295)).
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").severity # => :Error
+        def severity: () -> Symbol?
+
+        # Help for the error, or `nil`. kdl gives its error none, so this is
+        # `nil`, even for the error of a parse whose diagnostic has help;
+        # `diagnostic` and `related` give the diagnostic's.
+        #
+        # Mirrors miette's `Diagnostic::help`
+        # ([miette 7.6.0 src/protocol.rs:39-43](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#39-43)),
+        # whose default the crate keeps.
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").help # => nil
+        def help: () -> String?
+
+        # A URL with more about the fault, or `nil`. kdl gives its error
+        # none, so this is `nil`.
+        #
+        # Mirrors miette's `Diagnostic::url`
+        # ([miette 7.6.0 src/protocol.rs:47-49](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#47-49)),
+        # whose default the crate keeps.
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").url # => nil
+        def url: () -> String?
+
+        # The text the error points into, a frozen String: for an error made
+        # from a failed parse, the text parsed; `nil` for one made with
+        # Error.new or by one of serde's constructors, which hold only a
+        # message.
+        #
+        # Rust's answer is a `&dyn SourceCode`, which reads lines around a
+        # span of the text it holds, and the crate hands over the text. Ruby
+        # has no such trait, so this is the text itself, which `byteslice`
+        # reads by `span`.
+        #
+        # Mirrors the crate's `source_code`
+        # ([src/de.rs:289-291](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#289-291)).
+        #
+        # ### Examples
+        #
+        #     begin
+        #       Ferro::Kdl::De.from_str("port 80.")
+        #     rescue Ferro::Kdl::De::Error => e
+        #       e.source_code.byteslice(e.span) # => "80."
+        #     end
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").source_code # => nil
+        def source_code: () -> String?
+
+        # The span of #source_code to mark in a report, with its label, or `nil`
+        # for an error with no `span`. It is the `span` of the error, with
+        # the label of the parse's first diagnostic, which stays `nil` where
+        # that diagnostic has none: unlike KdlDiagnostic#labels, it does not
+        # stand `here` in. The span is not primary.
+        #
+        # The span is a Hash with the keys `label`, `span`, and `primary`,
+        # as KdlDiagnostic#labels gives one (`KdlDiagnostic::labeled_span`),
+        # and each call answers new Hashes, yours to change.
+        #
+        # Mirrors the crate's `labels`
+        # ([src/de.rs:297-303](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#297-303)).
+        #
+        # ### Examples
+        #
+        #     begin
+        #       Ferro::Kdl::De.from_str("port 80.")
+        #     rescue Ferro::Kdl::De::Error => e
+        #       e.labels.to_a # => [{label: "not float", span: 5...8, primary: false}]
+        #     end
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").labels # => nil
+        def labels: () -> Enumerator[KdlDiagnostic::labeled_span, void]?
+
+        # Every diagnostic of the parse the error was made from, as an
+        # Enumerator of KdlDiagnostic, where `diagnostic` gives only the
+        # first; `nil` for an error with none, such as one made with
+        # Error.new.
+        #
+        # Rust's iterator yields each diagnostic as a `&dyn Diagnostic`, the
+        # trait alone, and the crate hands over the parse's diagnostics; Ruby
+        # has no such trait, so each is the KdlDiagnostic itself, which
+        # answers the trait's methods.
+        #
+        # Mirrors the crate's `related`
+        # ([src/de.rs:305-312](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#305-312)).
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Kdl::De.from_str("a \"b\\q\nc\"")
+        #     rescue Ferro::Kdl::De::Error => e
+        #       e.related.count # => 3
+        #     end
+        def related: () -> Enumerator[KdlDiagnostic, void]?
+
+        # The diagnostic that caused the error, or `nil`. kdl gives its error
+        # none, so this is `nil`.
+        #
+        # Mirrors miette's `Diagnostic::diagnostic_source`
+        # ([miette 7.6.0 src/protocol.rs:66-69](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#66-69)),
+        # whose default the crate keeps.
+        #
+        # ### Example
+        #
+        #     Ferro::Kdl::De::Error.new("expected a port").diagnostic_source # => nil
+        def diagnostic_source: () -> KdlDiagnostic?
       end
     end
 
