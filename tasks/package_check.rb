@@ -300,6 +300,7 @@ class PackageCheck
       home = File.join(work, "gems")
       spec = Gem::Package.new(package).spec
       verify_precompiled(gem, spec)
+      verify_own_licensing(gem, package, work)
       env = isolated_env(home)
       @out.puts "Installing #{File.basename(package)} with no Rust toolchain on PATH..."
       output = run!(env.merge("PATH" => self.class.path_without_rust), Gem.ruby, "-S", "gem", "install", "--local",
@@ -314,6 +315,25 @@ class PackageCheck
       smoke(gem, env:, load_paths: [], dir:, mode: "full", allowed: dependency_closure(gem.name, { gem.name => spec }),
         work:)
     end
+  end
+
+  # The file, at a precompiled gem's root, that lists what each crate the
+  # extension links asks to travel with a binary (PlatformGem).
+  DEPENDENCY_NOTICES = "LICENSE-DEPENDENCIES.md"
+
+  # Checks the licensing of a precompiled gem's own files with
+  # PackageCheck.verify_licensing, the check the source gem passes. The
+  # gem's own files are its files but the compiled extension and the
+  # dependency notices (DEPENDENCY_NOTICES), which the build adds for the
+  # crates it links and which keep those crates' licenses. The license
+  # texts that go with the notices stay, and are told from the gem's own
+  # texts by the lint, which calls a text no file names unused. It checks
+  # a copy of the gem unpacked in +work+, with those two removed.
+  def self.verify_own_licensing(name, package, extension_file, work)
+    dir = File.join(work, "own", File.basename(package, ".gem"))
+    Gem::Package.new(package).extract_files(dir)
+    [extension_file, DEPENDENCY_NOTICES].compact.each { |path| FileUtils.rm_f(File.join(dir, path)) }
+    verify_licensing(name, dir, unused_texts: true)
   end
 
   # PATH less each directory that holds cargo or rustc.
@@ -346,6 +366,13 @@ class PackageCheck
     raise Failure, "#{gem.name}: gem build warned:\n#{log}" if log.match?(/^WARNING:/)
 
     package
+  end
+
+  private def verify_own_licensing(gem, package, work)
+    return unless gem.reuse
+
+    self.class.verify_own_licensing(gem.name, package, gem.extension_file, work)
+    out.puts "✅ #{gem.name}: the gem's own files are REUSE-compliant, with no copyleft file"
   end
 
   private def verify_precompiled(gem, spec)
@@ -416,29 +443,47 @@ class PackageCheck
     out.puts "✅ #{gem.name}: #{gem.crate} resolves alone against the packaged Cargo.lock"
   end
 
-  # Runs the REUSE tool on the unpacked gem, which has no repository around
-  # it, so every licensing fact must ship inside the package. Then reads
-  # what it found of each file's license, and fails on a file only a
-  # copyleft license (COPYLEFT) lets the gem ship: a gem's code is
-  # permissive, and so is the documentation of that code, so a share-alike
-  # or copyleft file in a package came from outside the gem.
   private def verify_licensing(gem, dir)
     return unless gem.reuse
 
-    report, _, status = Open3.capture3("reuse", "--root", dir, "lint", "--json", chdir: dir)
-    unless status.success?
-      # The plain report says what is wrong more readably than the JSON.
-      run!({}, "reuse", "--root", dir, "lint", chdir: dir)
-      raise Failure, "#{gem.name}: reuse lint failed in the package"
-    end
-    copyleft = self.class.copyleft_files(JSON.parse(report))
-    if copyleft.any?
-      raise Failure, "#{gem.name} ships files under a share-alike or copyleft license, which a permissively licensed " \
-        "gem must not:\n#{list(copyleft)}"
-    end
-
+    self.class.verify_licensing(gem.name, dir)
     out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own, with no copyleft file"
   end
+
+  # Runs the REUSE tool on the unpacked gem in +dir+, which has no
+  # repository around it, so every licensing fact must ship inside the
+  # package. Then reads what it found of each file's license, and fails on a
+  # file only a copyleft license (COPYLEFT) lets the gem ship: a gem's code
+  # is permissive, and so is the documentation of that code, so a
+  # share-alike or copyleft file in a package came from outside the gem.
+  #
+  # With +unused_texts+, a license text in LICENSES that no file names
+  # does not fail the lint (<tt>reuse lint</tt> lists the texts apart from
+  # the files, and calls such a text unused): a precompiled gem carries the
+  # text of each license a crate its extension links is under, and that
+  # crate's license is not the gem's to judge (PlatformGem).
+  def self.verify_licensing(name, dir, unused_texts: false)
+    report, _, status = Open3.capture3("reuse", "--root", dir, "lint", "--json", chdir: dir)
+    parsed = JSON.parse(report) if status.success? || unused_texts
+    compliant = status.success? || (unused_texts && only_unused_texts?(parsed))
+    unless compliant
+      # The plain report says what is wrong more readably than the JSON.
+      plain, errors, = Open3.capture3("reuse", "--root", dir, "lint", chdir: dir)
+      raise Failure, "#{name}: reuse lint failed in the package:\n#{[plain, errors].reject(&:empty?).join("\n")}"
+    end
+    copyleft = copyleft_files(parsed)
+    return if copyleft.empty?
+
+    raise Failure, "#{name} ships files under a share-alike or copyleft license, which a permissively licensed " \
+      "gem must not:\n#{copyleft.sort.map { |path| "  #{path}" }.join("\n")}"
+  end
+
+  # Whether the lint in +report+ found nothing wrong but license texts
+  # that no file names.
+  def self.only_unused_texts?(report)
+    report.fetch("non_compliant").except("unused_licenses").values.all?(&:empty?)
+  end
+  private_class_method :only_unused_texts?
 
   # The licenses that bind whoever receives a file to share what they make
   # from it alike: share-alike Creative Commons, and the GNU, Mozilla,

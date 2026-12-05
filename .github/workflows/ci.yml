@@ -556,8 +556,10 @@ jobs:
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
           ruby=$(sed -n 's/^ruby = { version = "\([^"]*\)".*/\1/p' mise.toml)
+          python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           test -n "$rust" || { echo "::error::no Rust pin in mise.toml"; exit 1; }
           test -n "$ruby" || { echo "::error::no Ruby pin in mise.toml"; exit 1; }
+          test -n "$python" || { echo "::error::no Python pin in mise.toml"; exit 1; }
           # RubyInstaller's Ruby is a MinGW build, and rb-sys refuses Rust's
           # MSVC target for it, so Windows takes a GNU host toolchain: on
           # ARM64, gnullvm, Rust's MinGW target for it, which rb-sys picks
@@ -569,12 +571,25 @@ jobs:
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
+            echo "python=$python"
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         if: env.GEMS != '' && runner.os != 'Linux'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
+
+      # The REUSE tool, which the build's and package:deliver's licensing
+      # check runs on each gem's unpacked files, as the gate's job installs
+      # it. The Linux gems are built in containers that cannot see this
+      # runner's Python, so their scripts install it inside.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: env.GEMS != '' && runner.os != 'Linux'
+        with:
+          python-version: ${{ steps.pins.outputs.python }}
+      - name: Install the REUSE tool
+        if: env.GEMS != '' && runner.os != 'Linux'
+        run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         if: env.GEMS != '' && runner.os == 'macOS'

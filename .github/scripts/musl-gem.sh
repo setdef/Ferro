@@ -14,7 +14,9 @@
 # machine of the architecture the gem is for. The image has Ruby (4.1.0
 # preview 1, the one mise.toml pins) and nothing to compile with, so the
 # build container installs Alpine's build packages and libclang for bindgen,
-# and the Rust that mise.toml pins through rustup-init for the musl host,
+# the REUSE tool at the version tasks/setup.rb pins, which the gem's
+# licensing check runs, into a virtual environment of Alpine's Python, and
+# the Rust that mise.toml pins through rustup-init for the musl host,
 # whose SHA-256 is pinned below. The bundle goes into a folder of the
 # container's. The container's home is a folder of the checkout's
 # (tmp/musl-home-CPU, which .gitignore covers), never the machine's own:
@@ -44,10 +46,16 @@ if [ "${1:-}" = --inside ]; then
   # build-base, musl-dev, and linux-headers compile the C that the
   # bundle's gems and ferro-usage_lib's crates build; clang22-libclang is
   # libclang for bindgen, git is what the rake tasks and the gemspecs read,
-  # and curl fetches rustup-init.
-  apk add --no-cache build-base musl-dev linux-headers git curl clang22-libclang libffi-dev yaml-dev
+  # curl fetches rustup-init, and python3 runs the REUSE tool.
+  apk add --no-cache build-base musl-dev linux-headers git curl clang22-libclang libffi-dev yaml-dev python3
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
+  # The REUSE tool, as the gate installs it (tasks/setup.rb, Setup::REUSE).
+  reuse=$(sed -n 's/^  REUSE = "\(.*\)"$/\1/p' tasks/setup.rb)
+  test -n "$reuse" || { echo "musl-gem.sh: no REUSE pin in tasks/setup.rb" >&2; exit 1; }
+  venv=$(mktemp -d)
+  python3 -m venv "$venv"
+  "$venv/bin/python" -m pip install --quiet "$reuse"
   export CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup"
   if ! "$CARGO_HOME/bin/rustc" --version 2>/dev/null | grep -q "^rustc $rust "; then
     url=https://static.rust-lang.org/rustup/archive/$rustup_version/$cpu-unknown-linux-musl/rustup-init
@@ -64,7 +72,7 @@ if [ "${1:-}" = --inside ]; then
   libclang=$(ls /usr/lib/libclang.so* /usr/lib/llvm*/lib/libclang.so* 2>/dev/null | head -n 1)
   test -n "$libclang" || { echo "musl-gem.sh: no libclang in the container" >&2; exit 1; }
   LIBCLANG_PATH=$(dirname "$libclang")
-  PATH="$CARGO_HOME/bin:$PATH"
+  PATH="$CARGO_HOME/bin:$venv/bin:$PATH"
   BUNDLE_APP_CONFIG=/opt/bundle-config
   BUNDLE_PATH=/opt/bundle
   # Cargo asks rustc whether the target can build a cdylib before it runs

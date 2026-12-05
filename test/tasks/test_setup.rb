@@ -495,11 +495,28 @@ class TestSetup < Minitest::Test
 
   def test_the_reuse_tool_is_ci_s
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    step = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
-      .find { |each| each["name"] == "Install the REUSE tool" }
+    steps = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
+      .select { |each| each["name"] == "Install the REUSE tool" }
 
-    assert_includes step.fetch("run"), %("#{REUSE}")
+    assert_operator steps.size, :>=, 2, "the gate and the precompiled job each install it"
+    steps.each { |step| assert_includes step.fetch("run"), %("#{REUSE}") }
     assert_equal REUSE, Setup::REUSE
+  end
+
+  # The containers that build the Linux precompiled gems cannot see the
+  # runner's Python, so their scripts install the tool inside, at the
+  # version tasks/setup.rb pins, which they read from it. Each script's
+  # own command, run in the repository, prints that pin.
+  def test_the_container_scripts_read_the_reuse_pin_from_this_file
+    %w[manylinux-gem.sh musl-gem.sh].each do |script|
+      line = File.readlines(File.join(ROOT, ".github/scripts", script)).find { |each| each.strip.start_with?("reuse=$(sed") }
+
+      refute_nil line, "#{script} reads no REUSE pin"
+      out, status = Open3.capture2("sh", "-c", "#{line}\nprintf %s \"$reuse\"", chdir: ROOT)
+
+      assert_predicate status, :success?
+      assert_equal REUSE, out
+    end
   end
 
   # What it writes is a stub that hands off to the hook of whichever

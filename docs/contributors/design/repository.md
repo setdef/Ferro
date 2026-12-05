@@ -392,6 +392,36 @@ package and never supplied:
   narrowed to what `cargo tree --edges normal` prints for the platform,
   less proc macros and build dependencies.
 
+A precompiled gem's own files must be permissive, as a source gem's are:
+the build and `package:deliver` both fail a gem that holds a file only a
+share-alike or copyleft license lets it ship. Both run the check the
+source gem passes, `PackageCheck.verify_licensing` (`reuse lint` on the
+unpacked gem, then the copyleft test of each file's license expression),
+on a copy of the gem less its compiled extension and
+`LICENSE-DEPENDENCIES.md`, which no file of the gem's own is. That is how
+the gem's files are told from the dependency notices: the extension and
+the notices file are named, and the license texts the build adds for the
+crates the extension links are not removed, since `reuse lint` lists the
+texts in `LICENSES/` apart from the files. It tolerates one finding, an
+unused license text, one that no file of the gem names, which is how the
+added texts look to the lint. Anything else it finds fails the gem, as it
+does the source gem. A gem's own texts are all used, because the source
+gem passed the same lint.
+
+The check judges the gem's files, never a crate's license. A crate under
+MPL-2.0 or another copyleft license keeps it, its text and notices ship
+as that license asks, and the check leaves it to them.
+
+The check runs the REUSE tool, so every place a precompiled gem is built
+or delivered has it, at the version `Setup::REUSE` pins. CI's precompiled
+job installs it as the gate's job does, with `setup-python` and `pip`,
+for the macOS and Windows gems. The Linux gems are built inside
+containers, which cannot see the runner's Python, so `manylinux-gem.sh`
+and `musl-gem.sh` each install it inside, with `pip` into a virtual
+environment: the manylinux image's own Python of the version `mise.toml`
+pins, and Alpine's `python3`. Both scripts read the version from
+`tasks/setup.rb`, so the pin has no copy of theirs.
+
 Each platform builds its own, natively, since a cross build would be a
 second way to build beside the one the gate proves on each platform. A
 Linux extension needs at least the glibc it was linked against, so the
@@ -748,8 +778,8 @@ included, documents the `AGPL-3.0-or-later` tooling and is
 them freely, and lockfiles are `CC0-1.0`. The packaging check reads each
 unpacked gem's licenses from REUSE and fails a gem that ships a file
 only a share-alike or copyleft license lets it ship, since a permissive
-gem's package holds none; it covers the gems built from source, and not
-the precompiled gems.
+gem's package holds none. The precompiled gems pass through the same
+check ("Precompiled gems").
 
 Tokra stays `AGPL-3.0-or-later` and depends on Ferro gems the way it
 depends on any permissively licensed library.

@@ -83,8 +83,11 @@ bundle left half written, a gem's specification without its files, stops
 Bundler from starting at all, so where Bundler cannot start, setup
 removes `vendor/bundle` and installs it again.
 
-The REUSE tool's version is written twice, in `Setup::REUSE` and in
-`ci.yml`'s "Install the REUSE tool" step, and a test holds the two equal.
+The REUSE tool's version is written in `Setup::REUSE` and in each of
+`ci.yml`'s "Install the REUSE tool" steps, the gate's and the
+precompiled job's, and a test holds them equal. The container scripts
+that build the Linux precompiled gems read it from `Setup::REUSE`, and a
+test runs their command to check that it does.
 Another holds the Windows toolchain's components to the ones `ci.yml`
 installs.
 

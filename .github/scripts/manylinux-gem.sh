@@ -37,7 +37,17 @@ if [ "${1:-}" = --inside ]; then
   stub=$(mktemp -d)
   printf '#!/bin/sh\nexit 0\n' > "$stub/mise"
   chmod +x "$stub/mise"
-  PATH="$stub:$TOOLS_PATH:$PATH"
+  # The REUSE tool, as the gate installs it (tasks/setup.rb, Setup::REUSE),
+  # with the Python version mise.toml pins, which the image keeps under
+  # /opt/python.
+  reuse=$(sed -n 's/^  REUSE = "\(.*\)"$/\1/p' tasks/setup.rb)
+  python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml | tr -d .)
+  test -n "$reuse" || { echo "manylinux-gem.sh: no REUSE pin in tasks/setup.rb" >&2; exit 1; }
+  test -x "/opt/python/cp$python-cp$python/bin/python" || { echo "manylinux-gem.sh: no Python $python in the image" >&2; exit 1; }
+  venv=$(mktemp -d)
+  "/opt/python/cp$python-cp$python/bin/python" -m venv "$venv"
+  "$venv/bin/python" -m pip install --quiet "$reuse"
+  PATH="$stub:$TOOLS_PATH:$venv/bin:$PATH"
   BUNDLE_APP_CONFIG=/opt/bundle-config
   BUNDLE_PATH=/opt/bundle
   export PATH BUNDLE_APP_CONFIG BUNDLE_PATH
