@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-License-Identifier: CC-BY-4.0
 -->
 
 # Changelog
@@ -17,6 +17,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 ### Added
 
 - Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
+
+### Changed
+
+- The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
 

@@ -417,13 +417,76 @@ class PackageCheck
   end
 
   # Runs the REUSE tool on the unpacked gem, which has no repository around
-  # it, so every licensing fact must ship inside the package.
+  # it, so every licensing fact must ship inside the package. Then reads
+  # what it found of each file's license, and fails on a file only a
+  # copyleft license (COPYLEFT) lets the gem ship: a gem's code is
+  # permissive, and so is the documentation of that code, so a share-alike
+  # or copyleft file in a package came from outside the gem.
   private def verify_licensing(gem, dir)
     return unless gem.reuse
 
-    run!({}, "reuse", "--root", dir, "lint", chdir: dir)
-    out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own"
+    report, _, status = Open3.capture3("reuse", "--root", dir, "lint", "--json", chdir: dir)
+    unless status.success?
+      # The plain report says what is wrong more readably than the JSON.
+      run!({}, "reuse", "--root", dir, "lint", chdir: dir)
+      raise Failure, "#{gem.name}: reuse lint failed in the package"
+    end
+    copyleft = self.class.copyleft_files(JSON.parse(report))
+    if copyleft.any?
+      raise Failure, "#{gem.name} ships files under a share-alike or copyleft license, which a permissively licensed " \
+        "gem must not:\n#{list(copyleft)}"
+    end
+
+    out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own, with no copyleft file"
   end
+
+  # The licenses that bind whoever receives a file to share what they make
+  # from it alike: share-alike Creative Commons, and the GNU, Mozilla,
+  # Eclipse, European Union, and similar copyleft families.
+  COPYLEFT = /\A(?:CC-BY(?:-NC)?-SA|A?GPL|LGPL|MPL|EPL|EUPL|CDDL|CECILL|OSL|SSPL|MS-RL|CPAL|RPL)(?:[-+]|\z)/
+
+  # The paths in a <tt>reuse lint --json</tt> +report+ whose license
+  # expression is copyleft?.
+  def self.copyleft_files(report)
+    report.fetch("files").filter_map do |file|
+      expressions = file.fetch("spdx_expressions").map { |expression| expression.fetch("value") }
+      file.fetch("path") if expressions.any? { |expression| copyleft?(expression) }
+    end
+  end
+
+  # Whether a file under the SPDX +expression+ can be had only under a
+  # copyleft license: an +OR+ is copyleft when every alternative is, and an
+  # +AND+ when any term is. <tt>MIT OR GPL-3.0-only</tt> can be had under
+  # MIT, so it is not.
+  def self.copyleft?(expression)
+    tokens = expression.gsub(/\s+WITH\s+\S+/i, "").scan(/[()]|[^\s()]+/)
+    any_alternative(tokens)
+  end
+
+  # The +OR+ level of an expression's +tokens+, which it consumes.
+  def self.any_alternative(tokens)
+    alternatives = [every_term(tokens)]
+    alternatives << every_term(tokens) while tokens.first&.casecmp?("OR") && tokens.shift
+    alternatives.all?
+  end
+  private_class_method :any_alternative
+
+  # The +AND+ level of an expression's +tokens+, which it consumes.
+  def self.every_term(tokens)
+    terms = [term(tokens)]
+    terms << term(tokens) while tokens.first&.casecmp?("AND") && tokens.shift
+    terms.any?
+  end
+  private_class_method :every_term
+
+  # A license, or a parenthesized expression, at the front of +tokens+.
+  def self.term(tokens)
+    token = tokens.shift.to_s
+    return COPYLEFT.match?(token) unless token == "("
+
+    any_alternative(tokens).tap { tokens.shift }
+  end
+  private_class_method :term
 
   private def verify_rb_sys(gem, spec, metadata)
     requirement = spec.runtime_dependencies.find { |dependency| dependency.name == "rb_sys" }&.requirement

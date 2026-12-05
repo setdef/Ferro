@@ -1,6 +1,6 @@
 --
 SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-License-Identifier: CC-BY-4.0
 ++
 
 = ferro-arboard
@@ -803,7 +803,7 @@ cover the folder:
   The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
   library for writing Ruby extensions, in the +vendor+ folder, as magnus
   is.
-[CC-BY-SA-4.0]
+[CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.

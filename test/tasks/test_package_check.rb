@@ -454,6 +454,74 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "reuse"
   end
 
+  private def license_file(license)
+    write("fixture/LICENSES/#{license}.txt", File.read(File.expand_path("../../LICENSES/#{license}.txt", __dir__)))
+  end
+
+  # A permissively licensed gem has no use for a file it may only share
+  # alike, and one in a package came from outside the gem.
+  def test_a_package_holding_a_share_alike_file_fails
+    license_fixture
+    license_file("CC-BY-SA-4.0")
+    write("fixture/lib/fixture/notes.rb", "# SPDX-FileCopyrightText: 2026 Fixture\n# SPDX-License-Identifier: CC-BY-SA-4.0\n")
+    git("add", ".")
+
+    error = assert_raises(PackageCheck::Failure) { check(target(packaged: %w[lib LICENSES], reuse: true)) }
+
+    assert_includes error.message, "fixture ships files under a share-alike or copyleft license"
+    assert_includes error.message, "  lib/fixture/notes.rb"
+    refute_includes error.message, "lib/fixture.rb"
+  end
+
+  def test_a_package_holding_a_file_that_may_be_had_under_a_permissive_license_passes
+    license_fixture
+    license_file("CC-BY-SA-4.0")
+    write("fixture/lib/fixture/either.rb", "# SPDX-FileCopyrightText: 2026 Fixture\n# SPDX-License-Identifier: MIT OR CC-BY-SA-4.0\n")
+    git("add", ".")
+
+    check(target(packaged: %w[lib LICENSES], reuse: true))
+
+    assert_includes @out.string, "no copyleft file"
+  end
+
+  {
+    "MIT" => false,
+    "MIT-0" => false,
+    "Apache-2.0" => false,
+    "CC0-1.0" => false,
+    "CC-BY-4.0" => false,
+    "CC-BY-SA-4.0" => true,
+    "GPL-3.0-or-later" => true,
+    "GPL-2.0+" => true,
+    "AGPL-3.0-only" => true,
+    "LGPL-2.1-or-later" => true,
+    "MPL-2.0" => true,
+    "EUPL-1.2" => true,
+    "MIT OR GPL-3.0-only" => false,
+    "MIT AND CC-BY-SA-4.0" => true,
+    "(MIT OR Apache-2.0) AND GPL-2.0-only" => true,
+    "Apache-2.0 OR (MIT AND LGPL-2.1-or-later)" => false,
+    "GPL-2.0-only WITH Classpath-exception-2.0" => true,
+    "GPL-3.0-only OR MPL-2.0" => true,
+    "MIT or GPL-3.0-only" => false,
+  }.each do |expression, expected|
+    define_method("test_copyleft_#{expected}_for_#{expression.gsub(/\W+/, '_')}") do
+      assert_equal expected, PackageCheck.copyleft?(expression), expression
+    end
+  end
+
+  def test_copyleft_files_lists_each_path_whose_expression_is_copyleft
+    report = {
+"files" => [
+  { "path" => "a.rb", "spdx_expressions" => [{ "value" => "MIT" }] },
+  { "path" => "b.md", "spdx_expressions" => [{ "value" => "CC-BY-SA-4.0" }] },
+  { "path" => "c.rb", "spdx_expressions" => [{ "value" => "MIT OR GPL-3.0-only" }] },
+    ],
+}
+
+    assert_equal ["b.md"], PackageCheck.copyleft_files(report)
+  end
+
   def test_unexpected_files_keeps_whole_path_segments
     gem = target(packaged: %w[lib LICENSE])
 

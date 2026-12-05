@@ -143,7 +143,7 @@ so where the impl keeps the trait's default the method answers that:
 The trait's methods answer the other crate's types, which the crate does
 not re-export, and the gem gives none of them a class, as it gives none to
 miette's `SourceSpan` and `Severity`
-([ferro-kdl's design](gems/kdl.md), "Errors"). A class
+([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Errors"). A class
 `Ferro::Kdl::LabeledSpan` would claim a name kdl does not have, and a
 second gem whose crate implements the same trait would need a second class
 for the same type, so Ruby code that reads both gems' reports could not
@@ -156,7 +156,7 @@ source names, and Rust code reaches the value through the trait's methods
 alone; the gem answers the Ruby counterpart of that value, which holds
 everything those methods read: the text a `&dyn SourceCode` reads lines
 from, the `KdlDiagnostic` behind each `&dyn Diagnostic` kdl's `related`
-yields ([ferro-kdl's design](gems/kdl.md), "Diagnostic"). Such a value
+yields ([ferro-kdl's design](../../../gems/kdl/docs/contributors/design.md), "Diagnostic"). Such a value
 keeps Ruby's equality and order, as a `Symbol` for `Severity` does not
 order as the variants do, and the RDoc says so where it matters.
 

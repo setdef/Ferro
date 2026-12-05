@@ -739,9 +739,17 @@ Code that is part of no crate follows RatatuiRuby's split. Shared code
 that apps link at runtime is `LGPL-3.0-or-later`, so an app may use it
 without taking on copyleft; Ferro has none. Tooling that apps never
 link, such as the root Rakefile, the gate's tasks, and any devtools gem,
-is `AGPL-3.0-or-later`. Docs are `CC-BY-SA-4.0`, code snippets in docs
-are `MIT-0` so readers can paste them freely, and lockfiles are
-`CC0-1.0`.
+is `AGPL-3.0-or-later`. Documentation follows the license of the code it
+documents: permissive code gets `CC-BY-4.0` documentation, and copyleft
+code gets `CC-BY-SA-4.0`. So each gem's README, CHANGELOG, and design
+document are `CC-BY-4.0`, and everything outside a gem's folder, `docs/`
+included, documents the `AGPL-3.0-or-later` tooling and is
+`CC-BY-SA-4.0`. Code snippets in docs are `MIT-0` so readers can paste
+them freely, and lockfiles are `CC0-1.0`. The packaging check reads each
+unpacked gem's licenses from REUSE and fails a gem that ships a file
+only a share-alike or copyleft license lets it ship, since a permissive
+gem's package holds none; it covers the gems built from source, and not
+the precompiled gems.
 
 Tokra stays `AGPL-3.0-or-later` and depends on Ferro gems the way it
 depends on any permissively licensed library.
