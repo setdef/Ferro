@@ -696,6 +696,44 @@ locks keep the shards' `cargo fetch` from racing each other or a build,
 and the gems' Rust tests from racing each other in `target/`. The whole
 gate, `bundle exec rake`, still runs its checks one at a time.
 
+### Tests under the hook's load
+
+The hook's two runs start the tooling's shards, every gem's compile, and
+each gem's tests at once, and a push that hit the 60-second limit of
+`TestWatchdog` did so in tests that take under a second alone
+(`TestPrePushHook`, `TestRelease`, `TestSetup`, `TestPackageCheck`, a
+`ferro-notify_rust` test that waits for its stand-in's `ready` file) or a
+few seconds (`TestNestedRubocop`). Such a test starts many short
+processes, and each is slower the more the machine has to do. So a test
+that starts a process starts the narrowest one, and makes what it starts
+from once.
+
+- **A child Ruby starts with `RUBYOPT=--disable-gems`** where it runs
+  only core Ruby, as the stand-ins `TestPrePushHook` runs and the
+  commands `TestSetup` hands the real runner do. The rake that runs the
+  tests has `-rbundler/setup` in `RUBYOPT`, which every Ruby it starts
+  loads along with RubyGems: sampled during the hook's load, a start took
+  0.2 to 0.7 s of CPU against 0.02 to 0.05 s without them.
+- **A starting repository is made once** per test class and copied
+  (`TestPrePushHook.base_repository`), not made again by each test.
+- **A wait for a child ends by the clock,** not after a count of sleeps,
+  and well under the watchdog's limit.
+
+Measured on a Linux build machine, from the checkout before and after
+these changes, on one run of the hook's whole load with a busy loop per
+processor added ten times over (a load average of 165 on 16 processors):
+the slowest `TestPrePushHook` test took 14.2 s and then 1.8 s, the
+slowest `TestSetup` test 3.0 s and then 1.1 s, `TestNestedRubocop`
+28.1 s and then 11.3 s, and the notify-rust server test 3.8 s and then
+0.7 s. Alone, the 38 tests of `TestPrePushHook` took 8.9 s together and
+then 2.0 s. `TestRelease` (0.12 s alone, 1.7 s at most under that load)
+and `TestPackageCheck` (0.6 s alone for the reuse test, 12.9 s under that
+load) did not change. No test of these reached the limit under CPU load
+alone, so the failures on a push were stalls that a loop of busy
+processes does not cause, such as memory pressure when two runs share a
+machine; the changes make each test start fewer processes for a stall to
+hit.
+
 ### Tests that hold gigabytes
 
 Some tests check a String of 2 GiB, the shortest one a 32-bit long cannot
