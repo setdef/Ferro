@@ -1240,10 +1240,10 @@ and `Se.to_string` and `Se.to_document` raise `ArgumentError`, `kdl
 writes the value deeper than the stack holds`. A walk that ended has a
 finite value, so this is not the error rule's input without end; it is
 the same class, since the refusal is of the caller's input, and a crash
-of the process is what it replaces. `test_stack.rb` writes 300,000
-levels. `test_stack.rb` writes
-30,000 levels on the main thread and on another, prints and reads back
-2,000, and writes 100,000 nodes and 100,000 arguments.
+of the process is what it replaces. `test_stack.rb` refuses a value of
+300,000 levels, builds a document of 30,000 levels on the main thread and
+on another, prints and reads back 2,000, and writes 100,000 nodes and
+100,000 arguments.
 
 ### Se::Error
 

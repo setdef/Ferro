@@ -278,8 +278,8 @@ module Ferro
         #
         # Rust deprecated `description` in 1.42.0, with the note "use the Display
         # impl or to_string()", and kdl's impl keeps the trait's default
-        # ([src/se.rs:54](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#54)). The native layer asks the crate's value for
-        # the text. Calling it warns when `Warning[:deprecated]` is on, as Ruby
+        # ([src/se.rs:54](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#54)).
+        # Calling it warns when `Warning[:deprecated]` is on, as Ruby
         # words a deprecated method.
         #
         # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
