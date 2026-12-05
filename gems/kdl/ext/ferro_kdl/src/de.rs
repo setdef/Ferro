@@ -43,7 +43,6 @@ pub enum Data {
     Null,
     Bool(bool),
     Integer(i128),
-    Unsigned(u128),
     Float(f64),
     String(String),
     Array(Vec<Self>),
@@ -158,7 +157,6 @@ impl Data {
             Self::Null
             | Self::Bool(_)
             | Self::Integer(_)
-            | Self::Unsigned(_)
             | Self::Float(_)
             | Self::String(_)
             | Self::Symbol(_) => Vec::new(),
@@ -217,7 +215,6 @@ fn scalar_or_container(ruby: &Ruby, data: Data) -> Result<Value, (Make, Vec<Data
         Data::Null => ruby.qnil().as_value(),
         Data::Bool(value) => ruby.into_value(value),
         Data::Integer(value) => ruby.into_value(value),
-        Data::Unsigned(value) => ruby.into_value(value),
         Data::Float(value) => ruby.into_value(value),
         Data::String(value) => ruby.str_new(&value).as_value(),
         Data::Symbol(name) => ruby.to_symbol(name).as_value(),

@@ -432,6 +432,20 @@ dot")
       assert_raises(De::Error) { De.from_str([:struct, Flag, { a: :u8 }], "a 300") }.message
   end
 
+  # kdl's integers are an `i128` at most, so a `u128` reads as far as
+  # (2 ** 127) - 1. serde refuses a negative one as it does for any unsigned
+  # type, and kdl's parse refuses one past an `i128`.
+  def test_a_u128_reads_as_far_as_an_i128_goes
+    read = -> (text) { De.from_str([:struct, Flag, { a: :u128 }], "a #{text}").a }
+
+    assert_equal 0, read.(0)
+    assert_equal (2 ** 127) - 1, read.((2 ** 127) - 1)
+    assert_equal "invalid value: integer `-1`, expected u128", assert_raises(De::Error) { read.(-1) }.message
+    [2 ** 127, 2 ** 128].each do |past|
+      assert_equal "Failed to parse KDL document", assert_raises(De::Error) { read.(past) }.message
+    end
+  end
+
   # `:any` is Ruby's data, as De.from_str answers it without a type.
   def test_any_is_rubys_data
     assert_equal({ "a" => [1, 2] }, De.from_str(:any, "a 1 2"))

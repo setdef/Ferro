@@ -214,7 +214,14 @@ impl<'de> DeserializeSeed<'de> for Typed<'_> {
             Ty::U16 => u16::deserialize(deserializer).map(|value| integer(value.into())),
             Ty::U32 => u32::deserialize(deserializer).map(|value| integer(value.into())),
             Ty::U64 => u64::deserialize(deserializer).map(|value| integer(value.into())),
-            Ty::U128 => u128::deserialize(deserializer).map(Data::Unsigned),
+            // kdl hands a visitor an integer of at most an `i128`
+            // (`src/de.rs:498-509`), so the `u128` serde reads from it
+            // always fits one again.
+            Ty::U128 => u128::deserialize(deserializer).and_then(|value| {
+                i128::try_from(value)
+                    .map(integer)
+                    .map_err(de::Error::custom)
+            }),
             Ty::F32 => f32::deserialize(deserializer).map(|value| Data::Float(value.into())),
             Ty::F64 => f64::deserialize(deserializer).map(Data::Float),
             Ty::Char => char::deserialize(deserializer).map(|value| Data::String(value.into())),
