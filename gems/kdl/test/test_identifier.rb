@@ -40,6 +40,12 @@ class TestIdentifier < Minitest::Test
     assert_equal %(foo"bar), quoted.value
     assert_equal %("foo\\"bar"), quoted.repr
 
+    spaced = Identifier.parse(%("a b"))
+
+    assert_equal "a b", spaced.value
+    assert_equal %("a b"), spaced.repr
+    assert_equal %("a b"), Ferro::Kdl::KdlNode.parse(%("a b" 1)).name.repr
+
     ["123", "   space   ", %("x)].each do |invalid|
       assert_raises(Kdl::KdlError, invalid) { Identifier.from_str(invalid) }
       assert_raises(Kdl::KdlError, invalid) { Identifier.parse(invalid) }

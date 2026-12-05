@@ -233,7 +233,13 @@ class TestIterMut < Minitest::Test
         error.message
       assert_raises(StopIteration) { iter.next }
     end
-    node.iter_children_mut { |iter| assert_raises(TypeError) { iter.rewind } }
+    node.iter_children_mut do |iter|
+      error = assert_raises(TypeError) { iter.rewind }
+
+      assert_equal "can't rewind Ferro::Kdl::ChildrenIterMut: kdl's ChildrenIterMut yields each item once",
+        error.message
+      assert_equal "b", iter.next.name.value
+    end
   end
 
   # debug is the crate's Debug text for its iterator where it stands: past
