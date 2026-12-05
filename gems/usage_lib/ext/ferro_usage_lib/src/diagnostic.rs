@@ -54,14 +54,25 @@ pub struct Report {
     pub labels: Option<Vec<Label>>,
     pub related: Option<Vec<Self>>,
     pub diagnostic_source: Option<Box<Self>>,
+    /// What std's `Error::description` answers for the value, which a
+    /// `Diagnostic` is (`Diagnostic: Error`).
+    pub description: String,
+    /// The `Display` text of the error std's `Error::source` answers, or
+    /// `None`: the gem has no Ruby value for an error that only usage-lib
+    /// holds, so the report keeps what it said when it was taken, for an
+    /// exception whose value the native layer cannot ask later.
+    pub error_source: Option<String>,
 }
 
 impl Report {
-    /// Calls every method of the trait on `diagnostic`. `Err` names an
-    /// answer the gem has no Ruby value for, which usage-lib 7.5.0 never
-    /// gives.
+    /// Calls every method of the trait on `diagnostic`, and std's `Error`
+    /// methods it is built on. `Err` names an answer the gem has no Ruby
+    /// value for, which usage-lib 7.5.0 never gives.
+    #[allow(deprecated)]
     pub fn of(diagnostic: &dyn Diagnostic) -> Result<Self, String> {
         Ok(Self {
+            description: diagnostic.description().to_owned(),
+            error_source: diagnostic.source().map(ToString::to_string),
             message: diagnostic.to_string(),
             code: diagnostic.code().map(|code| code.to_string()),
             severity: diagnostic
@@ -178,6 +189,11 @@ pub fn to_ruby(ruby: &Ruby, report: &Report) -> Result<Value, Error> {
             labels,
             related,
             diagnostic_source,
+            ruby.ary_new_from_values(&[
+                ruby.str_new(&report.description).as_value(),
+                text(&report.error_source),
+            ])
+            .as_value(),
         ])
         .as_value())
 }
@@ -229,6 +245,8 @@ mod tests {
             labels: None,
             related: None,
             diagnostic_source: None,
+            description: "description() is deprecated; use Display".to_owned(),
+            error_source: None,
         }
     }
 
@@ -434,6 +452,13 @@ mod tests {
             .parse::<Spec>()
             .unwrap_err();
         let report = report(&error);
+        // usage's `KdlError` keeps std's defaults for `description` and
+        // `source`, which the report took with the rest.
+        assert_eq!(
+            report.description,
+            "description() is deprecated; use Display"
+        );
+        assert_eq!(report.error_source, None);
         let first = &report.related.unwrap()[0];
         let label = &first.labels.as_ref().unwrap()[0];
         assert_eq!(label.text.as_deref(), Some("not quoted string"));

@@ -56,6 +56,7 @@ mod sh;
 mod source_code;
 mod spec;
 mod stack;
+mod std_error;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
@@ -263,6 +264,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     help_template::init(native)?;
     sh::init(native)?;
     miette::init(native)?;
+    std_error::init(native)?;
     #[cfg(feature = "markdown")]
     markdown::init(ruby, usage, native)?;
     #[cfg(feature = "manpage")]

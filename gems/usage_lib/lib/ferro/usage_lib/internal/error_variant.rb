@@ -114,6 +114,15 @@ module Ferro
         Arguments.freeze_string(value.encode(fs))
       end
 
+      def self.held(answer)
+        return unless answer
+
+        kind, text = answer
+        return Miette::MietteError.new(text) if kind == :miette
+
+        raise Error, "usage-lib answered an error the gem has no Ruby value for: #{text}"
+      end
+
       def self.encode(kind, value)
         value = _ = value
         case kind
@@ -154,6 +163,24 @@ module Ferro
 
         def debug
           @debug
+        end
+
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          ErrorVariant.held(std_answers[1])
+        end
+
+        private def std_answers
+          return Native.error_std(Arguments.path_of((_ = self.class).variant_class), native_fields) unless @report
+
+          # An error the native layer cannot rebuild kept what std's `Error`
+          # answered when it raised it.
+          description, source = Diagnosis.read(@report).std
+          [description, source && [:other, source]]
         end
 
         private def native_fields

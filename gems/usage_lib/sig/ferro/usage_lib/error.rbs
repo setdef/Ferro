@@ -78,6 +78,11 @@ module Ferro
       # usage-lib's `EnumParseError(pub String)` holds the word by position, so
       # #deconstruct and #to_a give it back. `new` takes the word.
       #
+      # usage-lib implements std's `Error` for it, as for every type here:
+      # #source answers `nil`, and the deprecated #description answers std's
+      # text. Rust's `cause` on an exception is Ruby's own `Exception#cause`,
+      # which the gem leaves as it is.
+      #
       # Mirrors usage-lib's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#6-8)).
       #
       # ### Example
@@ -138,6 +143,13 @@ module Ferro
       # renders no report, as usage-lib renders none through miette: miette does
       # that for a Rust caller, and Ruby code that renders one reads these
       # answers.
+      #
+      # usage-lib's thiserror derive implements std's `Error`, and the gem
+      # binds it on every variant: #source answers the Miette::MietteError of
+      # a UsageErr::Miette, which `#[from]` makes the source, and `nil` for
+      # every other variant, and the deprecated #description answers std's
+      # text. Rust's `cause` on an exception is Ruby's own `Exception#cause`,
+      # which the gem leaves as it is.
       #
       # Mirrors usage-lib's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#10-169))
       # and its `Diagnostic` impl ([src/error.rs:208-244](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#208-244)).

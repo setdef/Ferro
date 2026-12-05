@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Miette::NamedSource#read_span`, miette's `SourceCode::read_span`, which usage-lib's `miette` feature implements for `NamedSource<String>`. It answers a Hash of what miette's `SpanContents` holds; a span past the end raises `IndexError`.
 - `Error::UsageErr#code`, `#severity`, `#help`, `#url`, `#source_code`, `#labels`, `#related`, and `#diagnostic_source`, miette's `Diagnostic` methods, which usage-lib's `miette` feature implements for `UsageErr`. The feature is built in.
 - Precompiled gem for Windows on arm64 (`aarch64-mingw-ucrt`), which installs with no Rust.
+- std's `Error` on `Error::UsageErr`, `Error::EnumParseError`, `Miette::MietteError`, and `Miette::Error`: `source`, which answers the `Miette::MietteError` of a `UsageErr::Miette`, the boxed error's source for a `Miette::Error` (an exception's `cause` for one around another exception), and `nil` otherwise; and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
 
 ### Changed
 

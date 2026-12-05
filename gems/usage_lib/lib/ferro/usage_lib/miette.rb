@@ -50,12 +50,36 @@ module Ferro
           @debug or raise TypeError, "#{@inner.class} has no Rust value for these fields"
         end
 
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          held = std_answers[1]
+          return @inner&.cause if held&.first == :chained
+
+          ErrorVariant.held(held)
+        end
+
+        private def std_answers
+          inner = @inner
+          return Native.miette_chain_std(Error.__send__(:messages_of, inner)) unless inner && inner.class.is_a?(ErrorVariant)
+
+          path = Arguments.path_of((_ = inner.class).variant_class)
+          Native.miette_std(path, inner.__send__(:native_fields)) || inner.__send__(:std_answers)
+        end
+
         private_class_method def self.texts_of(error)
           if error.class.is_a?(ErrorVariant)
             texts = Native.miette_texts(Arguments.path_of((_ = error.class).variant_class), error.__send__(:native_fields))
             return texts || [error.message, nil]
           end
 
+          Native.miette_chain_texts(Error.__send__(:messages_of, error))
+        end
+
+        private_class_method def self.messages_of(error)
           messages = [] #: Array[String]
           seen = {} #: Hash[Exception, bool]
           seen.compare_by_identity
@@ -65,7 +89,7 @@ module Ferro
             messages << Arguments.string(cause.message)
             cause = cause.cause
           end
-          Native.miette_chain_texts(messages)
+          messages
         end
 
         private_class_method def self.from_native(message, debug, fields)

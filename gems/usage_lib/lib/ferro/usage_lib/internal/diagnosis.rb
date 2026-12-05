@@ -7,11 +7,11 @@
 
 module Ferro
   module UsageLib
-    class Diagnosis < Data.define(:message, :code, :severity, :help, :url, :source, :spans, :diagnostics, :diagnostic_source) # :nodoc:
+    class Diagnosis < Data.define(:message, :code, :severity, :help, :url, :source, :spans, :diagnostics, :diagnostic_source, :std) # :nodoc:
       def self.read(answers)
-        message, code, severity, help, url, source, spans, diagnostics, diagnostic_source = answers
+        message, code, severity, help, url, source, spans, diagnostics, diagnostic_source, std = answers
         new(message: Arguments.freeze_string(message), code: frozen(code), severity:, help: frozen(help), url: frozen(url),
-          source:, spans:, diagnostics:, diagnostic_source:)
+          source:, spans:, diagnostics:, diagnostic_source:, std:)
       end
 
       def self.frozen(text)

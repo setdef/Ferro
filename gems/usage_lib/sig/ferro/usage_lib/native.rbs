@@ -27,6 +27,19 @@ module Ferro
     module Native
       def self.miette_texts: (String path, Array[native_field] fields) -> [String, String]?
       def self.miette_chain_texts: (Array[String] messages) -> [String, String]
+
+      # What std's `Error` answers that the gem reads from the crate's value:
+      # its `description`, then its `source` as `nil`, `[:miette, message]`
+      # for usage's `MietteError`, or `[:chained, message]` for an error of
+      # the chain the gem makes for an exception it wraps, or `[:other,
+      # message]` for an error usage-lib alone holds, which the gem has no
+      # Ruby value for.
+      type std_held = [:miette | :chained | :other, String]
+      type std_error_answers = [String, std_held?]
+
+      def self.error_std: (String path, Array[native_field] fields) -> std_error_answers
+      def self.miette_std: (String path, Array[native_field] fields) -> std_error_answers?
+      def self.miette_chain_std: (Array[String] messages) -> std_error_answers
     end
 
     module Native

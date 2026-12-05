@@ -636,6 +636,58 @@ raises `TypeError`; its message and `downcast_ref` are whole.
 from zero to `usize`'s largest, or anything that answers `to_int`, and
 not a String, as magnus converts one.
 
+### std's Error
+
+usage-lib implements std's `Error` for four public types, and the gem binds
+it on each, by the translation table's row for std's `Error` on a type the
+crate defines: `EnumParseError` and `UsageErr`, which thiserror derives
+(`src/error.rs:5-18`), and the `miette` module's `MietteError` and
+`Error` (`src/miette.rs:119`, `:166`). thiserror writes only `source`, from
+each `#[from]` and each `#[error(transparent)]` field, so `description` is
+std's text, `description() is deprecated; use Display`, and `cause` is
+`source()`. `description` is deprecated and warns as the gem's one other
+deprecated item does ("The deprecated parse_spec"): `warn` with
+`uplevel: 1` and `category: :deprecated`, with std's note after the name.
+`cause` is Ruby's `Exception#cause` on all four, which the gem leaves
+alone, so the native layer answers `description` and `source` alone.
+
+A `UsageErr`'s source is `nil` for every variant but `Miette`, whose
+`#[from] MietteError` thiserror makes the source: that answers a
+`Miette::MietteError` with the message, made anew by each call, since
+that class holds only a message. The other `#[from]` fields are
+transparent, which forwards to their own `source`: an `io::Error` rebuilt
+from an OS code or from text has none, `EnumParseError` and usage's `KdlError` have
+none, and `FromUtf8Error` has none, so each answers `nil`. `FileError`'s
+`io::Error` is no source, since no attribute makes it one. A
+`Miette::Error` answers the source of the error it boxes
+(`src/miette.rs:166-170`): the same as the boxed `UsageErr`, and, for an
+exception that is none of usage's, its `cause`, since "`Miette::Error`"
+already takes Ruby's `cause` chain for Rust's `source` chain: the native
+layer asks a chain it builds of the exception's and its causes' messages,
+and Ruby answers the exception's `cause` where the chain has a next link.
+
+The native layer asks the crate's value (`std_error.rs`): the one it
+rebuilds from the fields Ruby holds, as `debug` does (`error_std`, and
+`miette_std` for a `Miette::Error`). A `UsageErr::KdlError` and a
+`UsageErr::TeraError` hold a value only usage-lib makes, so the native
+layer takes the answers when it raises one, with the answers of the
+`Diagnostic` methods (`diagnostic::Report`, whose `description` and
+`error_source` are std's: `Diagnostic` has `Error` as a supertrait), and
+the exception keeps them. A report keeps the `Display` text of the error
+`source` answered, since the gem has no Ruby value for one that usage-lib
+alone holds. An error answered by `source` that is not a `MietteError` or
+an error of that chain raises the gem's base `Error`, naming it, for the
+same reason. Rust tests pin the defaults for every variant the gem can
+rebuild, the `Miette` variant's source, the `miette::Error` answers, and
+the report of a `KdlError`.
+
+usage-lib's `shell_words::ParseError` and the `kdl` module's `KdlError` and
+`KdlDiagnostic` also implement `Error`. They are in `#[doc(hidden)]`
+modules (`src/lib.rs:34`, `:52-53`), so they are outside the crate's public
+API ("Outside the public API"), and the gem binds nothing for them.
+Overriding `Exception#cause` to answer `source` was weighed and lost: it
+would change what every `raise` inside a `rescue` sets.
+
 ### Diagnostic
 
 usage-lib's `miette` feature implements miette's `Diagnostic` trait for

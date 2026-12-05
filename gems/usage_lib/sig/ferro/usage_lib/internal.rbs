@@ -291,6 +291,10 @@ module Ferro
       # gave, read into Ruby values.
       private def from_native: (String message, String debug, Array[native_field | native_report] fields) -> Exception
 
+      # The Ruby value of an error that std's `source` answered, as the native
+      # layer words it: a Miette::MietteError, or `nil` for none.
+      def self.held: (Native::std_held? answer) -> Miette::MietteError?
+
       # The Ruby value of a field the native layer gave.
       def self.decode: (Symbol kind, native_field field) -> field_value
 
@@ -392,6 +396,44 @@ module Ferro
         # The text Rust's `{:?}` formatting prints for this error (usage-lib's
         # `Debug`); `inspect` stays Ruby's.
         def debug: () -> String
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the
+        # text std's `Error::description` answers for this error,
+        # `"description() is deprecated; use Display"`, which says nothing of
+        # what went wrong.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the
+        # Display impl or to_string()", and usage-lib's thiserror derive
+        # leaves the trait's default. The native layer asks the crate's
+        # value, rebuilt from the fields. Calling it warns when
+        # `Warning[:deprecated]` is on.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env")
+        #     error.description # => "description() is deprecated; use Display"
+        #     error.message # => "Missing required flag: --env <env>"
+        def description: () -> String
+        # The error that caused this one, or `nil`. Only a UsageErr::Miette
+        # has one, its Miette::MietteError, since thiserror's `#[from]` makes
+        # that field the source. Every other variant answers `nil`: the
+        # fields of the transparent variants hold errors with none of their
+        # own.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source).
+        # It is not `Exception#cause`, which Ruby sets to the error that was
+        # being handled when this one was raised.
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::Miette.new(Ferro::UsageLib::Miette::MietteError.new("folded"))
+        #     error.source # => #<Ferro::UsageLib::Miette::MietteError: folded>
+        #     Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env").source # => nil
+        def source: () -> Miette::MietteError?
+        # What std's `Error` answers for this error, as the native layer reads
+        # it from the crate's value.
+        private def std_answers: () -> Native::std_error_answers
         # The fields in the form the native layer takes.
         private def native_fields: () -> Array[native_field]
         # Keeps `fields`, the `Debug` text, and the report of an error the native
@@ -557,9 +599,11 @@ module Ferro
     # value: its `Display` text, then `code`, `severity`, `help`, `url`,
     # `source_code` (a String, or `[:named, name, text]`), `labels` (each
     # `[label, offset, length, primary]`), `related` (each of these again),
-    # and `diagnostic_source` (these again), with `nil` for each `None`.
+    # and `diagnostic_source` (these again), with `nil` for each `None`, and
+    # last what std's `Error` answered: `description`, and the `Display` text
+    # of the error `source` answered, or `nil`.
     type native_report = [String, String?, Symbol?, String?, String?, String | [Symbol, String, String] | nil,
-                          Array[[String?, Integer, Integer, bool]]?, Array[native_report]?, native_report?]
+                          Array[[String?, Integer, Integer, bool]]?, Array[native_report]?, native_report?, [String, String?]]
 
     # What miette's `Diagnostic` methods answered for one value, read from
     # the native layer's answer, and the Ruby values each gives.
@@ -574,6 +618,10 @@ module Ferro
       attr_reader spans: Array[[String?, Integer, Integer, bool]]?
       attr_reader diagnostics: Array[native_report]?
       attr_reader diagnostic_source: native_report?
+      # What std's `Error` answered when the native layer took the report:
+      # `description`, and the `Display` text of the error `source`
+      # answered, or `nil`.
+      attr_reader std: [String, String?]
 
       # Reads the answer of the native layer's `error_report`.
       def self.read: (native_report answers) -> Diagnosis
@@ -584,7 +632,7 @@ module Ferro
       # Creates the value from its members.
       def self.new: (message: String, code: String?, severity: Symbol?, help: String?, url: String?,
                      source: String | [Symbol, String, String] | nil, spans: Array[[String?, Integer, Integer, bool]]?,
-                     diagnostics: Array[native_report]?, diagnostic_source: native_report?) -> Diagnosis
+                     diagnostics: Array[native_report]?, diagnostic_source: native_report?, std: [String, String?]) -> Diagnosis
 
       # What UsageErr#source_code answers: the text, or the Miette::NamedSource.
       def source_code: () -> (String | Miette::NamedSource)?

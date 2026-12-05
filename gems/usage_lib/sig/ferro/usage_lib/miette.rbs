@@ -224,11 +224,56 @@ module Ferro
         #     Ferro::UsageLib::Miette::Error.new(kdl_error).debug
         #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::KdlError has no Rust value for these fields
         def debug: () -> String
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for this error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and usage-lib's impl of `Error` for `miette::Error`
+        # writes only `source`
+        # ([src/miette.rs:166-170](https://docs.rs/crate/usage-lib/7.5.0/source/src/miette.rs#166-170)).
+        # The native layer asks the crate's value. Calling it warns when
+        # `Warning[:deprecated]` is on.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Miette::Error.msg("bad spec")
+        #     error.description # => "description() is deprecated; use Display"
+        #     error.message # => "bad spec"
+        def description: () -> String
+        # The error that caused this one: the `source` of the error it holds, as
+        # usage-lib's impl answers it
+        # ([src/miette.rs:166-170](https://docs.rs/crate/usage-lib/7.5.0/source/src/miette.rs#166-170)).
+        # For an Error around a UsageErr::Miette, that is its
+        # Miette::MietteError; around another of usage-lib's errors, `nil`. For
+        # an Error around any other exception, Ruby's counterpart of Rust's
+        # `source` is that exception's `Exception#cause`, so this is the
+        # exception's `cause`, which is how #debug lists the chain of causes.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not the
+        # `Exception#cause` of this error, which Ruby sets to the error that was
+        # being handled when this one was raised.
+        #
+        # ### Example
+        #
+        #     cause = Ferro::UsageLib::Miette::MietteError.new("folded")
+        #     error = Ferro::UsageLib::Miette::Error.new(Ferro::UsageLib::Error::UsageErr::Miette.new(cause))
+        #     error.source # => #<Ferro::UsageLib::Miette::MietteError: folded>
+        #     Ferro::UsageLib::Miette::Error.msg("bad spec").source # => nil
+        def source: () -> Exception?
+        # What std's `Error` answers for this error, as the native layer reads it
+        # from the crate's value.
+        private def std_answers: () -> Native::std_error_answers
         # The `Display` and `Debug` texts of an Error holding `error`, the
         # `Debug` text `nil` when the native layer cannot make the Rust value:
         # one of usage-lib's errors from its fields, any other from the messages
         # of it and its causes.
         private def self.texts_of: (Exception error) -> [String, String?]
+        # The message of `error` and of each cause in turn, ending where a
+        # chain comes back on itself.
+        private def self.messages_of: (Exception? error) -> Array[String]
         # An error the native layer raised, holding `fields`' one error.
         private def self.from_native: (String message, String debug, Array[native_field] fields) -> Error
         # Keeps the inner error and the `Debug` text.
@@ -240,6 +285,11 @@ module Ferro
 
       # A message, as usage-lib's diagnostics carry one where no error type fits.
       # Build one with its message, as Rust's `MietteError::new`.
+      #
+      # usage-lib implements std's `Error` for it, so #source answers `nil` and
+      # the deprecated #description answers std's text. Rust's `cause` on an
+      # exception is Ruby's own `Exception#cause`, which the gem leaves as it
+      # is.
       #
       # Mirrors usage-lib's `MietteError` ([src/miette.rs:104-119](https://docs.rs/crate/usage-lib/7.5.0/source/src/miette.rs#104-119)).
       #
