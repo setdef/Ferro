@@ -698,10 +698,16 @@ gem's design document records its cases.
   design](../../../gems/kdl/docs/contributors/design.md), "Index"). A Rust test that drives the real panic
   pins each such refusal.
 - An input on which the crate recurses without end, so that no stack is
-  large enough and the call would end the process, is refused first with
-  `ArgumentError`, naming what the cycle holds. usage-lib's `include` of a
-  file that includes itself is one (`gems/usage_lib/docs/contributors/design.md`, "Include cycles").
-  It is a property of the input, not a limit the gem invents.
+  large enough and the call would end the process, is refused with
+  `ArgumentError`, naming what the cycle holds: first, where a check
+  before the call can find it (usage-lib's `include` of a file that
+  includes itself, `gems/usage_lib/docs/contributors/design.md`, "Include
+  cycles"), and otherwise as the call runs, where the gem's code takes
+  part in each level and the stack the gem started runs short
+  (ferro-kdl's typed reads, [its
+  design's](../../../gems/kdl/docs/contributors/design.md) "The stack
+  guard"). Input the crate would recurse through deeper than that stack
+  holds, through the gem's code, is refused the same way.
 - Where no check before the call can find such an input, as with usage's
   mount `run` (`gems/usage_lib/docs/contributors/design.md`, "Inputs refused when usage panics"),
   the caught panic, known by its whole message, raises that class and
