@@ -37,6 +37,18 @@ class TestReadme < Minitest::Test
     assert_equal help, printed
   end
 
+  # The README shows where the mistake in a spec is, from the error's
+  # Diagnostic methods.
+  def test_the_diagnostic_example
+    error = assert_raises(U::Error::UsageErr::InvalidInput) { spec(%(bin "deploy"\nflg "-v")) }
+    label = error.labels.first
+
+    assert_equal({ label: "unsupported spec key flg", span: 13...16, primary: false }, label)
+    assert_equal "flg", error.source_code.inner.byteslice(label[:span])
+    assert_includes README, %(label = e.labels.first      # => {label: "unsupported spec key flg", span: 13...16, primary: false})
+    assert_includes README, %(e.source_code.inner.byteslice(label[:span]) # => "flg")
+  end
+
   def test_the_mistake_example
     error = assert_raises(U::Miette::Error) { U::Parser.new(deploy_spec).parse(%w[deploy run]) }
 

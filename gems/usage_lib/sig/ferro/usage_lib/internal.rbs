@@ -270,7 +270,7 @@ module Ferro
 
       # An error the native layer raised, with usage-lib's texts and the fields it
       # gave, read into Ruby values.
-      private def from_native: (String message, String debug, Array[native_field] fields) -> Exception
+      private def from_native: (String message, String debug, Array[native_field | native_report] fields) -> Exception
 
       # The Ruby value of a field the native layer gave.
       def self.decode: (Symbol kind, native_field field) -> field_value
@@ -375,8 +375,9 @@ module Ferro
         def debug: () -> String
         # The fields in the form the native layer takes.
         private def native_fields: () -> Array[native_field]
-        # Keeps `fields` and the `Debug` text.
-        private def hold: (Hash[Symbol, field_value] fields, String debug) -> void
+        # Keeps `fields`, the `Debug` text, and the report of an error the native
+        # layer cannot rebuild, which the Diagnostic methods read.
+        private def hold: (Hash[Symbol, field_value] fields, String debug, ?native_report? report) -> void
       end
 
       # The instance methods of a struct variant's class.
@@ -525,6 +526,54 @@ module Ferro
         # `nil` for a value of another class.
         def <=>: (Object other) -> Integer?
       end
+    end
+    # What the native layer answers for miette's `Diagnostic` methods on one
+    # value: its `Display` text, then `code`, `severity`, `help`, `url`,
+    # `source_code` (a String, or `[:named, name, text]`), `labels` (each
+    # `[label, offset, length, primary]`), `related` (each of these again),
+    # and `diagnostic_source` (these again), with `nil` for each `None`.
+    type native_report = [String, String?, Symbol?, String?, String?, String | [Symbol, String, String] | nil,
+                          Array[[String?, Integer, Integer, bool]]?, Array[native_report]?, native_report?]
+
+    # What miette's `Diagnostic` methods answered for one value, read from
+    # the native layer's answer, and the Ruby values each gives.
+    class Diagnosis
+      # The `Display` text of the value, frozen.
+      attr_reader message: String
+      attr_reader code: String?
+      attr_reader severity: Symbol?
+      attr_reader help: String?
+      attr_reader url: String?
+      attr_reader source: String | [Symbol, String, String] | nil
+      attr_reader spans: Array[[String?, Integer, Integer, bool]]?
+      attr_reader diagnostics: Array[native_report]?
+      attr_reader diagnostic_source: native_report?
+
+      # Reads the answer of the native layer's `error_report`.
+      def self.read: (native_report answers) -> Diagnosis
+
+      # `text`, frozen, or `nil`.
+      def self.frozen: (String? text) -> String?
+
+      # Creates the value from its members.
+      def self.new: (message: String, code: String?, severity: Symbol?, help: String?, url: String?,
+                     source: String | [Symbol, String, String] | nil, spans: Array[[String?, Integer, Integer, bool]]?,
+                     diagnostics: Array[native_report]?, diagnostic_source: native_report?) -> Diagnosis
+
+      # What UsageErr#source_code answers: the text, or the Miette::NamedSource.
+      def source_code: () -> (String | Miette::NamedSource)?
+
+      # What UsageErr#labels answers.
+      def labels: () -> Enumerator[Error::UsageErr::labeled_span, void]?
+
+      # What UsageErr#related answers.
+      def related: () -> Enumerator[Error::UsageErr::report, void]?
+
+      # What UsageErr#diagnostic_source answers.
+      def source_report: () -> Error::UsageErr::report?
+
+      # The answers as the Hash a `&dyn Diagnostic` becomes.
+      def report: () -> Error::UsageErr::report
     end
   end
 end

@@ -15,6 +15,7 @@ module Ferro
 end
 
 require_relative "usage_lib/internal/arguments"
+require_relative "usage_lib/internal/diagnosis"
 require_relative "usage_lib/error"
 require_relative "usage_lib/miette"
 require_relative "usage_lib/internal/model"

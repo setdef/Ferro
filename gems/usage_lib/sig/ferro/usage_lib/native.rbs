@@ -56,6 +56,7 @@ module Ferro
     module Native
       def self.features: () -> Array[String]
       def self.error_texts: (String path, Array[native_field] fields) -> [String, String]?
+      def self.error_report: (String path, Array[native_field] fields) -> native_report?
       def self.span_debug: (Integer offset, Integer len) -> String
       def self.offset_debug: (Integer offset) -> String
       def self.named_source_debug: (String name, String source) -> String

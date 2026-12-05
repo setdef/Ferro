@@ -41,8 +41,18 @@ module Ferro
 
       private def from_native(message, debug, fields)
         error = allocate
-        values = field_kinds.each_value.zip(fields).map { |kind, field| ErrorVariant.decode(kind, field) }
-        error.__send__(:hold, field_kinds.keys.zip(values).to_h, debug)
+        report = nil
+        values = field_kinds.each_value.zip(fields).map do |kind, field|
+          # A field with no Ruby value reads nil, and the native layer sends
+          # what the error's Diagnostic methods answered in its place, for an
+          # error it cannot rebuild.
+          if kind == :none && field
+            report = field
+            next
+          end
+          ErrorVariant.decode(kind, (_ = field))
+        end
+        error.__send__(:hold, field_kinds.keys.zip(values).to_h, debug, report)
         Exception.instance_method(:initialize).bind_call(error, message)
         error
       end
@@ -150,9 +160,10 @@ module Ferro
           (_ = self.class).field_kinds.map { |name, kind| ErrorVariant.encode(kind, @fields.fetch(name)) }
         end
 
-        private def hold(fields, debug)
+        private def hold(fields, debug, report = nil)
           @fields = fields.freeze
           @debug = debug.freeze
+          @report = report
         end
       end
 

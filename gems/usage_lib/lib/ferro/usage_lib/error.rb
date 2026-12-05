@@ -33,6 +33,45 @@ module Ferro
         extend ErrorVariant
         include ErrorVariant::Methods
 
+        def code
+          diagnosis.code
+        end
+
+        def severity
+          diagnosis.severity
+        end
+
+        def help
+          diagnosis.help
+        end
+
+        def url
+          diagnosis.url
+        end
+
+        def source_code
+          diagnosis.source_code
+        end
+
+        def labels
+          diagnosis.labels
+        end
+
+        def related
+          diagnosis.related
+        end
+
+        def diagnostic_source
+          diagnosis.source_report
+        end
+
+        private def diagnosis
+          answers = @report || Native.error_report(Arguments.path_of((_ = self.class).variant_class), native_fields)
+          raise TypeError, "#{self.class} has no Rust value to answer miette's Diagnostic methods" unless answers
+
+          Diagnosis.read(answers)
+        end
+
         class InvalidFlag < UsageErr
           struct_fields token: :text, reason: :text, span: :span, input: :text
 

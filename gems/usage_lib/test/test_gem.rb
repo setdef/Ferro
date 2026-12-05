@@ -24,11 +24,12 @@ class TestGem < Minitest::Test
 
   # The crate's default features come from the native crate's own default,
   # so --no-default-features can leave them out, and that default is the
-  # crate's (docs/contributors/design/cargo-features.md).
+  # crate's, and its miette feature is built in on the dependency line
+  # (docs/contributors/design/cargo-features.md).
   def test_the_manifest_pins_that_usage_lib_with_its_defaults
     manifest = File.read(File.join(ROOT, "ext/ferro_usage_lib/Cargo.toml"))
 
-    assert_equal %(usage-lib = { version = "=#{locked('usage-lib')}", default-features = false }),
+    assert_equal %(usage-lib = { version = "=#{locked('usage-lib')}", default-features = false, features = ["miette"] }),
       manifest[/^usage-lib = .*$/]
     assert_equal 'default = ["docs"]', manifest[/^default = .*$/]
   end

@@ -187,6 +187,9 @@ class TestFuzz < Minitest::Test
       # A KdlError holds no Rust value for its diagnostic, so its debug
       # raises TypeError.
       without_panic(text) { refused(TypeError) { U::Miette::Error.from(error).debug } } if error
+      # Every Diagnostic method answers, with no panic, for an error usage
+      # makes, a KdlError included, which carries its answers.
+      without_panic(text) { %i[code severity help url source_code labels related diagnostic_source].each { |name| error.public_send(name) } } if error
     end
   end
 

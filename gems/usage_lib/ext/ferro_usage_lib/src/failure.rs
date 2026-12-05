@@ -24,13 +24,19 @@ use magnus::{
 use usage::error::{EnumParseError, UsageErr};
 use usage::miette::{self, MietteError, NamedSource, SourceSpan};
 
+use crate::diagnostic::{self, Report};
 use crate::Panic;
 
 /// One field of an error variant.
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Field {
-    /// No Ruby value: tera's and the hidden `kdl` module's errors.
+    /// No Ruby value.
     Nil,
+    /// What the `Diagnostic` methods answered for the error that holds a
+    /// value only usage makes, tera's or the hidden `kdl` module's
+    /// (`reported`). The Ruby field reads `nil`, and the exception keeps
+    /// the report.
+    Report(Box<Report>),
     /// A `String`.
     Text(String),
     /// A `PathBuf`'s bytes, which a Ruby String holds as they are
@@ -157,6 +163,7 @@ fn field_value(ruby: &Ruby, field: &Field) -> Result<Value, Error> {
             &[(*code).into_value_with(ruby), ruby.str_new(text).as_value()],
         ),
         Field::Error(failure) => failure.to_ruby(ruby)?.as_value(),
+        Field::Report(report) => diagnostic::to_ruby(ruby, report)?,
     })
 }
 
@@ -228,6 +235,16 @@ pub fn enum_parse_error(error: &EnumParseError) -> Failure {
     )
 }
 
+/// The report of an error whose field holds a value no Ruby value stands
+/// for, so the native layer cannot rebuild it later, as `error_report`
+/// would: the answers of its `Diagnostic` methods, taken now.
+fn reported(error: &UsageErr) -> Field {
+    crate::capture(|| Report::of(error))
+        .ok()
+        .and_then(Result::ok)
+        .map_or(Field::Nil, |report| Field::Report(Box::new(report)))
+}
+
 /// Where one of usage's `UsageErr` variants goes (`src/error.rs:20-169`),
 /// with the fields it carries. A variant a later usage adds goes to
 /// `UsageErr` itself, since the enum is `#[non_exhaustive]`.
@@ -285,8 +302,8 @@ pub fn classify(error: &UsageErr) -> Failure {
         // usage has the variant only with tera, which cli-help brings
         // (src/error.rs:88-90).
         #[cfg(feature = "cli-help")]
-        E::TeraError(_) => ("TeraError", vec![Field::Nil]),
-        E::KdlError(_) => ("KdlError", vec![Field::Nil]),
+        E::TeraError(_) => ("TeraError", vec![reported(error)]),
+        E::KdlError(_) => ("KdlError", vec![reported(error)]),
         E::FileError(inner, path) => (
             "FileError",
             vec![io_field(inner), Field::Path(path_bytes(path))],
@@ -613,6 +630,7 @@ pub fn init(_ruby: &Ruby, native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{classify, classify_miette, rebuild, Field};
+    use crate::diagnostic::Source;
     use usage::error::UsageErr;
 
     // SPDX-SnippetBegin
@@ -720,6 +738,21 @@ mod tests {
             panic!("no inner error");
         };
         assert_eq!(inner.path, "Miette::MietteError");
+    }
+
+    /// An error that holds a value only usage makes crosses with what its
+    /// `Diagnostic` methods answered, since `rebuild` cannot make it again.
+    #[test]
+    fn a_kdl_error_crosses_with_its_report() {
+        let error = "flag {".parse::<usage::Spec>().unwrap_err();
+        let failure = classify(&error);
+        assert_eq!(failure.path, "Error::UsageErr::KdlError");
+        let [Field::Report(report)] = failure.fields.as_slice() else {
+            panic!("no report: {:?}", failure.fields);
+        };
+        let related = report.related.as_ref().unwrap();
+        assert_eq!(related[0].message, "No closing '}' for child block");
+        assert_eq!(related[0].source, Some(Source::Text("flag {".to_owned())));
     }
 
     #[test]

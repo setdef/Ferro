@@ -636,6 +636,79 @@ raises `TypeError`; its message and `downcast_ref` are whole.
 from zero to `usize`'s largest, or anything that answers `to_int`, and
 not a String, as magnus converts one.
 
+### Diagnostic
+
+usage-lib's `miette` feature implements miette's `Diagnostic` trait for
+`UsageErr` (`src/error.rs:208-244`): the eight methods miette's handlers read
+to render a report (miette 7.6.0 `src/protocol.rs:20-70`). The gem builds
+the feature in ("Cargo features") and binds the methods on `UsageErr`, so
+every variant answers them, by the translation table's row for a trait of
+another crate. It renders no report, as usage-lib renders none through
+miette. What each answers:
+
+| Method | `InvalidInput` | `InvalidFlag` | `KdlError` | `FileError` | `ShellError` | the rest |
+|---|---|---|---|---|---|---|
+| `code` | `nil` | `nil` | `nil` | `usage::file` | `usage::shell` | `nil` |
+| `source_code` | the `NamedSource` it holds | its `input` | `nil` | `nil` | `nil` | `nil` |
+| `labels` | its span, labeled with its message | its span, labeled with its reason | `nil` | `nil` | `nil` | `nil` |
+| `related` | `nil` | `nil` | each diagnostic the KDL parser found | `nil` | `nil` | `nil` |
+| `severity`, `help`, `url`, `diagnostic_source` | `nil` | `nil` | `nil` | `nil` | `nil` | `nil` |
+
+The native layer calls all eight methods on the crate's value and answers
+them at once (`diagnostic.rs`), so every answer is the crate's, the trait's
+defaults included, and a release that changes an impl changes the gem's
+answer with it. For a variant it can rebuild from the fields Ruby holds
+(`failure::rebuild`, as `debug` of an error built in Ruby does), it asks when
+Ruby calls the method. `KdlError` and `TeraError` hold a value only
+usage-lib makes, so the native layer asks when it raises them
+(`failure::reported`), and the exception keeps the answers beside its fields,
+which still read `nil`. An instance with no variant, as one for a variant a
+later usage-lib adds would be, has nothing to ask, and its methods raise
+`TypeError`.
+
+The answers' types follow the table's rows, as ferro-kdl's do: a boxed
+`Display` (`code`) is the frozen String it writes, `labels` and `related`
+an `Enumerator` over values made when the method is called, or `nil` where
+Rust answers `None`, and a `LabeledSpan` a Hash `{label:, span:, primary:}`
+with the span a Range of byte offsets. Two answers are not ferro-kdl's:
+
+- **`&dyn SourceCode`** is the value Ruby has for what usage-lib hands over
+  behind it: for `InvalidInput`, the `NamedSource<String>` it holds, which is
+  `Miette::NamedSource`, and for `InvalidFlag`, its `input`, a String. The
+  native layer reads it through the trait, as Rust code does, by asking for a
+  span at offset 0 with no length and more lines after it than any text has,
+  which reads every byte (miette 7.6.0 `src/source_impls.rs:8-93`). The
+  contents a `NamedSource` reads report its name, and a `String`'s report
+  none, which tells the two apart. ferro-kdl answers the text alone, since
+  kdl's sources have no name; answering the text here would drop the name
+  that `NamedSource` exists to carry.
+- **`&dyn Diagnostic`**, which `related` yields, is a Hash of what the
+  trait's methods answer for it, keyed by their names, with `message` for its
+  `Display` text. usage-lib hands over the diagnostics of its hidden `kdl`
+  module (`src/kdl/error.rs:64-118`), which the gem gives no class ("Outside
+  the public API"), and Rust code reaches the value through the trait alone. A
+  class would claim a name usage-lib does not document, and recovering the
+  hidden type's fields to build a Hash of them would make the extension
+  depend on a `#[doc(hidden)]` module. The Hash holds everything the trait
+  gives, with the crate's defaults already applied: the label `here` for a
+  diagnostic with none, and the `Display` text `Unexpected error` for one
+  with no message. Each value is what the method of that name answers, so
+  `labels` is an Enumerator and `source_code` a String, and a `&dyn Diagnostic`
+  inside one is a Hash again.
+
+Other ways lost:
+
+- Hashes of `KdlDiagnostic`'s public fields (`input`, `span`, `message`,
+  `label`, `help`, `severity`), as the table's struct row gives for a type
+  with no class. The fields are reachable only through the hidden module,
+  and a caller who renders a report would repeat usage-lib's defaults for
+  `message` and `label`.
+- A class of the gem's for the diagnostic, `Ferro::UsageLib::KdlDiagnostic`,
+  which names a type usage-lib hides and that ferro-kdl's `KdlDiagnostic`
+  already names for kdl.
+- Answering `source_code` with the text alone, as ferro-kdl does, which
+  loses the name.
+
 ### Parse::Refused
 
 `Parser::explain_refused` answers
@@ -1200,12 +1273,20 @@ expand into hundreds of millions of patterns given as `-e`.
 usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
 [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md) sorts them:
 
-- **Dropped:** `miette`, which implements the miette crate's
-  `Diagnostic` trait for `UsageErr` (`src/error.rs:208-280`), and the
-  optional `clap` dependency, which converts clap's `Command` into
-  usage-lib's types (`src/spec/mod.rs:1663-1694`,
-  `src/spec/cmd.rs:1553`). Each reaches only Rust code that holds
-  another crate's values.
+- **Built in:** `miette`, which implements the miette crate's `Diagnostic`
+  trait for `UsageErr` (`src/error.rs:208-244`) and `SourceCode` for
+  `NamedSource<String>` (`src/miette.rs:79-98`), and nothing else in the
+  build changes (`src/kdl/error.rs:52-118` gives the same trait to the hidden
+  `kdl` module's types). The gem binds the `Diagnostic` methods
+  ("Diagnostic") and no `read_span` of `NamedSource`, which is unbound and
+  tracked by setdef/Ferro#304. Ruby code reaches the
+  feature and the feature excludes nothing, which
+  `cargo-features.md` sorts as built in. It is on the native crate's
+  dependency line, so `--no-default-features` cannot leave it out.
+- **Dropped:** the optional `clap` dependency, which converts clap's
+  `Command` into usage-lib's types (`src/spec/mod.rs:1663-1694`,
+  `src/spec/cmd.rs:1553`). It reaches only Rust code that holds another
+  crate's values.
 - **Offered:** `validation`, which evaluates an argument's `validate=`
   expression with usage-validation, where usage-lib built without it
   refuses every value of such an argument with
@@ -1265,8 +1346,13 @@ it has a signature in both.
 ## Builds and dependencies
 
 The native crate depends on `usage-lib = "=7.5.0"`, indexmap 2.14.2
-("Readers and writers"), magnus 0.9.4, and rb-sys 0.9.130, and on
-nothing else. usage-lib's default features come from the native crate's
+("Readers and writers"), miette 7, magnus 0.9.4, and rb-sys 0.9.130, and
+on nothing else. miette is the crate whose `Diagnostic` and `SourceCode`
+traits usage-lib's `miette` feature implements, which usage-lib does not
+re-export, so the extension names them to call their methods
+("Diagnostic"). It takes no default features, as usage-lib's own
+dependency on it does, so the build links miette 7.6.0 and unicode-width
+0.1.14, the crates usage-lib's feature adds beside it, and no other. usage-lib's default features come from the native crate's
 `[features]` table, not the dependency line, so `--no-default-features`
 reaches them ("Cargo features"). usage-validation 7.5.0 and its
 dependencies, which `validation` adds, are in `Cargo.lock`, and the
@@ -1332,6 +1418,7 @@ deferral:
 | `Spec::multicall_set` | `src/spec/mod.rs:185-187` | a `#[doc(hidden)]` field |
 | `__spec_flag_attr!`, `__spec_arg_attr!`, `__spec_cmd_attr!` | `src/macros.rs:129`, `:207`, `:279` | `#[doc(hidden)]` helpers of the macros |
 | `spec::helpers::NodeHelper` | `src/spec/helpers.rs:119-203` | its fields and every method are `pub(crate)`, and its constructor takes the private `ParsingContext` |
+| `Diagnostic` for the hidden `kdl` module's `KdlError` and `KdlDiagnostic` | `src/kdl/error.rs:52-63`, `:91-118` | impls on `#[doc(hidden)]` types. What they answer reaches Ruby through `UsageErr#related` ("Diagnostic") |
 | `From<&SpecCommand>`, `From<&SpecFlag>`, `From<&SpecArg>`, and the other model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1249`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | converts into the hidden `kdl` module's type |
 
 ### Rust machinery
@@ -1351,7 +1438,15 @@ These have no meaning in Ruby, so nothing in Ruby stands for them:
 |---|---|---|
 | `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers `Option<&mut T>`, a place inside the value. Ruby holds every enum variant as a value that does not change, by the translation table's tuple and struct variant rows, and a `Bool`'s payload is `true` or `false`, which no Ruby reference can point into, so the translation table's row for such a method calls it impossible |
 
+### Tracked by an issue
+
+`impl SourceCode for NamedSource<String>` (`src/miette.rs:79-98`), which
+usage-lib's `miette` feature builds, is unbound: `NamedSource` has no
+`read_span`. Its binding is setdef/Ferro#304, and it is not a deferral. The
+`Diagnostic` answers read through it natively ("Diagnostic").
+
 ### Cargo features
 
-`miette` and `clap` are dropped ("Cargo features"): each implements or
-reads another crate's Rust types, which only Rust reaches.
+`clap` is dropped ("Cargo features"): it reads another crate's Rust types,
+which only Rust reaches. `miette` is built in, and its `Diagnostic` impl is
+bound ("Diagnostic").

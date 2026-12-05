@@ -293,6 +293,28 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+The error knows where the mistake is. Error::UsageErr answers miette's
+Diagnostic methods, which usage-lib's +miette+ feature implements and
+every build has: +labels+ gives each marked span of the text, and
++source_code+ gives the text, with its name:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  begin
+    Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflg "-v"))
+  rescue Ferro::UsageLib::Error::UsageErr::InvalidInput => e
+    label = e.labels.first      # => {label: "unsupported spec key flg", span: 13...16, primary: false}
+    e.source_code.inner.byteslice(label[:span]) # => "flg"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
 === Parse a command line, and handle a mistake
 
 Ferro::UsageLib::Parser#parse answers a Ferro::UsageLib::Parse::ParseOutput,

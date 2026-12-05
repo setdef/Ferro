@@ -28,6 +28,7 @@
 mod builder;
 mod complete;
 mod config;
+mod diagnostic;
 // usage builds docs::cli with cli-help, docs::markdown with markdown, and
 // docs::manpage with manpage (src/docs/mod.rs:5-15), and the gem binds
 // each only where usage has it (gems/usage_lib/docs/contributors/design.md,
@@ -249,6 +250,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .undef_default_alloc_func();
     native.define_singleton_method("no_clone", magnus::function!(no_clone, 0))?;
     failure::init(ruby, native)?;
+    diagnostic::init(native)?;
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
     builder::init(ruby, usage)?;
