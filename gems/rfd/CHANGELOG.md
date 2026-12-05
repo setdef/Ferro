@@ -12,13 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+
+## [0.7.7] - 2026-12-05
+
 ### Changed
 
 - The README and CHANGELOG are CC-BY-4.0 instead of CC-BY-SA-4.0, as the gem's code is permissive.
 
 ### Fixed
 
-- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
 - On Windows, installing from a git source or from the packaged gem under a deep folder (a path past 260 characters) no longer fails to compile with "unable to copy file" from `gcc-ar`: the build uses a short folder of the temporary folder.
 
 ## [0.7.6] - 2026-12-04
@@ -184,7 +189,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.6...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.7...HEAD
+[0.7.7]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.7
 [0.7.6]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.6
 [0.7.5]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.5
 [0.7.4]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.4
