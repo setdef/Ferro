@@ -255,9 +255,10 @@ module Ferro
   #     String`), something other than an ImageData for Set#image (`wrong
   #     argument type String (expected Ferro::Arboard::ImageData)`), an
   #     ImageData.new given a `width` or `height` that is no Integer or
-  #     `bytes` that is no String, a file list that is not an Array, or holds something
-  #     other than paths, a selection that is not a LinuxClipboardKind, or
-  #     a deadline that is not Numeric.
+  #     `bytes` that is no String, an Error::Unknown.new given a
+  #     `description` that is no String, a file list that is not an Array,
+  #     or holds something other than paths, a selection that is not a
+  #     LinuxClipboardKind, or a deadline that is not Numeric.
   #
   # EncodingError
   # :   Text that cannot be read as UTF-8: a UTF-8 String with invalid bytes

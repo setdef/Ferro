@@ -356,7 +356,10 @@ module Ferro
         #
         # description
         # :   String, what went wrong. The crate's field has no default, so
-        #     leaving it out raises `ArgumentError`.
+        #     leaving it out raises `ArgumentError`. The crate's field is a
+        #     `String`, so a value that is neither a String nor answers
+        #     `to_str`, such as `nil` or an Integer, raises `TypeError`
+        #     (`no implicit conversion of nil into String`).
         #
         #
         # ### Example

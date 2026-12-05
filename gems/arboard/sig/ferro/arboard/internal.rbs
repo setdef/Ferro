@@ -19,6 +19,11 @@ module Ferro
         # What std's `Error` answers for the `Unknown` error, which holds
         # its description.
         private def std_answers: () -> [String, nil, nil]
+
+        # `value` as a String, by `to_str`, as Builder's `implicit_string`
+        # does. arboard's `description` is a `String` (`src/common.rs:52`),
+        # which Rust's compiler checks before any code runs.
+        private def implicit_string: (Object? value) -> String
       end
     end
 

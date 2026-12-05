@@ -87,8 +87,8 @@ module Ferro
         attr_reader :description
 
         def initialize(description)
-          @description = description
-          super("Unknown error while interacting with the clipboard: #{description}")
+          @description = implicit_string(description)
+          super("Unknown error while interacting with the clipboard: #{@description}")
         end
 
         def deconstruct_keys(_keys)
@@ -101,6 +101,13 @@ module Ferro
 
         private def std_answers
           Native.error_std(:Unknown, description)
+        end
+
+        private def implicit_string(value)
+          String.try_convert(value) or begin
+            given = [nil, true, false].include?(value) ? value.inspect : value.class
+            raise TypeError, "no implicit conversion of #{given} into String"
+          end
         end
       end
     end

@@ -46,6 +46,29 @@ class TestError < Minitest::Test
     assert_raises(ArgumentError) { Ferro::Arboard::Error::Unknown.new }
   end
 
+  # arboard's field is a String (src/common.rs:52), which Rust's compiler
+  # checks, so Ruby's rule for a String parameter refuses the call at once,
+  # not at #debug.
+  def test_unknown_refuses_a_description_that_is_no_string
+    error = assert_raises(TypeError) { Ferro::Arboard::Error::Unknown.new(nil) }
+
+    assert_equal "no implicit conversion of nil into String", error.message
+
+    error = assert_raises(TypeError) { Ferro::Arboard::Error::Unknown.new(123) }
+
+    assert_equal "no implicit conversion of Integer into String", error.message
+  end
+
+  def test_unknown_takes_what_answers_to_str_as_its_string
+    text = Object.new
+    text.define_singleton_method(:to_str) { "pasteboard unavailable" }
+
+    error = Ferro::Arboard::Error::Unknown.new(text)
+
+    assert_equal "pasteboard unavailable", error.description
+    assert_equal "Unknown error while interacting with the clipboard: pasteboard unavailable", error.message
+  end
+
   # arboard's Unknown has a named field, so a pattern names it as Rust's
   # does, `Unknown { description }` (docs/contributors/design/translation.md).
   def test_unknown_matches_by_the_name_of_its_field
