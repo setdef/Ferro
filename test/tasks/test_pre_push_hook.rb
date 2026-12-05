@@ -109,6 +109,35 @@ class TestPrePushHook < Minitest::Test
 
   LINUX = RbConfig::CONFIG["host_os"].include?("linux")
 
+  # The repository every test starts from, with the one commit that each
+  # one's +@first+ names, made once for all of them: a test that made it
+  # started five git processes first. A test copies it.
+  def self.base_repository
+    @base_repository ||= begin
+      dir = File.realpath(Dir.mktmpdir("pre_push_base"))
+      Minitest.after_run { FileUtils.rm_rf(dir) }
+      git = lambda do |*arguments|
+        settings = %w[user.name=ferro user.email=ferro@localhost commit.gpgSign=false core.hooksPath=].flat_map { |setting| ["-c", setting] }
+        printed, status = Open3.capture2e(GIT_ALONE, "git", *settings, *arguments, chdir: dir)
+        raise "git #{arguments.join(' ')} failed: #{printed}" unless status.success?
+
+        printed.strip
+      end
+      git.call("init", "--quiet", "--template=", "--initial-branch", "trunk")
+      FileUtils.mkdir_p([File.join(dir, "bin"), File.join(dir, "tasks")])
+      { "bin/linux-env" => LINUX_ENV, "tasks/setup.rb" => SETUP }.each do |path, script|
+        File.write(File.join(dir, path), script)
+        File.chmod(0o755, File.join(dir, path))
+      end
+      # The hook writes what tasks/setup.rb prints under tmp/, which git ignores.
+      File.write(File.join(dir, ".gitignore"), "/tmp/\n")
+      File.write(File.join(dir, "file"), "one")
+      git.call("add", "bin/linux-env", "tasks/setup.rb", ".gitignore", "file")
+      git.call("commit", "--quiet", "--message", "one")
+      [dir, git.call("rev-parse", "HEAD")].freeze
+    end
+  end
+
   def setup
     skip "Ruby on Windows cannot run the hook or its stand-ins as commands; OS=Windows_NT tests its Windows branch elsewhere" if Gem.win_platform?
 
@@ -120,27 +149,24 @@ class TestPrePushHook < Minitest::Test
       File.chmod(0o755, File.join(@bin, name))
     end
     @repo = File.join(@dir, "repo")
-    Dir.mkdir(@repo)
-    git("init", "--quiet", "--initial-branch", "trunk")
-    FileUtils.mkdir_p(File.join(@repo, "bin"))
-    FileUtils.mkdir_p(File.join(@repo, "tasks"))
-    { "bin/linux-env" => LINUX_ENV, "tasks/setup.rb" => SETUP }.each do |path, script|
-      File.write(File.join(@repo, path), script)
-      File.chmod(0o755, File.join(@repo, path))
-    end
-    # The hook writes what tasks/setup.rb prints under tmp/, which git ignores.
-    File.write(File.join(@repo, ".gitignore"), "/tmp/\n")
-    git("add", "bin/linux-env", "tasks/setup.rb", ".gitignore")
-    @first = commit("one")
+    base, @first = self.class.base_repository
+    FileUtils.cp_r(base, @repo, preserve: true)
   end
 
   def teardown
     FileUtils.rm_rf(@dir) if @dir
   end
 
+  # The Rubies the stand-ins start (tasks/setup.rb and bin/windows-env, as
+  # mise x -- ruby) use nothing but Ruby's core, so they start without
+  # RubyGems, and without the -rbundler/setup that the rake running these
+  # tests puts in RUBYOPT: loading both took 0.2 to 0.7 s of CPU each time,
+  # against 0.02 to 0.05 s without them, and a push starts two.
+  RUBY_ALONE = { "RUBYOPT" => "--disable-gems" }.freeze
+
   private def env(extra = {})
-    GIT_ALONE.merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil, "MISE_ENV" => nil, "LOG" => File.join(@bin, "log"))
-      .merge(extra)
+    GIT_ALONE.merge(RUBY_ALONE).merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil, "MISE_ENV" => nil,
+      "LOG" => File.join(@bin, "log")).merge(extra)
   end
 
   private def git(*, chdir: @repo, hooks: File::NULL)

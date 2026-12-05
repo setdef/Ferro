@@ -30,6 +30,12 @@ class TestSetup < Minitest::Test
   # here at the repository whose hook runs these tests.
   GIT_PLACE = %w[GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR].to_h { |name| [name, nil] }.freeze
 
+  # The Rubies these tests start as commands of the real runner use nothing
+  # but Ruby's core, so they start without RubyGems and without the
+  # -rbundler/setup that the rake running these tests puts in RUBYOPT, which
+  # took 0.2 to 0.7 s of CPU a start against 0.02 to 0.05 s without them.
+  RUBY_ALONE = { "RUBYOPT" => "--disable-gems" }.freeze
+
   # Git as these tests run it: no one's own configuration or hooks, and no
   # background maintenance, which these settings would otherwise replace
   # (test_helper.rb).
@@ -704,7 +710,7 @@ class TestSetup < Minitest::Test
   # And it loads in a Ruby with no gems at all, started outside the
   # repository, where no Gemfile and no bundle can help it.
   def test_it_loads_in_a_ruby_with_no_gems_outside_the_repository
-    output, status = Open3.capture2e(Gem.ruby, "--disable-gems", "-e", "require ARGV.fetch(0); puts Setup::REUSE", SETUP, chdir: @dir)
+    output, status = Open3.capture2e({ "RUBYOPT" => nil }, Gem.ruby, "--disable-gems", "-e", "require ARGV.fetch(0); puts Setup::REUSE", SETUP, chdir: @dir)
 
     assert_predicate status, :success?, output
     assert_equal "#{REUSE}\n", output
@@ -721,7 +727,7 @@ class TestSetup < Minitest::Test
   # The real runner, with a real command: Ruby itself, which every system
   # has, in the array form.
   def test_the_runner_captures_a_commands_output_and_status
-    shell = Setup::Shell.new(env: { "SETUP_TEST" => "seen" })
+    shell = Setup::Shell.new(env: RUBY_ALONE.merge("SETUP_TEST" => "seen"))
     result = shell.capture(Gem.ruby, "-e", "print ENV.fetch('SETUP_TEST'); warn 'and this'; exit 4", chdir: @dir)
 
     assert_equal 4, result.status
@@ -803,18 +809,18 @@ class TestSetup < Minitest::Test
 
   def test_the_runner_ends_a_command_that_outlasts_its_time_limit
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    status = Setup::Shell.new(env: {}).stream(Gem.ruby, "-e", "sleep 60", chdir: @dir, timeout: 0.5)
+    status = Setup::Shell.new(env: RUBY_ALONE).stream(Gem.ruby, "-e", "sleep 60", chdir: @dir, timeout: 0.5)
 
     assert_equal Setup::Shell::TIMED_OUT, status
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 30
   end
 
   def test_the_runner_leaves_a_command_that_ends_in_time_with_its_status
-    assert_equal 3, Setup::Shell.new(env: {}).stream(Gem.ruby, "-e", "exit 3", chdir: @dir, timeout: 30)
+    assert_equal 3, Setup::Shell.new(env: RUBY_ALONE).stream(Gem.ruby, "-e", "exit 3", chdir: @dir, timeout: 30)
   end
 
   def test_the_runner_streams_a_command_in_the_folder_it_is_given
-    shell = Setup::Shell.new(env: {})
+    shell = Setup::Shell.new(env: RUBY_ALONE)
     status = shell.stream(Gem.ruby, "-e", "File.write('here', Dir.pwd); exit 5", chdir: @dir)
 
     assert_equal 5, status
@@ -829,7 +835,7 @@ class TestSetup < Minitest::Test
   end
 
   def test_the_runner_keeps_stdout_and_stderr_apart_when_asked
-    answer = Setup::Shell.new(env: { "SETUP_TEST" => "seen" }).capture_separately(
+    answer = Setup::Shell.new(env: RUBY_ALONE.merge("SETUP_TEST" => "seen")).capture_separately(
       Gem.ruby, "-e", %q(print ENV.fetch("SETUP_TEST"); warn "and this"; exit 3), chdir: @dir
     )
 
