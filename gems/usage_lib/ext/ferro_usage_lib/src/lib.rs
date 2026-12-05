@@ -53,6 +53,7 @@ mod parse;
 mod read;
 mod sdk;
 mod sh;
+mod source_code;
 mod spec;
 mod stack;
 
@@ -251,6 +252,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("no_clone", magnus::function!(no_clone, 0))?;
     failure::init(ruby, native)?;
     diagnostic::init(native)?;
+    source_code::init(native)?;
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
     builder::init(ruby, usage)?;

@@ -228,6 +228,28 @@ module Ferro
         def debug
           Native.named_source_debug(@name, @inner)
         end
+
+        def read_span(span, context_lines_before, context_lines_after)
+          span = Arguments.span(span)
+          before = Arguments.usize(context_lines_before)
+          after = Arguments.usize(context_lines_after)
+          tag, *answer = Native.named_source_read_span(@name, @inner, span, before, after)
+          if tag == :error
+            kind, code, text = _ = answer
+            raise Arguments.read_span_error(kind, code, text)
+          end
+
+          data, offset, len, name, line, column, line_count, language = _ = answer
+          {
+            data: Arguments.freeze_string(data),
+            span: offset...(offset + len),
+            name: name && Arguments.freeze_string(name),
+            line:,
+            column:,
+            line_count:,
+            language: language && Arguments.freeze_string(language),
+          }
+        end
       end
     end
 

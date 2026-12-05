@@ -49,6 +49,17 @@ class TestReadme < Minitest::Test
     assert_includes README, %(e.source_code.inner.byteslice(label[:span]) # => "flg")
   end
 
+  # The README reads the lines around the span the error marks.
+  def test_the_read_span_example
+    error = assert_raises(U::Error::UsageErr::InvalidInput) { spec(%(bin "deploy"\nflg "-v")) }
+    read = error.source_code.read_span(error.labels.first[:span], 1, 0)
+
+    assert_equal %(bin "deploy"\nflg).b, read[:data]
+    assert_equal [0...16, 0], read.values_at(:span, :line)
+    assert_includes README, 'read[:data]                   # => "bin \"deploy\"\nflg"'
+    assert_includes README, "read.values_at(:span, :line)  # => [0...16, 0]"
+  end
+
   def test_the_mistake_example
     error = assert_raises(U::Miette::Error) { U::Parser.new(deploy_spec).parse(%w[deploy run]) }
 

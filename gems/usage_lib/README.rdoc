@@ -315,6 +315,28 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+Miette::NamedSource#read_span reads that span with the lines around it, as
+miette does for a Rust renderer, and answers where the bytes begin and the
+source's name:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  begin
+    Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflg "-v"))
+  rescue Ferro::UsageLib::Error::UsageErr::InvalidInput => e
+    read = e.source_code.read_span(e.labels.first[:span], 1, 0)
+    read[:data]                   # => "bin \"deploy\"\nflg"
+    read.values_at(:span, :line)  # => [0...16, 0]
+  end
+
+--
+SPDX-SnippetEnd
+++
+
 === Parse a command line, and handle a mistake
 
 Ferro::UsageLib::Parser#parse answers a Ferro::UsageLib::Parse::ParseOutput,

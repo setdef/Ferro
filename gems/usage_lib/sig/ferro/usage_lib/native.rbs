@@ -60,6 +60,7 @@ module Ferro
       def self.span_debug: (Integer offset, Integer len) -> String
       def self.offset_debug: (Integer offset) -> String
       def self.named_source_debug: (String name, String source) -> String
+      def self.named_source_read_span: (String name, String source, [Integer, Integer, Integer] span, Integer context_lines_before, Integer context_lines_after) -> native_read
       def self.spec_from_str: (singleton(Spec) klass, String text) -> answer[Spec]
       def self.spec_parse_file: (singleton(Spec) klass, String path) -> answer[Spec]
       def self.config_value_text: (Spec::Config::SpecConfigValue::variant value, bool debug) -> String

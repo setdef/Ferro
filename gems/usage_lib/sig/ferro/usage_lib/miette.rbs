@@ -594,6 +594,137 @@ module Ferro
         #     Ferro::UsageLib::Miette::NamedSource.new("deploy.usage.kdl", %(bin "deploy")).debug
         #     # => "NamedSource { name: \"deploy.usage.kdl\", source: \"bin \\\"deploy\\\"\" }"
         def debug: () -> String
+        # A span of the text, as `read_span` takes one: miette's `SourceSpan`,
+        # which `impl Into<SourceSpan>` converts from an offset, a pair of an
+        # offset and a length, and a range of offsets.
+        type span = Integer | [Integer, Integer] | Range[Integer]
+        # What `read_span` answers: miette's `SpanContents`, a Hash with one
+        # key for each of its methods.
+        type contents = { data: String, span: Range[Integer], name: String?, line: Integer, column: Integer,
+                          line_count: Integer, language: String? }
+        # Reads a span of the text, with some of the lines around it, and
+        # answers what miette's `SpanContents` holds for what it read.
+        #
+        # A renderer shows a mistake with the lines around it, and reads them
+        # from the source with this method. usage-lib implements miette's
+        # `SourceCode` for `NamedSource<String>` (its `miette` feature, which
+        # this gem always builds), by reading the text as miette reads a
+        # `String` and reporting the source's name in what it reads. A Ruby
+        # caller that holds an Error::UsageErr gets the text from `source_code`
+        # and the span from `labels`, and asks here for the lines around it.
+        # Mirrors `SourceCode::read_span`
+        # ([src/miette.rs:79-98](https://docs.rs/crate/usage-lib/7.5.0/source/src/miette.rs#79-98)),
+        # which miette 7.6.0 documents at
+        # [src/protocol.rs:236-245](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#236-245).
+        #
+        # span
+        # :   Integer, `[Integer, Integer]`, or Range of Integers. miette's
+        #     `SourceSpan`, which usage-lib does not re-export, so the gem names
+        #     no class for it. An Integer is an offset with no length, as
+        #     `From<usize>`; an Array is an offset and a length, as
+        #     `From<(usize, usize)>`; and a Range is its start and end, as
+        #     `From<Range<usize>>` and `From<RangeInclusive<usize>>`, so
+        #     `4...7` and `4..6` are the same three bytes and a Range that
+        #     runs backwards, `5...2`, is empty. All are counted in bytes, as
+        #     the Range that `labels` answers is. An Error::UsageErr's
+        #     `span`, a Miette::SourceSpan, is usage-lib's type and not
+        #     miette's: give `[span.offset, span.len]`.
+        #
+        # context_lines_before
+        # :   Integer. How many lines before the span's line to read. With `0`,
+        #     the data begins at the span's first byte.
+        #
+        # context_lines_after
+        # :   Integer. How many lines after the span's last line to read. With
+        #     `0`, the data ends at the span's last byte.
+        #
+        # The two counts are Integers from zero to `usize`'s largest, as
+        # magnus converts one: `RangeError` for any other number, and
+        # `TypeError` for a value that is not an Integer. `2**64 - 1` reads to
+        # the end of the text.
+        #
+        # ### The answer
+        #
+        # A Hash, new for each call, with these keys, each what the method of
+        # that name answers in miette's `SpanContents`
+        # ([src/protocol.rs:426-452](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#426-452)):
+        #
+        # data
+        # :   The bytes read, a frozen binary String. The text is UTF-8, and
+        #     the span counts bytes, so the data can begin or end inside a
+        #     character and not be valid UTF-8. Call `dup.force_encoding("UTF-8")`
+        #     on a read that holds whole characters.
+        #
+        # span
+        # :   The bytes of the text that the data covers, a Range of byte
+        #     offsets. It grows past the `span` asked for when lines of context
+        #     are read.
+        #
+        # name
+        # :   The source's name, a frozen String: `NamedSource` reports it in
+        #     everything it reads, and a bare `String` does not.
+        #
+        # line
+        # :   Integer. The 0-indexed line where the data begins.
+        #
+        # column
+        # :   Integer. The 0-indexed column where the data begins, in bytes.
+        #
+        # line_count
+        # :   Integer. The number of line breaks miette read past, from the
+        #     start of the text to where it stopped, which counts `\r\n` once.
+        #
+        # language
+        # :   `nil`. miette's default, which usage-lib keeps: the source has no
+        #     language.
+        #
+        # ### Errors
+        #
+        # A span that reaches past the end of the text raises `IndexError`
+        # with miette's text, `The given offset is outside the bounds of its
+        # Source`, which is `MietteError::OutOfBounds`
+        # ([src/error.rs:18-20](https://docs.rs/crate/miette/7.6.0/source/src/error.rs#18-20)).
+        # miette has no class here, since usage-lib does not re-export its
+        # error, and Ruby's class for an offset outside a String is
+        # `IndexError`, as `String#bytesplice` raises it. The other variant,
+        # `IoError`, is the class an `io::Error` is elsewhere in the gem, an
+        # `SystemCallError` for an OS code and `IOError` without one, and a
+        # `String` never makes it.
+        #
+        # miette panics for two spans, and the gem refuses both first with
+        # `IndexError` and the same text, which miette answers for the span
+        # two bytes past the end: a span whose end, offset plus length, is more
+        # than `2**64 - 1`, which reaches past the end of any text, and a span
+        # of no length one byte past the end of the text, read with no line
+        # before it. (With a line before it, miette answers, and so does the
+        # gem.) A Range `0..2**64 - 1` has a length that does not fit
+        # `usize`, which miette's conversion panics for, so it raises
+        # `RangeError` with that text, as ferro-kdl does for its spans.
+        #
+        # The read walks the text from its start to where the read ends, so its
+        # cost grows with the text, and it holds Ruby's global VM lock, as every
+        # call that computes over a value in memory does.
+        #
+        # ### Example
+        #
+        # The `colour="red"` that usage-lib marks in a spec, with the lines
+        # around it:
+        #
+        #     source = Ferro::UsageLib::Miette::NamedSource.new("deploy.usage.kdl", %(bin "deploy"\nflag "--env <env>" colour="red"\n))
+        #     read = source.read_span(32...44, 0, 0)
+        #     read[:data] # => "colour=\"red\""
+        #     read.values_at(:name, :line, :column) # => ["deploy.usage.kdl", 1, 19]
+        #     source.read_span(32...44, 1, 0)[:data] # => "bin \"deploy\"\nflag \"--env <env>\" colour=\"red\""
+        #     source.read_span(32...44, 1, 0)[:span] # => 0...44
+        #
+        #     # Wrong: a span past the end of the text.
+        #     source.read_span(60...64, 0, 0)
+        #     # raises IndexError: The given offset is outside the bounds of its Source
+        #
+        #     # Wrong: usage-lib's span, the kind an Error::UsageErr holds, is not miette's.
+        #     source.read_span(Ferro::UsageLib::Miette::SourceSpan.from([32, 12]), 0, 0)
+        #     # raises TypeError: no implicit conversion of Ferro::UsageLib::Miette::SourceSpan into SourceSpan
+        def read_span: (span span, Integer context_lines_before, Integer context_lines_after) -> contents
       end
 
       #--

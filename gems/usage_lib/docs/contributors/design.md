@@ -709,6 +709,111 @@ Other ways lost:
 - Answering `source_code` with the text alone, as ferro-kdl does, which
   loses the name.
 
+### SourceCode
+
+usage-lib's `miette` feature also implements miette's `SourceCode` for
+`NamedSource<String>` (`src/miette.rs:79-98`): `read_span(span,
+context_lines_before, context_lines_after)` reads a span of the text through
+miette's impl for `String` (miette 7.6.0 `src/source_impls.rs:8-93`) and
+answers `Box<dyn SpanContents>` with the source's name added, or
+`MietteError`. The gem binds it as `Miette::NamedSource#read_span`, by the
+translation table's row for a trait of another crate. It is the call
+"Diagnostic" makes natively to read `source_code`, now open to Ruby code.
+
+- **The span** is miette's `SourceSpan`, a parameter of type `&SourceSpan`,
+  which usage-lib does not re-export. The gem takes what ferro-kdl takes for
+  its `impl Into<SourceSpan>` parameters: an Integer (an offset, no length), an
+  Array of an offset and a length, or a Range, in bytes, and passes the native
+  layer the numbers and which of miette's three conversions makes the span
+  (`Arguments.span`; miette 7.6.0 `src/protocol.rs:585-640`). A Range alone
+  would be the row's value for a span of bytes, and is what `labels` answers,
+  but no Range holds the span `(usize::MAX, 5)`, which a Rust caller can write:
+  the Array keeps every `SourceSpan` reachable. The gem's own
+  `Miette::SourceSpan` is usage-lib's type, not miette's, which has no
+  conversion into it, so it is a `TypeError`, as a Rust caller converts with
+  `(span.offset(), span.len())`. Two options lost: accepting
+  `Miette::SourceSpan` as well, which would add a conversion usage-lib lacks, and
+  taking a Range only, which cannot name every span. A caller who holds an
+  `Error::UsageErr` writes `[span.offset, span.len]`, or reads the Range
+  `labels` answers.
+- **The counts of lines** are `usize`, read as `Arguments.usize` reads one
+  (`RangeError` outside `0` to `2**64 - 1`).
+- **The answer** is a Hash keyed by the seven methods of `SpanContents`
+  (miette 7.6.0 `src/protocol.rs:426-452`), each asked of the crate's value
+  as `Diagnostic`'s answers are: `data`, `span`, `name`, `line`, `column`,
+  `line_count`, and `language`. `span` is a Range of byte offsets, as `labels`
+  answers one. `language` is `nil`, since `MietteSpanContents::new_named`
+  sets none. `name` is a frozen String, and always present for a
+  `NamedSource`.
+- **`data` is a binary String**, the translation table's row for `&[u8]`. The
+  source is UTF-8, but the span counts bytes and the data can begin or end
+  inside a character (`"é"` read at `(1, 1)` is the single byte `0xA9`).
+  Answering a UTF-8 String when the bytes are valid and a binary one when they
+  are not would make a String's encoding depend on the span, and a caller who
+  decodes the result would have to handle both; the binary String says what the
+  crate answers, bytes, and a caller calls `force_encoding` on a read that holds
+  whole characters. The strings are frozen, as `Diagnostic`'s are, and each call
+  makes a new Hash.
+- **The error** is miette's `MietteError`, which has two variants,
+  `IoError(io::Error)` and `OutOfBounds` (miette 7.6.0 `src/error.rs:13-21`).
+  usage-lib does not re-export it, and the error rows give no class for it:
+  the row for an error type that a crate re-exports from another crate's tree
+  does not apply, since usage-lib does not, and a class per variant would name
+  another crate's type at the gem's path. A second gem that binds a crate with
+  the same error, or a later `ferro-miette`, would need its own for the same
+  type, as for `LabeledSpan` (translation table, the row for a trait of another
+  crate). The options weighed:
+  - Classes per variant of a new tree under `Miette` (`Miette::OutOfBounds`).
+    Lost for the reason above, and `Miette::MietteError` is already usage-lib's
+    own type, a different one that holds a message.
+  - usage-lib's `Miette::MietteError`. It is a different type, which holds only
+    text, and a Rust caller does not `match` it for miette's variants.
+  - The built-in class Ruby raises for the same failure, with miette's
+    `Display` text, as the row for an error type from Rust's standard library
+    has it (`ParseIntError` as `ArgumentError`). Chosen.
+
+  `OutOfBounds` is `IndexError`, Ruby's class for an offset outside a String
+  (`String#bytesplice`, `String#byteindex`), with miette's text, `The given
+  offset is outside the bounds of its Source`. `IoError` is what an
+  `io::Error` is elsewhere in the gem (`SystemCallError` of its OS code, or
+  `IOError`), and `NamedSource<String>` never makes one, since reading a `String`
+  fails only with `OutOfBounds`. The native layer maps it too, since the
+  `match` over `MietteError` must cover both variants, and a Rust unit test and
+  a Ruby test each pin one half of the mapping. miette's `Diagnostic` impl for
+  the error (`code`, `help`, `url`) has nothing to attach to without a class,
+  so Ruby code does not reach it.
+- **Three inputs panic**, and the native layer refuses each first. The first
+  two reach miette's impl, and are refused with `OutOfBounds`, the crate's own
+  error, which the impl already answers for the spans beside each. The third is
+  in miette's conversion of a Range. Calls run under `catch_unwind` as well, so
+  a panic that is none of these is `Error`, "usage panicked: ...".
+  - A span whose end, offset plus length, overflows `usize` (`(usize::MAX, 2)`,
+    `(1, usize::MAX)`) overflows the additions at `src/source_impls.rs:38`,
+    `:60`, and `:71`, which panic in a build that checks overflow and wrap in
+    one that does not. No text is that long, so it is a span past the end, which
+    miette answers with `OutOfBounds` for `(0, usize::MAX)`.
+  - A span of no length one byte past the end of the text, with no line before
+    it kept (`"foo"` at `(4, 0)` with `0` lines before), passes the check that
+    the span was reached (`:71`) and slices the text from its start, past its
+    end (`:79-81`): `range start index 4 out of range for slice of length 3`.
+    The span two bytes past already answers `OutOfBounds`, and the same span
+    with a line before it kept answers the text, so the refusal is the one
+    input and the one condition (`would_panic`). A Rust test drives the real
+    panics, and another checks over every span, count, and text of a small set
+    that the refusals are exactly the inputs miette panics on and that every
+    other read is miette's own.
+  - miette's `RangeInclusive<usize>` conversion panics for `0..=usize::MAX`
+    (`src/protocol.rs:621-623`), which is a Range whose length does not fit.
+    It is refused first with `RangeError` and the panic's text, as ferro-kdl
+    does for the same conversion.
+- **The GVL** stays held: the read is computation over a value in memory,
+  linear in the text, like the other calls over a value that "The GVL" says
+  keep it.
+
+The tests are miette's own for the `String` impl (`src/source_impls.rs:200-296`),
+read through `NamedSource`, with the name and the answers of the other methods
+added, which the crate's tests do not check: usage-lib has no test of its impl.
+
 ### Parse::Refused
 
 `Parser::explain_refused` answers
@@ -1278,8 +1383,7 @@ usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
   `NamedSource<String>` (`src/miette.rs:79-98`), and nothing else in the
   build changes (`src/kdl/error.rs:52-118` gives the same trait to the hidden
   `kdl` module's types). The gem binds the `Diagnostic` methods
-  ("Diagnostic") and no `read_span` of `NamedSource`, which is unbound and
-  tracked by setdef/Ferro#304. Ruby code reaches the
+  ("Diagnostic") and `NamedSource#read_span` ("SourceCode"). Ruby code reaches the
   feature and the feature excludes nothing, which
   `cargo-features.md` sorts as built in. It is on the native crate's
   dependency line, so `--no-default-features` cannot leave it out.
@@ -1438,15 +1542,8 @@ These have no meaning in Ruby, so nothing in Ruby stands for them:
 |---|---|---|
 | `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers `Option<&mut T>`, a place inside the value. Ruby holds every enum variant as a value that does not change, by the translation table's tuple and struct variant rows, and a `Bool`'s payload is `true` or `false`, which no Ruby reference can point into, so the translation table's row for such a method calls it impossible |
 
-### Tracked by an issue
-
-`impl SourceCode for NamedSource<String>` (`src/miette.rs:79-98`), which
-usage-lib's `miette` feature builds, is unbound: `NamedSource` has no
-`read_span`. Its binding is setdef/Ferro#304, and it is not a deferral. The
-`Diagnostic` answers read through it natively ("Diagnostic").
-
 ### Cargo features
 
 `clap` is dropped ("Cargo features"): it reads another crate's Rust types,
-which only Rust reaches. `miette` is built in, and its `Diagnostic` impl is
-bound ("Diagnostic").
+which only Rust reaches. `miette` is built in, and its `Diagnostic` impl and
+its `SourceCode` impl for `NamedSource` are bound ("Diagnostic", "SourceCode").

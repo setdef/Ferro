@@ -243,9 +243,9 @@ module Ferro
         #
         # usage-lib hands miette a `&dyn SourceCode`, a value Rust code reads
         # spans from, and the gem answers the value Ruby has for what it holds:
-        # the text, and with it the name where there is one. The text gives
-        # Ruby code what `read_span` reads, through `byteslice` and `lines`;
-        # Miette::NamedSource has no `read_span`, which setdef/Ferro#304 tracks.
+        # the text, and with it the name where there is one. A
+        # Miette::NamedSource has the trait's `read_span`, which reads a span of
+        # the text with the lines around it; a String has `byteslice` and `lines`.
         #
         # Mirrors `Diagnostic::source_code`
         # ([src/error.rs:215-220](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#215-220)).

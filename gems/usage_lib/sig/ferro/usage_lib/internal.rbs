@@ -218,6 +218,25 @@ module Ferro
       # rest, and `RangeError` for a number below zero or above `usize`'s
       # largest.
       def self.usize: (Object value) -> Integer
+      # How a span reaches the native layer: an offset and a length, or a Range
+      # that excludes its end, or one that includes it.
+      OFFSET_AND_LENGTH: Integer
+      EXCLUSIVE_RANGE: Integer
+      INCLUSIVE_RANGE: Integer
+      # The two numbers and the shape of `value`, a span as miette's
+      # `impl Into<SourceSpan>` takes one: an Integer is an offset with no
+      # length, an Array an offset and a length, and a Range its start and end.
+      # `TypeError` for another class, `ArgumentError` for an Array that is not
+      # a pair, and `RangeError` for a number outside `usize`.
+      def self.span: (Object value) -> [Integer, Integer, Integer]
+      private def self.pair: (Array[Object] value) -> [Integer, Integer, Integer]
+      private def self.range: (Range[Object] value) -> [Integer, Integer, Integer]
+      private def self.shown: (Object value) -> String
+      # The exception for what the native layer answers from miette's
+      # `read_span` as `[:error, kind, code, text]`: `IndexError` for
+      # `:out_of_bounds`, and for `:io` the exception an `io::Error` with that
+      # OS code is elsewhere.
+      def self.read_span_error: (Symbol kind, Integer? code, String text) -> Exception
       # The value of a native answer, `[:ok, value]`, or raises the
       # exception of `[:error, path, message, debug, fields]`.
       def self.settle: [T] (answer[T] answer) -> T
@@ -527,6 +546,13 @@ module Ferro
         def <=>: (Object other) -> Integer?
       end
     end
+    # What the native layer answers for a read of `NamedSource#read_span`:
+    # `[:ok, data, offset, len, name, line, column, line_count, language]`
+    # for the contents' bytes, the span they cover, and the answers of
+    # `SpanContents`' other methods, or `[:error, kind, code, text]` for
+    # miette's error: `:out_of_bounds`, or `:io` with the OS error code.
+    type native_read = [Symbol, String, Integer, Integer, String?, Integer, Integer, Integer, String?] | [Symbol, Symbol, Integer?, String]
+
     # What the native layer answers for miette's `Diagnostic` methods on one
     # value: its `Display` text, then `code`, `severity`, `help`, `url`,
     # `source_code` (a String, or `[:named, name, text]`), `labels` (each

@@ -87,6 +87,55 @@ module Ferro
         number
       end
 
+      OFFSET_AND_LENGTH = 0
+      EXCLUSIVE_RANGE = 1
+      INCLUSIVE_RANGE = 2
+
+      def self.span(value)
+        # The numbers and the shape of a span, as miette's `impl Into<SourceSpan>`
+        # takes one: an Integer is an offset with no length, an Array an offset
+        # and a length, and a Range its start and end. The native layer makes
+        # miette's SourceSpan from the numbers by the conversion the shape names.
+        case value
+        when Integer then [usize(value), 0, OFFSET_AND_LENGTH]
+        when Array then pair(value)
+        when Range then range(value)
+        else raise TypeError, "no implicit conversion of #{shown(value)} into SourceSpan"
+        end
+      end
+
+      def self.pair(value)
+        raise ArgumentError, "a span as an Array takes an offset and a length, not #{value.size} items" unless value.size == 2
+
+        offset, length = _ = value
+        [usize(offset), usize(length), OFFSET_AND_LENGTH]
+      end
+
+      def self.range(value)
+        first = _ = value.begin
+        last = _ = value.end
+        raise TypeError, "a span as a Range has both ends, not #{value}" if first.nil? || last.nil?
+
+        [usize(first), usize(last), value.exclude_end? ? EXCLUSIVE_RANGE : INCLUSIVE_RANGE]
+      end
+
+      def self.shown(value)
+        object = _ = value
+        case object
+        when nil, true, false then object.inspect
+        else object.class
+        end
+      end
+      private_class_method :pair, :range, :shown
+
+      def self.read_span_error(kind, code, text)
+        # `IndexError` for miette's `OutOfBounds`, as for an offset outside a
+        # String, and for its `IoError` the class an `io::Error` is elsewhere.
+        return ErrorVariant.io_error(code, text) if kind == :io
+
+        IndexError.new(text)
+      end
+
       def self.settle(answer)
         tag, value, *failure = answer
         return _ = value if tag == :ok
