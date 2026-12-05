@@ -21,7 +21,7 @@ ClassLookups.watch
 # Fails the suite if a Data subclass of the gem had no members resolved
 # when the gem loaded, so that Ractors never make the first write of them
 # (docs/contributors/design/translation.md, "Ractors").
-DataMembers.watch("Ferro::GlobalHotkey", require: "ferro/global_hotkey", lib: File.expand_path("../lib", __dir__))
+DataMembers.watch("Ferro::GlobalHotkey")
 
 # A manager registers its hotkeys with the session on macOS and Windows,
 # so only the desktop tests, in test/desktop/, make one in the test process

@@ -20,7 +20,7 @@ ClassLookups.watch
 # Fails the suite if a Data subclass of the gem had no members resolved
 # when the gem loaded, so that Ractors never make the first write of them
 # (docs/contributors/design/translation.md, "Ractors").
-DataMembers.watch("Ferro::Url", require: "ferro/url", lib: File.expand_path("../lib", __dir__))
+DataMembers.watch("Ferro::Url")
 
 # What the url tests share: the url source the gem's Cargo.lock pins,
 # whose own test data are the answer key, and a child Ruby for the

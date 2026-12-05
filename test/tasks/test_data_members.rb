@@ -14,7 +14,7 @@ require "tasks/data_members"
 # Tests DataMembers (docs/contributors/design/translation.md, "Ractors"):
 # which Data subclasses it finds, that it tells a subclass whose members
 # were read from one whose were not, and that a gem's suite fails for the
-# second kind and races Ractors at the first.
+# second kind.
 class TestDataMembers < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -81,7 +81,7 @@ class TestDataMembers < Minitest::Test
       require "fixture_gem"
       require "tasks/data_members"
       require "minitest/autorun"
-      DataMembers.watch("Ferro::FixtureGem", require: "fixture_gem", lib: #{dir.dump}, processes: 2)
+      DataMembers.watch("Ferro::FixtureGem")
     RUBY
     Open3.capture2e(RbConfig.ruby, "-e", script, "--", "--seed", "1", chdir: ROOT)
   end
@@ -95,18 +95,8 @@ class TestDataMembers < Minitest::Test
     end
   end
 
-  def test_a_suite_passes_when_the_gem_read_its_subclasses_and_races_ractors_at_them
+  def test_a_suite_passes_when_the_gem_read_its_subclasses
     with_gem(resolved: true) do |dir|
-      output, status = run_suite(dir)
-
-      assert_predicate status, :success?, output
-      assert_includes output, "2 runs, 4 assertions, 0 failures"
-    end
-  end
-
-  def test_a_suite_of_a_gem_with_no_subclasses_holds_only_the_members_test
-    Dir.mktmpdir("ferro-data-members") do |dir|
-      File.write(File.join(dir, "fixture_gem.rb"), "module Ferro; module FixtureGem; end; end\n")
       output, status = run_suite(dir)
 
       assert_predicate status, :success?, output
@@ -114,10 +104,13 @@ class TestDataMembers < Minitest::Test
     end
   end
 
-  def test_a_race_reports_a_child_that_cannot_load_the_gem
-    errors = DataMembers.race("Ferro::FixtureGem", "no_such_gem", ROOT, 2)
+  def test_a_suite_of_a_gem_with_no_subclasses_passes
+    Dir.mktmpdir("ferro-data-members") do |dir|
+      File.write(File.join(dir, "fixture_gem.rb"), "module Ferro; module FixtureGem; end; end\n")
+      output, status = run_suite(dir)
 
-    assert_equal 2, errors.size
-    assert_match(/the child Ruby ended with .*cannot load such file -- no_such_gem/m, errors.first.first)
+      assert_predicate status, :success?, output
+      assert_includes output, "1 runs, 2 assertions, 0 failures"
+    end
   end
 end

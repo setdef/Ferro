@@ -23,7 +23,7 @@ ClassLookups.watch
 # Fails the suite if a Data subclass of the gem had no members resolved
 # when the gem loaded, so that Ractors never make the first write of them
 # (docs/contributors/design/translation.md, "Ractors").
-DataMembers.watch("Ferro::NotifyRust", require: "ferro/notify_rust", lib: File.expand_path("../lib", __dir__))
+DataMembers.watch("Ferro::NotifyRust")
 
 # Showing a notification needs a desktop's notification server, so most of
 # these tests drive what runs without one: the builder, read back through

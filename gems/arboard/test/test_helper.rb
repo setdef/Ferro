@@ -22,7 +22,7 @@ ClassLookups.watch
 # Fails the suite if a Data subclass of the gem had no members resolved
 # when the gem loaded, so that Ractors never make the first write of them
 # (docs/contributors/design/translation.md, "Ractors").
-DataMembers.watch("Ferro::Arboard", require: "ferro/arboard", lib: File.expand_path("../lib", __dir__))
+DataMembers.watch("Ferro::Arboard")
 
 # A clipboard is the session's, so only the desktop tests, in
 # test/desktop/, open one (docs/contributors/design/gate.md, "The tripwire").

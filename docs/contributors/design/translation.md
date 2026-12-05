@@ -790,10 +790,12 @@ main Ractor for every `Data` subclass named under the gem's module, so no
 Ractor makes the first write. Each gem carries its own copy
 (`lib/ferro/<name>/internal/data_members.rb`): an installed gem holds only
 its own files, and no gem depends on another. Each gem's test helper calls
-`DataMembers.watch` (`tasks/data_members.rb`), which adds two tests: one
+`DataMembers.watch` (`tasks/data_members.rb`), which adds a test that
 fails for each subclass whose members the load left unread, found by
-reading them again and seeing the class change, and the other races six
-Ractors at the gem's subclasses in 50 fresh Rubies.
+reading them again and seeing the class change. The suite does not race
+Ractors at the subclasses: a race fails only by chance, and not at all on
+a Ruby without the fault, so it would be slow and would pass without the
+fix in a gem with few subclasses, where the test fails every time.
 
 ## Ruby's `Time` and `Date`
 

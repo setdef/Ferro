@@ -20,7 +20,7 @@ ClassLookups.watch
 # Fails the suite if a Data subclass of the gem had no members resolved
 # when the gem loaded, so that Ractors never make the first write of them
 # (docs/contributors/design/translation.md, "Ractors").
-DataMembers.watch("Ferro::Time", require: "ferro/time", lib: File.expand_path("../lib", __dir__))
+DataMembers.watch("Ferro::Time")
 
 # What the time tests share: shorthands for building values the way
 # time's own tests do with its macros, the time source the gem's
