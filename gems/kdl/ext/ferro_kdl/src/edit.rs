@@ -141,16 +141,17 @@ fn refusable<R: Send>(
 
 /// `KdlEntry`'s `From<T: Into<KdlValue>>` (`src/entry.rs:450-457`): an
 /// argument holding the value `[tag, field]` stands for.
-fn entry_new(parts: (usize, Value)) -> Result<Entry, Error> {
+fn entry_new(ruby: &Ruby, parts: (usize, Value)) -> Result<Entry, Error> {
     let value = value::value_of(parts)?;
-    Ok(owned(KdlEntry::from(value)))
+    capture(|| owned(KdlEntry::from(value))).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `KdlEntry`'s `From<(K, V)>` (`src/entry.rs:459-467`): a property named
 /// `key` holding the value `[tag, field]` stands for.
-fn entry_new_prop(key: &Identifier, parts: (usize, Value)) -> Result<Entry, Error> {
+fn entry_new_prop(ruby: &Ruby, key: &Identifier, parts: (usize, Value)) -> Result<Entry, Error> {
     let value = value::value_of(parts)?;
-    Ok(owned(KdlEntry::from((key.0.clone(), value))))
+    capture(|| owned(KdlEntry::from((key.0.clone(), value))))
+        .map_err(|panic| panic.into_error(ruby))
 }
 
 /// `KdlNode::push` (`src/node.rs:578`), with a copy of the entry.

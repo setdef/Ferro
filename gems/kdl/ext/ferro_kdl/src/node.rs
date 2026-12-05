@@ -203,7 +203,7 @@ fn format_of(ruby: &Ruby, fields: Vec<String>) -> Result<KdlNodeFormat, Error> {
 /// with these eight fields.
 fn format_debug(ruby: &Ruby, fields: Vec<String>) -> Result<String, Error> {
     let format = format_of(ruby, fields)?;
-    Ok(format!("{format:?}"))
+    raised(ruby, capture(|| format!("{format:?}")))
 }
 
 /// `len` (`src/node.rs:563`): the number of entries.

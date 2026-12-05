@@ -203,7 +203,7 @@ fn format_of(
 /// with these eight text fields and `autoformat_keep`.
 fn format_debug(ruby: &Ruby, fields: Vec<String>, autoformat_keep: bool) -> Result<String, Error> {
     let format = format_of(ruby, fields, autoformat_keep)?;
-    Ok(format!("{format:?}"))
+    guarded(ruby, || format!("{format:?}"))
 }
 
 /// `len` (`src/entry.rs:155`): the bytes of the entry's text.

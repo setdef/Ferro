@@ -345,8 +345,11 @@ fn format(ruby: &Ruby, document: &Document) -> Result<Option<(String, String)>, 
 
 /// `KdlDocumentFormat`'s derived `Debug` (`src/document.rs:564`), of the
 /// format with these fields.
-fn format_debug(leading: String, trailing: String) -> String {
-    format!("{:?}", KdlDocumentFormat { leading, trailing })
+fn format_debug(ruby: &Ruby, leading: String, trailing: String) -> Result<String, Error> {
+    raised(
+        ruby,
+        capture(|| format!("{:?}", KdlDocumentFormat { leading, trailing })),
+    )
 }
 
 /// Runs `change` on the document `document` holds, which it makes its own
