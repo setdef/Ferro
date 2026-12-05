@@ -35,21 +35,20 @@ class TestNestedRubocop < Minitest::Test
   # input and answers in JSON, for each file's configuration as RuboCop
   # computes it: every section's settings but the ones that name paths, and
   # the files of +files+ each section looks at (the cop's own answer, or, for
-  # AllCops, whether RuboCop inspects the file).
+  # AllCops, whether RuboCop inspects the file). A cop looks only at the
+  # files RuboCop inspects, so each cop is asked about those alone, not about
+  # the folder's Rust and Markdown files, which RuboCop never reads.
   CHILD = <<~RUBY
     require "json"
     require "rubocop"
     input = JSON.parse($stdin.read)
     answer = input.fetch("configs").map do |path|
       config = RuboCop::ConfigStore.new.for_file(path)
+      inspected = input.fetch("files").select { |file| config.file_to_include?(file) && !config.file_to_exclude?(file) }
       sections = config.to_h.keys.select { |name| name == "AllCops" || name.include?("/") }
       sections.to_h do |name|
-        cop = RuboCop::Cop::Registry.global.find_by_cop_name(name)
-        files = input.fetch("files").select do |file|
-          if cop then cop.new(config).relevant_file?(file)
-          else config.file_to_include?(file) && !config.file_to_exclude?(file)
-          end
-        end
+        cop = RuboCop::Cop::Registry.global.find_by_cop_name(name)&.new(config)
+        files = cop ? inspected.select { |file| cop.relevant_file?(file) } : inspected
         [name, {"settings" => config.to_h.fetch(name).except("Include", "Exclude"), "files" => files}]
       end
     end
