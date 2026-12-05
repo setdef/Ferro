@@ -412,6 +412,31 @@ gem as CI does. Alpine's packages are not pinned by version, since the
 digest fixes the branch they come from and Alpine serves each package's
 newest build only.
 
+The ARM64 Windows gems (`aarch64-mingw-ucrt`) are built natively on
+GitHub's `windows-11-arm` runner, with an ARM64 Ruby, as the x64 ones
+are on `windows-latest`. `jdx/mise-action` installs the head build
+`mise.toml` pins, from the same day and commit as the x64 archive, with
+the MSYS2 that compiles for it (CLANGARM64, where x64's is UCRT64), and
+`.config/mise/windows-arm64.env` gives the job what `ridk enable` sets
+for it. That Ruby needs no libgcc DLL beside zlib's, so the job installs
+only zlib's MSYS2 package. Rust has no `aarch64-pc-windows-gnu` target:
+its MinGW target for ARM64 is `aarch64-pc-windows-gnullvm`, the one
+rb-sys picks for this Ruby, so the job installs the pinned Rust's host
+toolchain for it, and Cargo links with CLANGARM64's `clang`. bindgen
+takes its libclang from the same MSYS2, with that tree as its sysroot
+and `aarch64-w64-mingw32` as its target; the x64 job's LLVM and AVX-512
+defines have no part in it. rb_sys passes `-static-libgcc` when it links
+any MinGW extension, so that the extension needs no GCC runtime DLL
+beside it (rb_sys 0.9.130, `cargo_builder.rb`,
+`platform_specific_rustc_args`). Here the linker is `clang`, which has
+no libgcc to link and ignores the argument with a warning, and rustc's
+`linker_messages` lint prints that warning through Cargo. The gate
+allows no warning, so the job sets `RUSTFLAGS` to `-C
+link-arg=-Wno-unused-command-line-argument`, which silences that one
+diagnostic and leaves the linker's other messages. No ARM64 Windows
+machine runs the gate, so `tasks/setup.rb` and `tasks/windows_env.rb`
+know only x64.
+
 A precompiled gem's platform has no darwin version, and has glibc on
 Linux, and a gem built on a Ruby preview or on Ruby's master admits
 every prerelease of its release and not the release, so that one
@@ -427,9 +452,10 @@ step in `.github/workflows/ci.yml` lists it, as it lists url, usage_lib,
 and kdl. Nothing else declares it: every gem's `FerroGem` already holds
 what the build and the check read (`extension`, `packaged`, and
 `smoke`), and `test/tasks/test_ci_release.rb` fails when the list names
-a gem that has none. CI's precompiled job builds the listed gems on
-macOS, on Linux for x86-64 and ARM64 with glibc and with musl, and on
-Windows. A run for trunk
+a gem that has none. CI's precompiled job builds the listed gems for
+`arm64-darwin`, `x86_64-linux-gnu`, `aarch64-linux-gnu`,
+`x86_64-linux-musl`, `aarch64-linux-musl`, `x64-mingw-ucrt`, and
+`aarch64-mingw-ucrt`. A run for trunk
 builds every listed gem, and a run for a release tag builds the tagged
 gem alone, with the tag's version, for its release
 ("Releasing through Cutter"). After each build, `rake

@@ -218,7 +218,12 @@ hook, and a person's setup all run on it. The check a push makes then
 covers the Ruby the gems' users run, on Windows above all, where the
 gems' soundness differs from Ruby 4.0 ([`repository.md`](repository.md),
 "Builds"). Precompiled gems are built on the same Ruby, and the Platform
-gems workflow reads it from `mise.toml`.
+gems workflow reads it from `mise.toml`. For the precompiled gem of Windows
+on ARM64, `mise.toml` also pins that day's ARM64 build, its zlib package, and
+the MSYS2 for ARM64 (CLANGARM64), with the variables in
+`.config/mise/windows-arm64.env`; only CI's precompiled job uses them,
+since the gate and the hook run on no ARM64 Windows machine
+([`repository.md`](repository.md), "Precompiled gems").
 
 The 4.1 pins live in `mise.toml` itself, not in a second file under
 `MISE_ENV`. With a second file, every command that builds for 4.1 would

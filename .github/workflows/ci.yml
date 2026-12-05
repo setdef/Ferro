@@ -487,10 +487,15 @@ jobs:
         # Fledge builds its musl apps in (its runtime/sources.yml,
         # images.alpine-ruby), which has the Ruby mise.toml pins, with
         # docker run, since GitHub's JavaScript actions cannot run in an
-        # Alpine job container on an ARM runner. The Windows gem is built on
+        # Alpine job container on an ARM runner. The Windows gems are built on
         # RubyInstaller's head build of Ruby's master, the Ruby Fledge
         # packages Windows apps with, set up as the gate's Windows job on
-        # Ruby 4.1 sets it up.
+        # Ruby 4.1 sets it up: x64 on windows-latest, and ARM64 on
+        # windows-11-arm, with an ARM64 Ruby and Rust
+        # (doc/contributors/design/repository.md, "Precompiled gems"). mise
+        # installs each with the tools mise.toml pins for its architecture:
+        # ARM64's MSYS2 is CLANGARM64, and its Ruby loads with no libgcc DLL
+        # beside zlib's.
         include:
           - runner: macos-15
             platform: arm64-darwin
@@ -512,6 +517,10 @@ jobs:
             image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
           - runner: windows-latest
             platform: x64-mingw-ucrt
+            mise: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2
+          - runner: windows-11-arm
+            platform: aarch64-mingw-ucrt
+            mise: http:rubyinstaller-head http:msys2-zlib http:msys2
     defaults:
       run:
         shell: bash
@@ -550,8 +559,13 @@ jobs:
           test -n "$rust" || { echo "::error::no Rust pin in mise.toml"; exit 1; }
           test -n "$ruby" || { echo "::error::no Ruby pin in mise.toml"; exit 1; }
           # RubyInstaller's Ruby is a MinGW build, and rb-sys refuses Rust's
-          # MSVC target for it, so Windows takes the GNU host toolchain.
-          if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
+          # MSVC target for it, so Windows takes a GNU host toolchain: on
+          # ARM64, gnullvm, Rust's MinGW target for it, which rb-sys picks
+          # for RubyInstaller's ARM64 Ruby (rb-sys-build, rb_config.rs).
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Windows-X64) rust="$rust-x86_64-pc-windows-gnu" ;;
+            Windows-ARM64) rust="$rust-aarch64-pc-windows-gnullvm" ;;
+          esac
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
@@ -586,7 +600,7 @@ jobs:
           TMP: ${{ runner.temp }}
         with:
           version: 2026.10.11
-          install_args: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2
+          install_args: ${{ matrix.mise }}
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -595,16 +609,36 @@ jobs:
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
 
-      # bindgen parses Ruby's MinGW headers, as in the gate's job.
+      # bindgen parses Ruby's MinGW headers, as in the gate's job. On ARM64
+      # its libclang is the one CLANGARM64 holds, beside the headers it
+      # parses, and the two AVX-512 defines, which keep clang out of x86
+      # intrinsics headers, have nothing to do.
       - name: Point bindgen at Ruby's MSYS2 headers for the precompiled gems
         if: env.GEMS != '' && runner.os == 'Windows'
         run: |
           sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?mise did not set MSYSTEM_PREFIX}"
-          libclang="C:/Program Files/LLVM/bin"
+          if [ "$RUNNER_ARCH" = ARM64 ]; then
+            libclang="$sysroot/bin"
+            args="--target=aarch64-w64-mingw32 --sysroot=$sysroot"
+          else
+            libclang="C:/Program Files/LLVM/bin"
+            args="--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H"
+          fi
           test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
           test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=$args" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
+
+      # rb_sys passes -static-libgcc when it links any MinGW extension, so that
+      # the extension needs no GCC runtime DLL beside it (rb_sys 0.9.130,
+      # cargo_builder.rb, platform_specific_rustc_args). On ARM64 the linker is
+      # clang, which has no libgcc to link and ignores the argument with a
+      # warning, and rustc's linker_messages lint prints that as a warning. The
+      # gate allows no warning, so the link also tells clang not to warn of an
+      # argument it ignores.
+      - name: Keep clang from warning of -static-libgcc
+        if: env.GEMS != '' && runner.os == 'Windows' && runner.arch == 'ARM64'
+        run: echo "RUSTFLAGS=-C link-arg=-Wno-unused-command-line-argument" >> "$GITHUB_ENV"
 
       - name: Install the bundle
         if: env.GEMS != '' && runner.os == 'Windows'

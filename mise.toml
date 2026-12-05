@@ -53,8 +53,8 @@ rust = "1.99.1"
 # SPDX-SnippetComment: Adapted from Fledge's mise.toml at d48f365f
 #   (setdef/Fledge), its tables http:rubyinstaller-head, http:msys2-zlib,
 #   http:msys2-libgcc, and http:msys2, and its [env]'s MSYS2_PATH,
-#   RI_DEVKIT, and RUBY_DLL_PATH, for x64 alone, by way of Tokra's
-#   mise.toml.
+#   RI_DEVKIT, and RUBY_DLL_PATH, by way of Tokra's mise.toml, and its
+#   ARM64 pins.
 #
 # On Windows, RubyInstaller's head build of 2026-11-10, ruby 4.1.0dev
 # (master 0e25874222), the build Fledge's Windows runtimes come from.
@@ -65,31 +65,36 @@ rust = "1.99.1"
 # runtime/sources.yml). mise's http backend refuses a download whose
 # SHA-256 differs, unpacks the 7-Zip archive, and puts its bin/ on PATH.
 # The table goes when RubyInstaller releases RubyInstaller-4.1.0-1, and
-# mise's own ruby then installs it on Windows too.
+# mise's own ruby then installs it on Windows too. The ARM64 archive is
+# the same day's and commit's build for Windows on ARM64, which
+# aarch64-mingw-ucrt's precompiled gems are built on.
 [tools."http:rubyinstaller-head"]
 version = "20261110"
 os = ["windows"]
 platforms.windows-x64 = { url = "https://github.com/setdef/Fledge/releases/download/inputs-rubyinstaller-head-20261110/rubyinstaller-head-x64.7z", checksum = "sha256:901473edafd6b174d79978fc109d3df3ab73b1436719233f35c1a31b5b18bf58" }
+platforms.windows-arm64 = { url = "https://github.com/setdef/Fledge/releases/download/inputs-rubyinstaller-head-20261110/rubyinstaller-head-arm.7z", checksum = "sha256:7d1ae764cc530ded0ae7f0c6e610eea17c7ef4ce574e529963072674dc234b34" }
 
-# The head build's zlib.so imports libz-1.dll, and its digest/blake3.so
-# libgcc_s_seh-1.dll, neither of which the build ships, so Ruby's zlib,
-# and with it Bundler, does not load. These are the MSYS2 packages they
-# come from, and RUBY_DLL_PATH, which RubyInstaller reads at boot
-# (RubyInstaller::Runtime.enable_dll_search_paths), names their folders.
-# Ruby searches no other folder on PATH for a DLL.
+# The head build's zlib.so imports libz-1.dll, and on x64 its
+# digest/blake3.so libgcc_s_seh-1.dll, neither of which the build ships,
+# so Ruby's zlib, and with it Bundler, does not load. These are the MSYS2
+# packages they come from, and RUBY_DLL_PATH, which RubyInstaller reads at
+# boot (RubyInstaller::Runtime.enable_dll_search_paths), names their
+# folders. Ruby searches no other folder on PATH for a DLL. The ARM64
+# build needs zlib alone.
 [tools."http:msys2-zlib"]
 version = "1.4-2"
 os = ["windows"]
 platforms.windows-x64 = { url = "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst", checksum = "sha256:172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf", bin_path = "ucrt64/bin" }
+platforms.windows-arm64 = { url = "https://repo.msys2.org/mingw/clangarm64/mingw-w64-clang-aarch64-zlib-1.4-2-any.pkg.tar.zst", checksum = "sha256:ff28742649461c300f8817cc106252ad817aab9611f391c8112ba73f30dafa70", bin_path = "clangarm64/bin" }
 
 [tools."http:msys2-libgcc"]
 version = "16.2.0-6"
-os = ["windows"]
+os = ["windows/x64"]
 platforms.windows-x64 = { url = "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-6-any.pkg.tar.zst", checksum = "sha256:80b2497f019977dd9528b1abc8621b1328a0115ab1f724047ccbb56bf323f11d", bin_path = "ucrt64/bin" }
 
-# MSYS2 with its UCRT64 compiler and make, which compile a gem's C and
-# the gems' extensions for RubyInstaller's Ruby: the build
-# ruby/setup-msys2-gcc made on 2026-11-12, the one ruby/setup-ruby
+# MSYS2 with its UCRT64 compiler (CLANGARM64 on ARM64) and make, which
+# compile a gem's C and the gems' extensions for RubyInstaller's Ruby: the
+# build ruby/setup-msys2-gcc made on 2026-11-12, the one ruby/setup-ruby
 # installs for RubyInstaller's head build, pinned to that day's release
 # and the SHA-256 GitHub records for it. MSYS2_PATH points RubyInstaller
 # at it before any other MSYS2 (RubyInstaller::Runtime::Msys2Installation),
@@ -99,15 +104,16 @@ platforms.windows-x64 = { url = "https://repo.msys2.org/mingw/ucrt64/mingw-w64-u
 version = "20261112.002116"
 os = ["windows"]
 platforms.windows-x64 = { url = "https://github.com/ruby/setup-msys2-gcc/releases/download/v20261112.002116/msys2-ucrt64.7z", checksum = "sha256:2b1b2508f754bfed6e343b7a1f8211646c8df3bb7fb9cb5a42592929f11f1499", bin_path = "ucrt64/bin" }
+platforms.windows-arm64 = { url = "https://github.com/ruby/setup-msys2-gcc/releases/download/v20261112.002116/msys2-clangarm64.7z", checksum = "sha256:8c95e197ce13c53c48a0a3b13c0e73bdd7e7989579e2231b400dd19b559d74e7", bin_path = "clangarm64/bin" }
 
 [env]
 # On Windows, what `ridk enable` sets for that MSYS2: RI_DEVKIT here, and
-# the variables of its UCRT64 environment in .config/mise/windows-x64.env
-# (no file exists for another system, and mise reads none). Elsewhere
-# mise sets the three variables below empty, and only RubyInstaller reads
-# them.
+# the variables of its UCRT64 (CLANGARM64 on ARM64) environment in
+# .config/mise/windows-ARCH.env (no file exists for another system, and
+# mise reads none). Elsewhere mise sets the three variables below empty,
+# and only RubyInstaller reads them.
 _.file = { path = ".config/mise/{{ os() }}-{{ arch() }}.env", tools = true }
 MSYS2_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
 RI_DEVKIT = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
-RUBY_DLL_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2-zlib"].path }}/ucrt64/bin;{{ tools["http:msys2-libgcc"].path }}/ucrt64/bin{% endif %}', tools = true }
+RUBY_DLL_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2-zlib"].path }}/{{ arch(x64="ucrt64", arm64="clangarm64") }}/bin{% if arch() == "x64" %};{{ tools["http:msys2-libgcc"].path }}/ucrt64/bin{% endif %}{% endif %}', tools = true }
 # SPDX-SnippetEnd
