@@ -27,6 +27,19 @@ module Ferro
       def debug
         Native.errors_debug
       end
+
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      private def std_answers
+        Native.errors_std
+      end
     end
 
     #--

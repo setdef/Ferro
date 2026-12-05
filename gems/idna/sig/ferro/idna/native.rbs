@@ -23,6 +23,10 @@ module Ferro
       def self.idna_to_ascii: (flags flags, String domain, String out) -> [String, bool]
       def self.idna_to_unicode: (flags flags, String domain, String out) -> [String, bool]
       def self.errors_debug: () -> String
+      # What std's `Error` answers for `Errors`: its `description`, and `nil`
+      # for its `source` and `cause`, which idna's impls keep at the trait's
+      # defaults.
+      def self.errors_std: () -> [String, nil, nil]
       def self.processing_success_debug: (Symbol name) -> String
       def self.processing_error_debug: (Symbol name) -> String
       def self.uts46_to_ascii: (String domain_name, AsciiDenyList list, Symbol hyphens, Symbol dns_length) -> String

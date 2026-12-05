@@ -15,6 +15,16 @@ end
 
 module Ferro
   module Idna
+    class Errors
+      # What std's `Error` answers for the error, as the native layer reads
+      # it from the crate's value.
+      private def std_answers: () -> [String, nil, nil]
+    end
+  end
+end
+
+module Ferro
+  module Idna
     # Config, for the gem's own code, which names it without the warning.
     ConfigType: singleton(Config)
 

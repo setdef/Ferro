@@ -143,6 +143,24 @@ raises the gem's base class, `Ferro::Idna::Error`, with the message
 of `Error`: a caller who rescues `Error` to catch a panic does not catch
 every bad domain with it.
 
+idna implements std's `Error` for `Errors` with an empty body, twice, for
+`std` and for `core` (`src/lib.rs:75`, `:78`), so the trait's defaults
+answer. The gem binds it by the translation table's row for std's `Error`
+on a type the crate defines: `source` answers `nil`, since `Errors` holds
+no error; `description` answers std's text, `description() is deprecated;
+use Display`, and warns as the gem's other deprecated items do ("The
+deprecated Config and Idna"): `warn` with `uplevel: 1` and
+`category: :deprecated`, with std's note after the name; and `cause` is
+Ruby's `Exception#cause`, which the gem leaves alone. The native layer
+calls the three methods on the crate's `Errors` (`errors_std`), as
+`debug` does, and an impl that answered an error from `source` or
+`cause` would raise the gem's base `Error`, naming it, since the gem has
+no Ruby value for one. A Rust test pins the defaults. Overriding
+`Exception#cause` to answer `source` was weighed and lost: it would change
+what every `raise` inside a `rescue` sets. `ProcessingError`, which
+idna's `Uts46::process` returns, implements no std `Error`, so it has no
+such methods.
+
 ### A Result inside a tuple
 
 `domain_to_unicode`, `Uts46::to_unicode`, `Uts46::to_user_interface`,

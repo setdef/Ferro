@@ -90,6 +90,40 @@ module Ferro
       #     Ferro::Idna::Errors.new.debug # => "Errors"
       #     Ferro::Idna::Errors.new("no such label").debug # => "Errors"
       def debug: () -> String
+
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong, and
+      # is the same for every Errors.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and idna's impls keep the trait's default
+      # ([src/lib.rs:75](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#75),
+      # [:78](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#78)). The
+      # native layer asks the crate's value for the text. Calling it warns when
+      # `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     errors = Ferro::Idna::Errors.new
+      #     errors.description # => "description() is deprecated; use Display"
+      #     errors.message # => "Errors"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. idna's impls keep the trait's
+      # default, which answers `None`, so this is `nil`.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised, and which the gem leaves as it is: Rust's
+      # deprecated `cause` on an exception is that method.
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Errors.new.source # => nil
+      def source: () -> nil
     end
 
     #--

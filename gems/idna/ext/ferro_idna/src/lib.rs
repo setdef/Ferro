@@ -22,7 +22,7 @@ use std::any::Any;
 use std::fmt::Debug;
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
+use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, Ruby, Value};
 
 /// A panic inside idna, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -119,6 +119,42 @@ pub(crate) fn errors_debug_text() -> Result<String, Panic> {
 /// `Errors#debug`: `errors_debug_text`, raising `Error` for a panic.
 fn errors_debug(ruby: &Ruby) -> Result<String, Error> {
     errors_debug_text().map_err(|panic| panic.into_error(ruby))
+}
+
+/// What the three methods of std's `Error` answer for `error`, each error
+/// as its `Display` text. `description` and `cause` are deprecated, and
+/// bound all the same, as the translation table's row for std's `Error`
+/// has it.
+#[allow(deprecated)]
+fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
+    (
+        error.description().to_owned(),
+        error.source().map(ToString::to_string),
+        error.cause().map(ToString::to_string),
+    )
+}
+
+/// What std's `Error` answers for `Errors`: `description`, then `source`
+/// and `cause`, which are `nil` where idna's impls keep the trait's
+/// defaults, as its empty `impl Error for Errors {}` do (`src/lib.rs:75`,
+/// `:78`). An answer that is an error raises the gem's base `Error`, since
+/// the gem has no Ruby value for one.
+fn errors_std(ruby: &Ruby) -> Result<RArray, Error> {
+    let (description, source, cause) = defaulted::<idna::Errors>()
+        .and_then(|errors| capture(|| std_answers(&errors)))
+        .map_err(|panic| panic.into_error(ruby))?;
+    if let Some(held) = source.or(cause) {
+        return Err(raise(
+            ruby,
+            PANIC_CLASS,
+            format!("idna's Errors answered an error the gem has no Ruby value for: {held}"),
+        ));
+    }
+    Ok(ruby.ary_new_from_values(&[
+        ruby.str_new(&description).as_value(),
+        ruby.qnil().as_value(),
+        ruby.qnil().as_value(),
+    ]))
 }
 
 /// The class path and message of the exception a caught panic raises.
@@ -231,6 +267,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("idna_to_unicode", function!(deprecated::idna_to_unicode, 3))?;
 
     native.define_singleton_method("errors_debug", function!(errors_debug, 0))?;
+    native.define_singleton_method("errors_std", function!(errors_std, 0))?;
     native.define_singleton_method(
         "processing_success_debug",
         function!(uts46::processing_success_debug, 1),
@@ -245,7 +282,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture, debug_text, defaulted, equal, errors_debug_text, panic_exception, panicked, Panic,
+        capture, debug_text, defaulted, equal, errors_debug_text, panic_exception, panicked,
+        std_answers, Panic,
     };
     use std::fmt::{self, Debug, Formatter};
 
@@ -303,6 +341,42 @@ mod tests {
             defaulted::<Panics>().err(),
             Some(Panic("default".to_owned()))
         );
+    }
+
+    /// idna's two impls of std's `Error` for `Errors` are empty
+    /// (`src/lib.rs:75`, `:78`), so it answers the trait's defaults: std's
+    /// `description` text, and no source or cause.
+    #[test]
+    fn errors_answers_the_defaults_of_stds_error() {
+        assert_eq!(
+            std_answers(&idna::Errors::default()),
+            (
+                "description() is deprecated; use Display".to_owned(),
+                None,
+                None
+            )
+        );
+    }
+
+    /// An error that holds another answers it from `source`, and `cause`
+    /// follows it, so the gem raises where it has no Ruby value for one.
+    #[test]
+    fn an_error_with_a_source_answers_it_for_source_and_cause() {
+        #[derive(Debug)]
+        struct Outer(idna::Errors);
+        impl fmt::Display for Outer {
+            fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+                write!(f, "outer")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let (_, source, cause) = std_answers(&Outer(idna::Errors::default()));
+        assert_eq!(source.as_deref(), Some("Errors"));
+        assert_eq!(cause, source);
     }
 
     #[test]
