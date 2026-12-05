@@ -308,25 +308,89 @@ fn error_custom(ruby: &Ruby, message: String) -> Result<Value, Error> {
     described(ruby, &error)
 }
 
-/// Gives `value` the `'static` lifetime that serde's constructors ask for.
-///
-/// serde's `missing_field`, `duplicate_field`, `unknown_field`, and
-/// `unknown_variant` declare `&'static str` and `&'static [&'static str]`
-/// parameters, but a Ruby String lives as long as its caller keeps it. Each
-/// caller keeps `value` alive past its own call of serde's constructor, and
-/// lets nothing of the reference escape that call.
-const fn forged<T: ?Sized>(value: &T) -> &'static T {
-    // SAFETY: serde_core 1.0.229 `src/de/mod.rs:245-298` only reads each of
-    // these parameters, inside `format_args!`, and hands the formatted text
-    // to kdl's `custom` (`src/de.rs:315-319`), which keeps a `String` made
-    // from it (`Error::new`, `:224-232`). The reference is never stored,
-    // never sent to another thread, and never returned from the caller, so
-    // none outlives the `value` the caller holds.
-    #[allow(unsafe_code)]
-    unsafe {
-        &*std::ptr::from_ref(value)
+// SPDX-SnippetBegin
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-SnippetCopyrightText: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+// SPDX-SnippetComment: The texts of serde_core 1.0.229 src/de/mod.rs:245-298
+//   (invalid_length, unknown_variant, unknown_field, missing_field,
+//   duplicate_field), OneOf at :2333-2355, and Expected for &str at
+//   :499-503, with each parameter owned by Ruby's String rather than
+//   'static, and with OneOf's empty case written out instead of panicking.
+
+/// serde's `invalid_length` (`src/de/mod.rs:245-247`), with `expected`
+/// printed as `Expected` for `&str` prints it (`:499-503`).
+fn invalid_length(len: usize, expected: &str) -> de::Error {
+    serde::de::Error::custom(format_args!("invalid length {len}, expected {expected}"))
+}
+
+/// serde's `unknown_variant` (`src/de/mod.rs:252-265`).
+fn unknown_variant(variant: &str, expected: &[String]) -> de::Error {
+    if expected.is_empty() {
+        serde::de::Error::custom(format_args!(
+            "unknown variant `{variant}`, there are no variants"
+        ))
+    } else {
+        serde::de::Error::custom(format_args!(
+            "unknown variant `{variant}`, expected {}",
+            OneOf { names: expected }
+        ))
     }
 }
+
+/// serde's `unknown_field` (`src/de/mod.rs:270-283`).
+fn unknown_field(field: &str, expected: &[String]) -> de::Error {
+    if expected.is_empty() {
+        serde::de::Error::custom(format_args!("unknown field `{field}`, there are no fields"))
+    } else {
+        serde::de::Error::custom(format_args!(
+            "unknown field `{field}`, expected {}",
+            OneOf { names: expected }
+        ))
+    }
+}
+
+/// serde's `missing_field` (`src/de/mod.rs:289-291`).
+fn missing_field(field: &str) -> de::Error {
+    serde::de::Error::custom(format_args!("missing field `{field}`"))
+}
+
+/// serde's `duplicate_field` (`src/de/mod.rs:296-298`).
+fn duplicate_field(field: &str) -> de::Error {
+    serde::de::Error::custom(format_args!("duplicate field `{field}`"))
+}
+
+/// serde's `OneOf` (`src/de/mod.rs:2333-2355`), used in error messages:
+///
+/// - expected `a`
+/// - expected `a` or `b`
+/// - expected one of `a`, `b`, `c`
+///
+/// serde panics on an empty slice (`:2340`), since its callers handle that
+/// case first; this prints nothing for it.
+struct OneOf<'a> {
+    names: &'a [String],
+}
+
+impl fmt::Display for OneOf<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        match self.names {
+            [] => Ok(()),
+            [only] => write!(formatter, "`{only}`"),
+            [first, second] => write!(formatter, "`{first}` or `{second}`"),
+            names => {
+                formatter.write_str("one of ")?;
+                for (i, alt) in names.iter().enumerate() {
+                    if i > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    write!(formatter, "`{alt}`")?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+// SPDX-SnippetEnd
 
 /// Makes one of serde's constructors' errors as `described` gives it, with
 /// any panic captured.
@@ -335,46 +399,28 @@ fn constructed(ruby: &Ruby, build: impl FnOnce() -> de::Error) -> Result<Value, 
     described(ruby, &error)
 }
 
-/// serde's `missing_field` (`src/de/mod.rs:289-291`).
 fn error_missing_field(ruby: &Ruby, field: String) -> Result<Value, Error> {
-    constructed(ruby, move || {
-        <de::Error as serde::de::Error>::missing_field(forged(field.as_str()))
-    })
+    constructed(ruby, move || missing_field(&field))
 }
 
-/// serde's `duplicate_field` (`src/de/mod.rs:296-298`).
 fn error_duplicate_field(ruby: &Ruby, field: String) -> Result<Value, Error> {
-    constructed(ruby, move || {
-        <de::Error as serde::de::Error>::duplicate_field(forged(field.as_str()))
-    })
+    constructed(ruby, move || duplicate_field(&field))
 }
 
-/// serde's `unknown_field` (`src/de/mod.rs:270-283`).
 fn error_unknown_field(ruby: &Ruby, field: String, expected: Vec<String>) -> Result<Value, Error> {
-    constructed(ruby, move || {
-        let names: Vec<&'static str> = expected.iter().map(|name| forged(name.as_str())).collect();
-        <de::Error as serde::de::Error>::unknown_field(&field, forged(names.as_slice()))
-    })
+    constructed(ruby, move || unknown_field(&field, &expected))
 }
 
-/// serde's `unknown_variant` (`src/de/mod.rs:252-265`).
 fn error_unknown_variant(
     ruby: &Ruby,
     variant: String,
     expected: Vec<String>,
 ) -> Result<Value, Error> {
-    constructed(ruby, move || {
-        let names: Vec<&'static str> = expected.iter().map(|name| forged(name.as_str())).collect();
-        <de::Error as serde::de::Error>::unknown_variant(&variant, forged(names.as_slice()))
-    })
+    constructed(ruby, move || unknown_variant(&variant, &expected))
 }
 
-/// serde's `invalid_length`, with `Expected`'s impl for `&str`
-/// (`src/de/mod.rs:245-247`, `:499-503`).
 fn error_invalid_length(ruby: &Ruby, len: usize, expected: String) -> Result<Value, Error> {
-    constructed(ruby, move || {
-        <de::Error as serde::de::Error>::invalid_length(len, &expected.as_str())
-    })
+    constructed(ruby, move || invalid_length(len, &expected))
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
@@ -403,7 +449,10 @@ mod tests {
 
     use kdl::de;
 
-    use super::{dismantle, forged, Data, Parsed};
+    use super::{
+        dismantle, duplicate_field, invalid_length, missing_field, unknown_field, unknown_variant,
+        Data, OneOf, Parsed,
+    };
 
     fn from_str(text: &str) -> Data {
         de::from_str::<Data>(text).unwrap()
@@ -503,79 +552,48 @@ mod tests {
         );
     }
 
-    /// The texts the Ruby tests pin for serde's provided constructors
-    /// (`serde_core` 1.0.229 `src/de/mod.rs:245-298`), formatted by serde
-    /// itself.
+    /// Each message the gem builds is the `Display` text of `serde_core`'s own
+    /// method called on kdl's error, for every branch of serde's `OneOf`, so
+    /// a serde release that rewords one fails here.
     #[test]
-    fn serdes_constructors_print_as_the_ruby_tests_pin() {
-        type Serde = dyn Fn() -> de::Error;
-        let cases: Vec<(&Serde, &str)> = vec![
-            (
-                &|| serde::de::Error::missing_field("port"),
-                "missing field `port`",
-            ),
-            (
-                &|| serde::de::Error::duplicate_field("port"),
-                "duplicate field `port`",
-            ),
-            (
-                &|| serde::de::Error::unknown_field("prot", &[]),
-                "unknown field `prot`, there are no fields",
-            ),
-            (
-                &|| serde::de::Error::unknown_field("prot", &["port"]),
-                "unknown field `prot`, expected `port`",
-            ),
-            (
-                &|| serde::de::Error::unknown_field("prot", &["port", "host"]),
-                "unknown field `prot`, expected `port` or `host`",
-            ),
-            (
-                &|| serde::de::Error::unknown_field("prot", &["port", "host", "tls"]),
-                "unknown field `prot`, expected one of `port`, `host`, `tls`",
-            ),
-            (
-                &|| serde::de::Error::unknown_variant("x", &[]),
-                "unknown variant `x`, there are no variants",
-            ),
-            (
-                &|| serde::de::Error::unknown_variant("x", &["a", "b", "c"]),
-                "unknown variant `x`, expected one of `a`, `b`, `c`",
-            ),
-            (
-                &|| serde::de::Error::invalid_length(2, &"a tuple of 3"),
-                "invalid length 2, expected a tuple of 3",
-            ),
-        ];
-        for (build, text) in cases {
-            let error = build();
-            assert_eq!(error.to_string(), text);
-            assert_eq!(
-                format!("{error:?}"),
-                format!(
-                    "Error {{ msg: {text:?}, input: None, span: None, label: None, diagnostics: [] }}"
-                )
+    fn each_message_is_what_serdes_own_method_prints() {
+        use serde::de::Error as _;
+
+        fn owned(names: &[&str]) -> Vec<String> {
+            names.iter().map(|name| (*name).to_owned()).collect()
+        }
+        fn same(ours: &de::Error, serdes: &de::Error) {
+            assert_eq!(ours.to_string(), serdes.to_string());
+            assert_eq!(format!("{ours:?}"), format!("{serdes:?}"));
+        }
+
+        same(&missing_field("port"), &de::Error::missing_field("port"));
+        same(
+            &duplicate_field("port"),
+            &de::Error::duplicate_field("port"),
+        );
+        same(
+            &invalid_length(2, "a tuple of 3"),
+            &de::Error::invalid_length(2, &"a tuple of 3"),
+        );
+        let lists: [&'static [&'static str]; 4] =
+            [&[], &["port"], &["port", "host"], &["port", "host", "tls"]];
+        for names in lists {
+            same(
+                &unknown_field("prot", &owned(names)),
+                &de::Error::unknown_field("prot", names),
+            );
+            same(
+                &unknown_variant("x", &owned(names)),
+                &de::Error::unknown_variant("x", names),
             );
         }
     }
 
-    /// A constructor's message is a `String` of its own, so the text it was
-    /// made from can go before the error does (`forged`'s SAFETY).
+    /// `OneOf` prints nothing for no names, where serde panics, since both
+    /// constructors that use it handle that case first.
     #[test]
-    fn a_constructed_message_outlives_the_text_it_was_made_from() {
-        let error = {
-            let field = String::from("port");
-            let names = [String::from("host"), String::from("tls")];
-            let forged_names: Vec<&'static str> =
-                names.iter().map(|name| forged(name.as_str())).collect();
-            <de::Error as serde::de::Error>::unknown_field(
-                forged(field.as_str()),
-                forged(forged_names.as_slice()),
-            )
-        };
-        assert_eq!(
-            error.to_string(),
-            "unknown field `port`, expected `host` or `tls`"
-        );
+    fn one_of_prints_nothing_for_no_names() {
+        assert_eq!(OneOf { names: &[] }.to_string(), "");
     }
 }

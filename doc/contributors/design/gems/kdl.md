@@ -911,9 +911,16 @@ binds each as a class method of `De::Error` under the trait method's name:
 `missing_field` and `duplicate_field` (a `&'static str`, a String),
 `unknown_field` and `unknown_variant` (a `&str` and a `&'static [&'static
 str]`, a String and an Array of Strings), and `invalid_length` (a `usize`,
-an Integer, and a `&dyn Expected`). Each calls serde's method on kdl's
-error, so serde formats the message, including `OneOf`'s three forms and
-the empty case (`:2333-2355`), and the text cannot drift from the crate's. A
+an Integer, and a `&dyn Expected`). Each builds serde's text itself:
+serde's own methods take a `&'static str`, which a Ruby String is not,
+and the gem uses no `unsafe` to make it one, so `de.rs` holds a copy of
+their formatting (`:245-298`), `OneOf`'s three forms and the empty case
+(`:2333-2355`), and `Expected` for `&str` (`:499-503`), under an SPDX
+snippet with serde_core's license and copyright line. Each copy hands
+its text to kdl's error through `de::Error::custom`
+(`src/de.rs:315-319`), as serde's provided methods do. `OneOf` prints
+nothing for no names, where serde panics (`:2340`), since
+`unknown_field` and `unknown_variant` handle that case first. A
 class method that makes a value answers an instance of its receiver, as
 `from` does, and the arguments follow the table's rows for text and
 integers: anything but a String or an Array of Strings raises `TypeError`,
@@ -925,15 +932,12 @@ has no `Visitor`, so `invalid_length` takes a String, and the RDoc says so.
 they stay unbound. miette's `Diagnostic`, as on `KdlError`, renders a
 report the gem does not render.
 
-A `&'static str` is a lifetime Ruby's Strings lack, so `forged` in `de.rs`
-gives each argument the `'static` lifetime for the length of the call, in
-the gem's one `unsafe` block of that kind. Its `SAFETY` comment cites why
-it holds: serde reads each parameter only inside `format_args!`, and kdl's
-`custom` keeps a `String` made from the text, so nothing of the reference
-outlives the call. The other way to satisfy the signature, `Box::leak`,
-loses memory for each call. Removing the block does not compile, so no test
-can fail for its absence; a Rust test makes the error and then drops
-the text it was made from, as the contract needs.
+A Rust test in `de.rs` holds the copy to serde: for each method, and for
+every branch of `OneOf` (no names, one, two, and more than two) and for
+`invalid_length`, the gem's message and the error's `Debug` text must equal
+those of serde's own method, called with `&'static` literals on kdl's
+`de::Error`, so a serde release that rewords a text fails it. The Ruby
+tests pin the same texts from the other side.
 
 ### Dependency
 
