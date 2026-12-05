@@ -228,14 +228,25 @@ stay Ruby's, since url derives no `Hash` for them to follow.
 
 `ParseError.from` is url's `From<idna::Errors> for ParseError`
 (`src/parser.rs:100-104`), which drops the `Errors` and answers
-`IdnaError`. ferro-idna binds `Errors` as `Ferro::Idna::Errors`, and this
-gem does not depend on ferro-idna, so `from` takes the value by its class
-name, as [`repository.md`](../../../../docs/contributors/design/repository.md), "Window handles between
-gems", has ferro-rfd take a handle: any object whose class or an ancestor
-is named `Ferro::Idna::Errors` converts, and anything else raises
-`TypeError`. The test loads `Errors` from `gems/idna`, which a checkout
+`IdnaError`. idna is not url's own type, and url does not re-export it,
+but ferro-idna binds the idna release that url links, so the impl is
+bound, as the translation table's row for an impl converting into or from
+another crate's type has it
+([`translation.md`](../../../../docs/contributors/design/translation.md),
+"Deprecated, hidden, and private items"), and `ParseError.from` is that
+row's example. ferro-idna binds `Errors` as `Ferro::Idna::Errors`. This gem
+does not depend on ferro-idna, and no gem's Rust can take another gem's
+wrapped value (ADR 003), so `from` takes the value as a Ruby object and
+recognizes it by its class name, as
+[`repository.md`](../../../../docs/contributors/design/repository.md),
+"Window handles between gems", has ferro-rfd take a handle: any object
+whose class or an ancestor is named `Ferro::Idna::Errors` converts, and
+anything else raises `TypeError`. `from` reads nothing from the value,
+since the crate's conversion drops it, so it calls no method of
+ferro-idna's. The test loads `Errors` from `gems/idna`, which a checkout
 of the repository always has beside this gem, since the class needs no
-native code to be made.
+native code to be made. `test_url_locks_what_ferro_idna_locks` keeps the
+two gems on one idna release ("Builds and dependencies").
 
 url implements std's `Error` for `ParseError` with an empty body, twice,
 for `std` and for `core` (`src/parser.rs:82`, `:85`), so the trait's

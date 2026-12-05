@@ -103,9 +103,10 @@ module Ferro
       # else raises TypeError (`wrong argument type String (expected
       # Ferro::Idna::Errors)`), as the crate has no other conversion into a
       # `ParseError` ([the Exceptions section of
-      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). It returns a
-      # ParseError::IdnaError whatever class you call it on, a subclass of
-      # ParseError included.
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). It reads nothing else
+      # from `errors`, since the crate's conversion drops the value. It
+      # returns a ParseError::IdnaError whatever class you call it on, a
+      # subclass of ParseError included.
       #
       # errors
       # :   `Ferro::Idna::Errors`.
