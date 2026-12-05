@@ -530,7 +530,8 @@ module Ferro
     # Ruby's data as the flat list of tokens the native layer reads into the
     # tree it serializes: a container as `:hash` or `:array` and its size,
     # then its items, and a scalar as itself. The walk keeps a stack of its
-    # own and refuses a container that holds itself with ArgumentError.
+    # own and refuses a container that holds itself with ArgumentError, and,
+    # for a type, a value it would hand round the type without end.
     module Tokens
       # Marks the end of a container's items among the values still to walk.
       LEAVE: Object
@@ -560,18 +561,26 @@ module Ferro
       # variant's index. Each value is checked against its type first.
       def self.typed: (Object? value, Array[Model::node] nodes, Array[Model::data_class] classes) -> Array[Native::se_token]
 
-      # What a typed walk carries from one value to the next.
+      # What a typed walk carries from one value to the next: the indexes
+      # of the types in `passing` have handed the value now walked on, whole,
+      # since the walk last used up a part of a value.
       class Context < ::Data
         attr_reader tokens: Array[Native::se_token]
         attr_reader path: Hash[container, true]
         attr_reader pending: Array[Object?]
         attr_reader classes: Array[Model::data_class]
-        def self.new: (Array[Native::se_token] tokens, Hash[container, true] path, Array[Object?] pending, Array[Model::data_class] classes) -> Context
+        attr_reader passing: Array[Integer]
+        def self.new: (Array[Native::se_token] tokens, Hash[container, true] path, Array[Object?] pending, Array[Model::data_class] classes, Array[Integer] passing) -> Context
       end
 
       private def self.walk: (top item, Array[Native::se_token] tokens, Hash[container, true] path, Array[top] pending) -> void
       private def self.enter: (container container, Hash[container, true] path, Array[top] pending) -> void
       private def self.cycle: (container container, Hash[container, true] path) -> String
+      # Notes that the type at `index` takes `value`: an option that holds
+      # a value and a newtype struct hand it on whole, and a type that
+      # takes it a second time that way raises ArgumentError, naming the
+      # cycle. Any other type uses up a part, or ends the walk of it.
+      private def self.pass: (Object? value, Integer index, Array[Model::node] nodes, Context context) -> void
       private def self.place: (Object? value, Model::node node, Context context) -> void
       private def self.any_into: (Object? value, Context context) -> void
       private def self.nothing: (Object? value) -> void
@@ -619,9 +628,9 @@ module Ferro
       # The nodes of `type`, the first being `type` itself, and the Data
       # classes its structs name, by the index a node gives. `reading` says
       # whether De or Se takes it. A description serde lacks raises
-      # ArgumentError, a part of the wrong class TypeError, a name that holds
-      # a NUL byte ArgumentError, and a type that reads or writes one place
-      # of its input without end ArgumentError, naming the cycle.
+      # ArgumentError, a part of the wrong class TypeError, and a name that
+      # holds a NUL byte ArgumentError. A type may hold itself in any way a
+      # Rust type can.
       def self.compile: (Object type, reading: bool) -> [Array[node], Array[data_class]]
 
       private def self.index_of: (Object described, Hash[Object, Integer] seen, Array[Object] pending) -> Integer
@@ -641,22 +650,9 @@ module Ferro
       private def self.text: (Object name) -> String
       private def self.whole: (String name) -> String
 
-      # Finds a cycle of nodes a reader or a writer would follow at one
-      # place of its input without end: an option's value and a newtype
-      # struct's are at the place that holds them, and, when De reads, so is
-      # a node's newtype variant that kdl names by the node itself.
-      module Cycle
-        # A node, and the name of the variant an enum there is read as, or
-        # `nil` for any.
-        type state = [Integer, String?]
-
-        # The cycle, written as its kinds and names, or `nil`.
-        def self.find: (Array[node] nodes, bool reading) -> String?
-        private def self.walk: (state start, Array[node] nodes, bool reading, Hash[state, true] done) -> String?
-        private def self.steps: (state state, Array[node] nodes, bool reading) -> Array[state]
-        private def self.variant_steps: (Array[part] parts, String? variant) -> Array[state]
-        private def self.shown: (Array[state] states, Array[node] nodes) -> String
-      end
+      # The kind of `node`, and its name where it has one, as a refusal
+      # names the node.
+      def self.named: (node node) -> String
     end
   end
 end

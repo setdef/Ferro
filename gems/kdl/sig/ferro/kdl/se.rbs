@@ -139,11 +139,15 @@ module Ferro
       #
       # Raises Error where the crate cannot write the data, with the
       # crate's message; ArgumentError for a Hash, an Array, or a struct
-      # that holds itself; TypeError for a value of another class than Se
-      # takes, or than its type; RangeError for an
-      # Integer past 128 bits; and RangeError, `Formatting argument out of
-      # range`, for data that nests more than 16,384 levels, whose closing
-      # braces the crate cannot indent (KdlDocument#to_s).
+      # that holds itself, for a value Se would hand round its type without
+      # end, such as any value but `nil` for a newtype struct that holds an
+      # option of itself, naming the cycle, and for data nested deeper than
+      # the large stack holds ([Limits](rdoc-ref:Ferro::Kdl@Limits));
+      # TypeError for a value of another class than Se takes, or than its
+      # type; RangeError for an Integer past 128 bits; and RangeError,
+      # `Formatting argument out of range`, for data that nests more than
+      # 16,384 levels, whose closing braces the crate cannot indent
+      # (KdlDocument#to_s).
       #
       # type
       # :   The type of `value`, in serde's data model

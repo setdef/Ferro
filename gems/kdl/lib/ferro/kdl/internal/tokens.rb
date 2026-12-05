@@ -38,7 +38,7 @@ module Ferro
       def self.typed(value, nodes, classes)
         # @type var pending: Array[Object?]
         pending = [0, value]
-        context = Context.new([], ::Hash.new.compare_by_identity, pending, classes)
+        context = Context.new([], ::Hash.new.compare_by_identity, pending, classes, [])
         until pending.empty?
           item = pending.pop
           if LEAVE.equal?(item)
@@ -48,13 +48,34 @@ module Ferro
           else
             # @type var index: Integer
             index = _ = pending.pop
-            place(item, nodes.fetch(index), context)
+            node = nodes.fetch(index)
+            pass(item, index, nodes, context)
+            place(item, node, context)
           end
         end
         context.tokens
       end
 
-      Context = ::Data.define(:tokens, :path, :pending, :classes) # :nodoc:
+      Context = ::Data.define(:tokens, :path, :pending, :classes, :passing) # :nodoc:
+
+      def self.pass(value, index, nodes, context)
+        # An option that holds a value and a newtype struct hand the same
+        # value to the type they hold, so the walk goes on with no part of
+        # the value used up. The walk of a type and a value is the same
+        # each time, so a type it reaches a second time this way, with the
+        # same value, would be reached again without end.
+        passing = context.passing
+        kind, = nodes.fetch(index)
+        handed_on = (kind == :newtype_struct) || (kind == :option && !value.nil?)
+        return passing.clear unless handed_on
+
+        if passing.include?(index)
+          held = [*passing.drop(passing.index(index) || 0), index].map { |each| Model.named(nodes.fetch(each)) }
+          raise ArgumentError, "cycle: #{held.join(' holds ')}"
+        end
+
+        passing << index
+      end
 
       def self.place(value, node, context)
         kind, *parts = node
@@ -214,7 +235,7 @@ module Ferro
         "cycle: #{[*held.drop(start), container].map(&:class).join(' holds ')}"
       end
 
-      private_class_method :walk, :enter, :cycle, :place, :any_into, :nothing, :option, :sequence, :items, :map,
+      private_class_method :walk, :enter, :cycle, :pass, :place, :any_into, :nothing, :option, :sequence, :items, :map,
         :instance, :fields, :variant, :held_variant, :variant_index
     end
     private_constant :Tokens

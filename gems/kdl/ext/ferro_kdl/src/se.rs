@@ -75,8 +75,14 @@ enum Data {
     StructVariant(&'static str, u32, &'static str, Vec<(&'static str, Self)>),
 }
 
+/// What Ruby raises when the stack runs short in a write.
+const DEEP: &str = "kdl writes the value deeper than the stack holds";
+
 impl Serialize for Data {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if !stack::room() {
+            return Err(serde::ser::Error::custom(stack::refuse(DEEP.to_owned())));
+        }
         match self {
             Self::Null => serializer.serialize_none(),
             Self::Bool(value) => serializer.serialize_bool(*value),
@@ -523,11 +529,13 @@ fn read(ruby: &Ruby, tokens: RArray, model: Option<&Model>) -> Result<Read, Erro
 }
 
 /// What a serialization comes to: the crate's answer, its error's message,
-/// or a print that kdl would panic on.
+/// a print that kdl would panic on, or a write that ran short of stack,
+/// with the text `stack::refuse` kept.
 enum Serialized<T> {
     Done(T),
     Failed(String),
     Refused,
+    Deep(String),
 }
 
 /// Runs `finish` on the document `se::to_document` makes of the tokens,
@@ -545,7 +553,8 @@ fn serialized<T: Send>(
     gvl::released(ruby, move || {
         stack::over(depth, move || match se::to_document(&read.data) {
             Ok(document) => finish(Tree::new(Root::Document(document))),
-            Err(error) => Serialized::Failed(error.to_string()),
+            Err(error) => stack::refusal()
+                .map_or_else(|| Serialized::Failed(error.to_string()), Serialized::Deep),
         })
     })?
     .and_then(|outcome| outcome)
@@ -577,6 +586,7 @@ fn to_string(ruby: &Ruby, nodes: Option<RArray>, tokens: RArray) -> Result<Value
         Serialized::Done(text) => Ok(ruby.str_new(&text).as_value()),
         Serialized::Failed(message) => Ok(failed(ruby, &message)),
         Serialized::Refused => Err(print::refusal(ruby)),
+        Serialized::Deep(text) => Err(Error::new(ruby.exception_arg_error(), text)),
     }
 }
 
@@ -589,6 +599,7 @@ fn to_document(ruby: &Ruby, nodes: Option<RArray>, tokens: RArray) -> Result<Val
         Serialized::Done(spot) => Ok(ruby.obj_wrap(Document::holding(spot)).as_value()),
         Serialized::Failed(message) => Ok(failed(ruby, &message)),
         Serialized::Refused => Err(print::refusal(ruby)),
+        Serialized::Deep(text) => Err(Error::new(ruby.exception_arg_error(), text)),
     }
 }
 
@@ -611,7 +622,29 @@ mod tests {
 
     use kdl::se;
 
-    use super::{dismantle, Data, Read};
+    use super::{dismantle, Data, Read, DEEP};
+    use crate::stack::{self, Root, Tree};
+
+    /// kdl's serializer recurses once for each container it is handed, so
+    /// a value nested more deeply than the stack holds stops where the
+    /// stack runs short, with the crate's error and the text Ruby raises.
+    #[test]
+    fn a_write_stops_where_the_stack_runs_short() {
+        let mut data = Data::Null;
+        for _ in 0..100_000 {
+            data = Data::Hash(vec![(Data::String("a".to_owned()), data)]);
+        }
+        let read = Read {
+            data,
+            depth: 100_000,
+        };
+        let written = stack::on_stack(1 << 20, move || {
+            let written =
+                se::to_document(&read.data).map(|document| Tree::new(Root::Document(document)));
+            (written.is_err(), stack::refusal())
+        });
+        assert_eq!(written, Ok((true, Some(DEEP.to_owned()))));
+    }
 
     fn text(data: &Data) -> Result<String, String> {
         se::to_string(data).map_err(|error| error.to_string())

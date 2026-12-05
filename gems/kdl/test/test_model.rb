@@ -9,8 +9,7 @@ require "test_helper"
 
 # The description of a type in serde's data model, which De.from_str and Se
 # take where a Rust caller names `T` (gems/kdl/docs/contributors/design.md,
-# "serde's data model"): what each form is, what each refuses, and the
-# cycles the crate would follow without end.
+# "serde's data model"): what each form is, and what each refuses.
 class TestModel < Minitest::Test
   include KdlSuite
 
@@ -33,32 +32,18 @@ class TestModel < Minitest::Test
     assert_equal value, De.from_str(node, text)
   end
 
-  # A type that holds itself through option and newtype struct alone reads
-  # and writes one place again and again, which the crate would do without
-  # end, so both refuse it first, naming what the cycle holds.
-  def test_a_type_that_holds_itself_without_end_is_refused
+  # A type that holds itself through option and newtype struct alone is a
+  # Rust type a caller can name, `struct Looped(Option<Box<Looped>>)`, so
+  # its description is no fault: kdl reads an empty document as
+  # `Looped(None)`, and writes `None` as nothing. A document or a value that
+  # would go round it without end is refused as it is read or walked
+  # (test_stack.rb).
+  def test_a_type_that_holds_itself_through_an_option_alone_is_a_type
     looped = [:newtype_struct, "Looped"]
     looped << [:option, looped]
 
-    assert_equal "cycle: newtype_struct Looped holds option holds newtype_struct Looped",
-      assert_raises(ArgumentError) { De.from_str(looped, "a 1") }.message
-    assert_raises(ArgumentError) { Se.to_string(looped, 1) }
-  end
-
-  # When a node's enum has no single string, child, or property to name its
-  # variant, the crate names it by the node and reads the same node as the
-  # variant's value (src/de.rs:994-1000), so a newtype variant that holds
-  # its own enum reads that node without end, and De refuses the type. Se
-  # writes the variant's value, which is another Ruby value, so it takes
-  # the type.
-  def test_an_enum_that_reads_its_own_node_without_end_is_refused_by_de
-    wrapped = [:enum, "Wrapped", variants = {}]
-    variants[:A] = [:newtype, [:option, wrapped]]
-    variants[:B] = :unit
-
-    assert_equal "cycle: option holds enum Wrapped::A holds option",
-      assert_raises(ArgumentError) { De.from_str(wrapped, "A 1 2") }.message
-    assert_equal "A B\n", Se.to_string(wrapped, { A: :B })
+    assert_nil De.from_str(looped, "")
+    assert_equal "", Se.to_string(looped, nil)
   end
 
   def test_each_form_refuses_what_it_does_not_take

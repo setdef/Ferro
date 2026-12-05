@@ -21,7 +21,15 @@
 //! dropped,
 //! since Ruby frees a document on whichever thread its garbage collector
 //! runs.
+//!
+//! A typed read can make kdl recurse on one node without end, and no stack
+//! is large enough for that, so each level of the recursions the gem's serde
+//! code takes part in asks `room` first, and stops with the text
+//! `refuse` keeps when the thread the gem started for the call has less
+//! than its margin left (`gems/kdl/docs/contributors/design.md`, "Stack
+//! overflow").
 
+use std::cell::{Cell, RefCell};
 use std::sync::Mutex;
 use std::thread;
 
@@ -36,6 +44,50 @@ pub const STACK_SIZE: usize = 256 << 20;
 /// calling thread. kdl's `Debug` takes the most stack of those calls, about
 /// 1.4 KB a level on Windows, so 64 levels take under 100 KB.
 pub const SHALLOW: usize = 64;
+
+/// The most stack kept below the floor of a guarded recursion (`room`),
+/// for what the floor's measure leaves out: the frames above the first one
+/// the thread's work sees, what the system keeps in the stack's mapping
+/// beside the frames, its guard pages, and the work a refusal does on its
+/// way out.
+const MARGIN: usize = 1 << 20;
+
+thread_local! {
+    /// The lowest address a guarded recursion may reach on this thread, or
+    /// 0 on a thread the gem did not start, whose stack it cannot measure.
+    static FLOOR: Cell<usize> = const { Cell::new(0) };
+
+    /// What Ruby raises for the guarded recursion that stopped on this
+    /// thread, kept from `refuse` until `refusal` takes it.
+    static REFUSAL: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// The address of a value in the caller's frame, which is where the stack
+/// has reached. Every system the gem builds for grows a stack downward.
+fn reached() -> usize {
+    let probe = 0_u8;
+    std::ptr::from_ref(std::hint::black_box(&probe)).addr()
+}
+
+/// Whether the calling thread may recurse one level more: false once a
+/// thread the gem started for a call has used all of its stack but the
+/// margin, and true on any other thread.
+pub fn room() -> bool {
+    let floor = FLOOR.with(Cell::get);
+    floor == 0 || reached() > floor
+}
+
+/// Keeps `text` as what Ruby raises for a guarded recursion that `room`
+/// stopped, and answers it, for the error that unwinds the recursion.
+pub fn refuse(text: String) -> String {
+    REFUSAL.with(|refusal| *refusal.borrow_mut() = Some(text.clone()));
+    text
+}
+
+/// What `refuse` kept on this thread, taken.
+pub fn refusal() -> Option<String> {
+    REFUSAL.with(|refusal| refusal.borrow_mut().take())
+}
 
 /// Runs `work` on a new thread with a `STACK_SIZE` stack and returns its
 /// value, or its panic as `Err(Panic)`.
@@ -54,12 +106,13 @@ pub fn over<T: Send>(depth: usize, work: impl FnOnce() -> T + Send) -> Result<T,
     }
 }
 
-/// Runs `work` on a new thread with a stack of `size` bytes. When no such
+/// Runs `work` on a new thread with a stack of `size` bytes, which first
+/// records the floor of its stack for `room`. When no such
 /// thread can start, it runs `work` on the calling thread, as kdl itself
 /// would run, rather than fail a call kdl would make
 /// (`docs/contributors/design/translation.md`, "The gem's own machinery is not a
 /// source of errors").
-fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
+pub fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     // The thread takes the work out of the slot, so the work stays here
     // when the thread never starts.
     let slot = Mutex::new(Some(work));
@@ -67,6 +120,8 @@ fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, 
         let thread = thread::Builder::new()
             .stack_size(size)
             .spawn_scoped(scope, || {
+                let margin = (size / 8).min(MARGIN);
+                FLOOR.with(|floor| floor.set(reached().saturating_sub(size - margin)));
                 let work = slot.lock().ok().and_then(|mut slot| slot.take());
                 work.map(|work| work())
             });
@@ -190,10 +245,57 @@ impl Drop for Tree {
 
 #[cfg(test)]
 mod tests {
-    use super::{deep, on_stack, over, Root, Tree, SHALLOW};
+    use super::{deep, on_stack, over, refusal, refuse, room, Root, Tree, SHALLOW};
     use crate::Panic;
     use kdl::{KdlDocument, KdlEntry, KdlNode};
+    use std::hint::black_box;
     use std::thread;
+
+    /// Recurses, a KiB of stack a level, until `room` answers false, and
+    /// answers how many levels it went.
+    fn down(levels: usize) -> usize {
+        if !room() {
+            return levels;
+        }
+        let frame = black_box([0_u8; 1024]);
+        down(levels + 1) + usize::from(frame[levels % 1024])
+    }
+
+    /// A thread the gem starts knows where its stack ends, so a recursion
+    /// that asks for room stops short of the end, on a stack of any size,
+    /// and goes most of the way down it first.
+    #[test]
+    fn a_recursion_that_asks_for_room_stops_before_its_stack_ends() {
+        for size in [1 << 20, 2 << 20, 8 << 20] {
+            let levels = on_stack(size, || down(0)).unwrap();
+            assert!(
+                levels > size / 4096,
+                "{levels} levels of a KiB on {size} bytes"
+            );
+            assert!(
+                levels < size / 1024,
+                "{levels} levels of a KiB on {size} bytes"
+            );
+        }
+    }
+
+    /// The gem cannot measure a stack it did not start, so a thread of
+    /// another's, such as the test's own, and the calling thread where no
+    /// thread can start, always have room.
+    #[test]
+    fn a_thread_the_gem_did_not_start_has_room() {
+        assert!(room());
+        assert_eq!(on_stack(1 << 62, room), Ok(true));
+    }
+
+    /// The text of a refusal is kept for the thread's caller, once.
+    #[test]
+    fn a_refusal_is_kept_until_it_is_taken() {
+        assert_eq!(refusal(), None);
+        assert_eq!(refuse("short".to_owned()), "short");
+        assert_eq!(refusal(), Some("short".to_owned()));
+        assert_eq!(refusal(), None);
+    }
 
     #[test]
     fn deep_work_runs_on_another_thread_and_keeps_its_value() {

@@ -19,6 +19,14 @@
 //! kdl's `from_str` takes a type, not a seed, so `Described` is that type:
 //! it reads the described type from the thread that deserializes, where
 //! `described` puts it for the call.
+//!
+//! kdl hands an option's value, a newtype struct's, and a newtype variant
+//! it names by the node from the deserializer that holds them, so a type
+//! that holds itself through those can make kdl read one node without end.
+//! Each level asks `stack::room` before it recurses, and where the stack
+//! runs short the read stops with `ArgumentError`, naming the part of the
+//! type it went round, which this module keeps as the path of the levels
+//! it is in (`gems/kdl/docs/contributors/design.md`, "serde's data model").
 
 // SPDX-SnippetBegin
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -33,6 +41,7 @@
 
 use std::cell::RefCell;
 use std::fmt;
+use std::iter;
 use std::sync::Arc;
 
 use serde::de::{
@@ -42,10 +51,62 @@ use serde::de::{
 
 use crate::de::Data;
 use crate::model::{Model, Ty, Variant};
+use crate::stack;
 
 thread_local! {
     /// The type `Described` reads, for the length of one `described` call.
     static DESCRIBED: RefCell<Option<Arc<Model>>> = const { RefCell::new(None) };
+
+    /// The type at each level the read is in, from the outermost, with the
+    /// variant an enum there is read as, once known.
+    static PATH: RefCell<Vec<(usize, Option<&'static str>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A level of the read, which leaves the path when it ends, however it
+/// ends.
+struct Level;
+
+impl Level {
+    fn enter(ty: usize) -> Self {
+        PATH.with(|path| path.borrow_mut().push((ty, None)));
+        Self
+    }
+}
+
+impl Drop for Level {
+    fn drop(&mut self) {
+        PATH.with(|path| path.borrow_mut().pop());
+    }
+}
+
+/// Notes the variant the enum at the innermost level is read as.
+fn read_as(variant: &'static str) {
+    PATH.with(|path| {
+        if let Some(level) = path.borrow_mut().last_mut() {
+            level.1 = Some(variant);
+        }
+    });
+}
+
+/// The type at `ty`, by its kind and name, as `Model.compile` names a
+/// node, with the variant an enum is read as.
+fn named(model: &Model, ty: usize, variant: Option<&str>) -> String {
+    let kind = |kind: &str, name: &str| format!("{kind} {name}");
+    match model.ty(ty) {
+        Ty::Option(_) => "option".to_owned(),
+        Ty::Seq(_) => "seq".to_owned(),
+        Ty::Map(..) => "map".to_owned(),
+        Ty::Tuple(_) => "tuple".to_owned(),
+        Ty::UnitStruct { name, .. } => kind("unit_struct", name),
+        Ty::NewtypeStruct { name, .. } => kind("newtype_struct", name),
+        Ty::TupleStruct { name, .. } => kind("tuple_struct", name),
+        Ty::Struct { name, .. } => kind("struct", name),
+        Ty::Enum { name, .. } => variant.map_or_else(
+            || kind("enum", name),
+            |variant| format!("enum {name}::{variant}"),
+        ),
+        scalar => format!("{scalar:?}").to_lowercase(),
+    }
 }
 
 /// Runs `call` with `model` as the type `Described` reads on this thread,
@@ -58,6 +119,7 @@ pub fn described<T>(model: Arc<Model>, call: impl FnOnce() -> T) -> T {
         }
     }
     DESCRIBED.with(|described| *described.borrow_mut() = Some(model));
+    PATH.with(|path| path.borrow_mut().clear());
     let _clear = Clear;
     call()
 }
@@ -95,12 +157,50 @@ impl Typed<'_> {
             ty,
         }
     }
+
+    /// What Ruby raises when the stack runs short at this type: the cycle
+    /// of types the read went round, from the last level of this type in,
+    /// or this type alone where no level is of it. Where the read went
+    /// round the same cycle from its first level of one of the cycle's
+    /// types, the cycle is named from there, so the text does not depend on
+    /// where in the cycle the stack ran short.
+    fn round(self) -> String {
+        let here = (self.ty, None);
+        PATH.with(|path| {
+            let path = path.borrow();
+            let named = |(ty, variant): &(usize, Option<&str>)| named(self.model, *ty, *variant);
+            let Some(start) = path.iter().rposition(|(ty, _)| *ty == self.ty) else {
+                return format!("kdl reads {} deeper than the stack holds", named(&here));
+            };
+            let cycle = &path[start..];
+            let first = path
+                .iter()
+                .position(|(ty, _)| cycle.iter().any(|(each, _)| each == ty))
+                .unwrap_or(start);
+            let held: Vec<_> = match path.get(first..=first + cycle.len()) {
+                Some(round)
+                    if round.first().map(|(ty, _)| ty) == round.last().map(|(ty, _)| ty) =>
+                {
+                    round.iter().map(named).collect()
+                }
+                _ => cycle.iter().chain(iter::once(&here)).map(named).collect(),
+            };
+            format!(
+                "cycle: {}, which kdl follows deeper than the stack holds",
+                held.join(" holds ")
+            )
+        })
+    }
 }
 
 impl<'de> DeserializeSeed<'de> for Typed<'_> {
     type Value = Data;
 
     fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Data, D::Error> {
+        if !stack::room() {
+            return Err(de::Error::custom(stack::refuse(self.round())));
+        }
+        let _level = Level::enter(self.ty);
         let integer = |value: i128| Data::Integer(value);
         match self.model.ty(self.ty) {
             Ty::Any => Data::deserialize(deserializer),
@@ -510,6 +610,7 @@ impl<'de> Visitor<'de> for EnumVisitor<'_, '_> {
     fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Data, A::Error> {
         let (index, access) = data.variant_seed(VariantSeed(self.variants))?;
         let variant = self.variants[index];
+        read_as(variant);
         match &self.kinds[index] {
             Variant::Unit => access.unit_variant().map(|()| Data::Symbol(variant)),
             Variant::Newtype(ty) => access

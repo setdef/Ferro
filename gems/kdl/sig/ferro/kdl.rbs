@@ -450,9 +450,11 @@ module Ferro
   #     not a total order, with the text of Rust's panic; keys that
   #     KdlNode#sort_by_key cannot compare; a Hash or an Array given to Se
   #     that holds itself, naming the classes on the cycle; a type for De
-  #     or Se that serde's data model lacks, or that would read one place
-  #     without end, naming the cycle; and a closure given both as an
-  #     argument and a block, or neither.
+  #     or Se that serde's data model lacks, or that holds a name with a NUL
+  #     byte; a document De would read, or a value Se would walk, round a
+  #     type without end, naming the cycle; data Se would write deeper than
+  #     the stack holds; and a closure given both as an argument and a
+  #     block, or neither.
   #
   # RuntimeError
   # :   A change to a document, a node, or an entry while it lends a place
@@ -509,13 +511,16 @@ module Ferro
   # The stack costs memory only as deep as a call goes: a parse 20,000
   # levels deep holds about 170 MB until it returns. Freeing a document
   # recurses nowhere. De.from_str reads a document on that stack too, as
-  # deep as a parse reaches, and builds the Hashes and Arrays without
-  # recursion, so a Ruby thread holds data nested as deeply. Se walks Ruby's
-  # data without recursion and writes it on that stack too, which holds
-  # about 225,000 levels of nested Hashes on macOS; data nested more deeply
-  # ends the process as a document parsed too deeply does. Se.to_string
-  # raises RangeError for data more than 16,384 levels deep, which the
-  # crate cannot print.
+  # deep as a parse reaches, given a type or not, and builds the Hashes and
+  # Arrays without recursion, so a Ruby thread holds data nested as deeply.
+  # A read that would go round a type without end stops where that stack
+  # runs short and raises ArgumentError
+  # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
+  # Se walks Ruby's data without recursion and writes it on that stack too,
+  # which holds about 225,000 levels of nested Hashes on macOS; data nested
+  # more deeply raises ArgumentError, `kdl writes the value deeper than the
+  # stack holds`. Se.to_string raises RangeError for data more than 16,384
+  # levels deep, which the crate cannot print.
   #
   # A large FormatConfig#indent_level makes a formatting call write the
   # indent that many times for each line, so it uses memory in proportion

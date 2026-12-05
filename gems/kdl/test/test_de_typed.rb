@@ -54,6 +54,27 @@ class TestDeTyped < Minitest::Test
 
   # simple_struct (src/de.rs:1528-1548), and the module's first example
   # (:33-50) with a flag.
+  # Each of these types holds itself, and kdl reads each document to an
+  # end, measured in a Rust program with kdl 6.7.1 and serde_derive
+  # (setdef/Ferro#273): `Neg { Lit 1 }` into `enum Expr { Neg(Box<Expr>),
+  # Lit(i64) }` as `Neg(Lit(1))`, `A { B }` into `enum Wrapped
+  # { A(Option<Box<Wrapped>>), B }` as `A(Some(B))`, and an empty document
+  # into `struct Looped(Option<Box<Looped>>)` as `Looped(None)`.
+  def test_a_type_that_holds_itself_reads_what_kdl_reads
+    expr = [:enum, "Expr", expr_variants = {}]
+    expr_variants[:Neg] = [:newtype, expr]
+    expr_variants[:Lit] = [:newtype, :i64]
+    wrapped = [:enum, "Wrapped", wrapped_variants = {}]
+    wrapped_variants[:A] = [:newtype, [:option, wrapped]]
+    wrapped_variants[:B] = :unit
+    looped = [:newtype_struct, "Looped"]
+    looped << [:option, looped]
+
+    assert_equal({ Neg: { Lit: 1 } }, De.from_str(expr, "Neg { Lit 1 }"))
+    assert_equal({ A: :B }, De.from_str(wrapped, "A { B }"))
+    assert_nil De.from_str(looped, "")
+  end
+
   def test_a_document_reads_into_a_struct
     assert_equal Config.new(name: "my-app", port: 8080),
       De.from_str([:struct, Config, { name: :string, port: :u16 }], %(name "my-app"\nport 8080\n))

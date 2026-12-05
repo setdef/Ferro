@@ -101,8 +101,22 @@ module KdlSuite
   # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
   # that holds comma-separated braces would expand into patterns before
   # it ran a line.
-  private def in_child(script, deadline: CHILD_DEADLINE)
+  #
+  # Given +cap+, the child first limits its address space to that many
+  # bytes, so a test whose guard failed ends the child for want of memory
+  # rather than growing until the machine has none. Linux enforces the
+  # limit; macOS refuses to set one and Windows has none, so there the
+  # child runs without it.
+  private def in_child(script, deadline: CHILD_DEADLINE, cap: nil)
+    limit = cap && <<~RUBY
+      begin
+        Process.setrlimit(Process::RLIMIT_AS, #{Integer(cap)})
+      rescue NameError, NotImplementedError, Errno::EINVAL
+        nil
+      end
+    RUBY
     output, errors, status = run_child(<<~RUBY, deadline)
+      #{limit}
       require "ferro/kdl"
       require "json"
       Warning[:experimental] = false

@@ -287,6 +287,126 @@ class TestStack < Minitest::Test
     assert_equal [DROP_DEPTH, DROP_DEPTH], in_child("Thread.new { #{TYPED_DEEP} }.value")
   end
 
+  # The most address space a child below may take: Ruby with the gem
+  # loaded reserved 452 MB at its peak on Linux, and a refused read 900 MB,
+  # with the large stack's 256 MiB and what kdl touched of it.
+  CAP = 2 * (1024 ** 3)
+
+  # A type that holds itself through an option and a newtype struct alone,
+  # `struct Looped(Option<Box<Looped>>)`, makes kdl read a node of `a 1`
+  # again and again, since it hands an option's value and a newtype's
+  # from the deserializer that holds them, and no stack holds that. The
+  # read stops where the large stack runs short and raises ArgumentError,
+  # naming the cycle, whatever the stack of the thread that calls it
+  # (ext/ferro_kdl/src/de.rs's tests stop it on stacks of 1 and 8 MiB). It
+  # took 0.2 seconds and 291 MB of memory on Linux.
+  LOOPED = <<~RUBY
+    looped = [:newtype_struct, "Looped"]
+    looped << [:option, looped]
+    begin
+      Ferro::Kdl::De.from_str(looped, "a 1")
+    rescue ArgumentError => error
+      error.message
+    end
+  RUBY
+
+  LOOPED_REFUSAL = "cycle: newtype_struct Looped holds option holds newtype_struct Looped, " \
+    "which kdl follows deeper than the stack holds"
+
+  def test_a_read_without_end_is_refused_on_the_main_thread
+    assert_equal LOOPED_REFUSAL, in_child(LOOPED, cap: CAP)
+  end
+
+  def test_a_read_without_end_is_refused_on_another_thread
+    assert_equal LOOPED_REFUSAL, in_child("Thread.new { #{LOOPED} }.value", cap: CAP)
+  end
+
+  # Where nothing else names the variant of a node's enum, kdl names it by
+  # the node and reads the variant's value from the same node
+  # (src/de.rs:994-1000), so `enum Wrapped { A(Option<Box<Wrapped>>), B }`
+  # reads `A 1 2` without end, though it reads `A { B }` to an end.
+  def test_a_read_of_a_variant_named_by_its_node_without_end_is_refused
+    refused = in_child(<<~RUBY, cap: CAP)
+      Thread.new do
+        wrapped = [:enum, "Wrapped", variants = {}]
+        variants[:A] = [:newtype, [:option, wrapped]]
+        variants[:B] = :unit
+        begin
+          Ferro::Kdl::De.from_str(wrapped, "A 1 2")
+        rescue ArgumentError => error
+          error.message
+        end
+      end.value
+    RUBY
+
+    assert_equal "cycle: enum Wrapped::A holds option holds enum Wrapped::A, " \
+      "which kdl follows deeper than the stack holds", refused
+  end
+
+  # Se's walk hands an option's value and a newtype's to the type they hold,
+  # so `Looped` with any value but nil would walk one value without end.
+  # The walk is the same each time it reaches a type with a value, so the
+  # second time is refused, naming the cycle, before the crate is called.
+  def test_a_walk_without_end_is_refused
+    refused = in_child(<<~RUBY, cap: CAP)
+      looped = [:newtype_struct, "Looped"]
+      looped << [:option, looped]
+      begin
+        Ferro::Kdl::Se.to_string(looped, 1)
+      rescue ArgumentError => error
+        error.message
+      end
+    RUBY
+
+    assert_equal "cycle: newtype_struct Looped holds option holds newtype_struct Looped", refused
+  end
+
+  # A typed read stops only where the stack runs short, and kdl's parse
+  # takes more stack a level than the read: on Linux both a typed and an
+  # untyped read reached 43,122 levels, and the parse ended the process at
+  # 43,276. This depth is nine tenths of what the 256 MiB stack holds at
+  # the 6.4 KB a level a parse takes on every system ("What a level
+  # costs").
+  PARSE_DEPTH = (256 * (1024 ** 2)) * 9 / 10 / 6_400
+
+  def test_a_deep_value_of_a_type_reads_as_deep_as_a_parse
+    read = in_child(<<~RUBY, cap: CAP)
+      Thread.new do
+        Link = Data.define(:a)
+        link = [:struct, Link, fields = {}]
+        fields[:a] = [:option, link]
+        data = Ferro::Kdl::De.from_str(link, ("a {" * #{PARSE_DEPTH}) + ("}" * #{PARSE_DEPTH}))
+        read = 0
+        while data.a
+          data = data.a
+          read += 1
+        end
+        read
+      end.value
+    RUBY
+
+    assert_equal PARSE_DEPTH, read
+  end
+
+  # kdl's serializer recursed through 225,000 levels of the large stack and
+  # ended the process at 250,000 (macOS arm64), so a value nested 300,000
+  # levels stops where the stack runs short and raises ArgumentError.
+  def test_a_value_deeper_than_the_stack_holds_is_refused
+    refused = in_child(<<~RUBY, cap: CAP)
+      Thread.new do
+        value = {}
+        300_000.times { value = { "a" => value } }
+        [-> { Ferro::Kdl::Se.to_string(value) }, -> { Ferro::Kdl::Se.to_document(value) }].map do |call|
+          call.call
+        rescue ArgumentError => error
+          error.message
+        end
+      end.value
+    RUBY
+
+    assert_equal ["kdl writes the value deeper than the stack holds"] * 2, refused
+  end
+
   # 2,000 levels print, twice as deep as the serializer reaches on a Ruby
   # thread, and read back through De.from_str as the value written.
   SE_PRINTS = <<~RUBY

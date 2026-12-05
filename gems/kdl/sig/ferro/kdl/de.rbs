@@ -177,14 +177,26 @@ module Ferro
     #     Ferro::Kdl::De.from_str(link, "value 1\nnext { value 2; }")
     #     # => #<data Link value=1, next=#<data Link value=2, next=nil>>
     #
-    # A type that holds itself through `:option` and `:newtype_struct`
-    # alone would read one node again and again without end, since the
-    # crate hands an option's and a newtype's value from the place that
-    # holds it, so it raises ArgumentError, naming the cycle. So does an
-    # enum whose `[:newtype, type]` variant holds the enum again that way,
-    # since the crate reads such a variant from the node it names, though a
-    # document whose every node of that name has one child, a string, or
-    # one property would come to an end.
+    # The crate reads an option's value and a newtype's from the place that
+    # holds them, and a `[:newtype, type]` variant from the node that names
+    # it where nothing else in the node does, so a type that holds itself
+    # through those alone reads to an end only where the document ends it.
+    # `struct Looped(Option<Box<Looped>>)` reads an empty document as
+    # `None`, and a node again and again:
+    #
+    #     looped = [:newtype_struct, "Looped"]
+    #     looped << [:option, looped]
+    #     Ferro::Kdl::De.from_str(looped, "") # => nil
+    #     Ferro::Kdl::De.from_str(looped, "a 1")
+    #     # raises ArgumentError, "cycle: newtype_struct Looped holds option holds newtype_struct Looped, which kdl follows deeper than the stack holds"
+    #
+    # The crate would recurse until the process ended. The gem stops the
+    # read where the stack it runs the read on runs short, after a fraction
+    # of a second and with about 300 MB of memory held while it lasts, and
+    # raises ArgumentError, naming the cycle the read went round. A document
+    # the crate reads to an end reads in full, however deeply it nests: the
+    # crate's parse takes more stack a level than the read, so the parse
+    # sets the limit ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
     #
     # serde takes a struct's, an enum's, and each field's and variant's name
     # as text that lives as long as the program, so the gem keeps each

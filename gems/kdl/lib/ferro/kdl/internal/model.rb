@@ -29,9 +29,6 @@ module Ferro
           described = pending.shift
           nodes[seen.fetch(described)] = node(described, reading, seen, pending, classes)
         end
-        cycle = Cycle.find(nodes, reading)
-        raise ArgumentError, "cycle: #{cycle}" if cycle
-
         [nodes, classes]
       end
 
@@ -178,72 +175,13 @@ module Ferro
       private_class_method :index_of, :node, :scalar, :composite, :arity, :tuple, :unit_struct, :structure,
         :enumeration, :variant, :fields_of, :data_class, :struct_name, :class_index, :text, :whole
 
-      module Cycle # :nodoc:
-        def self.find(nodes, reading)
-          # @type var done: Hash[state, true]
-          done = {}
-          nodes.each_index do |start|
-            path = walk([start, nil], nodes, reading, done)
-            return path if path
-          end
-          nil
+      def self.named(node)
+        kind, name = node
+        case kind
+        when :newtype_struct, :tuple_struct, :unit_struct, :struct, :enum then "#{kind} #{name}"
+        else kind.to_s
         end
-
-        def self.walk(start, nodes, reading, done)
-          # @type var stack: Array[[state, Array[state]]]
-          stack = [[start, steps(start, nodes, reading)]]
-          # @type var on_path: Hash[state, true]
-          on_path = { start => true }
-          until stack.empty?
-            state, next_states = stack.fetch(-1)
-            following = next_states.shift
-            if following.nil?
-              stack.pop
-              on_path.delete(state)
-              done[state] = true
-            elsif on_path.key?(following)
-              return shown([*stack.map(&:first).drop_while { |each| each != following }, following], nodes)
-            elsif !done.key?(following)
-              on_path[following] = true
-              stack << [following, steps(following, nodes, reading)]
-            end
-          end
-          nil
-        end
-
-        def self.steps(state, nodes, reading)
-          index, variant = state
-          kind, *parts = nodes.fetch(index)
-          case kind
-          when :option then [[_ = parts.fetch(0), variant]]
-          when :newtype_struct then [[_ = parts.fetch(1), variant]]
-          when :enum then reading ? variant_steps(parts, variant) : []
-          else []
-          end
-        end
-
-        def self.variant_steps(parts, variant)
-          # @type var names: Array[String]
-          names = _ = parts.fetch(1)
-          # @type var kinds: Array[Array[Symbol | Integer]]
-          kinds = _ = parts.fetch(2)
-          names.zip(kinds).filter_map do |name, kind|
-            held, = kind&.drop(1)
-            [_ = held, name] if kind&.first == :newtype && (variant.nil? || variant == name)
-          end
-        end
-
-        def self.shown(states, nodes)
-          states.map do |index, variant|
-            kind, *parts = nodes.fetch(index)
-            named = (kind == :option) ? "option" : "#{kind} #{parts.first}"
-            (variant && kind == :enum) ? "#{named}::#{variant}" : named
-          end.join(" holds ")
-        end
-
-        private_class_method :walk, :steps, :variant_steps, :shown
       end
-      private_constant :Cycle
     end
     private_constant :Model
   end

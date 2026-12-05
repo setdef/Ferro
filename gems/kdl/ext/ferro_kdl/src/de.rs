@@ -57,8 +57,14 @@ pub enum Data {
     Struct(usize, Vec<Self>),
 }
 
+/// What Ruby raises when the stack runs short in a read of Ruby's data.
+const DEEP: &str = "kdl reads the document deeper than the stack holds";
+
 impl<'de> Deserialize<'de> for Data {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        if !stack::room() {
+            return Err(serde::de::Error::custom(stack::refuse(DEEP.to_owned())));
+        }
         deserializer.deserialize_any(DataVisitor)
     }
 }
@@ -339,14 +345,30 @@ fn described(ruby: &Ruby, error: &de::Error) -> Result<Value, Error> {
 /// document becomes, or the error as `described` gives it.
 fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     let outcome = gvl::released(ruby, move || {
-        stack::deep(|| de::from_str::<Data>(&text).map(Parsed))
+        stack::deep(|| refused(de::from_str::<Data>(&text).map(Parsed)))
     })?
     .and_then(|outcome| outcome)
     .map_err(|panic| panic.into_error(ruby))?;
     match outcome {
         Ok(parsed) => build(ruby, parsed, ruby.ary_new()),
-        Err(error) => described(ruby, &error),
+        Err(Failure::Crate(error)) => described(ruby, &error),
+        Err(Failure::Deep(text)) => Err(Error::new(ruby.exception_arg_error(), text)),
     }
+}
+
+/// Why a read failed: the crate's error, or a recursion that ran short of
+/// stack, which Ruby raises as `ArgumentError` with the text `stack::refuse`
+/// kept, by the error rule for an input the crate recurses on without end
+/// (`docs/contributors/design/translation.md`, "The error rule").
+enum Failure {
+    Crate(de::Error),
+    Deep(String),
+}
+
+/// The read's outcome, with a failure the stack's guard caused told apart
+/// from the crate's own.
+fn refused<T>(read: Result<T, de::Error>) -> Result<T, Failure> {
+    read.map_err(|error| stack::refusal().map_or(Failure::Crate(error), Failure::Deep))
 }
 
 /// `de::from_str::<T>` (`src/de.rs:395`) for the type `nodes` describes
@@ -363,7 +385,7 @@ fn from_str_typed(
     let outcome = gvl::released(ruby, move || {
         stack::deep(|| {
             seed::described(model, || {
-                de::from_str::<Described>(&text).map(|Described(data)| Parsed(data))
+                refused(de::from_str::<Described>(&text).map(|Described(data)| Parsed(data)))
             })
         })
     })?
@@ -371,7 +393,8 @@ fn from_str_typed(
     .map_err(|panic| panic.into_error(ruby))?;
     let (read, value) = match outcome {
         Ok(parsed) => (true, build(ruby, parsed, classes)?),
-        Err(error) => (false, described(ruby, &error)?),
+        Err(Failure::Crate(error)) => (false, described(ruby, &error)?),
+        Err(Failure::Deep(text)) => return Err(Error::new(ruby.exception_arg_error(), text)),
     };
     Ok(ruby
         .ary_new_from_values(&[ruby.into_value(read), value])
@@ -652,10 +675,117 @@ mod tests {
 
     use kdl::de;
 
+    use std::sync::Arc;
+
+    use serde::de::{DeserializeSeed, Deserializer, SeqAccess, Visitor};
+    use serde::Deserialize;
+
     use super::{
-        dismantle, duplicate_field, invalid_length, missing_field, unknown_field, unknown_variant,
-        Data, OneOf, Parsed,
+        dismantle, duplicate_field, invalid_length, missing_field, refused, unknown_field,
+        unknown_variant, Data, Failure, OneOf, Parsed, DEEP,
     };
+    use crate::model::{Model, Ty, Variant};
+    use crate::seed::{self, Described};
+    use crate::stack;
+
+    /// Reads `text` as the type `model` describes, on a thread the gem
+    /// starts with a stack of `size` bytes, as `from_str_typed` does on
+    /// its large one, and answers the text of a refusal, or `None`.
+    fn refusal(size: usize, model: &Arc<Model>, text: &'static str) -> Option<String> {
+        let model = Arc::clone(model);
+        let read = stack::on_stack(size, move || {
+            seed::described(model, || {
+                refused(de::from_str::<Described>(text).map(|Described(data)| Parsed(data)))
+            })
+        });
+        match read {
+            Ok(Err(Failure::Deep(refusal))) => Some(refusal),
+            Ok(Ok(_) | Err(Failure::Crate(_))) => None,
+            Err(panic) => panic!("{panic:?}"),
+        }
+    }
+
+    /// kdl hands a newtype struct's value and an option's from the
+    /// deserializer that holds them, so `struct Looped(Option<Box<Looped>>)`
+    /// reads a document with a node without end. The read stops where the
+    /// stack runs short, on a stack of any size the gem starts, and names
+    /// the part of the type it went round; an empty document ends at
+    /// `None`.
+    #[test]
+    fn a_read_without_end_stops_where_the_stack_runs_short() {
+        let looped = Arc::new(Model(vec![
+            Ty::NewtypeStruct {
+                name: "Looped",
+                inner: 1,
+            },
+            Ty::Option(0),
+        ]));
+        for size in [1 << 20, 8 << 20] {
+            assert_eq!(
+                refusal(size, &looped, "a 1").as_deref(),
+                Some("cycle: newtype_struct Looped holds option holds newtype_struct Looped, which kdl follows deeper than the stack holds")
+            );
+            assert_eq!(refusal(size, &looped, ""), None);
+        }
+    }
+
+    /// kdl names the variant of a node's enum by the node where nothing
+    /// else names it, and reads the variant's value from the same node
+    /// (`src/de.rs:994-1000`), so `enum Wrapped { A(Option<Box<Wrapped>>),
+    /// B }` reads `A 1 2` without end, and the refusal names the variant.
+    #[test]
+    fn a_read_of_a_variant_named_by_its_node_stops_where_the_stack_runs_short() {
+        let wrapped = Arc::new(Model(vec![
+            Ty::Enum {
+                name: "Wrapped",
+                variants: crate::model::list(vec!["A", "B"]),
+                kinds: vec![Variant::Newtype(1), Variant::Unit],
+            },
+            Ty::Option(0),
+        ]));
+        assert_eq!(
+            refusal(1 << 20, &wrapped, "A 1 2").as_deref(),
+            Some("cycle: enum Wrapped::A holds option holds enum Wrapped::A, which kdl follows deeper than the stack holds")
+        );
+        assert_eq!(refusal(1 << 20, &wrapped, "A { B }"), None);
+    }
+
+    /// A deserializer each of whose sequences holds one more of itself.
+    struct Endless;
+
+    impl<'de> Deserializer<'de> for Endless {
+        type Error = de::Error;
+
+        fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, de::Error> {
+            visitor.visit_seq(Self)
+        }
+
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map struct enum identifier ignored_any
+        }
+    }
+
+    impl<'de> SeqAccess<'de> for Endless {
+        type Error = de::Error;
+
+        fn next_element_seed<T: DeserializeSeed<'de>>(
+            &mut self,
+            seed: T,
+        ) -> Result<Option<T::Value>, de::Error> {
+            seed.deserialize(Self).map(Some)
+        }
+    }
+
+    /// A read of Ruby's data asks for room at each level too. kdl's parse
+    /// takes more stack a level than the read, so no document it parses
+    /// reaches the floor, and a deserializer that never ends stands in.
+    #[test]
+    fn a_read_of_any_value_stops_where_the_stack_runs_short() {
+        let read = stack::on_stack(1 << 20, || refused(Data::deserialize(Endless)));
+        assert!(matches!(read, Ok(Err(Failure::Deep(text))) if text == DEEP));
+    }
 
     fn from_str(text: &str) -> Data {
         de::from_str::<Data>(text).unwrap()

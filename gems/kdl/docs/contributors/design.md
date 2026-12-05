@@ -1224,7 +1224,16 @@ wherever it drops (`Read`, `Opened`), as `De`'s does.
 Run on a Ruby thread's 1 MiB stack, the serializer handled 500 levels of
 nested Hashes and overflowed at 1,000 (macOS arm64). On the 256 MiB stack,
 `Se.to_document` wrote 225,000 levels, and 250,000 ended the process with
-`SIGILL` (macOS arm64, from the main thread). `test_stack.rb` writes
+`SIGILL` (macOS arm64, from the main thread), before the gem's guard
+("The stack guard"). Every level of kdl's serializer
+calls `Data`'s `Serialize`, which asks `stack::room` first, so a value
+nested more deeply than the stack holds now stops where it runs short,
+and `Se.to_string` and `Se.to_document` raise `ArgumentError`, `kdl
+writes the value deeper than the stack holds`. A walk that ended has a
+finite value, so this is not the error rule's input without end; it is
+the same class, since the refusal is of the caller's input, and a crash
+of the process is what it replaces. `test_stack.rb` writes 300,000
+levels. `test_stack.rb` writes
 30,000 levels on the main thread and on another, prints and reads back
 2,000, and writes 100,000 nodes and 100,000 arguments.
 
@@ -1333,32 +1342,73 @@ kdl hands a missing field of a struct that is not a special name as
 `src/de.rs:1301-1330`), so the derive's missing-field path is reached at
 the top of a document and for special names, as ``missing field `#0` ``.
 
-Some descriptions make kdl read one place without end. kdl hands an
-option's value and a newtype struct's from the deserializer that holds
-them, so a type that holds itself through those alone recurses on one
-node until the stack overflows, which no `catch_unwind` catches. And
-where a node's enum has no string, single child, or single property to
-name its variant, kdl names it by the node and reads the variant's value
-from the same node (`src/de.rs:994-1000`), so a newtype variant that holds
-its own enum that way recurses on one node too. `Model.compile` refuses
-both with `ArgumentError`, naming the cycle, by the error rule's bullet
-for an input the crate recurses on without end. The second refusal also
-refuses a document whose every such node has one child or a string, which
-would end; telling the two apart needs the node, which kdl does not show
-a type, and the alternative, recursing until the process ends, lost.
-Se refuses only the first, since a variant's value is another Ruby value.
+Some pairs of a type and a document make kdl read one place without end.
+kdl hands an option's value and a newtype struct's from the deserializer
+that holds them, and where a node's enum has no string, single child, or
+single property to name its variant, kdl names it by the node and reads
+the variant's value from the same node (`src/de.rs:994-1000`). So a type
+that holds itself through those alone recurses on one node, and the read
+ends only where the document ends it: `struct Looped(Option<Box<Looped>>)`
+reads `""` as `Looped(None)` and `a 1` without end, and `enum Wrapped
+{ A(Option<Box<Wrapped>>), B }` reads `A { B }` as `A(Some(B))` and `A 1 2`
+without end. Whether a read ends is a property of the pair, not of the
+type, and kdl shows a type no node, so no check of the description alone
+can tell the two apart.
 
-A described read costs the stack of kdl's recursion and the seeds',
-measured on Linux at 30,000 levels of a struct that holds an option of
-itself: 275 MB at its peak in 0.7 seconds, against 127 MB at 12,000, so
-`test_stack.rb` reads 30,000 levels as the untyped read does.
+So the read is guarded as it runs. Every level of a typed read passes
+through `Typed::deserialize`, and every level of a read of Ruby's data
+through `Data`'s `Deserialize`, so each asks `stack::room` before it
+recurses ("The stack guard"). Where the stack the gem
+started for the read has less than its margin left, the level returns
+serde's `custom` error, which unwinds through kdl as any error of a type
+does, and `stack::refuse` keeps the text Ruby raises. `from_str_typed`
+then raises `ArgumentError` with that text instead of the crate's error,
+by the error rule's bullet for an input on which the crate recurses
+without end. kdl catches no error a type returns (`src/de.rs` has no
+`is_err`, `ok()`, or `or_else` on one), so a read the guard stopped always
+fails.
+
+The text says which cycle the read went round, as `cycle: newtype_struct
+Looped holds option holds newtype_struct Looped, which kdl follows deeper
+than the stack holds`. `seed.rs` keeps the path of the types it is in, and
+where the stack runs short at a type, the cycle is the path from the last
+level of that type in; it is named from the first level of the read that
+went into it, so the text is the same whatever the size of the stack and
+wherever in the cycle it ran short.
+
+A finite document never reaches the floor. kdl parses the whole document
+before it reads any of it (`src/de.rs:395-406`), on the same stack, and
+the parse takes more stack a level than the read: on Linux, a typed read
+of a struct that holds an option of itself and an untyped read each read
+43,122 levels, and the parse ended the process at 43,276, before either
+read began. So the guard stops only a read that goes round the type with
+nothing left of the document to use up, and the parse's depth is still a
+read's limit. A refused read of `Looped` took 0.2 seconds on Linux and
+held 291 MB of memory at its peak, the large stack's 256 MiB that the
+read touched among it, which goes back to the system when the thread
+ends.
+
+A described read of a document costs the stack of kdl's recursion and
+the seeds', measured on Linux at 30,000 levels of a struct that holds an
+option of itself: 275 MB at its peak in 0.7 seconds, against 127 MB at
+12,000. `test_stack.rb` reads 37,748 levels that way, nine tenths of what
+the 256 MiB stack holds at a parse's 6.4 KB a level, in a child limited to
+2 GiB of address space.
 
 ### Writing
 
 Ruby walks the value against the description (`Tokens.typed`), with the
 untyped walk's stack and cycle check, and writes only what the type does
 not already say: a scalar, an option's presence, a sequence's or a map's
-size, a variant's index. Each value is checked against its kind first, so a
+size, a variant's index. An option that holds a value and a newtype
+struct hand the value on whole to the type they hold, so `Looped` with
+any value but `nil` would walk one value without end, growing the tokens
+until the process ran out of memory. The walk of a type and a value is
+the same each time, so `Tokens.pass` keeps the types that handed the
+value on since the walk last used up a part of a value, and refuses a
+type it reaches a second time that way, with `ArgumentError` naming the
+cycle, before the crate is called. That is exact: such a walk never ends,
+and any other walk uses up a part of a finite value at each step. Each value is checked against its kind first, so a
 value of another class raises `TypeError` before the crate is called, an
 Array of another length than a tuple's `ArgumentError` (the translation
 table's tuple row), and an Integer outside its width magnus's `RangeError`.
@@ -1397,6 +1447,29 @@ as a sequence and differ only in the crate's errors.
 - A schema the gem invents. serde's data model is the
   interface every serde format and type already speak, so its kinds are the
   vocabulary, and a reader of serde's documentation knows them.
+- Refusing a type that holds itself through an option, a newtype struct,
+  or a newtype variant alone when it is compiled, as the gem did at
+  first. A Rust caller names such types and kdl reads documents into them
+  to an end (`Looped` from `""`, `Wrapped` from `A { B }`, and `enum Expr
+  { Neg(Box<Expr>), Lit(i64) }` from `Neg { Lit 1 }`), so the refusal
+  turned away reads the crate makes.
+- Telling a read without end from its path, by noting that kdl came back
+  to a type without moving through the document. kdl moves to a child
+  inside its `VariantAccess` when it names a variant by a child or a
+  string, where the type sees nothing, so a repeat in the type's path does
+  not show that kdl stayed on one node.
+- A limit on the levels of a typed read. A count is a rule kdl lacks, and
+  the stack a level takes differs by the type and the system, so a count
+  that never ended the process would refuse documents a parse reads.
+- The `stacker` crate's `remaining_stack`, which measures any thread's
+  stack, the calling thread's included. It adds a dependency and psm's
+  assembly, built for each target with `cc`, to every precompiled gem, for
+  the one case the gem's measure misses, a call that runs on the
+  calling thread because no thread can start.
+- Ruby's `ruby_stack_check`, for that case. It keeps 16 KB, less than a
+  level of kdl's read may take, and writes the thread's stack end into
+  Ruby's execution context, which a garbage collection on another thread
+  reads while the read runs without the GVL.
 - Leaking each name with `Box::leak`. Ruby's static Symbols give the same
   `'static` names without a leak the gem owns; only lists need one.
 
@@ -1722,13 +1795,45 @@ which the native layer keeps in a `Tree` of its own until the store takes
 it out ("The levels of a changed tree"), so a copy that is never stored
 does not drop whole on a Ruby thread.
 
+### The stack guard
+
+Where kdl recurses through the gem's serde code, a typed read's seeds
+and `Data`'s `Deserialize` and `Serialize`, each level asks `stack::room`
+whether it may go one level deeper. A thread `on_stack` starts records,
+as its first act, the address its work starts at less the stack's size,
+plus a margin of an eighth of the stack, at most 1 MiB, as the lowest
+address such a recursion may reach. The margin is for what the measure
+leaves out: the frames above the work's first, what the system keeps in
+the stack's mapping beside the frames, its guard pages, and the error the
+refusal unwinds with. Every system the gem builds for grows a stack
+downward, and the address of a value in the frame is where the stack has
+reached, read in safe code (`<*const T>::addr`). On the 256 MiB stack the
+margin costs a recursion 0.4% of its depth.
+
+The guard knows only the stacks the gem starts. On the calling thread,
+where a call runs when no thread can start or when a write nests no more
+than `SHALLOW` containers, `room` always answers yes, and the recursion
+runs as kdl would run it ("What still ends the process"). kdl's own
+recursion that does not pass through the gem's code, its parse above all,
+is not guarded, which leaves the parse's depth as the limit it was.
+
+Rust tests in `stack.rs`, `de.rs`, and `se.rs` drive each guarded
+recursion on stacks of 1 to 8 MiB until it stops: a recursion of
+the gem's, `Looped` and `Wrapped` read by kdl, a deserializer whose
+every sequence holds another, and a value 100,000 levels deep written by
+kdl. `test_stack.rb` refuses `Looped` and `Wrapped` from the main thread
+and from another, in a child whose address space is limited, so that a
+guard that failed would end the child and not the machine.
+
 ### What still ends the process
 
 A parse deeper than the 256 MiB stack holds, about 41,000 levels or a
 block comment of about 500,000 characters, still ends the process.
 Parsed at 60,000 levels from the main thread and from another Ruby thread,
 the process ended with `SIGSEGV` on Linux and Windows and with `SIGILL` on
-macOS, and never hung. A document nested that deeply takes about 160 KB
+macOS, and never hung. So does a read without end, or a write deeper than
+a Ruby thread's stack holds, that runs on the calling thread because no
+thread can start, since the guard cannot measure that thread's stack. A document nested that deeply takes about 160 KB
 of text. The RDoc and the README give these depths and advise parsing a
 document from an untrusted source only after limiting its size.
 
