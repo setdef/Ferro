@@ -359,6 +359,13 @@ packaged extension as RubyGems would:
 - then with `make` and `make install`, whose rule sets a Mac extension's
   install name to its file name instead of the path Cargo linked it at.
 
+Each of those commands runs through `CargoOutput`, which the gate's
+compile uses too, so the build fails on any rustc, Clippy, or Cargo
+warning in a command's output as well as on a non-zero exit: `make` and
+rb-sys's Makefile exit zero after a warning. The environment passes
+through as it is, less the three variables above, so a `RUSTFLAGS` that
+a CI job sets reaches Cargo.
+
 It packs the source gem's files with the installed extension added, no
 extension to compile, and no `rb_sys` dependency.
 

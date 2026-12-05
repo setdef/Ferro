@@ -12,6 +12,7 @@ require "rbconfig"
 require "rubygems/package"
 require "stringio"
 require "tmpdir"
+require_relative "cargo_output"
 require_relative "package_check"
 
 # Builds a gem's precompiled gem, for the platform and Ruby it runs on, from
@@ -157,8 +158,9 @@ class PlatformGem
   end
 
   # Compiles the extension from the source gem and builds the precompiled
-  # gem into +dir+, returning its path. A warning RubyGems prints, such as
-  # for a file the gem lacks, fails the build.
+  # gem into +dir+, returning its path. A warning the compile prints, as
+  # the gate's compile fails on one, or RubyGems prints, such as for a file
+  # the gem lacks, fails the build.
   def build(dir)
     Dir.mktmpdir("ferro-native") do |work|
       unpacked = File.join(work, "gem")
@@ -489,11 +491,14 @@ class PlatformGem
     raise Failure, "#{spec&.file_name} did not build: #{e.message}\n#{messages&.string}"
   end
 
+  # Runs +command+ as the gate runs its compile (CargoOutput): it fails on a
+  # non-zero exit and on any rustc, Clippy, or Cargo warning in the output,
+  # which make and rb_sys's Makefile let through. The environment is the
+  # build's own less COMPILE_ENV, so a RUSTFLAGS the job sets reaches Cargo.
   private def run!(*command, chdir:)
-    Open3.popen2e(COMPILE_ENV, *command, chdir:) do |_stdin, output, thread|
-      output.each_line { |line| @out.print line }
-      raise Failure, "#{command.join(' ')} failed in #{chdir}" unless thread.value.success?
-    end
+    CargoOutput.run!(*command, chdir:, out: @out, env: COMPILE_ENV)
+  rescue CargoOutput::Failure => e
+    raise Failure, e.message
   end
 
   private def source_spec

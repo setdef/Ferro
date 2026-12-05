@@ -543,6 +543,46 @@ class TestPlatformGem < Minitest::Test
     assert_match "make install put no fixture/fixture.#{RbConfig::CONFIG['DLEXT']} in ", error.message
   end
 
+  # The gate fails a cargo step on any warning it prints (CargoOutput), and
+  # the precompiled build is one, though make exits zero after one.
+  def test_a_compile_that_prints_a_warning_stops_the_build
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\techo 'warning: unused variable: `x`'\\n\\ttouch \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n")
+    RUBY
+    git("add", ".")
+
+    error = assert_raises(PlatformGem::Failure) { platform_gem.build(File.join(@root, "pkg")) }
+
+    assert_match "warning: unused variable", error.message
+    refute_path_exists File.join(@root, "pkg")
+  end
+
+  # RUSTFLAGS is how CI's Windows ARM64 job quiets a linker warning, so the
+  # compile must hand it to the build as it got it.
+  def test_the_compile_passes_rustflags_to_the_build
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      File.write("payload", "RUSTFLAGS=\#{ENV.fetch('RUSTFLAGS', 'unset')}")
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp payload \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n")
+    RUBY
+    git("add", ".")
+    rustflags = ENV.fetch("RUSTFLAGS", nil)
+    ENV["RUSTFLAGS"] = "-C link-arg=-Wno-unused-command-line-argument"
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+
+    assert_equal "RUSTFLAGS=-C link-arg=-Wno-unused-command-line-argument",
+      read_file(package, "lib/fixture/fixture.#{RbConfig::CONFIG['DLEXT']}")
+  ensure
+    ENV["RUSTFLAGS"] = rustflags
+  end
+
   def test_a_gem_that_builds_with_warnings_does_not_build
     gemspec = File.join(@root, "fixture/fixture.gemspec")
     File.write(gemspec, File.read(gemspec).sub(/^.*homepage.*\n/, ""))
