@@ -808,7 +808,7 @@ messages of `FailedToUnRegister` and `AlreadyRegistered`
 Unix, the `SystemCallError` (an `Errno` class) of its OS error code;
 otherwise, and for an error with no code, an `IOError` with Rust's text,
 as ferro-rfd and ferro-url give theirs. The error sets no `cause`, since
-the variant is transparent. A Windows `IOError` carries no error code, so
+the variant is transparent, and its `source` is `nil`. A Windows `IOError` carries no error code, so
 `OsError` keeps the code the native layer handed over, and `debug`
 rebuilds the `io::Error` from it, or from the text when there is none.
 `OsError.new` takes a `SystemCallError` or an `IOError`, as Rust's
@@ -818,6 +818,36 @@ derives `From<io::Error>` for `Error` (`src/error.rs:13-14`), which is
 answers what `OsError.new` answers, and the subclasses inherit it, as
 crossbeam's `From` impls are inherited by the subclasses of
 `TryRecvError` and `RecvTimeoutError`.
+
+### std's Error
+
+global-hotkey's two error types, `Error` and `hotkey::HotKeyParseError`,
+derive `thiserror::Error` (`src/error.rs:11`, `src/hotkey.rs:38`), which
+implements std's `Error` and writes only `source`: `OsError` is transparent
+to its `io::Error` and forwards that error's `source`, and no other
+variant has a field that thiserror reads as a source (none is named
+`source`, and none has `#[source]` or `#[from]`). So `description` is
+std's default text and `cause` is `source()`. The gem binds them by the
+translation table's row for std's `Error` on a type the crate defines, on
+the two base classes, which every variant inherits: `source` answers
+`nil`; `description` answers std's text, `description() is deprecated; use
+Display`, and warns as the gem's other deprecated items do ("Deprecated
+items"): `warn` with `uplevel: 1` and `category: :deprecated`, with
+std's note after the name; and `cause` is Ruby's `Exception#cause`, which
+the gem leaves alone. The native layer rebuilds the crate's value from the
+error's field, as `debug` does (`error_std`), and calls the three methods
+on it. `Error` and `Hotkey::HotKeyParseError` themselves stand for no
+variant, since a panic or a later variant raises the base, and answer as a
+variant does, because thiserror derives the same for every one. An impl
+that answered an error from `source` or `cause` would raise the gem's base
+`Error`, naming it, since the gem has no Ruby value for one. A Rust test
+pins the defaults for each variant. Overriding `Exception#cause` to answer
+`source` was weighed and lost: it would change what every `raise` inside a
+`rescue` sets.
+
+keyboard-types' `UnrecognizedCodeError` and crossbeam's receive errors,
+which sit in this gem's tree, are other crates' types, so their methods
+belong to the gems that would bind those crates, and the gem adds none.
 
 ### Panics
 

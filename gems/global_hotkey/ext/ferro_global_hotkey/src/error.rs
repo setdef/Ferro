@@ -269,6 +269,59 @@ pub fn error_display(ruby: &Ruby, path: RString, value: Value) -> Result<String,
     })
 }
 
+/// What the three methods of std's `Error` answer for `error`, each error
+/// as its `Display` text. `description` and `cause` are deprecated, and
+/// bound all the same, as the translation table's row for std's `Error`
+/// has it.
+#[allow(deprecated)]
+fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
+    (
+        error.description().to_owned(),
+        error.source().map(ToString::to_string),
+        error.cause().map(ToString::to_string),
+    )
+}
+
+/// What std's `Error` answers for the error class at `path` under
+/// `Ferro::GlobalHotkey`, rebuilt from `value` as `error_display` does:
+/// `description`, then `source` and `cause`. `Error` and
+/// `Hotkey::HotKeyParseError` themselves stand for no variant, and thiserror
+/// derives only `source` for every variant, so they answer as a variant
+/// does. A `source` or `cause` that is an error is raised as the gem's base
+/// `Error`, since the gem has no Ruby value for one; none of the two types'
+/// variants has a source (`src/error.rs:10-25`, `src/hotkey.rs:38-46`: no
+/// field is `source`, nor `#[source]` or `#[from]` but `OsError`'s, which
+/// is transparent to an `io::Error` with none). Raises `TypeError` as
+/// `error_debug` does.
+pub fn error_std(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<RArray, Error> {
+    let value = value.unwrap_or_else(|| ruby.qnil().into_value_with(ruby));
+    let path = path.to_string()?;
+    shielded(ruby, || {
+        let rebuilt: Rebuilt = match path.as_str() {
+            "Error" => Box::new(global_hotkey::Error::FailedToWatchMediaKeyEvent),
+            "Hotkey::HotKeyParseError" => Box::new(HotKeyParseError::EmptyToken(String::new())),
+            _ => rebuild(ruby, &path, value)?.ok_or_else(|| {
+                Error::new(
+                    ruby.exception_type_error(),
+                    format!("{path} is no variant of global-hotkey's errors"),
+                )
+            })?,
+        };
+        let (description, source, cause) = std_answers(&*rebuilt);
+        if let Some(held) = source.or(cause) {
+            return Err(Error::new(
+                crate::base_error(ruby)?,
+                format!("global-hotkey's {path} answered an error the gem has no Ruby value for: {held}"),
+            ));
+        }
+        Ok(ruby.ary_new_from_values(&[
+            ruby.str_new(&description).into_value_with(ruby),
+            ruby.qnil().into_value_with(ruby),
+            ruby.qnil().into_value_with(ruby),
+        ]))
+    })
+}
+
 /// The `Debug` text of a fieldless error type at `path`: keyboard-types'
 /// `UnrecognizedCodeError`, which global-hotkey does not re-export, so it
 /// comes from a failed `Code::from_str`, and crossbeam's receive errors.
@@ -299,8 +352,8 @@ fn unit_debug(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        classify, classify_parse, io_error, panicked, parse_error, parse_parts, unit_debug,
-        Failure, Field,
+        classify, classify_parse, io_error, panicked, parse_error, parse_parts, std_answers,
+        unit_debug, Failure, Field,
     };
     use crate::Panic;
     use global_hotkey::hotkey::{Code, HotKey, HotKeyParseError, Modifiers};
@@ -315,6 +368,59 @@ mod tests {
             field: Field::Text(text.to_owned()),
             ..failure(path, message)
         }
+    }
+
+    /// thiserror derives only `source` for global-hotkey's two error types,
+    /// so each variant answers std's `description` text and, since no
+    /// variant holds a source, no source or cause. `OsError` is transparent
+    /// to its `io::Error`, which has none either.
+    #[test]
+    fn every_error_answers_the_defaults_of_stds_error() {
+        let defaults = (
+            "description() is deprecated; use Display".to_owned(),
+            None,
+            None,
+        );
+        let hotkey = HotKey::new(Some(Modifiers::SHIFT), Code::KeyA);
+        for error in [
+            Error::OsError(std::io::Error::from_raw_os_error(1)),
+            Error::OsError(std::io::Error::other("no code")),
+            Error::HotKeyParseError(HotKeyParseError::EmptyToken("a".to_owned())),
+            Error::FailedToRegister("x".to_owned()),
+            Error::FailedToUnRegister(hotkey),
+            Error::AlreadyRegistered(hotkey),
+            Error::FailedToWatchMediaKeyEvent,
+        ] {
+            assert_eq!(std_answers(&error), defaults, "{error:?}");
+        }
+        for error in [
+            HotKeyParseError::UnsupportedKey("a".to_owned()),
+            HotKeyParseError::EmptyToken("a".to_owned()),
+            HotKeyParseError::InvalidFormat("a".to_owned()),
+        ] {
+            assert_eq!(std_answers(&error), defaults, "{error:?}");
+        }
+    }
+
+    /// An error that holds another answers it from `source`, and `cause`
+    /// follows it, so the gem raises where it has no Ruby value for one.
+    #[test]
+    fn an_error_with_a_source_answers_it_for_source_and_cause() {
+        #[derive(Debug)]
+        struct Outer(Error);
+        impl std::fmt::Display for Outer {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "outer")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let (_, source, cause) = std_answers(&Outer(Error::FailedToWatchMediaKeyEvent));
+        assert_eq!(source.as_deref(), Some("Failed to watch media key event"));
+        assert_eq!(cause, source);
     }
 
     #[test]

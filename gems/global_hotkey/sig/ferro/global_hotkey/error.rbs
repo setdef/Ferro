@@ -96,6 +96,42 @@ module Ferro
     #       reason # => "F24"
     #     end
     class Error < StandardError
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong. It is
+      # the same for every variant.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and global-hotkey's derive, which writes only
+      # `source`, leaves the trait's default
+      # ([src/error.rs:11](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#11)). The native layer asks the crate's
+      # value, rebuilt from the error's field, for the text. Calling it warns
+      # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::GlobalHotkey::Error::FailedToRegister.new("F24")
+      #     error.description # => "description() is deprecated; use Display"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. No variant of the crate's `Error` holds
+      # one as its source, which the crate's derive would answer, so this is
+      # `nil`. The `OsError` variant is transparent to its `io::Error`, which has
+      # none either.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised, and which the gem leaves as it is: Rust's
+      # deprecated `cause` on an exception is that method.
+      #
+      # ### Example
+      #
+      #     error = Ferro::GlobalHotkey::Error::FailedToRegister.new("F24")
+      #     error.source # => nil
+      def source: () -> nil
+
       # The error global-hotkey makes from an I/O error: an OsError that
       # holds `io_error`, as Rust's `Error::from(io_error)`, `io_error.into()`,
       # and the `?` operator do. Mirrors the crate's `From<std::io::Error>`
@@ -149,7 +185,7 @@ module Ferro
       # [the Methods of a variant with a field section of
       # Ferro::GlobalHotkey::Error](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # The crate's variant is transparent: its message is the I/O error's,
-      # and has no source error, so the exception's `cause` is `nil`. Mirrors
+      # and has no source error, so #source is `nil`. Mirrors
       # the crate's `Error::OsError`
       # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.11.0/source/src/error.rs#13-14)).
       #

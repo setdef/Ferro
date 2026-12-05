@@ -41,6 +41,11 @@ module Ferro
       def self.receiver_iter_debug: (Symbol kind) -> String
       def self.error_debug: (String path, native_value? field) -> String
       def self.error_display: (String path, native_value field) -> String
+      # What std's `Error` answers for the error class at `path`, rebuilt from
+      # `field`: its `description`, and `nil` for its `source` and `cause`,
+      # which no variant of global-hotkey's errors holds. `Error` and
+      # `Hotkey::HotKeyParseError` answer as any variant does.
+      def self.error_std: (String path, native_value? field) -> [String, nil, nil]
 
       class Manager
       end

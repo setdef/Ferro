@@ -104,6 +104,9 @@ module Ferro
       private def check: (Object field) -> field
       # The field as the native layer rebuilds it.
       private def native_field: () -> native_value
+
+      # What std's `Error` answers for the error, rebuilt from its field.
+      private def std_answers: () -> [String, nil, nil]
     end
 
     PLATFORM: :macos | :linux | :windows
@@ -113,6 +116,12 @@ end
 module Ferro
   module GlobalHotkey
     module Hotkey
+      class HotKeyParseError
+        # What std's `Error` answers for the error, as the native layer reads
+        # it from the crate's value rebuilt from the error's field.
+        private def std_answers: () -> [String, nil, nil]
+      end
+
       class Modifiers
         #--
         # SPDX-SnippetBegin
@@ -158,6 +167,10 @@ end
 module Ferro
   module GlobalHotkey
     class Error
+      # What std's `Error` answers for an error with no field, as the native
+      # layer reads it from the crate's value.
+      private def std_answers: () -> [String, nil, nil]
+
       #--
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: Apache-2.0 OR MIT

@@ -25,6 +25,10 @@ module Ferro
         Native.error_debug(GlobalHotkey.__send__(:variant_path, self), native_field)
       end
 
+      private def std_answers
+        Native.error_std(GlobalHotkey.__send__(:variant_path, self), native_field)
+      end
+
       private def check(field)
         text = String.try_convert(field)
         raise TypeError, "no implicit conversion of #{field.class} into String" unless text

@@ -82,6 +82,42 @@ module Ferro
       #     error.to_a # => ["a++b"]
       #     error.debug # => "EmptyToken(\"a++b\")"
       class HotKeyParseError < StandardError
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for the error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong. It is
+        # the same for every variant.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and global-hotkey's derive, which writes only
+        # `source`, leaves the trait's default
+        # ([src/hotkey.rs:38](https://docs.rs/crate/global-hotkey/0.11.0/source/src/hotkey.rs#38)). The native layer asks the crate's
+        # value, rebuilt from the error's field, for the text. Calling it warns
+        # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken.new("a++b")
+        #     error.description # => "description() is deprecated; use Display"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. No variant of `hotkey::HotKeyParseError` holds
+        # one as its source, which the crate's derive would answer, so this is
+        # `nil`. The `OsError` variant is transparent to its `io::Error`, which has
+        # none either.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+        # `Exception#cause`, which Ruby sets to the error that was being handled
+        # when this one was raised, and which the gem leaves as it is: Rust's
+        # deprecated `cause` on an exception is that method.
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken.new("a++b")
+        #     error.source # => nil
+        def source: () -> nil
+
         # A part is no key the crate reads; the field is that part, as
         # written. Text with no `+`, the empty String included, is a key
         # alone, so it raises this when it is no key, even a modifier's
