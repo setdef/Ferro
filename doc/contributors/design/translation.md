@@ -337,14 +337,17 @@ The `Copy` row has three exceptions:
 | a closure answering `Ordering` (kdl's `KdlNode::sort_by`), or a key that is `Ord` (`sort_by_key`) | a callable answering what `Array#sort`'s block answers, read as `Array#sort` reads it, through Ruby's `rb_cmpint`: an Integer by its sign, any other object by whether it is `> 0` or `< 0`, and `nil` raising `ArgumentError`, in the words `Array#sort` uses on the Ruby that runs it. Keys compare by `<=>`, whose answer is read the same way, as `Array#sort_by` reads it ([ferro-kdl's design](gems/kdl.md), "Editing entries") |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
 | a method returning `impl Iterator`, an iterator type from Rust's standard library (url's `path_segments` answers std's `str::Split`), or one the crate defines that the next two rows do not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
-| an iterator type the crate defines, with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration` |
+| an iterator type the crate defines, with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration`. A mutable iterator the crate lends for a block's life (kdl's `EntryIterMut`) yields each item once, so its `rewind` raises `TypeError` rather than lend an item a second time |
 | an iterator type the crate defines, with neither `Copy` nor `Clone`, and no inherent method or `Debug` of its own (form_urlencoded's `ParseIntoOwned`) | a subclass of `Enumerator` named for the type, adding no method, whose `dup` and `clone` raise `TypeError`, as the row for a value of a type with neither does |
 | a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `UsageLib.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
 
 An iterator type whose methods go beyond `Iterator`, such as `remaining`
 or its own `Debug` text, is a subclass of `Enumerator`, so that the
 methods Ruby code expects of an enumerator (`peek`, `rewind`, and
-`StopIteration` at the end) are still there. The subclass adds only the
+`StopIteration` at the end) are still there, except that `rewind` of a
+mutable iterator the crate lends for a block's life raises `TypeError`,
+since going back would lend an item a second time
+([ferro-kdl's design](gems/kdl.md), "Iterating with a loan"). The subclass adds only the
 methods and the `debug` text the crate's type has, and nothing else. An
 iterator type without `Clone` is such a subclass even when it has neither,
 so that its `dup` raises `TypeError`: a plain `Enumerator`'s `dup` makes one,
