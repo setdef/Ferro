@@ -152,7 +152,7 @@ module Ferro
 
       def self.struct_name(data)
         name = data.name or raise ArgumentError, "an anonymous Data class has no name for serde"
-        name.split("::").last || name
+        whole(name.split("::").last || name)
       end
 
       def self.class_index(data, classes)

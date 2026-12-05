@@ -89,7 +89,10 @@ class TestModel < Minitest::Test
   # the name.
   def test_a_name_that_holds_a_nul_byte_is_refused
     held = Data.define(:"a\x00b")
+    named = Data.define.tap { |data| data.set_temporary_name("u\0v") }
     [
+      [:unit_struct, named],
+      [:struct, Data.define(:a).tap { |data| data.set_temporary_name("s\0t") }, { a: :i32 }],
       [:struct, held, { "a\x00b": :i32 }],
       [:enum, "E", { A: [:struct, held, { "a\x00b": :i32 }] }],
       [:newtype_struct, "Port\0", :u16],
