@@ -1041,19 +1041,10 @@ frozen-shareable object's data. Ruby's `Mutex` is the other thing that
 would keep `Ractor.make_shareable` from making one, which "Futures"
 says `freeze` drops.
 
-`Init_` resolves magnus's lazy class lookup for each wrapped type, `Future`
-and `NoClone`, on the main Ractor, so that Ractors which each make their
-first object at once never race for it ([ferro-arboard's
-design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test helper's
-`ClassLookups.watch` fails a test in which magnus looks a class up, so a
-wrapped type added later without the line fails the suite that wraps it.
-
-On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
-Windows scheduler can hang when a Ractor starts a garbage collection
-while the main Ractor has another thread asleep and its main thread
-waits in `Ractor#value`. [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
-barrier on Windows", traces the bug, and the gem's README describes it
-for users.
+`Init_` resolves magnus's class lookup for `Future` and `NoClone` on the
+main Ractor, as every gem does for each type it wraps
+([`translation.md`](../../../../docs/contributors/design/translation.md), "Ractors"), so a type the
+gem wraps later needs a line there too.
 
 ## Builds and dependencies
 
@@ -1088,85 +1079,77 @@ of Ferro's and rfd's functions.
 
 ## Tests
 
-Dialogs wait for a person, so most tests drive what runs without one:
+A dialog waits for a person, so most tests drive what runs without one:
 the builders, read back through rfd's `Debug` text; the values; and the
-refusals. The tests that open a real dialog close it themselves, and run
-in a child Ruby, so whatever they leave queued on the platform's event
-loop dies with it, and a child still running after its time limit is
-killed and fails the test.
+refusals. A test that opens a real dialog closes it itself, and runs in
+a child Ruby, so whatever it leaves queued on the platform's event loop
+dies with the child, and a child still running after its time limit is
+killed and fails its test.
 
-- **Linux, the portal.** With D-Bus pointed at a socket that does not
-  exist and a fake `zenity` first on `PATH`, rfd's code runs end to end:
-  every file dialog call, the arguments rfd passes, canceling, a missing
-  `zenity`, every set of buttons mapped to rfd's result, an async dialog
-  that starts only when `value` runs, and other threads running while a
-  dialog is open.
-- **Linux, GTK.** A desktop test opens a real GTK dialog on the X
-  display in a child Ruby, focuses it with `xdotool`, and presses
-  Escape.
-- **macOS.** A desktop test sends `-[NSApplication abortModal]` to the
-  main thread through Fiddle while a panel is open there; the panel
-  closes with `nil`, which proves the GVL was released. The AppKit
-  parent tests make an `NSApplication` with the Prohibited activation
-  policy and an `NSWindow` never ordered front, so no window, Dock icon,
-  or menu bar appears, and only the refusal tests run a terminal call,
-  each refusing before rfd opens anything. A test that the lookup's hop
-  releases the GVL proves it by order, not by rate, so a loaded machine
-  cannot fail it. A desktop test that needs a running app runs
-  `-[NSApplication run]` on the main thread through Fiddle, which
-  releases the GVL for the call, and calls Ruby back on the main thread
-  from inside the loop through an Objective-C method whose body is a
-  Fiddle closure. `-run` never returns, so the child writes its answer
-  and exits from that closure.
-- **Windows.** A desktop test shows each custom set and presses a button
-  through window messages, and checks the labels and answers of the
-  build it runs in, with `common-controls-v6` or without.
-- **Futures.** A read that finishes only when the test says controls
-  exactly when rfd's future finishes, so the interrupt tests can order
-  everything around it. `BlockingSource` makes it: a FIFO where there is
-  one, which blocks rfd's reader thread opening it until a writer comes,
-  and on Windows, which has none, a named pipe made through Fiddle,
-  whose read blocks until its server writes. The server closes its end
-  once the reader has the bytes, which the reader takes as the end of the
-  file; disconnecting the pipe fails the reader's next read instead.
-- **Consumption.** A terminal method must find its dialog used up, so
-  each test makes one first call that opens nothing
-  (`where_no_dialog_opens` in `test/test_helper.rb`). On macOS the call
-  runs on a Ruby thread with no running app, where the gem's refusal
-  fires first. Under GTK it runs with no display, where GTK3's thread
-  ends and GTK4 raises `Error`. Under the portal it runs with D-Bus
-  pointed at nothing and no `zenity` on `PATH`, so rfd answers `nil` or
-  Cancel at once. On Windows an async dialog starts nothing until it is
-  polled. A sync call on Windows and under GTK3 shows a real dialog
-  whatever the test arranges (GTK3 without a display waits forever), so
-  those two builds run the same checks in `test/desktop`, which close
-  the dialog (a window message on Windows, Escape under GTK3), and the
-  core suite leaves them out there.
-- **No display in the core suite.** GTK3's one thread starts the first
-  time a dialog is asked for, and reads `DISPLAY` when it first runs
-  (`src/backend/gtk3/utils.rs:24-34`), which may be after the test that
-  started it has put `DISPLAY` back. Under Xvfb that thread then opened a
-  real dialog while the process exited, and the process crashed. So a
-  test process that is not a desktop run starts with `DISPLAY` and
-  `WAYLAND_DISPLAY` removed (`test/test_helper.rb`), and the desktop
-  tests keep theirs.
+On Linux, with D-Bus pointed at a socket that does not exist and a fake
+`zenity` first on `PATH`, rfd's code runs end to end with no person.
 
-Fiddle is a bundled gem that the Gemfile names, so the test process
-loads it for `BlockingSource` on Windows, and child processes, which run
-outside Bundler, find it through `BUNDLED_PATHS` in `test/test_helper.rb`.
+GTK3's one thread starts the first time a dialog is asked for, and reads
+`DISPLAY` when it first runs (`src/backend/gtk3/utils.rs:24-34`), which
+may be after the test that started it has put `DISPLAY` back. Under Xvfb
+that thread then opened a real dialog while the process exited, and the
+process crashed. So a test process that is not a desktop run starts with
+`DISPLAY` and `WAYLAND_DISPLAY` removed (`test/test_helper.rb`), and the
+desktop tests keep theirs.
+
+A terminal method must find its dialog used up, so a test of one first
+makes a call that opens nothing. On macOS that call runs on a Ruby
+thread with no running app, where the gem's refusal fires first. Under
+GTK it runs with no display, where GTK3's thread ends and GTK4 raises
+`Error`. Under the portal it runs with D-Bus pointed at nothing and no
+`zenity` on `PATH`, so rfd answers `nil` or Cancel at once. On Windows an
+async dialog starts nothing until it is polled. A sync call on Windows
+and under GTK3 shows a real dialog whatever the test arranges (GTK3
+without a display waits forever), so those two builds check consumption
+only in desktop tests, which close the dialog.
+
+On macOS nothing a test makes may appear: a parent is an `NSWindow`
+never ordered front, in an `NSApplication` with the Prohibited
+activation policy, so no window, Dock icon, or menu bar shows, and a test
+that runs a terminal call there expects a refusal that comes before rfd
+opens anything. A desktop test closes a panel open on the main thread by
+sending `-[NSApplication abortModal]` there through Fiddle, which runs
+only while the call that opened the panel has released the GVL. A test
+that needs a running app runs `-[NSApplication run]` on the main thread
+the same way, and calls Ruby back from inside the loop through an
+Objective-C method whose body is a Fiddle closure; `-run` never returns,
+so the child writes its answer and exits from that closure. A test that a
+call releases the GVL proves it by the order of events, not by a rate,
+so a loaded machine cannot fail it.
+
+On Windows a desktop test presses a dialog's buttons through window
+messages, and expects the labels and answers of the build it runs in,
+with `common-controls-v6` or without.
+
+The interrupt tests order everything around the moment rfd's future
+finishes, so they read a file that ends only when the test says
+(`BlockingSource`): a FIFO, whose opening blocks rfd's reader thread
+until a writer comes, and on Windows, which has none, a named pipe made
+through Fiddle, whose read blocks until its server writes. The server
+closes its end once the reader has the bytes, which the reader takes as
+the end of the file; disconnecting the pipe would fail the reader's next
+read instead.
+
+Fiddle is a bundled gem that the Gemfile names. A child Ruby runs
+outside Bundler, so it finds Fiddle through `BUNDLED_PATHS` in
+`test/test_helper.rb`.
 
 ### What no test reaches
 
 These paths have no automated test, because no test can answer or close
-the dialog they show, and a change to them is checked by hand:
+the dialog they show, so a change to them is checked by hand:
 
 - macOS message dialogs, which rfd shows with
   `CFUserNotificationDisplayAlert` in another process, where no
   `abortModal` reaches;
-- a macOS sheet's answer: a desktop test begins one, from inside a
-  running app's event loop on a window never ordered front, and checks
-  that `Future#value` there raises `ThreadError`, but nothing presses the
-  sheet's buttons, so the answer it gives is checked by hand;
+- a macOS sheet's answer: a desktop test can begin one, from inside a
+  running app's event loop on a window never ordered front, but nothing
+  presses the sheet's buttons;
 - Windows' file dialogs, and a Win32 parent placing any dialog;
 - the XDG portal itself, which CI has no backend for, and an X11 parent
   placing the portal's dialog.
