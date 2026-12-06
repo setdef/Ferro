@@ -7,7 +7,7 @@
 
 Ferro follows a strict and specific documentation style designed to be helpful, readable, and consistent. It combines the structural clarity of Christopher Alexander's Pattern Language with the prose style of William Zinsser's *On Writing Well* and the usability of the U.S. Federal Plain Language Guidelines.
 
-**All agents and contributors must adhere to these standards.**
+**Every agent and contributor follows these standards.**
 
 ## 1. Core Philosophy
 
@@ -60,7 +60,7 @@ Prose ported from the crate's rustdoc falls under an SPDX snippet with the crate
 
 ## 3. Class Documentation
 
-Every public class must begin with a **Context-Problem-Solution** narrative.
+Begin the documentation of every public class with a **Context-Problem-Solution** narrative.
 
 ### Structure
 
@@ -69,7 +69,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 3.  **Problem (Narrative):** A sentence or two identifying the specific difficulty, complexity, or "pain" the user faces in this context without the class.
 4.  **Solution (Narrative):** A sentence explaining how this class solves that problem, often starting with "This class..." or "Use it to...".
 5.  **Usage (Narrative):** A concrete "Use it to..." sentence listing common applications.
-6.  **Example:** A comprehensive, copy-pasteable code example under a `### Examples` heading. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
+6.  **Examples:** Comprehensive, copy-pasteable code examples under a `### Examples` heading. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
 
 ### Example
 
@@ -123,7 +123,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 
 Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as Markdown (`docs/contributors/design/gate.md`, "Doc comments in sig/").
 
-*   **Examples:** All public methods must include at least one usage example, under a `### Example` heading, as a code block indented four spaces.
+*   **Examples:** Give every public method at least one usage example, as a code block indented four spaces, under a `### Example` heading, or `### Examples` when there are several.
 *   **Attributes:** Write the comment directly above the `attr_reader` declaration.
 *   **Parameters:** List the parameters of `self.new` or `initialize` as a definition list: the name on one line, then `:   description` on the next.
 *   **Formatting:** Use backticks for code (`` `nil` ``, `` `width * height * 4` ``), and `[text](url)` for a link. A class or method name such as `Clipboard#set` links itself.
@@ -151,10 +151,10 @@ Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as 
 
 ## 5. RDoc Specifics
 
-*   **No Endless Methods:** Do **not** use Ruby 3.0+ endless method definitions (`def foo = bar`). RDoc currently has a bug where it fails to correctly parse the end of the method, causing subsequent methods to lose their visibility and comment attachment (they show up as undocumented public methods in `rake rdoc:coverage`). Always use standard `def ... end` blocks.
+*   **No Endless Methods:** Write `def ... end` in a gem's `lib/`, never an endless definition (`def foo = bar`); RuboCop's `Style/EndlessMethod` refuses one there.
 *   **No YARD:** Do not use `@param`, `@return`, or other YARD tags.
 *   **No directives in `sig/`:** RDoc runs none there, so `:nodoc:`, `:call-seq:`, and `:method:` print as text. RDoc shows each method's RBS signature where a call sequence would go. To keep a method out of the docs, make it private, in Ruby and in its declaration (`private def name: ...`).
-*   **Headings:** Use `###` for section headers like `### Examples`.
+*   **Headings:** Use `###` for section headers like `### Example`.
 *   **SPDX:** Wrap SPDX headers and snippet markers in `#--` / `#++` (per AGENTS.md). In `sig/`, give them a comment block of their own, a blank line from any declaration, so that RDoc reads them as no declaration's documentation. In `.rdoc` files, a block between a `--` line and a `++` line is hidden.
 *   **Native methods:** RDoc cannot read Rust, but it reads the method's declaration in `sig/`. Write the doc comment there, as for a method Ruby defines.
 

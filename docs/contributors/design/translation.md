@@ -487,9 +487,9 @@ code answers a comparison as `<=>` does, and `Array#sort`, `min`, and
 of any size, a Float, a Rational, or any object that compares with 0.
 Taking only an Integer would refuse a block `Array#sort` takes, and
 reading the answer through `rb_cmpint` itself, rather than repeating its
-rules, keeps the words of the Ruby that runs it for a refusal: Ruby's
-master adds the reason, `comparator returned nil` (`bignum.c`,
-`rb_cmpint`).
+rules, keeps the words of the Ruby that runs it for a refusal: Ruby
+4.1.0-preview1 gives the reason, `comparator returned nil`, and Ruby
+4.0.10 gives none (`bignum.c`, `rb_cmpint`).
 
 A frozen, shareable value is not consumed because Rust's move of a value
 nothing can change cannot be told from a copy, and a frozen object cannot
@@ -812,6 +812,32 @@ reading them again and seeing the class change. The suite does not race
 Ractors at the subclasses: a race fails only by chance, and not at all on
 a Ruby without the fault, so it would be slow and would pass without the
 fix in a gem with few subclasses, where the test fails every time.
+
+### Ruby 4.0's Ractor barrier on Windows
+
+On Windows, Ruby 4.0 can hang a process in which a Ractor starts a
+garbage collection, with or without any gem loaded. A GC inside a
+Ractor starts the VM barrier, and `rb_ractor_sched_barrier_start` (Ruby
+v4.0.9 `thread_win32.c:932-963`) waits until every Ractor counts as
+blocking. A Ractor counts as blocking only when all its threads are in
+blocking regions (`ractor.c:781-790`, called from `thread.c:1535`).
+`Ractor#value` waits in `rb_nogvl` (`ractor_sync.c:950-960`), so the
+main thread counts, but `sleep` and `Queue#pop` wait through
+`native_sleep`'s `THREAD_BLOCKING_BEGIN` (`thread_win32.c:341-370`,
+`thread.c:170-178`), which does not. The barrier interrupts the main
+Ractor's running thread once (`ractor.c:813-828`), and that thread
+sleeps in `rb_nogvl`, which a barrier interrupt does not wake, so the
+main Ractor joins only when one of its threads next takes the VM lock.
+POSIX counts running threads instead (`thread_pthread.c:1439-1444`). A
+sleeping thread, then `Ractor.new { GC.start }.value`, hangs on Windows
+with no gem loaded. Ruby replaced the Windows scheduler with the POSIX
+one in commit 90e729c9bc, first released in 4.1.0-preview1.
+
+Minitest's executor threads and the test watchdog keep threads asleep in
+a test process, and a child process has only its main thread. So each
+gem's Ractor tests run their scripts in a child Ruby on Windows, and in
+the test process elsewhere, and each gem's README warns Windows users on
+Ruby 4.0.
 
 ## Ruby's `Time` and `Date`
 
