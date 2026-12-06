@@ -128,16 +128,8 @@ copy back and raises `ParseError::Overflow`, as `Url.parse` does for a
 URL of that length, and as it does for url's panic at the same length. A
 change that took no copy cannot reach the check, since its length plus
 the most it adds stays within the bound, as the next paragraphs show.
-Tests drive it with a `Url` of 4 GiB each: through `set_path` and
-`path_segments_mut` in Ruby, where the gem is a release build and the
-offsets wrap, and through `set_fragment` in Rust, which makes the `Url`
-too long with no offset to wrap, since a debug build panics at the
-addition instead. Rust's tests of 4 GiB hold a lock, so that one runs at
-a time. Each of Ruby's runs in a child that ends before the next begins,
-under the gate's memory lock (`docs/contributors/design/gate.md`, "Tests
-that hold gigabytes"). It holds the `Url` and the gem's copy of it, about
-8 GB, and passes zero bytes, which url encodes to `%00`, so that the
-Strings the test builds cost almost nothing beside those.
+In the release build the gem ships, url's offsets wrap past `u32::MAX`;
+a debug build panics at the addition instead.
 
 A `PathSegmentsMut` or `Serializer` operation copies nothing unless its
 result could pass 4 GiB (`change_within`). A caller runs these in a
@@ -167,10 +159,8 @@ each separator and slash (`Operation::growth`, `PathOperation::growth`).
 When the URL's length plus that count stays within `u32::MAX`, and on a
 32-bit system within `isize::MAX / 2`, where a `String` that doubles its
 capacity panics first, neither panic can happen, and the operation runs
-with no copy; otherwise it runs on a copy, as a setter does. Rust tests
-check each count against what url writes, for texts whose every byte it
-percent-encodes and for the segments url rewrites (dots, drive letters,
-tabs). The proof holds for url 2.5.9 and form_urlencoded 1.2.3. Before
+with no copy; otherwise it runs on a copy, as a setter does. The proof
+holds for url 2.5.9 and form_urlencoded 1.2.3. Before
 the gem binds a release that changes `PathSegmentsMut`, `parse_path`,
 `query_pairs_mut`, or form_urlencoded's `Serializer`, read the proof
 again: a panic there with no copy would leave the change half made.
@@ -194,10 +184,9 @@ its owned `Host<String>`, copied under the lock. The parse callbacks and
 `socket_addrs` run Ruby code in the middle of url's work, so they run on
 a copy of the `Url`, with no lock held, and a `Serializer`'s encoding
 override runs before the lock is taken ("ParseOptions and callbacks").
-`test_contention.rb` runs two threads raising and reading on one `Url`,
-and four Ractors reading one shared `Url`, in a child killed after 40
-seconds; each pattern hangs the process if an exception is built, or a
-host allocated, under the lock.
+An exception built, or a host allocated, under the lock hangs the
+process when two threads raise and read on one `Url`, or Ractors read
+one shared `Url`.
 
 ## Errors
 
@@ -206,7 +195,7 @@ host allocated, under the lock.
 `ParseError < StandardError` has a subclass per variant, `EmptyHost` to
 `Overflow`, whose message is url's `Display` text
 (`src/parser.rs:87-98`), typographic apostrophe in "doesn’t" included.
-Rust tests in `values.rs` pin each text. `ParseError` is
+`ParseError` is
 `#[non_exhaustive]`, so a variant a later url adds raises the base class
 with url's text until the gem gives it a class. The native layer builds
 that exception through the class's private `reported`, which keeps url's
@@ -214,7 +203,7 @@ that exception through the class's private `reported`, which keeps url's
 a violation's; a `ParseError` made with `new` stands for no variant, and
 its `debug` is `nil`. The Ruby class also
 holds the texts, so that `ParseError::EmptyHost.new` has url's message
-as a raised one does; the tests compare the two.
+as a raised one does, and those texts must stay url's.
 
 `ParseError` derives `PartialEq` and `Eq` (`src/parser.rs:55`) and no
 `Hash`, and no variant has a field, so `ParseError#==` answers whether the
@@ -243,10 +232,8 @@ recognizes it by its class name, as
 whose class or an ancestor is named `Ferro::Idna::Errors` converts, and
 anything else raises `TypeError`. `from` reads nothing from the value,
 since the crate's conversion drops it, so it calls no method of
-ferro-idna's. The test loads `Errors` from `gems/idna`, which a checkout
-of the repository always has beside this gem, since the class needs no
-native code to be made. `test_url_locks_what_ferro_idna_locks` keeps the
-two gems on one idna release ("Builds and dependencies").
+ferro-idna's. The two gems lock one idna release ("Builds and
+dependencies").
 
 url implements std's `Error` for `ParseError` with an empty body, twice,
 for `std` and for `core` (`src/parser.rs:82`, `:85`), so the trait's
@@ -259,12 +246,12 @@ deprecated `into_string` does ("Conversions"): `warn` with
 "use #to_s", since Rust's `Display` is `to_s`. `cause` is Ruby's
 `Exception#cause`, which the gem leaves alone.
 The native layer calls the three methods on the crate's value for the
-variant, as `debug` does (`parse_error_std`), and the base class, which
+variant, as `debug` does, and the base class, which
 stands for a variant the gem has no class for, answers as any variant
 does, since the impl is the same for every one. An impl that answered an
 error from `source` or `cause` would raise the gem's base `Error`, naming
-it, since the gem has no Ruby value for one. A Rust test pins the
-defaults for each variant. Overriding `Exception#cause` to answer `source`
+it, since the gem has no Ruby value for one. Overriding
+`Exception#cause` to answer `source`
 was weighed and lost: it would change what every `raise` inside a
 `rescue` sets.
 
@@ -291,14 +278,13 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
 `src/error.rs:295-299`), so every call into url runs under
 `catch_unwind`, and the panics a Ruby caller can reach are refused
 first, with Ruby's classes and the panic's text, as the error rule in
-[`translation.md`](../../../../docs/contributors/design/translation.md) has it. Each is driven against the
-real panic by a Rust test. The trait impls the gem calls on url's values
+[`translation.md`](../../../../docs/contributors/design/translation.md)
+has it. The trait impls the gem calls on url's values
 outside a `Url`'s `read` or `mutate` (`Debug`, `Display`, `Clone`,
 `PartialEq`, and `Hash`, for the error texts, the copies a call takes,
-and `OpaqueOrigin`'s equality) run under it too, through wrappers in
-`lib.rs` (`debug_text`, `cloned`, and the rest), as does
-`SyntaxViolation::description`. None of them can panic, by url's source,
-so a Rust test drives each wrapper with a value whose impls do.
+and `OpaqueOrigin`'s equality) run under it too, as does
+`SyntaxViolation::description`, though none of them can panic, by url's
+source.
 
 | Input | Where Rust panics | Ruby raises |
 |---|---|---|
@@ -328,13 +314,6 @@ parse whose result would be as long. `Panic::into_error` in `lib.rs`
 is the one place a caught panic becomes a Ruby exception, so every call
 gets this. The Url is put back as it was, as for any panic: a change
 whose result could pass 4 GiB runs on a copy ("Url is an entity").
-`a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` drives the
-real panic, on every system: it appends 256 pairs of 16 MiB to a
-query, one at a time, so that only the serialization holds 4 GiB, and
-passes `change_within` the gem's count for those pairs, so
-`change_within` takes the copy. A
-system with less memory free than that fails it, since a test that
-skipped there would leave its branches uncovered on that system.
 
 ## Values
 
@@ -398,11 +377,9 @@ callback hands Ruby each violation's `Debug` name and its description,
 and `SyntaxViolation.reported` answers the constant of that name, or a
 new frozen `SyntaxViolation` holding both, so the callback still gets
 the value, where a lookup alone would raise `NameError` out of the
-parse. Rust cannot list a non-exhaustive enum's variants, so
-`test_the_gem_names_every_syntax_violation_url_declares` reads the
-variants from url's `src/parser.rs`, at the version `Cargo.lock` pins, as
-the conformance tests read url's data ("Conformance tests"), and fails
-when url declares one the gem has no constant for. `Position` derives only `Copy`,
+parse. Rust cannot list a non-exhaustive enum's variants, so a url
+release that adds one must be read against url's `src/parser.rs` for a
+constant the gem lacks. `Position` derives only `Copy`,
 `Clone`, and `Debug` (`src/slicing.rs:104`); its `==` is Ruby's
 identity, which every Ruby object has. Ruby builds a bounded `Range`
 only from values whose `<=>` answers, so `Position#<=>` compares the
@@ -657,8 +634,8 @@ why its iterator does.
 Each call into form_urlencoded or url here runs under `catch_unwind`, as
 every call into url does ("Inputs url panics on"): the constructors,
 `next`, `size_hint`, `Debug`, and the copy of a `Parse`. A panic raises
-`Error`. None of them can panic, by their source, so the Rust tests
-drive each with an iterator that panics. The placeholder `Parse` that
+`Error`, though none of them can panic, by their source. The placeholder
+`Parse` that
 Ruby 4.1 allocates is built the way the placeholder `Url` is
 ("Ractors"): once, as the extension loads.
 
@@ -723,8 +700,9 @@ call, in the order form_urlencoded encodes them, and hands
 form_urlencoded the results, which it takes from a queue (`Encodings` in
 `form.rs`). If form_urlencoded asks for another text than the next one
 queued, or never asks for one, the call raises `Error` naming the text:
-that would be a form_urlencoded whose order the gem does not know, and
-the Rust tests pin the order of this one. String targets take the same
+that would be a form_urlencoded whose order the gem does not know, and a
+form_urlencoded release that changes the order must be followed. String
+targets take the same
 path, to keep one.
 
 form_urlencoded calls the override with the `&str` it encodes
@@ -737,7 +715,7 @@ answers and hands the same Strings to the native call. A wrong type or
 bytes that are not text then raise before the override runs, and the
 override and form_urlencoded see one text, even from an object whose
 `to_str` answers differently each time. Without an override the native
-call converts each argument itself, as before.
+call converts each argument itself.
 
 `parse_with_params` and `extend_pairs` take any object that answers
 `each` and yields two-element pairs, a Hash included, as Rust takes any
@@ -810,11 +788,9 @@ answers url's text, wrong bytes and all.
 `cargo test` builds in the dev profile, where url's `debug_assert!`s in
 `query` and `fragment` (`src/lib.rs:1474-1478`, `:1546`) panic before
 their slice with other text, while `path` has none, and the gem is built
-in release. So `guard_debug_panic_predicts_urls_own_debug` compares the
-real panic wherever a debug build reaches the slice, checks only that a
-debug build panics otherwise, and compares every case under
-`cargo test --release`; the expected texts are also written into the
-test.
+in release. So the guard's text matches url's own panic only in a
+release build, and a check of it against url's runs under `cargo test
+--release`.
 
 ## Conversions
 
@@ -1046,13 +1022,13 @@ function, which a panic cannot unwind out of. So `init` parses
 `about:blank` and reads its query once, under `catch_unwind`, where a
 failure raises at `require`, and keeps both in `OnceLock`s that the
 allocators clone. A clone calls nothing in url, so every call into url
-stays under `catch_unwind` with no `unsafe` for the allocator; the Rust
-test `an_allocator_makes_no_crate_parse` pins it. A class with an allocator and no
+stays under `catch_unwind` with no `unsafe` for the allocator. A class
+with an allocator and no
 `initialize_copy` defined on it clones to that placeholder, so each also
 defines `initialize_copy`, privately, which loads a clone of the
 original's value. Ruby 4.0 never calls the hooks for a Ractor, and Ruby
-4.1 never calls `initialize_copy` for one, so the tests drive each
-directly, on every Ruby. Marshal calls the same hooks, and url has no
+4.1 never calls `initialize_copy` for one. Marshal calls the same hooks,
+and url has no
 serialized form for either value, so a `Snapshot` refuses Marshal in the
 words Ruby used before the hooks existed, and `Marshal.load` cannot make
 a `Snapshot`, which has no allocator.
@@ -1131,16 +1107,16 @@ on 1.91.0. A change that moves the floor changes the README's line too.
 
 idna stays url's private dependency. Two copies of idna's tables are
 harmless, but two releases of idna, or of the ICU4X data under it, would
-let `Url.parse` and `Ferro::Idna` disagree about a domain, so
-`test_url_locks_what_ferro_idna_locks` fails when any package both
-lockfiles name differs between them, and a change to one gem's idna lock
+let `Url.parse` and `Ferro::Idna` disagree about a domain, so every
+package both lockfiles name is locked alike, and a change to one gem's
+idna lock
 is a change to the other's in the same commit.
 
 The Rust tests build url, form_urlencoded, and percent-encoding with
 `opt-level = 3` (`[profile.dev.package.<name>]` in the gem's `Cargo.toml`).
-`a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` runs url's
-per-byte encoding over 4 GiB. Unoptimized, the Rust suite took 19.6
-seconds, nearly all of it in that test; with the override it takes 4.3. An
+A Rust test runs url's per-byte encoding over 4 GiB. Unoptimized, the
+Rust suite took 19.6 seconds, nearly all of it in that test; with the
+override it takes 4.3. An
 override changes only the `opt-level` of those packages, so
 `debug-assertions` and `overflow-checks` stay on in them (Cargo's
 profile defaults for `dev`, which `cargo test` inherits). It touches
@@ -1159,9 +1135,7 @@ holds their compiled code and data, so it carries
 `LICENSES/Unicode-3.0.txt`, which `PlatformGem` takes from ICU4X's
 `LICENSE` ([`repository.md`](../../../../docs/contributors/design/repository.md), "Builds"), and the
 README says so. CI builds ferro-url's precompiled gems in every run, and
-a `ferro-url/v*` tag's run puts them in the release. ferro-url's smoke script
-parses, joins, raises url's error, refuses a backward slice, and fails
-if the extension has test hooks.
+a `ferro-url/v*` tag's run puts them in the release.
 
 ## What the gem does not bind
 
