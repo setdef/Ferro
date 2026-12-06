@@ -21,10 +21,9 @@
 //!   value behind a `Mutex` that is held only to copy the value out or write
 //!   it back, so nothing of Ruby's, and no crate code, runs while it is held
 //!   (`gems/url/docs/contributors/design.md`,
-//!   "Nothing of Ruby's under a Url's lock";
-//!   `gems/time/docs/contributors/design.md`, "Mutable values").
-//! - Every call keeps the GVL: each is short CPU work or one system call
-//!   (`gems/time/docs/contributors/design.md`, "The GVL and Ractors").
+//!   "Nothing of Ruby's under a Url's lock").
+//! - Every call keeps the GVL: each is short CPU work or one system call,
+//!   too short for releasing and retaking the lock to pay off.
 
 mod calendar;
 mod clock;
@@ -90,8 +89,7 @@ thread_local! {
 }
 
 /// Runs `operation`, catching a panic without printing it: the one panic
-/// the gem cannot refuse beforehand (`gems/time/docs/contributors/design.md`,
-/// "The leap second time's public API cannot refuse"), which it turns into
+/// the gem cannot refuse beforehand (`parsed.rs`, `utc_refusing`), which it turns into
 /// the refusal time's message names. The hook `init` installs prints every
 /// other panic as Rust's default hook would. Each extension links its own
 /// copy of std, so the hook governs this gem's panics only.
@@ -125,8 +123,7 @@ pub(crate) fn guarded<T>(
 }
 
 /// `value` wrapped as its Ruby class and frozen: every value this gem
-/// makes is immutable and shareable (`gems/time/docs/contributors/design.md`,
-/// "The GVL and Ractors").
+/// makes is immutable and shareable (the `SAFETY` comment in `init`).
 pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
     let object = ruby.obj_wrap(value);
     object.freeze();
@@ -135,8 +132,8 @@ pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
 
 /// `value` wrapped as an instance of `class`, a subclass of its Ruby class
 /// (`Ruby::obj_wrap_as`), and frozen: what a class method that makes a value
-/// answers when a subclass calls it (`gems/time/docs/contributors/design.md`,
-/// "Subclasses").
+/// answers when a subclass calls it (`docs/contributors/design/translation.md`,
+/// the rows for a class method that makes a value).
 pub(crate) fn frozen_as<T: TypedData>(ruby: &Ruby, value: T, class: RClass) -> Obj<T> {
     let object = ruby.obj_wrap_as(value, class);
     object.freeze();

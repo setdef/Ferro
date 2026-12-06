@@ -133,6 +133,8 @@ module Ferro
         private def initialize_copy(source)
           super
           @native = source.__send__(:native).dup
+          # Enumerator's initialize_copy shares the source's generator, whose
+          # walks read the source, so each iterator's copy makes its own.
           enumerate
         end
 

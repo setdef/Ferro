@@ -18,8 +18,7 @@ require "test_helper"
 # whole: each method is the Rust test of the same name, with its
 # <tt>#[case]</tt>s as rows. Rust's +Vec+ is an Array, its tuples are
 # Arrays, and +None+ is +nil+, except from +next+, which raises
-# StopIteration at the end, as an Enumerator's does
-# (gems/time/docs/contributors/design.md, "Iterators").
+# StopIteration at the end, as an Enumerator's does.
 class TestPortDateIter < Minitest::Test
   include TimeSuite
 

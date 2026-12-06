@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! ISO 8601 with any configuration (`gems/time/docs/contributors/design.md`,
-//! "Formatting and parsing").
+//! ISO 8601 with any configuration.
 //!
 //! `Iso8601<CONFIG>` takes its configuration as a const parameter, so
 //! every configuration is its own compiled formatter, and there are about

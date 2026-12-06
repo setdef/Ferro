@@ -120,8 +120,8 @@ fn util_days_in_year_month(ruby: &Ruby, Int(year): Int<i32>, number: u8) -> Resu
     guarded(ruby, || Ok(util::days_in_year_month(year, month(number)?)))
 }
 
-/// `util::refresh_tz` (`src/util.rs:126-133`): `Some(())` is `true`
-/// (`gems/time/docs/contributors/design.md`, "The local offset").
+/// `util::refresh_tz` (`src/util.rs:126-133`): `Some(())` is `true`, since
+/// `nil` alone could not tell `Some(())` from `None`.
 fn util_refresh_tz(ruby: &Ruby) -> Result<Option<bool>, Error> {
     guarded(ruby, || Ok(util::refresh_tz().map(|()| true)))
 }

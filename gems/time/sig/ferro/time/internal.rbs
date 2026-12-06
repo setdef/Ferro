@@ -1904,12 +1904,10 @@ module Ferro
       def self.iso_week_date: ([Integer, Integer, Integer] parts) -> [Integer, Integer, Weekday]
       # The native form of a description: a version 3 description itself, a
       # well-known format's name, an ISO 8601 configuration's settings, or
-      # format items (gems/time/docs/contributors/design.md, "Formatting and
-      # parsing" and "Crossing to Rust").
+      # format items, which `items.rs` rebuilds.
       def self.description: (FormatDescription::description description) -> native_description
       # The native form of an item, or an Array of items of one family, used
-      # as a description (gems/time/docs/contributors/design.md, "Crossing to
-      # Rust").
+      # as a description.
       def self.items_description: (FormatDescription::item | Array[FormatDescription::item] description) -> [Symbol, Object]
       # The field a format item's `new` keeps, checked as Rust's type checker
       # would and frozen.
@@ -2000,16 +1998,14 @@ module Ferro
       def self.write_piece: (_Writer output, String piece) -> void
       # The nanoseconds from `now`, a reading of the monotonic clock in
       # nanoseconds, to `instant`, a reading in seconds, a fraction of a
-      # nanosecond dropped toward the past
-      # (gems/time/docs/contributors/design.md, "std's Instant").
+      # nanosecond dropped toward the past (`extension.rs`).
       def self.instant_offset: (Object instant, Integer now) -> Integer
       # InstantExt's `name` on `instant` with `duration`: the resulting
       # reading of the monotonic clock, as a Rational number of seconds, or
       # `nil` where a `checked_` method answers `None`.
       def self.instant_signed: (Numeric instant, :add_signed | :sub_signed | :checked_add_signed | :checked_sub_signed name, Object duration) -> Rational?
       # The whole seconds and nanoseconds since the epoch of Ruby's `time`,
-      # the parts of a `SystemTime` (gems/time/docs/contributors/design.md,
-      # "System time").
+      # the parts of a `SystemTime` (`system_time.rs`).
       def self.system_time: (::Time time) -> [Integer, Integer]
       # Ruby's ::Time, in UTC, at `seconds` and `nanoseconds` after the epoch.
       def self.ruby_time: ([Integer, Integer] parts) -> ::Time
@@ -2091,7 +2087,10 @@ module Ferro
       # with a number on the left, and refuses every other with Ruby's error.
       # Where it takes the number as a std `Duration` (the unsigned length of
       # time of Rust's standard library), a negative number raises
-      # `RangeError`.
+      # `RangeError`. Ruby's `Matrix::Scalar` works the same way: `coerce`
+      # reaches time's impls with a number on the left without a refinement
+      # of Integer and Float, which every caller's file would need to bring
+      # in with `using`.
       class Scalar
         @number: Numeric
 

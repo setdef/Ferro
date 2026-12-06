@@ -158,8 +158,7 @@ macro_rules! held {
         impl Default for $wrapper {
             /// What Ruby's allocator makes before `initialize_copy` or
             /// `_load_data` replaces it: a value time's public API also
-            /// builds (`gems/time/docs/contributors/design.md`,
-            /// "Mutable values").
+            /// builds.
             fn default() -> Self {
                 Self::live($placeholder)
             }
@@ -199,8 +198,7 @@ fn consuming(name: &str) -> Result<&'static str, Failure> {
     })
 }
 
-/// time's two `Rev` types, which Ruby holds in one class
-/// (`gems/time/docs/contributors/design.md`, "Rev").
+/// time's two `Rev` types, which Ruby holds in one class.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Reversed {
     /// `Rev<MonthIter>`.
@@ -259,8 +257,8 @@ pub trait Cycle: Clone + PartialEq + Debug {
     /// `Iterator::any`, over the numbers.
     fn any_numbers(&mut self, f: &mut dyn FnMut(u8) -> bool) -> bool;
 
-    /// `max`, `min`, and `is_sorted`, which only month iterators have
-    /// (`gems/time/docs/contributors/design.md`, "Rev").
+    /// `max`, `min`, and `is_sorted`, which only month iterators have,
+    /// since `Weekday` has no order.
     fn ordered(&self) -> Option<Ordered>;
 }
 
@@ -550,8 +548,7 @@ where
 /// `count` or `last` on one of the infinite iterators: each takes the
 /// iterator by value, so it is used up, and then time panics, so the gem
 /// refuses with `RangeError` and time's message, never calling it
-/// (`gems/time/docs/contributors/design.md`,
-/// "Methods that take the iterator by value").
+/// (`gems/time/docs/contributors/design.md`, "Panics").
 fn cycle_infinite<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<(), Error>
 where
     H::Inner: Cycle,
@@ -572,8 +569,7 @@ where
 /// overrides (`src/iter/month_iter.rs:81-95`), yielding each item's number
 /// to the block. `yield_value` runs the block under `rb_protect`, so an
 /// exception or a `break` comes back as an `Err`, which stops time's loop
-/// and resumes in Ruby once this returns
-/// (`gems/time/docs/contributors/design.md`, "all and any"). time's overrides
+/// and resumes in Ruby once this returns. time's overrides
 /// leave the iterator unchanged, so nothing is written back.
 fn cycle_test<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<bool, Error>
 where
@@ -712,8 +708,8 @@ macro_rules! native_class {
         let class = $native.define_class($name, $ruby.class_object())?;
         class.define_alloc_func::<$wrapper>();
         // Resolve magnus's lazy class lookup now, on the main Ractor, so no
-        // Ractor races for it (gems/time/docs/contributors/design.md, "The GVL
-        // and Ractors").
+        // Ractor races for it (docs/contributors/design/translation.md,
+        // "Ractors").
         let _ = <$wrapper as magnus::TypedData>::class($ruby);
         class.define_method("initialize_copy", method!(initialize_copy::<$wrapper>, 1))?;
         class.define_private_method("_dump_data", method!(dump_data::<$wrapper>, 0))?;

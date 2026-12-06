@@ -38,7 +38,7 @@ pub enum Failure {
     /// (`gems/time/docs/contributors/design.md`, "Panics").
     Range(String),
     /// Ruby's `TypeError`: what Rust's compiler would refuse
-    /// (`gems/time/docs/contributors/design.md`, "Compile-time errors").
+    /// (`gems/time/docs/contributors/design.md`, "Panics").
     Type(String),
     /// Ruby's `ArgumentError`.
     Argument(String),

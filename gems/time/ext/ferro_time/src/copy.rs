@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The copy another Ractor gets of a mutable value, `Parsed` or an
-//! iterator (`gems/time/docs/contributors/design.md`,
-//! "Copies between Ractors").
+//! iterator.
 //!
 //! Ruby 4.0 copies an unshareable object for another Ractor with `clone`,
 //! which runs `initialize_copy` (Ruby v4.0.9 `ractor.c`, `copy_enter`).
@@ -18,7 +17,10 @@
 //! variables. `_dump_data` answers a `Snapshot`, a frozen, shareable clone
 //! of the value, which Ruby hands to the receiver as it is, since it is
 //! shareable, and `_load_data` clones it into the new object, as
-//! `initialize_copy` does.
+//! `initialize_copy` does. A snapshot holds Rust's value rather than
+//! what the public API reads of it, since time keeps the iterators' fields
+//! private and a `DateIter` that `nth` ran past its end has a state no
+//! constructor makes.
 //!
 //! Marshal calls the same hooks, and time has no format of its own for
 //! these values, so a `Snapshot` refuses Marshal in the words Ruby used
@@ -99,8 +101,8 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     let class = native.define_class("Snapshot", ruby.class_object())?;
     class.undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (gems/time/docs/contributors/design.md, "The GVL and
-    // Ractors").
+    // races for it (docs/contributors/design/translation.md,
+    // "Ractors").
     let _ = <Snapshot as magnus::TypedData>::class(ruby);
     class.define_private_method("_dump_data", method!(refuse_marshal, 0))?;
     Ok(())

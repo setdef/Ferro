@@ -9,7 +9,7 @@ require "test_helper"
 
 # The local offset comes from the system's time-zone rules, as Ruby's own
 # Time#utc_offset does, and refresh_tz runs only where time can prove it
-# sound (gems/time/docs/contributors/design.md, "The local offset").
+# sound.
 class TestLocalOffset < Minitest::Test
   include TimeSuite
 

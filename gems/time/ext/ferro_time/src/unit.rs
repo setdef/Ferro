@@ -62,7 +62,8 @@ per_table! {
 
 /// The diagnostic time-core gives when `larger` does not hold a whole
 /// number of `small` (`#[diagnostic::on_unimplemented]`, `src/unit.rs:167`),
-/// with the types' names (`gems/time/docs/contributors/design.md`, "Units").
+/// with the types' bare names, since the paths rustc fills in depend on how
+/// the caller imported the types, which no Ruby caller does.
 fn not_a_multiple(larger: &str, small: &str) -> String {
     format!("`{larger}` is not an integer multiple of `{small}`")
 }

@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `parsing::Parsed`, time's parser state, and every `parse_with_defaults`
-//! and `TryFrom<Parsed>` (time 0.3.55 `src/parsing/parsed.rs`;
-//! `gems/time/docs/contributors/design.md`, "Parsed").
+//! and `TryFrom<Parsed>` (time 0.3.55 `src/parsing/parsed.rs`).
 //!
 //! A Ruby `Parsed` is mutable, as Rust's `&mut self` setters make it, so the
 //! native value sits behind a `Mutex`. The lock is held only to copy the
@@ -433,7 +432,7 @@ impl Checked for OffsetDateTime {}
 
 /// Refuses a `UtcDateTime` whose UTC instant leaves the range, before
 /// time's `to_utc` panics on it (`gems/time/docs/contributors/design.md`,
-/// "The leap second time's public API cannot refuse"). A `Timestamp` built
+/// "Panics"). A `Timestamp` built
 /// without a Unix timestamp takes the same `UtcDateTime` conversion first
 /// (`src/parsing/parsed.rs:1395-1410`), so it is refused the same way.
 ///
@@ -587,8 +586,8 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
         .define_class("Parsed", ruby.class_object())?;
     class.define_alloc_func::<NParsed>();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (gems/time/docs/contributors/design.md, "The GVL and
-    // Ractors").
+    // races for it (docs/contributors/design/translation.md,
+    // "Ractors").
     let _ = <NParsed as magnus::TypedData>::class(ruby);
     class.define_method("initialize_copy", method!(initialize_copy, 1))?;
     class.define_private_method("_dump_data", method!(dump_data, 0))?;

@@ -7,10 +7,9 @@
 
 require "test_helper"
 
-# The Ruby side of the format-item tree (gems/time/docs/contributors/design.md,
-# "Format items"): what Rust's type checker and visibility give a Rust caller,
-# the hidden alias left unbound, the conversions time's tests leave out, and
-# the nesting limit.
+# The Ruby side of the format-item tree: what Rust's type checker and
+# visibility give a Rust caller, the hidden alias left unbound, the
+# conversions time's tests leave out, and the nesting limit.
 class TestFormatItems < Minitest::Test
   include TimeSuite
 
@@ -95,8 +94,7 @@ class TestFormatItems < Minitest::Test
 
   # Every item and component variant is a tuple variant in Rust, so its one
   # field is positional: deconstruct and to_a give it, and no reader names
-  # it (docs/contributors/design/translation.md;
-  # gems/time/docs/contributors/design.md, "Items and components").
+  # it (docs/contributors/design/translation.md).
   def test_a_variants_field_is_positional
     day = C::Day.new(M::Day.default)
     literal = B::StringLiteral.new("-")

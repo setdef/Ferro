@@ -10,7 +10,7 @@ require "open3"
 
 # What Timestamp promises beyond time's own tests (test_port_timestamp.rb):
 # its Ruby contracts, its interop with UtcDateTime, OffsetDateTime, and
-# Ruby's ::Time (gems/time/docs/contributors/design.md, "Timestamp"), the same
+# Ruby's ::Time, the same
 # results as UtcDateTime for formatting and parsing, and the refusal of every
 # input time would panic on (gems/time/docs/contributors/design.md, "Panics").
 class TestTimestamp < Minitest::Test

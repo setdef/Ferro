@@ -19,8 +19,7 @@ require "test_helper"
 # +rstest+ template lists (and every value of a second +#[values]+ list),
 # so a failure names the case. A +#[should_panic(expected = "infinite")]+
 # test asserts the +RangeError+ the gem raises instead, with time's
-# message (gems/time/docs/contributors/design.md,
-# "Methods that take the iterator by value").
+# message (gems/time/docs/contributors/design.md, "Panics").
 class TestPortWeekdayIter < Minitest::Test
   include TimeSuite
 

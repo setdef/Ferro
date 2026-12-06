@@ -64,7 +64,7 @@ class TestDeprecated < Minitest::Test
 
   # The two variants whose one field is +Infallible+ have no value, so
   # their classes have no instance (gems/time/docs/contributors/design.md,
-  # "Variants no value can have"), and each sits under its enum's class, where
+  # "Errors"), and each sits under its enum's class, where
   # +rescue+ finds it.
   def test_the_infallible_variants_have_no_instances
     [T::Error, T::Error::Parse].each do |enum|

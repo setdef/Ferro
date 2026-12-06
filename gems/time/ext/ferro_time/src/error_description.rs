@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! std's `Error::description` for time's error types
-//! (`docs/contributors/design/translation.md`, the row for std's `Error`;
-//! `gems/time/docs/contributors/design.md`, "std's Error").
+//! (`docs/contributors/design/translation.md`, the row for std's `Error`).
 //!
 //! time implements `core::error::Error` for eleven types
 //! (`src/error/*.rs`), and none of the impls writes `description`, so each

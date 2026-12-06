@@ -1,14 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! An integer argument, taken as Rust's type checker takes one
-//! (`gems/time/docs/contributors/design.md`, "Numbers").
+//! An integer argument, taken as Rust's type checker takes one.
 //!
 //! magnus converts any Numeric to a Rust integer through Ruby's `to_int`,
 //! which cuts a Float or a Rational toward zero, where Rust's compiler
 //! would refuse the float. So the native layer refuses every Numeric that
 //! is not an Integer with Ruby's `TypeError` first, and leaves the rest,
-//! the range check included, to magnus.
+//! the range check included, to magnus. It is the one argument check the
+//! native layer makes rather than the Ruby side, because every integer
+//! argument crosses here, in a parameter's type (`Int<i32>`), where a
+//! check in Ruby would be repeated in each of the hundred or so methods
+//! that take one.
 
 use magnus::{prelude::*, Error, Ruby, TryConvert, Value};
 

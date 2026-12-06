@@ -8,7 +8,7 @@
 require "test_helper"
 
 # The Ruby side of Parsing::Parsed and parse_with_defaults
-# (gems/time/docs/contributors/design.md, "Parsed"): mutation and copies,
+# mutation and copies,
 # refusals, and what Rust's types give a Rust caller.
 class TestParsed < Minitest::Test
   include TimeSuite
@@ -51,7 +51,7 @@ class TestParsed < Minitest::Test
 
   # Ruby 4.1 copies a Parsed for another Ractor through _dump_data and
   # _load_data, which Ruby 4.0 never calls; driven here as Ruby 4.1 drives
-  # them (gems/time/docs/contributors/design.md, "Copies between Ractors").
+  # them (ext/ferro_time/src/copy.rs).
   # time derives no equality for Parsed, so its Debug text compares them.
   def test_the_ractor_copy_hooks_copy_a_parsed
     parsed = Parsed.new.with_year(2019).with_day(3)
@@ -81,7 +81,7 @@ class TestParsed < Minitest::Test
 
   # The native layer refuses a frozen Parsed too, so no path past the Ruby
   # guard can change one
-  # (gems/time/docs/contributors/design.md, "Mutable values").
+  # (sig/ferro/time/internal.rbs, the iterators' frozen check).
   def test_the_native_layer_refuses_a_frozen_parsed
     native = T.const_get(:Native)
     arguments = T.const_get(:Arguments)
@@ -182,8 +182,7 @@ class TestParsed < Minitest::Test
   # time's TryFrom<Parsed> for UtcDateTime calls the panicking to_utc
   # (src/parsing/parsed.rs:1336-1341); the gem refuses first, with
   # to_utc's message, at both ends of the range
-  # (gems/time/docs/contributors/design.md,
-  # "The leap second time's public API cannot refuse"). With large-dates the
+  # (gems/time/docs/contributors/design.md, "Panics"). With large-dates the
   # years run to six digits, which version 3 reads only with
   # <tt>range:extended</tt>, and then with a sign.
   def test_a_utc_date_time_past_the_range_is_refused_with_times_message

@@ -5,8 +5,7 @@
 //! Ruby's `::Time` as `SystemTime` (time 0.3.55 `src/timestamp.rs`,
 //! `src/interop/timestamp_utcdatetime.rs`,
 //! `src/interop/offsetdatetime_timestamp.rs`,
-//! `src/interop/systemdatetime_timestamp.rs`;
-//! `gems/time/docs/contributors/design.md`, "Timestamp").
+//! `src/interop/systemdatetime_timestamp.rs`).
 //!
 //! A `Timestamp` holds a Unix time in seconds and nanoseconds, over the
 //! range of a `UtcDateTime`. Its readers, `replace_*`, and arithmetic

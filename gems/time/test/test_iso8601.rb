@@ -7,11 +7,11 @@
 
 require "test_helper"
 
-# Iso8601 with any Config (gems/time/docs/contributors/design.md,
-# "Formatting and parsing"). The extension's iso8601::tests checks the gem's
-# composition against time's own formatter; these check the Ruby side:
-# Config's setters, what each configuration writes, the refusals Rust's
-# compiler would make, and the strings Tokra's notification plugin reads.
+# Iso8601 with any Config (ext/ferro_time/src/iso8601.rs). The
+# extension's iso8601::tests checks the gem's composition against time's
+# own formatter; these check the Ruby side: Config's setters, what each
+# configuration writes, the refusals Rust's compiler would make, and the
+# strings Tokra's notification plugin reads.
 class TestIso8601 < Minitest::Test
   include TimeSuite
 
@@ -147,8 +147,7 @@ class TestIso8601 < Minitest::Test
     assert_raises(TypeError) { offset(1).format(WellKnown::Rfc2822) }
   end
 
-  # format_into keeps what time wrote before it stopped
-  # (gems/time/docs/contributors/design.md, "Formatting and parsing").
+  # format_into keeps what time wrote before it stopped.
   def test_format_into_keeps_the_parts_written_before_a_failure
     output = +"> "
     value = datetime(2021, 1, 2, 3, 4, 5).assume_offset(offset(0, 0, 1))

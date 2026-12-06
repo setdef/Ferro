@@ -13,7 +13,7 @@ require "test_helper"
 # under more than one class: a ComponentRange inside a parse is
 # Error::Parse::TryFromParsed::ComponentRange, not Error::ComponentRange.
 # These conversions relate them as the crate's do
-# (gems/time/docs/contributors/design.md, "Conversions and source").
+# (gems/time/docs/contributors/design.md, "Errors").
 class TestErrorConversions < Minitest::Test
   include TimeSuite
 

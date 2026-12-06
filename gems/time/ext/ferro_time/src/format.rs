@@ -9,8 +9,7 @@
 //! A description crosses from Ruby as one of four things: a wrapped
 //! `FormatDescriptionV3`, the Symbol `:rfc2822` or `:rfc3339`, an
 //! `Iso8601` configuration's seven settings in an Array, or format items
-//! (`items::Items`, `gems/time/docs/contributors/design.md`,
-//! "Crossing to Rust").
+//! (`items::Items`).
 
 use std::io;
 
@@ -304,9 +303,7 @@ where
 
 /// `parse_borrowed::<VERSION>` or `parse_owned::<VERSION>`
 /// (`src/format_description/parse/mod.rs:116-187`) for any version but 1
-/// and 2, whose items `items.rs` parses
-/// (`gems/time/docs/contributors/design.md`,
-/// "Versions 1 and 2, and strftime"). Version 3 returns a
+/// and 2, whose items `items.rs` parses. Version 3 returns a
 /// `FormatDescriptionV3`; any other fails time's `assert_version!`, which
 /// Rust's compiler would refuse.
 fn format_description_parse(
@@ -367,8 +364,8 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
         .define_class("FormatDescriptionV3", ruby.class_object())?
         .undef_default_alloc_func();
     // Resolve magnus's lazy class lookup now, on the main Ractor, so no Ractor
-    // races for it (gems/time/docs/contributors/design.md, "The GVL and
-    // Ractors").
+    // races for it (docs/contributors/design/translation.md,
+    // "Ractors").
     let _ = <NFormat as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "format_description_parse",

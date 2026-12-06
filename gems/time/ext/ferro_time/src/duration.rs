@@ -356,8 +356,9 @@ fn duration_op(
 }
 
 /// An Integer scalar, as the `i32` impl takes it, Rust's type for an
-/// integer literal; magnus raises `RangeError` outside it
-/// (`gems/time/docs/contributors/design.md`, "Numbers").
+/// integer literal; magnus raises `RangeError` outside it. The other
+/// integer impls reinterpret large unsigned values as negative, so
+/// `duration * 200` through the `u8` impl would multiply by -56.
 fn scalar(value: Value) -> Result<i128, Error> {
     integer::<i32>(value).map(i128::from)
 }

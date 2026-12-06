@@ -19,7 +19,7 @@ using Ferro::Time::FormatDescription::SliceEquality
 
 # time's impls between format items and slices, under the refinement of
 # Array that binds them (gems/time/docs/contributors/design.md,
-# "Items and components"), with the cases of time's
+# "Refinements"), with the cases of time's
 # <tt>tests/integration/format_description.rs</tt>.
 class TestSliceConversions < Minitest::Test
   include TimeSuite

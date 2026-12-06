@@ -5,8 +5,7 @@
 //! refinements (`docs/contributors/design/translation.md`): `NumericalDuration`
 //! on `i64` and `f64`, `NumericalStdDuration` on `u64` and `f64`, and
 //! `SystemTimeExt` on `SystemTime`, Ruby's `::Time`, and `InstantExt` on
-//! std's `Instant`, Ruby's monotonic seconds
-//! (`gems/time/docs/contributors/design.md`, "std's Instant").
+//! std's `Instant`, Ruby's monotonic seconds.
 //! `NumericalDuration`'s `i64` impl calls `SignedDuration`'s own constructors
 //! (`src/ext/numerical_duration.rs:79-125`), so Ruby's Integer refinement
 //! calls `Native.duration_unit`.

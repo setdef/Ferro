@@ -212,10 +212,8 @@ class TestIter < Minitest::Test
   end
 
   # A consumed iterator raises IOError on any later use, as a closed IO
-  # does (docs/contributors/design/translation.md;
-  # gems/time/docs/contributors/design.md,
-  # "Methods that take the iterator by value"), naming the method that
-  # consumed it.
+  # does (docs/contributors/design/translation.md, the consumed-value
+  # row), naming the method that consumed it.
   def test_a_method_that_takes_the_iterator_by_value_uses_it_up
     consumers.each do |type, make, methods|
       methods.each do |method|
@@ -548,8 +546,7 @@ class TestIter < Minitest::Test
 
   # Ruby 4.1 copies an iterator for another Ractor through its Marshal
   # hooks, _dump_data on the original and _load_data on an object it
-  # allocates (gems/time/docs/contributors/design.md,
-  # "Copies between Ractors"). Ruby 4.0 copies no Enumerator to another
+  # allocates (ext/ferro_time/src/copy.rs). Ruby 4.0 copies no Enumerator to another
   # Ractor and never calls them, so they are driven here as Ruby 4.1 drives
   # them, on every Ruby; test_ractor.rb sends the iterators themselves.
   def test_the_ractor_copy_hooks_copy_an_iterator_where_it_stands

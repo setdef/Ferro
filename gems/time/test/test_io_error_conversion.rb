@@ -11,7 +11,7 @@ using Ferro::Time::Error::Format::IoErrorConversion
 
 # time's TryFrom<Format> for std::io::Error, on Ruby's IOError and
 # SystemCallError under the refinement (gems/time/docs/contributors/design.md,
-# "io::Error").
+# "Refinements").
 class TestIoErrorConversion < Minitest::Test
   E = Ferro::Time::Error
 
