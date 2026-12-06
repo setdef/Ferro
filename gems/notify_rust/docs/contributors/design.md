@@ -785,7 +785,6 @@ main run loop. Until then each firing finds the notification settled and
 changes nothing, since the crate answers for a notification no longer in
 its table as for one already done (`src/bridge.rs:102-118`, `:158-175`).
 
-
 ### Forking
 
 A process that holds a Linux notification handle and forks has a child
@@ -1374,6 +1373,8 @@ refusing a frozen notification (`FrozenError`) and anything but a
 `Snapshot` (`TypeError`). Marshal calls the same hook, and notify-rust
 gives a `Notification` no serialized form, so `Snapshot#marshal_dump`
 raises the `TypeError` Ruby raises for a typed data object with no hook.
+Ruby 4.0 never calls these hooks for a Ractor, so there they serve
+Marshal alone.
 
 `Init_` resolves magnus's lazy class lookup for each wrapped type, the
 `Notification`, the `Image` on Linux, and each platform's handle, on the
