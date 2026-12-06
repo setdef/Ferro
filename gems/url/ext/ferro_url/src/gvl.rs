@@ -60,9 +60,8 @@
 //! release waits for each thread that wants it to use up its time slice,
 //! which Ruby warns about for short calls (`thread.c:1721-1723`).
 //!
-//! The design is ferro-arboard's (`gems/arboard`;
-//! `gems/arboard/docs/contributors/design.md`, "The GVL and the clipboard's
-//! lock"). magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this
+//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`).
+//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this
 //! module calls rb-sys directly.
 
 use std::ffi::c_void;
