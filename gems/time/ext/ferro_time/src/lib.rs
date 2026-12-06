@@ -157,8 +157,8 @@ pub(crate) fn namespace(ruby: &Ruby) -> Result<RModule, Error> {
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Time::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "The extension says how
-/// it was built"). A test checks the names against the table.
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 1] = [("large-dates", cfg!(feature = "large-dates"))];
 
 /// `Native.features`: the features of the gem's `[features]` table this
