@@ -78,4 +78,39 @@ class TestImageError < Minitest::Test
       assert_includes error.message, error.source.message
     end
   end
+
+  # The array that holds the source is made after the strings it holds, and
+  # each allocation can start a collection, which reads Ruby's stack but not
+  # Rust's heap. A string held only in a Rust Vec is then freed, and its
+  # slot given to the next object, so the message of the source reads as
+  # something else, or the collector marks a freed slot. Collecting at every
+  # allocation reaches both branches of the native layer's `held_source`:
+  # an `io::Error` the image crate wraps (a missing file), and any other
+  # error (a file that does not decode).
+  def test_the_source_survives_a_collection_while_its_array_is_made
+    skip_unless_platform(:linux)
+    errors, = in_child(<<~RUBY)
+      require "tmpdir"
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "bad.png")
+        File.binwrite(path, "not a png")
+        missing = File.join(dir, "missing.png")
+        GC.stress = true
+        seen = [path, missing].flat_map do |file|
+          200.times.map do
+            Ferro::NotifyRust::Image.open(file)
+          rescue Ferro::NotifyRust::ImageError::CantOpen => error
+            [error.source.class.name, error.source.message, error.message]
+          end
+        end
+        GC.stress = false
+        seen.uniq.map { |klass, text, message| [klass, text.sub(dir, "DIR"), message.include?(text)] }
+      end
+    RUBY
+    assert_equal 2, errors.size, errors.inspect
+    runtime, errno = errors.partition { |klass, _| klass == "RuntimeError" }.map(&:first)
+    refute_empty runtime[1]
+    assert runtime[2]
+    assert_equal "Errno::ENOENT", errno[0]
+  end
 end

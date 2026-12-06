@@ -1190,7 +1190,12 @@ for it. An `io::Error` it wraps (the image crate's `IoError`, whose own
 other image error, a file that does not decode, is a `RuntimeError` with its
 `Display` text. The native layer keeps that value when it raises `CantOpen`
 (`@source`, `linux.rs`), since a Ruby-made `CantOpen` holds nothing to ask:
-its `source` is `nil`. Binding the `image` crate's error as a class and
+its `source` is `nil`. The tag it builds travels to `ary_new_from_values` in
+an array on the stack, as the hint tags do (`hint_to_ruby`, `values.rs`),
+never in a `Vec`: the String is made before the Array, whose allocation can
+start a collection, and the collector scans the machine stack but not Rust's
+heap (magnus 0.9.4 `README.md:458-467`). `test_image_error.rb` collects at
+every allocation while it raises both branches. Binding the `image` crate's error as a class and
 leaving `source` unbound were weighed and lost: the row names the built-in
 classes, and the row's "impossible" case needs a value no Ruby class can
 hold.

@@ -129,19 +129,23 @@ fn held_source(ruby: &Ruby, failure: &ImageError) -> Option<Value> {
     use std::error::Error as _;
     let held = failure.source()?;
     let text = held.to_string();
-    let values: Vec<Value> = if format!("{held:?}").starts_with("IoError(") {
-        vec![
+    // The array is made last, from values that sit in an array on the
+    // stack, never in a `Vec`: the string is made before the array, and
+    // allocating the array can start a collection, which scans the machine
+    // stack but not Rust's heap (magnus 0.9.4 `README.md:458-467`).
+    let tag = if format!("{held:?}").starts_with("IoError(") {
+        ruby.ary_new_from_values(&[
             ruby.to_symbol("io").as_value(),
             os_code(&text).map_or_else(|| ruby.qnil().as_value(), |code| ruby.into_value(code)),
             ruby.str_new(&text).as_value(),
-        ]
+        ])
     } else {
-        vec![
+        ruby.ary_new_from_values(&[
             ruby.to_symbol("text").as_value(),
             ruby.str_new(&text).as_value(),
-        ]
+        ])
     };
-    Some(ruby.ary_new_from_values(&values).as_value())
+    Some(tag.as_value())
 }
 
 /// The OS error code that an `io::Error`'s `Display` text ends with,
