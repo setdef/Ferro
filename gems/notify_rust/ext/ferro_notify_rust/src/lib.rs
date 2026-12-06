@@ -71,8 +71,8 @@ use std::path::PathBuf;
 ///
 /// They are the gem's `[features]` table (`Cargo.toml`), `test-hooks`
 /// and `default` aside, for `Ferro::NotifyRust::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "The extension says how
-/// it was built"). A test checks the names against the table.
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts"). A test checks the names against the table.
 pub const FEATURES: [(&str, bool); 4] = [
     ("z", cfg!(feature = "z")),
     ("preview-macos-un", cfg!(feature = "preview-macos-un")),

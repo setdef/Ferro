@@ -40,7 +40,7 @@
 //! with the name of the call that retired the lock.
 //!
 //! This module is ferro-arboard's `lock.rs`
-//! (`gems/arboard/docs/contributors/design.md`, "The clipboard's lock"), grown
+//! (`gems/arboard/ext/ferro_arboard/src/lock.rs`), grown
 //! from one turn to a reader-writer lock. Its author, Kerrick Long, licenses
 //! this copy as MIT OR Apache-2.0 with the rest of ferro-notify_rust.
 

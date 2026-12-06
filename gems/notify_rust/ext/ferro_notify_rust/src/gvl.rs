@@ -56,9 +56,8 @@
 //! work never sees a `Ruby` handle. It catches its own panics, since a
 //! panic cannot unwind out of the `extern "C"` function Ruby calls.
 //!
-//! This module is ferro-arboard's (`gems/arboard`;
-//! `gems/arboard/docs/contributors/design.md`, "The GVL and the clipboard's
-//! lock"), with the future wait of ferro-rfd's
+//! This module is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`),
+//! with the future wait of ferro-rfd's
 //! (`gems/rfd/docs/contributors/design.md`, "Futures"). Their author, Kerrick
 //! Long, licenses this copy as MIT OR Apache-2.0 with the rest of
 //! ferro-notify_rust. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`,
