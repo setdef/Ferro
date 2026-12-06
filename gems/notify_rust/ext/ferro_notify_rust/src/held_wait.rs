@@ -7,9 +7,7 @@
 //! The waits for the person (`NotificationHandle#wait_for_action` and its
 //! kin) end when a toast does, and on a machine with no desktop session
 //! Windows ends the toast at once, so a test that needs a wait still
-//! running when it interrupts it cannot lean on one
-//! (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
-//! macOS and Windows"). [`hold`] makes the same call the handle's waits do,
+//! running when it interrupts it cannot lean on one. [`hold`] makes the same call the handle's waits do,
 //! `wait_thread::run`, around a wait that ends only when [`release`] is
 //! called, on every system.
 

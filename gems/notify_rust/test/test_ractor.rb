@@ -9,7 +9,7 @@ require "test_helper"
 
 # notify-rust's Notification is Send and Sync, so the extension is marked
 # Ractor-safe and a frozen Notification may cross Ractors
-# (gems/notify_rust/docs/contributors/design.md, "Ractors"). Without
+# (the SAFETY comment in lib.rs). Without
 # rb_ext_ractor_safe, every native call from a non-main Ractor raises
 # Ractor::UnsafeError.
 #

@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs one of notify-rust's waits for the person on a thread of its own,
-//! so that an interrupt and the process's exit end the Ruby call
-//! (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
-//! Linux" and "A wait for the person on macOS and Windows").
+//! so that an interrupt and the process's exit end the Ruby call.
 //!
 //! Linux's `handle_action` waits for the notification server's
 //! `ActionInvoked` or `NotificationClosed` signal (`src/xdg/zbus_rs.rs:117-176`

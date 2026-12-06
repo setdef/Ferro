@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Runs notify-rust's work with Ruby's global VM lock released
-//! (`gems/notify_rust/docs/contributors/design.md`, "The GVL").
+//! Runs notify-rust's work with Ruby's global VM lock released.
 //!
 //! Showing a notification talks to D-Bus, the notification center, or a
 //! toast, and waiting for one waits for a person, so holding the GVL
@@ -47,8 +46,10 @@
 //! The comment at `thread.c:1694-1699` calls that check after the work
 //! finished harmful and recommends `rb_thread_call_without_gvl2` instead.
 //! That function was rejected: it skips the work while any interrupt is
-//! pending, which led to running the work with the GVL held
-//! (`gems/notify_rust/docs/contributors/design.md`, "The GVL").
+//! pending, and inside a user-defined `Exception#backtrace`, where a thread
+//! runs no interrupts, one stays pending, so the work would never run.
+//! Running it with the GVL held instead would stop every other thread for
+//! as long as a person takes to answer.
 //!
 //! The work runs with no Ruby API in reach: callers convert every argument
 //! to Rust values first and build Ruby values after it returns, and the
@@ -386,8 +387,7 @@ pub fn poll_until<T>(
 
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Waits for `poll` to be ready with the GVL released, letting Ruby interrupt
-/// the wait (`gems/notify_rust/docs/contributors/design.md`, "Which waits an
-/// interrupt can end").
+/// the wait.
 ///
 /// Returns the ready value, or the payload of a panic in `poll`, or the
 /// exception an interrupt raised; then the caller still holds whatever

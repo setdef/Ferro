@@ -22,16 +22,14 @@ notify-rust = { version = "=4.19.0", default-features = false, features = ["imag
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
-# chrono, notify-rust's own, to build the DateTime `schedule` takes
-# (gems/notify_rust/docs/contributors/design.md, "Conversions").
+# chrono, notify-rust's own, to build the DateTime `schedule` takes.
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
 # notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
 # pins for it: notify-rust returns mac-usernotifications's settings types
 # without exporting their names, and one of its errors holds futures-channel's
 # Canceled, so the native layer names them through their crates to build the
-# values Ruby holds (gems/notify_rust/docs/contributors/design.md,
-# "Dependencies").
+# values Ruby holds.
 mac-usernotifications = { version = "0.3.1", optional = true }
 futures-channel = { version = "0.3.34", optional = true }
 

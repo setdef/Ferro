@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A D-Bus connection that cannot open because the process has no file
-//! descriptor left, and the one retry Ruby's own `IO` makes for it
-//! (`gems/notify_rust/docs/contributors/design.md`, "Descriptors").
+//! descriptor left, and the one retry Ruby's own `IO` makes for it.
 //!
 //! A Rust caller's `NotificationHandle` closes its connection when it drops,
 //! so a loop of `show` calls holds one connection at a time. A Ruby handle
@@ -22,8 +21,8 @@
 //! `write` nor `read` on an open socket fails with `EMFILE` or `ENFILE`.
 //!
 //! dbus-rs's connection opens through libdbus, which words the same
-//! failures with the C library's own text, and the retry is safe there for
-//! the reason the design document gives: `Connection::get_private` is the
+//! failures with the C library's own text, and the retry is safe there
+//! too: `Connection::get_private` is the
 //! first call of every path that opens one, and it sends nothing.
 
 use magnus::Ruby;

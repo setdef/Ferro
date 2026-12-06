@@ -10,8 +10,7 @@ require "test_helper"
 # A Ruby program can end a wait for the person with Timeout, with
 # Thread#kill, and by exiting, whatever system it runs on, because the
 # wait runs on a thread of the gem's that the calling thread leaves
-# (wait_thread.rs; gems/notify_rust/docs/contributors/design.md, "A wait for
-# the person on macOS and Windows"). The handle's own waits end when the
+# (wait_thread.rs). The handle's own waits end when the
 # toast does, which Windows does at once on a machine with no desktop
 # session, so desktop/test_handle_wait_interrupt.rb cannot count on one
 # there. These tests make the same call around a wait they release

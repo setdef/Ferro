@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The process's main thread and its run loop, for a wait for the person on
-//! NS (`gems/notify_rust/docs/contributors/design.md`, "A wait for the person
-//! on macOS and Windows").
+//! NS (`wait_thread.rs`).
 //!
 //! mac-notification-sys hears the person's answer through its delegate and
 //! a timer, both on the main thread's run loop (mac-notification-sys 0.6.15
@@ -11,7 +10,11 @@
 //! main thread finishes only while that loop runs, and a caller on the main
 //! thread is the one thread that can run it, so that caller runs it, a slice
 //! at a time, as the crate's own wait on the main thread does
-//! (`objc/notify.m:205-209`).
+//! (`objc/notify.m:205-209`). Ruby's unblocking function does not stop the
+//! loop with `CFRunLoopStop`, which stops whichever run is innermost, so it
+//! could end a run the crate's own timer makes from inside a slice
+//! (`resolveAutoDismiss`, `objc/notify.m:62-70`) instead of the gem's; the
+//! caller looks at Ruby's flag between slices instead.
 //!
 //! `CoreFoundation` and `libSystem` are linked into every macOS process
 //! that uses `AppKit`, which mac-notification-sys links; the gem declares

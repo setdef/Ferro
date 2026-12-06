@@ -133,6 +133,9 @@ module Ferro
       end
 
       def finalize
+        # Ruby passes the class, since magnus's class() answers the singleton
+        # class of an object that has one, and a copy must not inherit the
+        # receiver's singleton methods.
         __send__(:native_finalize, (Notification === self) ? self.class : Notification)
       end
 

@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! notify-rust's errors as Ruby exceptions
-//! (`gems/notify_rust/docs/contributors/design.md`, "Errors").
+//! notify-rust's errors as Ruby exceptions.
 //!
 //! notify-rust's `Error` keeps its `ErrorKind` in a private field and has no
 //! accessor (notify-rust 4.19.0 `src/error.rs:16-19`), so the variant is
@@ -138,8 +137,7 @@ pub struct Raise {
 /// The `ErrorKind` variants this build of notify-rust has, each a class
 /// under `Error` (`src/error.rs:24-50`). `MacUserNotifications` exists in
 /// a build with `preview-macos-un`, `Dbus` in one with `d` or
-/// `d_vendored`, and `Zbus` in one with `z`
-/// (`gems/notify_rust/docs/contributors/design.md`, "Errors").
+/// `d_vendored`, and `Zbus` in one with `z`.
 const KINDS: &[&str] = &[
     "Msg",
     #[cfg(all(
@@ -429,8 +427,7 @@ mod tests {
 
     /// notify-rust's error around mac-notification-sys's raises its own
     /// variant's class, with the inner error's text: notify-rust keeps the
-    /// inner error private, so no class is chosen by it
-    /// (`gems/notify_rust/docs/contributors/design.md`, "macOS errors").
+    /// inner error private, so no class is chosen by it.
     #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
     #[test]
     fn a_mac_notification_sys_error_raises_notify_rusts_variant() {
@@ -461,8 +458,7 @@ mod tests {
 
     /// With `preview-macos-un`, mac-usernotifications's error, which
     /// notify-rust re-exports as `MacOsError` there, raises notify-rust's
-    /// `MacUserNotifications` variant with its text
-    /// (`gems/notify_rust/docs/contributors/design.md`, "macOS errors").
+    /// `MacUserNotifications` variant with its text.
     #[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
     #[test]
     fn a_mac_usernotifications_error_raises_notify_rusts_variant() {

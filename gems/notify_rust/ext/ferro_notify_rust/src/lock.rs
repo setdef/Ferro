@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short
-//! (`gems/notify_rust/docs/contributors/design.md`, "The Linux handle's lock").
+//! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short.
 //!
 //! notify-rust's `NotificationHandle` waits and closes through `&self` and
 //! changes through `&mut self` (`src/xdg/mod.rs:67-354` at 4.19.0), and

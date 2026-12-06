@@ -26,9 +26,8 @@
 //! GVL back. The thread is never joined, and the process's exit ends it, as
 //! it ends a Rust program's.
 //!
-//! This is ferro-notify_rust's `wait_thread.rs` (`gems/notify_rust`;
-//! `gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
-//! Linux"), itself ferro-arboard's (`gems/arboard`;
+//! This is ferro-notify_rust's `wait_thread.rs` (`gems/notify_rust`), itself
+//! ferro-arboard's (`gems/arboard`;
 //! `gems/arboard/docs/contributors/design.md`, "A write that waits"), without
 //! the pumping of a main run loop and the turn with a clipboard. Their
 //! author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT with the

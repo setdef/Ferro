@@ -146,7 +146,9 @@ module NotifySuite
       end
 
       # Sends the signal +member+ of org.freedesktop.Notifications with
-      # +arguments+ (dbus-send's typed arguments), as a server would.
+      # +arguments+ (dbus-send's typed arguments), as a server would. dunst
+      # invokes an action other than the default only through its menu, so a
+      # test sends a named action's ActionInvoked this way.
       def signal(member, *)
         run("dbus-send", "--session", "--type=signal", "/org/freedesktop/Notifications",
           "org.freedesktop.Notifications.#{member}", *)

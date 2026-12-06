@@ -28,8 +28,7 @@ use crate::{capture, settle, values, Panic};
 pub trait Holds {
     /// Runs `operation` on the notification. Raises when there is none:
     /// `TypeError` for a notification only allocated, `IOError` for a handle a
-    /// consuming call used up (`gems/notify_rust/docs/contributors/design.md`,
-    /// "Consumed handles").
+    /// consuming call used up (`slot.rs`).
     fn with<R>(
         &self,
         ruby: &Ruby,
@@ -61,8 +60,7 @@ pub trait Holds {
 /// The Ruby `Ferro::NotifyRust::Notification`.
 ///
 /// notify-rust's `Notification` is `Send` and `Sync`; the `Mutex` lets a frozen
-/// one be shared between Ractors
-/// (`gems/notify_rust/docs/contributors/design.md`, "Ractors"). Every setter
+/// one be shared between Ractors (the `SAFETY` comment in `lib.rs`). Every setter
 /// runs with the GVL held and takes the lock only for its own call, so the lock
 /// is never held across a wait.
 ///
@@ -70,8 +68,10 @@ pub trait Holds {
 /// unwraps the executable's path, file name, and UTF-8 text (notify-rust 4.19.0
 /// `src/notification.rs:24-33`), and a panic inside magnus's `extern "C"`
 /// allocator would abort the process. So `initialize`, a method magnus guards,
-/// builds the notification under `capture`, and a panic raises `Error`
-/// (`gems/notify_rust/docs/contributors/design.md`, "Allocation").
+/// builds the notification under `capture`, and a panic raises `Error`.
+/// Undefining the allocator instead would take Ruby's `dup` and `clone`
+/// away, which would then need native versions that keep Ruby's semantics:
+/// singleton classes, instance variables, and `clone(freeze:)`.
 #[magnus::wrap(
     class = "Ferro::NotifyRust::Notification",
     free_immediately,

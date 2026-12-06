@@ -12,8 +12,7 @@ require "test_helper"
 # notify-rust's waits do, and a Ruby program can end each wait: by Timeout,
 # by Thread#kill, and by exiting, as test_handle_action_interrupt.rb has it
 # for NotifyRust.handle_action on Linux
-# (gems/notify_rust/docs/contributors/design.md, "A wait for the person on
-# macOS and Windows"). Each test runs a child Ruby, which test_helper's
+# (wait_thread.rs). Each test runs a child Ruby, which test_helper's
 # in_child kills if it cannot finish, so a wait that cannot end fails the
 # test and does not hang the suite. Nobody acts on the notification, so
 # only the interrupt or the exit can end the wait before macOS gives up on

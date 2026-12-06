@@ -5,8 +5,7 @@
 //! `UNUserNotificationCenter` handle, `show_async`, scheduling, the
 //! interruption level, the authorization and settings functions, and
 //! mac-notification-sys's two application functions, which notify-rust
-//! deprecates there (`gems/notify_rust/docs/contributors/design.md`, "Deprecated
-//! items" and "The bundle swap with preview-macos-un").
+//! deprecates there.
 //!
 //! notify-rust's `show`, `update`, and the waits block in
 //! mac-usernotifications's `block_on_current`, which on the main thread
@@ -48,8 +47,7 @@ pub const NAME: &str = "macos";
 /// `UNUserNotificationCenter` then throws an Objective-C exception that aborts
 /// the process. Once this is `true`, every call that would reach the center is
 /// refused with `NoBundleIdentifier`, what `check_bundle` reported before the
-/// swap (`gems/notify_rust/docs/contributors/design.md`, "The bundle swap with
-/// preview-macos-un").
+/// swap.
 static UNBUNDLED_BEFORE_SWAP: OnceLock<bool> = OnceLock::new();
 
 /// Whether a call that reaches `UNUserNotificationCenter` must be refused.
@@ -423,7 +421,7 @@ pub fn schedule_raw<T: Holds + TypedData>(
 
 /// `#native_schedule` (`src/notification.rs:521-528`), given the time's
 /// seconds since the epoch, which is what notify-rust reads of a chrono
-/// `DateTime` (`gems/notify_rust/docs/contributors/design.md`, "Conversions").
+/// `DateTime`.
 pub fn schedule<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -706,8 +704,7 @@ fn get_notification_settings(ruby: &Ruby) -> Result<RArray, Error> {
 /// notify-rust deprecates here: `nil`, or the mac-notification-sys error's
 /// `Display` and `Debug` texts, which Ruby raises as
 /// `Error::MacNotificationSys`, since notify-rust exports no name for that
-/// error in this build (`gems/notify_rust/docs/contributors/design.md`, "macOS
-/// errors"). Before the process's first call, it records whether `check_bundle`
+/// error in this build. Before the process's first call, it records whether `check_bundle`
 /// failed.
 fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<(String, String)>, Error> {
     let outcome = crate::capture(move || {

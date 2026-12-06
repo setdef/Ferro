@@ -2,16 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What notify-rust compiles for Windows: the toast handle and the `app_id` and
-//! `urgency` setters (`gems/notify_rust/docs/contributors/design.md`, "The
-//! Windows and UN handles").
+//! `urgency` setters.
 //!
 //! `show` builds and shows a toast, and the handle's waits block on a
 //! channel the toast's callbacks feed (notify-rust 4.19.0
 //! `src/windows.rs:14-48`, `:109-144`). Nothing outside notify-rust can
 //! close that channel, so the waits run on a thread of the gem's, which an
-//! interrupt does not wait for (`wait_thread.rs`;
-//! `gems/notify_rust/docs/contributors/design.md`, "A wait for the person on
-//! macOS and Windows").
+//! interrupt does not wait for (`wait_thread.rs`).
 
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
@@ -32,8 +29,7 @@ pub const NAME: &str = "windows";
 /// notify-rust's waits take `self` (`:111`, `:123`, `:136`), and so does the
 /// end of `show`'s block, where Rust drops it; afterwards every call raises
 /// `IOError` naming the call that took it
-/// (`gems/notify_rust/docs/contributors/design.md`, "Consumed handles";
-/// `docs/contributors/design/translation.md`).
+/// (`slot.rs`; `docs/contributors/design/translation.md`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",
     free_immediately,
