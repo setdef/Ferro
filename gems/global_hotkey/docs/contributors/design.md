@@ -169,9 +169,7 @@ held, and another manager could not register those hotkeys, which Carbon
 reports as `AlreadyRegistered`. A second manager can be made either way
 ("One copy per process"). Waiting for the maker to end would not do: under M:N scheduling, which
 every thread of a non-main Ractor runs under, a Ruby thread's end leaves
-its native thread in a pool, so no sign of an end ever comes. Tests of an
-M:N thread and of a Ractor free a manager and make a new one
-(`test/desktop/test_manager_owner_thread_mn.rb`).
+its native thread in a pool, so no sign of an end ever comes.
 
 On Windows the drop must run on the thread that made the manager: Win32's
 `DestroyWindow` cannot destroy a window another thread made, so run
@@ -213,12 +211,10 @@ to Win32: Microsoft documents that `RegisterHotKey` cannot associate a
 hot key with a window another thread created, so the call fails and
 global-hotkey returns `Error::OsError`, error 1408. `UnregisterHotKey`
 from another thread fails the same way, as `Error::FailedToUnRegister`,
-which Microsoft's documentation does not say. Tests show both, and that
-the hotkey stays registered after either
-(`test/desktop/test_windows_manager.rb`). And it can drop the handle,
-which `Owned` defers to the owner; a test frees a real manager on a
-second thread and shows its hotkey registered until the owner's next
-native call, and released after it. Neither touches the window.
+which Microsoft's documentation does not say; after either, the hotkey
+stays registered. And it can drop the handle, which `Owned` defers to
+the owner, so the hotkey stays registered until the owner's next native
+call. Neither touches the window.
 
 Clippy's `non_send_fields_in_send_ty` flags the same `HWND` field, so the
 impl carries an approved exception in `clippy_exceptions.rb`. The
@@ -230,8 +226,8 @@ with the Ruby object holding only a key, would need no `unsafe impl Send`
 and no Clippy exception. It lost for two reasons. A call from another
 thread would find no manager under the key, so the gem would raise an
 error global-hotkey never returns, where today the call reaches Win32 and
-fails with the crate's own `Error::OsError` or `Error::FailedToUnRegister`
-(`test/desktop/test_windows_manager.rb`). And the collector frees the
+fails with the crate's own `Error::OsError` or
+`Error::FailedToUnRegister`. And the collector frees the
 Ruby object on any thread, so the table would still have to hand a
 manager it frees to the thread that made it to drop, as `Owned` does.
 
@@ -278,11 +274,6 @@ runs no interrupts (`thread.c:2625`). A wait built on
 `rb_thread_call_without_gvl2` needs a fallback for the skipped work, and
 a fallback that polls the channel with the lock held stalls every other
 thread until an event comes.
-`test_a_wait_begun_while_raising_with_an_interrupt_pending_releases_the_gvl`
-and
-`test_a_recv_begun_while_raising_with_an_interrupt_pending_returns_the_event`
-begin a wait inside `Exception#backtrace` with `Thread#wakeup` pending,
-and pin the choice.
 
 The design is ferro-rfd's and ferro-arboard's
 ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "The GVL and the clipboard's lock").
@@ -304,18 +295,14 @@ Ready can be spurious (crossbeam's `Select::ready` says so), and another
 reader of the one channel can take the event first, so `try_recv` that
 finds the channel empty waits again, with the same deadline. A closed
 channel is ready too, and `try_recv` reports it. A message queued when
-the deadline passes is still taken, as `recv_timeout` takes it
-(`gvl.rs`, `a_message_queued_before_a_passed_deadline_is_ready`).
+the deadline passes is still taken, as `recv_timeout` takes it.
 
 Ruby's IO does not do this: `rb_thread_io_blocking_call` checks
 interrupts after a read returns (`thread.c:1986-1999` at v4.0.9), and one
 that raises there discards what the read took. Taking the event
 inside the wait, with `select!`, loses it to that check, since
 global-hotkey keeps its sender private (`src/lib.rs:87-88`) and nothing
-can put the event back. A Rust test pins the choice: it ends
-the read with an interrupt after the wait has run, and finds the event
-still in the channel
-(`an_interrupt_that_raises_after_the_wait_leaves_the_event_in_the_channel`).
+can put the event back.
 
 ### Manager calls on Linux
 
@@ -378,15 +365,10 @@ the work one call at a time. A compile-time check in `manager.rs` fails
 the build if it stops being `Sync`.
 
 The thread gets the call over a channel only once it has started, so if
-no thread can start, the call runs on the calling thread, as it did before
-the gem had such a thread, and an interrupt then takes effect when it
-returns. A panic in the call is caught on the thread, as any call's is,
-and raises `Error` in the caller ("Panics"). Rust tests in
-`wait_thread.rs` show each of those cases, and
-`test/test_linux_interrupt.rb` shows `Timeout`, `Thread#kill`,
-`Thread#raise`, a signal's handler, and the exit end a call that waits for
-a stopped X server, in a child Ruby, and that the manager answers again
-once the server does.
+no thread can start, the call runs on the calling thread, and an
+interrupt then takes effect when it returns. A panic in the call is
+caught on the thread, as any call's is,
+and raises `Error` in the caller ("Panics").
 
 ### Forking
 
@@ -396,8 +378,7 @@ X11 thread, and the crate's channel to it, which the child's copy of the
 manager still holds, never closes and never answers (`x11/mod.rs:42-52`).
 A Rust program that forks and calls `register` in the child deadlocks the
 same way, so this is the crate's behavior, not the gem's. A Rust process
-in that state still ends on SIGINT, and the gem's call, which could not
-be interrupted, did not.
+in that state still ends on SIGINT, so the gem's call must too.
 
 The gem keeps the crate's behavior and invents no error for it. Two
 things hold in the child:
@@ -405,8 +386,6 @@ things hold in the child:
 - Its call is the wait that "Manager calls on Linux" describes, which
   Ruby's interrupts end. `Timeout`, `Thread#kill`, and a signal end it,
   and Ctrl-C and SIGTERM end the child.
-  `test_a_forked_child_waiting_in_a_call_ends_on_a_signal` runs both
-  signals against a forked child.
 - A child makes a new manager, and does not use one it inherited. The
   manager's RDoc says so.
 
@@ -423,13 +402,13 @@ thread and an unregister on another do not wait for each other, though
 the crate asserts `Sync` for its manager (`:41-42`). A Rust program that
 shares the manager between threads reaches Carbon from several at once.
 
-Ruby's lock kept those calls one at a time until a frozen manager became
-shareable between Ractors ("Ractors"). Each Ractor has a separate GVL, so
+Within one Ractor the GVL keeps those calls one at a time, but a frozen
+manager is shareable between Ractors ("Ractors"). Each Ractor has a
+separate GVL, so
 two Ractors that share one manager can be inside Carbon together.
 `carbon.rs` closes that with one process-wide lock that every native
-call reaching Carbon takes: the manager's four methods and `new`
-(`manager.rs`, `Manager::with` and `manager_new`), and the `Drop` of
-`Platform`, which the graveyard runs (`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
+call reaching Carbon takes: the manager's four methods, `new`, and the
+deferred drop. A Ractor that finds it held waits its turn, as Ruby's
 `Mutex` makes a second thread wait, and as the error rule of
 [`translation.md`](../../../../docs/contributors/design/translation.md) asks of anything the gem adds.
 The crate has no such lock, and the gem adds one: in Rust you choose where
@@ -463,12 +442,6 @@ GVL: its manager holds an `HWND`, is not `Sync`, and cannot be shared
 between Ractors, so only Ruby's threads reach Win32, and the GVL keeps
 those one at a time, since each call waits for nothing.
 
-A test build's probe shows the lock holds ("Test hooks"): a test on macOS
-has two Ractors share one frozen manager and register and unregister
-different hotkeys at once, and the probe counts every call inside the
-lock and the most there were at once. Without the lock the peak is 2. A
-Rust test drives the lock with threads and no Carbon.
-
 ### Forking on macOS
 
 A child of `fork` must not use a manager it inherited on macOS, nor make
@@ -483,13 +456,14 @@ ferro-arboard does for its clipboard ([ferro-arboard's design](../../../arboard/
 The gem's lock adds a hang the crate lacks, and the gem ends it. `fork`
 copies the flag as it is, so a child forked while another thread of the
 parent was inside a call inherits the lock held, with no thread to release
-it, and the child's call waits for it. With a `Mutex` and no unblocking
-function that wait had no end: on a macOS build machine, with one thread
+it, and the child's call waits for it. An uninterruptible wait there has
+no end: with a `Mutex` and no unblocking function, on a macOS build
+machine, with one thread
 looping `register` and `unregister` while the main thread forked children
 that each called `register`, 2 of 40 and 1 of 100 children hung past
-`Timeout`, and 4 of 100 past SIGINT. That the children waited for the gem's
-lock, and not inside Carbon, follows from the fix: the same children end
-once only the wait for the lock can be interrupted. The wait is now the interruptible one above, so
+`Timeout`, and 4 of 100 past SIGINT. The same children end once only the
+wait for the lock can be interrupted, so they waited for the gem's lock,
+not inside Carbon. The wait is the interruptible one above, so
 `Timeout`, `Thread#kill`, a signal, and the exit end it, as in a forked
 child on Linux ("Forking"). Ending the wait is all the gem does. It does
 not reset the lock in the child, since that would make one step of
@@ -498,20 +472,12 @@ unsafe in the child, and it does not look for a fork, which would need
 `pthread_atfork` or a process id to compare, for no promise the gem could
 keep.
 
-`test/desktop/test_macos_fork.rb` forks a child while the parent holds the
-lock through the test build's `carbon_hold` ("Test hooks"), so that the
-child inherits it held every time, where the loop of calls that found the
-hang forks a child that way only now and then. It runs `register` in the
-child and shows that `Timeout`, SIGINT, `Thread#kill`, and the child's exit
-end the call.
-
 ### Timeouts and deadlines
 
 `recv_timeout` takes seconds as any `Numeric`, Ruby's measure of time,
 converted with `Duration::try_from_secs_f64`. A negative, NaN, or
 too-large timeout raises `ArgumentError` with the text
-`Duration::from_secs_f64` would panic with, which a Rust test pins by
-driving the real panic (`events.rs`, `a_bad_timeout_has_the_panics_text`).
+`Duration::from_secs_f64` would panic with.
 A timeout that fits a `Duration` but is too long for an `Instant` waits
 until an event or an interrupt, as crossbeam's `recv_timeout` does
 (crossbeam-channel `src/channel.rs:884-889`); the native layer computes
@@ -591,20 +557,7 @@ which Rust's iterator lacks, takes an event out and keeps it for the
 `to_a` stay the Enumerator's, walking what waits when they start, after
 the kept event. The generator and the four overrides read through the
 receiver's `try_recv`, so one read path makes the crate call. The RDoc of
-`TryIter` says so. Two kinds of test pin the overrides. Tests in
-`test_receiver.rb` use a subclass of the receiver whose `try_recv` reads a
-Ruby Array, so they fill the "channel" between reads and cover each
-method and the kept event with no desktop. Tests that drive
-global-hotkey's real channel keep one `TryIter`, read `StopIteration`
-from it on the empty channel, have the crate deliver an event, and read
-that event from the same `TryIter` by `next`, by `peek` then `next`, and
-by `next_values` and `peek_values`. On Linux the event is a key press
-that xdotool sends the private X server (`test_linux_events.rb`), on
-macOS a Carbon hot key event that the child dispatches to the
-application's event target (`test/desktop/test_macos_events.rb`), and on
-Windows a `WM_HOTKEY` the child posts to the manager's window and
-dispatches from its message loop (`test/desktop/test_windows_events.rb`).
-Each fails when the overrides are removed. The
+`TryIter` says so. The
 receiver does not include `Enumerable`: the Enumerator `each` answers
 already has it, and the receiver is not an iterator.
 
@@ -704,10 +657,8 @@ poll never does (x11rb 0.13.2 `src/rust_connection/mod.rs`,
 grabbed until that manager's next `register`, which waits for the
 keyboard mapping, or until the manager is freed and its connection
 closes; meanwhile another client's grab of them is `AlreadyRegistered`.
-That is global-hotkey's behavior, so the gem keeps it, and its RDoc
-says it, and
-`test_linux_an_unregister_reaches_the_x_server_with_the_next_register`
-pins it. A test that grabs a combination another manager in the same
+That is global-hotkey's behavior, so the gem keeps it, and its RDoc says
+it. A test that grabs a combination another manager in the same
 process just unregistered meets the unflushed ungrab, so a test that
 checks a grab runs its managers in a child Ruby, or uses a combination
 no other test in its process grabs.
@@ -835,13 +786,13 @@ Display`, and warns as the gem's other deprecated items do ("Deprecated
 items"): `warn` with `uplevel: 1` and `category: :deprecated`, with
 std's note after the name; and `cause` is Ruby's `Exception#cause`, which
 the gem leaves alone. The native layer rebuilds the crate's value from the
-error's field, as `debug` does (`error_std`), and calls the three methods
+error's field, as `debug` does, and calls the three methods
 on it. `Error` and `Hotkey::HotKeyParseError` themselves stand for no
 variant, since a panic or a later variant raises the base, and answer as a
 variant does, because thiserror derives the same for every one. An impl
 that answered an error from `source` or `cause` would raise the gem's base
-`Error`, naming it, since the gem has no Ruby value for one. A Rust test
-pins the defaults for each variant. Overriding `Exception#cause` to answer
+`Error`, naming it, since the gem has no Ruby value for one. Overriding
+`Exception#cause` to answer
 `source` was weighed and lost: it would change what every `raise` inside a
 `rescue` sets.
 
@@ -918,7 +869,7 @@ writes. Making `repeat` keyword-only would have kept the old positional
 form working, and left the member out of the positional forms of a
 `Data` class. Dropping the positional `id` would have broken more for
 no gain. The gem is below 1.0.0 with no users, so the layout that has
-one order everywhere won, and the CHANGELOG marks the change breaking.
+one order everywhere won.
 A `repeat` left out, positionally or by keyword, is `false`, as
 `HotKey::new` makes it, where the literal would need it written, the
 same latitude the gem already gives `id`.
@@ -1007,8 +958,8 @@ the keyboard-types snippet; the class's prose and methods are Ferro's.
 
 A code's order is its discriminant, which `to_i` answers and `<=>`
 compares, as keyboard-types derives `Ord`. global-hotkey puts it in the
-low bits of every id (`src/hotkey.rs:131`), and a test checks `to_i`
-against `HotKey::new(None, code).id` for all 216 codes. A Marshal dump
+low bits of every id (`src/hotkey.rs:131`), so `to_i` is what
+`HotKey::new(None, code).id` holds. A Marshal dump
 holds a code's name and loads as the same constant, so a copy from a
 child process keeps its identity, order, and hash.
 
@@ -1038,8 +989,8 @@ override is `new`, not `initialize`, for the reason `HotKey`'s is.
 
 keyboard-types' `Modifiers` is a bitflags type over a `u32`
 (keyboard-types `src/modifiers.rs:8-33`). Ruby's is a frozen value
-holding `bits`, with a constant per flag; a test checks the constants
-against bitflags' flag table. bitflags' methods keep their names and
+holding `bits`, with a constant per flag, as in bitflags' flag table.
+bitflags' methods keep their names and
 meanings (bitflags 2.13.2 `src/public.rs`, `src/traits.rs`):
 `from_bits` answers `nil` when a bit is unknown, `from_bits_truncate`
 drops unknown bits, `from_bits_retain` keeps them, `complement`
@@ -1074,8 +1025,8 @@ order (bitflags `src/traits.rs:13-62`, `:134`), with `known_bits`,
 `unknown_bits`, `contains_unknown_bits`, `all_named`,
 `Modifiers.iter_defined_names`, and `Modifiers#iter_equal_names`
 (bitflags `src/traits.rs:243-255`, `src/iter.rs:153-214`). Those are
-written in Ruby over `FLAGS`, and tests compare them with Rust's through
-the same table. `iter`, `iter_names`, `iter_defined_names`, and
+written in Ruby over `FLAGS`. `iter`, `iter_names`,
+`iter_defined_names`, and
 `iter_equal_names` answer bitflags' `Iter`, `IterNames`, `IterDefinedNames`,
 and `IterEqualNames`, each an `Enumerator` subclass of that name under
 `Modifiers`; `each` is `IntoIterator`, without a block answering `iter`'s
@@ -1381,7 +1332,8 @@ way: after the collector frees a manager and the next call into the gem
 drops it, its hotkey's events go unhandled, where the stale handler
 would have answered them, and another manager can register the hotkey.
 These tests, like the other desktop
-tests, run only under the gate. `handler_forward` is the other way in, but
+tests, run only with `FERRO_DESKTOP=1`, which the gate sets.
+`handler_forward` is the other way in, but
 it skips the crate's handler and `send`, which the Carbon event runs.
 
 No test covers what needs a person or a permission:
