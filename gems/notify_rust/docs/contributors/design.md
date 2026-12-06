@@ -537,8 +537,8 @@ and `dbus_bus_get_private` sends the bus `Hello` only after it connects.
 `handle_action` returns the failure as an error with dbus-rs, where zbus's
 call panics, so the gem retries the error too. The `show_async` calls
 are refused in a build without zbus (`src/xdg/mod.rs:182-195`), and a
-build with both stacks uses zbus unless `DBUSRS` is set, so
-`test_handle_descriptors.rb` runs its loop a second time with it set.
+build with both stacks uses zbus unless `DBUSRS` is set, so only a run
+with `DBUSRS` set reaches dbus-rs's retry.
 
 ### The Windows and UN handles
 
@@ -602,9 +602,10 @@ a response a wait received, a handle `show` made (the notification is
 shown all the same), an action `handle_action` saw.
 
 The work never touches the Ruby API: callers convert every argument to
-Rust values first and build Ruby values after it returns. Every future
-polled across `wait`'s tries passes through `sendable`, which makes the
-compiler check that it is `Send`, because under Ruby's M:N thread
+Rust values first and build Ruby values after it returns. Each zbus
+future polled across `wait`'s tries on Linux passes through `sendable`,
+which makes the compiler check that it is `Send`, because under Ruby's
+M:N thread
 scheduler a Ruby thread can resume on another native thread between
 tries. No std lock guard is held across a wait; a shared turn of the
 Linux handle's lock is, and it is `Send`.
@@ -652,14 +653,15 @@ gives up within about two seconds (mac-notification-sys
 `handle_action` waits for the server's `ActionInvoked` or
 `NotificationClosed` signal for as long as the person takes, and
 notify-rust has no call that ends the wait (`src/xdg/zbus_rs.rs:117-176`).
-Run on the calling thread, it held that thread to the end: `Timeout`,
-`Thread#kill`, and Ctrl-C took effect when it returned, and a process
-could not exit while a thread waited there, since Ruby's exit kills every
+Run on the calling thread, it would hold that thread to the end:
+`Timeout`, `Thread#kill`, and Ctrl-C take effect when it returns, and a
+process cannot exit while a thread waits there, since Ruby's exit kills
+every
 other thread and then waits for each to finish
-(`rb_thread_terminate_all`, `thread.c:484-493` at Ruby v4.0.9). Run in a
+(`rb_thread_terminate_all`, `thread.c:484-493` at Ruby v4.0.9). In a
 child Ruby on Linux with a notification server, `Timeout.timeout(1)`
-around it never fired, and a script whose main thread ended while
-another waited there ran until a 40-second limit killed it. A Rust
+around such a call never fired, and a script whose main thread ended
+while another waited there ran until a 40-second limit killed it. A Rust
 program whose `main` returns ends its waiting threads with it.
 
 So the gem runs the call on a thread of its own (`wait_thread.rs`, the
@@ -685,12 +687,8 @@ value on the calling thread once it has the GVL back. A panic in the call
 is caught on the thread, as any call's is, and raises `Error` in the
 caller: the case "Panics" gives, with no session bus. The thread gets the
 call over a channel only once it has started, so if no thread can start,
-the call runs on the calling thread, as it did before the gem had such a
-thread, and an interrupt then takes effect when it returns. Rust tests
-in `wait_thread.rs` show each of those cases, and
-`test/desktop/test_handle_action_interrupt.rb` shows `Timeout`,
-`Thread#kill`, and the exit end the call in a child Ruby, against the
-suite's server.
+the call runs on the calling thread, and an interrupt then takes effect
+when it returns.
 
 ### A wait for the person on macOS and Windows
 
@@ -700,9 +698,9 @@ nothing outside the crate ends them: Windows' wait reads a channel that
 the toast's callbacks feed (`src/windows.rs:14-48`, `:109-144`), and
 NS's waits on mac-notification-sys's answer
 (`src/macos/nsusernotifications.rs:23-139`). Run with no unblocking
-function, they kept `Timeout`, `Thread#kill`, and Ctrl-C from taking
-effect, and a process from exiting while a thread waited there, until
-the person acted. So each runs on a thread of the gem's through
+function, they would keep `Timeout`, `Thread#kill`, and Ctrl-C from
+taking effect, and a process from exiting while a thread waits there,
+until the person acts. So each runs on a thread of the gem's through
 `wait_thread.rs`, as `handle_action` does, and an interrupt or the exit
 ends the Ruby call. The thread goes on until the person acts or the
 process exits. Windows' channel needs no particular thread.
@@ -769,12 +767,11 @@ loop, delivers the other threads' answers and fires their timers too, as
 the crate's loop does. A signal trap that waits on the main thread runs
 between two of the outer wait's releases, once the unblocking function
 has ended a slice, so the two never run the loop at once, and the outer
-wait runs it again once the trap returns. `test/desktop/test_macos.rb`
-shows a main-thread wait and another thread's ending together.
+wait runs it again once the trap returns.
 
 While a slice runs, the main run loop calls out to whatever the process
-put on it, without the GVL, as the crate's loop did when the gem ran it
-with the GVL released. The gem puts nothing there that touches Ruby.
+put on it, without the GVL. The gem puts nothing there that touches
+Ruby.
 
 The FFI is three declarations, `pthread_main_np` from libSystem and
 `CFRunLoopRunInMode` and `kCFRunLoopDefaultMode` from `CoreFoundation`,
@@ -788,10 +785,6 @@ main run loop. Until then each firing finds the notification settled and
 changes nothing, since the crate answers for a notification no longer in
 its table as for one already done (`src/bridge.rs:102-118`, `:158-175`).
 
-`test/desktop/test_handle_wait_interrupt.rb` shows `Timeout`,
-`Thread#kill`, and the exit end each of the three waits, on the main
-thread and on another, in a child Ruby on macOS and on Windows, where
-nobody answers the notification.
 
 ### Forking
 
@@ -802,7 +795,7 @@ zbus 6.5.0 on zruntime 0.2.4) that shows a notification, keeps the
 handle, forks, and calls the crate's blocking `show` in the child hangs
 there. The same program whose parent closed or dropped the handle before
 the fork, or never showed one, gets the child's `show` back in about 50
-ms, as the gem's test (`test/desktop/test_fork.rb`) shows for Ruby.
+ms, and a Ruby process on the gem does the same.
 
 zruntime's runtime is process-wide (`SHARED`, zruntime 0.2.4
 `src/driver.rs:978`), and it runs on a helper thread that starts while a
@@ -823,7 +816,7 @@ things hold in the child:
   with Ruby's unblocking function ("Which waits an interrupt can end").
   `Timeout`, `Thread#kill`, and Ctrl-C end it, and a child whose other
   thread is in `show` exits, since Ruby's exit kills that thread and
-  waits for it. `test/desktop/test_fork.rb` runs both in a forked child.
+  waits for it.
 - A caller that forks should close or drop its notification handles
   first, and then not fork for a moment. `show`'s RDoc says so. A
   helper leaves only when no task, source, or deadline is left
@@ -836,9 +829,9 @@ things hold in the child:
   until `Timeout` ended it, as with a handle alive. Under 30 busy
   processes beside the test on 24 processors, the same fork failed in 33
   of 150 tries, and in each of four failures examined the parent had a
-  `zruntime` thread and the child none. `test/desktop/test_fork.rb`
-  waits for the thread to leave before it forks, and passed 150 of 150
-  tries under the same load.
+  `zruntime` thread and the child none. A caller that waits until the
+  process has no `zruntime` thread before it forks avoids the race: 150
+  of 150 such forks under the same load had their `show` back.
 
 The calls that cannot be interrupted (`update`, `get_capabilities`,
 `get_server_information`, `show_debug`) were not tried in such a child,
@@ -911,7 +904,10 @@ Across the boundary each of notify-rust's enums travels as a tag: a
 variant without data as its name, a Symbol, and a variant with data as
 an Array, `[:Category, "email"]` (`values.rs`). The native layer builds
 notify-rust's value from the tag and runs the crate's conversions,
-so their rules are the crate's.
+so their rules are the crate's. A tag's values sit on the stack while
+its Array is made, never in a `Vec` or another Rust heap container:
+making the Array can start a collection, and the collector scans the
+machine stack but not Rust's heap (magnus 0.9.4 `README.md:458-467`).
 
 ### Variants without data
 
@@ -923,10 +919,9 @@ constants, one per variant, with `new` private. They share
 `Marshal` equals its constant, and for a type that derives `Hash` hashes
 as it does, and stays frozen, as Rust's `Copy` and `PartialEq` make every
 copy the same value; `Timeout`'s copy is `==` and not `eql?`, since it
-derives no `Hash`. Without
-that, `Marshal` loaded a copy that compared unequal, so a variant
-holding one compared unequal to its `Marshal` copy, and
-`NotificationResponse::Default.dup.is_default_action` was false.
+derives no `Hash`. Otherwise a `Marshal` copy would compare unequal to
+its constant, so would a variant holding one to its own copy, and
+`NotificationResponse::Default.dup.is_default_action` would be false.
 
 The types notify-rust derives `Copy` for (`Urgency`, `Timeout`,
 `CloseReason`, `DbusStack`, and, from mac-usernotifications,
@@ -1135,10 +1130,10 @@ text and no subclasses.
 
 `Error` keeps its kind in a private field and has no accessor
 (`src/error.rs:16-19`), so the native layer reads the variant's
-name from the derived `Debug` text, `Error { kind: Zbus(...) }`. Rust
-tests in `error.rs` build every variant through the public
-`From<ErrorKind>` and pin both that text and the `Display` text the Ruby
-classes copy. `ErrorKind` is `#[non_exhaustive]` (`src/error.rs:23`), so
+name from the derived `Debug` text, `Error { kind: Zbus(...) }`. So the
+gem rests on the shape of that text, and its Ruby classes copy the
+`Display` text, both of which a notify-rust release can change.
+`ErrorKind` is `#[non_exhaustive]` (`src/error.rs:23`), so
 a variant the gem does not know raises the base class.
 
 notify-rust implements std's `Error` for `Error` with an empty body
@@ -1151,11 +1146,11 @@ gem's other deprecated methods do ("Deprecated items"): `warn` with
 `category: :deprecated` and `uplevel: 1`, with std's note, `use the
 Display impl or to_string()`, as the message. `cause` is Ruby's
 `Exception#cause`, which the gem leaves alone. The native layer asks the
-crate's value (`error_std`): an error of the kind that holds text, since the
+crate's value: an error of the kind that holds text, since the
 impl is one for every kind, and the kinds that hold another crate's
 value cannot be rebuilt. An impl that answered an error from `source`
 or `cause` would raise `Error`, naming it, since the gem has no Ruby
-value for one. A Rust test pins the defaults. Overriding
+value for one. Overriding
 `Exception#cause` to answer `source` was weighed and lost: it would
 change what every `raise` inside a `rescue` sets.
 
@@ -1190,12 +1185,7 @@ for it. An `io::Error` it wraps (the image crate's `IoError`, whose own
 other image error, a file that does not decode, is a `RuntimeError` with its
 `Display` text. The native layer keeps that value when it raises `CantOpen`
 (`@source`, `linux.rs`), since a Ruby-made `CantOpen` holds nothing to ask:
-its `source` is `nil`. The tag it builds travels to `ary_new_from_values` in
-an array on the stack, as the hint tags do (`hint_to_ruby`, `values.rs`),
-never in a `Vec`: the String is made before the Array, whose allocation can
-start a collection, and the collector scans the machine stack but not Rust's
-heap (magnus 0.9.4 `README.md:458-467`). `test_image_error.rb` collects at
-every allocation while it raises both branches. Binding the `image` crate's error as a class and
+its `source` is `nil`. Binding the `image` crate's error as a class and
 leaving `source` unbound were weighed and lost: the row names the built-in
 classes, and the row's "impossible" case needs a value no Ruby class can
 hold.
@@ -1279,8 +1269,7 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
   methods are not supported with the `dbus` backend`. The error rule
   lists `ArgumentError` and `RangeError` for a panic on an argument;
   this one is about the receiver, and `unimplemented!` is Rust's word for
-  what Ruby's `NotImplementedError` reports. A Rust test pins the text
-  against `unimplemented!`'s.
+  what Ruby's `NotImplementedError` reports.
 - On UN, `NotificationHandle::new` panics when delivery fails
   (`src/macos/unusernotifications.rs:36-40`), which raises
   `Error` as `notify-rust panicked: UNUserNotificationCenter: failed to
@@ -1288,15 +1277,15 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
   every refusal.
 - `Image::from_raw_data` multiplies `i32`s (`src/image.rs:45`), which
   panics on overflow in a debug build and wraps in a release one. The gem
-  builds release, so it behaves as notify-rust does there, and a test
-  pins the wrap: a 65536 by 65536 image with no bytes is the size
-  notify-rust accepts, since `2**32` is 0 as an `i32`.
+  builds release, so it behaves as notify-rust does there: a 65536 by
+  65536 image with no bytes is a size notify-rust accepts, since `2**32`
+  is 0 as an `i32`.
 - On UN, `schedule_raw` hands `Duration::from_secs_f64` the seconds from
   now to its timestamp, at least 0.1 (`src/macos/unusernotifications.rs:302-304`),
   which panics for an infinite delay or one of `2**64` seconds or more. The
   gem refuses such a timestamp first, with `ArgumentError` and core's
-  text, before it asks for a bundle, and a Rust test drives the real
-  panic, as `Timeout.from` does. A NaN or a negative infinity needs no
+  text, before it asks for a bundle, as `Timeout.from` does. A NaN or a
+  negative infinity needs no
   refusal, since `f64::max` turns it into the 0.1. NS needs none: its
   `schedule_raw` hands the timestamp to Objective-C as text, and a run on
   macOS 27 with mac-notification-sys 0.6.15 returned for infinity, `1e300`,
@@ -1384,9 +1373,7 @@ into the object the receiver allocated, as `initialize_copy` does,
 refusing a frozen notification (`FrozenError`) and anything but a
 `Snapshot` (`TypeError`). Marshal calls the same hook, and notify-rust
 gives a `Notification` no serialized form, so `Snapshot#marshal_dump`
-raises the `TypeError` Ruby raised before the hook existed. Ruby
-4.0 never calls the hooks for a Ractor, so the tests drive them directly
-on every Ruby.
+raises the `TypeError` Ruby raises for a typed data object with no hook.
 
 `Init_` resolves magnus's lazy class lookup for each wrapped type, the
 `Notification`, the `Image` on Linux, and each platform's handle, on the
@@ -1556,9 +1543,9 @@ Linux, and `preview-macos-un` on macOS. A bare `--no-default-features`
 is no set: on Linux notify-rust stops a build with neither zbus nor
 dbus-rs with a `compile_error!` ("you have to build with either
 zbus or dbus turned on", `src/xdg/mod.rs:394-399`), so the install fails
-in the crate's words, and elsewhere it changes nothing but `FEATURES`. A
-Rust test checks that `FEATURES` in `lib.rs` lists exactly the features
-of the extension's `[features]` table, `default` aside.
+in the crate's words, and elsewhere it changes nothing but `FEATURES`.
+`FEATURES` lists exactly the features of the extension's `[features]`
+table, `default` aside.
 
 ### tokio and z-with-tokio
 
