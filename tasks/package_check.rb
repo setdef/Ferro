@@ -119,7 +119,11 @@ class PackageCheck
   ISOLATED = <<~'RUBY'
     gem_dir, repo, mode, name, allowed, ours, packages = ARGV
     roots = [repo, File.realpath(repo)].map { |root| "#{root}/" }
-    leaked = $LOADED_FEATURES.select { |feature| feature.start_with?(*roots) }
+    # The Ruby running this may itself sit in the repository (tmp/rubies),
+    # and its own files are no part of the repository.
+    prefix = RbConfig::CONFIG["prefix"]
+    rubys = [prefix, File.realpath(prefix)].map { |root| "#{root}/" }
+    leaked = $LOADED_FEATURES.select { |feature| feature.start_with?(*roots) && !feature.start_with?(*rubys) }
     abort "loaded from the repository instead of the package: #{leaked.join(", ")}" if leaked.any?
 
     # Default gems ship with Ruby, so any app has them, even when a newer

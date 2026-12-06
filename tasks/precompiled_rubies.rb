@@ -57,13 +57,7 @@ class PrecompiledRubies
   # [source] Its source tarball's +url+ and +sha256+, or nil.
   # [rubyinstaller] RubyInstaller's archive's +url+ and +sha256+ for each
   #   Windows platform.
-  class Entry < Data.define(:id, :abi, :platforms, :host, :source, :rubyinstaller)
-    # What a Ruby's folder is stamped with: the entry's own pins, so that
-    # changing one builds it again.
-    def stamp
-      Digest::SHA256.hexdigest(JSON.generate([id, abi, source, rubyinstaller]))
-    end
-  end
+  class Entry < Data.define(:id, :abi, :platforms, :host, :source, :rubyinstaller); end
 
   # The name RubyGems gives a precompiled gem's platform: the running
   # Ruby's, with no darwin version, and with the C library on Linux
@@ -76,12 +70,13 @@ class PrecompiledRubies
     end
   end
 
-  attr_reader :libyaml, :entries
+  attr_reader :libyaml, :openssl, :entries
 
   # Reads +list+, failing on an entry that is not whole.
   def initialize(list = LIST)
     data = YAML.safe_load_file(list)
     @libyaml = data.fetch("libyaml")
+    @openssl = data.fetch("openssl")
     @entries = data.fetch("rubies").map do |entry|
       Entry.new(id: entry.fetch("id").to_s, abi: entry.fetch("abi").to_s, platforms: entry.fetch("platforms"),
         host: entry.fetch("host", false), source: entry["source"], rubyinstaller: entry.fetch("rubyinstaller", {}))
@@ -121,13 +116,20 @@ class PrecompiledRubies
     end
   end
 
+  # What +entry+'s folder is stamped with: every pin its Ruby is made
+  # from, its own and the libraries a build from source compiles in, so
+  # that changing one makes it again.
+  def stamp(entry)
+    Digest::SHA256.hexdigest(JSON.generate([entry.id, entry.abi, entry.source, entry.rubyinstaller, libyaml, openssl]))
+  end
+
   # Installs into +dir+ every Ruby of +platform+ that the build does not
   # run on and +dir+ lacks, and returns their ids.
   def install(platform, dir: DIR, out: $stdout)
     self.for(platform).reject(&:host).filter_map do |entry|
       folder = File.join(dir, entry.id)
       stamp = File.join(folder, STAMP)
-      next if File.file?(stamp) && File.read(stamp) == entry.stamp
+      next if File.file?(stamp) && File.read(stamp) == stamp(entry)
 
       FileUtils.rm_rf(folder)
       if Gem.win_platform?
@@ -136,7 +138,7 @@ class PrecompiledRubies
         build_from_source(entry, folder, dir, out)
       end
       verify(entry, executable(entry, dir))
-      File.write(stamp, entry.stamp)
+      File.write(stamp, stamp(entry))
       out.puts "Installed Ruby #{entry.id} (#{entry.abi}) in #{folder}"
       entry.id
     end
@@ -215,36 +217,46 @@ class PrecompiledRubies
     end
   end
 
-  # Builds +entry+ from its source tarball and the libyaml psych compiles
-  # in, as a static Ruby that finds its files from where it is
-  # (--enable-load-relative), so the folder can move, with no
-  # documentation and no JIT, which an extension's build does not use.
+  # Builds +entry+ from its source tarball, with the libyaml psych compiles
+  # in and an OpenSSL its openssl extension links statically, which
+  # RubyGems loads to install a gem, as a static Ruby that finds its files
+  # from where it is (--enable-load-relative), so the folder can move, with
+  # no documentation and no JIT, which an extension's build does not use.
   private def build_from_source(entry, folder, dir, out)
     downloads = File.join(dir, "downloads")
     tarball = self.class.download(entry.source.fetch("url"), entry.source.fetch("sha256"), downloads, out:)
     yaml = self.class.download(libyaml.fetch("url"), libyaml.fetch("sha256"), downloads, out:)
+    ssl = self.class.download(openssl.fetch("url"), openssl.fetch("sha256"), downloads, out:)
     Dir.mktmpdir("ferro-ruby", File.expand_path(dir)) do |work|
-      run!(out, "tar", "-xzf", File.expand_path(tarball), chdir: work)
-      run!(out, "tar", "-xzf", File.expand_path(yaml), chdir: work)
-      source = Dir.glob(File.join(work, "*", "configure")).map { |path| File.dirname(path) }
-      yaml_dir = source.find { |path| File.basename(path).start_with?("yaml-") }
-      ruby_dir = (source - [yaml_dir]).first
-      raise Failure, "#{File.basename(tarball)} holds no configure script" unless ruby_dir && yaml_dir
+      [tarball, yaml, ssl].each { |file| run!(out, "tar", "-xzf", File.expand_path(file), chdir: work) }
+      unpacked = Dir.children(work).map { |name| File.join(work, name) }.select { |path| File.directory?(path) }
+      yaml_dir = unpacked.find { |path| File.basename(path).start_with?("yaml-") }
+      ssl_dir = unpacked.find { |path| File.basename(path).start_with?("openssl-") }
+      ruby_dir = (unpacked - [yaml_dir, ssl_dir]).first
+      raise Failure, "#{File.basename(tarball)} holds no configure script" unless ruby_dir && File.file?(File.join(ruby_dir, "configure"))
+      raise Failure, "the libyaml or OpenSSL tarball holds no source folder" unless yaml_dir && ssl_dir
 
+      ssl_prefix = File.join(work, "openssl")
+      run!(out, "perl", "./Configure", "--prefix=#{ssl_prefix}", "--libdir=lib", "no-shared", "no-tests", "no-docs",
+        chdir: ssl_dir)
+      run!(out, "make", "-j#{Etc.nprocessors}", chdir: ssl_dir)
+      run!(out, "make", "install_sw", chdir: ssl_dir)
       run!(out, "./configure", "--prefix=#{File.expand_path(folder)}", "--enable-load-relative", "--disable-install-doc",
-        "--disable-yjit", "--disable-zjit", "--with-libyaml-source-dir=#{yaml_dir}", chdir: ruby_dir)
+        "--disable-yjit", "--disable-zjit", "--with-libyaml-source-dir=#{yaml_dir}", "--with-openssl-dir=#{ssl_prefix}",
+        chdir: ruby_dir)
       run!(out, "make", "-j#{Etc.nprocessors}", chdir: ruby_dir)
       run!(out, "make", "install", chdir: ruby_dir)
     end
   end
 
   # Unpacks RubyInstaller's archive for +platform+, whose one folder holds
-  # the Ruby, into +folder+.
+  # the Ruby, into +folder+, with the tar of Windows 10 and later, whose
+  # libarchive reads 7-Zip archives.
   private def unpack_rubyinstaller(entry, platform, folder, dir, out)
     archive = entry.rubyinstaller.fetch(platform.to_s)
     file = self.class.download(archive.fetch("url"), archive.fetch("sha256"), File.join(dir, "downloads"), out:)
     Dir.mktmpdir("ferro-ruby", File.expand_path(dir)) do |work|
-      run!(out, "7z", "x", "-y", "-o#{work}", File.expand_path(file), chdir: work)
+      run!(out, File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32", "tar.exe"), "-xf", File.expand_path(file), chdir: work)
       unpacked = Dir.children(work).map { |name| File.join(work, name) }.select { |path| File.directory?(path) }
       raise Failure, "#{File.basename(file)} does not hold one folder" unless unpacked.size == 1
 
@@ -252,11 +264,12 @@ class PrecompiledRubies
     end
   end
 
-  # Fails unless +executable+ runs, reports +entry+'s ABI, and has the zlib
-  # and psych that RubyGems needs to install a gem.
+  # Fails unless +executable+ runs, reports +entry+'s ABI, and has the
+  # zlib, psych, and openssl that RubyGems needs to install a gem.
   private def verify(entry, executable)
-    output, status = Open3.capture2e(executable, "-rzlib", "-rpsych", "-e", 'print RbConfig::CONFIG["ruby_version"]')
-    raise Failure, "Ruby #{entry.id} does not run with zlib and psych:\n#{output}" unless status.success?
+    output, status = Open3.capture2e(executable, "-rzlib", "-rpsych", "-ropenssl", "-e",
+      'print RbConfig::CONFIG["ruby_version"]')
+    raise Failure, "Ruby #{entry.id} does not run with zlib, psych, and openssl:\n#{output}" unless status.success?
     raise Failure, "Ruby #{entry.id} has ABI #{output}, not the #{entry.abi} the list gives it" unless output == entry.abi
   end
 

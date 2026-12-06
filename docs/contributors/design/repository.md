@@ -425,8 +425,8 @@ extension needs a newer symbol (`.github/scripts/manylinux-gem.sh`).
 The musl gems are built the same way, natively, in the Alpine image
 Fledge builds its musl apps in (`ruby:4.1.0-preview1-alpine3.24`, by the
 digest of Fledge's `images.alpine-ruby`), whose Ruby is the one
-`mise.toml` pins, so the gem loads on that Ruby and nothing it did not
-build. CI runs the image with `docker run` on a runner of each
+`mise.toml` pins, so the build runs on that Ruby. CI runs the image with
+`docker run` on a runner of each
 architecture, and not as a job container, since GitHub's JavaScript
 actions cannot run in an Alpine container on an ARM runner. The image
 has no compiler, so `.github/scripts/musl-gem.sh` installs Alpine's
@@ -554,6 +554,37 @@ when the Ruby that locks satisfies the gem's requirement, and every
 platform's gem admits every 4.1.0 prerelease, so one lockfile can hold
 every platform's gem. A prerelease the gem holds no extension for, such
 as a later preview, installs it, and its loader raises.
+
+#### Each Ruby a gem holds
+
+The build runs on the Ruby `mise.toml` pins, with the bundle, and
+`tasks/precompiled_rubies.rb` installs the list's other Rubies into
+`tmp/rubies` before it. On macOS and Linux it builds each from its source
+tarball, checked against the SHA-256 the list holds (ruby-lang.org's for
+4.0.10), and on Linux it does so inside the image the gem is built in, so
+the Ruby runs on that image's C library. It configures each Ruby with
+`--enable-load-relative`, so the folder can move, as from a CI cache,
+with no documentation and no JIT, which an extension's build does not
+use, with psych's libyaml compiled in, and with an OpenSSL linked
+statically into its openssl extension, each from its pinned source, so
+RubyGems on that Ruby reads and installs a gem on a machine with neither
+library. A stamp of the entry's pins in each Ruby's folder makes a
+changed pin build it again. CI keeps `tmp/rubies` in its cache, keyed by
+the list, the script, the platform, and the image.
+
+Each Ruby comes from its source rather than a ready-made build for two
+reasons. One container holds every Ruby a Linux gem compiles with,
+since the build runs one bundle on one Ruby and hands the others
+`extconf.rb`, and a Ruby from a second image does not run in the first.
+And the ready-made builds would arrive unchecked: setup-ruby downloads
+its builds with no checksum (its `common.js`, `download`), and mise
+checks nothing of the jdx/ruby build at the URL `mise.toml` gives it.
+
+CI builds each Ruby once for each platform and image, and takes it from
+the cache after that, until the list or the script changes. Every run
+then pays one more compile of each gem's extension, and one more install
+and smoke run, for each Ruby beyond the host, since each Ruby compiles
+the whole extension in a separate build folder.
 
 ### The public API and the native layer
 
@@ -831,8 +862,10 @@ Ferro gems require Ruby 4.0 or later, and CI runs on each supported
 release and on the Ruby Fledge builds with, which Tokra apps run on:
 4.1.0-preview1 on Linux and macOS, and RubyInstaller's build of Ruby's
 master on Windows. `mise.toml` pins that one, so the gate and the
-pre-push hook run on it, and precompiled gems are built on it
-([`setup.md`](setup.md), "The Ruby pins"). When a new Ruby ships, Ferro
+pre-push hook run on it, and the precompiled gems' build runs on it
+([`setup.md`](setup.md), "The Ruby pins"). A precompiled gem holds an
+extension for each Ruby `tasks/precompiled_rubies.yml` lists for its
+platform ("Precompiled gems"). When a new Ruby ships, Ferro
 adds it and keeps the older ones until they reach end of life. Only then
 does the floor rise. No gem is known to need a feature new in Ruby 4.0,
 so the floor could drop to 3.x later; dropping it never breaks anyone,

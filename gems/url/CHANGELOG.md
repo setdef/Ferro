@@ -17,6 +17,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 ### Added
 
 - std's `Error` on `ParseError`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
+- The precompiled gems for macOS and Linux (glibc and musl) hold an extension compiled for Ruby 4.0 beside the one for 4.1.0-preview1, and require Ruby `>= 4.0, < 4.1.0`, so Ruby 4.0 installs and loads them where it compiled the source gem.
 
 ### Changed
 

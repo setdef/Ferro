@@ -35,10 +35,9 @@ ruby.compile = false
 # On Windows mise's ruby installs RubyInstaller's build of a version, and
 # RubyInstaller builds no preview, so there the tables below install
 # RubyInstaller's build of Ruby's master instead. Ferro supports Ruby 4.0
-# too, and CI runs it on every system. A gem built on a Ruby preview
-# loads only on that preview (tasks/platform_gem.rb), so precompiled gems
-# are built on exactly this version; CI's precompiled job reads it from
-# here.
+# too, and CI runs it on every system. The precompiled gems' build runs
+# on exactly this version, which CI's precompiled job reads from here,
+# and tasks/precompiled_rubies.yml lists it as each platform's host Ruby.
 ruby = { version = "4.1.0-preview1", os = ["linux", "macos"] }
 python = "3.12"
 # pre-commit runs a person's commit hook, which tasks/setup.rb installs

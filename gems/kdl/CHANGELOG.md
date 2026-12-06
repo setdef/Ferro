@@ -16,6 +16,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - `De.from_str(type, text)`, `Se.to_string(type, value)`, and `Se.to_document(type, value)`, which take the type a Rust caller names, described in serde's data model, so the crate's special field names (`#0`, `#args`, `#rest`, `#@name`, `#name`, `#type`), enum variants, tuples, structs, and integer widths reach Ruby: a struct is a `Data` class, a unit variant a Symbol, and a variant that holds a value a Hash of one pair. A type may hold itself as a Rust type can, and a document the crate would read round it without end, or a value `Se` would walk round it without end, raises `ArgumentError`, naming the cycle. A name that holds a NUL byte, a `Data` class's included, raises `ArgumentError`.
 - std's `Error` on `KdlError`, `KdlDiagnostic`, `De::Error`, and `Se::Error`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `KdlDiagnostic#cause`, which answers what `source` does, warns as deprecated too; on the three exceptions `cause` stays Ruby's `Exception#cause`.
+- The precompiled gems for macOS and Linux (glibc and musl) hold an extension compiled for Ruby 4.0 beside the one for 4.1.0-preview1, and require Ruby `>= 4.0, < 4.1.0`, so Ruby 4.0 installs and loads them where it compiled the source gem.
 
 ### Changed
 

@@ -33,7 +33,25 @@ libyaml:
   url: https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz
   sha256: 0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13
 
+# The OpenSSL a Ruby built from source links into its openssl
+# extension, which RubyGems loads to install a gem: OpenSSL 3.5.10's
+# release asset, by the SHA-256 Fledge pins for it (setdef/Fledge,
+# runtime/sources.yml).
+openssl:
+  url: https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+  sha256: 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+
 rubies:
+  # Ruby 4.0, the oldest Ruby Ferro supports, at the patch mise.ruby40.toml
+  # pins. Its source's SHA-256 is the one ruby-lang.org publishes
+  # (_data/releases.yml).
+  - id: 4.0.10
+    abi: 4.0.0
+    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x86_64-linux-musl, aarch64-linux-musl]
+    source:
+      url: https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz
+      sha256: b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1
+
   # 4.1.0-preview1, mise.toml's Ruby on macOS and Linux.
   - id: 4.1.0-preview1
     abi: 4.1.0+5

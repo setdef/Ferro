@@ -464,8 +464,10 @@ jobs:
         run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"
 
   # The precompiled gems of each gem the Choose the gems step lists, one per
-  # platform, each built on its own platform with the Ruby mise.toml pins,
-  # installed with no Rust on PATH, and loaded
+  # platform, each built on its own platform, run by the Ruby mise.toml pins,
+  # with an extension compiled by each Ruby tasks/precompiled_rubies.yml
+  # lists for the platform, and installed with no Rust on PATH and loaded on
+  # each of those Rubies
   # (docs/contributors/design/repository.md, "Precompiled gems"). A run for
   # trunk builds every listed gem, so a release finds no fault a run before it could
   # have shown; a run for a release tag builds the tagged gem alone, with
@@ -548,8 +550,8 @@ jobs:
           echo "GEMS=$gems" >> "$GITHUB_ENV"
 
       # Rust and Ruby from mise.toml, as the gate builds with them, the Ruby
-      # at that exact version: a gem built on a Ruby preview is offered to
-      # every prerelease of its release (tasks/platform_gem.rb).
+      # at that exact version, which runs the build: tasks/precompiled_rubies.yml
+      # lists it as the platform's host Ruby, and the build refuses another.
       - name: Read the toolchain pins
         if: env.GEMS != ''
         id: pins
@@ -596,6 +598,25 @@ jobs:
         with:
           ruby-version: ${{ steps.pins.outputs.ruby }}
           bundler-cache: true
+
+      # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
+      # the one the build runs on: built from source on macOS and Linux,
+      # inside the image on Linux, which is part of the key. The list's
+      # stamp in each Ruby's folder makes a changed pin build it again; the
+      # downloads it made them from stay out.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.GEMS != ''
+        with:
+          path: |
+            tmp/rubies
+            !tmp/rubies/downloads
+          key: precompiled-rubies-${{ matrix.platform }}-${{ matrix.image }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/precompiled_rubies.rb') }}
+
+      # On macOS the runner builds them; the Linux scripts build them in
+      # their containers.
+      - name: Install the precompiled gems' other Rubies
+        if: env.GEMS != '' && runner.os == 'macOS'
+        run: ruby tasks/precompiled_rubies.rb install
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT

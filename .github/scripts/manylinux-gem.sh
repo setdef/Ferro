@@ -17,8 +17,12 @@
 # folder at their own paths, and the tools' folders first on its PATH. It
 # installs libclang and the headers the bundle compiles against from the
 # image's repositories, and the bundle into a folder of the container's,
-# where the gems' extensions compile against its glibc. The gem lands in pkg/, as rake package:native puts it, and
-# the build fails if its extension needs a glibc symbol newer than 2.28.
+# where the gems' extensions compile against its glibc. It builds the
+# other Rubies tasks/precompiled_rubies.yml lists for the platform from
+# their source there too, into tmp/rubies, and the gem holds an extension
+# compiled with each. The gem lands in pkg/, as rake package:native puts
+# it, and the build fails if an extension needs a glibc symbol newer than
+# 2.28.
 # CONTAINER names the container tool: docker, unless set (podman).
 set -eu
 
@@ -27,7 +31,10 @@ floor=GLIBC_2.28
 if [ "${1:-}" = --inside ]; then
   gem=$2
   tag=${3:-}
-  dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel
+  # zlib-devel is for the Rubies tasks/precompiled_rubies.rb builds from
+  # source, whose zlib RubyGems needs to install a gem, and perl-IPC-Cmd and
+  # perl-Time-Piece for the Configure of the OpenSSL it builds for them.
+  dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel zlib-devel perl-IPC-Cmd perl-Time-Piece
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
   # A Ruby that mise installed carries a RubyGems plugin that runs `mise
@@ -52,6 +59,9 @@ if [ "${1:-}" = --inside ]; then
   BUNDLE_PATH=/opt/bundle
   export PATH BUNDLE_APP_CONFIG BUNDLE_PATH
   ruby -v
+  # The other Rubies the gem holds an extension for, built from source here,
+  # against the image's glibc, into tmp/rubies.
+  ruby tasks/precompiled_rubies.rb install
   bundle install --quiet
   bundle exec rake "package:native:$gem[$tag]"
   bundle exec rake "package:deliver:$gem"
@@ -66,9 +76,10 @@ if [ "${1:-}" = --inside ]; then
       exit 1
     fi
   done
-  # The container's root made pkg/ and the gem, which the runner's user
-  # then could not write to; give them to the checkout's owner.
-  chown -R "$(stat -c %u:%g .)" pkg
+  # The container's root made pkg/, the gem, and the Rubies, which the
+  # runner's user then could not write to or cache; give them to the
+  # checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies
   exit 0
 fi
 

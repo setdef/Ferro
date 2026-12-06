@@ -17,7 +17,9 @@
 # the REUSE tool at the version tasks/setup.rb pins, which the gem's
 # licensing check runs, into a virtual environment of Alpine's Python, and
 # the Rust that mise.toml pins through rustup-init for the musl host,
-# whose SHA-256 is pinned below. The bundle goes into a folder of the
+# whose SHA-256 is pinned below, and builds the other Rubies
+# tasks/precompiled_rubies.yml lists for the platform from their source,
+# into tmp/rubies. The bundle goes into a folder of the
 # container's. The container's home is a folder of the checkout's
 # (tmp/musl-home-CPU, which .gitignore covers), never the machine's own:
 # a musl rustup in the machine's ~/.cargo would replace the Rust that the
@@ -45,9 +47,15 @@ if [ "${1:-}" = --inside ]; then
   test -n "$rust" || { echo "musl-gem.sh: no Rust pin in mise.toml" >&2; exit 1; }
   # build-base, musl-dev, and linux-headers compile the C that the
   # bundle's gems and ferro-usage_lib's crates build; clang22-libclang is
-  # libclang for bindgen, git is what the rake tasks and the gemspecs read,
-  # curl fetches rustup-init, and python3 runs the REUSE tool.
-  apk add --no-cache build-base musl-dev linux-headers git curl clang22-libclang libffi-dev yaml-dev python3
+  # libclang for bindgen, and clang22-headers clang's own headers, which
+  # bindgen is given below (Ruby 4.0's headers include <stdckdint.h>
+  # wherever Ruby's configure found GCC's); git is what the rake tasks and
+  # the gemspecs read,
+  # curl fetches rustup-init, python3 runs the REUSE tool, and zlib-dev
+  # and perl build the zlib and the OpenSSL of the Rubies
+  # tasks/precompiled_rubies.rb builds from source, which RubyGems needs to
+  # install a gem.
+  apk add --no-cache build-base musl-dev linux-headers git curl clang22-libclang clang22-headers libffi-dev yaml-dev python3 zlib-dev perl
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
   # The REUSE tool, as the gate installs it (tasks/setup.rb, Setup::REUSE).
@@ -72,6 +80,12 @@ if [ "${1:-}" = --inside ]; then
   libclang=$(ls /usr/lib/libclang.so* /usr/lib/llvm*/lib/libclang.so* 2>/dev/null | head -n 1)
   test -n "$libclang" || { echo "musl-gem.sh: no libclang in the container" >&2; exit 1; }
   LIBCLANG_PATH=$(dirname "$libclang")
+  # libclang searches no folder of clang's own headers here, so bindgen
+  # gets the one clang22-headers installs.
+  headers=$(find /usr/lib/llvm*/lib/clang -name stdckdint.h -path '*/include/*' | head -n 1)
+  test -n "$headers" || { echo "musl-gem.sh: no clang headers in the container" >&2; exit 1; }
+  BINDGEN_EXTRA_CLANG_ARGS="-isystem $(dirname "$headers")"
+  export BINDGEN_EXTRA_CLANG_ARGS
   PATH="$CARGO_HOME/bin:$venv/bin:$PATH"
   BUNDLE_APP_CONFIG=/opt/bundle-config
   BUNDLE_PATH=/opt/bundle
@@ -83,18 +97,22 @@ if [ "${1:-}" = --inside ]; then
   export LIBCLANG_PATH PATH BUNDLE_APP_CONFIG BUNDLE_PATH RUSTFLAGS
   ruby -v
   rustc -vV
+  # The other Rubies the gem holds an extension for, built from source here,
+  # into tmp/rubies.
+  ruby tasks/precompiled_rubies.rb install
   bundle install --quiet
   bundle exec rake "package:native:$gem[$tag]"
   bundle exec rake "package:deliver:$gem"
-  # The container's root made pkg/ and the gem, which the runner's user
-  # then could not write to; give them, and the container's home, to the
-  # checkout's owner.
-  chown -R "$(stat -c %u:%g .)" pkg "$HOME"
+  # The container's root made pkg/, the gem, and the Rubies, which the
+  # runner's user then could not write to or cache; give them, and the
+  # container's home, to the checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies "$HOME"
   exit 0
 fi
 
 # The same image with nothing added: Ruby, no compiler, no Rust, no git.
-# RubyGems installs the gem as a user would on Alpine, and its files load.
+# RubyGems installs the gem as a user would on Alpine, and its files load,
+# on each Ruby the gem holds an extension for.
 if [ "${1:-}" = --bare ]; then
   gem=$2
   for tool in gcc cc cargo rustc git; do
@@ -105,13 +123,21 @@ if [ "${1:-}" = --bare ]; then
   done
   set -- pkg/ferro-"$gem"-[0-9]*-linux-musl.gem
   test -f "$1" || { echo "musl-gem.sh: no musl gem of $gem in pkg/" >&2; exit 1; }
-  gem install --local --no-document "$1"
-  ruby -e '
-    spec = Gem::Specification.find_by_name("ferro-#{ARGV.fetch(0)}")
-    files = Dir.glob("lib/**/*.rb", base: spec.gem_dir).sort.reject { |file| file.end_with?("/version.rb") }
-    abort "ferro-#{ARGV.fetch(0)} has no files to load" if files.empty?
-    files.each { |file| require File.join(spec.gem_dir, file) }
-    puts "loaded #{files.size} files of #{spec.full_name}"' "$gem"
+  package=$1
+  # The image's Ruby, and each other Ruby the gem holds an extension for,
+  # which the build container built into tmp/rubies, each with a GEM_HOME
+  # of its own, since the checkout is read-only here.
+  for ruby in "$(command -v ruby)" tmp/rubies/*/bin/ruby; do
+    test -x "$ruby" || continue
+    home=$(mktemp -d)
+    GEM_HOME=$home GEM_PATH=$home "$ruby" -S gem install --local --no-document "$package"
+    GEM_HOME=$home GEM_PATH=$home "$ruby" -e '
+      spec = Gem::Specification.find_by_name("ferro-#{ARGV.fetch(0)}")
+      files = Dir.glob("lib/**/*.rb", base: spec.gem_dir).sort.reject { |file| file.end_with?("/version.rb") }
+      abort "ferro-#{ARGV.fetch(0)} has no files to load" if files.empty?
+      files.each { |file| require File.join(spec.gem_dir, file) }
+      puts "loaded #{files.size} files of #{spec.full_name} on Ruby #{RUBY_VERSION}, ABI #{RbConfig::CONFIG["ruby_version"]}"' "$gem"
+  done
   exit 0
 fi
 

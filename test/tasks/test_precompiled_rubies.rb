@@ -36,7 +36,7 @@ class TestPrecompiledRubies < Minitest::Test
 
   private def list(rubies, libyaml: { "url" => "https://example.com/yaml.tar.gz", "sha256" => "0" * 64 })
     path = File.join(@dir, "list.yml")
-    File.write(path, YAML.dump("libyaml" => libyaml, "rubies" => rubies))
+    File.write(path, YAML.dump("libyaml" => libyaml, "openssl" => libyaml.dup, "rubies" => rubies))
     PrecompiledRubies.new(path)
   end
 
@@ -52,6 +52,13 @@ class TestPrecompiledRubies < Minitest::Test
     PLATFORMS.each do |platform|
       assert_equal 1, rubies.for(platform).count(&:host), platform
     end
+  end
+
+  # Ruby 4.0 is the oldest Ruby every gem supports.
+  def test_the_list_gives_macos_and_linux_ruby_4_0
+    rubies = PrecompiledRubies.new
+
+    PLATFORMS.grep_v(/mingw/).each { |platform| assert_includes rubies.abis(platform), "4.0.0", platform }
   end
 
   def test_the_list_names_only_platforms_ci_builds
@@ -131,16 +138,20 @@ class TestPrecompiledRubies < Minitest::Test
     windows = PLATFORMS.grep(/mingw/).to_h { |platform| [platform, source.dup] }
     rubies = list([entry("4.0.10", "4.0.0", ["x86_64-linux-gnu"], source:, rubyinstaller: windows)])
     FileUtils.mkdir_p(File.join(@dir, "4.0.10"))
-    File.write(File.join(@dir, "4.0.10", PrecompiledRubies::STAMP), rubies.entries.first.stamp)
+    File.write(File.join(@dir, "4.0.10", PrecompiledRubies::STAMP), rubies.stamp(rubies.entries.first))
 
     assert_empty rubies.install("x86_64-linux-gnu", dir: @dir, out: @out)
   end
 
   def test_a_changed_pin_changes_the_stamp
-    one = list([entry("4.0.10", "4.0.0", ["x86_64-linux-gnu"], source: { "url" => "u", "sha256" => "a" })]).entries.first
-    other = list([entry("4.0.10", "4.0.0", ["x86_64-linux-gnu"], source: { "url" => "u", "sha256" => "b" })]).entries.first
+    rubies = -> (sha256, libyaml: "y") do
+      list([entry("4.0.10", "4.0.0", ["x86_64-linux-gnu"], source: { "url" => "u", "sha256" => sha256 })],
+        libyaml: { "url" => "u", "sha256" => libyaml })
+    end
+    stamp = -> (listed) { listed.stamp(listed.entries.first) }
 
-    refute_equal one.stamp, other.stamp
+    refute_equal stamp.(rubies.("a")), stamp.(rubies.("b"))
+    refute_equal stamp.(rubies.("a")), stamp.(rubies.("a", libyaml: "z"))
   end
 
   # Serves +body+ once on the loopback interface, and yields its URL.

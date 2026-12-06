@@ -213,8 +213,10 @@ run on it, and Tokra builds on Ferro's gems, so the gate, the pre-push
 hook, and a person's setup all run on it. The check a push makes then
 covers the Ruby the gems' users run, on Windows above all, where the
 gems' soundness differs from Ruby 4.0 ([`repository.md`](repository.md),
-"Builds"). Precompiled gems are built on the same Ruby, and the Platform
-gems workflow reads it from `mise.toml`. For the precompiled gem of Windows
+"Builds"). The precompiled gems' build runs on the same Ruby, which CI's
+precompiled job reads from `mise.toml`, and each precompiled gem holds
+an extension for it beside the others `tasks/precompiled_rubies.yml`
+lists ([`repository.md`](repository.md), "Precompiled gems"). For the precompiled gem of Windows
 on ARM64, `mise.toml` also pins that day's ARM64 build, its zlib package, and
 the MSYS2 for ARM64 (CLANGARM64), with the variables in
 `.config/mise/windows-arm64.env`; only CI's precompiled job uses them,
