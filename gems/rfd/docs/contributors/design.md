@@ -113,9 +113,8 @@ Every bound type that implements `Debug` has a `debug` method that
 answers rfd's or raw-window-handle's text, formatted by Rust, and
 `inspect` stays Ruby's, as `translation.md`'s `Debug` row has it. A
 builder's `debug` replays the builder and formats the result, so its
-text is rfd's account of the options it received. The tests read options
-back through that text, which is why a setter that never reaches rfd
-fails them: no test needs a dialog to see what rfd got.
+text is rfd's account of the options it received. So the text shows what
+rfd got without a dialog.
 
 | Type | rfd 0.18.0 or raw-window-handle 0.6.2 | Ruby |
 |---|---|---|
@@ -141,8 +140,8 @@ constants are its instances. rfd derives `Copy` for it
 itself, as the `Copy` row of the translation table has it, and
 `clone(freeze: false)` raises `ArgumentError`. It is fieldless, so
 `to_i` answers the integer Rust's `as` gives it, as the fieldless-enum
-row has it; the native layer makes the cast, so the number follows
-rfd's order, and a Rust test pins that order, which the RDoc lists.
+row has it; the native layer makes the cast, so the number follows rfd's
+order, which the RDoc lists.
 `MessageButtons` and
 `MessageDialogResult` have tuple variants as well, so each is a module,
 which a private class for the unit constants and each tuple variant's
@@ -294,9 +293,7 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
   although rfd's async portal dialog panics on a thread it starts and
   its future answers `None` (`src/backend/xdg_desktop_portal.rs:19-34`):
   no input from Ruby may panic the crate on any thread, and that panic
-  also prints to standard error. A Rust test on Linux drives rfd's real
-  panic and compares texts; another checks the prediction on every
-  platform.
+  also prints to standard error.
 - **A NUL byte in a title, a description, or a custom label, with
   GTK3.** GTK3 unwraps `CString::new` on a file dialog's title
   (`src/backend/gtk3/file_dialog/dialog_ffi.rs:26`) and on a message's
@@ -305,9 +302,8 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
   checks them in that order, so the refusal carries the text of rfd's
   first panic. That panic happens inside a GLib callback, an `extern
   "C"` frame, where Rust aborts the process instead of unwinding, so
-  `catch_unwind` could never see it and no test can drive it in process;
-  a Rust test pins the text by driving the same
-  `CString::new(...).unwrap()`. GTK3 passes filters, the file name, and
+  `catch_unwind` could never see it, and refusing first is the only
+  defense. GTK3 passes filters, the file name, and
   the directory through `if let Ok` (`dialog_ffi.rs:43-103`), so those
   take a NUL byte.
 - **A NUL byte in a file name beside a directory, with GTK4.** For a
@@ -320,8 +316,7 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
   with "GTK4 dialog task was dropped" (`gtk4.rs:71`, `:93`), so the
   process lives, but rfd has panicked. The refusal carries glib's text,
   the first panic's, `Invalid path with NUL bytes: NulError(...)`, which
-  a run of the GTK4 build under Xvfb printed; a Rust test pins it by
-  driving the same `CString::new(...).expect(...)`. `save_file` asks
+  a run of the GTK4 build under Xvfb printed. `save_file` asks
   `Path::exists` of the joined path first, which is false for one with a
   NUL byte, and passes the name alone (`gtk4.rs:171-184`), so it takes
   the byte.
@@ -331,12 +326,11 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
   `src/backend/win_cid/message_dialog.rs:56`), and its macOS backend for
   anything but AppKit (`src/backend/macos/utils.rs:43`). The refusal's
   text includes `unreachable!`'s prefix, `internal error: entered
-  unreachable code: `. A Rust test drives rfd's real panic with a parent
-  of each kind of another system and compares: on macOS through `AsyncFileDialog::pick_file`,
-  which converts the parent on the calling thread before it builds
-  anything (`src/backend/macos/file_dialog.rs:51`), and on Windows
-  through `FileDialog::pick_file`, which converts it before it shows
-  anything. The portal and GTK ignore a kind they cannot use, so the gem
+  unreachable code: `. On macOS `AsyncFileDialog::pick_file` converts
+  the parent on the calling thread before it builds anything
+  (`src/backend/macos/file_dialog.rs:51`), and on Windows
+  `FileDialog::pick_file` converts it before it shows anything. The
+  portal and GTK ignore a kind they cannot use, so the gem
   refuses none on Linux.
 
 Elsewhere rfd takes a NUL byte without panicking, so the gem does too:
@@ -419,11 +413,7 @@ already links; the main-thread test is objc2's `MainThreadMarker::new`.
 AppKit writes `NSApp` after Rust code starts, so the gem declares it a
 mutable extern static and reads it with an atomic acquire load: an
 immutable extern static that changes is undefined behavior (the Rust
-Reference, `items.extern.static.read-only`). A Rust test on macOS drives
-rfd's real off-main panics on a spawned thread and compares their texts
-with the gem's copies, and a Ruby test in a child process checks that
-the refusals leave `NSApp` null, which tells a refusal from a caught
-panic.
+Reference, `items.extern.static.read-only`).
 
 The check and rfd's hop race: an app that stops running between the
 `isRunning` check and the hop leaves the thread waiting for a main queue
@@ -473,10 +463,8 @@ Ruby holds back stays pending: inside a user-defined
 `Exception#backtrace`, Ruby marks the thread as raising, and a thread so
 marked runs no interrupts. A design built on
 `rb_thread_call_without_gvl2` that fell back to running the work with
-the GVL held after a few skips stalled every Ruby thread for the whole
-dialog. Tests in a child Ruby begin a dialog and a future's wait inside
-`Exception#backtrace` with an interrupt pending, and fail if either
-holds the GVL.
+the GVL held after a few skips would stall every Ruby thread for the
+whole dialog.
 
 The cost is the trade Ruby's IO makes: an interrupt that arrives while a
 sync dialog is open raises when it closes, and the person's answer is
@@ -859,9 +847,7 @@ dialog's terminal method refuses a Wayland window with a Wayland display
 with `ArgumentError`. A message dialog takes the pair in that build too,
 since rfd never reads it there: refusing it would refuse what the crate
 accepts. Every build is sound; only what a build accepts differs, as
-GTK3's NUL refusals differ from the portal's. A Rust test pins which
-builds refuse, and the Ruby tests run in the default build and in each
-option set's CI job.
+GTK3's NUL refusals differ from the portal's.
 
 ## Backends and Cargo features
 
@@ -905,14 +891,12 @@ time, even under X11. rfd uses it only to name a Wayland parent
 without it, and there a Wayland parent is no parent.
 
 `FEATURES` lists the features of the gem's `[features]` table its
-extension was compiled with, read with `cfg!`, and a Rust test fails
-when that list and the table in `ext/ferro_rfd/Cargo.toml` differ, so a
-feature added there cannot be missing from `FEATURES`. Which backend
+extension was compiled with, read with `cfg!`, and names exactly the
+features of the table in `ext/ferro_rfd/Cargo.toml`. Which backend
 serves a build follows rfd's `cfg` (`src/backend.rs:8-22`): the portal
 on Linux and the BSDs unless `gtk3` or `gtk4` is built. The native
 layer's constants for the portal, GTK3, and "reads Wayland" decide the
-NUL and Wayland refusals, and the Ruby tests branch on `FEATURES`, so
-each build fails when its side of a gated behavior is wrong.
+NUL and Wayland refusals.
 
 ### The GTK backends
 
@@ -1027,8 +1011,9 @@ rfd's `Clone`, sharing the `NoClone`, which holds nothing, and `Marshal`
 refuses a message builder as Ractors do, which rfd's lack of a
 serialization leaves no reason to keep.
 `FileHandle`, the `MessageButtons` and `MessageDialogResult` values, and
-their `TupleVariant` answer private `marshal_dump` and `marshal_load` for
-Marshal alone: each is frozen down to its fields and shareable, so another
+their `TupleVariant` answer `marshal_dump` and `marshal_load` for
+Marshal alone: each is frozen down to its fields and shareable, so
+another
 Ractor receives the object itself, and Ruby's master, which copies a plain
 object field by field and asks it for no hook, never has one to copy.
 
