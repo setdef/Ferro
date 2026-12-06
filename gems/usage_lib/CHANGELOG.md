@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### Added
 
 - `Miette::NamedSource#read_span`, miette's `SourceCode::read_span`, which usage-lib's `miette` feature implements for `NamedSource<String>`. It answers a Hash of what miette's `SpanContents` holds; a span past the end raises `IndexError`.
@@ -234,7 +236,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.4...HEAD
+[0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.4
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.3
 [0.10.2]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.2
 [0.10.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.1
