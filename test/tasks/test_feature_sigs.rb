@@ -7,8 +7,9 @@
 
 require "test_helper"
 require "fileutils"
-require "open3"
-require "rbconfig"
+require "optparse"
+require "rbs"
+require "rbs/cli"
 require "tmpdir"
 require "yaml"
 require_relative "../../tasks/ferro_gems"
@@ -36,6 +37,37 @@ class TestFeatureSigs < Minitest::Test
       "envy" => { with: "sig/with_envy.rbs", without: "sig/without_envy.rbs" },
       "other" => { with: %w[sig/with_other.rbs sig/shared.rbs] },
     })
+  end
+
+  # What RBS says is wrong with the signatures that +arguments+ (rbs's
+  # library options, with paths relative to the repository) read for
+  # +ferro_gem+, or nil. It builds the definition of each class and module
+  # that a feature's files declare, which is where RBS finds a method
+  # declared twice, and checks every type in them, as +rbs validate+ does,
+  # in this process. +rbs validate+ also builds every class of Ruby's and
+  # of the gem's other files, which no choice of build changes, and a child
+  # process loads the bundle again: both cost the hook's load minutes
+  # (docs/contributors/design/gate.md, "Tests under the hook's load"). The
+  # gate's rbs:validate still validates every declaration.
+  private def rbs_problem(arguments, ferro_gem)
+    options = RBS::CLI::LibraryOptions.new
+    absolute = arguments.each_with_index.map { |argument, index| (arguments[index - 1] == "-I") ? File.join(ROOT, argument) : argument }
+    OptionParser.new { |parser| options.setup_library_options(parser) }.order!(absolute)
+    env = RBS::Environment.from_loader(options.loader).resolve_type_names
+    builder = RBS::DefinitionBuilder.new(env:)
+    validator = RBS::Validator.new(env:)
+    files = ferro_gem.feature_sigs.values.flat_map { |sides| Array(sides[:with]) + Array(sides[:without]) }
+      .map { |path| File.join(ROOT, ferro_gem.dir, path) }
+    env.class_decls.each do |name, entry|
+      next unless entry.each_decl.any? { |decl| files.include?(decl.location.buffer.name.to_s) }
+
+      [builder.build_instance(name), builder.build_singleton(name)].each do |definition|
+        definition.each_type { |type| validator.validate_type(type, context: nil) }
+      end
+    end
+    nil
+  rescue RBS::BaseError => e
+    e.message
   end
 
   private def absent(subject, value)
@@ -142,15 +174,17 @@ class TestFeatureSigs < Minitest::Test
 
   # The point of a file per side: in every build, RBS reads one declaration
   # of each method, so validation passes where a default and a feature
-  # build would otherwise declare +env+ twice.
-  def test_rbs_validates_every_build_of_a_gem_with_feature_signatures
-    FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }.each do |ferro_gem|
-      [nil, *ferro_gem.feature_sigs.keys].each do |set|
+  # build would otherwise declare +env+ twice. Each build is a test of its
+  # own, so each has its own time limit and its own shard
+  # (docs/contributors/design/gate.md, "Tests under the hook's load").
+  FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }.each do |ferro_gem|
+    [nil, *ferro_gem.feature_sigs.keys].each do |set|
+      name = "#{ferro_gem.short_name}_#{set || 'by_default'}".tr("-", "_")
+      define_method(:"test_rbs_validates_#{name}") do
         choice = set ? env("#{ferro_gem.short_name}:#{set}") : {}
         arguments = FerroGem.rbs_validate_arguments([ferro_gem], choice)
-        output, status = Open3.capture2e(RbConfig.ruby, Gem.bin_path("rbs", "rbs"), *arguments, chdir: ROOT)
 
-        assert_predicate status, :success?, "#{ferro_gem.name} #{set || 'by default'}: #{output}"
+        assert_nil rbs_problem(arguments, ferro_gem), "#{ferro_gem.name} #{set || 'by default'}"
       end
     end
   end
@@ -162,10 +196,8 @@ class TestFeatureSigs < Minitest::Test
     both = ferro_gem.feature_sigs.values.flat_map { |sides| Array(sides[:with]) + Array(sides[:without]) }
       .flat_map { |path| ["-I", File.join(ferro_gem.dir, path)] }
     arguments = ["-I", File.join(ferro_gem.dir, "sig"), *both, "validate"]
-    output, status = Open3.capture2e(RbConfig.ruby, Gem.bin_path("rbs", "rbs"), *arguments, chdir: ROOT)
 
-    refute_predicate status, :success?
-    assert_match(/duplicated definitions/, output)
+    assert_match(/duplicated definitions/, rbs_problem(arguments, ferro_gem))
   end
 
   def test_steep_and_parity_leave_out_what_the_build_lacks

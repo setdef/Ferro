@@ -715,6 +715,20 @@ from once.
   (`TestPrePushHook.base_repository`), not made again by each test.
 - **A wait for a child ends by the clock,** not after a count of sleeps,
   and well under the watchdog's limit.
+- **A check of what RBS reads runs in the test's own process, one test
+  for each build, and covers what a choice changes.** `TestFeatureSigs`
+  validated each build of each gem with feature signatures (seven) in
+  one test, with a child `rbs validate` for each, which loads the bundle
+  and validates every class of Ruby's own and of the gem. It now builds,
+  in the process, the classes the feature's files declare, which is where
+  RBS finds a method declared twice, and checks their types, each build
+  in a test of its own, so each has the watchdog's limit and its own
+  shard. On a Linux build machine the one test took 4.2 s alone on Ruby
+  4.1 and 6.1 s on Ruby 4.0, and with ten busy loops per processor added
+  214 s and 77 s, past the limit. Each build's test takes 0.1 to 0.25 s
+  alone and at most 3.4 s under that load on Ruby 4.0, and the whole
+  file 18 s. The gate's `rbs:validate` still validates every declaration
+  of each option set.
 
 Measured on a Linux build machine, from the checkout before and after
 these changes, on one run of the hook's whole load with a busy loop per
