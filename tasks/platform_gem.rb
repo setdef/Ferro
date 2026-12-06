@@ -28,7 +28,13 @@ require_relative "precompiled_rubies"
 # carries one for each Ruby it is built with, in a folder named for that
 # Ruby's ABI (RbConfig::CONFIG["ruby_version"]) beside where the source
 # gem's extension goes, as rake-compiler's fat gems keep one for each Ruby
-# minor version. In the extension's own place it puts a loader, a Ruby file
+# minor version. The ABI, not the version, names the folder: 4.1.0-preview1
+# and a build of Ruby's master both report RUBY_VERSION 4.1.0, and their
+# ABIs differ. Off Windows Ruby refuses an extension built for another ABI;
+# on Windows it checks nothing, and an extension built on one of
+# RubyInstaller's head builds failed on a later one with LoadError: 127, so
+# there the folder alone keeps an extension from the wrong Ruby. In the
+# extension's own place it puts a loader, a Ruby file
 # of the extension's name, which the gem's <tt>require</tt> finds there
 # and which requires the extension for the running Ruby's ABI (LOADER).
 #
