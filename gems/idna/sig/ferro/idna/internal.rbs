@@ -47,7 +47,7 @@ module Ferro
       def self.named: (Object? value) -> (String | Class)
       # idna's `(String, Result<(), Errors>)`, from the native
       # `[text, ok]`: the text, and `nil` or an unraised Errors
-      # (gems/idna/docs/contributors/design.md, "A Result inside a tuple").
+      # (docs/contributors/design/translation.md, the tuple row).
       def self.pair: ([String, bool] native) -> pair
       # Refuses a sink that is a frozen String, or neither a String nor an
       # object that answers `write`, before idna runs.

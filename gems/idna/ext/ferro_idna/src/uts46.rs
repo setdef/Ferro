@@ -195,14 +195,22 @@ pub fn punycode_encode_str(ruby: &Ruby, input: String) -> Result<Option<String>,
 
 /// `punycode::encode(input)` (`src/punycode.rs:332-345`). magnus converts
 /// each element to a `char`, raising `TypeError` for a String that is not
-/// one character (`gems/idna/docs/contributors/design.md`, "Strings and
-/// encodings").
+/// one character (`docs/contributors/design/translation.md`, the `char`
+/// row).
 pub fn punycode_encode(ruby: &Ruby, input: Vec<char>) -> Result<Option<String>, Error> {
     guarded(ruby, move || Ok(idna::punycode::encode(&input)))
 }
 
 /// `uts46::verify_dns_length(domain_name, allow_trailing_dot)`
 /// (`src/uts46.rs:456-486`).
+///
+/// idna asserts that `domain_name` is ASCII with `debug_assert!`
+/// (`src/uts46.rs:465`). An installed gem is a release build whatever
+/// `RB_SYS_CARGO_PROFILE` says (`rb_sys` 0.9.130 `cargo_builder.rb`,
+/// `profile` and `rubygems_invoked?`), so there the assertion is gone and
+/// a non-ASCII name gets idna's verdict, counted in bytes, as the doc
+/// comment on `Uts46.verify_dns_length` states. An extension built from a checkout with
+/// `RB_SYS_CARGO_PROFILE=dev` panics on one instead, and raises `Error`.
 pub fn verify_dns_length(
     ruby: &Ruby,
     domain_name: String,

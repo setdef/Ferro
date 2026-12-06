@@ -23,13 +23,15 @@ require "test_helper"
 # idna_adapter 1.2.2 that Cargo locks reads ICU4X 2.4's newer Unicode
 # data, which assigns some code points those lines expect to be
 # disallowed (V7). idna's own suite, run against this lockfile, fails
-# exactly the lines below (gems/idna/docs/contributors/design.md,
-# "Conformance data"). Each test checks that the binding fails those lines
+# exactly the lines below. Each test checks that the binding fails those lines
 # and no others, so the Ruby answers match the Rust ones line for line.
 class TestUts46Conformance < Minitest::Test
   include IdnaSuite
 
-  # The lines idna's own tests/uts46.rs fails at this lockfile.
+  # The lines idna's own tests/uts46.rs fails at this lockfile. When
+  # Cargo.lock moves idna or its Unicode data, run idna's tests/uts46.rs and
+  # tests/deprecated.rs against the new lock, and replace this list and
+  # RUST_FAILS_DEPRECATED with the lines each fails.
   RUST_FAILS_UTS46 = [3386, 4219, 4220, 4405, 5858, 5859, 5860].freeze
 
   # The lines idna's own tests/deprecated.rs fails at this lockfile.

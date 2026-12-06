@@ -12,7 +12,7 @@
 //! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
 //! the inputs idna is known to panic on are refused first
-//! (`gems/idna/docs/contributors/design.md`, "Inputs idna panics on").
+//! (`docs/contributors/design/translation.md`, the error rule).
 
 mod callback;
 mod deprecated;
@@ -73,12 +73,17 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The message of the `Error` a panic raises
-/// (`gems/idna/docs/contributors/design.md`, "Errors").
+/// (`docs/contributors/design/translation.md`, the error rule).
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("idna panicked: {}", panic.0)
 }
 
 /// The class at `path` under `Ferro::Idna`, such as `Errors` or
+/// `Uts46::ProcessingError::ValidityError`.
+///
+/// The walk calls `const_get` on plain values. magnus's `RModule` refuses
+/// a class (magnus 0.9.4 `src/module.rs:85-86`, `:208-218`), so a walk
+/// through it would stop at the first nested class and never reach
 /// `Uts46::ProcessingError::ValidityError`.
 pub(crate) fn class(ruby: &Ruby, path: &str) -> Result<ExceptionClass, Error> {
     let root: Value = ruby
@@ -193,8 +198,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = idna.define_module("Native")?;
 
     // Ruby never allocates a deny list: the functions below make one, so
-    // idna's panicking assertions are refused first
-    // (gems/idna/docs/contributors/design.md, "AsciiDenyList").
+    // idna's panicking assertions are refused first.
     native
         .define_class("AsciiDenyList", ruby.class_object())?
         .undef_default_alloc_func();
@@ -203,7 +207,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // to fill it, and the loser would block in the lock, holding its
     // Ractor's GVL, while the winner looks the class up, which allocates and
     // may wait at a GC barrier for that same Ractor
-    // (gems/idna/docs/contributors/design.md, "The GVL and Ractors").
+    // (docs/contributors/design/translation.md, "Ractors").
     let _ = <uts46::DenyList as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "ascii_deny_list_new",

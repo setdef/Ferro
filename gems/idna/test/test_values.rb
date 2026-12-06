@@ -9,7 +9,7 @@ require "test_helper"
 
 # What the binding adds around idna's functions: deny lists, enum values,
 # the Result-in-a-tuple pairs, callbacks, sinks, Debug texts, and the
-# refusals of inputs idna panics on (gems/idna/docs/contributors/design.md).
+# refusals of inputs idna panics on.
 class TestValues < Minitest::Test
   include IdnaSuite
 
@@ -122,7 +122,7 @@ class TestValues < Minitest::Test
   end
 
   # idna derives Copy and PartialEq on these, so in Rust a copy equals
-  # its original (gems/idna/docs/contributors/design.md, "Copies").
+  # its original (docs/contributors/design/translation.md, the `Copy` row).
   def test_a_copy_of_a_copy_value_is_the_value
     [
       Uts46::Hyphens::Allow,
@@ -143,7 +143,7 @@ class TestValues < Minitest::Test
 
   # idna derives PartialEq on the four enums, by variant, and Ruby's == on
   # them is identity, so a Marshal copy loads as the constant itself
-  # (gems/idna/docs/contributors/design.md, "Equality").
+  # (docs/contributors/design/translation.md, the equality rows).
   def test_a_marshal_copy_of_an_enum_value_is_the_constant
     {
       Uts46::Hyphens => %i[Allow CheckFirstLast Check],
@@ -179,7 +179,7 @@ class TestValues < Minitest::Test
 
   # idna derives PartialEq on ProcessingError, which compares variants;
   # Ruby's Exception#== would compare backtraces too
-  # (gems/idna/docs/contributors/design.md, "ProcessingError").
+  # (docs/contributors/design/translation.md, the error-`PartialEq` row).
   def test_processing_errors_compare_by_variant
     raised = 2.times.map do
       Uts46::Uts46.new.process("xn--a.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
@@ -710,8 +710,8 @@ class TestValues < Minitest::Test
     assert_raises(Idna::Errors) { Idna.domain_to_ascii_from_cow(latin1, URL) }
   end
 
-  # idna derives no Hash (gems/idna/docs/contributors/design.md,
-  # "AsciiDenyList"), so two equal deny lists are two Hash keys.
+  # idna derives no Hash (docs/contributors/design/translation.md, the
+  # `eql?` and `hash` row), so two equal deny lists are two Hash keys.
   def test_equal_deny_lists_are_two_hash_keys
     list = Uts46::AsciiDenyList
     one = list.new(false, "_")
@@ -741,8 +741,7 @@ class TestValues < Minitest::Test
   end
 
   # The gem names Config through a private alias, so that its own code
-  # never trips the deprecation of the constant (gems/idna/docs/contributors/design.md,
-  # "The deprecated Config and Idna").
+  # never trips the deprecation of the constant.
   def test_the_gems_own_code_names_config_without_a_warning
     config = config_class.default.verify_dns_length(true)
     codec_class = idna_class
@@ -760,8 +759,7 @@ class TestValues < Minitest::Test
     Warning[:deprecated] = deprecated
   end
 
-  # A native deny list comes only from idna's constants and from new
-  # (gems/idna/docs/contributors/design.md, "AsciiDenyList").
+  # A native deny list comes only from idna's constants and from new.
   def test_the_native_deny_list_has_no_allocator
     native = Idna.const_get(:Native)::AsciiDenyList
 
@@ -770,7 +768,8 @@ class TestValues < Minitest::Test
   end
 
   # Uts46 and the deprecated Idna are not Clone in idna, so Rust code
-  # cannot copy one (gems/idna/docs/contributors/design.md, "Copies").
+  # cannot copy one (docs/contributors/design/translation.md, the row for a
+  # type with neither `Copy` nor `Clone`).
   def test_uts46_and_idna_cannot_be_copied
     [Uts46::Uts46.new, idna_class.default].each do |value|
       [-> { value.dup }, -> { value.clone }, -> { value.clone(freeze: false) }].each do |copy|
@@ -781,8 +780,7 @@ class TestValues < Minitest::Test
   end
 
   # idna reads the callback's answer as a bool, and Ruby takes any truthy
-  # answer as true (gems/idna/docs/contributors/design.md,
-  # "output_as_unicode").
+  # answer as true.
   def test_any_truthy_callback_answer_means_unicode
     uts46 = Uts46::Uts46.new
     [true, 1, :yes, "", [], 0].each do |answer|
@@ -800,9 +798,7 @@ class TestValues < Minitest::Test
   end
 
   # When idna passes a domain through unchanged, it checks the domain
-  # alone, and on failure appends nothing
-  # (gems/idna/docs/contributors/design.md, "The deprecated Config and
-  # Idna").
+  # alone, and on failure appends nothing.
   def test_idna_to_ascii_appends_nothing_when_a_passed_through_domain_fails_its_length
     checking = idna_class.new(config_class.default.verify_dns_length(true))
     out = +"host: "
