@@ -213,18 +213,16 @@ package at the same path. In the shared target directory, Cargo names
 each package's build by a hash of its source, and for a path package
 that is its path relative to the workspace root (Cargo 1.99,
 `SourceId::stable_hash` in `src/workspace/source_id.rs`), whichever gem
-it sits in. While every gem held `vendor/magnus`, the copies of two gems
-whose magnus has the same features were one build there. magnus's build
-script prints no `rerun-if-changed` line, so Cargo fingerprinted it by
-the newest modification time among the copy's files, which differs from
-one checkout of a copy to the next, and each gem's compile left the
-build stale for the next gem. A whole `rake compile` with nothing
-changed rebuilt magnus and five gems' crates in about 23 seconds on
-Linux; with the folders named apart it takes about 2. A target directory
-for each gem would also have stopped it, but then every crate the gems
-share compiles once per gem: 112 seconds from an empty directory against
-86, and 2.9 GB against 1.6. `test/tasks/test_shared_target.rb` fails
-when two gems hold a path package at the same path.
+it sits in. Two gems' copies at one path, with the same features, would
+be one build there. magnus's build script prints no `rerun-if-changed`
+line, so Cargo fingerprints it by the newest modification time among the
+copy's files, which differs from one checkout of a copy to the next, and
+each gem's compile would leave the build stale for the next gem: a whole
+`rake compile` with nothing changed rebuilt magnus and five gems' crates
+in about 23 seconds on Linux that way, and takes about 2 with the
+folders named apart. A target directory for each gem would also avoid
+it, but then every crate the gems share compiles once per gem: 112
+seconds from an empty directory against 86, and 2.9 GB against 1.6.
 
 A crate that cannot be linked as it ships, such as a procedural-macro
 crate, whose code runs only inside rustc, is carried the same way, in a
@@ -232,10 +230,8 @@ folder named for the crate and the gem, but as a separate package that
 the extension depends on by path, not as a `[patch.crates-io]`, since
 the crate that uses it, such as time, still needs it as rustc runs it.
 The folder holds the crate's files,
-patched as little as the gem's design document records, beside the
-gem's files, and a Rust test in the extension fails when a vendored
-file differs from the registry copy `Cargo.lock` pins by anything else
-([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Macros").
+patched only as the gem's design document records, beside the gem's
+files ([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md), "Macros").
 
 ### magnus and rb-sys on Ruby 4.1
 
@@ -258,8 +254,7 @@ without case, so RbConfig's `CPPFLAGS` and its empty `cppflags` reached
 bindgen as one empty variable, and bindgen bound `rb_len_t` as 32 bits.
 On Windows, `extconf.rb` leaves every key that differs from another only
 in case out of the Makefile, and rb-sys reads those from RbConfig, as
-plain `cargo` does; `test/tasks/test_rbconfig_env.rb` checks each gem's
-real Makefile. On RubyInstaller's Ruby 4.0 the same fix hands bindgen
+plain `cargo` does. On RubyInstaller's Ruby 4.0 the same fix hands bindgen
 the `CPPFLAGS` Ruby builds its bundled extensions with.
 
 The two halves go together: with only the Makefile fixed, magnus 0.9.4
@@ -280,17 +275,12 @@ therefore reads both lengths from Ruby's structures, as Ruby's inline
 `RSTRING_LEN` and `rb_array_len` do, and as rb-sys's Rust helpers for
 Ruby 4.0 do: a String's from the `rb_len_t` field of its `struct
 RString`, an Array's from its flags when Ruby keeps it inside the object
-and from its `rb_len_t` field when it does not (`rstring_len` and
-`rarray_len` in the copy's `src/lib.rs`). No other helper rb-sys
+and from its `rb_len_t` field when it does not. No other helper rb-sys
 compiles returns a length as `long`. A patched rb-sys would be a second
 vendored crate, with a build script, for the same two reads, and a check
 in each gem could not reach the Strings magnus converts to a method's
 Rust arguments. The reads go when rb-sys returns these lengths as
-`rb_len_t`. The repository runs no test of the copy alone, so
-ferro-url's test hooks read every layout of String and Array through it
-(`gems/url/test/test_lengths.rb`), and ferro-arboard's Windows tests
-pass it Strings of 2 GiB and of more than 4 GiB
-(`gems/arboard/test/desktop/test_windows.rb`).
+`rb_len_t`.
 
 ### Long paths on Windows
 
@@ -345,10 +335,7 @@ since make passes the folder to Cargo unquoted. An installer who needs
 another folder sets `RB_SYS_CARGO_TARGET_DIR`.
 
 The change is a copy in each gem's `extconf.rb`, since an installed gem
-holds only the gem's files. `test/tasks/test_short_target.rb` writes each
-gem's real Makefile with its real `extconf.rb`, on every system, with
-`Gem.win_platform?` answering true, and checks the folder, the threshold,
-the cases that keep `target`, and the clean-up line.
+holds only the gem's files.
 
 ### Precompiled gems
 
@@ -546,8 +533,7 @@ stay under their old tags, as ferro-global_hotkey's 0.6.0 is
 `ferro-global-hotkey/v0.6.0`, and its CHANGELOG links them by those. A
 root release task replaces `bundler/gem_tasks`, whose `v0.1.0` tags would
 collide between gems. A gem's README has its latest release's tag and
-gem files on its install lines, and a tooling test fails for a README
-with another version of its gem. Publishing to RubyGems.org stays
+gem files on its install lines. Publishing to RubyGems.org stays
 a human step; AGENTS.md says who runs each release task.
 
 ### Releasing through Cutter
@@ -564,9 +550,8 @@ with one line per gem in its `packages` input: the gem's tag prefix,
 releases a tag only when every other job of its run passed, a skipped
 job counting as failed: a release job for each gem would stop every
 release, and an `if:` that skipped the others would too.
-`test/tasks/test_ci_release.rb` fails when a gem has no line, or when the
-job does not need every other job, does not grant `issues: write`, or
-leaves a run for `trunk` free to release. The job runs unless the run was
+The job needs every other job, and holds `issues: write` for the issue
+Cutter files when it stops a release. It runs unless the run was
 cancelled (`if: ${{ !cancelled() }}`), since GitHub skips a job that needs
 a failed one, and a skipped job would leave a tag's stopped release with
 no issue: with it, Cutter's own check of the run's jobs stops the release
@@ -656,9 +641,7 @@ The watch only reports. Binding a release is a design task with tests of
 its own (`.agents/skills/bind-crate`), not a lockfile bump a schedule could
 open a pull request for. The watch writes to nothing but the issue, with a
 token that holds `issues: write` and nothing else. It is not part of the gate, whose
-tests never reach the internet: `test/tasks/test_crate_watch.rb` runs the
-logic on lockfiles it makes, crates.io's answers held in memory, and a
-server on the loopback interface for the client.
+tests never reach the internet.
 
 For magnus and rb-sys the body adds what the latest release's source
 says, read from the `.crate` file crates.io serves, since the question

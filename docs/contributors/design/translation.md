@@ -607,7 +607,7 @@ such an object (arboard's `ImageData`, idna's enum values, notify-rust's
 and rfd's tuple and unit variants, rfd's `FileHandle`), so its hooks
 serve Marshal alone. A plain object that must be refused holds a typed data field with
 no hook, which Ruby 4.1 refuses with `Ractor::Error` (`Native::NoClone`
-in url, arboard, and usage-lib; [ferro-url's design](../../../gems/url/docs/contributors/design.md),
+in url, arboard, rfd, and usage-lib; [ferro-url's design](../../../gems/url/docs/contributors/design.md),
 "Builders that borrow a Url").
 
 A Rust caller can move a value without `Clone` to another thread but
