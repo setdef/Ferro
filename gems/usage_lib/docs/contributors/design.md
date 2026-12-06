@@ -411,8 +411,8 @@ adds is a value of the module that is none of the bound variants, whose
 base class. The module cannot be instantiated, so the value is of a
 class private to the gem, `Unrecognized`, whose `name` is the first word
 of that text and which compares equal to another of the same text.
-usage-lib 7.5.0 has no such variant, so no Ruby call reaches it, and its
-test builds the class directly. The native layer's other conversions of
+usage-lib 7.5.0 has no such variant, so no Ruby call reaches it. The
+native layer's other conversions of
 `ParseValue` and `WarningKind` need no such class: `ParseValue` is
 exhaustive, and `WarningKind`'s fallback is its own `Other`.
 
@@ -666,9 +666,8 @@ already takes Ruby's `cause` chain for Rust's `source` chain: the native
 layer asks a chain it builds of the exception's and its causes' messages,
 and Ruby answers the exception's `cause` where the chain has a next link.
 
-The native layer asks the crate's value (`std_error.rs`): the one it
-rebuilds from the fields Ruby holds, as `debug` does (`error_std`, and
-`miette_std` for a `Miette::Error`). A `UsageErr::KdlError` and a
+The native layer asks the crate's value: the one it rebuilds from the
+fields Ruby holds, as `debug` does. A `UsageErr::KdlError` and a
 `UsageErr::TeraError` hold a value only usage-lib makes, so the native
 layer takes the answers when it raises one, with the answers of the
 `Diagnostic` methods (`diagnostic::Report`, whose `description` and
@@ -677,9 +676,7 @@ the exception keeps them. A report keeps the `Display` text of the error
 `source` answered, since the gem has no Ruby value for one that usage-lib
 alone holds. An error answered by `source` that is not a `MietteError` or
 an error of that chain raises the gem's base `Error`, naming it, for the
-same reason. Rust tests pin the defaults for every variant the gem can
-rebuild, the `Miette` variant's source, the `miette::Error` answers, and
-the report of a `KdlError`.
+same reason.
 
 usage-lib's `shell_words::ParseError` and the `kdl` module's `KdlError` and
 `KdlDiagnostic` also implement `Error`. They are in `#[doc(hidden)]`
@@ -706,14 +703,14 @@ miette. What each answers:
 | `related` | `nil` | `nil` | each diagnostic the KDL parser found | `nil` | `nil` | `nil` |
 | `severity`, `help`, `url`, `diagnostic_source` | `nil` | `nil` | `nil` | `nil` | `nil` | `nil` |
 
-The native layer calls all eight methods on the crate's value and answers
-them at once (`diagnostic.rs`), so every answer is the crate's, the trait's
+The native layer calls all eight methods on the crate's value and
+answers them at once, so every answer is the crate's, the trait's
 defaults included, and a release that changes an impl changes the gem's
-answer with it. For a variant it can rebuild from the fields Ruby holds
-(`failure::rebuild`, as `debug` of an error built in Ruby does), it asks when
+answer with it. For a variant it can rebuild from the fields Ruby holds,
+as `debug` of an error built in Ruby is, it asks when
 Ruby calls the method. `KdlError` and `TeraError` hold a value only
-usage-lib makes, so the native layer asks when it raises them
-(`failure::reported`), and the exception keeps the answers beside its fields,
+usage-lib makes, so the native layer asks when it raises them, and the
+exception keeps the answers beside its fields,
 which still read `nil`. An instance with no variant, as one for a variant a
 later usage-lib adds would be, has nothing to ask, and its methods raise
 `TypeError`.
@@ -830,8 +827,8 @@ translation table's row for a trait of another crate. It is the call
   `io::Error` is elsewhere in the gem (`SystemCallError` of its OS code, or
   `IOError`), and `NamedSource<String>` never makes one, since reading a `String`
   fails only with `OutOfBounds`. The native layer maps it too, since the
-  `match` over `MietteError` must cover both variants, and a Rust unit test and
-  a Ruby test each pin one half of the mapping. miette's `Diagnostic` impl for
+  `match` over `MietteError` must cover both variants. miette's
+  `Diagnostic` impl for
   the error (`code`, `help`, `url`) has nothing to attach to without a class,
   so Ruby code does not reach it.
 - **Three inputs panic**, and the native layer refuses each first. The first
@@ -849,11 +846,9 @@ translation table's row for a trait of another crate. It is the call
     the span was reached (`:71`) and slices the text from its start, past its
     end (`:79-81`): `range start index 4 out of range for slice of length 3`.
     The span two bytes past already answers `OutOfBounds`, and the same span
-    with a line before it kept answers the text, so the refusal is the one
-    input and the one condition (`would_panic`). A Rust test drives the real
-    panics, and another checks over every span, count, and text of a small set
-    that the refusals are exactly the inputs miette panics on and that every
-    other read is miette's own.
+    with a line before it kept answers the text, so the refusal is the
+    one input and the one condition, and every other read is miette's
+    own.
   - miette's `RangeInclusive<usize>` conversion panics for `0..=usize::MAX`
     (`src/protocol.rs:621-623`), which is a Range whose length does not fit.
     It is refused first with `RangeError` and the panic's text, as ferro-kdl
@@ -861,10 +856,6 @@ translation table's row for a trait of another crate. It is the call
 - **The GVL** stays held: the read is computation over a value in memory,
   linear in the text, like the other calls over a value that "The GVL" says
   keep it.
-
-The tests are miette's own for the `String` impl (`src/source_impls.rs:200-296`),
-read through `NamedSource`, with the name and the answers of the other methods
-added, which the crate's tests do not check: usage-lib has no test of its impl.
 
 ### Parse::Refused
 
@@ -938,9 +929,9 @@ panic apart by its whole message,
 `mount command should be valid shell syntax: ParseError`: `expect`'s
 text and the `Debug` of usage-lib's `shell_words::ParseError`, which no
 other code in usage-lib writes. Any other panic in a parse stays
-`Error`. A Rust test drives the real parse and compares its panic with
-that text, so a usage-lib release that rewords it or stops panicking
-fails the test. Mounts the parse reached before the panic may already
+`Error`. A usage-lib release that rewords the panic, or stops panicking
+there, changes what the gem must match. Mounts the parse reached before
+the panic may already
 have run their commands, as in a Rust program that panics there, and the
 RDoc says so.
 
@@ -963,8 +954,7 @@ One of usage-lib's panics is reached from Ruby and raises `Error`:
   changes nothing a caller can act on, so the panic stays the base
   `Error`.
 
-The `Error` RDoc and the renderer's RDoc name these inputs, and a test
-pins each.
+The `Error` RDoc and the renderer's RDoc name these inputs.
 
 ### What ends the process
 
@@ -988,15 +978,6 @@ Both are hazards the RDoc and the README list, with the advice to render
 only templates and specs from a source the caller trusts. What the gem
 can do it does: a Markdown render runs without the GVL ("The GVL"), so a
 long one leaves Ruby's other threads running.
-
-### The fuzz test
-
-`test/test_fuzz.rb` sends random specs and command lines through every
-reading, parsing, and rendering entry point, random specs built and
-changed through the builders and writers, random config types, and
-random help templates, and fails on the gem's base `Error`, which only a
-caught panic raises. A panic it finds is refused first, as the error
-rule asks, unless it is one of the cases above.
 
 ## Stack overflow
 
@@ -1073,7 +1054,8 @@ against 6 before (different machines, so the figures are not paired). The
 other way to give usage-lib a large stack, switching the calling thread to
 a stack the gem allocates, needs a new dependency and runs usage-lib on a
 stack that Ruby's signal handler and garbage collector do not know, as
-`kdl.md` says, so the gem uses a thread.
+[ferro-kdl's design](../../../kdl/docs/contributors/design.md) says, so
+the gem uses a thread.
 
 256 MiB is 32 times what a Rust program's main thread gets on Linux and
 macOS, and costs address space until a call touches it. A read of 16,000
@@ -1159,8 +1141,8 @@ would refuse a spec usage-lib reads or let one through:
   are alike, and only the file system says they are one file. A symlink to
   a file in the cycle is that file.
 - The walk reads a regular file only. A pipe hands its bytes to one reader,
-  and `Spec` reads an included pipe itself (`test_spec.rb` reads one
-  slowly), so a walk that read it first would
+  and `Spec` reads an included pipe itself, so a walk that read it first
+  would
   leave usage-lib nothing. A pipe, a device, or a folder is a leaf, and the
   walk follows nothing inside it. It tells them by what the file system
   says without opening the path, and a Windows device path (`\\.\pipe\`)
@@ -1217,18 +1199,20 @@ The RDoc and the README give the depth a read reaches, the memory it
 needs, and the depth of unknown nodes that ends a read, and advise
 reading a spec from an untrusted source only after limiting its size.
 
-### Why a Ruby thread used to hang
+### Why a Ruby thread hangs on an overflow
 
-Before the gem ran its calls on a stack it chose, an overflow on a Ruby thread other than
-the main one hung the process on Linux and macOS (setdef/Ferro#279) where
-the call released the GVL: Ruby's handler for a fault near the stack
+On a Ruby thread's own stack, an overflow on a thread other than the
+main one hangs the process on Linux and macOS where the call released
+the GVL, which is one more reason the work runs on a stack the gem
+chose: Ruby's handler for a fault near the stack
 pointer raises `SystemStackError` by jumping to the thread's latest tag,
 and with the GVL released that tag is the `rb_protect` that `gvl.rs` wraps
 around `rb_thread_call_without_gvl`, so the jump skips the end of its
-blocking region, which takes the GVL back (`kdl.md`, "Why a Ruby thread
-used to hang"). A call that held the GVL raised `SystemStackError` in
-Ruby. On Windows the same overflow ended the process, on the main thread
-too.
+blocking region, which takes the GVL back ([ferro-kdl's
+design](../../../kdl/docs/contributors/design.md), "Why a Ruby thread
+hangs on an overflow"). A call that holds the GVL raises
+`SystemStackError` in Ruby. On Windows the same overflow ends the
+process, on the main thread too.
 
 ## The GVL
 
@@ -1252,8 +1236,7 @@ offers no way to cancel a call, so no unblocking function is given:
 `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call
 returns. The `unsafe` blocks in `gvl.rs`, which Ruby's
 `rb_thread_call_without_gvl` and the call's data pointer need, have
-`SAFETY` comments citing Ruby's source, and each call site has a test
-that fails if its release is removed ("Test hooks").
+`SAFETY` comments citing Ruby's source.
 
 Without `Parser#with_env`, usage-lib reads the process environment with
 Rust's `std::env::var`, and Ruby changes `ENV` under a lock that Rust
@@ -1283,27 +1266,14 @@ no thread could make, until the watchdog (`tasks/test_watchdog.rb`)
 ended the run. So a slow or loaded machine cannot fail a test, and each
 call runs on a spec, a script, or a template of a few bytes.
 
-Each of the six calls that release the GVL (`sh.rs`, `docs.rs`,
-`spec.rs`, `model.rs`, `parse.rs`, `markdown.rs`) has a test that asserts
-a release for each entry point that reaches it: `test_sh.rb`
-(`Sh.sh` and `Sh.sh_with_env`), `test_docs.rb` (`render_runtime_help`),
-`test_spec.rb` (the seven readers of a spec), `test_model.rb`
-(`values_from_run` and `resolved_values`), `test_parse.rb` (`parse`,
-`explain`, `explain_refused`, and the three module functions), and
-`test_markdown.rb` (the six `render_` methods). `Spec#debug`, which
-keeps the GVL, releases none, and a test says so
-(`test_a_call_that_keeps_the_lock_releases_none`), so the helper's count
-is not one that every call answers.
-
 The tests do not count the wakes of a thread that sleeps a little at a
 time, which a call that released the GVL does not promise: a thread back
 from a released region takes the lock straight back when the thread it
 woke has not started yet (`thread_pthread.c:846-867` and `:1055-1066` at
 Ruby v4.0.9), so the wakes a call allows depend on how long it runs
-without the lock, on the machine, and on its load. This gem's earlier
-tests asked for more than five or ten ticks of a thread that slept 10 ms
-while a call ran for a second, and a CI macOS runner gave 17 ticks in
-that second where a quiet machine gives about 100 (setdef/Ferro#303).
+without the lock, on the machine, and on its load. A CI macOS runner
+gave a thread that slept 10 ms 17 ticks in a second of such a call,
+where a quiet machine gives about 100.
 ferro-kdl's, ferro-arboard's, and ferro-notify_rust's tests count
 releases for the same reason ([ferro-kdl's design](../../../kdl/docs/contributors/design.md),
 "Test hooks").
@@ -1312,8 +1282,7 @@ A gem adds nothing its crate lacks, so the hooks exist only in a build
 with the empty `test-hooks` feature, which `extconf.rb` turns on for
 `--enable-test-hooks` and only the repository's compile task passes (the
 `bind-crate` skill, "Test hooks"). The feature is not one of
-`Ferro::UsageLib::FEATURES`, and the Rust test that compares that list
-with the `[features]` table leaves it out. Such a build defines
+`Ferro::UsageLib::FEATURES`. Such a build defines
 `Native::TEST_HOOKS`; `tasks/ferro_gems.rb` gives the gem
 `test_hooks: true`, so the packaging check rebuilds the extension from
 the package and its smoke script fails on the marker.
@@ -1364,12 +1333,7 @@ answer that is not a String or `nil` is such an exception, `TypeError`.
 `Sh.sh` and `Sh.sh_with_env` run a shell, so without the GVL, and raise
 `Error::UsageErr::ShellError` as Rust's do. `sh_with_env(script, nil)`
 is `sh`, as Rust's `None`. On Windows, with no `sh`, usage-lib falls
-back to `cmd /c` (`src/sh.rs:33`), and runs three of its tests on Unix
-alone (`#[cfg(unix)]`, `src/sh.rs:219`, `:243`, `:262`), since their
-scripts are written for `sh`. Their Ruby ports run on every system: each
-script runs this Ruby on a file, a line that `sh -c` and `cmd /c` read
-alike, so the tests check the same Rust code whichever shell usage-lib
-finds.
+back to `cmd /c` (`src/sh.rs:33`).
 
 ## Ractors
 
@@ -1413,9 +1377,8 @@ has the hang). The test helper's `ClassLookups.watch` fails a test in which
 magnus looks a class up, so a wrapped type left out of the list fails the
 suite that wraps it.
 
-On Windows, the seven Ractor tests run their script in a child Ruby
-(`run_ractor_script` in `test/test_helper.rb`): two builder tests, the
-spec's `Change`, the manpage renderer's, and three parse tests. Elsewhere
+On Windows, the Ractor tests run their script in a child Ruby
+(`run_ractor_script` in `test/test_helper.rb`). Elsewhere
 they run in the test process. The reason is a bug in Ruby 4.0's Windows
 VM barrier: a full suite keeps threads asleep in the test process, and a
 GC inside a Ractor then waits for them forever.
@@ -1480,8 +1443,8 @@ An installer chooses an offered feature as Cargo's `--features`
 `build.ferro-usage_lib`). `ext/ferro_usage_lib/Cargo.toml` forwards each to
 usage-lib's, `extconf.rb` passes the flags to rb_sys, and
 `Ferro::UsageLib::FEATURES` lists the features the extension was built
-with, read with `cfg!(feature = ...)`; a Rust test checks that it lists
-exactly the `[features]` table. `tasks/ferro_gems.rb` gives the gem an
+with, read with `cfg!(feature = ...)`, which are exactly the
+`[features]` table's. `tasks/ferro_gems.rb` gives the gem an
 option set per feature, each built and tested as
 [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md), "Tests and CI build every
 offered option", says. `validation` needs a C compiler, for its
@@ -1490,8 +1453,7 @@ parser's stack guard.
 With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`,
 `SpecChoices.env`, and `SpecArgBuilder#choices_env` exist, and
 `SpecChoices#env` reads the field. Without it the four are undefined and
-`#env` answers `nil`, as Rust's does, and a test branches on `FEATURES`
-for each side. The
+`#env` answers `nil`, as Rust's does. The
 signatures of each side are in files of their own,
 `sig/ferro/usage_lib/spec/choices_with_env.rbs` and
 `choices_without_env.rbs`, which `feature_sigs` in `tasks/ferro_gems.rb`
