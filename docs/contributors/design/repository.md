@@ -44,7 +44,7 @@ Two technical limits decide what can be split between gems.
    through fixed Objective-C class names and NSApp's one delegate; a
    second copy of global-hotkey, notify-rust on macOS, or crossterm
    misroutes events. Tokra's native layer design
-   (`docs/contributors/design/native.md`, "Where each crate lives")
+   (`doc/contributors/design/native.md`, "Where each crate lives")
    records the sources. So no two gems that one app might load link such
    a crate.
 
