@@ -203,7 +203,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v0.6.1",
+  gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v0.6.2",
     glob: "gems/time/*.gemspec"
 
 --
@@ -217,22 +217,22 @@ so the build uses the exact crate versions in the gem's
 several gems, and Bundler looks for gemspecs at most one folder down, so
 the +glob+ points it at this gem's folder.
 
-Without Bundler, download <tt>ferro-time-0.6.1.gem</tt> and the
+Without Bundler, download <tt>ferro-time-0.6.2.gem</tt> and the
 <tt>SHA256SUMS</tt> file beside it from the release's page on
-{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.1],
+{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.2],
 check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>, and
 run <tt>gem install</tt> on it, which compiles the extension from source
-the same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.1.gem</tt>
+the same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.2.gem</tt>
 prints the checksum, and in PowerShell
-<tt>Get-FileHash ferro-time-0.6.1.gem</tt> does. Then install:
+<tt>Get-FileHash ferro-time-0.6.2.gem</tt> does. Then install:
 
-  gem install ferro-time-0.6.1.gem
+  gem install ferro-time-0.6.2.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
 includes cannot build the gem's reference and the install ends with an
 error. The Documentation section says how to build the reference there:
 
-  gem install --no-document ferro-time-0.6.1.gem
+  gem install --no-document ferro-time-0.6.2.gem
 
 With either, require it:
 
@@ -249,7 +249,7 @@ before <tt>bundle install</tt>:
 and with RubyGems, on the downloaded file (on Ruby 4.0, with
 <tt>--no-document</tt> before the file name):
 
-  gem install ferro-time-0.6.1.gem -- --features=large-dates
+  gem install ferro-time-0.6.2.gem -- --features=large-dates
 
 The <tt>bundle config</tt> command stores the setting as
 +BUNDLE_BUILD__FERRO___TIME+ in your app's <tt>.bundle/config</tt>:
