@@ -90,6 +90,17 @@ carries a copy of: the patched magnus, the changes to `extconf.rb`, the
 code that reads offered features. A reader who sees nine identical
 copies will want one shared file, and none can exist.
 
+### Exact crate versions
+
+Each gem's `Cargo.toml` requires the crate it binds as `=x.y.z`. Cargo
+reads a bare `x.y.z` as `^x.y.z`, which admits every later compatible
+release, and a gem's API mirrors one release of its crate. Moving to
+another is a deliberate change that reads that release's source. The
+lockfile holds the version only while the build passes `--locked`, so
+without the `=`, a `cargo update`, or an install that replaces
+`--locked` (`RB_SYS_EXTRA_CARGO_ARGS`, in each gem's README), would
+bind a release nobody has read.
+
 ### A crate patched in `vendor/`
 
 A gem that needs a change a crate has not released carries the crate,
