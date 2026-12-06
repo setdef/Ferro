@@ -8,6 +8,10 @@
 source "https://rubygems.org"
 
 # Every gem in gems/, so the root bundle loads and tests each of them.
+# Path sources need a Bundler that checks them with Pathname#absolute?,
+# as 4.0.22 and 4.1.0.beta2 do: an older one, such as 4.0.4, reads
+# Pathname::SEPARATOR_PAT, which Ruby 4.1.0-preview1 does not define, and
+# raises NameError there.
 gemspec path: "gems/arboard"
 gemspec path: "gems/rfd"
 gemspec path: "gems/notify_rust"

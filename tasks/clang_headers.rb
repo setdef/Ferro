@@ -12,7 +12,7 @@ require_relative "setup"
 
 # Puts clang's own headers (stddef.h, mm_malloc.h, the intrinsics) in
 # Ferro's folder of your cache, for bindgen on Windows
-# (docs/contributors/design/setup.md, "Windows"). tasks/setup.rb runs it
+# (docs/contributors/design/setup.md). tasks/setup.rb runs it
 # there, as bin/clang-headers, and WindowsEnv points bindgen at what it
 # unpacks. Adapted from Tokra's tasks/clang_headers.rb (setdef/Tokra, plan
 # 074).

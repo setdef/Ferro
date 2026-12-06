@@ -206,7 +206,7 @@ panels in child processes.
 ## The pre-push hook
 
 The gate runs before a push, not at each commit, so that a commit can stay one step and the work still lands checked. A commit runs only
-`bundle check`. [`setup.md`](setup.md), "The hook's install", says how
+`bundle check`. `tasks/setup.rb` says how
 git comes to run `.githooks/pre-push`.
 
 The hook runs the gate only for a ref line that moves a branch, so a tag

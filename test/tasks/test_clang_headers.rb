@@ -13,9 +13,9 @@ require "stringio"
 require "tmpdir"
 require_relative "../../tasks/clang_headers"
 
-# Tests tasks/clang_headers.rb (docs/contributors/design/setup.md,
-# "Windows"): on Windows, clang's own headers, which the libclang wheel
-# leaves out, from LLVM's clang source release, checked against its SHA-256
+# Tests tasks/clang_headers.rb (docs/contributors/design/setup.md): on
+# Windows, clang's own headers, which the libclang wheel leaves out,
+# from LLVM's clang source release, checked against its SHA-256
 # and unpacked as a resource folder in your cache. Each test runs
 # ClangHeaders in folders of its own with a runner that answers curl by
 # copying a small archive shaped like LLVM's, and runs everything else, tar

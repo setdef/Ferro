@@ -39,7 +39,8 @@ require "yaml"
 #
 # It fetches the repository's release tags, which the tooling's
 # tests read (test/tasks/test_changelog_links.rb) and a checkout on a
-# build machine lacks (docs/contributors/design/setup.md, "The tags").
+# build machine lacks. The test fails rather than skips without them under
+# the hook or CI, so a dead link cannot reach trunk unseen.
 #
 # Adapted from Tokra's tasks/setup.rb (setdef/Tokra, plans 073 and 074).
 #

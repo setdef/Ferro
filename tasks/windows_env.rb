@@ -12,7 +12,7 @@ require_relative "setup"
 # RubyInstaller's Ruby, as CI's Windows job sets it
 # (.github/workflows/ci.yml): tasks/setup.rb runs bundle install through
 # it, and .githooks/pre-push the gate
-# (docs/contributors/design/setup.md, "Windows"). Adapted from Tokra's
+# (docs/contributors/design/setup.md). Adapted from Tokra's
 # tasks/windows_env.rb (setdef/Tokra, plan 074).
 #
 # RubyInstaller's Ruby is a MinGW build, and rb-sys refuses to build it
