@@ -5,7 +5,7 @@
 //! `IndexMut`, and `KdlEntry`'s `From` impls (kdl 6.7.1
 //! `src/node.rs:573-752`, `:789-810`; `src/entry.rs:450-467`), with the
 //! inputs on which the crate panics refused first
-//! (`gems/kdl/docs/contributors/design.md`, "Editing entries").
+//! (`gems/kdl/docs/contributors/design.md`, "Panics").
 //!
 //! `retain`, `sort_by`, and `sort_by_key` call Ruby's block. None of them
 //! runs Ruby under a native value's lock: `retain` gets the block's answers

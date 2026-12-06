@@ -42,15 +42,15 @@ magnus = { version = "0.9.4", features = ["rb-sys"] }
 # Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
 # which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
 # derived `Debug` can print a value rebuilt from Ruby's fields
-# (gems/kdl/docs/contributors/design.md, "Errors"). It is the version and the
+# (gems/kdl/docs/contributors/design.md, "Dependencies"). It is the version and the
 # features kdl locks, so Cargo.lock gains no crate.
 miette = { version = "=7.6.0", default-features = false }
 rb-sys = "0.9.130"
 # The Deserialize and Visitor traits, so that the gem's own tree of Ruby's
 # data can take what kdl::de::from_str hands a self-describing visitor,
 # and the Serialize trait, so that kdl::se can write such a tree
-# (gems/kdl/docs/contributors/design.md, "Deserializing" and
-# "Serializing"). kdl does not re-export serde. It is the version Cargo
+# (gems/kdl/docs/contributors/design.md,
+# "Dependencies"). kdl does not re-export serde. It is the version Cargo
 # locks for kdl's serde, so the lockfile gains no crate beyond the
 # feature's.
 serde = "=1.0.229"

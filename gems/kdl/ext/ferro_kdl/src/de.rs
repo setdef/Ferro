@@ -250,8 +250,12 @@ fn made(ruby: &Ruby, make: &Make, items: RArray, classes: RArray) -> Result<Valu
             // pointer into it, not copies on Ruby's stack. `items` would
             // hold the values up if the compiler kept it, but it is dead
             // once `values` is made, and a collection while `new`
-            // allocates then frees them. The box registers `items` with the
-            // collector until `new` returns.
+            // allocates then frees them and gives their slots to later
+            // structs: on Windows that made a chain of structs a cycle no
+            // walk ends. A compiler that keeps `items` on the stack hides the
+            // fault, as on Linux, so `GC.stress` on one system does not show
+            // it absent. The box registers `items` with the collector until
+            // `new` returns.
             let held = BoxValue::new(items);
             let values: Vec<Value> = held.into_iter().collect();
             class.funcall("new", values.as_slice())?

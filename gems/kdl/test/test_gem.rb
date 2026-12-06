@@ -25,10 +25,10 @@ class TestGem < Minitest::Test
     assert_equal locked("kdl"), SPEC.metadata.fetch("kdl_version")
   end
 
-  # kdl's default features are span and serde. The gem builds both in and
-  # leaves the v1 features for the slice that binds what they add, and pins
-  # serde at the version Cargo locks for kdl's
-  # (gems/kdl/docs/contributors/design.md, "Cargo features", "Dependency").
+  # kdl's default features are span and serde. The gem builds both in,
+  # offers the v1 features at install, and pins serde at the version Cargo
+  # locks for kdl's (gems/kdl/docs/contributors/design.md, "Cargo features"
+  # and "Dependencies").
   def test_the_manifest_pins_that_kdl_with_its_span_and_serde_features
     manifest = File.read(File.join(ROOT, "ext/ferro_kdl/Cargo.toml"))
 
@@ -48,8 +48,7 @@ class TestGem < Minitest::Test
   end
 
   # Apache-2.0, section 4(d), asks that the NOTICE of a work travel with
-  # what is derived from it (gems/kdl/docs/contributors/design.md,
-  # "Licenses").
+  # what is derived from it.
   def test_the_package_carries_kdls_notice_as_the_crate_ships_it
     notice = File.join(KdlSuite.crate_dir, "NOTICE")
 

@@ -7,7 +7,8 @@
 //!
 //! A parse answers the document, or `[input, diagnostics]` for the
 //! `KdlError` kdl returns in `Err`, so Ruby builds the exception, where its
-//! class is defined (`gems/kdl/docs/contributors/design.md`, "Errors").
+//! class is defined (`gems/kdl/docs/contributors/design.md`,
+//! "How the halves divide the work").
 //! Each diagnostic is `[message, label, help, severity, offset, length]`: the
 //! three optional texts as Strings or `nil`, the severity as a Symbol named
 //! for miette's variant, and the span as the byte offset and length miette's

@@ -59,8 +59,7 @@ fn guarded<T>(ruby: &Ruby, call: impl FnOnce() -> T) -> Result<T, Error> {
 }
 
 /// `text`, as magnus converts a String for Rust's `String` (the encoding
-/// rules of `gems/kdl/docs/contributors/design.md`, "Strings and
-/// encodings"): a new String in UTF-8.
+/// rules of `sig/ferro/kdl.rbs`, "Text arguments"): a new String in UTF-8.
 const fn text(text: String) -> String {
     text
 }

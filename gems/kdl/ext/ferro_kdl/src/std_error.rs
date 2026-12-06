@@ -12,7 +12,8 @@
 //! builds the value from the fields it holds, as `error.rs` builds one for
 //! `Debug`, and a `de::Error` or `se::Error`, whose fields no Ruby value
 //! carries and no answer reads, from the message
-//! (`gems/kdl/docs/contributors/design.md`, "Errors").
+//! (`gems/kdl/docs/contributors/design.md`,
+//! "How the halves divide the work").
 
 use std::error::Error as StdError;
 
