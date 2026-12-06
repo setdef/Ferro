@@ -14,27 +14,36 @@ require "stringio"
 require "tmpdir"
 require_relative "cargo_output"
 require_relative "package_check"
+require_relative "precompiled_rubies"
 
-# Builds a gem's precompiled gem, for the platform and Ruby it runs on, from
-# its source gem (docs/contributors/design/repository.md, "Builds").
+# Builds a gem's precompiled gem, for the platform it runs on and the Rubies
+# that tasks/precompiled_rubies.yml lists there, from its source gem
+# (docs/contributors/design/repository.md, "Precompiled gems").
 #
 # A source gem compiles its extension when it installs, which needs Rust and
 # libclang. A precompiled gem carries the compiled extension instead, as
 # rake-compiler's native gems do: its platform is the build's, it has no
-# extension to compile, and the extension sits where the gem's
-# <tt>require</tt> finds it. Installing it copies files and runs nothing.
+# extension to compile, and installing it copies files and runs nothing.
+# An extension runs only on the Ruby ABI it was compiled for, so the gem
+# carries one for each Ruby it is built with, in a folder named for that
+# Ruby's ABI (RbConfig::CONFIG["ruby_version"]) beside where the source
+# gem's extension goes, as rake-compiler's fat gems keep one for each Ruby
+# minor version. In the extension's own place it puts a loader, a Ruby file
+# of the extension's name, which the gem's <tt>require</tt> finds there
+# and which requires the extension for the running Ruby's ABI (LOADER).
 #
 # It starts from the source gem, not the repository: it unpacks the
-# package, compiles the extension there as RubyGems would, running
-# extconf.rb with no options and then make and make install, and packs the
-# same files with the installed extension added, the license text of
-# each license the extension's crates carry that the source gem lacks, and
-# a file of those crates' copyright notices. So it carries exactly the source gem's files, the
-# crate and its lockfile among them, and never the test hooks that the
-# repository's own compiles turn on (FerroGem#test_hooks). It drops the
-# source gem's rb_sys dependency, which only extconf.rb loads.
+# package, compiles the extension there as RubyGems would, once with each
+# Ruby, running extconf.rb with no options and then make and make install,
+# and packs the same files with the installed extensions and the loader
+# added, the license text of each license the extension's crates carry
+# that the source gem lacks, and a file of those crates' copyright notices.
+# So it carries exactly the source gem's files, the crate and its lockfile
+# among them, and never the test hooks that the repository's own compiles
+# turn on (FerroGem#test_hooks). It drops the source gem's rb_sys
+# dependency, which only extconf.rb loads.
 #
-# Each platform builds its own gem, natively, on the Ruby it is for.
+# Each platform builds its own gem, natively, on the Rubies it is for.
 class PlatformGem
   # Raised when the gem cannot be built; the message says why.
   class Failure < StandardError; end
@@ -44,6 +53,53 @@ class PlatformGem
   # RubyGems installs the source gem, rather than into the repository's
   # shared target directory (Rakefile).
   COMPILE_ENV = %w[RB_SYS_CARGO_TARGET_DIR CARGO_TARGET_DIR RB_SYS_CARGO_PROFILE].to_h { |name| [name, nil] }.freeze
+
+  # One Ruby the gem holds an extension for.
+  #
+  # [executable] The path of its +ruby+.
+  # [abi] RbConfig::CONFIG["ruby_version"] on it, which names the folder its
+  #   extension takes: 4.0.0 for every 4.0 release, 4.1.0+5 for
+  #   4.1.0-preview1, whose ABI is its own (include/ruby/internal/abi.h).
+  #   RubyGems keys an installed gem's extensions by the same value
+  #   (Gem.ruby_api_version).
+  # [version] Its version as RubyGems sees it (Gem.ruby_version).
+  class Ruby < Data.define(:executable, :abi, :version)
+    # The Ruby running this.
+    def self.host
+      new(executable: RbConfig.ruby, abi: RbConfig::CONFIG["ruby_version"], version: Gem.ruby_version)
+    end
+
+    # The Ruby at +executable+, as it reports itself.
+    def self.of(executable)
+      output, errors, status = Open3.capture3(UNBUNDLED, executable, "-e",
+        'print RbConfig::CONFIG["ruby_version"], "\n", Gem.ruby_version')
+      raise Failure, "#{executable} did not run:\n#{errors}" unless status.success?
+
+      abi, version = output.split("\n")
+      new(executable:, abi:, version: Gem::Version.new(version))
+    end
+
+    # The Rubies this one serves, as RubyGems compares them: a release's
+    # teeny versions keep its ABI, so 4.1.2 serves every 4.1, below the next
+    # minor's previews, as rake-compiler bounds its native gems. A preview
+    # or a build of Ruby's master has an ABI of its own, and is served with
+    # every prerelease of its release, and not the release
+    # (PlatformGem#required_ruby_version says why). The lower bound, and the
+    # upper, which it is below.
+    def served
+      if version.prerelease?
+        [Gem::Version.new("#{version.release}.a"), version.release]
+      else
+        major, minor = version.segments
+        [Gem::Version.new("#{major}.#{minor}"), Gem::Version.new("#{major}.#{minor + 1}.dev")]
+      end
+    end
+  end
+
+  # What Bundler and the repository put in a child's environment, and the
+  # gem folders Bundler hands it, which belong to the Ruby running the
+  # build, so that each Ruby that compiles the extension sees only itself.
+  UNBUNDLED = PackageCheck::UNBUNDLED.merge("GEM_HOME" => nil, "GEM_PATH" => nil).freeze
 
   # Builds the source gem of the gem in +dir+ (relative to +root+) into
   # +work+ and returns its path. With a +ref+, it builds that commit's
@@ -89,21 +145,24 @@ class PlatformGem
   # [platform] The Gem::Platform the extension is built for.
   # [host_os] RbConfig's +host_os+, which says which C library a Linux Ruby
   #   runs on.
-  # [ruby_version] The Ruby the extension is built for, as RubyGems sees it
-  #   (Gem.ruby_version).
+  # [rubies] The Rubies (Ruby) to compile the extension with, one for each
+  #   ABI: the Ruby running this, by default.
   # [dlext] The extension's file extension.
   # [reuse] Whether the build checks that the gem's own files are REUSE-compliant and
   #   permissively licensed (PackageCheck.verify_own_licensing), as the
   #   source gem's are checked (PackageCheck::Target#reuse). False by default.
   # [out] Where the compile's output goes.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
-    ruby_version: Gem.ruby_version, dlext: RbConfig::CONFIG["DLEXT"], reuse: false, out: $stdout
+    rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, out: $stdout
   )
+    abis = rubies.map(&:abi)
+    raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
+
     @source = source
     @extension = extension
     @platform = platform
     @host_os = host_os
-    @ruby_version = ruby_version
+    @rubies = rubies
     @dlext = dlext
     @reuse = reuse
     @out = out
@@ -116,47 +175,44 @@ class PlatformGem
   # <tt>x86_64-linux</tt> gem on musl too, where an extension built against
   # glibc does not load.
   def platform
-    case @platform.os
-    when "darwin" then Gem::Platform.new([@platform.cpu, "darwin", nil])
-    when "linux" then Gem::Platform.new([@platform.cpu, "linux", @host_os.to_s.include?("musl") ? "musl" : "gnu"])
-    else @platform
-    end
+    PrecompiledRubies.platform(@platform, @host_os)
+  end
+
+  # The ABIs of the Rubies the gem holds an extension for.
+  def abis
+    @rubies.map(&:abi)
   end
 
   # The gem's Ruby requirement: the source gem's, narrowed to the Rubies
-  # the extension can be offered to.
+  # the extensions can be offered to, from the lowest that one of them
+  # serves to below the highest (Ruby#served).
   #
-  # A release's teeny versions keep its ABI, so a gem built on 4.1.2 serves
-  # every 4.1, below the next minor's previews, as rake-compiler bounds its
-  # native gems. A preview or a build of Ruby's master has an ABI version of
-  # its own (include/ruby/internal/abi.h), and off Windows Ruby refuses an
-  # extension built for another (dln.c, dln_load_and_init). Such a gem
-  # still admits every prerelease of its release, 4.1.0.dev and
+  # A preview or a build of Ruby's master has an ABI of its own
+  # (include/ruby/internal/abi.h), and off Windows Ruby refuses an
+  # extension built for another (dln.c, dln_load_and_init). A gem built on
+  # one still admits every prerelease of its release, 4.1.0.dev and
   # 4.1.0.preview1 alike, and not the release: Bundler writes a platform's
   # gem into a lockfile only when the Ruby that locks satisfies the gem's
   # requirement, so gems that each required their own prerelease could
   # never share one lockfile, and an app locked on a Mac would compile on
-  # Windows. The price is a gem offered to a prerelease it was not built
-  # for, which Ruby refuses to load off Windows and does not check there.
+  # Windows. A Ruby inside the range that the gem holds no extension for,
+  # such as a later preview, installs the gem, and its loader raises
+  # LoadError (LOADER), which says to take the source gem.
   def required_ruby_version(source = source_spec.required_ruby_version)
-    narrowed = if @ruby_version.prerelease?
-      [">= #{@ruby_version.release}.a", "< #{@ruby_version.release}"]
-    else
-      major, minor = @ruby_version.segments
-      [">= #{major}.#{minor}", "< #{major}.#{minor + 1}.dev"]
-    end
+    served = @rubies.map(&:served)
+    narrowed = [">= #{served.map(&:first).min}", "< #{served.map(&:last).max}"]
     Gem::Requirement.new(*source.requirements.map { |op, version| "#{op} #{version}" }, *narrowed)
   end
 
-  # The gem's specification: the source gem's, for this platform and Ruby,
-  # with the compiled extension, the license texts in +notices+, and
-  # nothing to compile.
+  # The gem's specification: the source gem's, for this platform and its
+  # Rubies, with the compiled extensions, their loader, the license texts
+  # in +notices+, and nothing to compile.
   def spec(notices = [])
     source_spec.dup.tap do |spec|
       spec.platform = platform
       spec.required_ruby_version = required_ruby_version(spec.required_ruby_version)
       spec.extensions = []
-      spec.files = (spec.files + [compiled] + notices).uniq
+      spec.files = (spec.files + abis.map { |abi| compiled(abi) } + [loader_file] + notices).uniq
       spec.dependencies.reject! { |dependency| dependency.name == "rb_sys" }
     end
   end
@@ -169,7 +225,8 @@ class PlatformGem
     Dir.mktmpdir("ferro-native") do |work|
       unpacked = File.join(work, "gem")
       Gem::Package.new(@source).extract_files(unpacked)
-      compile(unpacked, File.join(work, "build"))
+      @rubies.each { |ruby| compile(unpacked, File.join(work, "build", ruby.abi), ruby) }
+      File.write(File.join(unpacked, loader_file), loader)
       package(unpacked, dir, add_notices(unpacked)).tap { |built| verify_licensing(built, work) }
     end
   end
@@ -417,9 +474,64 @@ class PlatformGem
     File.read(path)
   end
 
-  # The compiled extension's path inside the gem.
-  private def compiled
-    "#{@extension}.#{@dlext}"
+  # The path inside the gem of the extension compiled for +abi+: in a folder
+  # named for it, beside where the source gem's extension goes.
+  def compiled(abi)
+    "#{File.dirname(@extension)}/#{abi}/#{File.basename(@extension)}.#{@dlext}"
+  end
+
+  # The loader's path inside the gem: the extension's, as a Ruby file, so
+  # that the gem's <tt>require</tt> of its extension finds it.
+  def loader_file
+    "#{@extension}.rb"
+  end
+
+  # The copyright of the loader's text (LOADER).
+  LOADER_COPYRIGHT = "2026 Kerrick Long <me@kerricklong.com>"
+
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT-0
+  # SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+  # SPDX-SnippetComment: The loader every precompiled gem carries, under
+  #   the gem's license, which MIT-0 lets it take.
+  #
+  # REUSE-IgnoreStart
+  #
+  # The loader: the Ruby file the gem's require of its extension finds,
+  # which requires the extension compiled for the running Ruby's ABI, or,
+  # where the gem holds none, raises LoadError, the error Ruby raises for an
+  # extension it cannot load, saying to install the source gem. Its license
+  # is the gem's own files', and its copyright LOADER_COPYRIGHT.
+  LOADER = <<~'TEMPLATE'
+    # frozen_string_literal: true
+
+    #--
+    # SPDX-FileCopyrightText: %<copyright>s
+    # SPDX-License-Identifier: %<license>s
+    #++
+
+    # This gem holds its extension compiled for each Ruby ABI below, in a
+    # folder named for it. Each Ruby loads the one for its own ABI.
+    abis = %<abis>s
+    abi = RbConfig::CONFIG["ruby_version"]
+    unless abis.include?(abi)
+      raise LoadError, "%<gem>s for %<platform>s has its extension compiled for the Ruby ABIs " \
+        "#{abis.join(", ")}, and this Ruby's ABI (RbConfig::CONFIG[\"ruby_version\"]) is #{abi}. " \
+        "Install the source gem, which compiles its extension for this Ruby: " \
+        "gem install %<name>s --platform ruby, or in a Gemfile, gem \"%<name>s\", force_ruby_platform: true"
+    end
+    require "%<feature>s/#{abi}/%<base>s"
+  TEMPLATE
+  # REUSE-IgnoreEnd
+  #
+  # SPDX-SnippetEnd
+
+  # The loader's text for this gem.
+  def loader
+    spec = source_spec
+    format(LOADER, copyright: LOADER_COPYRIGHT, license: spec.licenses.join(" OR "), abis: "%w[#{abis.join(' ')}]",
+      gem: "#{spec.name} #{spec.version}", platform:, name: spec.name,
+      feature: File.dirname(@extension).delete_prefix("#{spec.raw_require_paths.first}/"), base: File.basename(@extension))
   end
 
   # Runs the source gem's extconf.rb with no options in +build+, then make
@@ -432,26 +544,38 @@ class PlatformGem
   # (rb_sys 0.9.130 mkmf.rb:139-143, :289-302), which otherwise stays the
   # path Cargo linked it at, in this build's temporary folder.
   # RubyGems' make clean first has nothing to clean in a new folder.
-  private def compile(unpacked, build)
+  #
+  # Each +ruby+ runs extconf.rb with no gem but rb_sys on its load path, the
+  # bundle's, which extconf.rb requires, and none of Bundler's environment,
+  # since the bundle is the Ruby running the build's.
+  private def compile(unpacked, build, ruby)
     extconf = source_spec.extensions.first or raise Failure, "#{source_spec.full_name} has no extension to compile"
     FileUtils.mkdir_p(build)
     site = File.join(build, "site")
     make = ENV.fetch("MAKE", "make")
-    run!(Gem.ruby, File.join(unpacked, extconf), chdir: build)
+    @out.puts "Compiling the extension with Ruby #{ruby.version} (#{ruby.abi}), #{ruby.executable}"
+    run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build)
     run!(make, chdir: build)
     run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build)
     installed = File.join(site, loaded)
     raise Failure, "make install put no #{loaded} in #{site}" unless File.file?(installed)
 
-    FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled)))
-    FileUtils.cp(installed, File.join(unpacked, compiled))
+    FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
+    FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
   end
 
-  # The compiled extension's path below the gem's require path, where make
-  # install puts it under sitearchdir. The raw require paths, since a gem
-  # with an extension lists its extension folder first in +require_paths+.
+  # The extension's path below the gem's require path, where make install
+  # puts it under sitearchdir. The raw require paths, since a gem with an
+  # extension lists its extension folder first in +require_paths+.
   private def loaded
-    compiled.delete_prefix("#{source_spec.raw_require_paths.first}/")
+    "#{@extension}.#{@dlext}".delete_prefix("#{source_spec.raw_require_paths.first}/")
+  end
+
+  # The arguments that put the bundle's rb_sys on a Ruby's load path.
+  private def rb_sys_load_path
+    Gem::Specification.find_by_name("rb_sys").full_require_paths.flat_map { |path| ["-I", path] }
+  rescue Gem::MissingSpecError
+    []
   end
 
   # Writes the text of each license the extension needs and the source
@@ -486,7 +610,7 @@ class PlatformGem
   private def verify_licensing(built, work)
     return unless @reuse
 
-    PackageCheck.verify_own_licensing(source_spec.name, built, compiled, work)
+    PackageCheck.verify_own_licensing(source_spec.name, built, abis.map { |abi| compiled(abi) }, work)
     @out.puts "The gem's own files are REUSE-compliant, with no copyleft file"
   rescue PackageCheck::Failure => e
     raise Failure, e.message
@@ -513,7 +637,7 @@ class PlatformGem
   # which make and rb_sys's Makefile let through. The environment is the
   # build's own less COMPILE_ENV, so a RUSTFLAGS the job sets reaches Cargo.
   private def run!(*command, chdir:)
-    CargoOutput.run!(*command, chdir:, out: @out, env: COMPILE_ENV)
+    CargoOutput.run!(*command, chdir:, out: @out, env: COMPILE_ENV.merge(UNBUNDLED))
   rescue CargoOutput::Failure => e
     raise Failure, e.message
   end

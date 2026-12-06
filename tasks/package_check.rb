@@ -288,33 +288,45 @@ class PackageCheck
   end
 
   # Checks a precompiled gem (docs/contributors/design/repository.md,
-  # "Builds"), built here or on another machine: refuses one that is for
-  # every platform, has an extension to compile, or lacks its compiled
-  # extension; installs it into an empty GEM_HOME with no directory
-  # holding cargo or rustc on PATH, failing if RubyGems built anything;
-  # and runs the smoke script against the installed gem. Its runtime
-  # dependencies must already be in Ruby's own gem directory: no Ferro
-  # gem has any once rb_sys is dropped.
-  def precompiled(gem, package)
+  # "Precompiled gems"), built here or on another machine: refuses one that
+  # is for every platform, has an extension to compile, or lacks its loader
+  # or the extension for an ABI in +abis+ (by default, the ABIs it holds);
+  # then, with each Ruby in +rubies+, installs it into an empty GEM_HOME
+  # with no directory holding cargo or rustc on PATH, failing if RubyGems
+  # built anything, and runs the smoke script against the installed gem.
+  # Its runtime dependencies must already be in each Ruby's own gem
+  # directory: no Ferro gem has any once rb_sys is dropped.
+  def precompiled(gem, package, rubies: [Gem.ruby], abis: nil)
     Dir.mktmpdir("ferro-package") do |work|
-      home = File.join(work, "gems")
       spec = Gem::Package.new(package).spec
-      verify_precompiled(gem, spec)
-      verify_own_licensing(gem, package, work)
-      env = isolated_env(home)
-      @out.puts "Installing #{File.basename(package)} with no Rust toolchain on PATH..."
-      output = run!(env.merge("PATH" => self.class.path_without_rust), Gem.ruby, "-S", "gem", "install", "--local",
-        "--no-document", File.expand_path(package), chdir: work)
-      if output.include?("Building native extensions")
-        raise Failure, "#{File.basename(package)} built an extension as it installed:\n#{output}"
+      verify_precompiled(gem, spec, abis)
+      verify_own_licensing(gem, package, work, spec)
+      rubies.each_with_index do |ruby, index|
+        home = File.join(work, "gems-#{index}")
+        env = isolated_env(home, ruby)
+        @out.puts "Installing #{File.basename(package)} with #{ruby}, with no Rust toolchain on PATH..."
+        output = run!(env.merge("PATH" => self.class.path_without_rust), ruby, "-S", "gem", "install", "--local",
+          "--no-document", File.expand_path(package), chdir: work)
+        if output.include?("Building native extensions")
+          raise Failure, "#{File.basename(package)} built an extension as it installed:\n#{output}"
+        end
+
+        dir = Dir.glob(File.join(home, "gems", "#{gem.name}-[0-9]*")).first
+        raise Failure, "#{gem.name} did not install into #{home}" unless dir
+
+        smoke(gem, env:, load_paths: [], dir:, mode: "full", allowed: dependency_closure(gem.name, { gem.name => spec }),
+          work:, ruby:)
       end
-
-      dir = Dir.glob(File.join(home, "gems", "#{gem.name}-[0-9]*")).first
-      raise Failure, "#{gem.name} did not install into #{home}" unless dir
-
-      smoke(gem, env:, load_paths: [], dir:, mode: "full", allowed: dependency_closure(gem.name, { gem.name => spec }),
-        work:)
     end
+  end
+
+  # The ABIs a precompiled gem's +files+ hold an extension for: the folders
+  # beside its loader, the extension's path as a Ruby file
+  # (PlatformGem#loader_file), that hold a file of the extension's name.
+  def self.precompiled_abis(extension, files)
+    dir = File.dirname(extension)
+    base = File.basename(extension)
+    files.filter_map { |file| file[%r{\A#{Regexp.escape(dir)}/([^/]+)/#{Regexp.escape(base)}\.[^/.]+\z}, 1] }.uniq
   end
 
   # The file, at a precompiled gem's root, that lists what each crate the
@@ -328,11 +340,12 @@ class PackageCheck
   # crates it links and which keep those crates' licenses. The license
   # texts that go with the notices stay, and are told from the gem's own
   # texts by the lint, which calls a text no file names unused. It checks
-  # a copy of the gem unpacked in +work+, with those two removed.
-  def self.verify_own_licensing(name, package, extension_file, work)
+  # a copy of the gem unpacked in +work+, with those removed: the
+  # +extension_files+, one for each Ruby ABI it holds, and the notices.
+  def self.verify_own_licensing(name, package, extension_files, work)
     dir = File.join(work, "own", File.basename(package, ".gem"))
     Gem::Package.new(package).extract_files(dir)
-    [extension_file, DEPENDENCY_NOTICES].compact.each { |path| FileUtils.rm_f(File.join(dir, path)) }
+    [*extension_files, DEPENDENCY_NOTICES].each { |path| FileUtils.rm_f(File.join(dir, path)) }
     verify_licensing(name, dir, unused_texts: true)
   end
 
@@ -368,23 +381,30 @@ class PackageCheck
     package
   end
 
-  private def verify_own_licensing(gem, package, work)
+  private def verify_own_licensing(gem, package, work, spec)
     return unless gem.reuse
 
-    self.class.verify_own_licensing(gem.name, package, gem.extension_file, work)
+    extension_files = spec.files.select do |file|
+      self.class.precompiled_abis(gem.extension, [file]).any? && File.extname(file) != ".rb"
+    end
+    self.class.verify_own_licensing(gem.name, package, extension_files, work)
     out.puts "✅ #{gem.name}: the gem's own files are REUSE-compliant, with no copyleft file"
   end
 
-  private def verify_precompiled(gem, spec)
+  private def verify_precompiled(gem, spec, abis)
     problems = []
     problems << "is for every platform" if spec.platform == Gem::Platform::RUBY
     problems << "has extensions to compile: #{spec.extensions.join(', ')}" if spec.extensions.any?
-    if gem.extension && spec.files.none? { |file| file.start_with?("#{gem.extension}.") }
-      problems << "lacks its compiled extension, #{gem.extension}"
+    held = gem.extension ? self.class.precompiled_abis(gem.extension, spec.files) : []
+    if gem.extension && !spec.files.include?("#{gem.extension}.rb")
+      problems << "lacks the loader of its compiled extensions, #{gem.extension}.rb"
     end
+    problems << "lacks its compiled extension, #{gem.extension}" if gem.extension && held.empty?
+    missing = (abis || []) - held
+    problems << "lacks its extension for Ruby #{missing.join(', ')}" if missing.any?
     raise Failure, "#{spec.full_name} #{problems.join('; ')}" if problems.any?
 
-    out.puts "✅ #{spec.full_name}: precompiled, for Ruby #{spec.required_ruby_version}"
+    out.puts "✅ #{spec.full_name}: precompiled for Ruby #{held.join(', ')}, and for Ruby #{spec.required_ruby_version}"
   end
 
   private def unpack(package, work)
@@ -589,15 +609,15 @@ class PackageCheck
   # which Ruby reads as UTF-8: it reads a script given with -e in the
   # locale's encoding, and on Windows the command line passes through the
   # code page, so a smoke script's non-ASCII text would reach it mangled.
-  private def smoke(gem, env:, load_paths:, dir:, mode:, allowed:, work:)
+  private def smoke(gem, env:, load_paths:, dir:, mode:, allowed:, work:, ruby: Gem.ruby)
     includes = load_paths.flat_map { |path| ["-I", path] }
     context = -> (run_mode) { [dir, File.expand_path(@root), run_mode, gem.name, allowed.join(","), ours, work] }
     script = lambda do |label, source|
       File.join(work, "#{gem.name}-#{label}-#{mode}.rb").tap { |path| File.binwrite(path, source) }
     end
-    run!(env, Gem.ruby, *includes, script.call("require-all", "#{REQUIRE_ALL}\n#{ISOLATED}"), *context.call("files"),
+    run!(env, ruby, *includes, script.call("require-all", "#{REQUIRE_ALL}\n#{ISOLATED}"), *context.call("files"),
       chdir: Dir.tmpdir)
-    output, errors = capture!(env, Gem.ruby, *includes, script.call("smoke", "#{gem.smoke}\n#{ISOLATED}"),
+    output, errors = capture!(env, ruby, *includes, script.call("smoke", "#{gem.smoke}\n#{ISOLATED}"),
       *context.call(mode), chdir: Dir.tmpdir)
     out.puts "✅ #{gem.name}: #{output.strip}"
     out.puts errors unless errors.empty?
@@ -628,8 +648,15 @@ class PackageCheck
   # of its own. GEM_PATH keeps Ruby's own gem directory for rb_sys and the
   # bundled gems (logger); the scripts reject any gem activated from it that
   # the gem under test does not declare.
-  private def isolated_env(home)
-    UNBUNDLED.merge("GEM_HOME" => home, "GEM_PATH" => [home, Gem.default_dir].join(File::PATH_SEPARATOR))
+  private def isolated_env(home, ruby = Gem.ruby)
+    UNBUNDLED.merge("GEM_HOME" => home, "GEM_PATH" => [home, default_dir(ruby)].join(File::PATH_SEPARATOR))
+  end
+
+  # +ruby+'s own gem directory, which holds its bundled gems.
+  private def default_dir(ruby)
+    return Gem.default_dir if ruby == Gem.ruby
+
+    capture!(UNBUNDLED.merge("GEM_HOME" => nil, "GEM_PATH" => nil), ruby, "-e", "print Gem.default_dir", chdir: Dir.tmpdir).first
   end
 
   # Runs +command+ and returns its standard output alone, so a caller that

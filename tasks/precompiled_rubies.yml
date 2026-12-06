@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The Rubies a precompiled gem holds an extension for, on each platform
+# (docs/contributors/design/repository.md, "Precompiled gems"). Each
+# precompiled gem of a platform holds one extension for each Ruby that
+# lists the platform, in a folder named for the Ruby's ABI, abi, which is
+# RbConfig::CONFIG["ruby_version"] (4.0.0 for every 4.0 release, 4.1.0+5
+# for 4.1.0-preview1). tasks/precompiled_rubies.rb reads this file, and so
+# do the rake tasks that build and check the gems, and CI's precompiled
+# job, whose cache of the Rubies built here is keyed by this file.
+#
+# The list is Ruby 4.0, the oldest Ruby every Ferro gem supports, at its
+# latest patch, and the Ruby mise.toml pins on the platform, which the
+# gate runs on. On a Ruby of another ABI, such as a build of Ruby's master
+# of another day, the gem's loader raises LoadError, and the source gem
+# compiles. To add a Ruby, add an entry.
+#
+# A Ruby comes one of three ways:
+#
+# - host: the build runs on it, with the bundle: mise.toml's Ruby, or on
+#   musl the Alpine image's (.github/scripts/musl-gem.sh).
+# - source: built from its source tarball, checked against its SHA-256,
+#   into tmp/rubies/<id>, on macOS and Linux.
+# - rubyinstaller: RubyInstaller's archive for the platform, checked
+#   against its SHA-256, unpacked into tmp/rubies/<id>, on Windows.
+
+# psych's libyaml, which a Ruby built from source compiles in
+# (--with-libyaml-source-dir), so RubyGems on it reads a gem's
+# specification with no system libyaml: libyaml 0.2.7's release asset, by
+# the SHA-256 Fledge pins for it (setdef/Fledge, runtime/sources.yml).
+libyaml:
+  url: https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz
+  sha256: 0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13
+
+rubies:
+  # 4.1.0-preview1, mise.toml's Ruby on macOS and Linux.
+  - id: 4.1.0-preview1
+    abi: 4.1.0+5
+    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x86_64-linux-musl, aarch64-linux-musl]
+    host: true
+
+  # RubyInstaller's head build of 2026-11-10, mise.toml's Ruby on Windows.
+  - id: rubyinstaller-head-20261110
+    abi: 4.1.0+6
+    platforms: [x64-mingw-ucrt, aarch64-mingw-ucrt]
+    host: true

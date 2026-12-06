@@ -69,11 +69,22 @@ class TestPlatformGem < Minitest::Test
     PlatformGem.source_gem(root: @root, dir: "fixture", gemspec: "fixture.gemspec", work: @root, ref:)
   end
 
+  # A Ruby to build with: this one, standing in for the Ruby +version+ of
+  # ABI +abi+.
+  private def ruby(version, abi = "4.1.0+5")
+    PlatformGem::Ruby.new(executable: Gem.ruby, abi:, version: Gem::Version.new(version))
+  end
+
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
-    reuse: false
+    rubies: [ruby(ruby_version)], reuse: false
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, ruby_version: Gem::Version.new(ruby_version), reuse:, out: @out)
+      host_os:, rubies:, reuse:, out: @out)
+  end
+
+  # The extension's path in the gem, for the Ruby ABI +abi+.
+  private def compiled(abi = "4.1.0+5")
+    "lib/fixture/#{abi}/fixture.#{RbConfig::CONFIG['DLEXT']}"
   end
 
   def test_a_mac_gem_names_no_darwin_version
@@ -137,16 +148,82 @@ class TestPlatformGem < Minitest::Test
     ENV["RB_SYS_CARGO_TARGET_DIR"] = File.join(@root, "target")
     package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
     spec = package.spec
-    extension = "lib/fixture/fixture.#{RbConfig::CONFIG['DLEXT']}"
+    extension = compiled
 
     assert_equal "x86_64-linux-gnu", spec.platform.to_s
     assert_empty spec.extensions
-    assert_equal ["ext/fixture/extconf.rb", "lib/fixture.rb", extension], spec.files.sort
+    assert_equal ["ext/fixture/extconf.rb", "lib/fixture.rb", extension, "lib/fixture/fixture.rb"].sort, spec.files.sort
     assert_empty spec.runtime_dependencies
     assert_equal Gem::Requirement.new(">= 3.0", ">= 4.1.0.a", "< 4.1.0"), spec.required_ruby_version
     assert_equal "compiled [] target=unset installed", read_file(package, extension)
   ensure
     ENV["RB_SYS_CARGO_TARGET_DIR"] = target
+  end
+
+  # Each Ruby compiles the extension, which lands in a folder named for that
+  # Ruby's ABI, and the gem's loader takes the extension's own place.
+  def test_the_gem_holds_the_extension_of_each_ruby_in_a_folder_named_for_its_abi
+    rubies = [ruby("4.0.10", "4.0.0"), ruby("4.1.0.preview1", "4.1.0+5")]
+    package = Gem::Package.new(platform_gem(rubies:).build(File.join(@root, "pkg")))
+
+    assert_equal [
+      "ext/fixture/extconf.rb",
+      "lib/fixture.rb",
+      compiled("4.0.0"),
+      compiled("4.1.0+5"),
+      "lib/fixture/fixture.rb",
+].sort, package.spec.files.sort
+    assert_equal "compiled [] target=unset installed", read_file(package, compiled("4.0.0"))
+    assert_equal "compiled [] target=unset installed", read_file(package, compiled("4.1.0+5"))
+    assert_includes read_file(package, "lib/fixture/fixture.rb"), "abis = %w[4.0.0 4.1.0+5]"
+    # REUSE-IgnoreStart
+    assert_includes read_file(package, "lib/fixture/fixture.rb"), "# SPDX-License-Identifier: MIT\n"
+    # REUSE-IgnoreEnd
+  end
+
+  # One gem holds Ruby 4.0's extension and two 4.1 prereleases', so its
+  # requirement runs from 4.0 to below 4.1.0, which it holds none for.
+  def test_a_gem_for_a_release_and_prereleases_serves_from_the_release_to_below_the_prereleases_release
+    rubies = [ruby("4.0.10", "4.0.0"), ruby("4.1.0.preview1", "4.1.0+5"), ruby("4.1.0.dev", "4.1.0+7")]
+    requirement = platform_gem(rubies:).required_ruby_version
+
+    assert_equal Gem::Requirement.new(">= 3.0", ">= 4.0", "< 4.1.0"), requirement
+    %w[4.0.0 4.0.10 4.1.0.preview1 4.1.0.dev].each do |version|
+      assert requirement.satisfied_by?(Gem::Version.new(version)), "#{requirement} refuses #{version}"
+    end
+    %w[3.4.9 4.1.0 4.1.1 4.2.0.dev].each do |other|
+      refute requirement.satisfied_by?(Gem::Version.new(other)), "#{requirement} admits #{other}"
+    end
+  end
+
+  def test_two_rubies_of_one_abi_are_refused
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(rubies: [ruby("4.1.0.preview1"), ruby("4.1.0.preview1")])
+    end
+
+    assert_equal "two Rubies to build with have ABI 4.1.0+5", error.message
+  end
+
+  # Each Ruby runs extconf.rb by itself, with the bundle's rb_sys and none
+  # of Bundler's environment, which is the Ruby running the build's.
+  def test_each_ruby_compiles_outside_the_bundle
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      require "rb_sys/version"
+      File.write("payload", "RUBYOPT=\#{ENV.fetch('RUBYOPT', 'unset')} GEM_HOME=\#{ENV.fetch('GEM_HOME', 'unset')}")
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp payload \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n")
+    RUBY
+    git("add", ".")
+    variables = %w[RUBYOPT GEM_HOME].to_h { |name| [name, ENV.fetch(name, nil)] }
+    ENV.update("RUBYOPT" => "-rbundler/setup", "GEM_HOME" => File.join(@root, "bundle"))
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+
+    assert_equal "RUBYOPT=unset GEM_HOME=unset", read_file(package, compiled)
+  ensure
+    ENV.update(variables)
   end
 
   private def read_file(package, path)
@@ -580,7 +657,7 @@ class TestPlatformGem < Minitest::Test
     package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
 
     assert_equal "RUSTFLAGS=-C link-arg=-Wno-unused-command-line-argument",
-      read_file(package, "lib/fixture/fixture.#{RbConfig::CONFIG['DLEXT']}")
+      read_file(package, compiled)
   ensure
     ENV["RUSTFLAGS"] = rustflags
   end
@@ -623,11 +700,74 @@ class TestPlatformGem < Minitest::Test
     PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out).build(File.join(@root, "pkg"))
   end
 
+  # Makes the fixture's extension one Ruby loads: C, which mkmf compiles,
+  # and which defines Fixture::NATIVE. +header+ goes at the top of each file.
+  private def loadable_extension(header = "")
+    write("fixture/ext/fixture/extconf.rb", %(#{header}require "mkmf"\ncreate_makefile("fixture/fixture")\n))
+    write("fixture/ext/fixture/fixture.c", <<~C)
+      #{header.gsub('#', '//')}#include <ruby.h>
+
+      void Init_fixture(void) {
+        rb_define_const(rb_define_module("Fixture"), "NATIVE", INT2FIX(7));
+      }
+    C
+    git("add", ".")
+  end
+
+  # The smoke script requires the extension as the gem's code does, so the
+  # gem's loader loads the extension compiled for this Ruby.
   def test_a_precompiled_gem_installs_and_runs_its_smoke_script
+    loadable_extension
+    target = self.target.with(smoke: %(require "fixture/fixture"\nputs "native \#{Fixture::NATIVE}"\n))
     PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, local_gem)
 
     assert_includes @out.string, "✅ fixture-0.0.1-"
-    assert_includes @out.string, "✅ fixture: part 42"
+    assert_includes @out.string, "✅ fixture: native 7"
+  end
+
+  def test_delivery_refuses_a_gem_that_lacks_the_extension_for_a_ruby_of_its_platform
+    loadable_extension
+    abis = [RbConfig::CONFIG["ruby_version"], "0.0.0+1"]
+
+    error = assert_raises(PackageCheck::Failure) do
+      PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, local_gem, abis:)
+    end
+
+    assert_match "lacks its extension for Ruby 0.0.0+1", error.message
+  end
+
+  # A Ruby whose ABI the gem holds no extension for, such as a later
+  # preview, installs the gem, since its requirement admits every
+  # prerelease of a release it serves, and the loader raises what Ruby
+  # raises for an extension it cannot load, saying what to install.
+  def test_the_loader_on_a_ruby_the_gem_holds_no_extension_for_names_the_source_gem
+    loadable_extension
+    package = PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out,
+      rubies: [ruby(Gem.ruby_version.to_s, "0.0.0+1")]).build(File.join(@root, "pkg"))
+    lib = File.join(@root, "unpacked")
+    Gem::Package.new(package).extract_files(lib)
+    script = 'begin; require "fixture/fixture"; rescue LoadError => e; print e.message; end'
+
+    message, status = Open3.capture2(PlatformGem::UNBUNDLED, Gem.ruby, "-I", File.join(lib, "lib"), "-e", script)
+
+    assert status.success?
+    assert_equal "fixture 0.0.1 for #{PrecompiledRubies.platform} has its extension compiled for the Ruby ABIs " \
+      "0.0.0+1, and this Ruby's ABI (RbConfig::CONFIG[\"ruby_version\"]) is #{RbConfig::CONFIG['ruby_version']}. " \
+      "Install the source gem, which compiles its extension for this Ruby: gem install fixture --platform ruby, " \
+      "or in a Gemfile, gem \"fixture\", force_ruby_platform: true", message
+  end
+
+  def test_the_abis_a_precompiled_gem_holds_are_the_folders_of_its_extension
+    files = %w[
+      lib/fixture.rb
+      lib/fixture/fixture.rb
+      lib/fixture/4.0.0/fixture.so
+      lib/fixture/4.1.0+5/fixture.so
+      lib/fixture/4.1.0+5/other.so
+      lib/fixture/deeper/4.0.0/fixture.so
+    ]
+
+    assert_equal %w[4.0.0 4.1.0+5], PackageCheck.precompiled_abis("lib/fixture/fixture", files)
   end
 
   def test_a_gem_with_an_extension_to_compile_is_refused
@@ -637,6 +777,7 @@ class TestPlatformGem < Minitest::Test
 
     assert_match "is for every platform", error.message
     assert_match "has extensions to compile: ext/fixture/extconf.rb", error.message
+    assert_match "lacks the loader of its compiled extensions, lib/fixture/fixture.rb", error.message
     assert_match "lacks its compiled extension, lib/fixture/fixture", error.message
   end
 
@@ -765,6 +906,7 @@ class TestPlatformGem < Minitest::Test
     skip "the REUSE tool is not installed" unless system("reuse", "--version", out: File::NULL, err: File::NULL)
 
     license_fixture(dependency: "MPL-2.0")
+    loadable_extension(licensed("", "MIT"))
     package = local_gem
     target = checked_target
 

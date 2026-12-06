@@ -339,10 +339,12 @@ holds only the gem's files.
 
 ### Precompiled gems
 
-A gem may also be built precompiled, for one platform and one Ruby, so
-it installs with no Rust. `PlatformGem` (`tasks/platform_gem.rb`) builds
-it from the source gem, not from the repository. It compiles the
-packaged extension as RubyGems would:
+A gem may also be built precompiled, for one platform, so it installs
+with no Rust. Such a gem holds one extension for each Ruby that
+`tasks/precompiled_rubies.yml` lists for its platform ("One extension for
+each Ruby"). `PlatformGem` (`tasks/platform_gem.rb`) builds it from the
+source gem, not from the repository. It compiles the packaged extension
+as RubyGems would, once with each of those Rubies:
 
 - with `extconf.rb` given no options, so the test hooks the repository's
   compiles turn on stay off;
@@ -359,8 +361,12 @@ rb-sys's Makefile exit zero after a warning. The environment passes
 through as it is, less the three variables above, so a `RUSTFLAGS` that
 a CI job sets reaches Cargo.
 
-It packs the source gem's files with the installed extension added, no
-extension to compile, and no `rb_sys` dependency.
+Each Ruby runs `extconf.rb` with the bundle's `rb_sys` on its load path
+and none of Bundler's environment, since the bundle belongs to the Ruby
+that runs the build.
+
+It packs the source gem's files with the installed extensions and their
+loader added, no extension to compile, and no `rb_sys` dependency.
 
 MIT, BSD, and Apache-2.0 ask that a crate's notices travel with a
 binary, so the precompiled gem carries them, quoted from each crate's
@@ -467,16 +473,6 @@ diagnostic and leaves the linker's other messages. No ARM64 Windows
 machine runs the gate, so `tasks/setup.rb` and `tasks/windows_env.rb`
 know only x64.
 
-A precompiled gem's platform has no darwin version, and has glibc on
-Linux, and a gem built on a Ruby preview or on Ruby's master admits
-every prerelease of its release and not the release, so that one
-lockfile can hold every platform's gem. Bundler writes a platform's gem
-into a lockfile only when the Ruby that locks satisfies the gem's
-requirement, and a release's gems are built on a preview on one system
-and on master on another. Ruby checks a prerelease's ABI and refuses to
-load such a gem built for another, except on Windows, so the gem is
-offered to prereleases it was not built for.
-
 A gem has precompiled gems when the precompiled job's `Choose the gems`
 step in `.github/workflows/ci.yml` lists it, as it lists url, usage_lib,
 and kdl. Nothing else declares it: every gem's `FerroGem` already holds
@@ -485,17 +481,79 @@ what the build and the check read (`extension`, `packaged`, and
 a gem that has none. CI's precompiled job builds the listed gems for
 `arm64-darwin`, `x86_64-linux-gnu`, `aarch64-linux-gnu`,
 `x86_64-linux-musl`, `aarch64-linux-musl`, `x64-mingw-ucrt`, and
-`aarch64-mingw-ucrt`. A run for trunk
+`aarch64-mingw-ucrt`. A precompiled gem's platform has no darwin
+version, and has glibc on Linux. A run for trunk
 builds every listed gem, and a run for a release tag builds the tagged
 gem alone, with the tag's version, for its release
 ("Releasing through Cutter"). After each build, `rake
-package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
-`cargo` or `rustc` on `PATH`, fails if RubyGems compiled anything, and
-runs the gem's smoke script against the installed gem. The gate builds
+package:deliver:<gem>` fails if the gem lacks its loader or the
+extension of a Ruby the list gives its platform. Then, with each of those
+Rubies, it installs the gem into an empty `GEM_HOME` with no `cargo` or
+`rustc` on `PATH`, fails if RubyGems compiled anything, and runs the
+gem's smoke script against the installed gem, whose code requires the
+extension through the loader. The gate builds
 no precompiled gem, so trunk's runs build them: a fault only a
 precompiled build shows, such as a glibc symbol past 2.28, then turns
 trunk red, where at a tag it would stop the release and use its version
 up.
+
+#### One extension for each Ruby
+
+An extension runs only on the Ruby ABI it was compiled for, so a gem
+needs one extension for each Ruby its users run. RubyGems resolves one
+gem for a name, a version, and a platform, so a separate gem for each
+Ruby would never install beside the others. So each precompiled gem
+carries every Ruby's extension, in a folder named for that Ruby's ABI
+beside where the source gem's extension goes (`lib/ferro/kdl/4.0.0/` and
+`lib/ferro/kdl/4.1.0+5/` for `lib/ferro/kdl/ferro_kdl`), as
+rake-compiler's fat gems keep one for each Ruby minor version.
+
+A Ruby's ABI is `RbConfig::CONFIG["ruby_version"]`: `X.Y.0` for every
+release of X.Y, whose teeny versions keep its ABI, and `X.Y.Z+N` for a
+preview or a build of Ruby's master, where N is that build's
+`RUBY_ABI_VERSION` (Ruby's `include/ruby/internal/abi.h`, and
+`RUBY_LIB_VERSION` in its `version.h`). RubyGems keys an installed gem's
+extensions by the same value (`Gem.ruby_api_version`). Ruby 4.0.10
+reports `4.0.0` on macOS, Linux, and Windows, 4.1.0-preview1 `4.1.0+5`
+on macOS, and RubyInstaller's head build of 2026-11-10 `4.1.0+6` on
+Windows. The
+version would not do: 4.1.0-preview1 and a build of master both have
+`RUBY_VERSION` 4.1.0, and their ABIs differ. Off Windows, Ruby refuses an
+extension built for another ABI (`dln.c`, `dln_load_and_init`); on
+Windows it checks nothing, and an extension built on one of
+RubyInstaller's head builds failed on a later one with `LoadError: 127:
+The specified procedure could not be found` (issue 308). There the
+folder is the only
+thing that keeps an extension from a Ruby it was not built for.
+
+In the extension's place, the gem holds a loader, a Ruby file of the
+extension's name (`lib/ferro/kdl/ferro_kdl.rb`), which the gem's
+`require` of its extension finds. It requires the extension in the
+folder of the running Ruby's ABI. On a Ruby whose ABI the gem holds no
+extension for, it raises `LoadError`, the class Ruby raises for an
+extension it cannot load, with a message that lists the ABIs the gem
+holds and the source gem's two install lines (`gem install ferro-kdl
+--platform ruby`, and `force_ruby_platform: true` in a Gemfile).
+`PlatformGem::LOADER` holds its text, under MIT-0, so each gem's loader
+takes that gem's license.
+
+The build writes the loader into the gem, and no gem's code changes. A
+loader in each gem's `lib` would have carried code that only a
+precompiled gem runs, and a gem would then have needed that code before
+CI's list of gems with precompiled gems could name it.
+
+A gem's requirement runs from the lowest Ruby one of its extensions
+serves to below the highest. A release serves every Ruby of its minor
+version, so 4.0.10's extension serves `>= 4.0, < 4.1.dev`, as
+rake-compiler bounds its native gems. A prerelease serves every
+prerelease of its release and not the release, so 4.1.0-preview1's
+serves `>= 4.1.0.a, < 4.1.0`. A gem that holds both requires `>= 4.0,
+< 4.1.0`: Ruby 4.0 installs it, and 4.1.0 refuses it, since it holds no
+extension for 4.1.0. Bundler writes a platform's gem into a lockfile only
+when the Ruby that locks satisfies the gem's requirement, and every
+platform's gem admits every 4.1.0 prerelease, so one lockfile can hold
+every platform's gem. A prerelease the gem holds no extension for, such
+as a later preview, installs it, and its loader raises.
 
 ### The public API and the native layer
 

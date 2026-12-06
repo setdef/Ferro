@@ -18,6 +18,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 - std's `Error` on `ParseError`: `source`, which answers `nil`, and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
 
+### Changed
+
+- A precompiled gem keeps its compiled extension in a folder named for the Ruby ABI it was compiled for (`RbConfig::CONFIG["ruby_version"]`). On a Ruby whose ABI it holds no extension for, requiring the gem raises `LoadError`, which says to install the source gem (`force_ruby_platform: true`), where loading the extension failed (on Windows, with `127: The specified procedure could not be found`).
+
 ## [0.15.1] - 2026-12-05
 
 ### Added

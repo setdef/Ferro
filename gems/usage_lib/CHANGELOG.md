@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error::UsageErr#code`, `#severity`, `#help`, `#url`, `#source_code`, `#labels`, `#related`, and `#diagnostic_source`, miette's `Diagnostic` methods, which usage-lib's `miette` feature implements for `UsageErr`. The feature is built in.
 - std's `Error` on `Error::UsageErr`, `Error::EnumParseError`, `Miette::MietteError`, and `Miette::Error`: `source`, which answers the `Miette::MietteError` of a `UsageErr::Miette`, the boxed error's source for a `Miette::Error` (an exception's `cause` for one around another exception), and `nil` otherwise; and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
 
+### Changed
+
+- A precompiled gem keeps its compiled extension in a folder named for the Ruby ABI it was compiled for (`RbConfig::CONFIG["ruby_version"]`). On a Ruby whose ABI it holds no extension for, requiring the gem raises `LoadError`, which says to install the source gem (`force_ruby_platform: true`), where loading the extension failed (on Windows, with `127: The specified procedure could not be found`).
+
 ### Fixed
 
 - Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.

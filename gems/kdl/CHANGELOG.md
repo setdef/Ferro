@@ -21,6 +21,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 - **Breaking:** `KdlNode#iter_mut` and `#iter_children_mut` yield the crate's mutable iterator, `EntryIterMut` or `ChildrenIterMut`, to the block once, instead of each entry or child in turn, and answer what the block answers instead of the node. Its `next`, `peek`, and `each` lend each item as a copy of your own and store it once it stops being the current one, the last when the block ends; `debug` answers the crate's `Debug` text; `rewind`, `dup`, and `clone` raise `TypeError`; and once the block ends, every method raises `IOError`.
 - **Breaking:** `EntryIter` and `ChildrenIter`, which `KdlNode#iter` and `#iter_children` answer, are `Ferro::Kdl::EntryIter` and `Ferro::Kdl::ChildrenIter`, where kdl re-exports them at its root, instead of `Ferro::Kdl::KdlNode::EntryIter` and `Ferro::Kdl::KdlNode::ChildrenIter`. The old paths are gone.
+- A precompiled gem keeps its compiled extension in a folder named for the Ruby ABI it was compiled for (`RbConfig::CONFIG["ruby_version"]`). On a Ruby whose ABI it holds no extension for, requiring the gem raises `LoadError`, which says to install the source gem (`force_ruby_platform: true`), where loading the extension failed (on Windows, with `127: The specified procedure could not be found`).
 
 ### Fixed
 
