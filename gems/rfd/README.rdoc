@@ -149,7 +149,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v0.7.7",
+  gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v0.7.8",
     glob: "gems/rfd/*.gemspec"
 
 --
@@ -167,7 +167,7 @@ SHA-256. To install from it, check the gem file's SHA-256 against that
 list, then run <tt>gem install</tt> on the file, which compiles the
 extension from source the same way:
 
-  gem install ferro-rfd-0.7.7.gem
+  gem install ferro-rfd-0.7.8.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>. Ruby 4.0.10 includes RDoc
 7.0.4, which fails while <tt>gem install</tt> builds the gem's reference,
@@ -175,7 +175,7 @@ so the install ends with an error. {Build the pages for ri and
 HTML}[rdoc-ref:README.rdoc@Build+the+pages+for+ri+and+HTML] says how to
 build the reference there:
 
-  gem install --no-document ferro-rfd-0.7.7.gem
+  gem install --no-document ferro-rfd-0.7.8.gem
 
 Then require it:
 
@@ -224,7 +224,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-rfd-0.7.7.gem -- --no-default-features --features=gtk3
+  gem install ferro-rfd-0.7.8.gem -- --no-default-features --features=gtk3
 
 --
 SPDX-SnippetEnd
