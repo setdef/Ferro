@@ -3,7 +3,7 @@
 
 //! `GlobalHotKeyManager` (global-hotkey 0.11.0 `src/lib.rs:135-163`),
 //! wrapped for the Ruby class of the same name
-//! (`gems/global_hotkey/docs/contributors/design.md`, "The manager").
+//! (`gems/global_hotkey/docs/contributors/design.md`, "Dropping a manager").
 
 #[cfg(not(any(windows, target_os = "macos")))]
 use std::sync::Arc;
@@ -111,8 +111,7 @@ impl Drop for Platform {
 }
 
 /// A manager call on Linux or macOS releases the GVL
-/// (`gems/global_hotkey/docs/contributors/design.md`, "Manager calls on
-/// Linux" and "Carbon's lock"), so a second Ruby thread can call the same
+/// (`wait_thread.rs` and `carbon.rs`), so a second Ruby thread can call the same
 /// manager while the first waits, and a frozen manager is shared between
 /// Ractors (below). So the manager is shared between threads, which Rust
 /// allows only for a `Sync` type. Linux's is: global-hotkey's holds a
@@ -141,7 +140,8 @@ const _: () = {
 /// frozen one is shareable between Ractors, as the translation table's row
 /// for a `Send` value without `Clone` has it. Where it is neither
 /// (Windows), Ruby is not told it may be shared, so it crosses to no
-/// Ractor (`gems/global_hotkey/docs/contributors/design.md`, "Ractors").
+/// Ractor (`docs/contributors/design/translation.md`, "Sending to another
+/// Ractor").
 #[cfg_attr(
     not(windows),
     magnus::wrap(

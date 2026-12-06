@@ -9,7 +9,7 @@ require "test_helper"
 
 # global-hotkey's values and channel are Send and Sync, so the extension is
 # marked Ractor-safe, and a HotKey, Modifiers, Code, or receiver may cross
-# Ractors (gems/global_hotkey/docs/contributors/design.md, "Ractors"). Without
+# Ractors (docs/contributors/design/translation.md, "Ractors"). Without
 # rb_ext_ractor_safe, every
 # native call from a non-main Ractor raises Ractor::UnsafeError.
 #

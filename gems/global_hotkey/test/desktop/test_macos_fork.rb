@@ -12,8 +12,8 @@ require "test_helper"
 # it. The gem does not reset the lock in a child and does not promise that a
 # child can use Carbon, but the child's call waits with Ruby's interrupts able
 # to end the wait, as a Linux call does
-# (gems/global_hotkey/docs/contributors/design.md, "Carbon's lock" and
-# "Forking"). A child that stays in the call fails the test, and the parent
+# (gems/global_hotkey/docs/contributors/design.md, "What the gem leaves
+# to its caller"). A child that stays in the call fails the test, and the parent
 # kills it. The parent holds the lock through the test build's hook, so the
 # child is forked while it is held every time, as a loop of manager calls in
 # the parent forks one only now and then.

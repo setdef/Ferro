@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! Runs a Linux manager call on a thread of its own, so that an interrupt
-//! and the process's exit end the Ruby call
-//! (`gems/global_hotkey/docs/contributors/design.md`, "Manager calls on
-//! Linux").
+//! and the process's exit end the Ruby call.
 //!
 //! `register`, `unregister`, and their `_all` forms send their work to the
 //! X11 thread the manager started, and wait on a channel for its answer

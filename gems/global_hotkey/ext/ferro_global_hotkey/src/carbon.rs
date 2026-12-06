@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The one lock every macOS call that reaches Carbon takes
-//! (`gems/global_hotkey/docs/contributors/design.md`, "Carbon's lock").
+//! The one lock every macOS call that reaches Carbon takes.
 //!
 //! Apple documents Carbon's `RegisterEventHotKey` as not thread safe
 //! (`CarbonEvents.h`). global-hotkey's macOS manager calls it before it
@@ -20,10 +19,13 @@
 //! that the wait ends on `Timeout`, `Thread#kill`, `Thread#raise`, a
 //! signal's handler, and the process's exit. A `Mutex` cannot be left once a
 //! thread waits on it, and a forked child inherits a lock held by a thread it
-//! lacks, so a child's wait for it would have no end. The flag holds no
-//! mutex that `fork` could copy locked, and nothing in it is reset in a
-//! child: a child must not use Carbon at all
-//! (`gems/global_hotkey/docs/contributors/design.md`, "Forking on macOS").
+//! lacks, so a child's wait for it would have no end. A retry costs a
+//! caller that finds the lock held a millisecond at most, where a call into
+//! Carbon takes far less, and Ractors contend only when they share a
+//! manager. The flag holds no mutex that `fork` could copy locked, and
+//! nothing in it is reset in a child: a child must not use Carbon at all
+//! (`gems/global_hotkey/docs/contributors/design.md`, "What the gem leaves to
+//! its caller").
 //!
 //! Only macOS has Carbon's calls to serialize.
 

@@ -8,8 +8,7 @@
 require "test_helper"
 require_relative "../../tasks/keyboard_types_codes"
 
-# The generator for ferro-global_hotkey's Code constants
-# (gems/global_hotkey/docs/contributors/design.md, "Code"), and the file it
+# The generator for ferro-global_hotkey's Code constants, and the file it
 # wrote.
 class TestKeyboardTypesCodes < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

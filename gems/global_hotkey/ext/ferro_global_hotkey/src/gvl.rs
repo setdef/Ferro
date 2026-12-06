@@ -4,8 +4,7 @@
 //! Waits for hotkey events with Ruby's global VM lock released, and runs
 //! the manager's other waits the same way: the Linux manager's, which wait
 //! on a thread of the gem's (`wait_thread.rs`), and macOS's, which wait for
-//! Carbon's lock (`carbon.rs`) and then call Carbon
-//! (`gems/global_hotkey/docs/contributors/design.md`, "The GVL").
+//! Carbon's lock (`carbon.rs`) and then call Carbon.
 //!
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an
@@ -45,7 +44,9 @@
 //! holds back stays pending, which led the gem's previous design to poll
 //! the channel with the GVL held, in a loop that stalled every other
 //! thread until an event came or the timeout passed. Taking nothing in the
-//! released wait loses nothing to that check, and needs no such call.
+//! released wait loses nothing to that check, and needs no such call. A wait
+//! that took the event could not put it back after an interrupt, since
+//! global-hotkey keeps its channel's sender private (`src/lib.rs:87-88`).
 //!
 //! The work never touches Ruby: callers convert every argument to Rust
 //! values first and build Ruby values after it returns. It catches its own

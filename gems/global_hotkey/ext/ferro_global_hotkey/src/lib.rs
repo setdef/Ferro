@@ -100,7 +100,9 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The platform global-hotkey's `platform_impl` was built for
-/// (`src/platform_impl/mod.rs:5-33`).
+/// (`src/platform_impl/mod.rs:5-33`). On a target with none of its three
+/// backends, global-hotkey builds a no-op one whose every call answers `Ok`
+/// (`src/platform_impl/no-op.rs`), and this is `linux` there.
 #[cfg(target_os = "macos")]
 const PLATFORM: &str = "macos";
 #[cfg(windows)]
@@ -138,8 +140,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let native = global_hotkey.define_module("Native")?;
     // Ruby never allocates a manager: `manager_new` makes one, so a panic
-    // in global-hotkey's `new` is caught (gems/global_hotkey/docs/contributors/design.md,
-    // "Dropping a manager").
+    // in global-hotkey's `new` is caught.
     native
         .define_class("Manager", ruby.class_object())?
         .undef_default_alloc_func();
@@ -148,7 +149,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // fill it, and the loser would block in the lock, holding its Ractor's
     // GVL, while the winner looks the class up, which allocates and may wait
     // at a GC barrier for that same Ractor
-    // (gems/global_hotkey/docs/contributors/design.md, "Ractors").
+    // (docs/contributors/design/translation.md, "Ractors").
     let _ = <manager::Manager as magnus::TypedData>::class(ruby);
     native.define_singleton_method("manager_new", function!(manager::manager_new, 0))?;
     native.define_singleton_method("manager_register", function!(manager::manager_register, 2))?;

@@ -27,7 +27,7 @@ rb-sys = "0.9.130"
 # keyboard-types' Modifiers gets its FLAGS table from bitflags' Flags
 # trait, which neither keyboard-types nor global-hotkey re-exports; a Rust
 # test reads the real table through it to check Flag#debug
-# (gems/global_hotkey/docs/contributors/design.md, "Debug and inspect"). The
+# (gems/global_hotkey/docs/contributors/design.md, "Builds and dependencies"). The
 # version keyboard-types already locks.
 bitflags = "=2.13.2"
 

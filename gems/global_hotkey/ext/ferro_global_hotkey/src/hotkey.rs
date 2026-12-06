@@ -8,8 +8,7 @@
 //! The Ruby `HotKey` is a `Data` with the crate's four public fields, so
 //! a hotkey crosses as its parts, `(mods bits, key name, repeat, id)`, and each
 //! function here rebuilds the Rust literal from them
-//! (`gems/global_hotkey/docs/contributors/design.md`, "How the halves divide the
-//! work"). A `Code` crosses as its name, keyboard-types' `Display`
+//! (`lib.rs`). A `Code` crosses as its name, keyboard-types' `Display`
 //! text, and `Modifiers` as its bits.
 
 use std::str::FromStr;
