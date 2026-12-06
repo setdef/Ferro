@@ -1016,8 +1016,8 @@ fn define_test_hooks(class: magnus::RClass, native: magnus::RModule) -> Result<(
 /// The features of the gem's `[features]` table (`Cargo.toml`), `test-hooks`
 /// aside since no installer chooses it, each with whether this extension was
 /// built with it, for `Ferro::Arboard::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "The extension says how it
-/// was built"). A test checks the names against the table.
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts"). A test checks the names against the table.
 const FEATURES: [(&str, bool); 1] = [(
     "wayland-data-control",
     cfg!(feature = "wayland-data-control"),
