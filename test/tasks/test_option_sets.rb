@@ -91,7 +91,7 @@ class TestOptionSets < Minitest::Test
   end
 
   # CI runs one job per option set (docs/contributors/design/cargo-features.md,
-  # "Tests and CI build every offered option").
+  # "Built in, dropped, or offered").
   def test_ci_runs_a_job_for_every_option_set
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
     matrix = workflow.dig("jobs", "options", "strategy", "matrix")

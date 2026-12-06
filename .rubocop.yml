@@ -34,8 +34,7 @@ Layout/EndOfLine:
   Enabled: <%= !Gem.win_platform? %>
 
 # RDoc mis-parses endless methods: the methods after one lose their comments
-# and visibility (docs/contributors/documentation_style.md, section 5). Every
-# file RDoc reads uses def ... end.
+# and visibility. Every file RDoc reads uses def ... end.
 Style/EndlessMethod:
   Enabled: true
   EnforcedStyle: disallow

@@ -309,8 +309,7 @@ class TestGateAffected < Minitest::Test
   # A push that changes a gem checks each of the gem's option sets that
   # changes code on this system, in a checkout of its own beside the other
   # checks, and then its desktop tests, after the gate's own
-  # (docs/contributors/design/cargo-features.md, "Tests and CI build every
-  # offered option").
+  # (docs/contributors/design/gate.md, "Option sets beside the gate").
   def test_a_gem_s_selection_checks_each_of_its_option_sets_on_this_system
     platform = answers.fetch("platform")
 
