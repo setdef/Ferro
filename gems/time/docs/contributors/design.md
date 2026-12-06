@@ -286,10 +286,8 @@ serialized form. So a `Snapshot` answers Marshal's call with the
 defined for class Ferro::Time::Iter::MonthIter", and `Marshal.load`
 cannot make a `Snapshot`, which has no allocator.
 
-Ruby 4.0 never calls the hooks for a Ractor, so `test_iter.rb` and
-`test_parsed.rb` call them as Ruby 4.1 does, on every Ruby, and
-`test_ractor.rb` sends each kind of value to another Ractor, expecting
-Ruby 4.0's refusal of an iterator there. Ruby 4.1
+Ruby 4.0 never calls the hooks for a Ractor, and refuses to send an
+iterator to one. Ruby 4.1
 also words two messages differently from 4.0, a refused move and a
 coerced comparison that answers `nil`, and the tests expect the words of
 the Ruby they run on.
@@ -316,10 +314,9 @@ raises `RangeError` with time's panic text, or `ArgumentError` for a
 failed `assert!`, such as `(-1.0).std_seconds`, as the error rule of
 `translation.md` has it.
 
-The texts are copied, and a Rust test drives each real panic beside the
-refusal and compares the two, at both ends of each range, so a later
-time that rewords a panic fails the build. The texts depend on the path,
-which is why each is pinned where it is raised:
+The texts are copied, so a time release that rewords a panic must be
+followed. The texts depend on the path, which is why each is copied
+where it is raised:
 
 - `Result::expect` appends the error's `Debug`, so `SignedDuration + std`
   past `i64` seconds panics with "overflow converting
@@ -341,11 +338,10 @@ Division by an integer zero raises `RangeError` with Rust's "attempt to
 divide by zero", not Ruby's `ZeroDivisionError`, because the error rule
 has every refused panic raise the panic's text.
 
-Every crate call also runs under `catch_unwind`, `guarded` in `lib.rs`,
-as a net. A panic no check foresaw raises `Ferro::Time::Error` with
+Every crate call also runs under `catch_unwind`, as a net. A panic no
+check foresaw raises `Ferro::Time::Error` with
 `time panicked: <message>`. The native `eq`, `cmp`, `hash`, `Display`,
-and `Debug` run under it too, though time's derives cannot panic and no
-test can reach the net there.
+and `Debug` run under it too, though time's derives cannot panic.
 
 ### Compile-time errors
 
@@ -370,7 +366,7 @@ the same input, or the same `Parsed`, through `OffsetDateTime`'s
 conversion, which runs time's `UtcDateTime` steps one for one but keeps
 the offset (`parsing/parsed.rs:1352-1393`), and refuse with `RangeError`
 and `to_utc`'s message, "local datetime out of valid range", when
-`checked_to_utc` has no answer (`utc_refusing`, `parsed.rs`). A missing
+`checked_to_utc` has no answer. A missing
 offset hour means UTC, which cannot leave the range.
 
 One case escapes that check: a leap second (second 60, which only the
@@ -413,9 +409,7 @@ multiplies by -56 and `duration * 3_000_000_000_u32` by -1,294,967,296,
 and no impl multiplies by an integer outside `i32`. Ruby has one Integer
 and one Float, so the `i8`, `i16`, `u8`, `u16`, `u32`, and `f32` impls
 have no operator; the named `_f32` methods, such as `seconds_f32` and
-`as_seconds_f32`, round through a 32-bit float as Rust's do. A Rust test,
-`duration::tests::what_time_computes_passes_through`, pins the
-reinterpretation.
+`as_seconds_f32`, round through a 32-bit float as Rust's do.
 
 time's reflexive `Mul<SignedDuration> for i32` and `for f64`
 (`signed_duration.rs:1657-1668`, `:1757-1768`) are reached without
@@ -438,7 +432,7 @@ is. Going in (`Arguments.std_duration`):
 - A Float crosses through core's `Duration::try_from_secs_f64`, which
   rounds the Float's exact value to the nearest nanosecond, ties to even,
   and refuses a negative, NaN, infinite, or too large one with
-  `ArgumentError` and core's text, as ferro-arboard reads seconds.
+  `ArgumentError` and core's text.
 - Any other Numeric is exact: its Rational value is rounded to the
   nanosecond the same way, and its whole seconds cross as a `u64`, so
   magnus refuses a negative or too large count with `RangeError`.
@@ -492,10 +486,8 @@ A Windows `SystemTime` counts 100 ns intervals from 1601 (std's
 `sys/pal/windows/time.rs`), so a `::Time` crossing it there keeps whole
 100 ns intervals (123,456,789 ns becomes 123,456,700), and an instant
 before 1601 is refused with std's "overflow when subtracting duration
-from `SystemTime`" before time sees it. The tests expect each per
-platform, the RDoc examples that compare through `#to_time` use
-multiples of 100 ns, and the Rust tests gate the pre-1601 cases with
-`#[cfg(windows)]`.
+from `SystemTime`" before time sees it. So an RDoc example that compares
+through `#to_time` uses a multiple of 100 ns.
 
 The impls with `SystemTime` on the right are methods of the gem's types:
 `==`, `<=>`, and `-` with a `::Time` argument. Those with `SystemTime` on
@@ -595,11 +587,8 @@ a method, a declared method must be defined in every refinement
 the module holds, with the declared visibility and arguments.
 
 `using` works only at a file's top level or in a module body, so the
-RDoc example runner (`test_examples.rb`) runs an example that says
-`using` in a file of its own, loaded in an anonymous module.
-`test_ext_scope.rb`, which never says `using`, checks that Integer,
-Float, `::Time`, Array, and Ruby's I/O errors stay Ruby's outside the
-scope.
+RDoc example runner runs an example that says `using` in a file of its
+own, loaded in an anonymous module.
 
 ## Formatting and parsing
 
@@ -688,10 +677,8 @@ parts:
   after a date.
 - A UTC offset after a time is `Z` (`formatting/iso8601.rs:185-187`).
 
-A Rust test checks the composition against time's own formatter for
-every named configuration and a sample of others on every type, partial
-output and the byte count included, so a later time that changes either
-rule fails the build.
+The two rules are copies of time's, so a time release that changes
+either must be followed.
 
 `Config` is not `Copy` and has no `PartialEq`
 (`format_description/well_known/iso8601.rs:155-174`), so the Ruby
@@ -831,12 +818,9 @@ way a borrowed version 3 description becomes owned.
 The reverse, for the parsers' output, must read `pub(crate)` fields,
 which time's public API does not expose. `items.rs` finds each field's
 value by comparing the modifier with each `default().with_*` candidate,
-using only time's public API, and a Rust test round-trips every setting
-of every component. time formats a borrowed component and an owned one
-through separate code (`formatting/formattable.rs:540-664`), so a Rust
-test also formats every component with every setting through both enums
-on all six value types and asserts the same bytes and errors. Parsing
-shares one path.
+using only time's public API. time formats a borrowed component and an
+owned one through separate code (`formatting/formattable.rs:540-664`),
+so the two can differ; parsing shares one path.
 
 A tree nested deeper than 255 levels is refused with `ArgumentError`,
 "format items nested more than 255 levels deep", before anything past
@@ -915,7 +899,7 @@ text writes it, so replacing the fraction of `-1.5` with 400 ms gives
 `-1.4`, where `UtcDateTime`'s clock nanosecond would give `-1.6`. A
 whole negative second has no special case:
 `new(-1, 0).replace_millisecond(400)` is `-0.6`. The gem keeps time's
-behavior, the RDoc says so, and the ported tests pin it.
+behavior, and the RDoc says so.
 
 `Display` and `Debug` write the seconds, then the fraction without
 trailing zeros: `1234567890.123`, `-0.5`.
@@ -930,7 +914,7 @@ the same leap second.
 
 A `Timestamp` supplies a date, a clock time, an offset of UTC, and a
 Unix timestamp to time's formatters, so it formats with every
-description exactly as `UtcDateTime` does, which a test compares.
+description exactly as `UtcDateTime` does.
 
 Every conversion that ends in an `expect` is refused first with time's
 text and the error's `Debug`, as "Panics" says: `+` and `-` with a
@@ -1040,9 +1024,8 @@ nothing.
 cannot be counted", `iter/month_iter.rs:73-79`, and the same for each
 cycle), so the gem refuses them with `RangeError` and the panic's text,
 as Ruby's `(1..).last` raises `RangeError`. Each takes the iterator
-before it refuses, since Rust moves it into the call before the panic. A
-Rust test drives all eight real panics and compares their messages with
-the gem's. No other input reaches a panic: `DateIter`'s `unsafe` steps
+before it refuses, since Rust moves it into the call before the panic.
+No other input reaches a panic: `DateIter`'s `unsafe` steps
 rest on its own invariants, which every pair of valid dates keeps.
 
 ### all and any
@@ -1128,7 +1111,7 @@ time-core orders every unit after the smaller ones, derives `Ord` on
 `src/unit.rs:90-161`, `:256-311`). In Ruby each unit and each variant is
 `Comparable`, and `<=>` calls the real impls for every pair. `==` is
 `Comparable`'s, which agrees with Rust's `PartialEq` because time-core's
-`eq` and `partial_cmp` agree, as a Rust test checks for all 256 pairs.
+`eq` and `partial_cmp` agree for every pair.
 
 ### The const N
 
@@ -1155,8 +1138,8 @@ Rust's type cannot hold.
 
 `<=>` answers `nil` for two values of different `N`, as for a value that
 is no unit, so `==` is false and `<` raises `ArgumentError`. For one `N`,
-it calls the `N = 1` impls, which run the code every `N` runs, as a Rust
-test checks at `N` of 0, 7, 60, and `u128::MAX`. `eql?` and `hash` follow
+it calls the `N = 1` impls, which run the code every `N` runs. `eql?`
+and `hash` follow
 the struct or variant, its place, and its `N`, since `Eq` and `Hash` are
 per type. The constants and the units of `N = 1` are instances of a
 private `Unit::Value::One`, which alone has `per` and `per_t`; a unit of
@@ -1191,10 +1174,9 @@ naming the stand-in module `crate::proc_macro` instead of the compiler's
 crate, and, in `lib.rs`, the three `#[proc_macro]` attributes removed and
 two modules declared: `proc_macro.rs`, the part of the compiler's API
 time-macros calls, over proc-macro2's fallback lexer and token types, and
-`ferro.rs`, the functions the extension calls. A Rust test,
-`macros::tests::the_vendored_copy_is_time_macros_with_the_recorded_patch`,
-reads the registry copy `Cargo.lock` pins and fails when a vendored file
-differs from it by anything else. proc-macro2 is the dependency this
+`ferro.rs`, the functions the extension calls. The copy differs from the
+registry copy `Cargo.lock` pins by the recorded patch alone. proc-macro2
+is the dependency this
 adds: its fallback lexer tokenizes a String as rustc tokenizes a macro's
 input, which writing a lexer for the gem would repeat, and its token
 types print as rustc's, which time-macros' messages show ("unexpected
@@ -1212,9 +1194,8 @@ accepted. A refusal raises `ArgumentError` with time-macros' text, as
 usage-lib's macros refuse at run time what rustc refuses as it compiles
 (`gems/usage_lib/docs/contributors/design.md`, "The macros"), and a String rustc cannot lex raises
 `ArgumentError` with proc-macro2's "cannot parse string into token
-stream". The extension's Rust tests pin every message time's compile-fail
-tests expect (`tests/integration/compile-fail/invalid_*.rs`), branching on
-`large-dates` where time's tests assume it.
+stream". Its messages are those time's compile-fail tests expect
+(`tests/integration/compile-fail/invalid_*.rs`).
 
 `timestamp!` has two faults before 1970, checked against rustc on Linux
 with time 0.3.55, and the gem keeps both, since the crate is its answer
@@ -1225,10 +1206,8 @@ becomes `-0.25` where the instant is `-0.75`, and the gem answers
 `-0.25`. A whole second there becomes a billion nanoseconds, which rustc
 refuses as it evaluates the expansion, "`assume` called with `false`",
 and the gem raises that text as `ArgumentError`. The RDoc of
-`Ferro::Time.timestamp` says both, and
-`test_timestamp_before_1970_answers_as_time_macros_does` pins them, so a
-time-macros release that fixes `to_timestamp` fails that test when the
-gem moves to it.
+`Ferro::Time.timestamp` says both, and a time-macros release that fixes
+`to_timestamp` changes them, and the RDoc with them.
 
 `format_description!` (`macros.rs:52-77`) is
 `Ferro::Time.format_description(text, version: 1)`: its string literal
@@ -1250,8 +1229,6 @@ bytes in a Rust byte string: with overflow checks it panics, and
 without them it builds other bytes. The gem refuses such a byte before
 time-macros runs, in every build, with the panic's text, "attempt to
 multiply with overflow", rather than answer wrong bytes.
-`a_byte_escape_from_a0_panics_time_macros_as_the_refusal_says` drives
-the real panic.
 
 time-macros 0.2.32 also panics on some version 1 descriptions time's
 parser accepts, such as `[optional [[[day]]]`, where a `[[` escape inside
@@ -1267,8 +1244,7 @@ extension runs it under `quietly`, so the hook prints nothing. Catching
 is sound there, since the expansion is pure computation on data it
 owns. This holds for time-macros' expansion alone: time's own calls keep
 the error rule, so a panic no check foresaw there still raises
-`Ferro::Time::Error`. `a_time_macros_panic_is_a_refusal_with_its_text`
-drives the real panic.
+`Ferro::Time::Error`.
 
 time-macros has no nesting limit: its lexer counts depth in a `u32`, and
 its parser, its optimizer, and its expansion recurse at every level, as
@@ -1282,12 +1258,10 @@ time-macros' lexer counts it (`src/format_description/lexer.rs:132-292`:
 refuses a description deeper than 255 with the `ArgumentError` the gem
 refuses a deeper item tree with, "format items nested more than 255
 levels deep". 255 is the limit of time's run-time parser for the same
-descriptions, and the Rust test `the_nesting_limit_is_times_own`
-checks that the count refuses exactly where `parse_owned` does, around
-inners of both parities, escapes, and `[[`. The count copies the
-lexer's rules by hand, so a time-macros release that changes
-`lexer.rs`, which the vendored-copy test reports, means checking the
-count against it again. An input both malformed and too deep gets the
+descriptions, and the count refuses exactly where `parse_owned` does.
+The count copies the lexer's rules by hand, so a time-macros release
+that changes `lexer.rs` means checking the count against it again. An
+input both malformed and too deep gets the
 depth refusal, where time-macros would report its first error.
 
 What the expansion builds differs from what time's run-time parser
@@ -1428,11 +1402,9 @@ time builds most of its error values only inside the crate:
 (`error/component_range.rs:10-17`), and most variants are
 `#[non_exhaustive]`. So `error_debug.rs` formats a copy of each type's
 shape, derived as time derives it, from the class's path and the fields
-its `new` took, and the four public unit structs as themselves. A Rust
-test turns 26 values time itself returned, every variant of every error
-type the gem raises, into their Ruby class and arguments and asserts
-that each shape's text equals the real value's, so a later time that
-changes a shape fails the build. `debug` is `nil` where no time value
+its `new` took, and the four public unit structs as themselves. The
+shapes are copies of time's derives, so a time release that changes one
+must be followed. `debug` is `nil` where no time value
 stands behind an error: the base class (a panic), the enums' own classes
 (a variant this gem predates), and `Format::StdIo` ("io::Error").
 
@@ -1457,8 +1429,8 @@ answer as the enum `Error`. It cannot ask a copy of the shape, as `debug`
 does: a shape's `description` would be the one std wrote for the copy, not
 time's. So it asks a value time itself made, by a call that fails: the four
 unit structs as themselves, and the others from a failed `Date::from_calendar_date`,
-`Time::format`, `parse_owned`, or `Date::parse`. A Rust test asserts every
-type's text. The Ruby `source` stays computed in Ruby from each class's
+`Time::format`, `parse_owned`, or `Date::parse`. The Ruby `source` stays
+computed in Ruby from each class's
 fields, since time's `source` answers values of the crate's other types,
 which the classes already hold.
 
@@ -1475,9 +1447,6 @@ compares the class, the message, and the backtrace. Only
 `Error::ComponentRange` has `eql?` and `hash` by value; the others hash
 by identity, as the iterators do for a type with `PartialEq` and no
 `Hash`.
-
-The error classes' `Exception#==` stays where time derives no
-`PartialEq` (`Error`, `Format`), as above.
 
 Against time 0.3.55's derives, the gem's `Data.define` classes and its
 `==`, `eql?`, and `hash` methods in `lib/` stand so: the modifiers
@@ -1549,19 +1518,14 @@ raises Ruby's `TypeError`, "exception class/object expected".
 The native layer raises an error by calling the Ruby class's `new` with
 its fields. `new` allocates the exception before it reads its arguments,
 and Ruby's collector scans the machine stack conservatively but not
-Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`). Arguments held in
-a `Vec<Value>` let a collection free a name String before `initialize`
-read it, which crashed the process after enough raised errors. So
-`failure.rs` keeps the arguments in a fixed array on the stack: no error
+Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`). Arguments held
+in a `Vec<Value>` would let a collection free a name String before
+`initialize` reads it, so the arguments travel in a fixed array on the
+stack: no error
 takes more than three, and an assertion keeps a fourth from slipping in.
 Registering each argument with the collector (`BoxValue`) is not the fix:
 it edits a VM-wide list without a lock on Ruby 4.0.9 (`gc.c:3444-3488`)
 and crashed eight Ractors raising errors at once.
-Each crash has a test that fails if it returns:
-`test_an_error_keeps_its_arguments_through_a_collection` raises errors
-under `GC.stress` in a child Ruby, and
-`test_many_ractors_raise_errors_at_once` raises them from many Ractors at
-once.
 
 ## Debug and Display
 
@@ -1647,8 +1611,7 @@ thread-safe, or in a single-threaded process
 time's fallback has nothing to refresh and answers `Some(())`
 (`sys/refresh_tz/imp.rs`). So `Util.refresh_tz` answers `true` on macOS
 and Windows and `nil` on Linux, Rust's `Option<()>` as `true` or `nil`,
-since `nil` alone could not tell the two apart. `test_local_offset.rb`
-asserts each per platform.
+since `nil` alone could not tell the two apart.
 
 Setting `TZ` through `ENV` does not refresh the zone at once: Ruby only
 marks its zone stale (`reset_by_modified_env` and `ruby_reset_timezone`,
@@ -1683,15 +1646,12 @@ repr:last_two]` with `InvalidModifierCombination` at byte index
 (`format_description/parse/format_item.rs:203-210`) and rejects any range
 beside `last_two` (`:579-582`, `:591-594`). time's tests never meet it,
 since their `fd!` defaults to version 1. The gem answers as time does,
-`test_version_3_last_two_years_parse_as_time_parses_them` pins it, and
-the RDoc of `FEATURES` says so.
+and the RDoc of `FEATURES` says so.
 time-macros accepts the same description, so
 `Ferro::Time.format_description("[year repr:last_two]", version: 3)`
 answers a description where `parse_owned(3, ...)` raises ("Macros").
 
-Nothing in the gem hard-codes a year limit; the tests that assume
-four-digit years read the limit from the build, through
-`TimeSuite::LARGE_DATES`, which reads `Ferro::Time::FEATURES`. A library
+Nothing in the gem hard-codes a year limit. A library
 that needs one range checks `FEATURES` when it loads.
 
 ## The GVL and Ractors
@@ -1810,9 +1770,9 @@ on `alloc`), `formatting`, `parsing`, and `local-offset` are built in,
 and `macros` stays on, though the extension's macros run the vendored
 copy of time-macros, not the one the feature builds ("Macros"). `large-dates` is offered at install ("Large
 dates"): the extension's `[features]` table forwards it, `extconf.rb`
-passes Cargo's flags, and `Ferro::Time::FEATURES` names it when built. A
-Rust test checks `FEATURES` against the `[features]` table, so a feature
-added there cannot be missing from it. The rest are dropped (below).
+passes Cargo's flags, and `Ferro::Time::FEATURES` names it when built,
+as it names every feature of the `[features]` table. The rest are
+dropped (below).
 
 The gem carries magnus 0.9.4 in `vendor/magnus_time`, patched to pass and read
 Ruby 4.1's lengths at their width on Windows, and `extconf.rb` keeps
