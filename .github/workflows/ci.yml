@@ -601,7 +601,8 @@ jobs:
 
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
       # the one the build runs on: built from source on macOS and Linux,
-      # inside the image on Linux, which is part of the key. The list's
+      # inside the image on Linux, which is part of the key, and unpacked
+      # from RubyInstaller's archives on Windows. The list's
       # stamp in each Ruby's folder makes a changed pin build it again; the
       # downloads it made them from stay out.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -611,12 +612,6 @@ jobs:
             tmp/rubies
             !tmp/rubies/downloads
           key: precompiled-rubies-${{ matrix.platform }}-${{ matrix.image }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/precompiled_rubies.rb') }}
-
-      # On macOS the runner builds them; the Linux scripts build them in
-      # their containers.
-      - name: Install the precompiled gems' other Rubies
-        if: env.GEMS != '' && runner.os == 'macOS'
-        run: ruby tasks/precompiled_rubies.rb install
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
@@ -644,6 +639,13 @@ jobs:
         if: env.GEMS != '' && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
+
+      # On macOS the runner builds them from source, and on Windows it
+      # unpacks RubyInstaller's archives; the Linux scripts build them in
+      # their containers.
+      - name: Install the precompiled gems' other Rubies
+        if: env.GEMS != '' && runner.os != 'Linux'
+        run: ruby tasks/precompiled_rubies.rb install
 
       # bindgen parses Ruby's MinGW headers, as in the gate's job. On ARM64
       # its libclang is the one CLANGARM64 holds, beside the headers it

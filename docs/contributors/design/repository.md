@@ -557,28 +557,34 @@ as a later preview, installs it, and its loader raises.
 
 #### Each Ruby a gem holds
 
-The build runs on the Ruby `mise.toml` pins, with the bundle, and
+The build runs on the Ruby `mise.toml` pins (on musl, the Alpine image's
+Ruby of that version), with the bundle, and
 `tasks/precompiled_rubies.rb` installs the list's other Rubies into
-`tmp/rubies` before it. On macOS and Linux it builds each from its source
-tarball, checked against the SHA-256 the list holds (ruby-lang.org's for
-4.0.10), and on Linux it does so inside the image the gem is built in, so
-the Ruby runs on that image's C library. It configures each Ruby with
-`--enable-load-relative`, so the folder can move, as from a CI cache,
-with no documentation and no JIT, which an extension's build does not
-use, with psych's libyaml compiled in, and with an OpenSSL linked
-statically into its openssl extension, each from its pinned source, so
-RubyGems on that Ruby reads and installs a gem on a machine with neither
-library. A stamp of the entry's pins in each Ruby's folder makes a
-changed pin build it again. CI keeps `tmp/rubies` in its cache, keyed by
-the list, the script, the platform, and the image.
+`tmp/rubies` before it. On macOS and Linux it builds each from its
+source tarball, checked against the SHA-256 the list holds
+(ruby-lang.org's for 4.0.10), and on Linux it does so inside the image
+the gem is built in, so the Ruby runs on that image's C library. It
+configures each Ruby with `--enable-load-relative`, so the folder can
+move, as from a CI cache, with no documentation and no JIT, which an
+extension's build does not use, with psych's libyaml compiled in, and
+with an OpenSSL linked statically into its openssl extension, each from
+its pinned source, so RubyGems on that Ruby reads and installs a gem on
+a machine with neither library. A stamp of the entry's pins in each
+Ruby's folder makes a changed pin build it again. On Windows it unpacks
+RubyInstaller's archive of the Ruby, checked against the SHA-256 the
+list holds, with the `tar` Windows ships, whose libarchive reads 7-Zip
+archives, and that Ruby compiles with the MSYS2 `mise.toml` pins, as the
+head build does. CI keeps `tmp/rubies` in its cache, keyed by the list,
+the script, the platform, and the image.
 
-Each Ruby comes from its source rather than a ready-made build for two
-reasons. One container holds every Ruby a Linux gem compiles with,
-since the build runs one bundle on one Ruby and hands the others
-`extconf.rb`, and a Ruby from a second image does not run in the first.
-And the ready-made builds would arrive unchecked: setup-ruby downloads
-its builds with no checksum (its `common.js`, `download`), and mise
-checks nothing of the jdx/ruby build at the URL `mise.toml` gives it.
+On macOS and Linux each Ruby comes from its source rather than a
+ready-made build, for two reasons. One container holds every Ruby a
+Linux gem compiles with, since the build runs one bundle on one Ruby and
+hands the others `extconf.rb`, and a Ruby from a second image does not
+run in the first. And the ready-made builds would arrive unchecked:
+setup-ruby downloads its builds with no checksum (its `common.js`,
+`download`), and mise checks nothing of the jdx/ruby build at the URL
+`mise.toml` gives it.
 
 CI builds each Ruby once for each platform and image, and takes it from
 the cache after that, until the list or the script changes. Every run

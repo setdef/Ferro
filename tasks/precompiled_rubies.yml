@@ -44,13 +44,21 @@ openssl:
 rubies:
   # Ruby 4.0, the oldest Ruby Ferro supports, at the patch mise.ruby40.toml
   # pins. Its source's SHA-256 is the one ruby-lang.org publishes
-  # (_data/releases.yml).
+  # (_data/releases.yml), and RubyInstaller's archives' are those GitHub
+  # records for RubyInstaller-4.0.10-1's assets.
   - id: 4.0.10
     abi: 4.0.0
-    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x86_64-linux-musl, aarch64-linux-musl]
+    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x86_64-linux-musl, aarch64-linux-musl, x64-mingw-ucrt, aarch64-mingw-ucrt]
     source:
       url: https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz
       sha256: b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1
+    rubyinstaller:
+      x64-mingw-ucrt:
+        url: https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.0.10-1/rubyinstaller-4.0.10-1-x64.7z
+        sha256: 0d8f693bb4027378d2c92c285c0bb405f9825623bfbf2caad0d52acabbd4978c
+      aarch64-mingw-ucrt:
+        url: https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.0.10-1/rubyinstaller-4.0.10-1-arm.7z
+        sha256: ddb276f02e9b5e9c8226ee78b2cd11d8475acd6132347da7ea918fb6c674d5cb
 
   # 4.1.0-preview1, mise.toml's Ruby on macOS and Linux.
   - id: 4.1.0-preview1

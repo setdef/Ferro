@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Miette::NamedSource#read_span`, miette's `SourceCode::read_span`, which usage-lib's `miette` feature implements for `NamedSource<String>`. It answers a Hash of what miette's `SpanContents` holds; a span past the end raises `IndexError`.
 - `Error::UsageErr#code`, `#severity`, `#help`, `#url`, `#source_code`, `#labels`, `#related`, and `#diagnostic_source`, miette's `Diagnostic` methods, which usage-lib's `miette` feature implements for `UsageErr`. The feature is built in.
 - std's `Error` on `Error::UsageErr`, `Error::EnumParseError`, `Miette::MietteError`, and `Miette::Error`: `source`, which answers the `Miette::MietteError` of a `UsageErr::Miette`, the boxed error's source for a `Miette::Error` (an exception's `cause` for one around another exception), and `nil` otherwise; and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
-- The precompiled gems for macOS and Linux (glibc and musl) hold an extension compiled for Ruby 4.0 beside the one for 4.1.0-preview1, and require Ruby `>= 4.0, < 4.1.0`, so Ruby 4.0 installs and loads them where it compiled the source gem.
+- Every precompiled gem holds an extension compiled for Ruby 4.0 beside the one for the 4.1 prerelease it held (4.1.0-preview1 on macOS and Linux, RubyInstaller's head build of 2026-11-10 on Windows), and requires Ruby `>= 4.0, < 4.1.0`, so Ruby 4.0 installs and loads it where it compiled the source gem.
 
 ### Changed
 

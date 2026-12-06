@@ -55,10 +55,10 @@ class TestPrecompiledRubies < Minitest::Test
   end
 
   # Ruby 4.0 is the oldest Ruby every gem supports.
-  def test_the_list_gives_macos_and_linux_ruby_4_0
+  def test_the_list_gives_every_platform_ruby_4_0
     rubies = PrecompiledRubies.new
 
-    PLATFORMS.grep_v(/mingw/).each { |platform| assert_includes rubies.abis(platform), "4.0.0", platform }
+    PLATFORMS.each { |platform| assert_includes rubies.abis(platform), "4.0.0", platform }
   end
 
   def test_the_list_names_only_platforms_ci_builds
