@@ -14,7 +14,6 @@ gem does not bind. The rules every gem follows are in
 [`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-kdl applies them and the cases they leave to the gem.
 
-
 ## Sources
 
 The gem binds kdl 6.7.1, the latest release. Read the source Cargo
@@ -1536,7 +1535,6 @@ equal to it. So `==` is true where `<=>` is `nil` (two NaNs) or not zero
 (`#inf` and `Float::MAX`). The translation table's `PartialOrd` row
 explains why the gem has no `Comparable`.
 
-
 The four operators raise `ArgumentError` for an operand that is not a
 `KdlValue`, in the words Ruby's `Comparable` uses
 (`comparison of Ferro::Kdl::KdlValue::Integer with 1 failed`), since Rust
@@ -1787,7 +1785,6 @@ runs as kdl would run it ("What still ends the process"). kdl's own
 recursion that does not pass through the gem's code, its parse above all,
 is not guarded, which leaves the parse's depth as the limit it was.
 
-
 ### What still ends the process
 
 A parse deeper than the 256 MiB stack holds, about 41,000 levels or a
@@ -1902,7 +1899,8 @@ it first, so no tree is changed under another Ractor.
 `Native::Snapshot` refuses `Marshal.dump` in the words Ruby used before
 the hooks existed (`no _dump_data is defined for class
 Ferro::Kdl::Native::Document`), since kdl has no format for a tree but
-its text.
+its text. A Ractor's copy calls only one pair of the hooks on any one
+Ruby.
 
 `Init_` resolves magnus's lazy class lookup for each wrapped type,
 `Document`, `Entry`, `FormatConfig`, `FormatConfigBuilder`, `Identifier`,
