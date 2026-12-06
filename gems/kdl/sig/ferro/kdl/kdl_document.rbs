@@ -62,6 +62,13 @@ module Ferro
     # parsed document keeps the format it was read with, so it prints at any
     # depth. #to_s, #len, and #is_empty check for the panic first and raise
     # RangeError with its text, `Formatting argument out of range`.
+    #
+    # The indent makes a tree without format cost memory in proportion to
+    # the square of its depth: about 4 bytes times the depth squared, so one
+    # 16,384 levels deep, the deepest that prints, is 1.07 GB of text. #len
+    # and #is_empty hold about that much while they print. #to_s holds about
+    # twice that while it builds its String, about 2 GB at that depth on
+    # macOS.
     class KdlDocument
       # Makes an empty document, as the crate's `KdlDocument::new` does. It
       # has no nodes and no format, so it prints as an empty String until

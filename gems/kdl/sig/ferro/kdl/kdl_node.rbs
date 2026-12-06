@@ -952,7 +952,8 @@ module Ferro
       # RangeError, with the text `Formatting argument out of range`, where
       # kdl would panic: for a node without format 16,385 levels below this
       # one, as [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
-      # describes.
+      # describes, which also gives the memory a deep node without format
+      # takes to print.
       #
       # Mirrors the crate's `Display` for `KdlNode`
       # ([src/node.rs:820-824](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#820-824)).
