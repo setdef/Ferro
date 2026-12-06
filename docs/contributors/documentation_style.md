@@ -5,88 +5,12 @@
 
 # Documentation Style Guide
 
-Ferro follows a strict and specific documentation style designed to be helpful, readable, and consistent. It combines the structural clarity of Christopher Alexander's Pattern Language with the prose style of William Zinsser's *On Writing Well* and the usability of the U.S. Federal Plain Language Guidelines.
+A gem's reference is the Markdown doc comments on the declarations in its `sig/`, and RDoc's reading of `.rbs` files sets the syntax they use ([`gate.md`](design/gate.md), "Doc comments in sig/"). This document explains the choices in what those comments say, and how they relate to the crate's rustdoc.
 
-**Every agent and contributor follows these standards.**
+## A class opens with the problem it solves
 
-## 1. Core Philosophy
+A Rubyist reaches for a binding from a need, not from the crate's type list, and a description of what a class holds ("A class for managing resources") does not tell them when to use it. So each public class's comment opens with a summary line, then the situation where a user needs it, the difficulty they have there without it, how the class solves that, and what to use it for, followed by examples under `### Examples`. A method gets a third-person verb phrase ("Calculates the total"), an attribute a noun phrase, and either gets the longer form only where it is complex. Every public method has at least one example, under `### Example`, or `### Examples` when there are several.
 
-*   **Context, Problem, Solution (Alexandrian Form):** Do not just say *what* a class does. Explain *why* it exists. Start with the context, state the problem (the pain point without this tool), and then present the class as the solution.
-*   **Prose Style (Zinsser/Klinkenborg):** Use short, punchy sentences. Use active voice. Cut unnecessary words. Avoid "allow," "enable," "provide," "support," "functionality," and "capability" where possible. Weak verbs hide the action. Strong verbs drive the sentence.
-*   **User-Centric (Plain Language):** Speak directly to the user ("You"). Don't abstract them away ("The developer"). Focus on their goals and how this tool helps them achieve those goals.
-*   **Tone (Supportive and Authoritative, not Hostile or Prescriptive):** Avoid "must," "requires," "need to," or "mandatory." These words sound bossy. Treat the user as a capable peer. Instead of "You must do X," use imperative "Do X" or cause-and-effect "X ensures Y."
-
-## 2. Crate Parity in Documentation
-
-Each Ferro gem binds one Rust crate one to one. Code parity is mechanical: names, error variants, and messages map one to one, and tests verify the mapping against the real crate. Documentation parity is not mechanical, so it works in two tiers.
-
-### Behavioral Contracts: Port Faithfully
-
-Every behavioral claim, caveat, and edge case in the crate's rustdoc has a counterpart truth. State it. A parity reviewer should be able to read the rustdoc and the RDoc side by side and find no contradiction.
-
-Some rustdoc sentences *define* semantics rather than describe them. Port those near-verbatim, since paraphrasing a specification risks changing it. arboard's `Clipboard` doc, for example, says every clipboard must be dropped before the program exits, and that parallel operations may fail with `ClipboardOccupied`. Those sentences are contracts; keep their substance, then say what they mean in Ruby (Ruby frees the clipboard at a normal exit).
-
-### Explanatory Prose: Write for Rubyists
-
-Everything else follows this guide's voice, not the crate's. Do not port sentences about Rust machinery: ownership, borrowing, `Cow`, trait bounds, lifetimes, Cargo features. Translate the fact and drop the machinery: "returns a `Cow<'static, [u8]>`" becomes "returns a binary String", and "`Clipboard` is `Send + Sync`" becomes a statement about Ractor shareability.
-
-The crate's doc coverage is a floor, not a ceiling. Where the crate has a one-line comment, write the full Context-Problem-Solution narrative anyway.
-
-### Deviations and Deferrals
-
-When a gem differs from calling the crate in Rust (refusing an input the crate panics on, a type Ruby lacks, a call no interrupt can cancel), the docs say what differs and *why*, in the class or method a user reads. When a gem leaves an item unbound, its docs say why and point to the alternative.
-
-### Citations
-
-When a class or method mirrors the crate, say so and cite the file (and lines when they matter) at the bound version, as a link to the crate's published source, so that a reader of the installed gem can follow it: `https://docs.rs/crate/<crate>/<version>/source/<path>#<first>-<last>`. State the bound version once, on the gem's top module page.
-
-<!-- SPDX-SnippetBegin -->
-<!--
-  SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-  SPDX-License-Identifier: MIT-0
--->
-```rbs
-# Reads UTF-8 text from the clipboard.
-#
-# ... Mirrors arboard's `Clipboard::get_text`
-# ([src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)).
-def get_text: () -> String
-```
-<!-- SPDX-SnippetEnd -->
-
-A citation lets a reader check the gem against the crate. Keep it short, place it after the user-facing prose, and never let it replace the Context-Problem-Solution narrative. A citation answers "where did this shape come from?" It does not answer "why would I call this?"
-
-Prose ported from the crate's rustdoc falls under an SPDX snippet with the crate's license and copyright line.
-
-## 3. Class Documentation
-
-Begin the documentation of every public class with a **Context-Problem-Solution** narrative.
-
-### Structure
-
-1.  **Summary Line:** A single line explaining the class's role.
-2.  **Context (Narrative):** A short paragraph establishing the domain or situation.
-3.  **Problem (Narrative):** A sentence or two identifying the specific difficulty, complexity, or "pain" the user faces in this context without the class.
-4.  **Solution (Narrative):** A sentence explaining how this class solves that problem, often starting with "This class..." or "Use it to...".
-5.  **Usage (Narrative):** A concrete "Use it to..." sentence listing common applications.
-6.  **Examples:** Comprehensive, copy-pasteable code examples under a `### Examples` heading. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
-
-### Example
-
-**Bad (Generic/Descriptive):**
-<!-- SPDX-SnippetBegin -->
-<!--
-  SPDX-SnippetCopyrightText: 2025 Kerrick Long <me@kerricklong.com>
-  SPDX-License-Identifier: MIT-0
--->
-```ruby
-# A class for managing resources.
-# It allows the user to store objects by integer ID.
-# Supports adding, fetching, and closing.
-```
-<!-- SPDX-SnippetEnd -->
-
-**Good (Alexandrian/Zinsser/Plain Language):**
 <!-- SPDX-SnippetBegin -->
 <!--
   SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
@@ -107,30 +31,21 @@ Begin the documentation of every public class with a **Context-Problem-Solution*
 ```
 <!-- SPDX-SnippetEnd -->
 
-## 4. Method and Attribute Documentation
+The crate's documentation coverage is a floor: where the crate has a one-line comment, the gem still writes the full form.
 
-### Prose Style
+## Contracts are ported, explanations are rewritten
 
-*   **Attributes:** Use concise noun phrases. Avoid "This attribute returns..." or "Getter for...".
-    *   *Bad:* "This is the label of the webview."
-    *   *Good:* "The unique label identifying this webview."
-*   **Methods:** Use active, third-person present tense verbs.
-    *   *Bad:* "Will calculate the total."
-    *   *Good:* "Calculates the total."
-*   **Context:** For complex methods, you may use a condensed version of the Context-Problem-Solution pattern, but keep it brief.
+Code parity is mechanical, and tests check it against the real crate. Documentation parity is not, so it has two tiers.
 
-### Syntax Standards
+Every behavioral claim, caveat, and edge case in the crate's rustdoc has a counterpart in the gem's RDoc, so a reader who compares the two finds no contradiction. A rustdoc sentence that defines semantics, rather than describing them, is ported near verbatim, since a paraphrase of a specification can change it, and then followed by what it means in Ruby. arboard's `Clipboard` doc, for example, says every clipboard must be dropped before the program exits, and the gem keeps that and adds that Ruby frees the clipboard at a normal exit. Ported prose sits between SPDX snippet markers with the crate's license and copyright line.
 
-Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as Markdown (`docs/contributors/design/gate.md`, "Doc comments in sig/").
+Everything else is written for Rubyists, and Rust machinery with no Ruby meaning is translated, not ported: "returns a `Cow<'static, [u8]>`" becomes "returns a binary String", and "`Clipboard` is `Send + Sync`" becomes what a Ractor may do with one ([`translation.md`](design/translation.md)).
 
-*   **Examples:** Give every public method at least one usage example, as a code block indented four spaces, under a `### Example` heading, or `### Examples` when there are several.
-*   **Attributes:** Write the comment directly above the `attr_reader` declaration.
-*   **Parameters:** List the parameters of `self.new` or `initialize` as a definition list: the name on one line, then `:   description` on the next.
-*   **Formatting:** Use backticks for code (`` `nil` ``, `` `width * height * 4` ``), and `[text](url)` for a link. A class or method name such as `Clipboard#set` links itself.
-    *   Do **not** use RDoc markup (`+code+`, `<tt>`, `===`, `[name] description`) in `sig/`: RDoc reads it there as Markdown, and it renders wrong.
-    *   Do **not** use smart quotes.
+Where a gem differs from calling the crate in Rust, or leaves an item unbound, the class or method a user reads says what differs and why, and points to the alternative.
 
-### Example
+## Citations link the crate's published source
+
+A class or method that mirrors the crate cites the file, and the lines where they matter, as a link to the crate's source on docs.rs at the bound version, since a reader of the installed gem has no checkout to follow a repository path into. The citation comes after the user-facing prose, because it answers where the shape came from, not why a user would call the method. The gem's top module states the bound version once.
 
 <!-- SPDX-SnippetBegin -->
 <!--
@@ -138,35 +53,14 @@ Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as 
   SPDX-License-Identifier: MIT-0
 -->
 ```rbs
-  # What went wrong, in the platform's words.
-  attr_reader description: String
-
-  # Creates the error, with arboard's message around `description`.
-  #
-  # description
-  # :   String, what went wrong.
-  def initialize: (?String description) -> void
+# Reads UTF-8 text from the clipboard.
+#
+# ... Mirrors arboard's `Clipboard::get_text`
+# ([src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)).
+def get_text: () -> String
 ```
 <!-- SPDX-SnippetEnd -->
 
-## 5. RDoc Specifics
+## No YARD
 
-*   **No Endless Methods:** Write `def ... end` in a gem's `lib/`, never an endless definition (`def foo = bar`); RuboCop's `Style/EndlessMethod` refuses one there.
-*   **No YARD:** Do not use `@param`, `@return`, or other YARD tags.
-*   **No directives in `sig/`:** RDoc runs none there, so `:nodoc:`, `:call-seq:`, and `:method:` print as text. RDoc shows each method's RBS signature where a call sequence would go. To keep a method out of the docs, make it private, in Ruby and in its declaration (`private def name: ...`).
-*   **Headings:** Use `###` for section headers like `### Example`.
-*   **SPDX:** Wrap SPDX headers and snippet markers in `#--` / `#++` (per AGENTS.md). In `sig/`, give them a comment block of their own, a blank line from any declaration, so that RDoc reads them as no declaration's documentation. In `.rdoc` files, a block between a `--` line and a `++` line is hidden.
-*   **Native methods:** RDoc cannot read Rust, but it reads the method's declaration in `sig/`. Write the doc comment there, as for a method Ruby defines.
-
-## 6. Checklist for Agents
-
-Before finalizing documentation, ask:
-1.  Did I explain the *problem* this code solves?
-2.  Are my sentences short and active? (Did I remove "allows the user to"?)
-3.  Is the code example valid and copy-pasteable?
-4.  Did I cite the crate source this mirrors, at the bound version?
-5.  Did I preserve every behavioral claim and caveat from the crate's rustdoc?
-6.  Did I translate or drop Rust machinery instead of porting it?
-7.  Did I use backticks for symbols and code values?
-8.  Did I document every attribute and parameter?
-9.  Did I document every deviation from the crate, and why?
+RDoc, not YARD, builds the reference a user installs, so the comments use no YARD tags. Parameters of `new` or `initialize` are a Markdown definition list instead, the name on one line and `:   description` on the next.
