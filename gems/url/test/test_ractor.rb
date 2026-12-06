@@ -68,7 +68,7 @@ class TestRactor < Minitest::Test
   # Ruby 4.0's clone raises the TypeError of initialize_copy, and Ruby 4.1
   # refuses the native value each holds for the purpose, as the translation
   # table's Ractor row has it (gems/url/docs/contributors/design.md,
-  # "Builders that borrow a Url").
+  # "Ractors").
   def test_a_path_segments_mut_and_a_serializer_are_refused_to_another_ractor
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com/a")

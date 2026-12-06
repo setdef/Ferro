@@ -246,8 +246,7 @@ pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
 /// The base `ParseError` for a variant the gem has no class for, which a
 /// later url may add, since the enum is `#[non_exhaustive]`: built by the
 /// Ruby class's private `reported`, so that its `debug` answers url's
-/// `Debug` text and its integer value (`gems/url/docs/contributors/design.md`,
-/// "Errors").
+/// `Debug` text and its integer value.
 fn reported_parse_error(ruby: &Ruby, debug: &str, message: &str, to_i: u8) -> Error {
     class(ruby, "ParseError")
         .and_then(|class| class.funcall::<_, _, Exception>("reported", (debug, message, to_i)))

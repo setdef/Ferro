@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `form_urlencoded` 1.2.3, which url re-exports as `url::form_urlencoded`
-//! (url 2.5.9 `src/lib.rs:151`): `Serializer` over a String target
-//! (`gems/url/docs/contributors/design.md`, "Serializer"). Its iterators,
-//! `parse` and `byte_serialize`, are in `iter.rs`.
+//! (url 2.5.9 `src/lib.rs:151`): `Serializer` over a String target. Its
+//! iterators, `parse` and `byte_serialize`, are in `iter.rs`.
 //!
 //! A `Serializer` operation crosses as `[name, args...]`, and runs on a
 //! fresh `form_urlencoded` `Serializer` each time, as the Ruby `Serializer`
@@ -113,7 +112,8 @@ pub const fn encoder<F: for<'b> Fn(&'b str) -> Cow<'b, [u8]>>(encode: F) -> F {
 
 /// The encodings a Ruby callable gave for an operation's names and values,
 /// computed before `form_urlencoded` runs, in the order it encodes them
-/// (`gems/url/docs/contributors/design.md`, "`ParseOptions` and callbacks"),
+/// (`gems/url/docs/contributors/design.md`, "Nothing of Ruby's under a
+/// Url's lock"),
 /// so no Ruby code runs while a `Url` is locked.
 pub struct Encodings {
     given: bool,
@@ -239,8 +239,7 @@ fn refusal(target: &str, start_position: usize, operation: &Operation) -> Option
 }
 
 /// The start a `Serializer::for_suffix(target, start_position)` keeps, which
-/// the Ruby `Serializer` stores (`gems/url/docs/contributors/design.md`,
-/// "Serializer").
+/// the Ruby `Serializer` stores.
 fn form_suffix_start(target: RString, start_position: usize) -> usize {
     suffix_start(target.len(), start_position)
 }

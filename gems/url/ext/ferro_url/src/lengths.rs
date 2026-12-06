@@ -5,7 +5,9 @@
 //! does, so the tests check the reads the gem's copy of magnus patches
 //! (`docs/contributors/design/repository.md`, "magnus and rb-sys on Ruby
 //! 4.1"). Every gem carries the same copy, so these check it for all of
-//! them. Only a build with the `test-hooks` feature has them (`Cargo.toml`).
+//! them, from this gem because its tests already build with hooks and open
+//! no desktop. Only a build with the `test-hooks` feature has them
+//! (`Cargo.toml`).
 
 use magnus::{Error, RArray, RString, Ruby};
 

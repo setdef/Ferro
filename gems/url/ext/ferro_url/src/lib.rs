@@ -132,20 +132,23 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The message of the `Error` a panic raises
-/// (`gems/url/docs/contributors/design.md`, "Error, for `Result<_, ()>`").
+/// (`docs/contributors/design/translation.md`, the error rule).
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("url panicked: {}", panic.0)
 }
 
 /// The message of the `Error` a `Result<_, ()>` raises
-/// (`gems/url/docs/contributors/design.md`, "Error, for `Result<_, ()>`"):
+/// (`docs/contributors/design/translation.md`, the `Result<T, ()>` row):
 /// `url::Url::set_port returned Err(())`.
 pub(crate) fn unit_error(function: &str) -> String {
     format!("{function} returned Err(())")
 }
 
 /// The class at `path` under `Ferro::Url`, such as `Error` or
-/// `ParseError::EmptyHost`.
+/// `ParseError::EmptyHost`. Each step calls Ruby's `const_get` on a plain
+/// `Value`, since magnus converts a constant to an `RModule` only when it
+/// is a module, and `ParseError` is a class (magnus 0.9.4
+/// `src/module.rs:90-95`, `:208-219`).
 pub(crate) fn class(ruby: &Ruby, path: &str) -> Result<ExceptionClass, Error> {
     let root: Value = ruby
         .class_object()
@@ -209,8 +212,8 @@ pub(crate) fn guarded<T>(
 /// no `Clone`. It holds nothing and has no Marshal hook, so Ruby 4.1, which
 /// copies a plain object for another Ractor field by field, refuses the
 /// object that holds it, as the translation table's Ractor row has it, and
-/// Marshal refuses it too (`gems/url/docs/contributors/design.md`, "Builders
-/// that borrow a Url").
+/// Marshal refuses it too (`gems/url/docs/contributors/design.md`,
+/// "Ractors").
 #[magnus::wrap(class = "Ferro::Url::Native::NoClone", free_immediately, size)]
 struct NoClone;
 
@@ -260,8 +263,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let url = ruby.define_module("Ferro")?.define_module("Url")?;
     let native = url.define_module("Native")?;
     // Ruby allocates neither of these itself: the functions below make them,
-    // so a panic while building one is caught
-    // (gems/url/docs/contributors/design.md, "Url is an entity").
+    // so a panic while building one is caught.
     native
         .define_class("OpaqueOrigin", ruby.class_object())?
         .undef_default_alloc_func();
@@ -291,7 +293,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // at once would race to fill it, and the loser would block in the lock,
     // holding its Ractor's GVL, while the winner looks the class up, which
     // allocates and may wait at a GC barrier for that same Ractor
-    // (gems/url/docs/contributors/design.md, "Ractors").
+    // (docs/contributors/design/translation.md, "Ractors").
     let _ = <NativeUrl as magnus::TypedData>::class(ruby);
     let _ = <NativeParse as magnus::TypedData>::class(ruby);
     let _ = <iter::NativeByteSerialize as magnus::TypedData>::class(ruby);

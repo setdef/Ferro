@@ -109,7 +109,8 @@ class TestValues < Minitest::Test
 
   # url derives PartialEq and Eq on ParseError, which compare variants, and
   # no Hash; Ruby's Exception#== would compare backtraces too
-  # (gems/url/docs/contributors/design.md, "ParseError").
+  # (docs/contributors/design/translation.md, the row for an error type that
+  # derives PartialEq).
   # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
   # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
   # does not depend on that gem (repository.md, "Window handles between
