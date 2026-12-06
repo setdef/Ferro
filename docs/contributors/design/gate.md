@@ -67,9 +67,9 @@ Some checks need a word on why they are built the way they are.
   of every test that has run that long, with its thread's backtrace, then
   the other threads' backtraces, and ends the process. It counts
   Minitest's idle workers instead of listing them, and prints each late
-  test's name again last, since the hook shows only the last 60 lines of
-  a failed run on Ruby 4.0, and the workers' backtraces had pushed the
-  name out of them. A native call that holds the
+  test's name again last, since the hook can show only the last 60 lines
+  of a failed run on Ruby 4.0, which the workers' backtraces would fill.
+  A native call that holds the
   GVL keeps the watchdog's thread from running, so a guard process, which
   needs no lock in the test process, kills it a little later, naming the
   test.
@@ -101,8 +101,6 @@ Some checks need a word on why they are built the way they are.
   reads `FERRO_OPTIONS` for the features it expects, finds that build. A
   gem whose repository build the check copies already has the set, since
   the compile task builds it.
-  `test/tasks/test_package_check.rb` fails when the rebuild ignores the
-  set.
 - **`package:install` is not in the gate.** It installs every gem into an
   empty `GEM_HOME`, compiling each extension from its packaged sources,
   which takes minutes. Run it after a change to a gemspec, a
@@ -210,9 +208,7 @@ result. It runs the hook over the gem's gemspec, as RubyGems does at
 install, renders the pages, loads the gem in a child process, and fails
 on each page whose constant Ruby makes private. A page for a constant
 Ruby does not define where the check runs is one platform's API, and
-passes. `test/tasks/test_doc_pages.rb` shows the check fails on a
-`:nodoc:` private constant in `lib/` and passes once the gemspec excludes
-its folder.
+passes.
 
 ### The READMEs' commands for the reference
 
@@ -229,12 +225,13 @@ ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec Rb
 
 The first argument names the gem and the rest are RDoc's. When the gem
 is not installed, `find_by_name` raises `Gem::MissingSpecError`, the
-command ends with an error, and RDoc never starts. The earlier form,
-`cd "$(gem contents ferro-<name> --show-install-dir)"; ruby -S rdoc ...`,
-joined the change of folder and the build with `;` because Windows
-PowerShell 5.1 has no `&&`, and so a gem that was not found left an
-empty name for `cd`, the shell stayed where it was, and RDoc read every
-file of the current folder (35,604 from a home folder). Ruby's `-e`
+command ends with an error, and RDoc never starts. A `cd` into the gem's
+folder, as `cd "$(gem contents ferro-<name> --show-install-dir)"; ruby
+-S rdoc ...`, would have to be joined to the build with `;`, because
+Windows PowerShell 5.1 has no `&&`, and then a gem that is not found
+leaves an empty name for `cd`, the shell stays where it is, and RDoc
+reads every file of the current folder (35,604 from a home folder).
+Ruby's `-e`
 needs no joiner, and the one command line is what each shell passes
 through.
 
@@ -254,9 +251,9 @@ The code has no `"` or `'`: PowerShell 5.1 passes a double quote inside
 a single-quoted string to a program without escaping it, and the program
 drops it, so the command takes the gem's name from `ARGV` and writes the
 words `-S rdoc` as `%w[-S rdoc]`. The one argument that needs quotes, the
-exclude pattern, is quoted as before, which every shell handles. A
-single-quoted string means nothing to cmd.exe, where the commands fail
-(as `$(...)` did before them), so they are for bash, zsh, and PowerShell,
+exclude pattern, is quoted, which every shell handles. A
+single-quoted string means nothing to cmd.exe, where the commands fail,
+so they are for bash, zsh, and PowerShell,
 as the READMEs say. PowerShell 7 was not tried. In PowerShell a bare `ri`
 is an alias of `Remove-Item`.
 
@@ -500,7 +497,7 @@ place:
 | `gems/<name>/vendor/**` | every check |
 | `gems/<name>/**`, for a gem in `FERRO_GEMS` | that gem's checks |
 | `gems/<other>/**`, for any other folder | every check |
-| `doc/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
+| `docs/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
 | a file in `tasks/` that `Impact::TASK_FILES` lists | the checks it lists, for every gem |
 | `rbs_exceptions.rb`, `clippy_exceptions.rb` at the root | the checks `Impact::EXCEPTION_FILES` lists (RBS parity, for the first), for every gem |
 | `Gemfile.lock`, where only the lines of gems `Impact` knows changed | for one of these gems, its checks; for a gem in `Impact::TOOL_GEMS`, the checks it lists, for every gem |
@@ -596,7 +593,7 @@ compared.
   until someone adds it to `TOOL_GEMS`, and the test then holds it to the
   same rules. The hook runs the test on Ruby 4.0 as well as on the Ruby
   the gate runs, so a default gem of either stays out.
-- **Documents.** No task, gemspec, or test reads `doc/`, the root's
+- **Documents.** No task, gemspec, or test reads `docs/`, the root's
   Markdown, or the skills, except the tooling's tests (`test/skills/`),
   RuboCop, which reads the skills' Ruby, and REUSE, all of which run on
   every push. RDoc reads `README.md` as its main page but counts only the
@@ -826,7 +823,8 @@ RBS parity still runs, since it loads the set's extension.
 
 The gate checks a set on each system where the set's features change the
 code (`FerroGem#option_platforms`), and CI's job for the set runs on one
-of them. usage-lib's and time's features change code on every system.
+of them. usage-lib's, time's, and kdl's features change code on every
+system.
 The others choose code for one system, and on another build what the
 default build does. rfd's GTK backends, notify-rust's dbus-rs, and
 arboard's Wayland clipboard are compiled only for Linux and the BSDs

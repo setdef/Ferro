@@ -234,12 +234,12 @@ in its `[features]` table, each forwarding to the crate's
 the dependency taking `default-features = false`. Built-in features stay
 on the dependency line, so `--no-default-features` cannot remove them.
 
-`extconf.rb` reads `arg_config("--features")` and
-`arg_config("--no-default-features")` and hands them to rb_sys as
-`r.features` and `r.extra_cargo_args`, beside `--locked`. Those six
-lines, which `gems/rfd/ext/ferro_rfd/extconf.rb` holds, are copied into
-each gem that offers a feature, since an installed gem ships only its
-own folder. A gem with no offered feature declares no `[features]` of
+`extconf.rb` reads `--features` and `--no-default-features` and hands
+them to rb_sys itself. Each gem that offers a feature carries its own
+copy of rfd's handling of the two flags
+(`gems/rfd/ext/ferro_rfd/extconf.rb`), since an installed gem ships only
+its own folder. A gem with no offered feature declares no `[features]`
+of
 its crate's, and its `extconf.rb` reads no flags, so mkmf ignores any
 `--features` it is given; once its `extconf.rb` reads the flags too,
 such a `--features` meets Cargo's refusal.
@@ -326,8 +326,7 @@ does not exist stops rake before anything compiles.
   `FERRO_OPTIONS` chooses the set, then the gem's tests run, the desktop
   tests included. Tests branch on `FEATURES`, so each build fails when
   its side of a gated behavior is wrong, and the default build fails
-  when an option leaks into it. `test/tasks/test_option_sets.rb` fails
-  when a set has no job.
+  when an option leaks into it. Every set has a job.
 - **The pre-push hook** runs the same tasks for each set of a gem the
   push changes, on each platform where the set's features change code
   (`FerroGem#option_platforms`), in a separate checkout for the set,
@@ -399,8 +398,9 @@ install builds any option offline.
   its `ARGV` copy tests an empty array and never runs
   (`mkmf.rb:171-172`), and `Gem::Command.build_args`
   (`cargo_builder.rb:80`) is empty in `extconf.rb`'s process. Each gem's
-  `extconf.rb` passes only `--locked`, and `--enable-test-hooks` where
-  the gem has test hooks.
+  `extconf.rb` passes Cargo `--locked`, the features and
+  `--no-default-features` it was given where the gem offers a feature,
+  and the `test-hooks` feature where it was given `--enable-test-hooks`.
 - **Cargo** resolves `Cargo.lock` over every feature a workspace
   declares, so declaring a forwarding feature adds its crates to the
   lockfile even while it is off. Asked for a feature the package lacks,

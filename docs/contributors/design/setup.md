@@ -62,13 +62,6 @@ too.
   one cache break mise's download store. The lock does not cover what
   `mise x` installs before the script starts.
 
-The steps, in order: `mise install` when `mise ls --missing` lists
-anything; on Windows, Rust's GNU host toolchain with Clippy and rustfmt;
-the REUSE tool; on Windows, libclang and clang's headers; on a CI runner,
-Bundler's `path` and `frozen` settings; `bundle install`, through
-`bin/linux-env`, or `bin/windows-env` on Windows, when `bundle check` says
-the bundle is not whole; and then the hooks, unless `--gate` is given.
-
 ## For a person, for the gate, and for CI
 
 With no argument, setup is for a clone a person works in, and ends with
@@ -294,9 +287,9 @@ slower of the two.
 `test/tasks/test_changelog_links.rb` fails when a CHANGELOG links a
 release tag that does not exist, and it can only look at the tags the
 checkout has. A checkout on a build machine has none, and may have no
-`origin`, so the test skipped there and ran only in CI, which fetches the
-tags (`.github/workflows/ci.yml`); a CHANGELOG with a dead link then
-reached `trunk` and turned it red. So setup fetches them, in a person's
+`origin`, so the test would skip there and run only in CI, which fetches
+the tags (`.github/workflows/ci.yml`), after a CHANGELOG with a dead
+link had reached `trunk`. So setup fetches them, in a person's
 run, the hook's, and CI's alike: a build machine sets `CI=true` on a
 checkout with no tags, so CI is no sign that they are there, and where
 CI's checkout has them the fetch changes nothing.
@@ -310,7 +303,7 @@ CI's checkout has them the fetch changes nothing.
 - **A request on the network.** Setup says on standard error where it
   fetches from, never lets git ask for a password
   (`GIT_TERMINAL_PROMPT=0`), and ends the fetch after
-  `Setup::FETCH_TIMEOUT` seconds (`Setup::Shell#stream`'s `timeout:`).
+  `Setup::FETCH_TIMEOUT` seconds.
 - **A failed fetch does not stop setup.** A checkout that has its tags
   already goes on, and one that has none fails the test, below.
 - **Skip or fail.** The hook sets `FERRO_PRE_PUSH=1` for everything it
