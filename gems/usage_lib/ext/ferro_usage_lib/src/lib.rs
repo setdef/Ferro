@@ -7,23 +7,21 @@
 //! Ruby owns the public API (`lib/ferro/usage_lib`). The functions here live on
 //! `Ferro::UsageLib::Native`, a private module. The spec model's classes
 //! (`Ferro::UsageLib::Spec` and the rest) hold usage's values, and each defines a
-//! reader per public field here (`gems/usage_lib/docs/contributors/design.md`,
-//! "The spec model").
+//! reader per public field here.
 //!
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into usage runs under `catch_unwind`, and a panic raises
-//!   `Ferro::UsageLib::Error` as `usage panicked: ...`
-//!   (`gems/usage_lib/docs/contributors/design.md`, "Panics").
+//!   `Ferro::UsageLib::Error` as `usage panicked: ...`.
 //! - A call that can fail answers `[:ok, value]` or
 //!   `[:error, path, message, debug, fields]`, and Ruby raises the class
 //!   at `path` (`failure.rs`), so every exception is built in Ruby, where
 //!   its class is defined.
 //! - A call that may run a command or read a file runs without Ruby's
 //!   global VM lock, converting its arguments before and its answer after
-//!   (`gvl.rs`; `gems/usage_lib/docs/contributors/design.md`, "The GVL").
+//!   (`gvl.rs`).
 
 mod builder;
 mod complete;
@@ -200,8 +198,7 @@ pub(crate) fn settle<T>(
 /// because usage's `Parser` has no `Clone`. It holds nothing and has no
 /// Marshal hook, so Ruby 4.1, which copies a plain object for another Ractor
 /// field by field, refuses the parser that holds it, as the translation
-/// table's Ractor row has it, and Marshal refuses it too
-/// (`gems/usage_lib/docs/contributors/design.md`, "Ractors").
+/// table's Ractor row has it, and Marshal refuses it too.
 #[magnus::wrap(class = "Ferro::UsageLib::Native::NoClone", free_immediately, size)]
 struct NoClone;
 
@@ -278,13 +275,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 }
 
 /// Resolves magnus's lazy class lookup for each wrapped type, on the main
-/// Ractor. It is a `OnceLock`: two Ractors wrapping their first object at
-/// once would race to fill it, and the loser would block in the lock,
-/// holding its Ractor's GVL, while the winner looks the class up, which
-/// allocates and may wait at a GC barrier for that same Ractor
-/// (`gems/usage_lib/docs/contributors/design.md`, "Ractors"). Filled here, it
-/// never blocks again. A wrapped type that is not listed here fails the test
-/// that first wraps one (`tasks/class_lookups.rb`).
+/// Ractor. It is a `OnceLock`: two Ractors wrapping their first object at once
+/// would race to fill it, and the loser would block in the lock, holding its
+/// Ractor's GVL, while the winner looks the class up, which allocates and may
+/// wait at a GC barrier for that same Ractor. Filled here, it never blocks
+/// again. A wrapped type that is not listed here fails the test that first
+/// wraps one (`tasks/class_lookups.rb`).
 fn resolve_classes(ruby: &Ruby) {
     use magnus::TypedData;
     let _ = <NoClone as TypedData>::class(ruby);

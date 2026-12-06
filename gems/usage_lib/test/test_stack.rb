@@ -11,8 +11,7 @@ require "test_helper"
 # the main thread and on another Ruby thread, in a child Ruby with a time
 # limit: an overflow on a Ruby thread's 1 MiB stack hangs the process where
 # the call releases the GVL and raises SystemStackError where it holds it,
-# and ends it on the main thread of Windows
-# (gems/usage_lib/docs/contributors/design.md, "Stack overflow").
+# and ends it on the main thread of Windows.
 class TestStack < Minitest::Test
   include UsageSuite
 

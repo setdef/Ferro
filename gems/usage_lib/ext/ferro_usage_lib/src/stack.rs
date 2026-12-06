@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! Gives usage-lib's recursion a large stack
-//! (`gems/usage_lib/docs/contributors/design.md`, "Stack overflow").
+//! Gives usage-lib's recursion a large stack.
 //!
 //! usage-lib recurses once for each level of `cmd` blocks in a spec, in
 //! reading one (through kdl's parser), in `Display`, `Debug`, `Clone`, and
@@ -12,7 +11,11 @@
 //! program's main thread gets on Linux and macOS, so a call that recurses
 //! over a spec runs on a thread of its own with a stack of `STACK_SIZE`
 //! bytes, and the calling thread waits for it. This is how ferro-kdl runs
-//! kdl's recursion.
+//! kdl's recursion. The gem adds no depth limit, since a limit is a rule
+//! usage-lib lacks. The other way to a large stack, switching the calling
+//! thread to a stack the gem allocates, needs a new dependency and runs
+//! usage-lib on a stack that Ruby's signal handler and garbage collector do
+//! not know.
 //!
 //! Starting a thread takes tens of microseconds, so a call over a spec that
 //! nests no more than `SHALLOW` levels runs on the calling thread, where
@@ -29,11 +32,22 @@ use usage::{Spec, SpecCommand};
 
 use crate::{capture, panic_of, Panic};
 
-/// The stack, in bytes, of the thread each deep call runs on.
+/// The stack, in bytes, of the thread each deep call runs on: 32 times
+/// what a Rust program's main thread gets on Linux and macOS, costing
+/// address space until a call touches it. Reading a spec takes about 13 KB
+/// of stack for each level, so a Ruby thread's 1 MiB held about 80 levels;
+/// on this stack a read of 16,000 levels worked on Linux, macOS, and
+/// Windows, and on macOS the process ended with `SIGILL` at 21,875. Most
+/// machines run out of memory first, since a spec's memory grows with the
+/// square of its depth (14.3 GB resident at 16,000 levels on Linux).
 pub const STACK_SIZE: usize = 256 << 20;
 
 /// The most levels a spec may nest for a call over it to run on the
-/// calling thread.
+/// calling thread. Starting and joining a thread took 29 microseconds on
+/// Linux, 27 on macOS, and 57 to 61 on Windows, more than a parse, a
+/// `to_s`, or a `debug` of a spec of a few commands (2.5 to 25 microseconds
+/// on Linux), while the deepest of the calls, a render, takes about 80 KB of
+/// the caller's stack at this depth.
 pub const SHALLOW: usize = 8;
 
 /// The levels of a call that cannot know how deeply its input nests,

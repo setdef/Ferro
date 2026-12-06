@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! `usage::docs::manpage` (usage-lib 7.5.0
-//! `src/docs/manpage/renderer.rs:6-36`): a spec's Unix man page, in roff
-//! (`gems/usage_lib/docs/contributors/design.md`, "Markdown and man pages"). The
+//! `src/docs/manpage/renderer.rs:6-36`): a spec's Unix man page, in roff. The
 //! Ruby object holds the renderer as `markdown.rs` holds its own.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -85,8 +84,7 @@ fn new(ruby: &Ruby, class: RClass, spec: Value) -> Result<Obj<RManpage>, Error> 
 }
 
 /// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for another
-/// Ractor, copy the renderer, as usage's `Clone` does
-/// (`gems/usage_lib/docs/contributors/design.md`, "Ractors").
+/// Ractor, copy the renderer, as usage's `Clone` does.
 fn initialize_copy(ruby: &Ruby, rb_self: Obj<RManpage>, other: Value) -> Result<(), Error> {
     rb_self.check_frozen()?;
     let other = <&RManpage>::try_convert(other)?;

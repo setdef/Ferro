@@ -7,12 +7,11 @@
 //! `NamedSource` they carry (`:11-77`).
 //!
 //! A failure crosses as `[:error, path, message, debug, fields]`: the class
-//! path under `Ferro::UsageLib`, the crate's `Display` and `Debug` texts, and the
-//! variant's fields in the crate's order, each a plain value or a tagged Array
-//! (`Field`). Ruby builds the exception
-//! (`gems/usage_lib/docs/contributors/design.md`, "`UsageErr`"). An error built
-//! in Ruby crosses back as its path and fields, and `rebuild` makes the Rust
-//! value again to give its texts.
+//! path under `Ferro::UsageLib`, the crate's `Display` and `Debug` texts, and
+//! the variant's fields in the crate's order, each a plain value or a tagged
+//! Array (`Field`). Ruby builds the exception. An error built in Ruby crosses
+//! back as its path and fields, and `rebuild` makes the Rust value again to
+//! give its texts.
 
 use std::io;
 use std::path::{Path, PathBuf};

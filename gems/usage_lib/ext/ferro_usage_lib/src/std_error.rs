@@ -6,18 +6,16 @@
 //! (`src/error.rs:5-8`, `:17-18`), and the `miette` module's `MietteError`
 //! and `Error` (`src/miette.rs:119`, `:166`).
 //!
-//! thiserror writes `source` for the first two, from each `#[from]` and
-//! each `#[error(transparent)]` field, and neither writes `description` or
-//! `cause`, so those are std's defaults. Every type here is an exception
-//! class, whose `cause` is Ruby's own, so the native layer answers
-//! `description` and `source` alone. `MietteError` keeps all three
-//! defaults, and `miette::Error` writes `source` as the boxed error's
-//! (`:166-170`). Ruby asks for the three answers at once
-//! (`gems/usage_lib/docs/contributors/design.md`, "std's Error"), and each
-//! comes from the crate's value: the one the native layer rebuilds from the
-//! fields Ruby holds (`failure::rebuild`), or, for a `KdlError` or a
-//! `TeraError`, which hold a value only usage-lib makes, the answers the
-//! native layer took when it raised it (`diagnostic::Report`).
+//! thiserror writes `source` for the first two, from each `#[from]` and each
+//! `#[error(transparent)]` field, and neither writes `description` or `cause`,
+//! so those are std's defaults. Every type here is an exception class, whose
+//! `cause` is Ruby's own, so the native layer answers `description` and
+//! `source` alone. `MietteError` keeps all three defaults, and `miette::Error`
+//! writes `source` as the boxed error's (`:166-170`). Ruby asks for the three
+//! answers at once, and each comes from the crate's value: the one the native
+//! layer rebuilds from the fields Ruby holds (`failure::rebuild`), or, for a
+//! `KdlError` or a `TeraError`, which hold a value only usage-lib makes, the
+//! answers the native layer took when it raised it (`diagnostic::Report`).
 
 use std::error::Error as StdError;
 

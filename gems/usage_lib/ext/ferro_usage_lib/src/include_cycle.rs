@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Refuses a spec whose `include` nodes lead back to a file already being
-//! read (`gems/usage_lib/docs/contributors/design.md`, "Include cycles").
+//! read.
 //!
 //! usage-lib reads an included file with no check for a cycle
 //! (`src/spec/mod.rs:902-940`; its cycle check covers a flagset's `use`
@@ -20,6 +20,13 @@
 //! includes cannot overflow it. A file is told by its canonical path, since
 //! usage-lib joins each path as written (`./a`, then `././a`) and the same
 //! file is never spelled twice alike.
+//!
+//! The walk follows `include` nodes alone, and usage-lib rejects some other
+//! nodes (an unknown node, a malformed `arg`) before it reaches a later
+//! `include`. So a file with such a node above an include that leads to a
+//! cycle raises `ArgumentError` where usage-lib would have raised its error
+//! for the node. Matching that would copy usage-lib's validation of every
+//! node into the gem.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;

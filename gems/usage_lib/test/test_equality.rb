@@ -8,8 +8,7 @@
 require "test_helper"
 
 # `==`, `eql?`, and `hash` follow the derives of usage-lib 7.5.0's types
-# (docs/contributors/design/translation.md, the equality rows;
-# gems/usage_lib/docs/contributors/design.md, "Equality"): `==` follows
+# (docs/contributors/design/translation.md, the equality rows): `==` follows
 # `PartialEq` and is Ruby's identity where the crate derives none, and
 # `eql?` and `hash` follow the crate only where it derives `Hash` as well as
 # `Eq`.

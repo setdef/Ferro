@@ -6,11 +6,11 @@
 //! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
 //!
 //! A parse runs without the GVL, since it can run a `choices run=` or a mount's
-//! command (`gems/usage_lib/docs/contributors/design.md`, "The GVL"). Its output
-//! is held whole by a `ParseOutput` object that is the caller's own, not
-//! frozen, whose readers convert each field when read and hand out the parse's
-//! own `Arc`s of flags and arguments
-//! (`gems/usage_lib/docs/contributors/design.md`, "`ParseOutput`").
+//! command. Its output is held whole by a `ParseOutput` object that is the
+//! caller's own, not frozen, whose readers convert each field when read and
+//! hand out the parse's own `Arc`s of flags and arguments, since
+//! `is_mounted_flag` compares a flag by its `Arc`'s address
+//! (`src/parse.rs:469-473`).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -30,8 +30,7 @@ use crate::stack::{dismantle_output, Nested};
 use crate::{gvl, on, settle};
 
 /// `Ferro::UsageLib::ParseOutput`, holding usage's output of a parse: the caller's
-/// own, with a writer per field (`gems/usage_lib/docs/contributors/design.md`,
-/// "`ParseOutput`"). usage's `ParseOutput` is not `Clone`, so the class has no
+/// own, with a writer per field. usage's `ParseOutput` is not `Clone`, so the class has no
 /// allocator, and `dup` and another Ractor's copy raise, as for `Parser`.
 #[magnus::wrap(
     class = "Ferro::UsageLib::Parse::ParseOutput",
@@ -121,8 +120,7 @@ fn constant(ruby: &Ruby, path: &str) -> Result<Value, Error> {
 
 /// A variant of a `#[non_exhaustive]` enum that a later usage adds, which this
 /// gem does not bind: a value of the enum's module whose `debug` is usage's
-/// text for it, as `UsageErr`'s falls back to its base class
-/// (`gems/usage_lib/docs/contributors/design.md`, "Errors").
+/// text for it, as `UsageErr`'s falls back to its base class.
 fn unrecognized(ruby: &Ruby, path: &str, value: &impl std::fmt::Debug) -> Result<Value, Error> {
     let text = on(ruby, || format!("{value:?}"))?;
     build(ruby, path, &[text.to_ruby(ruby)?])
@@ -412,13 +410,20 @@ struct Options {
 /// words, once a global flag precedes the mounted command: `expect`'s
 /// message and the `Debug` text of usage's `shell_words::ParseError`
 /// (`src/spec/cmd.rs:1184-1185`, `src/shell_words.rs:9`). No other code in
-/// usage writes it.
+/// usage writes it, so the gem tells the panic apart by this whole message
+/// and raises `ArgumentError` with it, as the error rule has it for a panic
+/// no check before the call can find. No check can: the `run` may come from
+/// a mount command's output, which usage reads only after it runs that
+/// command, and whether a global flag lands before a given command is what
+/// the parse works out as it walks the line. A check of the spec alone would
+/// refuse too much, since without a global flag the same `run` goes to
+/// `sh -c`, which accepts some strings `shell_words` refuses. A usage-lib
+/// release that rewords this panic changes what the gem must match.
 pub const MOUNT_PANIC: &str = "mount command should be valid shell syntax: ParseError";
 
 /// Runs a parse of `input` by `spec` in `mode`, raising `ArgumentError`
 /// with the panic's text for a mount whose `run` is not valid shell words
-/// (`gems/usage_lib/docs/contributors/design.md`, "Inputs refused when
-/// usage panics"), and the gem's base `Error` for any other panic.
+/// (`MOUNT_PANIC`), and the gem's base `Error` for any other panic.
 fn run(spec: &Spec, options: Options, input: &[String], mode: Mode) -> Result<Outcome, Failure> {
     crate::capture(|| parse_in(spec, options, input, mode)).unwrap_or_else(|panic| {
         Err(if panic.0 == MOUNT_PANIC {
@@ -753,8 +758,7 @@ fn warning_kind_default(ruby: &Ruby) -> Result<Value, Error> {
 }
 
 /// A writer for each of `ParseOutput`'s public fields: the Ruby value converted
-/// as a model writer converts it (`gems/usage_lib/docs/contributors/design.md`,
-/// "Readers and writers"), then stored. A frozen output raises `FrozenError`.
+/// as a model writer converts it, then stored. A frozen output raises `FrozenError`.
 macro_rules! output_writers {
     ($class:expr, [$($field:ident),* $(,)?]) => {{
         $({

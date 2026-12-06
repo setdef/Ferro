@@ -1,14 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! Runs a usage call with Ruby's global VM lock released
-//! (`gems/usage_lib/docs/contributors/design.md`, "The GVL").
+//! Runs a usage call with Ruby's global VM lock released.
 //!
-//! Reading a spec reads its file and the files it includes, and runs a
-//! `mount`'s command (usage-lib 7.5.0 `src/spec/mod.rs:210-262`); a parse
-//! runs a `choices run=` command to check a value
-//! (`src/spec/choices.rs:217-255`), through `sh -c` (`src/sh.rs:95-130`).
-//! Holding the GVL through those would stop every other Ruby thread.
+//! Reading a spec reads its file and the files it includes. A parse runs a
+//! `mount`'s command once the line reaches a word the mounting command does
+//! not know (usage-lib 7.5.0 `src/spec/cmd.rs:1172-1215`), and a
+//! `choices run=` command to check a value (`src/spec/choices.rs:217-255`),
+//! through `sh -c` (`src/sh.rs:95-130`). A Markdown render runs templates
+//! that can loop for as long as they like. Holding the GVL through those
+//! would stop every other Ruby thread.
 //!
 //! The work never runs with the GVL held. It goes through
 //! `rb_thread_call_without_gvl`, which always runs it, and which runs
@@ -101,8 +102,11 @@ extern "C" fn run<F: FnOnce() -> T + Send, T: Send>(data: *mut c_void) -> *mut c
 /// `Error`, or the Ruby jump of an interrupt that raised as `Err` for
 /// magnus to raise. Work over more than `stack::SHALLOW` levels runs on a
 /// thread with a large stack, since the calling thread's stack is small, and
-/// an overflow in a block where the GVL is released hangs the thread
-/// (`gems/usage_lib/docs/contributors/design.md`, "Stack overflow").
+/// an overflow in a block where the GVL is released hangs the process on
+/// Linux and macOS: Ruby's handler for a fault near the stack pointer raises
+/// `SystemStackError` by jumping to the thread's latest tag, which is the
+/// `protect` around `rb_thread_call_without_gvl`, so the jump skips the end
+/// of the blocking region, which takes the GVL back.
 pub fn released<F, T>(ruby: &Ruby, levels: usize, work: F) -> Result<Result<T, Failure>, Error>
 where
     F: FnOnce() -> Result<T, Failure> + Send,

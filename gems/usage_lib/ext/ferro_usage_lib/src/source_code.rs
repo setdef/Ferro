@@ -4,15 +4,20 @@
 //! miette's `SourceCode` for usage-lib 7.5.0's `NamedSource<String>`
 //! (`src/miette.rs:79-98`), which reads a span of the text through miette's
 //! impl for `String` (miette 7.6.0 `src/source_impls.rs:8-93`) and reports
-//! the source's name in what it reads
-//! (`gems/usage_lib/docs/contributors/design.md`, "`SourceCode`").
+//! the source's name in what it reads.
 //!
 //! The answer, a `Box<dyn SpanContents>`, is read by every method of the
 //! trait (miette 7.6.0 `src/protocol.rs:426-452`), as plain data that Ruby
 //! turns into a Hash. The span Ruby passes is miette's `SourceSpan`, which
 //! no gem names: Ruby passes its two numbers and which of miette's three
 //! conversions makes the span from them, as ferro-kdl does for `set_span`
-//! (miette 7.6.0 `src/protocol.rs:585-640`).
+//! (miette 7.6.0 `src/protocol.rs:585-640`). A Range alone could not name every
+//! span a Rust caller can write, such as `(usize::MAX, 5)`, and taking the
+//! gem's `Miette::SourceSpan` too would add a conversion usage-lib lacks, since
+//! that type is usage-lib's and not miette's. The data is a binary String
+//! whatever its bytes, since the span counts bytes and can cut a character, so
+//! a String whose encoding depended on the span would make every caller handle
+//! both.
 
 use ::miette::{MietteError, SourceCode, SourceSpan};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};

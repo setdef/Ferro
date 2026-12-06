@@ -62,8 +62,7 @@ fn wrap_spec_as(ruby: &Ruby, spec: Spec, class: RClass) -> Result<Value, Error> 
     owned_as::<RSpec>(ruby, spec, class)
 }
 
-/// Reads a spec with the GVL released, since a read may read files and run a
-/// `mount`'s command (`gems/usage_lib/docs/contributors/design.md`, "The GVL").
+/// Reads a spec with the GVL released, since a read may read files.
 fn read(
     ruby: &Ruby,
     class: RClass,
@@ -162,9 +161,8 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
 }
 
 /// `Spec::parse_spec` (`src/spec/mod.rs:372-375`), deprecated in usage with no
-/// note, and bound as every deprecated item is
-/// (`gems/usage_lib/docs/contributors/design.md`, "The deprecated
-/// `parse_spec`"); Ruby warns.
+/// note, and bound as every deprecated item is; Ruby
+/// warns.
 fn spec_parse_spec(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, Error> {
     read(ruby, class, move || {
         let root = Root::Text {

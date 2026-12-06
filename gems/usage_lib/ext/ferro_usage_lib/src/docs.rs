@@ -48,8 +48,7 @@ fn render_help(ruby: &Ruby, spec: Value, cmd: Value, long: bool) -> Result<Strin
 }
 
 /// `render_runtime_help` (`src/docs/cli/mod.rs:22-40`), which runs each
-/// `choices run=` command on the page, so without the GVL
-/// (`gems/usage_lib/docs/contributors/design.md`, "The GVL").
+/// `choices run=` command on the page, so without the GVL.
 fn render_runtime_help(
     ruby: &Ruby,
     spec: Value,

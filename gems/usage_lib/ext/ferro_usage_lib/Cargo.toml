@@ -42,9 +42,8 @@ unstable_choices_env = ["usage-lib/unstable_choices_env"]
 # usage-lib's default features come from [features] above, so
 # --no-default-features leaves them out. Its miette feature is built in, on
 # the dependency line, so no option leaves it out: it implements miette's
-# Diagnostic for UsageErr, which the gem binds
-# (gems/usage_lib/docs/contributors/design.md, "Diagnostic"). Its clap
-# feature reads clap's Command, which only Rust reaches (cargo-features.md).
+# Diagnostic for UsageErr, which the gem binds. Its clap feature reads clap's
+# Command, which only Rust reaches (cargo-features.md).
 usage-lib = { version = "=7.5.0", default-features = false, features = ["miette"] }
 # miette's traits and types, to call the Diagnostic methods that usage-lib's
 # miette feature implements. usage-lib re-exports none of them, and the
@@ -52,9 +51,8 @@ usage-lib = { version = "=7.5.0", default-features = false, features = ["miette"
 # the build links no other crate than that feature adds.
 miette = { version = "7", default-features = false }
 # usage keys its subcommands, completers, views, and parse values by IndexMap
-# without re-exporting it; the writers build one
-# (gems/usage_lib/docs/contributors/design.md, "Readers and writers"). The same
-# version usage-lib locks, so no crate is added.
+# without re-exporting it; the writers build one. The same version usage-lib
+# locks, so no crate is added.
 indexmap = "2.14.2"
 magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"

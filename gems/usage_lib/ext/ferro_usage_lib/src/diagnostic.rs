@@ -15,8 +15,16 @@
 //! another crate): a boxed `Display` as its text, `Severity` by its
 //! variant's name, a `LabeledSpan` as its label, offset, length, and
 //! whether it is primary, and a `&dyn SourceCode` as the text it reads, with
-//! the name it reports, if it has one
-//! (`gems/usage_lib/docs/contributors/design.md`, "Diagnostic").
+//! the name it reports, if it has one.
+//!
+//! A `&dyn SourceCode` keeps its name, unlike ferro-kdl's, which answers the
+//! text alone since kdl's sources have none: the text alone would drop the
+//! name `NamedSource` exists to carry. A `&dyn Diagnostic` that `related`
+//! yields is a Hash of the trait's answers, and two other forms lost: a Hash
+//! of `KdlDiagnostic`'s public fields reaches them only through usage-lib's
+//! hidden `kdl` module and leaves a caller to repeat usage-lib's defaults for
+//! `message` and `label`, and a class of the gem's would name a type usage-lib
+//! hides, which ferro-kdl's `KdlDiagnostic` already names for kdl.
 
 use ::miette::{Diagnostic, SourceCode, SourceSpan};
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};

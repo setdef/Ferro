@@ -3,8 +3,7 @@
 
 //! `miette::Error::new`, `msg`, and `From<UsageErr>` (usage-lib 7.5.0
 //! `src/miette.rs:125-133`, `:172-176`): the texts of an error built in Ruby
-//! around another (`gems/usage_lib/docs/contributors/design.md`,
-//! "`Miette::Error`").
+//! around another.
 //!
 //! Rust's `Error` boxes the error it is given, and its `Debug` text
 //! renders a `UsageErr`'s diagnostic, or the error's message, followed by

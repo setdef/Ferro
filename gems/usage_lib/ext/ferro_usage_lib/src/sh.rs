@@ -3,7 +3,7 @@
 
 //! `usage::sh` (usage-lib 7.5.0 `src/sh.rs:85-158`): running a `run=` script. A
 //! script may run for as long as it likes, so the call releases the GVL
-//! (`gems/usage_lib/docs/contributors/design.md`, "sh"; `gvl.rs`).
+//! (`gvl.rs`).
 
 use std::collections::HashMap;
 

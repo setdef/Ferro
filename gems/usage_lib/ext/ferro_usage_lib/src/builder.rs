@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's three builders (usage-lib 7.5.0 `src/spec/builder.rs`;
-//! `gems/usage_lib/docs/contributors/design.md`, "Builders"): `SpecFlagBuilder`,
+//! usage's three builders (usage-lib 7.5.0 `src/spec/builder.rs`): `SpecFlagBuilder`,
 //! `SpecArgBuilder`, and `SpecCommandBuilder`. Each method of Rust's takes
 //! `mut self` and answers `Self`; the Ruby method changes the builder and
 //! answers it. `build` takes `self`, so it uses an unfrozen builder up, and

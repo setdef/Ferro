@@ -7,8 +7,7 @@
 
 require "test_helper"
 
-# Spec's own changes (gems/usage_lib/docs/contributors/design.md, "Methods that
-# change a spec" and "The deprecated parse_spec"), ported from usage-lib 7.5.0's
+# Spec's own changes, ported from usage-lib 7.5.0's
 # tests in src/spec/mod.rs.
 class TestSpecChanges < Minitest::Test
   include UsageSuite
