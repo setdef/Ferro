@@ -12,6 +12,12 @@ require "test_helper"
 # <tt># raises Class</tt> in it holds. Most examples are time's own doc
 # examples, ported, so this is time's rustdoc as an answer key, and the
 # docs a user reads cannot drift from what the gem does.
+#
+# An example that compares a value with its +#to_time+, or with a
+# ::Time made from it, must use a nanosecond that is a multiple of 100.
+# A SystemTime keeps whole 100 ns intervals on Windows (std's
+# sys/pal/windows/time.rs), so any other value reads back changed there
+# and the example fails on Windows alone (see TestSystemTime).
 class TestExamples < Minitest::Test
   # One example section: where it is and its lines of Ruby.
   Section = Data.define(:file, :line, :lines)
