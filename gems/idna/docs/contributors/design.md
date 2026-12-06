@@ -47,10 +47,9 @@ ICU4X's compiled data, immutable statics private to each extension. Each
 extension carries a copy of the Unicode tables.
 
 The copies could still disagree about a domain if the two gems locked
-different releases of idna or of the data under it. ferro-url's
-`test_url_locks_what_ferro_idna_locks` fails when any package both
-lockfiles name differs between them, so a change to idna's lock is a
-change to ferro-url's in the same commit.
+different releases of idna or of the data under it. So ferro-url locks
+every package both lockfiles name as ferro-idna does, and a change to
+idna's lock is a change to ferro-url's in the same commit.
 
 ## How the halves divide the work
 
@@ -152,10 +151,10 @@ use Display`, and warns as the gem's other deprecated items do ("The
 deprecated Config and Idna"): `warn` with `uplevel: 1` and
 `category: :deprecated`, with std's note after the name; and `cause` is
 Ruby's `Exception#cause`, which the gem leaves alone. The native layer
-calls the three methods on the crate's `Errors` (`errors_std`), as
-`debug` does, and an impl that answered an error from `source` or
+calls the three methods on the crate's `Errors`, as `debug` does, and an
+impl that answered an error from `source` or
 `cause` would raise the gem's base `Error`, naming it, since the gem has
-no Ruby value for one. A Rust test pins the defaults. Overriding
+no Ruby value for one. Overriding
 `Exception#cause` to answer `source` was weighed and lost: it would change
 what every `raise` inside a `rescue` sets. `ProcessingError`, which
 idna's `Uts46::process` returns, implements no std `Error`, so it has no
@@ -202,19 +201,17 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.4
 The derived impls the gem calls outside a function's `guarded` block
 (`Errors`' `Default` and `Debug`, the `Debug` of `ProcessingSuccess` and
 `ProcessingError`, and `AsciiDenyList`'s `PartialEq`) run under it too,
-through wrappers in `lib.rs` (`debug_text`, `equal`, and `defaulted`).
-None of them can panic, by idna's source, so a Rust test drives each
-wrapper with a value whose impls do.
+though none of them can panic, by idna's source.
 
 - `AsciiDenyList::new` asserts that its deny list holds no non-ASCII
   byte, dot, hyphen, digit, or letter (`src/uts46.rs:301-321`). The native
   layer checks each byte first, in that order, and raises `ArgumentError`
   with the assertion's message. idna has no error variant to refuse it
-  with. A Rust test drives idna's real panic for each kind of byte and
-  compares the messages, so a change to idna's wording fails the build.
+  with. An idna release that rewords the assertion changes what the gem
+  must copy.
 - The deprecated `Config::use_idna_2008_rules` asserts that its argument
   is `false` (`src/deprecated.rs:204-214`). `true` raises `ArgumentError`
-  with idna's message, pinned the same way.
+  with idna's message.
 
 The other panics in idna's source cannot be reached from Ruby. The
 `unreachable!` arms on `ProcessingError::SinkError`
@@ -339,8 +336,7 @@ text, and `inspect` stays Ruby's, as the translation table has it.
 
 The Ruby classes for these hold no Rust value, so each `debug` calls a
 native function that rebuilds the Rust value from the variant's name and
-formats it with `{:?}`. The text therefore cannot drift from idna's, and
-Rust tests pin each one.
+formats it with `{:?}`. The text therefore cannot drift from idna's.
 
 ## Callbacks and sinks
 
@@ -377,7 +373,7 @@ gives each piece idna wrote; `ascii_sink` may be `nil`, Rust's `None`.
 This is ferro-time's design for `format_into`
 ([ferro-time's design](../../../time/docs/contributors/design.md), "Formatting and parsing"), so the two gems give
 a Ruby sink what a crate writes the same way: the extension hands idna a
-writer that records each `write_str` (`Pieces`, in `src/uts46.rs`), and
+writer that records each `write_str`, and
 Ruby gives the sinks what it recorded once idna returns, `sink` first
 and then `ascii_sink`, which is the order idna writes them in
 (`src/uts46.rs:935`). `fmt::Write::write_char` makes a `write_str` of the
@@ -414,13 +410,10 @@ non-empty UTF-16 String for any output, or a binary one holding a high
 byte for output that is not ASCII) raises `Encoding::CompatibilityError`
 in place of the answer or of `ValidityError`, after idna ran, and
 `sink` already holds its output when the append to `ascii_sink` fails.
-The RDoc states those cases, and tests pin the order. A frozen String
+The RDoc states those cases. A frozen String
 raises `FrozenError` and an object that is neither a String nor answers
 `write` raises `TypeError`, both before idna runs, so a refused call
 leaves both sinks as they were.
-
-A Rust test drives idna to `SinkError` with a failing sink written in
-Rust, and the recorder's pieces equal what a `String` sink receives.
 
 ## The deprecated Config and Idna
 
@@ -483,9 +476,7 @@ Ractor that starts after `require` could race for it; the line holds for a
 Ractor that starts while `require` is still running, and for a gem that
 loads the extension alone
 ([ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang that
-Ractors racing for a lookup caused there). `test_class_lookups.rb` loads
-the extension alone and fails if the first deny list it wraps looks a
-class up.
+Ractors racing for a lookup caused there).
 
 Every value of idna's that the gem holds is frozen when made, and
 shareable: deny lists, `Uts46` instances, enum values, `Config`, and
