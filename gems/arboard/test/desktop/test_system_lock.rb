@@ -74,8 +74,7 @@ class TestSystemLock < Minitest::Test
 
   # A child that never finished here once, in CI on Linux with Ruby 4.0.10:
   # Ractors that each wrapped their first object at once deadlocked on
-  # magnus's class lookup (gems/arboard/docs/contributors/design.md,
-  # "Ractors"; test_class_lookups.rb). A child that outlives CHILD_LIMIT is
+  # magnus's class lookup (tasks/class_lookups.rb; test_class_lookups.rb). A child that outlives CHILD_LIMIT is
   # ended and reported by BoundedChild.
   def test_ractors_that_each_hold_a_clipboard_may_call_at_once
     assert_finished(*in_child(<<~RUBY))

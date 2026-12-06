@@ -8,7 +8,7 @@
 require "test_helper"
 
 # Get, Set, and Clear: arboard's builders, holding their clipboard
-# (gems/arboard/docs/contributors/design.md, "Builders").
+# (docs/contributors/design/translation.md, the consumed-value row).
 class TestBuilders < Minitest::Test
   include ClipboardSuite
 

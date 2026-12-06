@@ -10,8 +10,7 @@
 //! arboard's builder, and completes it
 //! (`gems/arboard/docs/contributors/design.md`, "Ruby above, Rust below").
 //! Beside it, the private module `Ferro::Arboard::Native` formats arboard's
-//! `Debug` texts, so Ruby's `debug` methods cannot drift from the crate
-//! (`gems/arboard/docs/contributors/design.md`, "Debug").
+//! `Debug` texts, so Ruby's `debug` methods cannot drift from the crate.
 //!
 //! Two rules hold for every method:
 //!
@@ -19,8 +18,7 @@
 //!   subclass with the crate's `Display` text.
 //! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
 //!   `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into arboard
-//!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead
-//!   (`gems/arboard/docs/contributors/design.md`, "Panics").
+//!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead.
 
 #[cfg(all(
     unix,
@@ -54,9 +52,8 @@ use magnus::{
 /// hold a turn on a thread of its own after the Ruby call ends
 /// (`wait_thread.rs`). `arboard::Clipboard` is `Send` and `Sync`
 /// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
-/// Ractors (`gems/arboard/docs/contributors/design.md`, "Ractors"). On macOS
-/// and Windows every clipboard's lock takes its turns from one gate
-/// (`SYSTEM_GATE`), since arboard's calls crash the process when two reach
+/// Ractors. On macOS and Windows every clipboard's lock takes its turns from
+/// one gate (`SYSTEM_GATE`), since arboard's calls crash the process when two reach
 /// the system's clipboard at once.
 ///
 /// Ruby frees it during a GC sweep, holding the GVL. On X11, dropping the
@@ -74,9 +71,8 @@ struct Clipboard(Arc<lock::Lock<platform::Owned>>);
 
 /// arboard's `Clipboard` is `Send` and `Sync`, which arboard asserts only in
 /// a test of its own (`src/lib.rs:510-516`). A frozen `Clipboard` crosses to
-/// other Ractors on it (`gems/arboard/docs/contributors/design.md`,
-/// "Ractors"), and on Linux a write that waits moves the clipboard's turn to
-/// a thread of its own (`wait_thread.rs`). Compiling fails if a release of
+/// other Ractors on it, and on Linux a write that waits moves the
+/// clipboard's turn to a thread of its own (`wait_thread.rs`). Compiling fails if a release of
 /// arboard takes either away.
 const _: () = {
     const fn shared<T: Send + Sync>() {}
@@ -88,7 +84,7 @@ const _: () = {
 /// nothing and has no Marshal hook, so Ruby 4.1, which copies a plain object
 /// for another Ractor field by field, refuses the builder that holds it, as
 /// the translation table's Ractor row has it, and Marshal refuses it too
-/// (`gems/arboard/docs/contributors/design.md`, "Builders").
+/// (`docs/contributors/design/translation.md`, "Sending to another Ractor").
 #[magnus::wrap(class = "Ferro::Arboard::Native::NoClone", free_immediately, size)]
 struct NoClone;
 
@@ -193,8 +189,7 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
 /// `src/color.rs:284-288`), a panic when they differ. It returns an error
 /// for a zero dimension, which arboard raises as `ConversionFailure`, and on
 /// Linux arboard refuses an empty buffer or a zero dimension itself
-/// (`src/platform/linux/mod.rs:33-35`), so those reach arboard
-/// (`gems/arboard/docs/contributors/design.md`, "The image guard").
+/// (`src/platform/linux/mod.rs:33-35`), so those reach arboard.
 ///
 /// This function and its three tests come from Tokra's `tokra_clipboard`
 /// binding (AGPL-3.0-or-later). Their author, Kerrick Long, relicensed them
@@ -216,8 +211,7 @@ const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
 /// 3.7.0 alone wrote the narrower image its PNG step sees (one row), or
 /// panicked (two rows or more, `windows.rs:284` and the slices), or
 /// allocated a row that may abort the process, where Ruby cannot rescue it,
-/// depending on the machine's memory, so those sizes are refused
-/// (`gems/arboard/docs/contributors/design.md`, "The image guard").
+/// depending on the machine's memory, so those sizes are refused.
 #[cfg(any(test, windows))]
 const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
     const LIMIT: usize = 1 << 32;
@@ -234,8 +228,7 @@ const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
 /// `usize`, since arboard computes `4 * width` unchecked (`osx.rs:86`).
 /// arboard refuses a short buffer or a zero dimension itself, with
 /// `ConversionFailure` when `CGImageCreate` fails (`osx.rs:80-95`), and draws
-/// a longer buffer from its first bytes
-/// (`gems/arboard/docs/contributors/design.md`, "The image guard").
+/// a longer buffer from its first bytes.
 #[cfg(any(test, target_os = "macos"))]
 const fn is_drawable_by_core_graphics(len: usize, width: usize, height: usize) -> bool {
     len != 0
@@ -281,12 +274,14 @@ fn unavailable(ruby: &Ruby, setting: &str) -> Error {
     )
 }
 
-/// The point `remaining` seconds after `now`, or before it for a negative
-/// count, as `SetExtLinux::wait_until` takes it
-/// (`gems/arboard/docs/contributors/design.md`, "Deadlines"). A NaN or
-/// infinite count, or one past the clock's range either way, fails with the
-/// message Rust panics with for it, since Rust code builds such an `Instant`
-/// with `Instant::now() + Duration` or `- Duration` (core
+/// The point `remaining` seconds after `now`, as `SetExtLinux::wait_until`
+/// takes it. A negative count is that far before `now`, as Rust code
+/// reaches a past deadline with `Instant::now() - Duration`; taking every
+/// past deadline as `now` would accept `-Infinity` and a deadline before
+/// the clock's range, which no Rust caller can pass. A NaN or infinite
+/// count, or one past the clock's range either way, fails with the message
+/// Rust panics with for it, since Rust code builds such an `Instant` with
+/// `Instant::now() + Duration` or `- Duration` (core
 /// `Duration::try_from_secs_f64`, std `Instant`'s `Add` and `Sub`).
 #[cfg(any(
     test,
@@ -409,8 +404,7 @@ mod platform {
     }
 
     /// `SetExtLinux#wait_until`'s check: raises `RangeError` where the
-    /// deadline is given, as Rust panics where it builds the `Instant`
-    /// (`gems/arboard/docs/contributors/design.md`, "Deadlines").
+    /// deadline is given, as Rust panics where it builds the `Instant`.
     pub fn check_deadline(ruby: &Ruby, remaining: f64) -> Result<(), Error> {
         instant(ruby, remaining).map(drop)
     }
@@ -751,7 +745,17 @@ impl gvl::Unblock for Unstoppable {
 /// system's lock"). So there every lock takes its turns from one gate in
 /// the process, and one call at a time reaches the system's clipboard.
 /// Elsewhere a clipboard's turns are its own, and calls on two clipboards
-/// run at once.
+/// run at once: threads that each called through a clipboard of their own
+/// ran clean under X11 and Wayland, and a gate there would let one write
+/// that waits stall every other clipboard in the process for as long as it
+/// serves the selection.
+///
+/// `Clipboard::new` and dropping a clipboard do not take a turn. Threads
+/// that made and dropped their clipboards outside a shared mutex, while
+/// others called, ran clean, and on Windows arboard's clipboard holds nothing
+/// (`src/platform/windows.rs:535-537`). `Clipboard.new` keeps the GVL on
+/// macOS and Windows, so a wait for a turn there would stall every Ruby
+/// thread.
 #[cfg(any(target_os = "macos", windows))]
 const SYSTEM_GATE: Option<&lock::Gate> = {
     static SYSTEM: lock::Gate = lock::Gate::new();
@@ -799,10 +803,8 @@ impl Clipboard {
     /// `src/platform/linux/x11.rs:233-241`, `:258-268`), on Windows each
     /// opens the clipboard, retrying five times five milliseconds apart
     /// (`src/platform/windows.rs:536-561`), and on macOS each goes through
-    /// the pasteboard server, a process of its own
-    /// (`gems/arboard/docs/contributors/design.md`, "Which calls release the
-    /// GVL"). The call takes the lock only once the GVL is
-    /// released, so a thread waiting for it never holds up the rest of Ruby,
+    /// the pasteboard server, a process of its own. The call takes the lock
+    /// only once the GVL is released, so a thread waiting for it never holds up the rest of Ruby,
     /// and the wait ends early for `Thread#raise`, `Thread#kill`, or a
     /// signal, through the lock's `Waiter`.
     ///
@@ -949,7 +951,7 @@ impl Clipboard {
 
     /// `Set#image`: arboard's `Set::image` (`src/lib.rs:248-258`), after
     /// refusing a shape this platform's arboard would panic on
-    /// (`gems/arboard/docs/contributors/design.md`, "The image guard").
+    /// (`arboard_can_draw`).
     fn native_set_image(
         ruby: &Ruby,
         rb_self: &Self,
@@ -1265,6 +1267,12 @@ mod tests {
         }
     }
 
+    // No test drives arboard's real macOS panic, as
+    // `refused_images_are_ones_arboards_png_encoder_panics_on` does the PNG
+    // encoder's: driving it through a real clipboard in the test process
+    // crashed CI's macOS runner with SIGSEGV, for a reason not established.
+    // Both panics come from `image_from_pixels` (`src/platform/osx.rs:58-69`,
+    // `:86`), outside any autorelease pool.
     #[test]
     fn core_graphics_takes_any_non_empty_buffer_whose_size_fits() {
         assert!(is_drawable_by_core_graphics(8, 2, 1));

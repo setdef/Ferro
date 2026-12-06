@@ -376,8 +376,7 @@ FERRO_GEMS = [
       # The extension proves it loads and runs arboard's code by formatting
       # arboard's Debug texts, as the debug methods do through Native. A
       # Clipboard would open the desktop of whoever runs the check, which only
-      # the desktop tests may do (gems/arboard/docs/contributors/design.md,
-      # "Tests").
+      # the desktop tests may do.
       error = Ferro::Arboard::Error::ContentNotAvailable.new.debug
       abort "ContentNotAvailable debugs as \#{error.inspect}" unless error.start_with?('ContentNotAvailable - "')
       pixel = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: "\\xFF\\x00\\x00\\xFF".b).debug

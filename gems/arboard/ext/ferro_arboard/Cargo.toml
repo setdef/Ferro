@@ -23,13 +23,16 @@ crate-type = ["cdylib"]
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
 # to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
+# rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
+# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:186-191,
+# src/error.rs:452-513). It adds no crate, since magnus depends on rb-sys
+# already.
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
 # pins and with the feature arboard enables there, so a Rust test can drive the
-# panic the image guard refuses (gems/arboard/docs/contributors/design.md, "The
-# image guard").
+# panic the image guard refuses (png_encoder_takes in src/lib.rs).
 [target.'cfg(not(target_os = "macos"))'.dev-dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
 

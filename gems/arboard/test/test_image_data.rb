@@ -11,8 +11,7 @@ require "timeout"
 
 # ImageData, a value with arboard's fields. desktop/test_image_data.rb sends
 # images through a real clipboard, and the shapes ferro-arboard refuses before
-# arboard sees them (gems/arboard/docs/contributors/design.md, "The image
-# guard").
+# arboard sees them (arboard_can_draw in ext/ferro_arboard/src/lib.rs).
 class TestImageData < Minitest::Test
   include ClipboardSuite
 
@@ -123,8 +122,8 @@ class TestImageData < Minitest::Test
   # Rust's compiler refuses a width or height that is no usize, and a bytes
   # that is no byte buffer, where the value is made, so the image raises
   # TypeError at ImageData.new, as a Ruby method does for an argument of the
-  # wrong class (gems/arboard/docs/contributors/design.md, "ImageData"). A
-  # Float or an object that only converts with to_int is no usize either.
+  # wrong class. A Float or an object that only converts with to_int is no
+  # usize either.
   def test_new_refuses_a_dimension_that_is_not_an_integer
     convertible = Object.new
     def convertible.to_int = 1

@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Runs an arboard call with Ruby's global VM lock released
-//! (`gems/arboard/docs/contributors/design.md`, "The GVL and the clipboard's
-//! lock").
+//! Runs an arboard call with Ruby's global VM lock released.
 //!
 //! Every call into arboard can block. On Linux, a `Set` with `wait`,
 //! `wait_until`, or `wait_once` serves the clipboard until another program

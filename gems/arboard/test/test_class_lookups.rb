@@ -15,7 +15,7 @@ require "tmpdir"
 # wrap their first object at once make one the winner and the rest wait in
 # the lock without joining a GC barrier that the winner's allocation may
 # start, so the barrier never ends and the process hangs
-# (gems/arboard/docs/contributors/design.md, "Ractors"). So <tt>Init_</tt>
+# (tasks/class_lookups.rb, setdef/Ferro#287). So <tt>Init_</tt>
 # finds every class, and wrapping an object after it looks nothing up.
 class TestClassLookups < Minitest::Test
   # Each wrapped type that needs no clipboard to make, and the Ruby that

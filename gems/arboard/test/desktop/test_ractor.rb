@@ -12,8 +12,8 @@ require "tmpdir"
 
 # arboard's Clipboard is Send and Sync (src/lib.rs:510-516), so the extension
 # is marked Ractor-safe and a frozen clipboard may be shared
-# (gems/arboard/docs/contributors/design.md, "Ractors"). Without
-# rb_ext_ractor_safe, every call from a non-main Ractor raises
+# (docs/contributors/design/translation.md, "Sending to another Ractor").
+# Without rb_ext_ractor_safe, every call from a non-main Ractor raises
 # Ractor::UnsafeError.
 #
 # Each test is a script whose last value is what it checks. On Windows the
@@ -25,8 +25,12 @@ require "tmpdir"
 # ractor.c:781-790, thread.c:170-178 and :1535 at v4.0.9), and Minitest and the
 # test watchdog always keep threads asleep here. A child process has only its
 # main thread. Elsewhere the script runs in this process.
-# gems/arboard/docs/contributors/design.md, "Ruby 4.0's Ractor barrier on
-# Windows", has the evidence.
+# A sleeping thread, then Ractor.new { GC.start }.value, hangs that way on
+# Windows with no gem loaded. POSIX counts running threads instead
+# (thread_pthread.c:1439-1444), and Ruby's commit 90e729c9bc, first released
+# in 4.1.0-preview1, replaced the Windows scheduler with the POSIX one
+# (docs/contributors/design/translation.md, "Ruby 4.0's Ractor barrier on
+# Windows").
 class TestRactor < Minitest::Test
   include ClipboardSuite
 
@@ -94,9 +98,10 @@ class TestRactor < Minitest::Test
   # object: the send is refused, with Ruby 4.0's TypeError (the class has no
   # allocator) or Ruby 4.1's Ractor::Error (the class has no Marshal hook to
   # copy it with). Only a frozen clipboard crosses, as shared
-  # (gems/arboard/docs/contributors/design.md, "Ractors"). The script runs in a
-  # lambda, so its locals stay out of the binding every script shares, where
-  # another script's Ractor block would see them as outer variables.
+  # (docs/contributors/design/translation.md, "Sending to another Ractor").
+  # The script runs in a lambda, so its locals stay out of the binding every
+  # script shares, where another script's Ractor block would see them as
+  # outer variables.
   def test_an_unfrozen_clipboard_is_refused_to_another_ractor
     refusal = run_script(<<~RUBY)
       -> do
@@ -117,8 +122,8 @@ class TestRactor < Minitest::Test
   # another Ractor may share. Ruby 4.0 copies with clone, which raises the
   # TypeError of initialize_copy. Ruby 4.1 copies a plain object field by
   # field, so each builder holds a Native::NoClone, a typed data object with
-  # no Marshal hook, which Ruby 4.1 refuses (gems/arboard/docs/contributors/design.md,
-  # "Builders").
+  # no Marshal hook, which Ruby 4.1 refuses
+  # (docs/contributors/design/translation.md, "Sending to another Ractor").
   def test_a_builder_is_refused_to_another_ractor_even_over_a_shared_clipboard
     refusals = run_script(<<~RUBY)
       -> do

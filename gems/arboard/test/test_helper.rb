@@ -65,8 +65,7 @@ module ClipboardSuite
   # (x11.rs:233-242), and so does a child process that takes a selection this
   # process owns. A test that writes the selection before the thread reaches
   # the event then reads nothing back, so one test's clear could fail whichever
-  # test ran next (gems/arboard/docs/contributors/design.md, "A write right
-  # after a clear, on X11").
+  # test ran next (setdef/Ferro#16).
   #
   # So after each desktop test on X11, the suite waits until the thread
   # has handled every event sent so far. X11 delivers one connection's
