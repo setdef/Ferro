@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-06
+
 ### Added
 
 - std's `Error` on `Error` and, on Linux, `ImageError`: `source`, which answers `nil`, except for `ImageError::CantOpen`, which answers the image crate's error as `Errno`, `IOError`, or `RuntimeError`; and `description`, which answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
@@ -234,7 +236,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.3...HEAD
+[0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.3
 [0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.1
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.0
 [0.10.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.5
