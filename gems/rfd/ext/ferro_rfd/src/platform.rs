@@ -44,8 +44,8 @@ pub const GTK4: bool = cfg!(all(
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "The extension says how
-/// it was built"). A test checks the names against the table.
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts"). A test checks the names against the table.
 pub const FEATURES: [(&str, bool); 5] = [
     ("xdg-portal", cfg!(feature = "xdg-portal")),
     ("wayland", cfg!(feature = "wayland")),

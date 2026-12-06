@@ -48,9 +48,8 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! The design is ferro-arboard's (`gems/arboard`;
-//! `gems/arboard/docs/contributors/design.md`, "The GVL and the clipboard's
-//! lock"), whose author, Kerrick Long, licenses this copy as MIT with the rest
+//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`),
+//! whose author, Kerrick Long, licenses this copy as MIT with the rest
 //! of ferro-rfd. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so
 //! this module calls rb-sys directly.
 
