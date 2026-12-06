@@ -46,8 +46,8 @@ rb-sys = "0.9.130"
 # rfd's own Objective-C crate, to check the thread and NSApp before rfd
 # would panic, and to look a parent window up by its number. dispatch2
 # is rfd's own too, for the same hop to the main thread rfd makes
-# (gems/rfd/docs/contributors/design.md, "Threads and event loops" and
-# "AppKit windows by number").
+# (src/platform.rs; gems/rfd/docs/contributors/design.md, "AppKit windows
+# by number").
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
 dispatch2 = "0.3.1"

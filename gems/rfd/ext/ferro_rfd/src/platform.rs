@@ -4,8 +4,7 @@
 //! What differs by platform: its name, which window handles rfd takes
 //! there, and on macOS, the thread checks rfd would otherwise fail with a
 //! panic and the lookup of a window by its number
-//! (`gems/rfd/docs/contributors/design.md`, "Threads and event loops" and
-//! "`AppKit` windows by number").
+//! (`gems/rfd/docs/contributors/design.md`, "`AppKit` windows by number").
 
 use crate::handles::{ParentSpec, WindowSpec};
 

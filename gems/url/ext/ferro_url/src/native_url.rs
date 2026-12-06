@@ -526,8 +526,7 @@ fn io_error(ruby: &Ruby, errno: Option<i32>, message: String) -> Error {
 
 /// The `errno` of an `io::Error` on Unix, where Ruby's `Errno` classes
 /// match it; `None` elsewhere, where Windows' codes are not errno values
-/// (`gems/rfd/docs/contributors/design.md`, "The errors the gem raises
-/// itself").
+/// (`docs/contributors/design/translation.md`, "Errors").
 #[cfg(unix)]
 fn io_errno(failure: &std::io::Error) -> Option<i32> {
     failure.raw_os_error()

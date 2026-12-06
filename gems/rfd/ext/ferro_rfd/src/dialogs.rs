@@ -306,7 +306,7 @@ pub fn describe<T: Send>(
 }
 
 /// `Native.file_dialog_debug`: rfd's `Debug` of the `FileDialog`
-/// (`gems/rfd/docs/contributors/design.md`, "Debug and inspect").
+/// (`docs/contributors/design/translation.md`, the `Debug` row).
 pub fn file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<String, Error> {
     let settings = file_settings(ruby, args)?;
     describe(ruby, settings.parent, move |parent| {
@@ -410,8 +410,8 @@ impl Picked {
 /// any, with rfd's panic text, raised before rfd's side effects: a call
 /// made from the wrong thread raises Ruby's class for it, as a caught
 /// panic of rfd's for the same call does (`crate::panic_error`;
-/// `gems/rfd/docs/contributors/design.md`, "Threads and event loops"; the
-/// error rule in `docs/contributors/design/translation.md`).
+/// `platform.rs`; the error rule in
+/// `docs/contributors/design/translation.md`).
 fn refuse(ruby: &Ruby, refusal: Option<&'static str>) -> Result<(), Error> {
     refusal.map_or(Ok(()), |message| {
         Err(Error::new(ruby.exception_thread_error(), message))

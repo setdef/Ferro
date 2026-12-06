@@ -306,7 +306,8 @@ impl Shared {
 /// a `Mutex`, and so does the list of its waiters. A `Mutex` is `Sync`
 /// when what it holds is `Send`, so a frozen instance may be shared
 /// between Ractors, whose threads change it only under those locks
-/// (`gems/rfd/docs/contributors/design.md`, "Ractors").
+/// (`docs/contributors/design/translation.md`, "Sending to another
+/// Ractor").
 #[magnus::wrap(
     class = "Ferro::Rfd::Native::Future",
     free_immediately,

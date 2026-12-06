@@ -68,7 +68,10 @@ module Ferro
   # String, an Array of them, or a MessageDialogResult, and `nil` when the
   # person cancels a file dialog. Ruby's other threads run while the dialog
   # is open, since the call releases Ruby's global VM lock (the GVL, which
-  # lets one thread at a time run Ruby code).
+  # lets one thread at a time run Ruby code). On macOS, a dialog opened on
+  # the main thread runs AppKit's event loop inside the call, with the GVL
+  # released, so native code that loop calls, such as a toolkit's event
+  # handlers, must take the GVL before it calls Ruby.
   #
   # Nothing closes a dialog early. Ctrl-C, `Thread#raise`, `Thread#kill`,
   # and `Timeout` take effect only when the person closes it, and the

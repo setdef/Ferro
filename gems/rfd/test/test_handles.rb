@@ -12,7 +12,7 @@ require "test_helper"
 # as rfd never follows it as a pointer; otherwise the gem resolves it
 # itself: an AppKit window by its number, and a Wayland surface with its
 # display refused where rfd would read both as libwayland objects
-# (gems/rfd/docs/contributors/design.md, "Which kinds are sound").
+# (ext/ferro_rfd/src/handles.rs).
 class TestHandles < Minitest::Test
   include RfdSuite
 
