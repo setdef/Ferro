@@ -1122,12 +1122,10 @@ channel (Linux), or Win32 calls that fail off the window's thread
 Ractor's thread, touches only the wait's cancel channel, or on macOS the
 wait's flag, or on Linux the wait's flag, mutex, and condition variable.
 
-`Init_` resolves magnus's lazy class lookup for the one wrapped type,
-`Native::Manager`, on the main Ractor, so that Ractors which each make their
-first manager at once never race for it ([ferro-arboard's
-design](../../../arboard/docs/contributors/design.md), "Ractors", has the hang). The test helper's
-`ClassLookups.watch` fails a test in which magnus looks a class up, so a
-wrapped type added later without the line fails the suite that wraps it.
+`Init_` resolves magnus's class lookup for `Native::Manager`, the one
+type the gem wraps, on the main Ractor, as every gem does
+([`translation.md`](../../../../docs/contributors/design/translation.md), "Ractors"), so a type the
+gem wraps later needs a line there too.
 
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
@@ -1168,10 +1166,6 @@ ferro-arboard's `Clipboard` and ferro-rfd's `Future` do. Without that,
 `Object#dup` would answer a second Ruby manager holding the same
 `Native::Manager`, two managers over one of global-hotkey's, which no
 Rust caller can make.
-
-On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
-scheduler bug that [ferro-arboard's design](../../../arboard/docs/contributors/design.md), "Ruby 4.0's Ractor
-barrier on Windows", traces.
 
 ## Builds and dependencies
 
@@ -1224,132 +1218,111 @@ gem's smoke script aborts if `TEST_HOOKS` is defined.
 
 The hooks are `handler_forward(id, state)`, which hands an event to the
 very function the installed handler calls, and `handler_pending`, the
-length of the handler's channel. With them the handler-thread tests run
-on every platform without a key press, through the real native wait, and
-prove that a handler that ended drops later events rather than piling
-them up (`test/test_event.rb`).
+length of the handler's channel, so that an event reaches the handler
+thread on every platform without a key press, through the real native
+wait. `handler_forward` skips the crate's handler and `send`, which
+only a real event runs.
 
 On macOS the hooks also include `carbon_probe`, which answers how many
 calls entered Carbon's lock since `carbon_probe_reset` and the most that
-were inside it at once. Each call stays inside the lock for a millisecond
-in a build with the hooks, so a second caller that the lock failed to
-stop arrives before the first leaves (`carbon.rs`,
-`test/desktop/test_manager.rb`). `carbon_hold(seconds)` holds the lock in a
-call that waits for it, as a manager's does, so that a test can fork while
-it is held ("Forking on macOS").
+were inside it at once, and `carbon_hold(seconds)`, which holds the lock
+in a call that waits for it, as a manager's does, so that a test can
+fork while it is held ("Forking on macOS"). In a build with the hooks,
+each call stays inside the lock for a millisecond (`carbon.rs`), so a
+second caller that the lock failed to stop arrives before the first
+leaves.
 
 ## Tests
 
 Registering a hotkey takes it from every other program while it is
-registered, so the tests that register one use combinations nobody uses,
-Control, Alt (Option), Shift, and Meta (Command, Windows) with F17, F18,
-F19, or F24, and always unregister them. A manager registers with the
-session on macOS and Windows, so only the desktop tests, in
-`test/desktop/`, make one in the test process. global-hotkey's handler is
-set once per process, so the tests that deliver events run in child
-processes (`test_helper.rb`, `in_child`).
+registered, so a test that registers one uses a combination nobody
+uses, Control, Alt (Option), Shift, and Meta (Command, Windows) with F17,
+F18, F19, or F24, and unregisters it. A manager registers with the
+session on macOS and Windows, so only a desktop test makes one in the
+test process. global-hotkey's handler is set once per process, so a test
+that delivers events runs in a child process.
 
-On Linux every test that talks to X runs against a private Xvfb server
-the suite starts with `-displayfd`, never the desktop's display, so
-synthesized keys and keymap changes reach nothing of the user's. Xvfb's
-default keymap stops at F12, so the suite maps F17 to F19 and F24 to
-spare keycodes, and it starts the server with `-noreset`, since an X
-server that resets when its last client leaves forgets the mapping. The
-server needs Xvfb and xmodmap; only the tests that press keys need
-xdotool as well (`require_x_server(press: true)`), so without xdotool
-the manager tests still run and only the event tests skip, naming it.
-Two tests of repeat hold a key down through XTEST, with one `xdotool`
-command that presses it, sleeps, and releases it, so the server sees one
-key held and repeats it (`test/test_linux_events.rb`). global-hotkey asks
-the server for detectable auto-repeat (`x11/mod.rs:240-251`), so a repeat
-arrives as another `KeyPress` with no `KeyRelease` before it, and its
-thread sends a `Pressed` for it only when the hotkey's `repeat` is true
-(`x11/mod.rs:261-294`). The private Xvfb server repeats a held key after
-660 ms (`xset q` reports a delay of 660 and a rate of 25), and a probe
-measured one repeat every 50 ms after that: a 1.5 s hold gave 23 `Pressed`
-events, the first repeat at 0.70 s, and one `Released`. The tests hold
-for 1.5 s, which leaves 0.84 s beyond the delay for a loaded machine to
-schedule the server, and they leave the server's repeat settings alone,
-since every test shares the server. A repeating hotkey sends more than
-one `Pressed` and then exactly one `Released`, last. A hotkey that does
-not repeat sends one of each, though the server repeats the key all the
-same. Each test fails when the native layer rebuilds the `HotKey` with the
-other `repeat`. Both grab Control, Alt, Shift, and F19, a combination no
-other Linux test grabs.
-The GVL test for Linux manager calls stops the private server with
-`SIGSTOP`, so a `register` waits for it, and resumes it from a second
-thread; it resumes the server again in an `ensure`. The tests of
-interrupts do the same, and also fork a child, which has no X11 thread to
-answer (`test/test_linux_interrupt.rb`).
+### Linux
 
-On Windows a child registers its hotkey on its main thread, presses it
-with `SendInput`, and pumps its message queue through Fiddle
-(`test/desktop/test_windows_events.rb`). The test skips when `SendInput`
-injects fewer inputs than it was given, which means no interactive
-desktop, and when it injects them all but no `WM_HOTKEY` arrives within
-ten seconds, since no event at all says more about the runner's desktop
-than about the binding. A press without its release fails. A skip there
-is not a pass.
+A test that talks to X talks to a private Xvfb server the suite starts
+with `-displayfd`, never the desktop's display, so synthesized keys and
+keymap changes reach nothing of the user's. Every test shares that
+server. Xvfb's default keymap stops at F12, so the suite maps F17 to F19
+and F24 to spare keycodes, and starts the server with `-noreset`, since
+an X server that resets when its last client leaves forgets the
+mapping.
 
-On a private desktop, posted messages arrive but `SendInput` fails, so
-the other Windows tests need no key press. They post
-`WM_HOTKEY` to the manager's hidden window, which they find by the class
-name `global_hotkey_app` (`windows/mod.rs:37`), and dispatch it from the
+global-hotkey asks the server for detectable auto-repeat
+(`x11/mod.rs:240-251`), so a repeat arrives as another `KeyPress` with no
+`KeyRelease` before it, and its thread sends a `Pressed` for it only when
+the hotkey's `repeat` is true (`x11/mod.rs:261-294`). A test of repeat
+holds the key down through XTEST with one `xdotool` command that presses
+it, sleeps, and releases it, so the server sees one key held. The private
+server repeats a held key after 660 ms (`xset q` reports a delay of 660
+and a rate of 25), so a hold has to outlast that delay with room left for
+a loaded machine to schedule the server, and no test changes the
+server's repeat settings.
+
+A test that stops the server with `SIGSTOP`, so that a call waits for
+it, resumes it in an `ensure`, since every later test needs the server.
+
+### Windows
+
+`SendInput` works only on an interactive desktop, and on a private
+desktop it fails while posted messages still arrive. So a test that
+presses a key with `SendInput` skips when fewer inputs are injected than
+it gave, or when no `WM_HOTKEY` arrives within ten seconds, and a skip
+there is not a pass. The tests that need no key press post `WM_HOTKEY` to
+the manager's hidden window, which they find by the class name
+`global_hotkey_app` (`windows/mod.rs:37`), and dispatch it from the
 message loop of the thread that made the manager. The crate's window
 procedure sends the press, and its release timer sends the release,
-which comes at once because `GetAsyncKeyState` reports F24 up
-(`windows/mod.rs:161-227`). The manager tests
-(`test/desktop/test_windows_manager.rb`) ask Win32 whether a window still
-holds a hotkey by calling `RegisterHotKey` with no window, which Windows
-refuses with error 1409 while another window holds the same key and
-modifiers. A fiber makes the manager the collector frees, since a
-manager made in the main body can stay reachable from a stale stack slot,
-and a `WeakMap` shows the collector freed it.
+which comes at once only because `GetAsyncKeyState` reports the key up
+(`windows/mod.rs:161-227`), as it does for F24.
 
-On macOS the delivery tests start where the event is already Carbon's.
+Win32 tells whether a window still holds a hotkey only by refusing
+`RegisterHotKey` with no window, with error 1409, while another window
+holds the same key and modifiers. A manager made in a test's main body
+can stay reachable from a stale stack slot, so a test that needs the
+collector to free one makes it in a fiber.
+
+### macOS
+
 A key posted with `CGEventPost` did not fire a hotkey on GitHub's macOS
 26 runners, though the process there may post events, and Apple
 documents no rule for when a posted key reaches the table
 `RegisterEventHotKey` fills (`CGEvent.h`, `CGEventTypes.h`; the macOS 27
-SDK's HIToolbox headers declare none of the hot key functions). So a
-child builds the `kEventClassKeyboard` event that global-hotkey's
-handler reads (`macos/mod.rs:332-386`, codes from `macos/ffi.rs:63-81`)
-with `CreateEvent` and `SetEventParameter`, through Fiddle, and
-dispatches it with `SendEventToEventTarget`. The crate's handler and the
-gem's receiver and handler paths run for real, synchronously, with no
-permission. The dispatch's status is part of each assertion: `noErr`
-when a handler took the event, and `eventNotHandledErr` (-9874) in the
-test that makes no manager and in the one that dispatches an id nobody
-registered. global-hotkey 0.11.0's handler answers only the id of a hotkey
-the manager holds, and skips a press while the hotkey is already pressed
-(`macos/mod.rs:365-372`), so the tests register their hotkey first. The
-repeat tests register a second, repeating hotkey, press it, and run the
-main thread's run loop through CoreFoundation's `CFRunLoopRunInMode` in
-short slices: with the loop running the press repeats, a release ends the
-repeats, and with the loop not running the press is the only event, which
-is the condition the RDoc names. A freed manager's drop shows the same
-way: after the collector frees a manager and the next call into the gem
-drops it, its hotkey's events go unhandled, where the stale handler
-would have answered them, and another manager can register the hotkey.
-These tests, like the other desktop
-tests, run only with `FERRO_DESKTOP=1`, which the gate sets.
-`handler_forward` is the other way in, but
-it skips the crate's handler and `send`, which the Carbon event runs.
+SDK's HIToolbox headers declare none of the hot key functions). So a test
+starts where the event is already Carbon's: a child builds the
+`kEventClassKeyboard` event that global-hotkey's handler reads
+(`macos/mod.rs:332-386`, codes from `macos/ffi.rs:63-81`) with
+`CreateEvent` and `SetEventParameter`, through Fiddle, and dispatches it
+with `SendEventToEventTarget`, so the crate's handler and the gem's
+receiver and handler run for real, synchronously, with no permission.
+global-hotkey 0.11.0's handler answers only the id of a hotkey the
+manager holds, and skips a press while the hotkey is already pressed
+(`macos/mod.rs:365-372`), so such a test registers its hotkey first. A
+press repeats only while the main thread's run loop runs, so a test of
+repeat runs it through CoreFoundation's `CFRunLoopRunInMode` in short
+slices. A freed manager's drop shows only once the next call into the
+gem drops it.
 
-No test covers what needs a person or a permission:
+### What no test reaches
+
+These need a person or a permission, so a change to them is checked by
+hand:
 
 - a held key's repeats on Windows (`windows/mod.rs:82`), which need the
-  system's own key repeat: the Windows tests post one press, and the
-  registration's `MOD_NOREPEAT` is the crate's;
+  system's own key repeat; the registration's `MOD_NOREPEAT` is the
+  crate's;
 - the macOS media-key swallow (`macos/mod.rs:441-444`), which needs the
   event tap and so the Input Monitoring permission;
 - the window server's match of a pressed key against a registered hot
   key on macOS;
 - a media key's event tap once the process has the Accessibility or
-  Input Monitoring permission (`macos/mod.rs:218-258`); without it, a
-  test checks `FailedToWatchMediaKeyEvent`, skipping where the process
-  may watch input, since the tap would then take the session's media
-  keys;
+  Input Monitoring permission (`macos/mod.rs:218-258`); without it, the
+  tap fails with `FailedToWatchMediaKeyEvent`, and where the process may
+  watch input, the tap would take the session's media keys;
 - a macOS manager made off the main thread.
 
 To check the first by hand, register Control-Option-Shift-Command-F19 on
