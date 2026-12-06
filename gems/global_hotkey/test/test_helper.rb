@@ -33,7 +33,7 @@ Desktop.guard(Ferro::GlobalHotkey::GlobalHotKeyManager.singleton_class, :new,
 # and an event needs a key press, so these tests take care with both:
 #
 # - They register only combinations nobody uses, Control, Alt, Shift,
-#   and Meta with F19 or F24, and always unregister them.
+#   and Meta with F17, F18, F19, or F24, and always unregister them.
 # - On Linux, everything that talks to X runs against a private Xvfb
 #   server the suite starts (HotkeySuite::XServer), never the desktop's
 #   display, so keys xdotool presses and keymap changes reach nothing of

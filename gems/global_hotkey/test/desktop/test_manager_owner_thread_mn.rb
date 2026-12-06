@@ -9,13 +9,14 @@ require "test_helper"
 
 # A manager made on a Ruby Thread that has ended, when Ruby runs its threads
 # on a pool of native threads (M:N scheduling: RUBY_MN_THREADS=1 for the main
-# Ractor, and always for a thread of a non-main Ractor). The Ruby thread ends,
-# but the native thread it ran on stays in the pool, so the thread-local that
-# owned.rs uses to learn that a thread has ended (`ENDED`) is never destroyed,
-# the manager the collector frees waits in the graveyard for an owner that
-# never comes back, and every later GlobalHotKeyManager.new raises OsError.
+# Ractor, and always for a thread of a non-main Ractor). The Ruby thread ends
+# but the native thread it ran on stays in the pool, so nothing that watches
+# a native thread end would see the manager's owner go. On macOS owned.rs
+# does not watch: the manager is dropped by the next native call on any
+# thread (`Binding::Deferred`), which frees Carbon's handler whether or not
+# its maker still runs, so a new GlobalHotKeyManager can be made afterwards.
 # test_manager_owner_thread.rb has the same test with Ruby's default
-# scheduling, where the thread's native thread exits, and it passes.
+# scheduling, where the thread's native thread exits.
 class TestManagerOwnerThreadMn < Minitest::Test
   include HotkeySuite
 

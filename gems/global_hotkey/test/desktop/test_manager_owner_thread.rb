@@ -10,9 +10,11 @@ require "test_helper"
 # A manager made on a Thread that has ended, then freed by the collector.
 # A Rust manager dropped when its thread's scope ends unregisters its hotkeys
 # and removes Carbon's handler (macos/mod.rs:312-330), so a new manager can
-# be made afterwards. owned.rs gives a manager whose owner thread has ended
-# "no drop", on the claim that its platform objects ended with the thread,
-# which Carbon's process-wide handler does not.
+# be made afterwards. A manager's Carbon handler and hot keys belong to the
+# process, not to the thread that made it, so on macOS owned.rs drops the
+# manager at the next native call on any thread (`Binding::Deferred`),
+# whether or not its owner thread has ended. Only on Windows, whose window
+# ends with its thread, does a manager whose owner has ended never drop.
 class TestManagerOwnerThread < Minitest::Test
   include HotkeySuite
 
