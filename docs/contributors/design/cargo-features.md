@@ -10,10 +10,9 @@ A Rust crate's Cargo features are optional parts chosen at compile time,
 by the app developer in their `Cargo.toml`. A Ferro source gem
 compiles on the app developer's machine at install, so the same choice
 can be theirs. This document explains how a gem sorts its crate's
-features, why an app developer chooses one with Cargo's flags, and
-how the repository checks every choice. Each gem's design document
-records how it sorts its crate's features, and its README gives the
-options it offers.
+features and why an app developer chooses one with Cargo's flags. Each
+gem's design document records how it sorts its crate's features, and
+its README gives the options it offers.
 
 ## Built in, dropped, or offered
 
@@ -96,7 +95,8 @@ RubyGems hands everything after `--` to `extconf.rb` and records it for
 `gem pristine`, and Bundler hands its `build.<gem>` setting over the
 same way. rb_sys forwards none of `extconf.rb`'s arguments to Cargo, so
 each offering gem's `extconf.rb` reads the two flags and hands them to
-rb_sys itself. Each carries a copy of that code, since an installed gem ships only its folder.
+rb_sys itself, each from a copy of the same code
+([`repository.md`](repository.md), "Builds").
 
 In a gem's `Cargo.toml`, built-in features stay on the dependency line
 and the offered ones forward from the gem's `[features]` table, so
@@ -106,21 +106,12 @@ each option's crates, they pass the license review with the rest, and an
 install builds any option offline.
 
 A bad choice fails at install, before the gem loads, in the words of
-whoever owns the rule: Cargo's for a feature the gem does not offer, the
-crate's build script for an exclusive pair such as rfd's backends,
-and `extconf.rb`'s for a `--features` with no list, which mkmf would
-read as `true`.
+whoever owns the rule: Cargo's, the crate's build script's, or, for a
+`--features` with no list, which mkmf would read as `true`,
+`extconf.rb`'s.
 
 The `test-hooks` feature some gems declare is not an option an app
 chooses: only the repository's build turns it on.
-
-### The extension says how it was built
-
-A gem with offered features defines `FEATURES`, the features its
-extension was compiled with, and an item a feature gates is defined only
-when that feature is built, so `respond_to?` answers. The process holds
-one copy of each gem, so the choice is the app's; a library that needs a
-feature checks `FEATURES` when it is required and raises.
 
 ### What the design accepts
 
@@ -132,24 +123,7 @@ source gem with `force_ruby_platform: true`. Bundler treats an installed
 gem as done, so a changed `build.<gem>` rebuilds nothing until `bundle
 pristine`, and its global gem cache keys built extensions without their
 build options, so one app can receive another's build. Each offering
-gem's README says what to do about each, and `FEATURES` shows which build
-loaded.
-
-## Every offered option is built and tested
-
-An option set's code compiles in no default build, so a change can break
-it while every default check passes. So `tasks/ferro_gems.rb` lists each
-gem's option sets, and `FERRO_OPTIONS` chooses one for the
-repository's build. The gate runs Clippy once more for each set, on
-every platform, and the packaging check installs each set from the
-built `.gem`. CI's `options` job builds each set on a platform where its
-features change code, and runs the gem's tests and RBS checks on it.
-Tests branch on `FEATURES`, so each build fails when its side of a gated
-behavior is wrong, and the default build fails when an option leaks into
-it. The pre-push hook checks the sets of each gem a push changes
-([`gate.md`](gate.md), "Option sets beside the gate").
-
-A method only one build defines has a signature only that build reads,
-and RBS cannot declare one method in two files, so where a signature
-differs between builds, each side's declarations go in separate files (`FerroGem#feature_sigs`). Each build's RBS validation, Steep, and
-parity check read only the files of its side.
+gem's README says what to do about each, and its `FEATURES` constant
+shows which build loaded. A library that needs a feature checks
+`FEATURES` when it is required, since the process holds one copy of
+each gem and the choice is the app's.
