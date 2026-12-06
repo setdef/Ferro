@@ -11,9 +11,9 @@ require "tmpdir"
 require_relative "../../tasks/ferro_gems"
 
 # Tests that each gem loads its compiled extension the way RubyGems 4.1
-# accepts (docs/contributors/design/gate.md, "The checks"). RubyGems builds an extension at install and copies
-# it into the gem's lib only until RubyGems 4.2, so a require_relative of
-# a path the gem does not package breaks there, and gem build on Ruby 4.1
+# accepts. RubyGems builds an extension at install and copies it into
+# the gem's lib only until RubyGems 4.2, so a require_relative of a path
+# the gem does not package breaks there, and gem build on Ruby 4.1
 # warns about it, which fails the packaging check. This applies the same
 # rule on every Ruby, so the gate on 4.0 fails where a gem breaks it.
 class TestExtensionRequire < Minitest::Test
