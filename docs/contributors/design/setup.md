@@ -155,9 +155,11 @@ have to name it, and `mise x` fails on a system that lacks a tool listed
 in such a file for another system. Tokra and Fledge pin 4.1 the same
 way. `mise.toml`'s comments say where each pin comes from.
 
-`Gemfile.lock` lists Bundler 4.0.24 under `BUNDLED WITH`, because Bundler
-4.0.11 resolves a path source through a `Pathname` constant that Ruby
-4.1 removed, and every gem in Ferro's Gemfile is a path source.
+Every gem in Ferro's Gemfile is a path source, so the bundle needs a
+Bundler that checks a path source with `Pathname#absolute?`, as Bundler
+4.0.22 and 4.1.0.beta2 do. An older one, such as 4.0.4, reads
+`Pathname::SEPARATOR_PAT` there instead, a constant Ruby 4.0.10 defines
+and Ruby 4.1.0-preview1 does not, so it raises `NameError` on 4.1.
 
 Ruby 4.0 stays supported: every gemspec requires `>= 4.0`, and CI runs
 it on every system. setup-ruby has no 4.1 it can pin on Windows, so
