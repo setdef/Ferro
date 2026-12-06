@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 ### Added
 
 - `De.from_str(type, text)`, `Se.to_string(type, value)`, and `Se.to_document(type, value)`, which take the type a Rust caller names, described in serde's data model, so the crate's special field names (`#0`, `#args`, `#rest`, `#@name`, `#name`, `#type`), enum variants, tuples, structs, and integer widths reach Ruby: a struct is a `Data` class, a unit variant a Symbol, and a variant that holds a value a Hash of one pair. A type may hold itself as a Rust type can, and a document the crate would read round it without end, or a value `Se` would walk round it without end, raises `ArgumentError`, naming the cycle. A name that holds a NUL byte, a `Data` class's included, raises `ArgumentError`.
@@ -127,7 +129,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.2.0
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.1.4
