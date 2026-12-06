@@ -14,11 +14,6 @@ gem does not bind. The rules every gem follows are in
 [`translation.md`](../../../../docs/contributors/design/translation.md); this document records how
 ferro-kdl applies them and the cases they leave to the gem.
 
-The gem was built in slices, each recorded on setdef/Ferro#273: reading
-and printing a document, with the crate's error; the value types; the tree's
-readers; the `&mut` API; the constructors and the formatting configuration;
-the `de` and `se` modules; and the `v1` and `v1-fallback` features. "What the
-gem binds" lists the result.
 
 ## Sources
 
@@ -37,7 +32,7 @@ prose derived from the crate sit between SPDX snippet markers that carry
 `SPDX-SnippetCopyrightText: 2020 Kat Marchán`, and the gem ships the
 crate's `NOTICE` byte for byte as `NOTICE`, with a `NOTICE.license`
 beside it, since Apache-2.0 section 4(d) asks that a derived work carry
-the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
+the notice. kdl
 reaches Ruby through miette's `SourceSpan`, `Severity`, and `LabeledSpan`,
 and its `Diagnostic` trait, none of which kdl re-exports, so the Ruby API
 refers to none of them ("Errors", "Diagnostic"). The extension depends on
@@ -110,10 +105,6 @@ impossible to bind ("Converting from kdl 4.7.1's types"). `detect_v1` and
 `detect_v2` are `pub(crate)`, so they are outside the crate's public API
 ("Cargo features").
 
-The gem's own code builds a wrapper around a native value with a private
-`wrap` class method on each of the four classes, not with `new`, which is
-the crate's constructor ("Constructors").
-
 ## How the halves divide the work
 
 Ruby owns the public API (`lib/ferro/kdl`, with its RDoc and RBS in
@@ -152,7 +143,7 @@ Ruby wraps each place in a frozen `KdlDocument` or `KdlNode`, and wraps
 what the place holds in frozen values: an identifier in a frozen
 `KdlIdentifier`, a format in its `Data` class with frozen Strings, and a
 list of nodes in a frozen Array. So everything a reader answers is
-shareable between Ractors, as `test_ractor.rb` shows. A reader answers the
+shareable between Ractors. A reader answers the
 crate's type whatever the receiver's class, since the native layer makes
 the value (`translation.md`, the row for a method that derives a value from
 an instance), and `KdlNode.parse` and `from_str` answer an instance of
@@ -192,8 +183,7 @@ does, and `each` walks from the position without moving it, as a Rust `for`
 loop over a used iterator yields what is left. `debug` asks the native layer
 for the crate's iterator over the node, advanced past as many items, and
 formats it, so the text is Rust's `EntryIter(Iter([...]))` or
-`ChildrenIter(None)` where the iterator stands. A Rust test pins the shape
-of those texts.
+`ChildrenIter(None)` where the iterator stands.
 
 `KdlDocument#each` is the crate's `IntoIterator`, which yields owned nodes
 and uses the document up (`src/document.rs:554-561`). The Ruby nodes are
@@ -218,7 +208,6 @@ Another Ractor is refused an iterator, as the rows for a value without
 only through a Marshal hook, which none of the four iterator classes
 defines, `EntryIterMut` and `ChildrenIterMut` ("Iterating with a loan")
 included.
-`test_ractor.rb` shows it.
 
 ### Index
 
@@ -234,8 +223,9 @@ with the node as its `receiver` and the String as its `key`, as
 `RangeError` for a refused panic, the classes Ruby raises for a bad
 argument; an index or a key the receiver lacks is the failure `Array#fetch`
 and `Hash#fetch` raise `IndexError` and `KeyError` for, so the rule names
-those classes for it (`translation.md`, "The error rule"). `entry.rs`
-holds both texts, and its Rust tests drive the real panics to pin them.
+those classes for it (`translation.md`, "The error rule"). Both texts
+are kdl's panic messages, and a kdl release that rewords one changes
+what the gem must match.
 
 ## Changes
 
@@ -303,15 +293,15 @@ recursively), so it runs on the large stack when the tree is deep, and
 the tree counts its levels again afterwards, whether kdl finished or
 panicked part of the way through. A tree that a change nested more
 deeply than the count says would otherwise print on a Ruby thread's
-1 MiB stack and end the process; `test_stack.rb` and `place.rs`'s Rust
-tests pin both. The clone a change makes of a shared value, and the copy
+1 MiB stack and end the process. The clone a change makes of a shared
+value, and the copy
 `set_children` takes of its argument, run on the large stack too, since
 `Clone` recurses. A copy of an argument, or of what a block had, is made
 before the check that can refuse the change, so it stays in a `Tree`
 until the change takes it out to store it ("Dropping a document"): a
 change that a loan or a frozen receiver refuses drops the copy without
 recursion on the calling thread, where kdl's `Drop` of a copy 12,000
-levels deep would overflow a Ruby thread's stack (`test_stack.rb`).
+levels deep would overflow a Ruby thread's stack.
 
 A change can nest a tree more deeply than any parse could, one level at
 a time, and a tree deeper than the 256 MiB stack holds ends the process
@@ -413,17 +403,17 @@ item, by a store that keeps the loan (`Loan::Kept`):
 
 The block's end stores the item the iterator gave last because no later
 `next` stores it when the caller stops early: a design that wrote each
-item back only at the following `next` dropped that change, and lost for
-it. Lending and releasing the node for each item lost too: another
-thread's change between two items shifted the indexes, which lent one
-item twice or skipped one. Yielding each item to the block in turn, the first
-build of the block form, kept both cases fixed but left `EntryIterMut`,
-`ChildrenIterMut`, and their `Debug` without a Ruby counterpart, so the
-gem failed the 1.0.0 test (setdef/Ferro#273). Storing every item only at
-the block's end was the other way to keep a change made to an item after
-the next one is taken, as Rust's borrow allows; it held every copy until
-the block ended and left the node reading items the caller had already
-finished with as they were before, so an item is stored once it stops
+item back only at the following `next` would drop that change. Lending
+and releasing the node for each item loses too: another thread's change
+between two items shifts the indexes, which lends one item twice or
+skips one. Yielding each item to the block in turn keeps both cases
+fixed but leaves `EntryIterMut`, `ChildrenIterMut`, and their `Debug`
+without a Ruby counterpart, which the 1.0.0 test counts. Storing every
+item only at the block's end is the other way to keep a change made to
+an item after the next one is taken, as Rust's borrow allows; it holds
+every copy until the block ends and leaves the node reading items the
+caller has already finished with as they were before, so an item is
+stored once it stops
 being current, and a later change to it raises `FrozenError` rather than
 being lost.
 
@@ -543,20 +533,14 @@ of one recurse over its levels, so both run on the large stack when the
 tree is deep, and the store recounts the document's levels ("The levels
 of a changed tree").
 
-`test_compliance.rb` runs the crate's own compliance test as the crate
-runs it (`tests/compliance.rs:117-230`): it normalizes each of the
-suite's documents with an expected file through `nodes_mut`,
-`ensure_children`, `children_mut`, `entries_mut`, `value_mut`, and
-`name_mut`, and compares the text with the expected file, so every
-store is checked against what Rust's references change. The crate's
-`examples/insert-node.rs` says in a comment that `autoformat` keeps a
-node's comment, but kdl 6.7.1 drops it, which a Rust test in `node.rs`
-pins, and `test_borrows.rb` expects what the crate prints.
+The crate's `examples/insert-node.rs` says in a comment that
+`autoformat` keeps a node's comment, but kdl 6.7.1 drops it, and the gem
+does what the code does.
 
 Another Ractor sent a lender during its block gets a copy through
 `Native::Snapshot`, which holds the place and no loan, so the copy
 changes freely and the sender's block stores into the sender's value
-alone (`test_ractor.rb`).
+alone.
 
 ## Editing entries
 
@@ -573,8 +557,7 @@ a `KdlEntry` itself. The decision on setdef/Ferro#273 binds
 error rule: `ArgumentError` for a name that does not fit (`Property name
 mismatch`, and a property under an Integer key), `IndexError` for an
 index past the arguments. The check runs under the same lock as the
-change, on the entries the change would see (`edit.rs`), and the Rust
-tests drive each real panic to pin its text. `IndexMut<usize>` panics
+change, on the entries the change would see. `IndexMut<usize>` panics
 where `Index<usize>` does, and is refused as `[]` is; `IndexMut<&str>`
 adds a missing property, as the crate's does. `[]=` takes exactly a
 `KdlValue`, the type `IndexMut` lends, as the decision has it.
@@ -619,8 +602,8 @@ would. `quietly` puts back the setting it found, so a sort called from
 inside another's comparison leaves the outer sort quiet, and each call
 into Ruby from a comparison runs with the hook printing (`loudly`), since
 that Ruby code can run anything on the thread, another Fiber's code
-included, and no panic there is the one `quietly` expects. std finds only some such comparisons, so a Rust test and a Ruby
-test try seeded comparisons until one panics.
+included, and no panic there is the one `quietly` expects. std finds
+only some such comparisons.
 
 ## Constructors
 
@@ -706,8 +689,7 @@ the `freeze` of both classes, each of which defines its own
 
 `FormatConfig.default` and `FormatConfigBuilder.new` and `.default` take
 their defaults from the crate (`FormatConfig::default`,
-`FormatConfigBuilder::new`, `FormatConfigBuilder::default`), and a Rust test
-pins the default and ports the crate's `builder` test (`src/fmt.rs:157-174`).
+`FormatConfigBuilder::new`, `FormatConfigBuilder::default`).
 
 ### autoformat_config and the indent level
 
@@ -725,12 +707,8 @@ the level is `usize::MAX`. The gem counts the most levels of nodes with
 children that the receiver nests, and where adding that many to
 `indent_level` passes `usize::MAX` it raises `RangeError` with the
 panic's text, `attempt to add with overflow`, and changes nothing (the
-error rule's `RangeError` and verbatim text). A Rust test drives the real
-panic on a node with no format, whose children it formats at the largest
-level, and a second pins the boundary for one to three levels, so the count
-is where kdl panics and nowhere else. Ruby tests reach both sides of the
-boundary on a tree with no formats, which kdl formats at once at any level
-that its addition allows.
+error rule's `RangeError` and verbatim text). The count matches kdl's
+addition, so the gem refuses where kdl panics and nowhere else.
 
 A level short of that is not refused. The crate writes the indent once per
 level for the leading text of each node and for the closing brace of a node
@@ -785,9 +763,9 @@ answers a Range of byte offsets, `offset...offset + length`, which
 since kdl does not re-export it and a gem binding miette would own the
 name. kdl's field comment says the offset counts characters
 (`src/error.rs:72`), but the parser counts bytes, as the span test kdl ships
-shows (`src/document.rs:953-1079`, which slices the input by bytes around
-a multibyte character), and `test_errors.rb` pins the bytes with an
-emoji before the fault. The `severity` is miette's `Severity`, read by
+shows (`src/document.rs:953-1079`, which slices the input by bytes
+around a multibyte character). The `severity` is miette's `Severity`,
+read by
 its `Debug` text, which for a fieldless enum is the variant's name, so the
 gem answers `:Advice`, `:Warning`, or `:Error` without naming the type
 (miette 7.6.0 `src/protocol.rs:186-198`). Symbols do not order as the
@@ -813,9 +791,8 @@ magnus, and rb-sys: miette, at `=7.6.0`, the version `Cargo.lock` locks for
 kdl, with `default-features = false`, as the dependency line in kdl's
 `Cargo.toml` has it.
 Nothing but miette builds a `SourceSpan` or a `Severity`, and kdl does not
-re-export either. It adds no crate to `Cargo.lock` (39 packages before and
-after; `cargo tree` gains only the edge from `ferro_kdl` to miette), and
-it shows nowhere in the Ruby API.
+re-export either. It adds no crate to `Cargo.lock`, since kdl already
+locks miette, and it shows nowhere in the Ruby API.
 
 A `KdlError` with no diagnostics can exist: `try_parse` returns one when
 the parser answers no value and no error (`src/v2_parser.rs:34-39`). No
@@ -847,10 +824,8 @@ is made, beside its `Debug` text. So every answer is the crate's, the
 trait's defaults included, and a release that changes an impl changes the
 gem's answer with it. Ruby, which holds the fields, could have computed
 the answers itself, `label || "here"` among them, but that repeats rules
-the crate could change, and Ruby holds no fields of a `de::Error`. The
-Rust tests in `diagnostic.rs` pin each impl's answers and port kdl's
-`kdl_error` and `kdl_diagnostic` tests (`src/error.rs:142-212`), as
-`test_diagnostic.rb` does in Ruby. A call on a `KdlError` or a
+the crate could change, and Ruby holds no fields of a `de::Error`. A
+call on a `KdlError` or a
 `KdlDiagnostic` copies its text to Rust, as `debug` does, so it takes time
 in proportion to the text.
 
@@ -871,8 +846,8 @@ types:
   `Arc<String>`. The native layer reads it through the trait, as Rust code
   reaches it, by asking for a span at offset 0 with no length and more
   lines after it than any text has, which reads every byte
-  (`src/source_impls.rs:8-93`), and a Rust test pins that for texts with
-  each kind of line ending. Binding `read_span` instead would have needed
+  (`src/source_impls.rs:8-93`), whatever the text's line endings.
+  Binding `read_span` instead would have needed
   miette's `SpanContents` and `MietteError` in Ruby, and the text gives
   Ruby code what `read_span` reads, through `byteslice` and `lines`.
 - **`&dyn Diagnostic`**, which `related` yields, is the `KdlDiagnostic`
@@ -884,8 +859,8 @@ types:
   no message as well as for that message, and the label `here` for no
   label as well as for that label, so the native layer builds each
   candidate and takes the one whose `Debug` text, which prints every
-  field, is the item's (`recovered`). A Rust test recovers every such
-  pair exactly, and an item that is not a `KdlDiagnostic`, which kdl 6.7.1
+  field, is the item's. An item that is not a `KdlDiagnostic`, which kdl
+  6.7.1
   never yields, raises the gem's base `Error`, naming it. A `KdlError`'s
   related diagnostics equal its `diagnostics` and are not the same
   objects, since one way serves both errors and Ruby holds no fields of a
@@ -896,7 +871,7 @@ trait methods, so by the table's row for a field and a method of one name,
 the field keeps the name on the instance and the trait's method is the
 class method `KdlDiagnostic.help(diagnostic)`, as Rust spells the call
 `KdlDiagnostic::help(&diagnostic)`. The two answer the same values for
-every diagnostic, which the Rust tests pin, so Ruby code that reads a
+every diagnostic, so Ruby code that reads a
 report asks any of the three classes for `help` and `severity` alike.
 
 Other ways lost:
@@ -909,8 +884,8 @@ Other ways lost:
   does not; a struct is not a tuple. Leaving `primary` out would drop what
   a Rust caller reads.
 - Leaving the trait unbound, as only Rust code that depends on miette
-  reaches, which the gem did before, left methods a Ruby value can answer,
-  which the 1.0.0 test counts (setdef/Ferro#273).
+  reaches, would leave methods a Ruby value can answer, which the 1.0.0
+  test counts.
 - A module named for the trait, included in the three classes, would name
   miette's trait at a kdl path, and Ruby code calls the methods by name
   with no module.
@@ -942,9 +917,8 @@ The native layer calls the three Rust methods on the value it builds, as
 for a `de::Error` or a `se::Error`, whose private fields no answer reads.
 An impl that answers `Some` from `source` or
 `cause` raises the gem's base `Error`, naming the error, since the gem
-has no Ruby value for it, as `recovered` does for a diagnostic of another
-type. The Rust tests pin the four impls' answers, and a stand-in error that
-holds another keeps `source` and `cause` apart from the defaults.
+has no Ruby value for it, as the gem does for a diagnostic of another
+type.
 
 The deprecated methods warn as every deprecated method of the gem does
 when `Warning[:deprecated]` is on: `warn` with `uplevel: 1` and
@@ -999,8 +973,8 @@ alone.
 
 kdl hands an integer over as an `i64`, a `u64`, or an `i128`, the first
 that holds it (`:501-509`). serde's default `visit_i128` refuses one
-(`invalid type: integer ... as i128`, as a build without the gem's
-`visit_i128` raised), so a visitor that keeps serde's default cannot
+(`invalid type: integer ... as i128`), so a visitor that keeps serde's
+default cannot
 take an integer past `u64`; the gem's takes all three, and each is the
 Ruby Integer of its value, exact for every integer kdl parses. kdl's
 parser does not read `i128::MIN` itself (`-170141183460469231731687303715884105728`
@@ -1030,17 +1004,14 @@ compaction updates, rather than as raw values in a Rust `Vec`, which
 compaction would leave pointing at a moved object. A struct's `new` is
 the caller's class's, so it runs the caller's code there, with the lock
 held, and an exception it raises leaves the rest of the tree to drop
-without recursion. `funcall` hands `new` a pointer into a Rust `Vec` of the
-values, not copies on Ruby's stack, so the Array they came from stays
-registered with the collector (`BoxValue`) until `new` returns. Without it
-the Array is dead once the `Vec` is made, and a collection while `new`
-allocates freed the values and gave their slots to later structs. On
-Windows that made a chain of structs a cycle, at 37,748 levels in a typed
-read of `struct Link(Option<Box<Link>>)` and, with `GC.stress`, at five
-(`test_de_typed.rb`); a walk of it never ended, which is why the two
-typed-read tests of `test_stack.rb` timed out there. `GC.stress` did not
-show it on Linux, where the compiler evidently kept the Array on the
-stack.
+without recursion. `funcall` hands `new` a pointer into a Rust `Vec` of
+the values, which the collector does not scan, so the Array they came
+from stays registered with the collector (`BoxValue`) until `new`
+returns. Otherwise a collection while `new` allocates frees the values
+and gives their slots to later structs; on Windows that made a chain of
+structs a cycle that no walk ends. A compiler that keeps the Array on
+the stack hides the fault, as on Linux, so `GC.stress` on one system
+does not show it absent.
 
 `Data` drops without recursion wherever it drops (`Parsed` and
 `Pending`): the build moves each container's items out as it goes, and
@@ -1054,9 +1025,7 @@ inside `gvl::released`.
 
 On macOS, `De.from_str` read 41,900 levels, the depth a parse reaches
 there ("What a level costs"), so deserializing takes less stack a level
-than parsing, and the parse is what sets the limit. `test_stack.rb` reads
-30,000 levels on the main thread and on another, and a document with
-100,000 nodes at one level.
+than parsing, and the parse is what sets the limit.
 
 ### De::Error
 
@@ -1121,17 +1090,14 @@ message whichever the caller names. Two other forms lost. A class for each of `U
 eighteen variants under `De` would name serde's type at a kdl path, which
 the gem gives miette's types none of ("Errors"). An Array, `[:Bool,
 true]`, gives the variant's one value a position the enum does not, and
-reads less like the variant it is. A Rust test is not needed to hold a
-copy to serde, since nothing is copied; `test_de.rb` pins the text of
-every variant. miette's `Diagnostic` is bound on it as on `KdlError`
+reads less like the variant it is. miette's `Diagnostic` is bound on it
+as on `KdlError`
 ("Diagnostic").
 
-A Rust test in `de.rs` holds the copy to serde: for each method, and for
-every branch of `OneOf` (no names, one, two, and more than two) and for
-`invalid_length`, the gem's message and the error's `Debug` text must equal
-those of serde's own method, called with `&'static` literals on kdl's
-`de::Error`, so a serde release that rewords a text fails it. The Ruby
-tests pin the same texts from the other side.
+The copy must give, for each method and every branch of `OneOf` (no
+names, one, two, and more than two) and for `invalid_length`, the
+message and `Debug` text serde's own method gives, so a serde release
+that rewords a text changes what the gem must copy.
 
 ### Dependency
 
@@ -1199,7 +1165,7 @@ it. The traps for a maintainer:
   before the name (`src/node.rs:56-69`), and the children `ensure_children`
   adds have none, so kdl prints a child without indentation, a brace with
   no space before it, and a closing brace indented by its node's level
-  (`src/node.rs:826-878`). `test_se.rb` pins that text.
+  (`src/node.rs:826-878`).
 
 ### The walk and the two threads
 
@@ -1258,11 +1224,10 @@ on another, prints and reads back 2,000, and writes 100,000 nodes and
 ### Se::Error
 
 kdl's `se::Error` (`src/se.rs:42-62`) holds a private message, with a
-derived `Debug`, a `Display` that is the message, and serde's `custom`. It
-has no `Clone`, no `PartialEq`, and neither `span` nor `diagnostic`. The
-decision on setdef/Ferro#273 named `span` and `diagnostic` for `Se::Error`
-as for `De::Error`; the crate's type has neither, so by crate fidelity
-`Se::Error` has its message and `debug` alone. It is an exception,
+derived `Debug`, a `Display` that is the message, and serde's `custom`.
+It has no `Clone`, no `PartialEq`, and neither `span` nor `diagnostic`,
+so by crate fidelity `Se::Error` has its message and `debug` alone,
+though `De::Error` has both. It is an exception,
 `Se::Error < StandardError`, since the crate returns it in `Err`. The
 native layer answers its message, and Ruby raises it. The message is the
 error's only field, so `debug` rebuilds the error with serde's `custom` and
@@ -1276,12 +1241,10 @@ type, and almost all of what the crate does beyond Ruby's data, the
 special field names, enum variants, tuples, a struct's skipped fields, is
 reached only through what `T` asks serde for: `deserialize_struct` with its
 field names rather than `deserialize_any`, `serialize_unit_variant` rather
-than `serialize_str`. setdef/Ferro#273 at first left that unreachable,
-since no Ruby value supplied a struct's field names, and a schema argument
-was one the crate does not have. Both claims were wrong: a Data class's
-members are field names, `:"\#0"` and `:"\#@port"` among them, and `T` is
-an argument of the function, as the translation table's const-generic row
-already treats a compile-time parameter. So `De.from_str(type, text)` and
+than `serialize_str`. It is reachable from Ruby: a Data class's members
+are field names, `:"\#0"` and `:"\#@port"` among them, and `T` is
+an argument of the function, as the translation table's const-generic
+row treats a compile-time parameter. So `De.from_str(type, text)` and
 `Se.to_string(type, value)` take `T` as a leading argument, a description
 of it in serde's data model, by the translation table's row for serde's
 data model ("serde's data model" in
@@ -1325,7 +1288,8 @@ describe types in code, not from untrusted input.
 A static Symbol's name comes from Ruby's symbol table through
 `rb_id2name`, which magnus reads as a C string (magnus 0.9.4
 `src/value.rs:3310-3321`), so it ends at the first NUL byte, and a member
-`:"a\0b"` reached serde as the field `a`. serde and kdl would carry the
+`:"a\0b"` would reach serde as the field `a`. serde and kdl would carry
+the
 whole name, since a `&str` may hold a NUL, but no safe call gives the
 bytes of a static Symbol's name past one: the String Ruby keeps for it
 lives as long, but lending its bytes as `&'static str` needs an `unsafe`
@@ -1409,9 +1373,7 @@ ends.
 A described read of a document costs the stack of kdl's recursion and
 the seeds', measured on Linux at 30,000 levels of a struct that holds an
 option of itself: 275 MB at its peak in 0.7 seconds, against 127 MB at
-12,000. `test_stack.rb` reads 37,748 levels that way, nine tenths of what
-the 256 MiB stack holds at a parse's 6.4 KB a level, in a child limited to
-2 GiB of address space.
+12,000.
 
 ### Writing
 
@@ -1574,13 +1536,6 @@ equal to it. So `==` is true where `<=>` is `nil` (two NaNs) or not zero
 (`#inf` and `Float::MAX`). The translation table's `PartialOrd` row
 explains why the gem has no `Comparable`.
 
-Rust's test for the table is `value.rs`'s `the_pairs_table_is_what_kdl_computes`,
-and `test/test_value.rb` runs the same rows through the gem. The rows are
-in `test/fixtures/value_pairs.txt`, 529 pairs of 23 values that include
-both ends of `i128`, NaN, both infinities, `f64::MAX`, and `-0.0`, with
-what the crate answers for `==`, `partial_cmp`, `lt`, `le`, `gt`, and `ge`,
-so the gem's answers are the crate's, and a release that changes one fails
-the Rust test first.
 
 The four operators raise `ArgumentError` for an operand that is not a
 `KdlValue`, in the words Ruby's `Comparable` uses
@@ -1626,9 +1581,8 @@ suggests which, and the reading is inferred, not traced: `/` and `*` are
 identifier characters, so the text is one identifier that no value terminator
 follows, and the recovery that skips ahead to a terminator (`badval`,
 `v2_parser.rs:835-839`) tests for one at each character, which reads a
-block comment from each `/*` (`node_space`, `:841-851`, `:890-892`). The call
-answers a `KdlError`, and `test_stack.rb` pins that, on the main thread and
-another.
+block comment from each `/*` (`node_space`, `:841-851`, `:890-892`). The
+call answers a `KdlError`, on the main thread and another.
 
 ### Conversions
 
@@ -1752,9 +1706,7 @@ A KDL 1 block comment recurses once for each token
 (kdl 4.7.1 `parser.rs:545-558`): about 1.6 times as far as KDL 2's in
 characters, and an unclosed one overflows at the same length as a closed
 one. No input to `parse_v1`, the conversions, or a comment panics, and an
-unclosed comment returns an error. `test_v1.rb` parses 700 levels, deeper
-than a Ruby thread's 1 MiB holds for kdl 4.7.1's parse, from another
-thread, and a document of 20,000 nodes with the GVL released.
+unclosed comment returns an error.
 
 ### A thread with a large stack
 
@@ -1835,13 +1787,6 @@ runs as kdl would run it ("What still ends the process"). kdl's own
 recursion that does not pass through the gem's code, its parse above all,
 is not guarded, which leaves the parse's depth as the limit it was.
 
-Rust tests in `stack.rs`, `de.rs`, and `se.rs` drive each guarded
-recursion on stacks of 1 to 8 MiB until it stops: a recursion of
-the gem's, `Looped` and `Wrapped` read by kdl, a deserializer whose
-every sequence holds another, and a value 100,000 levels deep written by
-kdl. `test_stack.rb` refuses `Looped` and `Wrapped` from the main thread
-and from another, in a child whose address space is limited, so that a
-guard that failed would end the child and not the machine.
 
 ### What still ends the process
 
@@ -1855,24 +1800,26 @@ thread can start, since the guard cannot measure that thread's stack. A document
 of text. The RDoc and the README give these depths and advise parsing a
 document from an untrusted source only after limiting its size.
 
-### Why a Ruby thread used to hang
+### Why a Ruby thread hangs on an overflow
 
-Before the gem had its own stack, an overflow on a Ruby thread other than
-the main one hung the process on Linux and macOS (setdef/Ferro#276) when
-the `SystemStackError` left the thread, and a probe that rescued the error
-in the thread saw it and went on. Ruby's handler for a fault near the stack
+On a Ruby thread's own stack, an overflow on a thread other than the
+main one hangs the process on Linux and macOS when the
+`SystemStackError` leaves the thread, which is one more reason a parse
+runs on a stack of the gem's; a probe that rescued the error in the
+thread saw it and went on. Ruby's handler for a fault near the stack
 pointer raises `SystemStackError` by jumping to the thread's latest tag
 (`signal.c:806-867` at Ruby v4.1.0-preview1). With the GVL released, that
 tag is the `rb_protect` that `gvl.rs` wraps around
 `rb_thread_call_without_gvl`, so the jump skips the end of its blocking
 region (`thread.c:194-206`), which takes the GVL back.
-The thread then ran Ruby code with its status still `sleep`, and when it
-ended, the main thread waiting in `join` was never woken (a probe on Linux
-saw the worker gone and the main thread waiting on a futex). Calls that
-hold the GVL, such as `debug`, raised the error on the joining thread as
-Ruby does. That reading of the hang is inferred from the probe and the
-source, not from a debugger. On Windows the same overflow ended the
-process. Neither can happen now short of the depths above, where the
+The thread then runs Ruby code with its status still `sleep`, and when
+it ends, the main thread waiting in `join` is never woken (a probe on
+Linux saw the worker gone and the main thread waiting on a futex). Calls
+that hold the GVL, such as `debug`, raise the error on the joining
+thread as Ruby does. That reading of the hang is inferred from the probe
+and the
+source, not from a debugger. On Windows the same overflow ends the
+process. Neither can happen short of the depths above, where the
 fault is on a thread Ruby does not know, which no tag catches.
 
 ## The GVL
@@ -1894,8 +1841,7 @@ The call has no unblocking function, since kdl cannot cancel work, so
 `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call
 returns. `gvl.rs` is ferro-usage_lib's, without its `Failure` type. Its
 `unsafe` block, which Ruby's `rb_thread_call_without_gvl` needs, has a
-`SAFETY` comment citing Ruby's source, and `test_gvl.rb` fails if the block
-is removed ("Test hooks").
+`SAFETY` comment citing Ruby's source.
 
 ### Test hooks
 
@@ -1917,9 +1863,9 @@ walks a value with the GVL held and serializes it without, and a thread
 back from a released region takes the lock straight back when the thread
 it woke has not started yet (`thread_pthread.c:846-867` and `:1055-1066`
 at Ruby v4.0.9), so the wakes a call allows depend on its share without
-the lock and on the machine. A test that asked for twenty failed on a
-macOS runner, which woke the thread 12 times during a 0.45 s
-`Se.to_document`. ferro-arboard's and ferro-notify_rust's tests count
+the lock and on the machine. A macOS runner woke such a thread 12 times
+during a 0.45 s `Se.to_document`. ferro-arboard's and
+ferro-notify_rust's tests count
 releases for the same reason.
 
 A gem adds nothing its crate lacks, so the hooks exist only in a build
@@ -1956,10 +1902,7 @@ it first, so no tree is changed under another Ractor.
 `Native::Snapshot` refuses `Marshal.dump` in the words Ruby used before
 the hooks existed (`no _dump_data is defined for class
 Ferro::Kdl::Native::Document`), since kdl has no format for a tree but
-its text. `test_ractor.rb` runs a parse in another Ractor, sends an
-unfrozen document and changes each side apart, and shares a shareable
-one; `test_changes.rb` drives the hooks directly, since a Ractor's copy
-calls only one pair of them on any one Ruby.
+its text.
 
 `Init_` resolves magnus's lazy class lookup for each wrapped type,
 `Document`, `Entry`, `FormatConfig`, `FormatConfigBuilder`, `Identifier`,
@@ -1978,9 +1921,9 @@ traces, and the gem's README describes it for users.
 kdl prints a parsed document as it was read, with exceptions the crate's
 tests do not see, since its compliance test formats each document
 with `autoformat_no_comments` before it compares (`tests/compliance.rs:117-122`). Of the 232 documents with an expected file, 227 print back byte
-for byte through the gem. Five do not, and `test_parse.rb` pins what kdl
-prints for each, so a release that fixes one fails the test and the RDoc's
-list changes with it: a comment or space between a node's type annotation
+for byte through the gem. Five do not, and the RDoc lists them, so a kdl
+release that fixes one changes that list: a comment or space between a
+node's type annotation
 and its name is dropped (`(type)/*hey*/node`, `(type/*hey*/)node`,
 `(type) node`, and `( type)node` all print as `(type)node`), and the space
 and the line break between a node's closing brace and the next node are
@@ -2015,23 +1958,18 @@ with a large stack"). A deeper tree is walked without recursion, from the
 document or node printed, since `Display` counts its indent from there and
 not from the top of the tree. The walk looks for a node at level 16,384 or
 below that has no format, or whose children have none. That is every case
-where kdl panics and no other, since a print reaches every node. Rust
-tests drive the real panic at 16,384 and 16,385 levels for each of the two
-writes, to pin the text and the boundary, and compare the check with kdl's
-answer. They build towers whose nodes keep their format except the
-deepest, since a tower with none writes 4 * 16,383 columns for each level
-above, about 540 MB. `test_print_width.rb` tries the Ruby calls on a Ruby
-thread at 16,385 levels with no format, which refuse before they print. The
-success side of the boundary is the Rust tests' alone, for that cost.
+where kdl panics and no other, since a print reaches every node. A tower
+with no formats writes 4 * 16,383 columns for each level above the
+deepest, about 540 MB, so a print that succeeds near the limit is
+costly.
 
 ## Conformance data
 
 The crate's tests are the answer key, read from the crate Cargo
 unpacked at the locked version, as ferro-idna reads idna's: its 320
 compliance documents (`tests/test_cases`) and the `failure_tests` module
-(`src/v2_parser.rs:2095-2557`), whose inputs and expected diagnostics
-`test_failures.rb` ports, with each diagnostic's span, message, label,
-help, and severity, through `parse`, `parse_v2`, and `from_str`.
+(`src/v2_parser.rs:2095-2557`), with the inputs and expected diagnostics
+of each failure.
 
 The suite has 88 documents without an expected file, which the suite's
 README says "indicates that parsing for that case should fail", but
@@ -2040,7 +1978,7 @@ kdl's test does not check it: the check is commented out
 `hex.kdl` (`node 0xabcdef1234567890`),
 `multiline_raw_string_single_line_err_fail.kdl` (a multi-line raw string
 written on one line), and `unicode_delete_fail.kdl` (U+007F in a bare
-identifier argument). `test_parse.rb` pins the three, and the other 85 raise
+identifier argument), and the other 85 raise
 `KdlError`.
 
 ## Cargo features
@@ -2065,7 +2003,7 @@ The gem's dependency line takes `default-features = false` and
   reaches through `De` and `Se`, and it excludes
   nothing and changes nothing else. It stays on the dependency line too.
   Dropping it as a feature that reaches only Rust, as url, global-hotkey,
-  and time drop theirs, lost on setdef/Ferro#273: those features add
+  and time drop theirs, loses: those features add
   serde's traits to the crate's types, while kdl's adds functions a Ruby
   caller can match on Ruby's data.
 - `v1` and `v1-fallback` change behavior, so `cargo-features.md` offers
@@ -2074,7 +2012,7 @@ The gem's dependency line takes `default-features = false` and
   format (`src/entry.rs:184-185`), and `v1-fallback` changes what every
   `parse` accepts, though `KdlNode::from_str` does not fall back
   (`src/node.rs:812-818`). Both are offered: `parse` is `parse_v2` without
-  `v1-fallback` (`src/document.rs:347-369`), and a Rust test pins that.
+  `v1-fallback` (`src/document.rs:347-369`).
 
 `[features]` is `default = []`, `v1 = ["kdl/v1"]`, and `v1-fallback =
 ["v1", "kdl/v1-fallback"]`, with `span` and
@@ -2086,13 +2024,9 @@ lists what the build has, from `Native.features`, which reads `cfg!`.
 as the platform row of `translation.md` has it. The option sets are
 `v1 => --features=v1` and `v1-fallback => --features=v1-fallback` on every
 platform, since kdl is pure computation,
-and CI's `options` job runs each on Linux. The tests branch on `FEATURES`,
-so the default build fails when `v1` leaks into it
-(`test_features.rb`), and a build with it ports kdl's own
-`v1_to_v2_format` test, which pins the changed `autoformat`, and its
-`v1_v2_conversions` test (`test_v1.rb`), which reads the two conversions on
-the crate's Zellij document. The test's last two assertions call
-`detect_v1` and `detect_v2`, which are `pub(crate)` (`src/document.rs:475`,
+and CI's `options` job runs each on Linux. kdl's own `v1_v2_conversions`
+test calls `detect_v1` and `detect_v2`, which are `pub(crate)`
+(`src/document.rs:475`,
 `:507`), so they are outside the crate's public API and the gem does not
 bind them ("Deprecated, hidden, and private items" in
 [`translation.md`](../../../../docs/contributors/design/translation.md)).
@@ -2109,8 +2043,7 @@ method of its own.
 
 Nothing in the native layer changes. `parse`, `from_str`, and `De.from_str`
 call the crate's `parse`, `FromStr`, and `de::from_str`, so the crate's `cfg`
-decides what they do, and the gem keeps the behavior of each (the tests in `test_features.rb`, on both
-sides of the feature, and `test_v1_fallback.rb`, in a build with it):
+decides what they do, and the gem keeps the behavior of each:
 
 | Call | Without `v1-fallback` | With it |
 |---|---|---|
@@ -2129,16 +2062,14 @@ line, or a first line that says `kdl-version 1`; `src/document.rs:507-519`),
 and KDL 2's otherwise (`:355-364`); a node, an entry, and an identifier
 always raise KDL 2's, as the crate's text for each says. `detect_v1` is
 `pub(crate)`, so the gem does not bind it, and the RDoc describes its
-effect without it. Rust tests pin the choice on both sides, and a Ruby test
-runs each text through `parse` and `from_str`, which the two raise alike.
+effect without it. `parse` and `from_str` raise alike.
 
 The fallback runs on the same thread, without the GVL, as `parse` does, so
 it reads a document as deep as `parse_v1` does, and a KDL 1 document it
 reads costs `parse_v1`'s memory ("KDL 1"), through `De.from_str` as much as
 through `parse`. A document that KDL 2 reads, or that neither version reads,
 costs a KDL 2 parse and, where KDL 2 fails, a
-KDL 1 parse that fails. `test_v1_fallback.rb` reads 700 levels through
-`parse` on a Ruby thread and checks that the GVL is released.
+KDL 1 parse that fails.
 
 The method documentation of each reader cannot differ between builds, since
 RBS declares a method once, so each says what the crate's `parse` does with
@@ -2190,20 +2121,15 @@ Ruby.
 That `*i as i64` cuts an Integer to its low 64 bits when an entry has no
 format and `ensure_v1` writes it from its value: `2**63` is written
 `-9223372036854775808` and `2**64` is `0`. It is the crate's behavior, so the
-gem keeps it, and the RDoc of `KdlEntry#ensure_v1` says so, with
-`test_ensure_v1_cuts_an_integer_without_a_format_to_an_i64` and a Rust test
-pinning it. An entry that kept its format keeps the text it was read with.
+gem keeps it, and the RDoc of `KdlEntry#ensure_v1` says so. An entry
+that kept its format keeps the text it was read with.
 
-The facts that constrain these on setdef/Ferro#273, measured in a Rust
+The facts that constrain these, measured in a Rust
 program on kdl 6.7.1 with `v1`: `v1_to_v2` reaches as deep as `parse_v1`
 and its memory grows with the square of the depth, as `parse_v1`'s does;
 `v2_to_v1` reaches as deep as KDL 2's parse; `ensure_v1` takes about 2 KB
 of stack for each level (2,032, 2,000, and 1,760 levels to a MiB on Linux,
 macOS, and Windows), about 520,000 levels on 256 MiB; and none panicked.
-`test_v1.rb` runs a document for each on a Ruby thread: 700 levels for
-`v1_to_v2`, deeper than the 1 MiB thread holds for kdl 4.7.1's parse, and
-12,000 levels for `v2_to_v1` and for `ensure_v1` on a document and a node,
-and that the conversions release the GVL.
 
 Declaring `v1` adds six packages to `Cargo.lock`, all of kdl 4.7.1's
 parser, which `parse_v1` needs and the gem has no way to do without: kdl
@@ -2223,6 +2149,4 @@ quotes the kdl crate's `NOTICE` again beside every other crate's. The
 extension is built in rb-sys's release profile, the profile "What a level
 costs" measured. kdl declares `Apache-2.0` and the crates it links
 declare their own, so no license text beyond the source gem's and
-`LICENSE-DEPENDENCIES.md` is added. The gem's smoke script parses a
-document, prints it back byte for byte, and raises kdl's error with a
-diagnostic for text that is not KDL.
+`LICENSE-DEPENDENCIES.md` is added.
