@@ -115,8 +115,8 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::UsageLib::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "The extension says how
-/// it was built"). A test checks the names against the table.
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 7] = [
     ("docs", cfg!(feature = "docs")),
     ("markdown", cfg!(feature = "markdown")),

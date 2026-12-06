@@ -105,7 +105,7 @@ module UsageSuite
 
   # The value of +script+, which sends objects to another Ractor. On
   # Windows it runs in a child process, because of the Ruby 4.0 barrier bug
-  # that gems/arboard/docs/contributors/design.md describes ("Ruby 4.0's
+  # that docs/contributors/design/translation.md describes ("Ruby 4.0's
   # Ractor barrier on Windows"); elsewhere it runs in this process.
   private def run_ractor_script(script)
     return in_child(script) if Gem.win_platform?
