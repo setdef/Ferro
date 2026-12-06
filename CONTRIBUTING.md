@@ -71,18 +71,21 @@ For example: `fix(url): pass Ruby 4.1's 64-bit lengths on Windows`, or `docs: de
 
 ## Writing things down
 
-| Axis | As it is | As it will be |
-| - | - | - |
-| Requirements: what the software does for its users | User documentation† | Issues |
-| Contract: what a caller can rely on | Doc comments; the changelog, for changes over time | Issues |
-| Architecture: the few decisions the structure rests on | Accepted ADRs | Proposed ADRs |
-| Design: how each part works, and why | Design documents | Nowhere |
-| Behavior: what the code does | Tests | Nowhere |
-| Facts that constrain the design | The design document or ADR they constrain; until that exists, the issue whose work they constrain | Nowhere |
+This is an exclusive list. If it isn't here, it doesn't go into the repository.
+
+| Axis | As it was | As it is | As it will be |
+| - | - | - | - |
+| Requirements: what the software does for its users | Git history | User documentation† | Issues |
+| Contract: what a caller can rely on | Git history; the changelog, for changes over time | Doc comments | Issues |
+| Architecture: the few decisions the structure rests on | Git history | Accepted ADRs | Proposed ADRs |
+| Design: how each part works, and why | Git history | Design documents | Nowhere |
+| Behavior: what the code does | Git history | Tests | Nowhere |
+| Facts that constrain the design | Git history | The design document or ADR they constrain; until that exists, the issue whose work they constrain | Nowhere |
 
 - **Decide a design at the last responsible moment,** while building it, with the facts in hand, then record it as it is. Never write a design, or a behavior, ahead of the code, in an issue or anywhere else.
 - **A design document explains a part to the people who change it:** its concepts, how its pieces fit, why it is shaped this way, its traps, and what it deliberately doesn't do. It doesn't restate the code: no fields, option types, step-by-step restatements of the code, or private call graphs.
 - **Change a design document when a design decision changes,** never because behavior did. The two vary independently.
+- **Documentation for contributors must not re-state** the code, tests, or doc comments. If anybody who knows the language, libraries, and framework who reads the code, tests, and doc comments is confused or is curious (without the ability to answer their curiosity) or thinks another alternative is better (even when the maintainer knows it's worse), the contributor docs should assuage them. If they are instead bored because they've seen it before, the contributor docs should not include that information. This includes but is not limited to design documents.
 - **A doc comment describes the contract from the caller's side,** never how the code does the work inside.
 - **Check a fact at its source before anything rests on it,** on the platform it's about. A decision that rests on an unchecked fact waits.
 - **Record a fact found before its design exists as a fact, not a decision:** what was spiked or checked, how, on which platform and version, and the result. It waits in the issue whose work it constrains. When the design or architecture is decided, the relevant facts go in that design document or ADR.
