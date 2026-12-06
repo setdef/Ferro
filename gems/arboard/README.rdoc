@@ -156,7 +156,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.8.1",
+  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.8.2",
     glob: "gems/arboard/*.gemspec"
 
 --
@@ -169,17 +169,17 @@ tag in the repository. The repository holds gems for several crates, so
 +glob+ is the path Bundler searches for this gem's gemspec.
 
 The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.1]
-on GitHub also has the gem file, <tt>ferro-arboard-0.8.1.gem</tt>, and a
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2]
+on GitHub also has the gem file, <tt>ferro-arboard-0.8.2.gem</tt>, and a
 <tt>SHA256SUMS</tt> file that lists its SHA-256. Download both, and check
 that the SHA-256 this prints matches the gem file's line in
 <tt>SHA256SUMS</tt>:
 
-  shasum -a 256 ferro-arboard-0.8.1.gem
+  shasum -a 256 ferro-arboard-0.8.2.gem
 
 In PowerShell:
 
-  Get-FileHash ferro-arboard-0.8.1.gem -Algorithm SHA256
+  Get-FileHash ferro-arboard-0.8.2.gem -Algorithm SHA256
 
 Then run <tt>gem install</tt> on the file, which fetches rb_sys, the gem
 that builds the extension, and compiles the extension from source the
@@ -191,7 +191,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.8.1.gem
+  gem install ferro-arboard-0.8.2.gem
 
 --
 SPDX-SnippetEnd
@@ -202,7 +202,7 @@ includes ends the install with an error.
 {Ruby 4.0 and macOS}[rdoc-ref:README.rdoc@Ruby+4.0+and+macOS] says why,
 and how to read the reference there:
 
-  gem install --no-document ferro-arboard-0.8.1.gem
+  gem install --no-document ferro-arboard-0.8.2.gem
 
 The extension builds with <tt>cargo --locked</tt>, so it compiles the
 exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
@@ -249,7 +249,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.8.1.gem -- --features=wayland-data-control
+  gem install ferro-arboard-0.8.2.gem -- --features=wayland-data-control
 
 --
 SPDX-SnippetEnd

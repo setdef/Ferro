@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-06
+
 ### Added
 
 - std's `Error` on `Error`: `source`, which answers `nil`, and the class method `Error.description(error)`, which answers std's default text for any variant and warns as deprecated. It is a class method because `Error::Unknown` has a field named `description`. `cause` stays Ruby's `Exception#cause`.
@@ -185,7 +187,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.2...HEAD
+[0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.0
 [0.7.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.4
