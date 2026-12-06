@@ -730,6 +730,14 @@ from once.
   file 18 s. The gate's `rbs:validate` still validates every declaration
   of each option set.
 
+- **A test that makes the collector run at every allocation stresses only
+  the call it checks.** `ferro-notify_rust`'s test that an `ImageError`
+  keeps its source alive ran 400 calls with `GC.stress` on, a full mark
+  of the heap for each allocation: 3.9 s alone, and killed at the child's
+  40 s limit with ten busy loops per processor added. It stresses the
+  call that raises, six times, and takes 0.1 s alone and 2.6 s under that
+  load; with the fix it checks reverted, it still fails.
+
 Measured on a Linux build machine, from the checkout before and after
 these changes, on one run of the hook's whole load with a busy loop per
 processor added ten times over (a load average of 165 on 16 processors):

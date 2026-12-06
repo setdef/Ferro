@@ -87,6 +87,13 @@ class TestImageError < Minitest::Test
   # allocation reaches both branches of the native layer's `held_source`:
   # an `io::Error` the image crate wraps (a missing file), and any other
   # error (a file that does not decode).
+  #
+  # Only the call that raises runs with the collector stressed, three times
+  # for each branch: a collection at every allocation costs a full mark of
+  # the heap each, so stressing the loop around it as well, two hundred
+  # times, took four seconds alone and past the child's limit under the
+  # hook's load (docs/contributors/design/gate.md, "Tests under the hook's
+  # load"). The freed slot is read after the stress ends.
   def test_the_source_survives_a_collection_while_its_array_is_made
     skip_unless_platform(:linux)
     errors, = in_child(<<~RUBY)
@@ -95,15 +102,20 @@ class TestImageError < Minitest::Test
         path = File.join(dir, "bad.png")
         File.binwrite(path, "not a png")
         missing = File.join(dir, "missing.png")
-        GC.stress = true
+        raise_stressed = lambda do |file|
+          GC.stress = true
+          Ferro::NotifyRust::Image.open(file)
+        rescue Ferro::NotifyRust::ImageError::CantOpen => error
+          error
+        ensure
+          GC.stress = false
+        end
         seen = [path, missing].flat_map do |file|
-          200.times.map do
-            Ferro::NotifyRust::Image.open(file)
-          rescue Ferro::NotifyRust::ImageError::CantOpen => error
+          3.times.map do
+            error = raise_stressed.call(file)
             [error.source.class.name, error.source.message, error.message]
           end
         end
-        GC.stress = false
         seen.uniq.map { |klass, text, message| [klass, text.sub(dir, "DIR"), message.include?(text)] }
       end
     RUBY
