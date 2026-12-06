@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `Error::Unknown.new` raises `TypeError` for a `description` that is no String and answers no `to_str`, where it took any value and `debug` raised `TypeError` later.
-- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; the gem now reads the members of each when it loads.
+- Two Ractors that made the first instances of a `Data` class of the gem at once could fail with `TypeError` ("corrupted struct") on Ruby 4.1.0-preview1; they no longer do.
 
 ## [0.8.1] - 2026-12-05
 

@@ -161,9 +161,8 @@ call whether the clipboard opened there or when the builder was made.
 arboard's `Error` (`src/common.rs:14-53`). The native layer raises each
 with the crate's `Display` text (`src/common.rs:55-65`), and each Ruby
 class also defaults to that text when Ruby code raises it, so a class
-copies arboard's message. `display_text_matches_the_ruby_defaults`, a Rust
-test, pins each copy to the crate, so an arboard release that rewords one
-fails it. `ConversionFailure`'s message keeps arboard's typo ("about the
+copies arboard's message. An arboard release that rewords one must be
+copied. `ConversionFailure`'s message keeps arboard's typo ("about the
 be transferred"). `Unknown` takes the description, keeps it as
 `description`, builds its message in the crate's format
 (`src/common.rs:62`), and answers `deconstruct_keys` with that field by the
@@ -177,7 +176,7 @@ defines: `source` answers `nil`, since no variant holds an error;
 Display`, and warns as a deprecated method does (`warn` with `uplevel: 1`
 and `category: :deprecated`, std's note after the name); and `cause` is
 Ruby's `Exception#cause`, which the gem leaves alone. The native layer
-calls the methods on the crate's value for the variant (`error_std`), and
+calls the methods on the crate's value for the variant, and
 the base `Error`, which is no variant, answers as any variant does, since
 the impl is the same for every one.
 
@@ -194,8 +193,7 @@ text on the others.
 
 arboard's `Error` is `#[non_exhaustive]` (`src/common.rs:19`). A variant a
 later arboard adds raises the base `Error`, with its `Display` text, until
-the gem gives it a class. arboard 3.7.0 has no such variant, so the
-fallback arm in `class_and_message` cannot be reached or tested.
+the gem gives it a class. arboard 3.7.0 has no such variant.
 
 The gem raises built-in classes for breaches of Ruby's rules, as
 `translation.md`'s error rule says: `TypeError` for an argument Rust's
@@ -239,10 +237,10 @@ fidelity.
   when they do not (a width of 2**32 itself counts as zero, so any bytes
   panic). An image with a zero width or height and no bytes passes the
   assertion, so it reaches arboard, which returns `ConversionFailure` for
-  it before it writes anything (`linux/mod.rs:33-35`). The guard used to
-  refuse it too, and on Wayland raised `ConversionFailure` where arboard
-  raises `ClipboardNotSupported` for the Secondary selection before it
-  encodes (`wayland.rs:210-220`).
+  it before it writes anything (`linux/mod.rs:33-35`). The guard lets it
+  through, since arboard's answer differs by backend: on Wayland,
+  arboard raises `ClipboardNotSupported` for the Secondary selection
+  before it encodes (`wayland.rs:210-220`).
 - **Windows.** `set_image` runs the same PNG step
   (`src/platform/windows.rs:132-144`, `:724`), then `add_cf_dibv5` with the
   untruncated `usize` sizes (`:53-121`). Its `flip_v` allocates a row of
@@ -278,19 +276,17 @@ fidelity.
   height * 4` bytes.
 
 The two predicates are compiled for their platforms and, in tests,
-everywhere, so their unit tests run on every system. Off macOS,
-`refused_images_are_ones_arboards_png_encoder_panics_on` gives image's
-encoder each refused shape and checks the assertion's text, and each shape
-the guard lets through and checks that it does not panic, so an arboard or
-image release that stops panicking fails it, and the guard can shrink with
-it. That test is why image `=0.25.10`, with `png`, is a
-dev-dependency off macOS: the version and feature arboard already pulls
+everywhere, so their unit tests run on every system. The guard copies
+image's assertion, so an arboard or image release that stops panicking
+lets it shrink; off macOS, image's encoder is the answer key, which is
+why image `=0.25.10`, with `png`, is a dev-dependency off macOS: the
+version and feature arboard already pulls
 there, which adds no crate to the lockfile.
 
-On macOS only the predicates' unit tests pin the guard. Driving arboard
-into a real panic through a real clipboard in the test process is not safe
-there: such a test crashed CI's macOS runner with `SIGSEGV`, for a reason
-not established. Both panics come from `image_from_pixels`
+On macOS, driving arboard into a real panic through a real clipboard in
+the test process is not safe: it crashed CI's macOS runner with
+`SIGSEGV`, for a reason not established. Both panics come from
+`image_from_pixels`
 (`osx.rs:58-69`, `:86`), outside any autorelease pool. The guard and the
 panic capture are both needed: without the guard, an empty buffer reaches
 arboard's unwrap, and `capture` raises `arboard panicked: called
@@ -376,8 +372,7 @@ instance itself, as the `Copy` row of the translation table has it, and
 `clone(freeze: false)` raises `ArgumentError`. The enum has no fields,
 so Rust code casts a selection to an integer with `as u8`, and `to_i`
 answers what the native layer's cast gives, by the translation table's
-fieldless-enum row; `linux_clipboard_kind_as_u8_counts_the_variants_from_zero`
-pins the crate's order.
+fieldless-enum row, so it follows the crate's order.
 
 ### Debug
 
@@ -440,8 +435,8 @@ seconds on the monotonic clock, the number
 `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers, and anything
 else raises `TypeError` naming `Numeric`. At the terminal call, `Set`
 passes the seconds remaining, and the native layer adds them to
-`Instant::now()`, or subtracts them for a deadline in the past
-(`deadline` in `lib.rs`), as a Rust caller builds an `Instant` with
+`Instant::now()`, or subtracts them for a deadline in the past, as a
+Rust caller builds an `Instant` with
 `Instant::now() + Duration` or `- Duration`. `wait_until` makes the same
 subtraction at the call to check the deadline, so it raises where Rust
 panics, when the `Instant` is built, and the builder stays as it was; the
@@ -449,10 +444,9 @@ terminal call checks again, as the clock has moved. With a deadline in the past,
 the write waits for nothing, as with a past `Instant`. A NaN or infinite
 deadline, either way, and one further ahead or behind than an `Instant`
 reaches, raises `RangeError` with the text Rust panics with for it, since
-Rust code could not build such an `Instant` without panicking:
-`deadline_refusals_carry_the_panics_text` drives those panics
-(`Duration::from_secs_f64`, `Instant + Duration`, `Instant - Duration`)
-and checks that the texts match. A past deadline is the `Instant` that
+Rust code could not build such an `Instant` without panicking
+(`Duration::from_secs_f64`, `Instant + Duration`, `Instant - Duration`).
+A past deadline is the `Instant` that
 far back, not `now`: treating every past deadline as `now` would accept
 `-Infinity` and any deadline before the clock's range, which no Rust
 caller can pass.
@@ -510,10 +504,10 @@ module of `lib.rs`, holds that choice.
 
 A thread that retakes the GVL waits out a time slice for each other thread
 that wants it, a cost Ruby's maintainers note for short calls (Ruby v4.0.9
-`thread.c:1721-1723`). The gem once kept the GVL for writes and clears to
-spare a busy program that cost, but a write or clear that waits on the X
+`thread.c:1721-1723`). Keeping the GVL for writes and clears would spare
+a busy program that cost, but a write or clear that waits on the X
 server, on another program that holds the Windows clipboard, or on the
-pasteboard server then stalled every Ruby thread for as long, which the
+pasteboard server would stall every Ruby thread for as long, which the
 error rule does not allow.
 
 How long a macOS or Windows read waits was measured, since the choice
@@ -528,10 +522,7 @@ seconds; after 30 seconds Windows gave up, and the read raised
 `ContentNotAvailable`. The counting thread made no progress during any of
 the reads. Both ran arboard 3.7.0, on Ruby 4.1.0-preview1 (macOS) and
 RubyInstaller's head build of 4.1.0dev (Windows). So reads release the
-GVL on every system. `test_a_read_that_waits_for_the_owner_lets_other_threads_run`
-plays such an owner on macOS, through JavaScript for Automation, and on
-Windows, through Fiddle, and checks that another thread runs while the read
-waits.
+GVL on every system.
 
 ### Running without the GVL
 
@@ -707,16 +698,12 @@ the runs showed a need for. Linux has no gate: its runs were clean, and a
 other `Clipboard` in the process.
 
 Ractors that each open a `Clipboard` reach arboard together too, since
-each Ractor has a GVL of its own, and take the same turns. The desktop
-tests in `test_system_lock.rb` run four threads, and four Ractors, each
-with a `Clipboard`, through 100 writes and reads in a child process, so a
-crash fails the test and leaves the suite running. Without the gate, on
-Windows each child ended with `SIGSEGV`; on macOS the Ractors' child
-aborted, and the threads' child printed `NSPasteboard` errors and raised
+each Ractor has a GVL of its own, and take the same turns. Without the
+gate, four threads, or four Ractors, each with a `Clipboard`, through
+100 writes and reads, crash: on Windows with `SIGSEGV`; on macOS the
+Ractors abort, and the threads print `NSPasteboard` errors and raise
 `Error::Unknown` (`NSPasteboard#writeObjects: returned false`) from a
-write. With it, both pass on both systems. The gate's Rust test
-(`lock.rs`) shows that two locks sharing one take turns among them, and
-that a lock with a gate of its own does not.
+write.
 
 ### A write that waits
 
@@ -772,7 +759,7 @@ GVL back. A panic in the write is caught on the thread, as any call's is,
 and raises `Ferro::Arboard::Error` in the caller; the turn ends as the
 panic unwinds past it. The thread gets the write over a channel only once
 it has started, so if no thread can start, the write runs on the calling
-thread, as it did before the gem had such a thread, and an interrupt then
+thread, and an interrupt then
 takes effect when it returns.
 
 The exit's wait for clipboards dropping on threads of their own ("A
@@ -867,8 +854,8 @@ the GVL in the free function, so on Linux `BackgroundDrop`
 (`background_drop.rs`) moves arboard's whole clipboard to a thread of its
 own and drops it there. The thread owns the contents until arboard's drop
 ends, so they stay served until the manager has them, as they do when
-arboard drops in place. If no thread can start, the clipboard drops in the
-free function, as it did before. At a normal exit Ruby frees every
+arboard drops in place. If no thread can start, the clipboard drops in
+the free function. At a normal exit Ruby frees every
 clipboard and then destroys its VM, and a process that ended there would
 end a drop still running, so the contents would never reach the manager.
 So `Init_` registers a function with `ruby_vm_at_exit`, which Ruby calls
@@ -880,9 +867,7 @@ child that `fork` made inherits the count but not the threads, so the
 function waits only in the process that loaded the extension. Only Linux
 drops this way: on Windows arboard's clipboard holds nothing
 (`windows.rs:535-537`), and on macOS dropping it releases the pasteboard
-object. `test_dropping_the_last_clipboard_waits_for_the_manager_off_the_collector`
-and `test_contents_reach_a_clipboard_manager_when_the_program_exits` play
-a clipboard manager through Xlib to show both halves. `SetExtLinux#wait` serves the contents until another
+object. `SetExtLinux#wait` serves the contents until another
 program takes them, and arboard's `examples/daemonize.rs` runs it in a
 separate process so the contents outlive the program; `SetExtLinux#wait`'s
 RDoc shows the Ruby form.
