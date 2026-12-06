@@ -7,15 +7,11 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 # Translating a Crate to Ruby
 
 A Ferro gem mirrors its crate one to one
-([`repository.md`](repository.md)). Fidelity to the crate comes first,
-then what Ruby the language can express, then Ruby culture, as
-AGENTS.md's design precedence orders them. A gem differs from its crate
-only where Ruby cannot do what Rust does, and it translates each Rust
-construct that has no Ruby meaning, never ports it. This document holds
-the translations every gem makes, so that each gem makes them the same
-way, with the reason for each where a reader would not guess it. A case
-the table does not cover is a design decision: write it in the gem's
-design document and in the RDoc a user reads.
+([`repository.md`](repository.md)), and translates each Rust construct
+that has no Ruby meaning rather than porting it, in the order of
+precedence AGENTS.md gives. This document holds the translations every
+gem makes, so that each gem makes them the same way, with the reason for
+each where a reader would not guess it.
 
 ## The table
 
@@ -400,55 +396,30 @@ Tokra's
 [ADR 012](https://github.com/setdef/Tokra/blob/trunk/doc/contributors/adr/012.md)
 records.
 
-## Platform items
-
-The native layer reports the platform it was built for, so the gem's
-Ruby defines a platform trait's module exactly where the crate compiles
-the trait.
-
 ## Ractors
 
 Beyond the rows for sending a value, a gem marks its extension
 Ractor-safe only where the crate's types allow calls from any thread,
-and leaves where an object lives to the project that uses it. Two traps
-are Ferro's to handle at load.
-
-magnus finds the Ruby class of each type a gem wraps the first time Ruby
-wraps one, under a `OnceLock`. Ractors that each make their first object
-at once leave one to look the class up, which may wait at a GC barrier,
-while the rest wait in the lock without joining it, and the process
-hangs. So `Init_` resolves every lookup on the main Ractor, and each
-gem's test helper calls `ClassLookups.watch`, which fails a test in
-which magnus looks a class up.
-
-Ruby copies the members of a `Data` class onto a subclass the first time
-anything reads them, and two Ractors that make the first instances at
-once can read them half written, so `Data#initialize` raises "corrupted
-struct" (setdef/Ferro#262). So a gem that defines a `Data` subclass ends
-its load with `DataMembers.resolve`, which makes those reads on the main
-Ractor, and each gem's test helper calls `DataMembers.watch`, which fails
-for each subclass whose members the load left unread. A test that raced
-Ractors would fail only by chance, and not at all on a Ruby without the
-fault. Each gem carries its own copy, since no gem depends on another.
+and leaves where an object lives to the project that uses it. Two races
+at load are Ferro's to prevent in every gem: magnus's first lookup of a
+wrapped type's class, and Ruby's first read of a `Data` subclass's
+members. `tasks/class_lookups.rb` and `tasks/data_members.rb` explain
+each, and every gem's test helper loads both, so a gem whose load leaves
+either unresolved fails its suite.
 
 ### Ruby 4.0's Ractor barrier on Windows
 
 On Windows, Ruby 4.0 can hang a process in which a Ractor starts a
-garbage collection, with no gem loaded: the VM barrier waits for every
-Ractor to count as blocking, and a thread sleeping through `sleep` or
-`Queue#pop` never counts there, as it does on POSIX. Ruby 4.1 replaced
-the Windows scheduler with the POSIX one. Minitest's executor threads
-and the test watchdog keep threads asleep in a test process, so each
-gem's Ractor tests run their scripts in a child Ruby on Windows, and
-each gem's README warns Windows users on Ruby 4.0.
+garbage collection while another thread sleeps, with no gem loaded;
+Ruby 4.1 replaced the Windows scheduler that has the fault. Minitest and
+the test watchdog keep threads asleep, so every gem's Ractor tests run
+their scripts in a child Ruby on Windows, and every gem's README warns
+Windows users on Ruby 4.0.
 
 ## Ruby's `Time` and `Date`
 
-ferro-time binds the time crate as `Ferro::Time`, with the crate's
-`Date` as `Ferro::Time::Date`. Every Ferro gemspec loads its
-`version.rb`, so wherever ferro-time is in a bundle, a bare `Time`
-inside `module Ferro` resolves to it instead of Ruby's class. So code
-inside `module Ferro`, in every gem but ferro-time, writes `::Time` and
-`::Date`, in `lib/` and in `sig/`. RuboCop refuses a bare one in Ruby,
-and a tooling test refuses one in the signatures. A later gem whose
-module name shadows another core constant adds that name to both.
+ferro-time's `Ferro::Time` and `Ferro::Time::Date` shadow Ruby's classes
+inside `module Ferro` wherever ferro-time is bundled, so every other gem
+writes `::Time` and `::Date`, as `.rubocop.yml` explains and enforces
+for `lib/` and a tooling test for `sig/`. A later gem whose module name
+shadows another core constant adds that name to both.
