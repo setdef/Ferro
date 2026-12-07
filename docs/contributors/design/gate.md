@@ -217,7 +217,8 @@ fails. shields.io's GitHub Actions badge copies GitHub's. So the
 README's badge is badgen.net's checks badge for `trunk`, which combines
 the check runs of the tip commit and counts a canceled one as passing
 (`pages/api/github.ts` in badgen/badgen.net). It reads "pending" while
-the tip's run builds, and "failing" only when a check failed.
+the tip's run builds, and "failing" only when a check failed. Its label
+reads "checks" unless the URL says `?label=CI`, which the README's does.
 
 Badgen asks GitHub for one page of the tip's check runs, at GitHub's
 default size of 30, so a failure in a 31st check run would not show.

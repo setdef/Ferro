@@ -18,7 +18,7 @@ class TestCiBadge < Minitest::Test
 
   BADGEN_PAGE = 30
 
-  BADGE_URL = "https://badgen.net/github/checks/setdef/Ferro/trunk"
+  BADGE_URL = "https://badgen.net/github/checks/setdef/Ferro/trunk?label=CI"
   RUNS_URL = "https://github.com/setdef/Ferro/actions/workflows/ci.yml?query=branch%3Atrunk"
 
   def test_the_readmes_badge_is_badgens_checks_badge_for_trunk_linking_to_trunks_runs
