@@ -143,7 +143,8 @@ module Ferro
       # Ruby's ::Time standing for Rust's `SystemTime`; the result is in UTC. A
       # ::Time keeps its seconds and nanoseconds since the epoch and drops any
       # finer fraction; on Windows it keeps only whole 100 ns intervals, and a
-      # ::Time before 1601 raises `RangeError` with std's message (the
+      # ::Time before 1601 or after the year 30828 raises `RangeError` with
+      # std's message (the
       # [Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)
       # says more). Where a
       # Rust program panics (stops with an error) because the result is outside
@@ -1015,8 +1016,9 @@ module Ferro
       # `From<OffsetDateTime> for SystemTime`, with Ruby's ::Time
       # standing for `SystemTime`, which has no offset. Where std panics
       # because the instant is outside `SystemTime`'s range (narrower on
-      # Windows, where it starts in 1601), this raises `RangeError` with std's
-      # message. On Windows the ::Time keeps only whole 100 ns intervals of the
+      # Windows, where it starts in 1601 and ends in the year 30828, which
+      # the `large-dates` build's last years pass), this raises `RangeError`
+      # with std's message. On Windows the ::Time keeps only whole 100 ns intervals of the
       # nanoseconds (the [Arguments section of Ferro::Time](rdoc-ref:Ferro::Time@Arguments)
       # says more). Mirrors time's
       # `From<OffsetDateTime> for SystemTime`

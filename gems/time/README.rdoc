@@ -164,7 +164,8 @@ The years range is the crate's +large-dates+ feature, which widens it
 
 On Windows, a Ruby Time crosses into ferro-time as whole 100-nanosecond
 intervals since 1601, so its finer fraction is lost and a Time before 1601
-raises +RangeError+. The
+or after the year 30828 raises +RangeError+, as does a date past the year
+30828 (which only a +large-dates+ build holds) converted to a Time. The
 {Arguments}[rdoc-ref:Ferro::Time@Arguments] section of the reference's
 Ferro::Time page gives the example.
 

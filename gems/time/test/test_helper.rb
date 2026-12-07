@@ -48,6 +48,17 @@ module TimeSuite
   # <tt>#[cfg(feature = "large-dates")]</tt> test branches.
   LARGE_DATES = Ferro::Time::FEATURES.include?("large-dates")
 
+  # The last whole second after the epoch that a Windows SystemTime holds.
+  # Windows counts i64 intervals of 100 ns from 1601 (std's
+  # sys/time/windows.rs, SystemTime::MAX), which end in the year 30828,
+  # 477,580,700 ns into this second.
+  WINDOWS_LAST_SECOND = 910_692_730_085
+
+  # Whether a SystemTime ends before the last date the build holds: on
+  # Windows with large-dates, whose years reach 999,999. Then std refuses
+  # a ::Time or a date past the year 30828 before time can.
+  SYSTEM_TIME_ENDS_FIRST = Gem.win_platform? && LARGE_DATES
+
   # The directory of a crate Cargo unpacked to build this gem, time unless
   # +crate+ names another, at the version its Cargo.lock pins. Cargo
   # unpacks every crate it builds under its home's <tt>registry/src</tt>;

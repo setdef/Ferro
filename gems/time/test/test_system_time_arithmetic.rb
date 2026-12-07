@@ -50,6 +50,25 @@ class TestSystemTimeArithmetic < Minitest::Test
     assert_equal(-(T::Timestamp.from(utc) - time), time - T::Timestamp.from(utc))
   end
 
+  # A Windows SystemTime ends in the year 30828 and starts in 1601, so a
+  # result past either end is std's panic there; a Unix SystemTime holds it.
+  def test_a_result_past_either_end_of_a_windows_system_time
+    last = ::Time.at(WINDOWS_LAST_SECOND, 477_580_700, :nsec).utc
+    step = Duration.new(0, 100)
+    assert_equal ::Time.at(WINDOWS_LAST_SECOND, 477_580_600, :nsec).utc, last - step
+    first = ::Time.at(-11_644_473_600).utc
+    assert_equal ::Time.at(-11_644_473_599).utc, first + Duration::SECOND
+    if Gem.win_platform?
+      error = assert_raises(RangeError) { last + step }
+      assert_equal "overflow when adding duration to `SystemTime`", error.message
+      error = assert_raises(RangeError) { first - Duration::SECOND }
+      assert_equal "overflow when subtracting duration from `SystemTime`", error.message
+    else
+      assert_equal ::Time.at(WINDOWS_LAST_SECOND, 477_580_800, :nsec).utc, last + step
+      assert_equal ::Time.at(-11_644_473_601).utc, first - Duration::SECOND
+    end
+  end
+
   # A ::Time 12 million years on: a Unix SystemTime holds it and time's
   # From<SystemTime> panics on it; Windows' SystemTime, which ends in the
   # year 30828, cannot hold it, so std refuses it first.

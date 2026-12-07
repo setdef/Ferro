@@ -544,7 +544,7 @@ mod tests {
     use super::{
         difference_from_system, system_from_timestamp, timestamp_from_offset, timestamp_from_system,
     };
-    use crate::system_time::system_time;
+    use crate::system_time::{system_time, ADDING, LAST_HELD};
     use crate::{capture, Failure, Panic};
 
     /// What time panics with for `operation`, if it does.
@@ -678,23 +678,35 @@ mod tests {
 
     #[test]
     fn a_system_time_at_the_ends_of_the_range_converts() {
-        let max = instant(Timestamp::MAX.as_seconds(), 999_999_999);
-        // A Windows `SystemTime` ends in the year 30828, short of the last
-        // date large-dates holds.
-        assert!(max.is_some() || cfg!(all(windows, feature = "large-dates")));
-        let Some(max) = max else {
-            return;
-        };
+        let last_second = Timestamp::MAX.as_seconds();
         assert_eq!(
-            timestamp_from_system(max).expect("in range").as_seconds(),
+            last_second,
             if cfg!(feature = "large-dates") {
                 time::UtcDateTime::MAX.unix_timestamp()
             } else {
                 253_402_300_799
             }
         );
-        let past = instant(Timestamp::MAX.as_seconds() + 1, 0).expect("held");
-        assert!(timestamp_from_system(past).is_err());
+        // The last instant of the build's range, or where this system's
+        // `SystemTime` ends first (Windows with large-dates, in the year
+        // 30828), its own last instant.
+        let (seconds, nanoseconds) = if LAST_HELD.0 < last_second {
+            LAST_HELD
+        } else {
+            (last_second, 999_999_999)
+        };
+        let max = instant(seconds, nanoseconds).expect("held");
+        assert_eq!(
+            timestamp_from_system(max).expect("in range").as_seconds(),
+            seconds
+        );
+        match instant(last_second + 1, 0) {
+            Some(past) => assert!(timestamp_from_system(past).is_err()),
+            None => assert_eq!(
+                refusal(&system_time(last_second + 1, 0)),
+                Some(ADDING.to_owned())
+            ),
+        }
         if let Some(furthest) = instant(i64::MIN, 5) {
             assert!(matches!(
                 timestamp_from_system(furthest),

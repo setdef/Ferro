@@ -134,9 +134,13 @@ module Ferro
   # gem takes a Numeric number of seconds or a Ruby ::Time, as each entry
   # says. A ::Time keeps its nanoseconds, except on Windows, where a
   # `SystemTime` counts whole 100 ns intervals since 1601: a ::Time there keeps
-  # only those, so 123_456_789 ns becomes 123_456_700, and one before 1601
-  # raises `RangeError`. A comparison or a span between a ::Time and a value
-  # loses the same fraction first.
+  # only those, so 123_456_789 ns becomes 123_456_700, and one before 1601 or
+  # after the year 30828 (a Windows `SystemTime` ends there, 477_580_700 ns
+  # into second 910_692_730_085 after the epoch) raises `RangeError` with
+  # std's message, as does a conversion to a ::Time of a date past that
+  # year, which only the `large-dates` build holds. A comparison or a span
+  # between a ::Time and a value loses the same fraction first, and raises
+  # the same `RangeError` for a ::Time outside what a `SystemTime` holds.
   #
   # Text comes in two forms, as in the crate. Every `parse` method, and
   # FormatDescription.parse_borrowed and parse_owned, read the String as

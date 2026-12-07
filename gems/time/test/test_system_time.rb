@@ -116,17 +116,89 @@ class TestSystemTime < Minitest::Test
 
   # time's From<SystemTime> panics past its range; the gem refuses first
   # with time's message. About 12,700 years from 1970 passes year 9999,
-  # and about 1,270,000 years passes year 999,999 of large-dates.
+  # and about 1,270,000 years passes year 999,999 of large-dates. A Windows
+  # SystemTime ends in the year 30828, so with large-dates std refuses
+  # that ::Time before time could.
   def test_a_ruby_time_past_time_s_years_raises_range_error
     seconds = LARGE_DATES ? 40_000_000_000_000 : 400_000_000_000
     error = assert_raises(RangeError) { T::OffsetDateTime.from(::Time.at(seconds)) }
-    assert_equal "overflow adding duration to date", error.message
+    expected = SYSTEM_TIME_ENDS_FIRST ? "overflow when adding duration to `SystemTime`" : "overflow adding duration to date"
+    assert_equal expected, error.message
     error = assert_raises(RangeError) { T::UtcDateTime.from(::Time.at(-seconds)) }
     # Before 1601 std refuses first on Windows (see above).
     expected = Gem.win_platform? ? "overflow when subtracting duration from `SystemTime`" : "overflow subtracting duration from date"
     assert_equal expected, error.message
     assert_raises(RangeError) { T::OffsetDateTime::UNIX_EPOCH == ::Time.at(seconds) }
     assert_raises(TypeError) { T::OffsetDateTime.from(1_546_345_845) }
+  end
+
+  # A Windows SystemTime ends 477,580,700 ns into second 910,692,730,085
+  # after the epoch, in the year 30828, which is past the year 9999. A
+  # ::Time at that instant is a SystemTime on every system: with large-dates
+  # it converts, and without it time refuses it with its own message. A
+  # ::Time a step past it is a SystemTime on Unix, which converts or meets
+  # time's own range the same way, and on Windows std refuses it with its
+  # message before time sees it.
+  def test_a_ruby_time_at_the_end_of_a_windows_system_time_and_a_step_past_it
+    last = ::Time.at(WINDOWS_LAST_SECOND, 477_580_700, :nsec)
+    past = ::Time.at(WINDOWS_LAST_SECOND, 477_580_800, :nsec)
+    {
+      T::OffsetDateTime => "overflow adding duration to date",
+      T::UtcDateTime => "overflow adding duration to date",
+      T::Timestamp => "SystemTime value is out of valid range: ComponentRange { name: \"seconds\", is_conditional: false }",
+    }.each do |klass, range_text|
+      if LARGE_DATES
+        assert_equal last, klass.from(last).to_time, klass.name
+      else
+        assert_equal range_text, assert_raises(RangeError, klass.name) { klass.from(last) }.message, klass.name
+      end
+      if Gem.win_platform?
+        error = assert_raises(RangeError, klass.name) { klass.from(past) }
+        assert_equal "overflow when adding duration to `SystemTime`", error.message, klass.name
+      elsif LARGE_DATES
+        assert_equal past, klass.from(past).to_time, klass.name
+      else
+        assert_equal range_text, assert_raises(RangeError, klass.name) { klass.from(past) }.message, klass.name
+      end
+    end
+  end
+
+  # Rust has no SystemTime to compare with or subtract where Windows holds
+  # none, so a comparison or a span with a ::Time outside what a Windows
+  # SystemTime holds is refused as a conversion is, before the epoch of
+  # 1601 and after the year 30828. A Unix SystemTime holds the earlier one.
+  def test_a_ruby_time_outside_a_windows_system_time_is_refused_in_comparisons_and_spans
+    past = ::Time.at(WINDOWS_LAST_SECOND + 1)
+    before = ::Time.at(-11_644_473_601)
+    [T::OffsetDateTime::UNIX_EPOCH, T::UtcDateTime::UNIX_EPOCH, T::Timestamp::UNIX_EPOCH].each do |value|
+      if Gem.win_platform?
+        [[past, "overflow when adding duration to `SystemTime`"], [before, "overflow when subtracting duration from `SystemTime`"]].each do |time, text|
+          %i[== <=> -].each do |operator|
+            error = assert_raises(RangeError, "#{value.class.name} #{operator}") { value.public_send(operator, time) }
+            assert_equal text, error.message, "#{value.class.name} #{operator}"
+          end
+        end
+      else
+        assert_operator value, :>, before, value.class.name
+        assert_equal Duration.seconds(11_644_473_601), value - before, value.class.name
+      end
+    end
+  end
+
+  # The last date a build holds as a ::Time: a SystemTime holds it on Unix,
+  # and std refuses it on Windows with large-dates, since the year 999,999
+  # is past the year 30828, with the message std panics with.
+  def test_the_last_date_converts_to_a_ruby_time_where_a_system_time_holds_it
+    last = T::UtcDateTime::MAX
+    [last, T::OffsetDateTime.from(last), T::Timestamp.from(last)].each do |value|
+      if SYSTEM_TIME_ENDS_FIRST
+        error = assert_raises(RangeError, value.class.name) { value.to_time }
+        assert_equal "overflow when adding duration to `SystemTime`", error.message, value.class.name
+      else
+        assert_equal last.unix_timestamp, value.to_time.to_i, value.class.name
+        assert_equal last.year, value.to_time.year, value.class.name
+      end
+    end
   end
 
   # Inside module Ferro a bare Time names Ferro::Time once ferro-time is

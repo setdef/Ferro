@@ -158,12 +158,19 @@ class TestTimestamp < Minitest::Test
     error = assert_raises(RangeError) { T::Timestamp.from(west) }
     assert_equal "local datetime out of valid range for `Timestamp`: ComponentRange { name: \"seconds\", is_conditional: false }", error.message
     error = assert_raises(RangeError) { T::Timestamp.from(::Time.at(PAST_LAST_YEAR)) }
-    assert_equal "SystemTime value is out of valid range: ComponentRange { name: \"seconds\", is_conditional: false }", error.message
+    # A Windows SystemTime ends in the year 30828, so with large-dates std
+    # refuses this ::Time before time can.
+    expected = SYSTEM_TIME_ENDS_FIRST ? "overflow when adding duration to `SystemTime`" : "SystemTime value is out of valid range: ComponentRange { name: \"seconds\", is_conditional: false }"
+    assert_equal expected, error.message
     assert_raises(RangeError) { T::Timestamp.from(::Time.at(-(2 ** 63), 5, :nsec)) }
+    # A Windows SystemTime holds nothing near the ends of i64 seconds, so
+    # std refuses these ::Times before time sees them.
+    before = "overflow when subtracting duration from `SystemTime`"
+    after = "overflow when adding duration to `SystemTime`"
     converting = "overflow converting `std::time::Duration` to `time::SignedDuration`: ConversionRange"
-    assert_refused(converting) { T::Timestamp::MIN - ::Time.at(-(2 ** 63)) } unless Gem.win_platform?
-    assert_refused("overflow when subtracting durations") { T::Timestamp::MIN - ::Time.at((2 ** 63) - 1) } unless Gem.win_platform?
-    assert_refused("overflow when adding durations") { T::Timestamp::MAX - ::Time.at(-(2 ** 63) + 1) } unless Gem.win_platform?
+    assert_refused(Gem.win_platform? ? before : converting) { T::Timestamp::MIN - ::Time.at(-(2 ** 63)) }
+    assert_refused(Gem.win_platform? ? after : "overflow when subtracting durations") { T::Timestamp::MIN - ::Time.at((2 ** 63) - 1) }
+    assert_refused(Gem.win_platform? ? before : "overflow when adding durations") { T::Timestamp::MAX - ::Time.at(-(2 ** 63) + 1) }
   end
 
   def test_what_does_not_panic_answers

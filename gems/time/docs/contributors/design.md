@@ -200,6 +200,23 @@ time-macros accepts, so `Ferro::Time.format_description` and
 `parse_owned` disagree there. The gem keeps both answers, since the
 crate is the answer key.
 
+On Windows, a `SystemTime` is an `i64` count of 100 ns intervals from
+1601, so it ends in the year 30828, 477,580,700 ns into second
+910,692,730,085 after the epoch (std `sys/time/windows.rs`,
+`SystemTime::MAX`). large-dates holds years up to 999,999. A Rust
+program can make no `SystemTime` for a `::Time` or a date past the
+year 30828, so the gem treats it as it treats one before 1601: it
+raises `RangeError` with the text std panics with, "overflow when adding
+duration to `SystemTime`" or "overflow when subtracting duration from
+`SystemTime`", which `UNIX_EPOCH + duration` gives a Rust caller. That
+covers every conversion, comparison, and span between a `::Time` and a
+date type, and `::Time` arithmetic with a `SignedDuration`. std refuses
+before time can, so a `::Time` past the year 30828 raises std's text
+on Windows, where Unix converts it or meets time's "overflow adding
+duration to date". Under large-dates time's `From<SystemTime>` cannot
+panic on a Windows `SystemTime`, so the gem refuses nothing there on
+time's behalf.
+
 ## Builds and dependencies
 
 The extension depends on these, and nothing else:

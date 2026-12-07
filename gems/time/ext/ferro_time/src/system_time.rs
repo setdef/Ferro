@@ -41,6 +41,19 @@ pub const SUBTRACTING: &str = "overflow when subtracting duration from `SystemTi
 
 // SPDX-SnippetEnd
 
+/// The latest instant a `SystemTime` of this system holds, as seconds and
+/// nanoseconds after the epoch. Unix counts `i64` seconds. Windows counts
+/// `i64` intervals of 100 ns from 1601 (std `sys/time/windows.rs`,
+/// `SystemTime::MAX`), which end 910,692,730,085 s and 477,580,700 ns
+/// after the epoch, in the year 30828, short of the year 999,999 that
+/// large-dates holds.
+#[cfg(test)]
+pub const LAST_HELD: (i64, u32) = if cfg!(windows) {
+    (910_692_730_085, 477_580_700)
+} else {
+    (i64::MAX, 999_999_999)
+};
+
 /// The `SystemTime` `seconds` and `nanoseconds` after the epoch name, as
 /// `UNIX_EPOCH + Duration` or `UNIX_EPOCH - Duration` would build it.
 pub fn system_time(seconds: i64, nanoseconds: u32) -> Result<SystemTime, Failure> {
@@ -373,7 +386,10 @@ pub fn define(native: RModule) -> Result<(), Error> {
 mod tests {
     use std::time::{Duration, SystemTime};
 
-    use super::{offset_from, since_epoch, system_time, utc_from, ADDING, SUBTRACTING};
+    use super::{
+        offset_from, since_epoch, system_from_offset, system_from_utc, system_time, utc_from,
+        ADDING, LAST_HELD, SUBTRACTING,
+    };
     use crate::{capture, Failure, Panic};
     use time::{OffsetDateTime, UtcDateTime};
 
@@ -384,6 +400,11 @@ mod tests {
     } else {
         400_000_000_000
     };
+
+    /// The latest second after the epoch that `FAR` reaches in a
+    /// `SystemTime` of this system: `FAR` where the system holds it, and
+    /// where it ends first (Windows with large-dates), its own last second.
+    const FARTHEST: i64 = if FAR < LAST_HELD.0 { FAR } else { LAST_HELD.0 };
 
     fn panic_of<T: std::fmt::Debug>(operation: impl FnOnce() -> T) -> String {
         match capture(operation) {
@@ -495,21 +516,88 @@ mod tests {
         }
     }
 
-    /// A Windows `SystemTime` ends in the year 30828, short of the last
-    /// date large-dates holds, so no `SystemTime` is past this build's
-    /// range there.
-    #[cfg(not(all(windows, feature = "large-dates")))]
+    /// `theirs`, what time did, and `ours`, what the gem does, agree: the
+    /// gem answers what time answers, or refuses with the text time
+    /// panicked with. Time panics exactly where `panics` says.
+    fn agree<T: std::fmt::Debug + PartialEq>(
+        theirs: Result<T, Panic>,
+        ours: Result<T, Failure>,
+        panics: bool,
+    ) {
+        match theirs {
+            Ok(value) => {
+                assert!(!panics, "time answered {value:?}");
+                assert_eq!(ours.expect("answers"), value);
+            }
+            Err(Panic(message)) => {
+                assert!(panics, "time panicked: {message}");
+                assert_eq!(refusal(ours), message);
+            }
+        }
+    }
+
+    /// The last instant, and a step past it, which no `SystemTime` of this
+    /// system holds.
+    #[test]
+    fn the_last_instant_a_system_time_holds_is_where_it_ends() {
+        let last = system_time(LAST_HELD.0, LAST_HELD.1).expect("held");
+        assert_eq!(last.checked_add(Duration::from_nanos(100)), None);
+        if cfg!(windows) {
+            assert_eq!(refusal(system_time(LAST_HELD.0, LAST_HELD.1 + 100)), ADDING);
+            assert_eq!(refusal(system_time(LAST_HELD.0 + 1, 0)), ADDING);
+        }
+    }
+
+    /// time's `From<SystemTime>` at the farthest `SystemTime` this system
+    /// holds toward `FAR`. Where the system holds `FAR`, time panics, since
+    /// it is past this build's range, and the gem refuses with the panic's
+    /// text. Where the system ends first (Windows with large-dates, in the
+    /// year 30828, short of the year 999,999), no `SystemTime` is past the
+    /// range, so time answers and the gem answers the same.
     #[test]
     fn from_system_time_refuses_what_time_panics_on() {
-        let far = system_time(FAR, 0).unwrap();
-        assert_eq!(
-            refusal(offset_from(far)),
-            panic_of(|| OffsetDateTime::from(far))
+        let far = system_time(FARTHEST, 0).unwrap();
+        let past_the_range = FARTHEST == FAR;
+        agree(
+            capture(|| OffsetDateTime::from(far)),
+            offset_from(far),
+            past_the_range,
         );
-        assert_eq!(refusal(utc_from(far)), panic_of(|| UtcDateTime::from(far)));
+        agree(
+            capture(|| UtcDateTime::from(far)),
+            utc_from(far),
+            past_the_range,
+        );
         let near = system_time(-1, 999_999_900).unwrap();
         assert_eq!(offset_from(near).unwrap(), OffsetDateTime::from(near));
         assert_eq!(offset_from(near).unwrap().unix_timestamp_nanos(), -100);
+    }
+
+    /// time's `From<OffsetDateTime>` and `From<UtcDateTime> for SystemTime`
+    /// at the ends of the build's range. std panics where this system's
+    /// `SystemTime` ends first, which is before the first date on Windows
+    /// and, with large-dates, before the last, and the gem refuses with
+    /// std's text.
+    #[test]
+    fn a_date_time_converts_to_a_system_time_where_one_exists() {
+        let ends_first = cfg!(all(windows, feature = "large-dates"));
+        for (utc, panics) in [
+            (UtcDateTime::UNIX_EPOCH, false),
+            (UtcDateTime::MAX, ends_first),
+            (UtcDateTime::MIN, cfg!(windows)),
+        ] {
+            let offset = OffsetDateTime::from(utc);
+            agree(
+                capture(|| SystemTime::from(offset)),
+                system_from_offset(offset),
+                panics,
+            );
+            agree(
+                capture(|| SystemTime::from(utc)),
+                system_from_utc(utc),
+                panics,
+            );
+        }
     }
 
     /// Before 1601 a Windows `SystemTime` does not exist, so std refuses it
