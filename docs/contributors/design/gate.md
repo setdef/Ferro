@@ -391,3 +391,26 @@ The runner image is in the Cargo cache's key on x64 Windows alone
 ([`repository.md`](repository.md), "Precompiled gems"): in the key of a
 Linux build it left a second 470 MB copy behind each time GitHub updated
 the image, for a build that runs in a pinned container.
+
+## The README's CI badge
+
+GitHub's workflow badge shows the newest finished run on `trunk`, counts
+a canceled run as failing, and has no setting to skip one. A run waiting
+behind the one in progress is canceled when a newer push arrives
+(`ci.yml`, the comment above `concurrency`), so the newest finished run
+is often a canceled one and the badge reads "failing" while no run
+fails. shields.io's GitHub Actions badge copies GitHub's. So the
+README's badge is badgen.net's checks badge for `trunk`, which combines
+the check runs of the tip commit and counts a canceled one as passing
+(`pages/api/github.ts` in badgen/badgen.net). It reads "pending" while
+the tip's run builds, and "failing" only when a check failed. Its label
+reads "checks" unless the URL says `?label=CI`, which the README's does.
+
+Badgen asks GitHub for one page of the tip's check runs, at GitHub's
+default size of 30, so a failure in a 31st check run would not show.
+`test/tasks/test_ci_badge.rb` counts the check runs `ci.yml` makes for a
+`trunk` commit, a job's matrix expanded and a call to Cutter's release
+workflow counted as its one job, and fails past 30. When a change adds
+jobs and the count passes 30, move work into existing jobs, as the
+option sets and three precompiled builds were; do not raise the limit,
+which is Badgen's.
