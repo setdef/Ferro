@@ -113,6 +113,23 @@ class TestCiRelease < Minitest::Test
     assert_includes step.fetch("run"), '"$IMAGE"'
   end
 
+  # The Actions caches share 10 GB, so each cache is written only where a
+  # hit saves more than its size costs (docs/contributors/design/gate.md,
+  # "The Actions caches"): mise-action's is off everywhere, and Cargo's
+  # output is kept only by the builds a matrix entry marks cargo_cache.
+  def test_only_marked_builds_keep_cargos_output_and_no_mise_cache_is_kept
+    %w[gate precompiled].each do |name|
+      steps = @jobs.fetch(name).fetch("steps")
+      cargo = steps.select { |step| step.dig("with", "path") == "tmp/cargo-target" || step.fetch("run", "").include?("FERRO_CARGO_TARGET=") }
+
+      assert_equal 2, cargo.size, name
+      cargo.each { |step| assert_includes step.fetch("if"), "matrix.cargo_cache", "#{name}: #{step['name'] || step['uses']}" }
+      steps.select { |step| step.fetch("uses", "").start_with?("jdx/mise-action") }.each do |step|
+        assert_equal false, step.dig("with", "cache"), "#{name}: #{step['name'] || step['uses']} keeps mise's cache"
+      end
+    end
+  end
+
   def test_cutter_is_pinned_by_commit
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end

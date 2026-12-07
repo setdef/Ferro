@@ -89,13 +89,17 @@ jobs:
           # runner and architecture they would build on in a job of their
           # own (docs/contributors/design/repository.md, "Precompiled
           # gems"). On a tag's run they build the tagged gem's, on their own
-          # system's runner.
+          # system's runner. cargo_cache marks the platforms whose build
+          # keeps Cargo's output in a cache; the others save too little for
+          # their size (docs/contributors/design/gate.md, "The Actions
+          # caches").
           - os: macos-latest
             ruby: "4.1"
             precompiled: arm64-darwin
           - os: windows-latest
             ruby: "4.1"
             precompiled: x64-mingw-ucrt
+            cargo_cache: true
     defaults:
       run:
         shell: bash
@@ -129,14 +133,18 @@ jobs:
           ruby=$(sed -n 's/^ruby = { version = "\([^"]*\)".*/\1/p' mise.toml)
           python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
+          # The runner image's version, which GitHub sets in the environment
+          # of its own runners, joins the key of the Cargo cache where the
+          # image holds an input of the build: on x64 Windows, the LLVM that
+          # bindgen reads libclang from. Elsewhere it would only leave a
+          # second copy of the cache behind each time GitHub updates the image.
+          image=
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
-            # The runner image's version, which GitHub sets in the
-            # environment of its own runners: the C compiler and libraries
-            # that crates' build scripts use come from it.
-            echo "runner_image=${ImageVersion:-}"
+            echo "runner_image=$image"
             # Each gem is its own Cargo workspace, compiling into the shared
             # target directory (docs/contributors/design/repository.md).
             echo "workspaces<<EOF"
@@ -213,6 +221,7 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ${{ matrix.ruby == '4.0' && 'ruby' || 'http:rubyinstaller-head' }} http:msys2-zlib http:msys2-libgcc http:msys2
+          cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -397,17 +406,18 @@ jobs:
       # which see the checkout at the same path. It is set after the gate,
       # whose builds keep theirs in the shared target folder.
       - name: Set the precompiled build's variables
-        if: env.GEMS != ''
+        if: env.GEMS != '' && matrix.cargo_cache
         run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
       # the one the build runs on: built from source on macOS and Linux,
-      # inside the image on Linux, which is part of the key, and unpacked
-      # from RubyInstaller's archives on Windows. The list's
+      # inside the image on Linux, which is part of the key. The list's
       # stamp in each Ruby's folder makes a changed pin build it again; the
-      # downloads it made them from stay out.
+      # downloads it made them from stay out. Windows unpacks
+      # RubyInstaller's archives in seconds, which a restore takes as long
+      # to do, so it keeps none.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != ''
+        if: env.GEMS != '' && runner.os != 'Windows'
         with:
           path: |
             tmp/rubies
@@ -419,7 +429,7 @@ jobs:
       # the precompiled job's cache is
       # (docs/contributors/design/repository.md, "Precompiled gems").
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != ''
+        if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
           key: precompiled-cargo-${{ matrix.precompiled }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
@@ -440,6 +450,7 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ruby rust
+          cache: false
 
       # The tag's own files name the release before it, since Cutter raises
       # the version once it has released, so the gem is built with the
@@ -643,7 +654,9 @@ jobs:
         # (docs/contributors/design/repository.md, "Precompiled gems"). mise
         # installs each with the tools mise.toml pins for its architecture:
         # ARM64's MSYS2 is CLANGARM64, and its Ruby loads with no libgcc DLL
-        # beside zlib's.
+        # beside zlib's. cargo_cache marks the platforms whose build keeps
+        # Cargo's output in a cache; the others save too little for their
+        # size (docs/contributors/design/gate.md, "The Actions caches").
         include:
           - runner: ubuntu-24.04-arm
             platform: aarch64-linux-gnu
@@ -653,13 +666,16 @@ jobs:
             platform: x86_64-linux-musl
             script: musl-gem.sh
             image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
+            cargo_cache: true
           - runner: ubuntu-24.04-arm
             platform: aarch64-linux-musl
             script: musl-gem.sh
             image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
+            cargo_cache: true
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
             mise: http:rubyinstaller-head http:msys2-zlib http:msys2
+            cargo_cache: true
     defaults:
       run:
         shell: bash
@@ -672,13 +688,15 @@ jobs:
       - name: Set the build's variables
         env:
           GEMS_LISTED: ${{ needs.choose_gems.outputs.gems }}
-        run: |
-          echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
-          # Where the build keeps Cargo's output between builds, the folder
-          # the cache below holds. In forward slashes, since Windows' Ruby
-          # and make read this one, and the Linux scripts pass it into
-          # their containers, which see the checkout at the same path.
-          echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
+        run: echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
+
+      # Where the build keeps Cargo's output between builds, the folder the
+      # cache below holds. In forward slashes, since Windows' Ruby and make
+      # read this one, and the Linux scripts pass it into their containers,
+      # which see the checkout at the same path.
+      - name: Set the Cargo cache's folder
+        if: env.GEMS != '' && matrix.cargo_cache
+        run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # Rust and Ruby from mise.toml, as the gate builds with them, the Ruby
       # at that exact version, which runs the build: tasks/precompiled_rubies.yml
@@ -701,14 +719,20 @@ jobs:
             Windows-X64) rust="$rust-x86_64-pc-windows-gnu" ;;
             Windows-ARM64) rust="$rust-aarch64-pc-windows-gnullvm" ;;
           esac
+          # The runner image's version, which GitHub sets in the environment
+          # of its own runners, joins the key of the Cargo cache where the
+          # image holds an input of the build: on x64 Windows, the LLVM that
+          # bindgen reads libclang from. The Linux builds run in container
+          # images the key lists, ARM64 Windows' libclang is the one mise
+          # installs, and elsewhere the version would only leave a second
+          # copy of the cache behind each time GitHub updates the image.
+          image=
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
-            # The runner image's version, which GitHub sets in the
-            # environment of its own runners: the C compiler and libraries
-            # that crates' build scripts use come from it.
-            echo "runner_image=${ImageVersion:-}"
+            echo "runner_image=$image"
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -730,12 +754,13 @@ jobs:
 
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
       # the one the build runs on: built from source on macOS and Linux,
-      # inside the image on Linux, which is part of the key, and unpacked
-      # from RubyInstaller's archives on Windows. The list's
+      # inside the image on Linux, which is part of the key. The list's
       # stamp in each Ruby's folder makes a changed pin build it again; the
-      # downloads it made them from stay out.
+      # downloads it made them from stay out. Windows unpacks
+      # RubyInstaller's archives in seconds, which a restore takes as long
+      # to do, so it keeps none.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != ''
+        if: env.GEMS != '' && runner.os != 'Windows'
         with:
           path: |
             tmp/rubies
@@ -747,14 +772,15 @@ jobs:
       # (docs/contributors/design/repository.md, "Precompiled gems"). Each
       # gem and Ruby has a folder of its own in it, and the key holds
       # everything else the output depends on: the platform, the container
-      # image and runner image, the Rust and the host Ruby, the list of the
-      # other Rubies and the scripts that build them and the container's
-      # tools, and every gem's lockfile. No restore key stands in for a miss,
-      # since a cache of another lockfile would be output of other
-      # dependencies. A cache is saved only when its key missed and the job
-      # passed, so a failed build leaves nothing behind.
+      # image, the runner image where it is an input (the pins step says
+      # where), the Rust and the host Ruby, the list of the other Rubies and
+      # the scripts that build them and the container's tools, and every
+      # gem's lockfile. No restore key stands in for a miss, since a cache
+      # of another lockfile would be output of other dependencies. A cache
+      # is saved only when its key missed and the job passed, so a failed
+      # build leaves nothing behind.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != ''
+        if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
           key: precompiled-cargo-${{ matrix.platform }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
@@ -778,6 +804,7 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ${{ matrix.mise }}
+          cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -839,6 +866,7 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ruby rust
+          cache: false
 
       # The musl image has the Ruby and installs the Rust itself; the
       # runner needs a Ruby only for the next step, which reads the
