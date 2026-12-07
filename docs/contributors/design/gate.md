@@ -161,6 +161,15 @@ well under the watchdog's limit, not after a count of sleeps; checks in
 the test's process what it can check there; and keeps `GC.stress` to the
 one call it checks.
 
+The disk is shared as well. The compiles the hook starts write for
+minutes, and a process that creates or truncates a file on the saturated
+disk waits for it. In runs of the full gate on Linux, a stand-in that
+wrote a log waited 28 s and then 45 s while Ruby, which had started in 2
+ms, waited for it, and creating a file took up to 91 s
+(setdef/Ferro#334). So a test whose child writes files keeps them in
+`/dev/shm`, which is memory, where a script may run there, as
+`TestLinuxDialogs` does with its fake zenity and the logs.
+
 ### Tests that hold gigabytes
 
 Some tests check a String of 2 GiB, the shortest a 32-bit length cannot

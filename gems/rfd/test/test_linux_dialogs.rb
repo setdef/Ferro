@@ -30,9 +30,30 @@ class TestLinuxDialogs < Minitest::Test
     exit "${FAKE_ZENITY_STATUS:-0}"
   SH
 
+  # The folder that holds each test's fake zenity, its logs, and its
+  # sockets: the first of /dev/shm, which is memory, and the system's
+  # temporary folder where a script runs. The pre-push hook compiles every
+  # crate beside the tests, and the disk it saturates then makes a child that
+  # creates or truncates a file there wait, in one run for 28 s and in
+  # another for 45, past CHILD_LIMIT. Memory has no disk to wait for.
+  # Some systems mount /dev/shm without permission to run what is in it,
+  # which the trial script finds out.
+  def self.scratch
+    @scratch ||= ["/dev/shm", Dir.tmpdir].find do |parent|
+      Dir.mktmpdir("ferro-rfd-trial", parent) do |trial|
+        script = File.join(trial, "trial")
+        File.write(script, "#!/bin/sh\n")
+        File.chmod(0o755, script)
+        system(script)
+      end
+    rescue SystemCallError
+      false
+    end
+  end
+
   def setup
     skip_unless_portal
-    @dir = Dir.mktmpdir("ferro-rfd")
+    @dir = Dir.mktmpdir("ferro-rfd", self.class.scratch)
     @bin = File.join(@dir, "bin")
     Dir.mkdir(@bin)
     File.write(File.join(@bin, "zenity"), FAKE_ZENITY)
@@ -82,13 +103,26 @@ class TestLinuxDialogs < Minitest::Test
   # rfd asks zenity for one path per line when it may get several
   # (src/backend/linux/zenity.rs:105-143).
   def test_each_file_dialog_call_asks_zenity_for_its_kind
-    {
+    cases = {
       "pick_files" => [["--file-selection", "--multiple", "--separator=\n"], "/a\n/b", %w[/a /b]],
       "pick_folder" => [%w[--file-selection --directory], "/a\n", "/a"],
       "pick_folders" => [["--file-selection", "--directory", "--multiple", "--separator=\n"], "/a\n/b\n", %w[/a /b]],
       "save_file" => [%w[--file-selection --save --confirm-overwrite], "/a.txt\n", "/a.txt"],
-    }.each do |call, (flags, output, expected)|
-      result, args = answer("Ferro::Rfd::FileDialog.new.#{call}", output:)
+    }
+    # One child makes every call, so the test starts one Ruby, not four:
+    # a call changes the environment its zenity inherits, and reads the
+    # arguments the fake recorded before the next call overwrites them.
+    outputs = cases.transform_values { |(_, output, _)| output }
+    results, = answer(<<~RUBY)
+      #{outputs.inspect}.map do |call, output|
+        ENV["FAKE_ZENITY_OUTPUT"] = output
+        [call, Ferro::Rfd::FileDialog.new.public_send(call), File.read(ENV.fetch("FAKE_ZENITY_LOG")).split("\\0")]
+      end
+    RUBY
+
+    assert_equal cases.keys, results.map(&:first)
+    results.each do |call, result, args|
+      flags, _, expected = cases.fetch(call)
 
       assert_equal expected, result, call
       assert_equal ["--no-markup", *flags], args, call
