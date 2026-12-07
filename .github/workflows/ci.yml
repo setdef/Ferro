@@ -11,8 +11,9 @@
 # releases"). It proves nothing again: the tag task refuses a commit whose
 # trunk run has not passed, so the gate and option jobs start on a tag's run
 # and pass at once, each of their steps skipped and the job on a Linux
-# runner, which leaves the macOS and Windows runners to trunk's runs. They
-# must start, since Cutter counts a skipped job as a failed one.
+# runner, which leaves the macOS and Windows runners to trunk's runs. The
+# precompiled job does the same when the tagged gem has no precompiled
+# build. They must start, since Cutter counts a skipped job as a failed one.
 
 name: CI
 
@@ -492,7 +493,34 @@ jobs:
           GEM: ${{ steps.pins.outputs.gem }}
         run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"
 
-  # The precompiled gems of each gem the Choose the gems step lists, one per
+  # Every gem with a precompiled build, or on a tag's run the tagged gem if
+  # it has one: ferro-url/v0.11.4 names url. The precompiled job reads the
+  # list to build, and to take a Linux runner on a tag's run whose gem has
+  # none, since a job's runner is fixed before any of its steps run.
+  choose_gems:
+    name: Choose the precompiled gems
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      gems: ${{ steps.choose.outputs.gems }}
+    steps:
+      - id: choose
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          gems="url usage_lib kdl"
+          if [ "$REF_TYPE" = tag ]; then
+            gem="${REF_NAME%%/v*}"
+            gem="${gem#ferro-}"
+            case " $gems " in
+              *" $gem "*) gems="$gem" ;;
+              *) gems="" ;;
+            esac
+          fi
+          echo "gems=$gems" >> "$GITHUB_OUTPUT"
+
+  # The precompiled gems of each gem the choose_gems job lists, one per
   # platform, each built on its own platform, run by the Ruby mise.toml pins,
   # with an extension compiled by each Ruby tasks/precompiled_rubies.yml
   # lists for the platform, and installed with no Rust on PATH and loaded on
@@ -501,11 +529,14 @@ jobs:
   # trunk builds every listed gem, so a release finds no fault a run before it could
   # have shown; a run for a release tag builds the tagged gem alone, with
   # the tag's version, and keeps its gems for the release, and builds
-  # nothing for a gem with no precompiled build. The job runs in every run,
-  # since Cutter counts a skipped job as a failed one.
+  # nothing for a gem with no precompiled build, on a Linux runner whatever
+  # its matrix names, so a release of several such gems holds no macOS or
+  # Windows slot. The job runs in every run, since Cutter counts a skipped
+  # job as a failed one.
   precompiled:
     name: Precompiled gems, ${{ matrix.platform }}
-    runs-on: ${{ matrix.runner }}
+    needs: choose_gems
+    runs-on: ${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -560,23 +591,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Every gem with a precompiled build, or on a tag's run the tagged
-      # gem if it has one: ferro-url/v0.11.4 names url.
-      - name: Choose the gems
+      # The gems the choose_gems job listed, in the shell's variable.
+      - name: Set the build's variables
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          GEMS_LISTED: ${{ needs.choose_gems.outputs.gems }}
         run: |
-          gems="url usage_lib kdl"
-          if [ "$REF_TYPE" = tag ]; then
-            gem="${REF_NAME%%/v*}"
-            gem="${gem#ferro-}"
-            case " $gems " in
-              *" $gem "*) gems="$gem" ;;
-              *) gems="" ;;
-            esac
-          fi
-          echo "GEMS=$gems" >> "$GITHUB_ENV"
+          echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
           # Where the build keeps Cargo's output between builds, the folder
           # the cache below holds. In forward slashes, since Windows' Ruby
           # and make read this one, and the Linux scripts pass it into
@@ -877,7 +897,7 @@ jobs:
   # released. Cutter stops on any event but a push or a dispatch, so a
   # pull request's run skips it.
   release:
-    needs: [gate, options, precompiled, package]
+    needs: [gate, options, choose_gems, precompiled, package]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     uses: setdef/Cutter/.github/workflows/release.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
     permissions:

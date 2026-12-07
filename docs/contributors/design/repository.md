@@ -206,8 +206,11 @@ at about 215 build-minutes a tag, and take the organization's
 concurrent-job slots from `trunk`'s runs while they did. Those jobs
 still start, since Cutter counts a skipped job as a failed one, and
 pass at once with each step skipped, on a Linux runner whatever their
-matrix names, as the precompiled job does for a gem with no
-precompiled build.
+matrix names. The precompiled job does the same for a gem with no
+precompiled build. A job's runner is fixed before its steps run, so a
+job before it, `choose_gems`, works out the gems to build, and the
+precompiled job takes a Linux runner for each platform when the list is
+empty.
 
 ### Watching the crates
 

@@ -6,6 +6,8 @@
 #++
 
 require "test_helper"
+require "open3"
+require "tmpdir"
 require "yaml"
 require_relative "../../tasks/ferro_gems"
 
@@ -76,13 +78,12 @@ class TestCiRelease < Minitest::Test
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end
 
-  # The precompiled job builds each gem its Choose the gems step lists, and
-  # a release tag of a gem not listed builds nothing, so a name that is no
+  # The precompiled job builds each gem the choose_gems job lists, and a
+  # release tag of a gem not listed builds nothing, so a name that is no
   # gem, or a gem with no smoke script to run against its installed
   # precompiled gem, would fail every run.
   def test_the_precompiled_job_lists_only_gems_it_can_build_and_check
-    step = @jobs.fetch("precompiled").fetch("steps").find { |candidate| candidate["name"] == "Choose the gems" }
-    listed = step.fetch("run")[/^\s*gems="([^"]*)"$/, 1].split
+    listed = choose_gems("branch", "trunk").split
 
     refute_empty listed
     listed.each do |short_name|
@@ -90,6 +91,38 @@ class TestCiRelease < Minitest::Test
 
       refute_nil ferro_gem, "the precompiled job lists #{short_name}, which is no gem"
       refute_empty ferro_gem.smoke.to_s, "#{short_name} has no smoke script for its precompiled gem"
+    end
+  end
+
+  def test_a_tag_of_a_gem_with_a_precompiled_build_builds_that_gem_alone
+    assert_equal "url", choose_gems("tag", "ferro-url/v0.11.4")
+  end
+
+  def test_a_tag_of_a_gem_with_no_precompiled_build_builds_nothing
+    assert_equal "", choose_gems("tag", "ferro-arboard/v0.3.1")
+  end
+
+  # A job's runner is fixed before its steps run, so the precompiled job
+  # reads the list from a job before it, and takes a Linux runner when the
+  # list is empty: a tag of a gem with no precompiled build then holds no
+  # macOS or Windows runner, and the job still starts for Cutter to count.
+  def test_the_precompiled_job_takes_a_linux_runner_when_it_has_no_gem_to_build
+    job = @jobs.fetch("precompiled")
+
+    assert_equal "choose_gems", job.fetch("needs")
+    assert_equal "${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}", job.fetch("runs-on")
+  end
+
+  private def choose_gems(ref_type, ref_name)
+    script = @jobs.fetch("choose_gems").fetch("steps").first.fetch("run")
+    Dir.mktmpdir do |dir|
+      output = File.join(dir, "output")
+      File.write(output, "")
+      env = { "REF_TYPE" => ref_type, "REF_NAME" => ref_name, "GITHUB_OUTPUT" => output }
+      _, status = Open3.capture2e(env, "bash", "-ec", script)
+
+      assert_predicate status, :success?
+      File.read(output)[/\Agems=(.*)$/, 1]
     end
   end
 end
