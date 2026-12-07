@@ -180,12 +180,12 @@ class TestGateAffected < Minitest::Test
 
     ran = []
     Rake::Task.tasks.each do |task|
-      next if %w[gate:affected gate:with_option_sets test:affected lint:static].include?(task.name)
+      next if %w[gate:affected gate:since gate:with_option_sets test:affected lint:static].include?(task.name)
 
       task.clear_prerequisites.clear_actions
       task.enhance { ran << task.name }
     end
-    %w[gate:affected gate:with_option_sets test:affected lint:static].each do |name|
+    %w[gate:affected gate:since gate:with_option_sets test:affected lint:static].each do |name|
       [[], ["HEAD"]].each do |args|
         ran.clear
         Rake::Task.tasks.each(&:reenable)
@@ -328,9 +328,29 @@ class TestGateAffected < Minitest::Test
     end
   end
 
+  # CI's gate jobs run the whole gate, rake's default task, when no gem has
+  # a base, and otherwise the selection's checks one after another, in the
+  # gate's order, with the desktop allowed. The commit checked out changes
+  # nothing since itself, so only the checks no gem owns run.
+  def test_gate_since_runs_the_whole_gate_or_the_selection_s_checks_in_order
+    assert_equal %w[test:allow_desktop default], answers.fetch("gate:since[]")
+    assert_equal %w[
+      test:allow_desktop
+      test:tooling
+      rubocop:changed
+      steep:no_untyped
+      rdoc:check
+      reuse:lint
+      rust:no_allows
+      pins:check
+    ], answers.fetch("gate:since[HEAD]")
+    assert_equal answers.fetch("gate:since[HEAD]"), answers.fetch("gate:with_option_sets[HEAD]")
+  end
+
   # CI's gate jobs that take the option sets run the whole gate with every
-  # gem's sets for this system beside it: each set starts before the gate's
-  # checks begin, and its desktop tests run after the gate's own.
+  # gem's sets for this system beside it, when no gem has a base: each set
+  # starts before the gate's checks begin, and its desktop tests run after
+  # the gate's own.
   def test_the_gate_with_option_sets_checks_every_gem_s_sets_for_this_system_beside_the_whole_gate
     platform = answers.fetch("platform")
     ran = answers.fetch("gate:with_option_sets[]")

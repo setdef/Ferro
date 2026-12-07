@@ -14,7 +14,8 @@ require_relative "beside"
 # tests that leave the desktop alone and its signature checks in a rake
 # beside the gate's checks, and its desktop tests after the gate's own.
 # The pre-push hook checks the sets of the gems a push changes, and CI's
-# gate jobs check every set of their system ("Option sets in CI").
+# gate jobs check the sets of their system for the gems they check ("Option
+# sets in CI").
 #
 # FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a
 # set writes the gem's extension where the default build writes it, into

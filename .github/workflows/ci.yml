@@ -3,9 +3,14 @@
 
 # The gate contributors run, bundle exec rake, on each operating system a
 # gem binds, on every Ruby release that still gets fixes, and on the Ruby
-# Fledge builds with (docs/contributors/design/repository.md). Every gem
-# runs on every change: the gate is one command across all of them, and
-# with few gems a selective run would save little. A run for a gem's
+# Fledge builds with (docs/contributors/design/repository.md). A run on
+# trunk checks each gem that what changed since the gem's own base can
+# affect, with its option sets and precompiled builds, as the pre-push
+# hook does from the commit a push replaces; a gem's base is the newest
+# commit on which a run checked it and passed, and a run that finds none
+# checks the gem in full. The scheduled run, and a pull request's, check
+# every gem (docs/contributors/design/gate.md, "What a trunk run
+# checks"). A run for a gem's
 # release tag also builds that gem's files, and its last job releases them
 # through Cutter (docs/contributors/design/repository.md, "Versions and
 # releases"). It proves nothing again: the tag task refuses a commit whose
@@ -27,6 +32,14 @@ on:
   # Cutter starts this workflow on the commit that records a release, since
   # a push made with a run's token starts none.
   workflow_dispatch:
+  # Once a day, every gem on trunk's tip, whatever changed: a change from
+  # outside any commit, such as a runner image GitHub moves or a Ruby
+  # patch setup-ruby picks, reaches gems no push changes. GitHub may delay
+  # or drop a scheduled run when many workflows start at once, as at the
+  # start of every hour, so the minute is not on the hour (crate-watch.yml
+  # says more of the schedule event).
+  schedule:
+    - cron: "43 9 * * *"
 
 permissions:
   contents: read
@@ -37,11 +50,13 @@ permissions:
 # cancels an older waiting run when a newer push arrives. Each finished
 # run verifies the newest commit it was given and every commit below it,
 # so runs queued commit by commit, faster than runners clear them, cannot
-# leave trunk unproven. A tag's run releases it, so no push may replace it:
-# its group is its tag. A pull request's group is its ref, and its older
-# runs are cancelled.
+# leave trunk unproven. The scheduled run has a group of its own, since a
+# push would otherwise cancel it while it waited, and a day with steady
+# pushes would check no gem in full. A tag's run releases it, so no push
+# may replace it: its group is its tag. A pull request's group is its
+# ref, and its older runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.ref_type == 'tag') && github.ref || 'trunk' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || (github.event_name == 'pull_request' || github.ref_type == 'tag') && github.ref || 'trunk' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -122,11 +137,13 @@ jobs:
         if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: git config --global core.symlinks true
 
-      # The tags come too, one commit deep: test/tasks/test_changelog_links.rb
+      # The whole history, since the gate diffs each gem's base with the
+      # commit checked, and the tags with it: test/tasks/test_changelog_links.rb
       # reads `git tag` and fails where there are none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: (github.ref_type != 'tag' || env.GEMS != '')
         with:
+          fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
@@ -338,8 +355,11 @@ jobs:
       # passing. A job that fails saves no cache, so the next run could miss
       # it again. 45 minutes leaves the job's 60 for its setup.
       #
-      # A job that takes the option sets runs rake gate:with_option_sets
-      # in the gate's place, which is the gate and the sets beside it. Each
+      # rake gate:since runs the checks for what changed since each gem's
+      # base, which the choose_gems job found, and the whole gate when no
+      # gem has one. A job that takes the option sets runs rake
+      # gate:with_option_sets in its place, which is that and the sets
+      # beside it. Each
       # set builds in a git worktree of its own, so a set's build never
       # replaces the extension the gate tests, and its desktop tests run
       # under this display after the gate's own.
@@ -348,10 +368,10 @@ jobs:
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ matrix.options && 'gate:with_option_sets' || 'default' }}
+          GATE: ${{ format('{0}[{1}]', matrix.options && 'gate:with_option_sets' || 'gate:since', needs.choose_gems.outputs.bases) }}
         run: xvfb-run --auto-servernum bundle exec rake "$GATE"
 
-      # The gate ran each gem's tests against X11. This runs them again on
+      # The gate ran the gems' tests against X11. This runs them again on
       # Wayland, in sway's headless compositor, which has no X server of its
       # own here: a run that needs one gets an Xwayland server that the step
       # starts.
@@ -361,18 +381,20 @@ jobs:
       # it speaks X11 through XWayland. So its tests run first with
       # WAYLAND_DISPLAY and DISPLAY both set, and they fail if the build
       # takes Wayland. Then FERRO_OPTIONS builds arboard with
-      # wayland-data-control, the one build that takes Wayland, and every
+      # wayland-data-control, the one build that takes Wayland, and each
       # gem's tests run with DISPLAY unset, so that a failed Wayland
       # connection fails the tests instead of passing on X11. That build
       # replaces the default one in lib, so it runs last.
       - name: Run the gems' tests under Wayland
-        if: github.ref_type != 'tag' && runner.os == 'Linux'
+        if: github.ref_type != 'tag' && runner.os == 'Linux' && needs.choose_gems.outputs.tested != ''
         timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, "The tasks and the variable").
+        # TESTED names the gems whose tests the gate ran.
         env:
           A: --verbose
           FERRO_DESKTOP: "1"
+          TESTED: ${{ needs.choose_gems.outputs.tested }}
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
@@ -390,27 +412,33 @@ jobs:
           export WAYLAND_DISPLAY="$(basename "$socket")"
           unset DISPLAY
 
-          display=300
-          while [ -e "/tmp/.X$display-lock" ]; do display=$((display + 1)); done
-          Xwayland ":$display" -noreset -nolisten tcp > "$RUNNER_TEMP/xwayland.log" 2>&1 &
-          xwayland=$!
-          for _ in $(seq 50); do
-            [ -S "/tmp/.X11-unix/X$display" ] && break
-            sleep 0.2
-          done
-          [ -S "/tmp/.X11-unix/X$display" ] || { cat "$RUNNER_TEMP/xwayland.log"; echo "::error::Xwayland did not start"; exit 1; }
-          DISPLAY=":$display" bundle exec rake test:ruby:arboard
-          kill "$xwayland"
-          xwayland=
+          case " $TESTED " in
+            *" arboard "*)
+              display=300
+              while [ -e "/tmp/.X$display-lock" ]; do display=$((display + 1)); done
+              Xwayland ":$display" -noreset -nolisten tcp > "$RUNNER_TEMP/xwayland.log" 2>&1 &
+              xwayland=$!
+              for _ in $(seq 50); do
+                [ -S "/tmp/.X11-unix/X$display" ] && break
+                sleep 0.2
+              done
+              [ -S "/tmp/.X11-unix/X$display" ] || { cat "$RUNNER_TEMP/xwayland.log"; echo "::error::Xwayland did not start"; exit 1; }
+              DISPLAY=":$display" bundle exec rake test:ruby:arboard
+              kill "$xwayland"
+              xwayland=
+              ;;
+          esac
 
-          FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake test:ruby
+          set --
+          for gem in $TESTED; do set -- "$@" "test:ruby:$gem"; done
+          FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake "$@"
 
       - name: Run the gate
         if: github.ref_type != 'tag' && runner.os != 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ matrix.options && 'gate:with_option_sets' || 'default' }}
+          GATE: ${{ format('{0}[{1}]', matrix.options && 'gate:with_option_sets' || 'gate:since', needs.choose_gems.outputs.bases) }}
         run: bundle exec rake "$GATE"
 
       # Where the build keeps Cargo's output between builds, the folder the
@@ -502,21 +530,71 @@ jobs:
           path: pkg/*.gem
           if-no-files-found: error
 
-  # Every gem with a precompiled build, or on a tag's run the tagged gem if
-  # it has one: ferro-url/v0.11.4 names url. The precompiled job reads the
-  # list to build, and to take a Linux runner on a tag's run whose gem has
-  # none, since a job's runner is fixed before any of its steps run.
+  # What the run checks (docs/contributors/design/gate.md, "What a trunk
+  # run checks"). A run on trunk, for a push or for Cutter's dispatch,
+  # finds each gem's base: the newest commit it builds on whose run
+  # checked the gem and passed, which that run's package job recorded in
+  # an artifact named for the gems it checked. It reads the repository's
+  # newest 100 artifacts, one request, and a gem whose record is older
+  # than those gets every check, as it does when the request fails. Any
+  # other run checks every gem. The outputs: bases, for the gate's rake
+  # task; checked, the gems every check runs for, which the package job
+  # records; tested, the gems whose tests run, for the Wayland pass; and
+  # gems, those whose precompiled gems the run builds.
+  #
+  # Which gems have a precompiled build is this job's list alone: on a
+  # trunk run, the ones of them the run builds, and on a tag's run the
+  # tagged gem if it has one (ferro-url/v0.11.4 names url). The precompiled
+  # job reads the list to build, and to take a Linux runner on a tag's run
+  # whose gem has none, since a job's runner is fixed before any of its
+  # steps run.
   choose_gems:
-    name: Choose the precompiled gems
+    name: Choose the gems
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       gems: ${{ steps.choose.outputs.gems }}
+      bases: ${{ steps.select.outputs.bases }}
+      checked: ${{ steps.select.outputs.checked }}
+      tested: ${{ steps.select.outputs.tested }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.ref_type != 'tag'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # tasks/checked_runs.rb reads Ruby's standard library alone, so there
+      # is no bundle to install.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        if: github.ref_type != 'tag'
+        with:
+          ruby-version: "4.0"
+
+      - name: Find each gem's base
+        id: select
+        if: github.ref_type != 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ON_TRUNK: ${{ github.ref == 'refs/heads/trunk' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          listing="$RUNNER_TEMP/artifacts.json"
+          echo '{}' > "$listing"
+          if [ "$ON_TRUNK" = true ] && ! gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" > "$listing"; then
+            echo "::warning::GitHub did not list the artifacts, so this run checks every gem"
+            echo '{}' > "$listing"
+          fi
+          ruby tasks/checked_runs.rb "$listing" | tee -a "$GITHUB_OUTPUT"
+
       - id: choose
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          BUILT: ${{ steps.select.outputs.built }}
         run: |
           gems="url usage_lib kdl"
           if [ "$REF_TYPE" = tag ]; then
@@ -526,6 +604,14 @@ jobs:
               *" $gem "*) gems="$gem" ;;
               *) gems="" ;;
             esac
+          else
+            listed=$gems
+            gems=
+            for gem in $listed; do
+              case " $BUILT " in
+                *" $gem "*) gems="${gems:+$gems }$gem" ;;
+              esac
+            done
           fi
           echo "gems=$gems" >> "$GITHUB_OUTPUT"
 
@@ -535,8 +621,10 @@ jobs:
   # lists for the platform, and installed with no Rust on PATH and loaded on
   # each of those Rubies
   # (docs/contributors/design/repository.md, "Precompiled gems"). A run for
-  # trunk builds every listed gem, so a release finds no fault a run before it could
-  # have shown; a run for a release tag builds the tagged gem alone, with
+  # trunk builds each listed gem whose build what changed since the gem's
+  # base can affect, and the scheduled run every listed gem, so a release
+  # meets few faults a run before it could have shown; a run for a release
+  # tag builds the tagged gem alone, with
   # the tag's version, and keeps its gems for the release, and builds
   # nothing for a gem with no precompiled build, on a Linux runner whatever
   # its matrix names, so a release of several such gems holds no macOS or
@@ -824,13 +912,18 @@ jobs:
   # The files a release publishes, in the one artifact the release job
   # names: the tagged gem's source gem, built with the tag's version, and
   # the precompiled gems the precompiled job kept for it. Cutter writes
-  # their SHA256SUMS. A run for trunk builds every gem's source gem and
-  # keeps nothing.
+  # their SHA256SUMS. Any other run builds the source gem of each gem it
+  # checks and keeps nothing for a release. The job starts only once every
+  # gate and precompiled job passed, so a run on trunk records here, last,
+  # the gems it checked, for later runs to find each gem's base by
+  # (docs/contributors/design/gate.md, "What a trunk run checks").
   package:
     name: Release files
-    needs: [gate, precompiled]
+    needs: [choose_gems, gate, precompiled]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      CHECKED: ${{ needs.choose_gems.outputs.checked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -847,7 +940,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          gems=$(cd gems && echo */ | tr -d /)
+          gems=$CHECKED
           if [ "$REF_TYPE" = tag ]; then
             ruby tasks/version_files.rb "$REF_NAME"
             gems="${REF_NAME%%/v*}"
@@ -873,6 +966,25 @@ jobs:
           name: release
           path: release/
           if-no-files-found: error
+
+      # The record a later run finds each gem's base by: its name holds the
+      # gems this run checked in full (tasks/checked_runs.rb reads it), and
+      # GitHub's listing gives the commit and branch of its run. Only a run
+      # on trunk keeps one, never a pull request's or a tag's. A daily run
+      # renews every gem's record, so the records need not outlast a few
+      # days; 30 leaves room for a schedule that stops.
+      - name: Write the record of the gems this run checked
+        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/checked"
+          echo "$GITHUB_SHA $CHECKED" > "$RUNNER_TEMP/checked/record"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
+        with:
+          name: checked ${{ env.CHECKED }}
+          path: ${{ runner.temp }}/checked/record
+          if-no-files-found: error
+          retention-days: 30
 
   # Cutter releases a gem when CI runs for its tag: it checks that every
   # other job of the run passed and that the tag's version is the one the

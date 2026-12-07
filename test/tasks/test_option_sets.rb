@@ -108,7 +108,7 @@ class TestOptionSets < Minitest::Test
     assert_equal 2, gate_runs.size
     gate_runs.each { |run| assert_includes run, '"$GATE"' }
     gate.fetch("steps").select { |step| step["name"].to_s.start_with?("Run the gate") }.each do |step|
-      assert_equal "${{ matrix.options && 'gate:with_option_sets' || 'default' }}", step.dig("env", "GATE")
+      assert_equal "${{ format('{0}[{1}]', matrix.options && 'gate:with_option_sets' || 'gate:since', needs.choose_gems.outputs.bases) }}", step.dig("env", "GATE")
     end
   end
 

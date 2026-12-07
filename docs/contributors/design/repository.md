@@ -166,10 +166,11 @@ finds no cache and compiles every dependency.
 
 A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
 nothing else declares it, since every gem's `FerroGem` already holds what
-the build reads. The gate, `bundle exec rake`, builds none, so every trunk run
-of CI builds them, and a fault only a precompiled build shows turns
-`trunk` red, where at a tag it would stop the release and use its
-version up.
+the build reads. The gate, `bundle exec rake`, builds none, so CI's run
+on `trunk` builds each gem's that what changed can affect, and the
+scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
+checks"). A fault only a precompiled build shows then turns `trunk` red,
+where at a tag it would stop the release and use its version up.
 
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
@@ -203,7 +204,8 @@ RubyGems.org stays a human step.
 
 A release is a tag on a `trunk` commit whose CI run passed, and
 [Cutter](https://github.com/setdef/Cutter) publishes it from the tag's
-run. Nothing commits before the tag, so a release waits on no commit,
+run. A run that left the gem out passed for it too, as of the gem's
+base ([`gate.md`](gate.md), "Releasing a gem a run left out"). Nothing commits before the tag, so a release waits on no commit,
 wherever `trunk` has moved. Cutter takes the version from the gem's
 CHANGELOG by its markers alone, so judging that an entry breaks
 something is the writer's job, when the entry is written. The tag task
