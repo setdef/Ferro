@@ -52,10 +52,12 @@ class TestCiRelease < Minitest::Test
   # GitHub skips a job whose needs include a failed job, and a skipped
   # release job files no issue for a tag that never released. Cutter's own
   # check of the run's jobs stops the release and files it, so the job runs
-  # unless the run was cancelled. A pull request's run still skips it, since
-  # Cutter stops on that event.
-  def test_the_release_job_runs_after_a_failed_job_but_not_for_a_pull_request
-    assert_equal "${{ !cancelled() && github.event_name != 'pull_request' }}", @release.fetch("if")
+  # unless the run was cancelled. A pull request's run and the scheduled run
+  # still skip it, since Cutter stops with an error on any event but a push
+  # or a dispatch, and would turn the run red.
+  def test_the_release_job_runs_after_a_failed_job_but_only_for_a_push_or_a_dispatch
+    assert_equal "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
+      @release.fetch("if")
   end
 
   # A tag's commit passed trunk's run before the tag task accepted it, so

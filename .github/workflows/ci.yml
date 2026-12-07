@@ -1028,11 +1028,12 @@ jobs:
   # each other job of the run, a second release job too. The job runs
   # unless the run was cancelled, since GitHub skips a job that needs a
   # failed one, and then Cutter files no issue for a tag that never
-  # released. Cutter stops on any event but a push or a dispatch, so a
-  # pull request's run skips it.
+  # released. Cutter stops with an error on any event but a push or a
+  # dispatch (its lib/cutter/trigger.rb), so a pull request's run and the
+  # scheduled run skip it.
   release:
     needs: [gate, choose_gems, precompiled, package]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     uses: setdef/Cutter/.github/workflows/release.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
     permissions:
       contents: write
