@@ -249,7 +249,10 @@ newest artifacts in one request to GitHub's API, and
 `trunk` whose commit is the newest the run builds on. GitHub's listing
 gives each artifact's run, branch, and commit, and its order follows
 when each artifact was made, not the commits, so the script takes the
-newest commit by the order `git rev-list` prints.
+newest commit by the order `git rev-list` prints. Cutter's version job
+leaves an artifact named `cutter-version` in each run that calls it, one
+for every run on `trunk` whatever its result, so those 100 artifacts
+reach back at most half as many runs as `checked` records alone would.
 
 A gem with no record among those artifacts gets every check: one whose
 records expired, are older than the 100 newest artifacts, or belong only

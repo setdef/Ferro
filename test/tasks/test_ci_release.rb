@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "fileutils"
 require "open3"
 require "tmpdir"
 require "yaml"
@@ -218,16 +219,162 @@ class TestCiRelease < Minitest::Test
     assert_includes workflow.dig("concurrency", "group"), "github.event_name == 'schedule' && 'schedule'"
   end
 
+  # A tag's run releases its own tag, as a run with no version job's
+  # output would on trunk, whatever the versions say.
+  def test_a_tags_run_releases_its_tag
+    assert_equal "ferro-arboard/v0.3.1", choose("tag", "ferro-arboard/v0.3.1").fetch("releases")
+    assert_equal "ferro-url/v0.11.4", choose("tag", "ferro-url/v0.11.4", versions: '{"ferro-kdl/":"0.5.0"}').fetch("releases")
+  end
+
+  # A run on trunk releases each gem the version job names a version for,
+  # and builds the precompiled gems of each it releases as well as of each
+  # whose build what changed can affect.
+  def test_a_run_on_trunk_releases_each_gem_the_version_job_names
+    outputs = choose("branch", "trunk", built: "url", versions: '{"ferro-arboard/":"0.9.0","ferro-kdl/":"0.5.0"}')
+
+    assert_equal "ferro-arboard/v0.9.0 ferro-kdl/v0.5.0", outputs.fetch("releases")
+    assert_equal "url kdl", outputs.fetch("gems")
+  end
+
+  # The version job names no version for a gem with nothing to release,
+  # and a pull request's run and the scheduled run skip it, which leaves
+  # its output empty.
+  def test_a_run_whose_version_job_names_nothing_releases_nothing
+    assert_equal "", choose("branch", "trunk", built: "url", versions: "{}").fetch("releases")
+    assert_equal({ "gems" => "url", "releases" => "" }, choose("branch", "trunk", built: "url", versions: ""))
+  end
+
+  # The release job checks that the version job read the packages it reads,
+  # at the same commit of Cutter, before it releases a commit with no tag.
+  def test_the_version_job_reads_the_release_job_s_packages_at_its_commit_of_cutter
+    version = @jobs.fetch("version")
+
+    assert_equal @release.fetch("uses").sub("/release.yml@", "/version.yml@"), version.fetch("uses")
+    assert_equal @release.fetch("with").fetch("packages"), version.fetch("with").fetch("packages")
+    assert_equal "read", version.dig("permissions", "contents")
+  end
+
+  # Cutter stops with an error on any event but a push or a dispatch, so
+  # the version job runs for those alone. The jobs after it run when it was
+  # skipped, as GitHub would otherwise skip them too, and each waits for
+  # the jobs it reads.
+  def test_the_jobs_after_the_version_job_run_when_it_was_skipped
+    assert_equal "github.event_name == 'push' || github.event_name == 'workflow_dispatch'", @jobs.fetch("version").fetch("if")
+    assert_equal "version", @jobs.fetch("choose_gems").fetch("needs")
+    assert_equal "${{ !cancelled() }}", @jobs.fetch("choose_gems").fetch("if")
+    %w[gate options precompiled].each do |name|
+      assert_equal "${{ !cancelled() && needs.choose_gems.result == 'success' }}", @jobs.fetch(name).fetch("if"), name
+    end
+    assert_equal "${{ !cancelled() && needs.gate.result == 'success' && needs.options.result == 'success' && needs.precompiled.result == 'success' }}",
+      @jobs.fetch("package").fetch("if")
+  end
+
+  # GitHub skips a job below a skipped job, not only a job that needs it,
+  # so a job added below the version job that has no status function in its
+  # condition would be skipped on a pull request's run. The release job has
+  # a condition of its own.
+  def test_every_job_below_the_version_job_but_the_release_job_names_a_status_function
+    below = @jobs.keys.select { |name| below?(name, "version") } - ["release"]
+
+    assert_equal %w[choose_gems gate options package precompiled], below.sort
+    below.each { |name| assert_includes @jobs.fetch(name).fetch("if"), "!cancelled()", name }
+  end
+
+  # Each job that builds precompiled gems writes each released gem's
+  # version before it builds, and keeps the released gems' files by tag
+  # prefix for the package job, which lays the release out the same way.
+  def test_each_job_that_builds_precompiled_gems_keeps_the_released_gems_files
+    %w[gate precompiled].each do |name|
+      steps = @jobs.fetch(name).fetch("steps")
+      keep = steps.index { |step| step["run"] == ".github/scripts/release-files.sh" }
+      upload = steps.index { |step| step.dig("with", "name").to_s.start_with?("precompiled-") }
+      write = steps.index { |step| step["name"] == "Write each released gem's version into its files" }
+
+      refute_nil keep, name
+      assert_equal "release_files", steps.fetch(keep).fetch("id")
+      assert_operator write, :<, keep, name
+      assert_operator keep, :<, upload, name
+      assert_equal "tmp/release/", steps.fetch(upload).dig("with", "path")
+    end
+  end
+
+  def test_release_files_keeps_each_released_gem_this_job_built_in_its_tag_prefix_s_folder
+    kept, output = release_files(releases: "ferro-url/v0.16.0 ferro-arboard/v0.9.0", gems: "url kdl",
+      pkg: %w[ferro-url-0.16.0-x86_64-linux.gem ferro-kdl-0.4.0-x86_64-linux.gem])
+
+    assert_equal ["ferro-url/ferro-url-0.16.0-x86_64-linux.gem"], kept
+    assert_equal "kept=true\n", output
+  end
+
+  def test_release_files_keeps_nothing_when_this_job_built_no_released_gem
+    kept, output = release_files(releases: "ferro-arboard/v0.9.0", gems: "url", pkg: %w[ferro-url-0.15.2-x86_64-linux.gem])
+
+    assert_empty kept
+    assert_equal "kept=false\n", output
+  end
+
+  # A job builds the gems of several, and a release holds its own gem's
+  # files alone.
+  def test_release_files_keeps_no_other_gem_s_file
+    kept, = release_files(releases: "ferro-url/v0.16.0", gems: "url usage_lib",
+      pkg: %w[ferro-url-0.16.0-arm64-darwin.gem ferro-usage_lib-0.10.4-arm64-darwin.gem])
+
+    assert_equal ["ferro-url/ferro-url-0.16.0-arm64-darwin.gem"], kept
+  end
+
+  def test_release_files_fails_when_a_released_gem_this_job_built_has_no_file
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "pkg"))
+      output = File.join(dir, "output")
+      env = { "RELEASES" => "ferro-url/v0.16.0", "GEMS" => "url", "GITHUB_OUTPUT" => output }
+      text, status = Open3.capture2e(env, "bash", File.join(ROOT, ".github/scripts/release-files.sh"), chdir: dir)
+
+      refute_predicate status, :success?
+      assert_includes text, "no precompiled gem of ferro-url"
+    end
+  end
+
+  # Whether +name+ needs +other+, directly or through the jobs it needs.
+  private def below?(name, other)
+    Array(@jobs.fetch(name)["needs"]).any? { |need| need == other || below?(need, other) }
+  end
+
   private def choose_gems(ref_type, ref_name, built: "")
+    choose(ref_type, ref_name, built:).fetch("gems")
+  end
+
+  # The choose step's outputs, by name, for a run of the ref given, whose
+  # select step listed +built+ and whose version job gave +versions+, or
+  # nothing, as on a tag's run or a run that skipped the job.
+  private def choose(ref_type, ref_name, built: "", versions: nil)
     script = @jobs.fetch("choose_gems").fetch("steps").find { |step| step["id"] == "choose" }.fetch("run")
     Dir.mktmpdir do |dir|
       output = File.join(dir, "output")
       File.write(output, "")
-      env = { "REF_TYPE" => ref_type, "REF_NAME" => ref_name, "BUILT" => built, "GITHUB_OUTPUT" => output }
+      env = { "REF_TYPE" => ref_type, "REF_NAME" => ref_name, "BUILT" => built, "VERSIONS" => versions, "GITHUB_OUTPUT" => output }
       _, status = Open3.capture2e(env, "bash", "-ec", script)
 
       assert_predicate status, :success?
-      File.read(output)[/\Agems=(.*)$/, 1]
+      File.read(output).lines(chomp: true).to_h { |line| line.split("=", 2) }
+    end
+  end
+
+  # What .github/scripts/release-files.sh keeps of the gem files in pkg/,
+  # by path under tmp/release/, and what it writes to GITHUB_OUTPUT, when
+  # this job built +gems+ and the run releases +releases+.
+  private def release_files(releases:, gems:, pkg:)
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "pkg"))
+      pkg.each { |name| File.write(File.join(dir, "pkg", name), name) }
+      output = File.join(dir, "output")
+      File.write(output, "")
+      env = { "RELEASES" => releases, "GEMS" => gems, "GITHUB_OUTPUT" => output }
+      text, status = Open3.capture2e(env, "bash", File.join(ROOT, ".github/scripts/release-files.sh"), chdir: dir)
+
+      assert_predicate status, :success?, text
+      release = File.join(dir, "tmp/release")
+      kept = Dir.glob("**/*", base: release).select { |path| File.file?(File.join(release, path)) }
+      [kept.sort, File.read(output)]
     end
   end
 end

@@ -23,8 +23,9 @@ require_relative "gem_version"
 #
 # Run as a script with a release tag, <tt>ruby tasks/version_files.rb
 # ferro-url/v0.11.4</tt>, it writes the tag's version into its gem's files.
-# CI runs it on a tag's run before it builds the gem that run releases,
-# and Cutter runs it as the record command after the release, with the
+# CI runs it before it builds each gem a run releases, by the run's tag or
+# by the version Cutter's version job names on trunk, and Cutter runs it
+# as the record command after the release, with the
 # tag made from <tt>CUTTER_TAG_PREFIX</tt> and <tt>CUTTER_VERSION</tt>
 # (<tt>.github/workflows/ci.yml</tt>). Cutter's record step has Ruby and no
 # bundle, so the script needs nothing beyond Ruby's standard library.
