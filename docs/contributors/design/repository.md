@@ -178,6 +178,17 @@ refuses what it can tell Cutter would stop, since a stopped tag uses its
 version up, and leaves the version to the run's summary, rather than
 work it out a second way that could disagree.
 
+The tag's run does only the work the release needs: the tagged gem's
+precompiled build, `package`, and `release`. The tag task accepts only
+a commit on origin's `trunk`, and one is tagged only once its run
+passed, so the gate and the option sets would prove it a second time,
+at about 215 build-minutes a tag, and take the organization's
+concurrent-job slots from `trunk`'s runs while they did. Those jobs
+still start, since Cutter counts a skipped job as a failed one, and
+pass at once with each step skipped, on a Linux runner whatever their
+matrix names, as the precompiled job does for a gem with no
+precompiled build.
+
 ### Watching the crates
 
 A daily workflow keeps one issue listing each bound crate, magnus, and
