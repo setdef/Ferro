@@ -77,6 +77,12 @@ class TestWindowsDialogs < Minitest::Test
             raise "no window titled \#{title.inspect}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
             sleep 0.1
           end
+          # The window exists before its buttons do, and on a busy machine
+          # the buttons can take longer than any fixed sleep.
+          until descendants(dialog).any? { |_, kind, _| kind == "Button" }
+            break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+            sleep 0.1
+          end
           sleep 0.5
           windows = descendants(dialog)
           buttons = windows.select { |_, kind, _| kind == "Button" }.map { |handle, _, text| [handle, text.delete("&")] }
