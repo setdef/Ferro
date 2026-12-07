@@ -177,14 +177,25 @@ class TestGateAffected < Minitest::Test
     # What test:<gem> stands for, before the tasks lose their prerequisites.
     answers["test_tasks"] = FERRO_GEMS.to_h { |gem| [gem.short_name, Rake::Task["test:#{gem.short_name}"].prerequisites.dup] }
 
+    # What gate:option_sets checks, with the runner that would start each
+    # set's build stood in for by a record of the labels it was handed.
+    started = nil
+    OptionSetCheck.define_singleton_method(:run_all) { |checks, _head, **| started = checks.map(&:label) }
+    ["", "HEAD"].each do |bases|
+      started = []
+      Rake::Task.tasks.each(&:reenable)
+      Rake::Task["gate:option_sets"].invoke(*[bases].reject(&:empty?))
+      answers["option_sets[#{bases}]"] = started
+    end
+
     ran = []
     Rake::Task.tasks.each do |task|
-      next if %w[gate:affected test:affected lint:static].include?(task.name)
+      next if %w[gate:affected gate:since gate:option_sets test:affected lint:static].include?(task.name)
 
       task.clear_prerequisites.clear_actions
       task.enhance { ran << task.name }
     end
-    %w[gate:affected test:affected lint:static].each do |name|
+    %w[gate:affected gate:since test:affected lint:static].each do |name|
       [[], ["HEAD"]].each do |args|
         ran.clear
         Rake::Task.tasks.each(&:reenable)
@@ -325,6 +336,38 @@ class TestGateAffected < Minitest::Test
       assert_operator ran.index("test:#{gem}"), :<, ran.index("options:#{gem}:#{sets.first}:desktop"), ran.inspect
       assert_operator ran.index("options:#{gem}:#{sets.last}:desktop"), :<, ran.index("options:wait"), ran.inspect
     end
+  end
+
+  # CI's gate jobs run the whole gate, rake's default task, when no gem has
+  # a base, and otherwise the selection's checks one after another, in the
+  # gate's order, with the desktop allowed. The commit checked out changes
+  # nothing since itself, so only the checks no gem owns run.
+  def test_gate_since_runs_the_whole_gate_or_the_selection_s_checks_in_order
+    assert_equal %w[test:allow_desktop default], answers.fetch("gate:since[]")
+    assert_equal %w[
+      test:allow_desktop
+      test:tooling
+      rubocop:changed
+      steep:no_untyped
+      rdoc:check
+      reuse:lint
+      rust:no_allows
+      pins:check
+    ], answers.fetch("gate:since[HEAD]")
+  end
+
+  # CI's options jobs check the option sets of the gems what changed since
+  # each gem's base can affect: every gem's, for this system, when no gem
+  # has a base, and none when nothing changed since the commit checked out.
+  def test_gate_option_sets_checks_the_sets_of_the_gems_the_bases_select
+    platform = answers.fetch("platform")
+    sets = answers.fetch("option_platforms").flat_map do |gem, offered|
+      offered.select { |_, platforms| platforms.include?(platform) }.keys.map { |set| "#{gem}:#{set}" }
+    end
+
+    refute_empty sets
+    assert_equal sets.sort, answers.fetch("option_sets[]").sort
+    assert_empty answers.fetch("option_sets[HEAD]")
   end
 
   # A set's checks are the gem's tests, test:<gem> as its parts, and its

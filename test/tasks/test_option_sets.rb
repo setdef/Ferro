@@ -102,7 +102,10 @@ class TestOptionSets < Minitest::Test
 
     refute_empty offered
     assert_equal offered.sort, taking.sort
-    assert_equal ["gate:option_sets"], job.fetch("steps").filter_map { |step| step["run"].to_s[/rake (gate:option_sets)/, 1] }
+    step = job.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:option_sets") }
+    assert_equal "${{ needs.choose_gems.outputs.bases }}", step.dig("env", "BASES")
+    assert_equal 2, step.fetch("run").scan(%q(rake "gate:option_sets[$BASES]")).size
+    assert_equal ["choose_gems"], Array(job.fetch("needs"))
   end
 
   # The pre-push hook checks a set on each platform where its features

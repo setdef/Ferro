@@ -13,7 +13,8 @@ require_relative "beside"
 # (docs/contributors/design/gate.md, "Option sets beside the gate"): its
 # tests that leave the desktop alone and its signature checks in a rake
 # beside the gate's checks, and its desktop tests after the gate's own.
-# CI's options job checks every set of its system one at a time
+# The pre-push hook checks the sets of the gems a push changes, and CI's
+# options job those of its system for the gems it checks, one at a time
 # (OptionSetCheck.run_all; "Option sets in CI").
 #
 # FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a

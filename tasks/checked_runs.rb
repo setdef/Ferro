@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require "json"
+require "open3"
+require_relative "ferro_gems"
+require_relative "impact"
+
+# The runs on trunk that checked each gem and passed, read from the
+# artifacts they keep, and so what a CI run on trunk checks
+# (docs/contributors/design/gate.md, "What a trunk run checks").
+#
+# Once a run on trunk has passed every job that checks a gem, its package
+# job keeps an artifact named for the gems it checked in full,
+# <tt>checked url kdl</tt>. The next run's choose_gems job lists the
+# repository's newest artifacts from GitHub's API, and this takes, for
+# each gem, the newest commit the run builds on among the commits of the
+# runs whose artifacts list it: the gem's base. A gem with none gets
+# every check.
+class CheckedRuns
+  # The first word of a record's name; the gems' short names follow.
+  PREFIX = "checked"
+
+  # The branch whose runs keep records.
+  BRANCH = "trunk"
+
+  # [listing] What GitHub's API answers for a repository's artifacts,
+  #   parsed: a Hash whose +artifacts+ each have a +name+, +expired+, and a
+  #   +workflow_run+ with its +head_branch+, +head_sha+,
+  #   +head_repository_id+, and +repository_id+.
+  def initialize(listing)
+    @records = listing.fetch("artifacts", []).filter_map do |artifact|
+      words = artifact.fetch("name").split
+      run = artifact["workflow_run"]
+      next unless words.first == PREFIX && run && !artifact["expired"]
+      next unless run["head_branch"] == BRANCH && run["head_repository_id"] == run["repository_id"]
+
+      [run.fetch("head_sha"), words.drop(1)]
+    end
+  end
+
+  # Each gem's base, by its short name: the newest commit +head+ builds on
+  # whose run checked the gem. A gem no such run checked has none.
+  def bases(gems:, head: "HEAD", chdir: Dir.pwd)
+    history, status = Open3.capture2e("git", "rev-list", "--topo-order", head, chdir:)
+    raise "git rev-list #{head} failed: #{history}" unless status.success?
+
+    order = history.split.each_with_index.to_h
+    gems.filter_map do |gem|
+      commits = @records.filter_map { |sha, checked| sha if checked.include?(gem.short_name) && order.key?(sha) }
+      [gem.short_name, commits.min_by { |sha| order.fetch(sha) }] unless commits.empty?
+    end.to_h
+  end
+
+  # What the run checks, for the choose_gems job's outputs: +bases+, the
+  # argument the gate's tasks take; +checked+, the gems every check runs
+  # for, which the run records once it passes; +tested+, those whose tests
+  # run; and +built+, those whose precompiled gems it builds, each a list
+  # of short names. +summary+ says why.
+  def outputs(gems:, head: "HEAD", chdir: Dir.pwd)
+    argument = Impact.bases_argument(bases(gems:, head:, chdir:))
+    impact = Impact.for(argument, gems:, head:, chdir:)
+    {
+      "bases" => argument,
+      "checked" => impact.checked_gems,
+      "tested" => impact.tested_gems,
+      "built" => impact.precompiled_gems,
+    }.transform_values { |value| value.is_a?(String) ? value : value.map(&:short_name).join(" ") }
+      .merge("summary" => impact.description)
+  end
+end
+
+# ruby tasks/checked_runs.rb LISTING prints the outputs for LISTING, a
+# file of GitHub's answer, one name=value line each, as GITHUB_OUTPUT
+# takes them.
+if $PROGRAM_NAME == __FILE__
+  listing = JSON.parse(File.read(ARGV.fetch(0)))
+  CheckedRuns.new(listing).outputs(gems: FERRO_GEMS).each { |name, value| puts "#{name}=#{value}" }
+end

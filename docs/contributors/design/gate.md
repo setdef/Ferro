@@ -134,11 +134,13 @@ minutes for every other gem's checks while `trunk` moves under it.
 ### The base
 
 BASE is the commit the push replaces on the remote. A push that lands
-fast-forwards it, so the diff from it is exactly what the push adds, and
-every file the diff leaves alone is as it was in a commit CI checked in
-full. That is what makes leaving a check out sound. Anything that breaks
-that, such as a new branch or a push that does not descend from BASE,
-gets every check.
+fast-forwards it, so the diff from it is exactly what the push adds.
+CI's run on BASE checked each gem, or left it out because nothing it
+reads had changed since a commit on which CI did check it ("What a trunk
+run checks"), so every file the diff leaves alone is as it was when CI
+last checked what reads it. That is what makes leaving a check out
+sound. Anything that breaks that, such as a new branch or a push that
+does not descend from BASE, gets every check.
 
 ### Checks that run beside the others
 
@@ -194,14 +196,124 @@ the option sets of each gem whose folder the push changes, on a system
 where the set changes the code (`OptionSetCheck`), and leaves the rest
 to CI.
 
+## What a trunk run checks
+
+A CI run on `trunk`, for a push or for Cutter's dispatch on a release
+record, cuts its work by the hook's rules: a gem's checks, its option
+sets, its precompiled builds, and its tests under Wayland run when what
+changed can affect them, and everything runs for each gem when what
+changed is shared ([#324](https://github.com/setdef/Ferro/issues/324)).
+No gem's code reaches another's at run time ([ADR 003](../adr/003.md)),
+and `Impact` already sorts each file into one gem's or everyone's, so a
+run for a push that changes one gem, or for a release record, which
+changes one gem's CHANGELOG and version files, holds no runner for the
+others.
+
+### Each gem's base
+
+The hook diffs from one commit, the one the push replaces, which CI has
+already run on. A run cannot do the same: the run before it may have
+left a gem out, so its commit need not be one on which that gem's
+checks ran. So each gem has a base of its own, the newest commit on which
+a run checked that gem in full and passed, and the run diffs each gem
+from its own (`Impact.since`). A run that left the gem out is never its
+base, so each gem is always compared with a commit on which its checks
+ran. A change to what every gem shares checks each gem whose base
+is older than the change, and a gem checked since then is not checked
+for it again.
+
+A check that one diff runs for every gem, as a change to
+`tasks/test.rake` runs the tests, runs for every gem in that run, but
+the run records only the gems it checked in full. So until each gem's
+next full check, every run repeats that check for every gem. The
+scheduled run ends it within a day; a record of each check of each gem
+would end it sooner, at the cost of a second kind of record.
+
+CI does work for a gem that the gate does not, and `Impact` holds two
+rules for it. A change to a file of `tasks/` that only the precompiled
+builds load (`Impact::PRECOMPILED`) runs no check of the gate's, so in
+the hook it runs none, but in CI it builds every gem's precompiled gems.
+And a change that runs a gem's tests or signature checks for every gem
+checks every gem's option sets (`Impact::OPTION_SET_CHECKS`), since a
+set's check runs those for its gem.
+
+### The records
+
+A run on `trunk` that passes records the gems it checked: the package
+job, which starts only once every gate, options, and precompiled job
+passed, keeps
+an artifact named `checked` and the gems' short names, such as `checked
+url kdl`. The next run's `choose_gems` job lists the repository's 100
+newest artifacts in one request to GitHub's API, and
+`tasks/checked_runs.rb` takes, for each gem, the record of a run on
+`trunk` whose commit is the newest the run builds on. GitHub's listing
+gives each artifact's run, branch, and commit, and its order follows
+when each artifact was made, not the commits, so the script takes the
+newest commit by the order `git rev-list` prints.
+
+A gem with no record among those artifacts gets every check: one whose
+records expired, are older than the 100 newest artifacts, or belong only
+to runs that failed. So does every gem when the request fails, with a
+warning, since a failed request is GitHub's outage, not a fault of
+`trunk`, and checking a gem in full is always sound.
+
+The records are artifacts because the alternatives each cost more:
+
+- **A commit status for each gem** needs `statuses: write`, and finding
+  a gem's base would take one request for each commit back to it.
+- **A ref that CI moves for each gem** needs `contents: write` in every
+  run, and a run that writes to the repository.
+- **The Actions cache** keeps one entry for each step that saves one, and
+  GitHub evicts entries once a repository's caches pass its size limit,
+  which Ferro's build caches already reach.
+- **One artifact for each gem** takes one upload step for each gem, since
+  an upload step keeps one artifact.
+
+A name that holds every gem a run checked lets one request answer which
+gems each of the newest runs checked.
+
+### The scheduled run
+
+Once a day a run checks every gem on `trunk`'s tip, whatever changed. A
+change from outside any commit, such as a runner image GitHub moves or a
+Ruby patch setup-ruby picks, reaches gems no push changes, and that run
+turns `trunk` red for it. It renews every gem's record too, so no
+gem's base is older than the last scheduled run that passed. It has a
+concurrency group of its own, since a push to `trunk` would cancel a
+run waiting in `trunk`'s group, and a day of steady pushes would leave
+every gem unchecked in full.
+
+Such a fault in a gem no push changes shows at the next scheduled run,
+or at a tag's run, where it stops the release and uses its version up.
+A run for each push that checked every gem would have shown it sooner,
+at a cost in slots and build-minutes on every push
+([#323](https://github.com/setdef/Ferro/issues/323)).
+
+### Releasing a gem a run left out
+
+A run that passes proves each gem it left out as of the gem's base:
+the gem's files, and everything its checks read, are as they were
+there, or the run would have checked it. So a tag on that run's commit
+releases the gem that a tag on its base would, and a release may tag any
+`trunk` commit whose run passed. The log of the `choose_gems` job's
+step "Find each gem's base" lists each gem's base and what the run
+checks.
+
+A pull request's run, and any run that is not on `trunk`, checks every
+gem and records nothing.
+
 ## Option sets in CI
 
 Every option set is checked in `options`, one job for each system, which
-runs `rake gate:option_sets`: the `OptionSetCheck` of each set whose
-`option_platforms` lists that system, as the hook runs it for the gems a
-push changes, and no other check. A set that changes the code everywhere
-is checked on all three systems. `test/tasks/test_option_sets.rb` fails
-when a system a set changes code on has no job.
+runs `rake gate:option_sets[BASES]`: the `OptionSetCheck` of each set
+whose `option_platforms` lists that system, as the hook runs it for the
+gems a push changes, and no other check. The job checks the sets of each
+gem the run checks, and of every gem when what changed reaches a check a
+set's own check runs for its gem, its tests or its signature checks,
+since the hook leaves those to CI (`Impact#option_set_gems`). A set that
+changes the code everywhere is checked on all three systems.
+`test/tasks/test_option_sets.rb` fails when a system a set changes code
+on has no job.
 
 Three other layouts failed on GitHub's runners. A job for each set
 repeated the checkout, packages, and toolchains once per set, and the

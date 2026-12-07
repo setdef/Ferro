@@ -55,15 +55,37 @@ namespace :gate do
   end
 end
 
-# CI's options job on each system (docs/contributors/design/gate.md,
-# "Option sets in CI"): every gem's option sets that change the code on this
-# system, and no other check, through the OptionSetCheck the hook uses for
-# the gems a push changes. They use the desktop, so the task allows it.
+# The gate as CI's gate jobs run it (docs/contributors/design/gate.md,
+# "What a trunk run checks"): the checks for what changed since each gem's
+# base, BASES as Impact.bases_argument writes them, or the whole gate,
+# rake's default task, when no gem has one. They run one after another, as
+# the default task runs them, since a CI runner has the gate alone to run.
 namespace :gate do
-  desc "Run every gem's option sets that change the code on this system, and no other check"
-  task option_sets: "test:allow_desktop" do
-    checks = FERRO_GEMS.flat_map { |gem| gem.option_sets_on.map { |set| OptionSetCheck.new(gem, set) } }
-    abort "❌ no option set changes the code on #{RbConfig::CONFIG['host_os']}" if checks.empty?
+  desc "Run the gate's checks for what changed since each gem's base (BASES), or every check"
+  task :since, [:bases] => "test:allow_desktop" do |_, args|
+    impact = Impact.for(args[:bases], gems: FERRO_GEMS)
+    puts "gate:since: #{impact.description}"
+    impact.tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
+  end
+end
+
+# CI's options job on each system (docs/contributors/design/gate.md,
+# "Option sets in CI"): the option sets that change the code on this system,
+# of each gem whose sets what changed since each gem's base can affect
+# (Impact#option_set_gems), and no other check, through the OptionSetCheck
+# the hook uses for the gems a push changes. They use the desktop, so the
+# task allows it.
+namespace :gate do
+  desc "Run the option sets for this system of the gems what changed since each gem's base (BASES) can affect"
+  task :option_sets, [:bases] => "test:allow_desktop" do |_, args|
+    abort "❌ no option set changes the code on #{RbConfig::CONFIG['host_os']}" if FERRO_GEMS.all? { |gem| gem.option_sets_on.empty? }
+
+    impact = Impact.for(args[:bases], gems: FERRO_GEMS)
+    checks = impact.option_set_gems.flat_map { |gem| gem.option_sets_on.map { |set| OptionSetCheck.new(gem, set) } }
+    if checks.empty?
+      puts "gate:option_sets: no option set of this system to check, for #{impact.description}"
+      next
+    end
 
     head, status = Open3.capture2("git", "rev-parse", "HEAD")
     abort "❌ git rev-parse HEAD failed" unless status.success?
