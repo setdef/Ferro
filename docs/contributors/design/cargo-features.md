@@ -51,7 +51,7 @@ These are not reasons:
   a signed application bundle.
 - The crate calls the feature unsettled or unstable, since the gem binds
   what the crate's latest release offers.
-- An offered set costs a CI job.
+- An offered set costs CI time.
 
 A feature not yet offered is unfinished work, with an issue for it.
 A feature that only exposes or changes `#[doc(hidden)]` items, such as

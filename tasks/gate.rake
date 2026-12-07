@@ -55,6 +55,25 @@ namespace :gate do
   end
 end
 
+# CI's options job on each system (docs/contributors/design/gate.md,
+# "Option sets in CI"): every gem's option sets that change the code on this
+# system, and no other check, through the OptionSetCheck the hook uses for
+# the gems a push changes. They use the desktop, so the task allows it.
+namespace :gate do
+  desc "Run every gem's option sets that change the code on this system, and no other check"
+  task option_sets: "test:allow_desktop" do
+    checks = FERRO_GEMS.flat_map { |gem| gem.option_sets_on.map { |set| OptionSetCheck.new(gem, set) } }
+    abort "❌ no option set changes the code on #{RbConfig::CONFIG['host_os']}" if checks.empty?
+
+    head, status = Open3.capture2("git", "rev-parse", "HEAD")
+    abort "❌ git rev-parse HEAD failed" unless status.success?
+    puts "gate:option_sets: #{checks.map(&:label).join(' ')}"
+    OptionSetCheck.run_all(checks, head.strip)
+  rescue Beside::Failure => e
+    abort "❌ #{e.message}"
+  end
+end
+
 # The gate's checks that read only what git tracks (Impact::STATIC), which
 # gate:affected runs in a rake of its own, beside the others. They use no
 # desktop, so these tasks are not the gate's and do not allow it.
