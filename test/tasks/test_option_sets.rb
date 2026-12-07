@@ -90,27 +90,31 @@ class TestOptionSets < Minitest::Test
     assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, gem.package_target.option_sets)
   end
 
-  # CI runs one job per option set (docs/contributors/design/cargo-features.md,
-  # "Built in, dropped, or offered").
-  def test_ci_runs_a_job_for_every_option_set
+  # CI checks the option sets in a gate job of each system, through
+  # rake gate:with_option_sets, as the pre-push hook checks them
+  # (docs/contributors/design/gate.md, "Option sets in CI"), so a set has no
+  # job of its own and a system has one job that takes them.
+  def test_ci_checks_the_option_sets_in_one_gate_job_of_each_system_a_set_changes_code_on
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    matrix = workflow.dig("jobs", "options", "strategy", "matrix")
-    listed = matrix.fetch("option") + matrix.fetch("include", []).map { |entry| entry.fetch("option") }
-    offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_sets.keys.map { |set| "#{ferro_gem.short_name}:#{set}" } }
+    refute workflow.fetch("jobs").key?("options")
+    gate = workflow.dig("jobs", "gate")
+    taking = gate.dig("strategy", "matrix", "include").select { |entry| entry["options"] }
+    systems = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
+    offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_platforms.values }.flatten.uniq
 
     refute_empty offered
-    assert_equal offered.sort, listed.sort
+    assert_equal offered.sort, taking.map { |entry| systems.fetch(entry.fetch("os")) }.sort
+    gate_runs = gate.fetch("steps").filter_map { |step| step["run"] if step["name"].to_s.start_with?("Run the gate") }
+    assert_equal 2, gate_runs.size
+    gate_runs.each { |run| assert_includes run, '"$GATE"' }
+    gate.fetch("steps").select { |step| step["name"].to_s.start_with?("Run the gate") }.each do |step|
+      assert_equal "${{ matrix.options && 'gate:with_option_sets' || 'default' }}", step.dig("env", "GATE")
+    end
   end
 
   # The pre-push hook checks a set on each platform where its features
-  # change the code, and CI's job for it runs on one of them.
-  def test_each_set_names_the_platforms_where_it_changes_the_code_and_ci_tests_it_on_one
-    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    matrix = workflow.dig("jobs", "options", "strategy", "matrix")
-    runners = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
-    jobs = matrix.fetch("option").to_h { |option| [option, matrix.fetch("os").first] }
-      .merge(matrix.fetch("include", []).to_h { |entry| [entry.fetch("option"), entry.fetch("os")] })
-
+  # change the code, and CI's gate job for that platform checks it too.
+  def test_each_set_names_the_platforms_where_it_changes_the_code
     FERRO_GEMS.each do |ferro_gem|
       assert_equal ferro_gem.option_sets.keys.sort, ferro_gem.option_platforms.keys.sort, ferro_gem.name
       ferro_gem.option_platforms.each do |set, platforms|
@@ -118,7 +122,6 @@ class TestOptionSets < Minitest::Test
 
         refute_empty platforms, label
         assert_empty platforms - FerroGem::PLATFORMS, label
-        assert_includes platforms, runners.fetch(jobs.fetch(label)), label
       end
     end
   end

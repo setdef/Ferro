@@ -55,6 +55,17 @@ namespace :gate do
   end
 end
 
+# The gate as CI's gate jobs run it where the option sets are checked
+# (docs/contributors/design/gate.md, "Option sets in CI"): the whole gate,
+# with every gem's option sets that change the code on this system checked
+# beside it, as gate:affected checks those of the gems a push changes.
+namespace :gate do
+  desc "Run the whole gate, with every gem's option sets for this system beside it"
+  task with_option_sets: "test:allow_desktop" do
+    beside_the_option_sets(FERRO_GEMS) { Rake::Task["default"].invoke }
+  end
+end
+
 # The gate's checks that read only what git tracks (Impact::STATIC), which
 # gate:affected runs in a rake of its own, beside the others. They use no
 # desktop, so these tasks are not the gate's and do not allow it.

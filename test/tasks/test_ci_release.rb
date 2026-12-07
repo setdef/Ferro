@@ -59,18 +59,17 @@ class TestCiRelease < Minitest::Test
   end
 
   # A tag's commit passed trunk's run before the tag task accepted it, so
-  # the gate and option jobs prove nothing again. They still start, since
-  # Cutter counts a skipped job as a failed one, and then do nothing: every
-  # step is skipped on a tag, and the job takes a Linux runner, so a tag's
-  # run holds none of the macOS or Windows slots trunk's runs need.
-  def test_a_tags_run_does_no_gate_or_option_work
-    %w[gate options].each do |name|
-      job = @jobs.fetch(name)
+  # the gate jobs, option sets included, prove nothing again. They still
+  # start, since Cutter counts a skipped job as a failed one, and then do
+  # nothing: every step is skipped on a tag, and the job takes a Linux
+  # runner, so a tag's run holds none of the macOS or Windows slots trunk's
+  # runs need.
+  def test_a_tags_run_does_no_gate_work
+    job = @jobs.fetch("gate")
 
-      assert_equal "${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}", job.fetch("runs-on"), name
-      job.fetch("steps").each do |step|
-        assert_includes step.fetch("if", "").to_s, "github.ref_type != 'tag'", "#{name}: #{step['name'] || step['uses']} runs on a tag"
-      end
+    assert_equal "${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}", job.fetch("runs-on")
+    job.fetch("steps").each do |step|
+      assert_includes step.fetch("if", "").to_s, "github.ref_type != 'tag'", "#{step['name'] || step['uses']} runs on a tag"
     end
   end
 

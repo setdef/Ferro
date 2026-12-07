@@ -248,6 +248,12 @@ class TestPrePushHook < Minitest::Test
 ]
   end
 
+  # CI's gate step with the tasks the hook chooses in place of the ones
+  # CI's job chooses (rake "$GATE").
+  private def hook_tasks(step)
+    step.sub('"$GATE"', '"$@"')
+  end
+
   private def ci_step(name)
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
     workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }.find { |step| step["name"] == name }.fetch("run")
@@ -309,8 +315,8 @@ class TestPrePushHook < Minitest::Test
   def test_the_hook_runs_the_gate_as_ci_runs_it_on_linux_and_elsewhere_with_mise_s_tools
     hook = File.read(HOOK)
 
-    assert_includes hook, "      mise x -- bin/linux-env #{ci_step('Run the gate under X11')} \"$@\" ;;\n"
-    assert_includes hook, "    *) mise x -- #{ci_step('Run the gate')} \"$@\" ;;\n"
+    assert_includes hook, "      mise x -- bin/linux-env #{hook_tasks(ci_step('Run the gate under X11'))} ;;\n"
+    assert_includes hook, "    *) mise x -- #{hook_tasks(ci_step('Run the gate'))} ;;\n"
   end
 
   # The gate diffs the push against the commit it replaces on the remote,

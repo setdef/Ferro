@@ -184,3 +184,24 @@ break a set while every default check passes. So the hook also checks
 the option sets of each gem whose folder the push changes, on a system
 where the set changes the code (`OptionSetCheck`), and leaves the rest
 to CI.
+
+## Option sets in CI
+
+CI checks the option sets inside one gate job of each system, with the
+`OptionSetCheck` that the hook uses for the gems a push changes: the
+gate's matrix marks those jobs, and they run `rake gate:with_option_sets`
+in place of `rake`. A set is checked on each system its `option_platforms`
+lists, so a set that changes code everywhere is checked on all three.
+
+A separate job for each set repeated its setup once per set and was a
+second way to make the check the hook already makes. It also made the
+number of jobs in a run grow with each set a gem offers, while GitHub
+runs only so many of an organization's jobs at once, so a run waited on
+its own jobs. A set costs build time in a gate job now, not a job.
+
+The sets run beside the gate and share its runner, so a gate job that
+takes them takes longer than one that does not, and a set's first build
+in a runner with no cache compiles every crate. Each job has a limit of
+60 minutes, and the gate stays well inside it. If the sets push a job
+toward that limit, they move to a separate job for each system that
+still runs `OptionSetCheck`, never back to a job for each set.

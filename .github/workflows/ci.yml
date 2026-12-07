@@ -9,7 +9,7 @@
 # release tag also builds that gem's files, and its last job releases them
 # through Cutter (docs/contributors/design/repository.md, "Versions and
 # releases"). It proves nothing again: the tag task refuses a commit whose
-# trunk run has not passed, so the gate and option jobs start on a tag's run
+# trunk run has not passed, so the gate jobs start on a tag's run
 # and pass at once, each of their steps skipped and the job on a Linux
 # runner, which leaves the macOS and Windows runners to trunk's runs. The
 # precompiled job does the same when the tagged gem has no precompiled
@@ -66,6 +66,23 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
+        # Each system checks every gem's option sets in one of its jobs
+        # (rake gate:with_option_sets), beside the gate, as the pre-push hook
+        # checks them (docs/contributors/design/gate.md, "Option sets in
+        # CI"). Linux and macOS take them on 4.1, the newest Ruby the gate
+        # runs, and Windows on 4.0, where its sets were first checked.
+        # test/tasks/test_option_sets.rb fails when a system a set changes
+        # code on has no entry here.
+        include:
+          - os: ubuntu-latest
+            ruby: "4.1"
+            options: true
+          - os: macos-latest
+            ruby: "4.1"
+            options: true
+          - os: windows-latest
+            ruby: "4.0"
+            options: true
     defaults:
       run:
         shell: bash
@@ -284,12 +301,19 @@ jobs:
       # minutes, and one on a slower runner ran past 30 with every test
       # passing. A job that fails saves no cache, so the next run could miss
       # it again. 45 minutes leaves the job's 60 for its setup.
+      #
+      # A job that takes the option sets runs rake gate:with_option_sets
+      # in the gate's place, which is the gate and the sets beside it. Each
+      # set builds in a git worktree of its own, so a set's build never
+      # replaces the extension the gate tests, and its desktop tests run
+      # under this display after the gate's own.
       - name: Run the gate under X11
         if: github.ref_type != 'tag' && runner.os == 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-        run: xvfb-run --auto-servernum bundle exec rake
+          GATE: ${{ matrix.options && 'gate:with_option_sets' || 'default' }}
+        run: xvfb-run --auto-servernum bundle exec rake "$GATE"
 
       # The gate ran each gem's tests against X11. This runs them again on
       # Wayland, in sway's headless compositor, which has no X server of its
@@ -350,148 +374,8 @@ jobs:
         timeout-minutes: 45
         env:
           A: --verbose
-        run: bundle exec rake
-
-  # Each option set a gem offers at install (docs/contributors/design/
-  # cargo-features.md) builds code its default does not, so each gets a job
-  # of its own: FERRO_OPTIONS hands the set to the compile task and the
-  # Rust tests (tasks/ferro_gems.rb), and the gem's tests, which branch on
-  # what its FEATURES report, run against that build, the desktop tests
-  # included. The gate's Clippy already lints every set on every system;
-  # these run where the set changes code: Linux, on the newest Ruby, and
-  # Windows for rfd's common-controls-v6, on Ruby 4.0, which setup-ruby
-  # installs there with the MSYS2 that compiles gems for it (the gate's
-  # Windows job installs 4.1 from mise.toml instead), and macOS for
-  # notify-rust's preview-macos-un.
-  # test/tasks/test_ci.rb fails when a set has no entry here. As the gate's
-  # does, a tag's run passes this job with every step skipped.
-  options:
-    name: ${{ matrix.option }}, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}
-    runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
-        # The newest Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby pins").
-        ruby: ["4.1"]
-        option:
-          - rfd:gtk3
-          - rfd:gtk4
-          - rfd:xdg-portal
-          - time:large-dates
-          - kdl:v1
-          - kdl:v1-fallback
-          - usage_lib:validation
-          - usage_lib:unstable_choices_env
-          - usage_lib:no-default-features
-          - usage_lib:cli-help
-          - notify_rust:d
-          - notify_rust:d_vendored
-          # dbus-rs without notify-rust's default zbus.
-          - notify_rust:d-only
-          - notify_rust:d_vendored-only
-          # arboard's Wayland data-control build, under X11, where it falls
-          # back to X11's clipboard. Its Wayland run is the gate job's
-          # Wayland step, which already has sway.
-          - arboard:wayland-data-control
-        include:
-          - option: rfd:common-controls-v6
-            os: windows-latest
-            ruby: "4.0"
-          # notify-rust's UNUserNotificationCenter backend
-          # (gems/notify_rust/docs/contributors/design.md, "Cargo features
-          # and dependencies"),
-          # whose desktop tests launch an application bundle around the
-          # runner's Ruby.
-          - option: notify_rust:preview-macos-un
-            os: macos-latest
-            ruby: "4.1"
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.ref_type != 'tag'
-        with:
-          persist-credentials: false
-
-      - name: Read the toolchain pins
-        if: github.ref_type != 'tag'
-        id: pins
-        run: |
-          rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
-          if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
-          echo "rust=$rust" >> "$GITHUB_OUTPUT"
-          echo "gem=${MATRIX_OPTION%%:*}" >> "$GITHUB_OUTPUT"
-        env:
-          MATRIX_OPTION: ${{ matrix.option }}
-
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        if: github.ref_type != 'tag'
-        with:
-          toolchain: ${{ steps.pins.outputs.rust }}
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: github.ref_type != 'tag'
-        with:
-          key: ruby-${{ matrix.ruby }}-${{ matrix.option }}
-          workspaces: gems/${{ steps.pins.outputs.gem }} -> ../../target
-
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag'
-        with:
-          ruby-version: ${{ matrix.ruby }}
-          bundler-cache: true
-
-      # What the gem builds against and its tests drive: libclang for
-      # bindgen, libwayland for rfd's default, GTK for its other backends,
-      # and Xvfb and xdotool, with which the GTK tests open a real dialog
-      # and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
-      - name: Install GTK and an X display
-        if: github.ref_type != 'tag' && runner.os == 'Linux'
-        run: |
-          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
-            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
-
-      # As the gate's step of the same name does, for the Windows entry.
-      - name: Point bindgen at Ruby's MSYS2 headers
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
-        run: |
-          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?setup-ruby did not set MSYSTEM_PREFIX}"
-          libclang="C:/Program Files/LLVM/bin"
-          test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
-          test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
-          echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
-
-      - name: Run the gem's tests against the option set
-        if: github.ref_type != 'tag'
-        timeout-minutes: 30
-        env:
-          A: --verbose
-          FERRO_DESKTOP: "1"
-          FERRO_OPTIONS: ${{ matrix.option }}
-          GEM: ${{ steps.pins.outputs.gem }}
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run --auto-servernum bundle exec rake "test:$GEM"
-          else
-            bundle exec rake "test:$GEM"
-          fi
-
-      # A feature may define methods, or change a signature, that the
-      # default build does not, so this build's signatures are checked too
-      # (FerroGem#feature_sigs); each side has its own files.
-      - name: Check the gem's signatures against the option set
-        if: github.ref_type != 'tag'
-        timeout-minutes: 15
-        env:
-          FERRO_OPTIONS: ${{ matrix.option }}
-          GEM: ${{ steps.pins.outputs.gem }}
-        run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"
+          GATE: ${{ matrix.options && 'gate:with_option_sets' || 'default' }}
+        run: bundle exec rake "$GATE"
 
   # Every gem with a precompiled build, or on a tag's run the tagged gem if
   # it has one: ferro-url/v0.11.4 names url. The precompiled job reads the
@@ -897,7 +781,7 @@ jobs:
   # released. Cutter stops on any event but a push or a dispatch, so a
   # pull request's run skips it.
   release:
-    needs: [gate, options, choose_gems, precompiled, package]
+    needs: [gate, choose_gems, precompiled, package]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     uses: setdef/Cutter/.github/workflows/release.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
     permissions:
