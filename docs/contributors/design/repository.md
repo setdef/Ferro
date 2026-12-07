@@ -160,7 +160,9 @@ since the nearest cache would hold the output of other dependencies. The
 folder is below the checkout so the manylinux and Alpine containers see
 it, and their scripts give it back to the runner's user, which saves it.
 A tag's run asks for the same key as the trunk run of its commit, so it
-builds from that cache.
+builds from that cache only while the runner image is the one that trunk
+run used. When GitHub updates a runner image, a tag cut after the update
+finds no cache and compiles every dependency.
 
 A gem has precompiled gems when the precompiled job in `ci.yml` lists
 it; nothing else declares it, since every gem's `FerroGem` already holds
