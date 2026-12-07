@@ -316,6 +316,59 @@ in a runner with no cache compiles every crate. Each job has a limit of
 toward that limit, they move to a separate job for each system that
 still runs `OptionSetCheck`, never back to a job for each set.
 
+## The Actions caches
+
+GitHub keeps 10 GB of caches for a repository, deletes the least
+recently used entry past that, and deletes an entry a week after its last
+use. A cache whose key changes (a new lockfile, a new runner image)
+leaves its old entry beside the new one for that week, so the budget is
+the caches a run writes plus a second copy of the ones a lockfile change
+replaces, under 10 GB. A cache evicted for want of room is a miss in the
+next run, so a budget that is exceeded makes the caches that remain
+unreliable too.
+
+| Cache | Holds | Key | Entries | Size each |
+| - | - | - | - | - |
+| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, lockfiles | 6 | 330 to 490 MB |
+| `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, container image, Rust, host Ruby, scripts, lockfiles, on x64 Windows the runner image | 4 | 420 to 470 MB |
+| `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 5 | 105 to 155 MB |
+| `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 6 | 15 to 25 MB |
+
+Together they are about 5.1 GB. A lockfile change replaces the first
+two rows and the bundles, about 4.4 GB, so a run that changes one brings
+the total to about 9.5 GB. A cache or a platform added comes out of what
+is left.
+
+A cache stays when a hit shortens its job by more than it costs the job
+to restore and save it, and by enough for its size. A hit's saving is the
+sum of the times Cargo prints when each build finishes in a job's log,
+compared with the same job's miss, or the time of the step that makes
+what the cache holds. The caches that were left out saved too little:
+
+- **mise's, the `jdx/mise-action` default.** It held 140 to 150 MB on
+  Linux and 540 to 670 MB on Windows, once for each system and Ruby. On
+  Windows x64 a hit restored in 22 s what a miss installed in 21 s, and
+  saved in 14 s more; on Linux a hit took 3 s and a miss 6 s to install and
+  4 s to save; on ARM64 Windows a hit saved about 48 s. Each `mise-action`
+  step sets `cache: false`.
+- **The Rubies of the Windows builds.** RubyInstaller's archives unpack in
+  about 6 s, and the cache step that restores them took 5 to 11 s. The
+  other platforms' Rubies take 80 to 250 s to build from source, so
+  they stay.
+- **Cargo's output on the Linux glibc builds and on arm64-darwin.** A hit
+  saved 70 to 150 s of Cargo's time on aarch64 glibc, and 110 to 220 s of
+  the build on arm64-darwin, against 205 to 415 s on the musl builds and
+  205 to 240 s on aarch64 Windows, for caches of the same size. The x86_64
+  glibc build has had no hit, and a miss costs it 207 to 254 s of Cargo's
+  time. Only the platforms whose builds the matrices mark with
+  `cargo_cache` keep one, since a cache for the rest would not fit the
+  budget.
+
+The runner image is in the Cargo cache's key on x64 Windows alone
+([`repository.md`](repository.md), "Precompiled gems"): in the key of a
+Linux build it left a second 470 MB copy behind each time GitHub updated
+the image, for a build that runs in a pinned container.
+
 ## The README's CI badge
 
 GitHub's workflow badge shows the newest finished run on `trunk`, counts
