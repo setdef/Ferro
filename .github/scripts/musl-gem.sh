@@ -104,9 +104,11 @@ if [ "${1:-}" = --inside ]; then
   bundle exec rake "package:native:$gem[$tag]"
   bundle exec rake "package:deliver:$gem"
   # The container's root made pkg/, the gem, and the Rubies, which the
-  # runner's user then could not write to or cache; give them, and the
-  # container's home, to the checkout's owner.
-  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies "$HOME"
+  # runner's user then could not write to or cache; give them, the
+  # container's home, and the folder of Cargo's output the job caches
+  # (FERRO_CARGO_TARGET, which the build puts there when the job names
+  # one), to the checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies "$HOME" ${FERRO_CARGO_TARGET:+"$FERRO_CARGO_TARGET"}
   exit 0
 fi
 
@@ -157,7 +159,7 @@ for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=
 done
 "$runtime" run --rm \
   --volume "$PWD:$PWD" --workdir "$PWD" \
-  --env HOME="$home" "$@" \
+  --env HOME="$home" --env FERRO_CARGO_TARGET "$@" \
   "$image" sh "$PWD/.github/scripts/musl-gem.sh" --inside "$gem" "$tag"
 exec "$runtime" run --rm --volume "$PWD:$PWD:ro" --workdir "$PWD" \
   "$image" sh "$PWD/.github/scripts/musl-gem.sh" --bare "$gem"

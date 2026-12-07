@@ -19,6 +19,11 @@ require_relative "precompiled_rubies"
 # gate: the build compiles the extension from the source gem, and the
 # check installs what it built. Nothing here tags, releases, or pushes a
 # gem anywhere.
+#
+# FERRO_CARGO_TARGET names a folder in which the build keeps Cargo's output
+# for the next build (PlatformGem#cargo_target_for); CI's precompiled job
+# restores one from its cache. Without it each compile builds from scratch,
+# as RubyGems does.
 namespace :package do
   # The Rubies of this platform's list, each as PlatformGem::Ruby.
   precompiled_rubies = lambda do
@@ -40,7 +45,8 @@ namespace :package do
         Dir.mktmpdir("ferro-native") do |work|
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
-          package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: gem.package_target.reuse).build("pkg")
+          package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: gem.package_target.reuse,
+            cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil)).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end
       rescue PlatformGem::Failure, PrecompiledRubies::Failure => e

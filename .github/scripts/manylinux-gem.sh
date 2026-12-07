@@ -77,9 +77,10 @@ if [ "${1:-}" = --inside ]; then
     fi
   done
   # The container's root made pkg/, the gem, and the Rubies, which the
-  # runner's user then could not write to or cache; give them to the
-  # checkout's owner.
-  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies
+  # runner's user then could not write to or cache; give them, and the
+  # folder of Cargo's output the job caches (FERRO_CARGO_TARGET, which the
+  # build puts there when the job names one), to the checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg tmp/rubies ${FERRO_CARGO_TARGET:+"$FERRO_CARGO_TARGET"}
   exit 0
 fi
 
@@ -98,5 +99,5 @@ for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=
 done
 exec "${CONTAINER:-docker}" run --rm \
   --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \
-  --env HOME="$HOME" --env TOOLS_PATH="$tools_path" "$@" \
+  --env HOME="$HOME" --env TOOLS_PATH="$tools_path" --env FERRO_CARGO_TARGET "$@" \
   "$image" sh "$PWD/.github/scripts/manylinux-gem.sh" --inside "$gem" "$tag"

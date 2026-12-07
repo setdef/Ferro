@@ -568,6 +568,11 @@ jobs:
             esac
           fi
           echo "GEMS=$gems" >> "$GITHUB_ENV"
+          # Where the build keeps Cargo's output between builds, the folder
+          # the cache below holds. In forward slashes, since Windows' Ruby
+          # and make read this one, and the Linux scripts pass it into
+          # their containers, which see the checkout at the same path.
+          echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # Rust and Ruby from mise.toml, as the gate builds with them, the Ruby
       # at that exact version, which runs the build: tasks/precompiled_rubies.yml
@@ -594,6 +599,10 @@ jobs:
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
+            # The runner image's version, which GitHub sets in the
+            # environment of its own runners: the C compiler and libraries
+            # that crates' build scripts use come from it.
+            echo "runner_image=${ImageVersion:-}"
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -632,6 +641,23 @@ jobs:
             tmp/rubies
             !tmp/rubies/downloads
           key: precompiled-rubies-${{ matrix.platform }}-${{ matrix.image }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/precompiled_rubies.rb') }}
+
+      # What Cargo compiled for the gems' crates, so a build whose lockfiles
+      # have not changed compiles none of their dependencies again
+      # (docs/contributors/design/repository.md, "Precompiled gems"). Each
+      # gem and Ruby has a folder of its own in it, and the key holds
+      # everything else the output depends on: the platform, the container
+      # image and runner image, the Rust and the host Ruby, the list of the
+      # other Rubies and the scripts that build them and the container's
+      # tools, and every gem's lockfile. No restore key stands in for a miss,
+      # since a cache of another lockfile would be output of other
+      # dependencies. A cache is saved only when its key missed and the job
+      # passed, so a failed build leaves nothing behind.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.GEMS != ''
+        with:
+          path: tmp/cargo-target
+          key: precompiled-cargo-${{ matrix.platform }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT

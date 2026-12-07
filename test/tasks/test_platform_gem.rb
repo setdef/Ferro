@@ -76,10 +76,10 @@ class TestPlatformGem < Minitest::Test
   end
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
-    rubies: [ruby(ruby_version)], reuse: false
+    rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, out: @out)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out)
   end
 
   # The extension's path in the gem, for the Ruby ABI +abi+.
@@ -158,6 +158,18 @@ class TestPlatformGem < Minitest::Test
     assert_equal "compiled [] target=unset installed", read_file(package, extension)
   ensure
     ENV["RB_SYS_CARGO_TARGET_DIR"] = target
+  end
+
+  # A build that names a folder for Cargo's output keeps each Ruby's in a
+  # folder of its own, since rb-sys's build script binds the headers of the
+  # Ruby that compiles, and so Cargo's output differs by Ruby. Each is below
+  # the gem's name, so two gems built into one folder share nothing.
+  def test_a_build_given_a_cargo_target_compiles_each_ruby_into_its_own_folder_of_it
+    rubies = [ruby("4.0.10", "4.0.0"), ruby("4.1.0.preview1", "4.1.0+5")]
+    package = Gem::Package.new(platform_gem(rubies:, cargo_target: File.join(@root, "cargo")).build(File.join(@root, "pkg")))
+
+    assert_equal "compiled [] target=#{File.join(@root, 'cargo', 'fixture', '4.0.0')} installed", read_file(package, compiled("4.0.0"))
+    assert_equal "compiled [] target=#{File.join(@root, 'cargo', 'fixture', '4.1.0-5')} installed", read_file(package, compiled("4.1.0+5"))
   end
 
   # Each Ruby compiles the extension, which lands in a folder named for that

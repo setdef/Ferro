@@ -144,6 +144,24 @@ has to hold every Ruby a Linux gem compiles with, and the ready-made
 builds would arrive unchecked: setup-ruby downloads its builds with no
 checksum, and mise checks nothing of the build `mise.toml` gives it.
 
+The job keeps Cargo's output between runs, so a run whose lockfiles are
+unchanged compiles none of the crates' dependencies again. RubyGems
+compiles in a folder of the build's own, so each build starts empty;
+`FERRO_CARGO_TARGET` names a folder instead, and the build gives each
+gem and each Ruby a folder of its own below it
+(`PlatformGem#cargo_target_for`). A Ruby has one because rb-sys's build
+script binds the headers of the Ruby that compiles, so one Ruby's output
+is not another's, and a gem has one because each lockfile fixes its own
+crate versions. The job caches that folder under a key that holds what
+the output depends on beyond Cargo's own tracking: platform, container
+image, runner image, Rust, host Ruby, the list of other Rubies, the two
+container scripts, and every gem's lockfile. There is no fallback key,
+since the nearest cache would hold the output of other dependencies. The
+folder is below the checkout so the manylinux and Alpine containers see
+it, and their scripts give it back to the runner's user, which saves it.
+A tag's run asks for the same key as the trunk run of its commit, so it
+builds from that cache.
+
 A gem has precompiled gems when the precompiled job in `ci.yml` lists
 it; nothing else declares it, since every gem's `FerroGem` already holds
 what the build reads. The gate builds no precompiled gem, so every trunk

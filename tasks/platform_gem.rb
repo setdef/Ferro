@@ -157,9 +157,13 @@ class PlatformGem
   # [reuse] Whether the build checks that the gem's own files are REUSE-compliant and
   #   permissively licensed (PackageCheck.verify_own_licensing), as the
   #   source gem's are checked (PackageCheck::Target#reuse). False by default.
+  # [cargo_target] A folder to keep Cargo's output in between builds, or
+  #   +nil+ for a folder of each compile's own, which is what RubyGems does.
+  #   Each Ruby's compile gets a folder of its own below it, named for the
+  #   gem and the Ruby's ABI (#cargo_target_for).
   # [out] Where the compile's output goes.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
-    rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, out: $stdout
+    rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -171,6 +175,7 @@ class PlatformGem
     @rubies = rubies
     @dlext = dlext
     @reuse = reuse
+    @cargo_target = cargo_target
     @out = out
   end
 
@@ -560,14 +565,33 @@ class PlatformGem
     site = File.join(build, "site")
     make = ENV.fetch("MAKE", "make")
     @out.puts "Compiling the extension with Ruby #{ruby.version} (#{ruby.abi}), #{ruby.executable}"
-    run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build)
-    run!(make, chdir: build)
-    run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build)
+    env = cargo_target_for(ruby)
+    run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build, env:)
+    run!(make, chdir: build, env:)
+    run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build, env:)
     installed = File.join(site, loaded)
     raise Failure, "make install put no #{loaded} in #{site}" unless File.file?(installed)
 
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
     FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
+  end
+
+  # The environment that points a compile of +ruby+ at its own folder for
+  # Cargo's output, or none when the build keeps no output. extconf.rb and
+  # rb_sys's Makefile both read RB_SYS_CARGO_TARGET_DIR, which stands in for
+  # the ./target they build in otherwise.
+  #
+  # The folder is the Ruby's alone because rb-sys's build script binds the
+  # headers of the Ruby that compiles, so what Cargo built for one Ruby is
+  # not what another needs. It is the gem's alone because a lockfile fixes
+  # the versions of one gem's crates, and a folder two gems share would
+  # hold the output of both. The ABI's "+" becomes "-", since Ruby 4.1's
+  # previews name theirs 4.1.0+5 and the folder's name reaches build
+  # scripts' paths and Windows' tools.
+  private def cargo_target_for(ruby)
+    return {} unless @cargo_target
+
+    { "RB_SYS_CARGO_TARGET_DIR" => File.join(@cargo_target, source_spec.name, ruby.abi.tr("^A-Za-z0-9.", "-")) }
   end
 
   # The extension's path below the gem's require path, where make install
@@ -641,9 +665,10 @@ class PlatformGem
   # Runs +command+ as the gate runs its compile (CargoOutput): it fails on a
   # non-zero exit and on any rustc, Clippy, or Cargo warning in the output,
   # which make and rb_sys's Makefile let through. The environment is the
-  # build's own less COMPILE_ENV, so a RUSTFLAGS the job sets reaches Cargo.
-  private def run!(*command, chdir:)
-    CargoOutput.run!(*command, chdir:, out: @out, env: COMPILE_ENV.merge(UNBUNDLED))
+  # build's own less COMPILE_ENV, plus +env+, so a RUSTFLAGS the job sets
+  # reaches Cargo.
+  private def run!(*command, chdir:, env: {})
+    CargoOutput.run!(*command, chdir:, out: @out, env: COMPILE_ENV.merge(UNBUNDLED, env))
   rescue CargoOutput::Failure => e
     raise Failure, e.message
   end
