@@ -173,8 +173,9 @@ version up.
 
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
-sets that runner up once: arm64-darwin in the macOS Ruby 4.1 job. The
-gate's matrix lists such a job's platform under `precompiled`. The
+sets that runner up once: arm64-darwin in the macOS Ruby 4.1 job and
+x64-mingw-ucrt in the Windows Ruby 4.1 job. The gate's matrix lists such
+a job's platform under `precompiled`. The
 platforms no gate job runs on, such as aarch64-linux-gnu, keep a
 separate job.
 
