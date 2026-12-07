@@ -11,8 +11,8 @@ require "optparse"
 require "rbs"
 require "rbs/cli"
 require "tmpdir"
+require "yaml"
 require_relative "../../tasks/ferro_gems"
-require_relative "../../tasks/option_set_check"
 
 # Tests the signatures only some builds have (FerroGem#feature_sigs): which
 # files each build leaves out, that RBS validation, Steep, and rbs:parity
@@ -205,17 +205,15 @@ class TestFeatureSigs < Minitest::Test
     assert_includes File.read(File.join(ROOT, "tasks/rbs.rake")), "gem.absent_sigs"
   end
 
-  # Each option set's check builds the set, so it checks that build's
-  # signatures too, with the set's FERRO_OPTIONS (OptionSetCheck), in the
-  # hook and in CI's options job alike.
-  def test_an_option_set_s_check_checks_signatures_against_the_option_set
-    ferro_gem = FERRO_GEMS.find { |each| each.feature_sigs.any? }
-    set = ferro_gem.feature_sigs.keys.first
-    check = OptionSetCheck.new(ferro_gem, set, root: ROOT)
+  # CI's options job builds each option set, so it checks that build's
+  # signatures too.
+  def test_the_options_job_checks_signatures_against_the_option_set
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = workflow.dig("jobs", "options", "steps")
+    step = steps.find { |each| each["run"].to_s.include?("rbs:parity") }
 
-    assert_equal "#{ferro_gem.short_name}:#{set}", check.env.fetch("FERRO_OPTIONS")
-    %w[rbs:validate steep rbs:parity].each do |task|
-      assert_includes check.tasks, "#{task}:#{ferro_gem.short_name}"
-    end
+    refute_nil step, "the options job has no step that runs rbs:parity"
+    assert_equal "${{ matrix.option }}", step.dig("env", "FERRO_OPTIONS")
+    %w[rbs:validate steep: rbs:parity].each { |task| assert_includes step["run"], task }
   end
 end

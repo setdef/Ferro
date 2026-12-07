@@ -184,33 +184,3 @@ break a set while every default check passes. So the hook also checks
 the option sets of each gem whose folder the push changes, on a system
 where the set changes the code (`OptionSetCheck`), and leaves the rest
 to CI.
-
-## Option sets in CI
-
-Every option set is checked in `options`, one job for each system, which
-runs `rake gate:option_sets`: the `OptionSetCheck` of each set whose
-`option_platforms` lists that system, as the hook runs it for the gems a
-push changes, and no other check. A set that changes the code everywhere
-is checked on all three systems. `test/tasks/test_option_sets.rb` fails
-when a system a set changes code on has no job.
-
-Two other layouts failed on GitHub's runners. A job for each set repeated
-the checkout, packages, and toolchains once per set, and the number of
-jobs in a run grew with each set a gem offered, while GitHub runs only so
-many of an organization's jobs at once. The sets beside the gate inside
-each gate job made that job take about twice as long: Windows Ruby 4.0's
-"Run the gate" step took 2244 to 2708 seconds against 1122, passed its
-45-minute limit, and a kdl test under the load passed the test watchdog's
-limit (setdef/Ferro#332). So the sets get a separate job on each
-system, and never go back into a gate job or to a job for each set.
-
-The job starts at most as many sets together as the runner has
-processors (`OptionSetCheck.run_all`). Each set compiles the gem's crates
-in a separate checkout, and with every macOS set started at once the
-builds held 12.5 GB resident, measured on a machine that is not one of
-GitHub's runners. A set that fails does not stop the others, so one
-run reports every failed set. Each set's desktop tests run after its
-other checks end, one set at a time, since two runs of desktop tests at
-once would race for the session. The job keeps no cache of the sets'
-builds: each set has a separate target folder, so a cache would hold the
-gem's dependencies once per set.

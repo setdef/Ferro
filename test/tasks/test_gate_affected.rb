@@ -11,6 +11,7 @@ require "json"
 require "open3"
 require "prism"
 require "rbconfig"
+require "yaml"
 require_relative "../../tasks/impact"
 
 # Tests the tasks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect") against the real
@@ -327,18 +328,23 @@ class TestGateAffected < Minitest::Test
     end
   end
 
-  # A set's checks are the gem's tests, test:<gem> as its parts, and its
-  # signature checks, with the set's FERRO_OPTIONS. A set that keeps the
-  # default build's signature files and Ruby leaves out RBS validation and
-  # Steep, which would read what the gate's checks of the gem read.
-  def test_each_option_set_s_check_runs_the_gem_s_tests_and_signature_checks_for_it
+  # A set's checks in the hook are CI's options job for it: the same
+  # FERRO_OPTIONS, and the tasks its steps run, test:<gem> as its parts.
+  # A set that keeps the default build's signature files and Ruby leaves
+  # out RBS validation and Steep, which would read what the gate's checks
+  # of the gem read.
+  def test_each_option_set_s_check_runs_what_ci_s_options_job_runs_for_it
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = workflow.dig("jobs", "options", "steps").filter_map { |step| step["run"] }
+    ci_tasks = steps.flat_map { |run| run.scan(/\brake((?:\s+"[^"]+")+)/).flatten.flat_map { |words| words.scan(/"([^"]+)"/).flatten } }.uniq
     checks = answers.fetch("option_checks")
     offered = answers.fetch("option_platforms").flat_map { |gem, sets| sets.keys.map { |set| "#{gem}:#{set}" } }
 
     assert_equal offered.sort, checks.keys.sort
     checks.each do |label, check|
       gem = label.split(":").first
-      expected = [*answers.fetch("test_tasks").fetch(gem), "rbs:validate:#{gem}", "steep:#{gem}", "rbs:parity:#{gem}"]
+      expected = ci_tasks.map { |name| name.sub("$GEM", gem) }
+        .flat_map { |name| (name == "test:#{gem}") ? answers.fetch("test_tasks").fetch(gem) : [name] }
       expected -= ["rbs:validate:#{gem}", "steep:#{gem}"] if check.fetch("default_files")
 
       assert_equal({ "FERRO_OPTIONS" => label }, check.fetch("env"), label)
