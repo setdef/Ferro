@@ -180,12 +180,12 @@ class TestGateAffected < Minitest::Test
 
     ran = []
     Rake::Task.tasks.each do |task|
-      next if %w[gate:affected gate:since gate:with_option_sets test:affected lint:static].include?(task.name)
+      next if %w[gate:affected test:affected lint:static].include?(task.name)
 
       task.clear_prerequisites.clear_actions
       task.enhance { ran << task.name }
     end
-    %w[gate:affected gate:since gate:with_option_sets test:affected lint:static].each do |name|
+    %w[gate:affected test:affected lint:static].each do |name|
       [[], ["HEAD"]].each do |args|
         ran.clear
         Rake::Task.tasks.each(&:reenable)
@@ -328,58 +328,23 @@ class TestGateAffected < Minitest::Test
     end
   end
 
-  # CI's gate jobs run the whole gate, rake's default task, when no gem has
-  # a base, and otherwise the selection's checks one after another, in the
-  # gate's order, with the desktop allowed. The commit checked out changes
-  # nothing since itself, so only the checks no gem owns run.
-  def test_gate_since_runs_the_whole_gate_or_the_selection_s_checks_in_order
-    assert_equal %w[test:allow_desktop default], answers.fetch("gate:since[]")
-    assert_equal %w[
-      test:allow_desktop
-      test:tooling
-      rubocop:changed
-      steep:no_untyped
-      rdoc:check
-      reuse:lint
-      rust:no_allows
-      pins:check
-    ], answers.fetch("gate:since[HEAD]")
-    assert_equal answers.fetch("gate:since[HEAD]"), answers.fetch("gate:with_option_sets[HEAD]")
-  end
-
-  # CI's gate jobs that take the option sets run the whole gate with every
-  # gem's sets for this system beside it, when no gem has a base: each set
-  # starts before the gate's checks begin, and its desktop tests run after
-  # the gate's own.
-  def test_the_gate_with_option_sets_checks_every_gem_s_sets_for_this_system_beside_the_whole_gate
-    platform = answers.fetch("platform")
-    ran = answers.fetch("gate:with_option_sets[]")
-    sets = answers.fetch("option_platforms").flat_map do |gem, offered|
-      offered.select { |_, platforms| platforms.include?(platform) }.keys.map { |set| "#{gem}:#{set}" }
-    end
-
-    refute_empty sets
-    assert_equal sets.sort, ran.grep(/\Aoptions:.*:beside\z/).map { |name| name.delete_prefix("options:").delete_suffix(":beside") }.sort
-    assert_equal sets.sort, ran.grep(/\Aoptions:.*:desktop\z/).map { |name| name.delete_prefix("options:").delete_suffix(":desktop") }.sort
-    assert_equal "test:allow_desktop", ran.first
-    assert_equal 1, ran.count("default")
-    assert_operator ran.rindex { |name| name.end_with?(":beside") }, :<, ran.index("default")
-    assert_operator ran.index("default"), :<, ran.index { |name| name.end_with?(":desktop") }
-    assert_equal "options:wait", ran.last
-  end
-
-  # A set's checks are the gem's tests, test:<gem> as its parts, and its
-  # signature checks, with the set's FERRO_OPTIONS. A set that keeps the
-  # default build's signature files and Ruby leaves out RBS validation and
-  # Steep, which would read what the gate's checks of the gem read.
-  def test_each_option_set_s_check_runs_the_gem_s_tests_and_signature_checks_for_it
+  # A set's checks in the hook are CI's options job for it: the same
+  # FERRO_OPTIONS, and the tasks its steps run, test:<gem> as its parts.
+  # A set that keeps the default build's signature files and Ruby leaves
+  # out RBS validation and Steep, which would read what the gate's checks
+  # of the gem read.
+  def test_each_option_set_s_check_runs_what_ci_s_options_job_runs_for_it
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = workflow.dig("jobs", "options", "steps").filter_map { |step| step["run"] }
+    ci_tasks = steps.flat_map { |run| run.scan(/\brake((?:\s+"[^"]+")+)/).flatten.flat_map { |words| words.scan(/"([^"]+)"/).flatten } }.uniq
     checks = answers.fetch("option_checks")
     offered = answers.fetch("option_platforms").flat_map { |gem, sets| sets.keys.map { |set| "#{gem}:#{set}" } }
 
     assert_equal offered.sort, checks.keys.sort
     checks.each do |label, check|
       gem = label.split(":").first
-      expected = [*answers.fetch("test_tasks").fetch(gem), "rbs:validate:#{gem}", "steep:#{gem}", "rbs:parity:#{gem}"]
+      expected = ci_tasks.map { |name| name.sub("$GEM", gem) }
+        .flat_map { |name| (name == "test:#{gem}") ? answers.fetch("test_tasks").fetch(gem) : [name] }
       expected -= ["rbs:validate:#{gem}", "steep:#{gem}"] if check.fetch("default_files")
 
       assert_equal({ "FERRO_OPTIONS" => label }, check.fetch("env"), label)

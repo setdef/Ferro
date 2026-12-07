@@ -144,10 +144,8 @@ has to hold every Ruby a Linux gem compiles with, and the ready-made
 builds would arrive unchecked: setup-ruby downloads its builds with no
 checksum, and mise checks nothing of the build `mise.toml` gives it.
 
-The build of four platforms keeps Cargo's output between runs (the
-matrix's `cargo_cache`), so a run whose lockfiles are unchanged compiles
-none of the crates' dependencies again; the other three save too little
-for their size ([`gate.md`](gate.md), "The Actions caches"). RubyGems
+The job keeps Cargo's output between runs, so a run whose lockfiles are
+unchanged compiles none of the crates' dependencies again. RubyGems
 compiles in a folder of the build's own, so each build starts empty;
 `FERRO_CARGO_TARGET` names a folder instead, and the build gives each
 gem and each Ruby a folder of its own below it
@@ -156,41 +154,22 @@ script binds the headers of the Ruby that compiles, so one Ruby's output
 is not another's, and a gem has one because each lockfile fixes its own
 crate versions. The job caches that folder under a key that holds what
 the output depends on beyond Cargo's own tracking: platform, container
-image, Rust, host Ruby, the list of other Rubies, the two container
-scripts, every gem's lockfile, and, on x64 Windows, the runner image,
-since bindgen reads libclang from the LLVM it ships. The Linux builds run
-in the container images the key lists, and ARM64 Windows' libclang is the
-one mise installs, so a runner image is no input to them, and a key that
-held it would leave a second copy of the cache behind each time GitHub
-updates the image. There is no fallback key, since the nearest cache would hold
-the output of other dependencies. The folder is below the checkout so the
-manylinux and Alpine containers see it, and their scripts give it back to
-the runner's user, which saves it. A tag's run asks for the same key as
-the trunk run of its commit, so it builds from that cache, except on x64
-Windows once GitHub has updated the runner image since: that tag's run
-finds no cache and compiles every dependency. A platform with no cache
-compiles every dependency in every run.
+image, runner image, Rust, host Ruby, the list of other Rubies, the two
+container scripts, and every gem's lockfile. There is no fallback key,
+since the nearest cache would hold the output of other dependencies. The
+folder is below the checkout so the manylinux and Alpine containers see
+it, and their scripts give it back to the runner's user, which saves it.
+A tag's run asks for the same key as the trunk run of its commit, so it
+builds from that cache only while the runner image is the one that trunk
+run used. When GitHub updates a runner image, a tag cut after the update
+finds no cache and compiles every dependency.
 
-A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
-nothing else declares it, since every gem's `FerroGem` already holds what
-the build reads. The gate, `bundle exec rake`, builds none, so CI's run
-on `trunk` builds each gem's that what changed can affect, and the
-scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
-checks"). A fault only a precompiled build shows then turns `trunk` red,
-where at a tag it would stop the release and use its version up.
-
-A platform whose runner and architecture a gate job already has builds
-in that job, after the gate, with the setup the gate did, so the run
-sets that runner up once; the gate's matrix lists such a job's platform
-under `precompiled`. The platforms no gate job runs on keep a job of
-their own. A Linux gem builds in the job that does not take the option
-sets, so no job holds both.
-
-The precompiled extension does not depend on which macOS image builds
-it: its minimum macOS is Rust's default for the target, 11.0 on arm64,
-whatever macOS the machine runs, and only `MACOSX_DEPLOYMENT_TARGET`
-changes it. So arm64-darwin is built on `macos-latest` with the gate,
-not on an older image.
+A gem has precompiled gems when the precompiled job in `ci.yml` lists
+it; nothing else declares it, since every gem's `FerroGem` already holds
+what the build reads. The gate builds no precompiled gem, so every trunk
+run of CI builds them, and a fault only a precompiled build shows turns
+`trunk` red, where at a tag it would stop the release and use its
+version up.
 
 ### The public API and the native layer
 
@@ -211,8 +190,7 @@ RubyGems.org stays a human step.
 
 A release is a tag on a `trunk` commit whose CI run passed, and
 [Cutter](https://github.com/setdef/Cutter) publishes it from the tag's
-run. A run that left the gem out passed for it too, as of the gem's
-base ([`gate.md`](gate.md), "Releasing a gem a run left out"). Nothing commits before the tag, so a release waits on no commit,
+run. Nothing commits before the tag, so a release waits on no commit,
 wherever `trunk` has moved. Cutter takes the version from the gem's
 CHANGELOG by its markers alone, so judging that an entry breaks
 something is the writer's job, when the entry is written. The tag task

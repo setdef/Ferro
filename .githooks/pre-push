@@ -7,9 +7,8 @@
 # push changes since the commit it replaces on the remote, rake
 # gate:affected, which runs every check when the push changes the
 # tooling or anything else every gem's checks share (docs/contributors/design/gate.md, "What a
-# push can affect"); CI makes the same cut after the push from each
-# gem's own base, and checks every gem once a day ("What a trunk run
-# checks"). tasks/setup.rb, which a
+# push can affect"); CI runs
+# every check after the push. tasks/setup.rb, which a
 # person runs as bin/setup, writes a stub into the clone's hooks folder
 # that runs this file. git passes the remote's name and URL as arguments
 # and one line for each ref on standard input.

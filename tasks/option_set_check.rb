@@ -9,13 +9,11 @@ require "fileutils"
 require "open3"
 require_relative "beside"
 
-# One option set of one gem, checked beside the gate
-# (docs/contributors/design/gate.md, "Option sets beside the gate"): its
-# tests that leave the desktop alone and its signature checks in a rake
-# beside the gate's checks, and its desktop tests after the gate's own.
-# The pre-push hook checks the sets of the gems a push changes, and CI's
-# gate jobs check the sets of their system for the gems they check ("Option
-# sets in CI").
+# One option set of one gem, checked as CI's options job checks it, beside
+# the pre-push gate (docs/contributors/design/gate.md, "Option sets beside
+# the gate"): its tests that leave the desktop alone and its signature
+# checks in a rake beside the gate's checks, and its desktop tests after
+# the gate's own.
 #
 # FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a
 # set writes the gem's extension where the default build writes it, into
@@ -24,8 +22,9 @@ require_relative "beside"
 # commit the gate checks, with a target folder of its own, and takes the
 # repository's bundle.
 class OptionSetCheck
-  # The tasks a set's rake runs that leave the desktop alone, by the gem's
-  # short name: test:<gem>'s tests that do, and the signature checks.
+  # The tasks CI's options job runs for a set (.github/workflows/ci.yml)
+  # that leave the desktop alone, by the gem's short name: test:<gem>'s
+  # tests that do, and the signature checks.
   CORE = %w[test:core:%s rbs:validate:%s steep:%s rbs:parity:%s].freeze
 
   # The signature checks of CORE that read only the signature files and
@@ -78,7 +77,7 @@ class OptionSetCheck
     }
   end
 
-  # The tasks the set's rakes run, in order.
+  # The tasks the set's rakes run, in order: CI's options job for it.
   def tasks
     [*core_tasks, *desktop_tasks]
   end

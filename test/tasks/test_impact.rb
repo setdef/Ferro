@@ -9,7 +9,6 @@ require "test_helper"
 require "open3"
 require "tmpdir"
 require_relative "../../tasks/impact"
-require_relative "../../tasks/option_set_check"
 
 # Tests how the pre-push gate chooses its checks from the files a push
 # changes (docs/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
@@ -460,60 +459,6 @@ class TestImpact < Minitest::Test
     assert_includes impact("tasks/gate.rake").description, "every check, since tasks/gate.rake"
   end
 
-  # A CI run on trunk records the gems it ran every check for, and only
-  # those: a check run for every gem is not every check of each.
-  def test_the_checked_gems_are_the_selected_ones_or_every_gem_when_every_check_runs
-    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb", "tasks/test.rake").checked_gems.map(&:short_name)
-    assert_equal GEMS, impact("tasks/gate.rake").checked_gems
-    assert_empty impact("README.md").checked_gems
-  end
-
-  # An option set's check runs its gem's tests and signature checks, so
-  # CI checks every gem's sets when one of those runs for every gem.
-  def test_ci_checks_the_option_sets_of_the_selected_gems_or_every_gem_s_when_a_set_s_check_runs_whole
-    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb").option_set_gems.map(&:short_name)
-    assert_equal GEMS, impact("tasks/test.rake").option_set_gems
-    assert_equal GEMS, impact("tasks/rbs.rake").option_set_gems
-    assert_empty impact("tasks/doc_pages.rb").option_set_gems
-    assert_equal GEMS, impact("tasks/gate.rake").option_set_gems
-  end
-
-  def test_every_task_an_option_set_s_check_runs_is_one_of_the_option_set_checks
-    templates = Impact::CHECKS.values_at(*Impact::OPTION_SET_CHECKS).flatten
-    [*OptionSetCheck::CORE, OptionSetCheck::DESKTOP].each do |task|
-      assert templates.any? { |template| task == template || task.start_with?(template.delete_suffix("%s")) }, task
-    end
-  end
-
-  # No check of the gate's builds a precompiled gem, so a change to what
-  # only those builds load builds every gem's in CI, and runs no check.
-  def test_ci_builds_the_precompiled_gems_of_the_selected_gems_or_every_gem_s_when_their_build_changes
-    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb").precompiled_gems.map(&:short_name)
-    assert_equal GEMS, impact("tasks/platform_gem.rb").precompiled_gems
-    assert_empty impact("tasks/platform_gem.rb").checked_gems
-    assert_empty impact("tasks/test.rake").precompiled_gems
-    assert_equal GEMS, impact("tasks/gate.rake").precompiled_gems
-  end
-
-  # PRECOMPILED holds each file TASK_FILES lists that tasks/precompiled.rake
-  # requires, itself or through another file of tasks/.
-  def test_the_precompiled_files_are_those_the_precompiled_tasks_load_that_task_files_lists
-    root = File.expand_path("../..", __dir__)
-    loaded = []
-    queue = ["tasks/precompiled.rake"]
-    until queue.empty?
-      path = queue.shift
-      next if loaded.include?(path)
-
-      loaded << path
-      File.read(File.join(root, path)).scan(/^\s*require_relative "([^"]+)"/) do |(name)|
-        queue << File.join(File.dirname(path), name.end_with?(".rb") ? name : "#{name}.rb")
-      end
-    end
-
-    assert_equal (loaded & Impact::TASK_FILES.keys).sort, Impact::PRECOMPILED.sort
-  end
-
   # The base: what the push replaces on the remote, read from git.
   class Between < Minitest::Test
     GIT = { "GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1" }.freeze
@@ -607,78 +552,6 @@ class TestImpact < Minitest::Test
 
       assert_predicate result, :full?
       assert_includes result.reason, "is not a commit here"
-    end
-
-    # CI's run on trunk diffs each gem from its own base, so a gem checked
-    # since another gem changed is not checked for that change again.
-    def test_since_each_gem_s_base_selects_the_gems_changed_since_their_own
-      second = commit("gems/url/lib/a.rb" => "two")
-      commit("gems/idna/lib/b.rb" => "two")
-
-      result = Impact.since({ "url" => second, "idna" => @base, "arboard" => @base }, gems: GEMS, chdir: @repo)
-
-      refute_predicate result, :full?
-      assert_equal %w[idna], result.gems.map(&:short_name)
-      assert_empty result.option_set_gems - result.gems
-    end
-
-    # A change every check reads checks each gem whose base is older than
-    # it, RuboCop on every file with them, and every check only when no
-    # gem's base is newer.
-    def test_since_a_shared_change_checks_each_gem_whose_base_is_older
-      commit("Rakefile" => "changed")
-      third = git("rev-parse", "HEAD")
-
-      result = Impact.since({ "url" => @base, "idna" => third, "arboard" => @base }, gems: GEMS, chdir: @repo)
-
-      refute_predicate result, :full?
-      assert_equal %w[url arboard], result.gems.map(&:short_name)
-      assert result.whole?("rubocop")
-      assert_includes result.tasks, "rubocop"
-      refute_includes result.tasks, "test:idna"
-      assert_predicate Impact.since({ "url" => @base, "idna" => @base, "arboard" => @base }, gems: GEMS, chdir: @repo), :full?
-    end
-
-    # A check a change runs for every gem runs for every gem, whichever
-    # gem's diff holds it.
-    def test_since_a_check_one_diff_runs_whole_runs_for_every_gem
-      commit("tasks/test.rake" => "changed")
-      second = git("rev-parse", "HEAD")
-
-      result = Impact.since({ "url" => @base, "idna" => second, "arboard" => second }, gems: GEMS, chdir: @repo)
-
-      assert_empty result.gems
-      assert result.whole?("test")
-      assert_equal GEMS, result.tested_gems
-    end
-
-    def test_since_a_change_to_the_precompiled_builds_in_one_diff_builds_every_gem_s
-      commit("tasks/platform_gem.rb" => "changed")
-      second = git("rev-parse", "HEAD")
-
-      result = Impact.since({ "url" => @base, "idna" => second, "arboard" => second }, gems: GEMS, chdir: @repo)
-
-      assert_empty result.gems
-      assert_equal GEMS, result.precompiled_gems
-    end
-
-    def test_since_a_gem_with_no_base_gets_every_check
-      result = Impact.since({ "url" => @base }, gems: GEMS, chdir: @repo)
-
-      assert_equal %w[idna arboard], result.gems.map(&:short_name)
-      assert_predicate Impact.since({}, gems: GEMS, chdir: @repo), :full?
-    end
-
-    # A gate task takes one argument: a commit, each gem's base, or none.
-    def test_for_reads_a_commit_each_gem_s_base_or_nothing
-      second = commit("gems/url/lib/a.rb" => "two")
-      argument = Impact.bases_argument({ "url" => second, "idna" => @base, "arboard" => @base })
-
-      assert_equal "url=#{second} idna=#{@base} arboard=#{@base}", argument
-      refute_includes argument, ","
-      assert_empty Impact.for(argument, gems: GEMS, chdir: @repo).gems
-      assert_equal %w[url], Impact.for(@base, gems: GEMS, chdir: @repo).gems.map(&:short_name)
-      [nil, "", " "].each { |blank| assert_predicate Impact.for(blank, gems: GEMS, chdir: @repo), :full? }
     end
 
     # A push that does not fast-forward the base replaces commits the

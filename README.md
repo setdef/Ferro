@@ -5,7 +5,7 @@
 
 # Ferro
 
-[![CI](https://badgen.net/github/checks/setdef/Ferro/trunk?label=CI)](https://github.com/setdef/Ferro/actions/workflows/ci.yml?query=branch%3Atrunk)
+[![CI](https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/Ferro/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-a2c93e)](#the-gems)
 [![Forum: Discussion](https://img.shields.io/badge/forum-discussion-5865F2.svg?logo=discourse)](https://forum.setdef.com/tags/c/ferro/discussion)
 [![Forum: Bug Reports](https://img.shields.io/badge/forum-bug_reports-4954d5.svg?logo=discourse)](https://forum.setdef.com/tags/c/ferro/bug)

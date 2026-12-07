@@ -9,7 +9,7 @@ require "test_helper"
 require "open3"
 require "tmpdir"
 require "yaml"
-require_relative "../../tasks/checked_runs"
+require_relative "../../tasks/ferro_gems"
 
 # Tests that CI's release job can release every gem: Cutter releases a tag
 # only of a gem its packages input lists, and only when every other job of
@@ -52,49 +52,26 @@ class TestCiRelease < Minitest::Test
   # GitHub skips a job whose needs include a failed job, and a skipped
   # release job files no issue for a tag that never released. Cutter's own
   # check of the run's jobs stops the release and files it, so the job runs
-  # unless the run was cancelled. A pull request's run and the scheduled run
-  # still skip it, since Cutter stops with an error on any event but a push
-  # or a dispatch, and would turn the run red.
-  def test_the_release_job_runs_after_a_failed_job_but_only_for_a_push_or_a_dispatch
-    assert_equal "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
-      @release.fetch("if")
+  # unless the run was cancelled. A pull request's run still skips it, since
+  # Cutter stops on that event.
+  def test_the_release_job_runs_after_a_failed_job_but_not_for_a_pull_request
+    assert_equal "${{ !cancelled() && github.event_name != 'pull_request' }}", @release.fetch("if")
   end
 
   # A tag's commit passed trunk's run before the tag task accepted it, so
-  # the gate jobs, option sets included, prove nothing again. They still
-  # start, since Cutter counts a skipped job as a failed one, and then do
-  # nothing: every gate step is skipped on a tag, and the job takes a Linux
-  # runner, so a tag's run holds none of the macOS or Windows slots trunk's
-  # runs need. A job that builds a platform's precompiled gems takes its own
-  # system's runner when the tag has gems to build, and its steps for them
-  # run then.
-  def test_a_tags_run_does_no_gate_work
-    job = @jobs.fetch("gate")
+  # the gate and option jobs prove nothing again. They still start, since
+  # Cutter counts a skipped job as a failed one, and then do nothing: every
+  # step is skipped on a tag, and the job takes a Linux runner, so a tag's
+  # run holds none of the macOS or Windows slots trunk's runs need.
+  def test_a_tags_run_does_no_gate_or_option_work
+    %w[gate options].each do |name|
+      job = @jobs.fetch(name)
 
-    assert_equal "choose_gems", job.fetch("needs")
-    assert_equal "${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}",
-      job.fetch("runs-on")
-    assert_equal "${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}", job.dig("env", "GEMS")
-    job.fetch("steps").each do |step|
-      condition = step.fetch("if", "").to_s
-      label = "#{step['name'] || step['uses']} runs on a tag"
-
-      assert(condition.include?("github.ref_type != 'tag'") || condition.start_with?("env.GEMS != ''"), label)
+      assert_equal "${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}", job.fetch("runs-on"), name
+      job.fetch("steps").each do |step|
+        assert_includes step.fetch("if", "").to_s, "github.ref_type != 'tag'", "#{name}: #{step['name'] || step['uses']} runs on a tag"
+      end
     end
-  end
-
-  # A gate job that builds a platform's precompiled gems stands in for the
-  # job of its own that built them, so no platform is built twice, and the
-  # gems of each go into the release by the name the package job reads.
-  def test_each_platform_s_precompiled_gems_are_built_in_one_job
-    gate_platforms = @jobs.fetch("gate").dig("strategy", "matrix", "include").filter_map { |entry| entry["precompiled"] }
-    job_platforms = @jobs.fetch("precompiled").dig("strategy", "matrix", "include").map { |entry| entry.fetch("platform") }
-
-    refute_empty gate_platforms
-    assert_empty gate_platforms & job_platforms
-    assert_equal gate_platforms.uniq, gate_platforms
-    assert_equal ["precompiled-${{ matrix.precompiled }}"], @jobs.fetch("gate").fetch("steps").filter_map { |step| step.dig("with", "name") }
-    assert_equal %w[choose_gems gate precompiled], @jobs.fetch("package").fetch("needs").sort
   end
 
   def test_cutter_is_pinned_by_commit
@@ -106,7 +83,7 @@ class TestCiRelease < Minitest::Test
   # gem, or a gem with no smoke script to run against its installed
   # precompiled gem, would fail every run.
   def test_the_precompiled_job_lists_only_gems_it_can_build_and_check
-    listed = choose_gems("branch", "trunk", built: FERRO_GEMS.map(&:short_name).join(" ")).split
+    listed = choose_gems("branch", "trunk").split
 
     refute_empty listed
     listed.each do |short_name|
@@ -136,59 +113,12 @@ class TestCiRelease < Minitest::Test
     assert_equal "${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}", job.fetch("runs-on")
   end
 
-  # A run on trunk builds the precompiled gems of the listed gems whose
-  # builds what changed can affect, which tasks/checked_runs.rb gives as
-  # built, in the list's order.
-  def test_a_run_on_trunk_builds_the_listed_gems_it_builds
-    listed = choose_gems("branch", "trunk", built: FERRO_GEMS.map(&:short_name).join(" ")).split
-
-    assert_equal listed.first(2), choose_gems("branch", "trunk", built: listed.first(2).reverse.join(" ")).split
-    assert_equal "", choose_gems("branch", "trunk", built: "")
-    assert_equal "", choose_gems("branch", "trunk", built: listed.first.chop)
-  end
-
-  # The choose_gems job reads the records of earlier runs from GitHub's
-  # API, and only on a run on trunk, so a pull request's and the scheduled
-  # run check every gem.
-  def test_only_a_run_on_trunk_for_a_push_or_a_dispatch_reads_the_records
-    job = @jobs.fetch("choose_gems")
-    step = job.fetch("steps").find { |each| each["id"] == "select" }
-
-    assert_equal "read", job.dig("permissions", "actions")
-    assert_equal "${{ github.ref == 'refs/heads/trunk' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
-      step.dig("env", "ON_TRUNK")
-    assert_includes step.fetch("run"), "ruby tasks/checked_runs.rb"
-    %w[bases checked tested].each { |name| assert_equal "${{ steps.select.outputs.#{name} }}", job.dig("outputs", name) }
-  end
-
-  # A run on trunk records the gems it checked last in the package job,
-  # which starts only once every gate and precompiled job passed, under the
-  # name tasks/checked_runs.rb reads; a pull request's and a tag's runs
-  # record nothing.
-  def test_a_run_on_trunk_records_the_gems_it_checked_once_its_checks_pass
-    steps = @jobs.fetch("package").fetch("steps")
-    upload = steps.last
-
-    assert_equal "#{CheckedRuns::PREFIX} ${{ env.CHECKED }}", upload.dig("with", "name")
-    assert_equal "github.ref == 'refs/heads/trunk' && env.CHECKED != ''", upload.fetch("if")
-    assert_equal "${{ needs.choose_gems.outputs.checked }}", @jobs.dig("package", "env", "CHECKED")
-  end
-
-  # A push would cancel a scheduled run waiting in trunk's group, so the
-  # scheduled run, which checks every gem, has a group of its own.
-  def test_the_scheduled_run_has_a_group_of_its_own
-    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-
-    refute_empty workflow.fetch(true).fetch("schedule")
-    assert_includes workflow.dig("concurrency", "group"), "github.event_name == 'schedule' && 'schedule'"
-  end
-
-  private def choose_gems(ref_type, ref_name, built: "")
-    script = @jobs.fetch("choose_gems").fetch("steps").find { |step| step["id"] == "choose" }.fetch("run")
+  private def choose_gems(ref_type, ref_name)
+    script = @jobs.fetch("choose_gems").fetch("steps").first.fetch("run")
     Dir.mktmpdir do |dir|
       output = File.join(dir, "output")
       File.write(output, "")
-      env = { "REF_TYPE" => ref_type, "REF_NAME" => ref_name, "BUILT" => built, "GITHUB_OUTPUT" => output }
+      env = { "REF_TYPE" => ref_type, "REF_NAME" => ref_name, "GITHUB_OUTPUT" => output }
       _, status = Open3.capture2e(env, "bash", "-ec", script)
 
       assert_predicate status, :success?

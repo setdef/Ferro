@@ -3,18 +3,13 @@
 
 # The gate contributors run, bundle exec rake, on each operating system a
 # gem binds, on every Ruby release that still gets fixes, and on the Ruby
-# Fledge builds with (docs/contributors/design/repository.md). A run on
-# trunk checks each gem that what changed since the gem's own base can
-# affect, with its option sets and precompiled builds, as the pre-push
-# hook does from the commit a push replaces; a gem's base is the newest
-# commit on which a run checked it and passed, and a run that finds none
-# checks the gem in full. The scheduled run, and a pull request's, check
-# every gem (docs/contributors/design/gate.md, "What a trunk run
-# checks"). A run for a gem's
+# Fledge builds with (docs/contributors/design/repository.md). Every gem
+# runs on every change: the gate is one command across all of them, and
+# with few gems a selective run would save little. A run for a gem's
 # release tag also builds that gem's files, and its last job releases them
 # through Cutter (docs/contributors/design/repository.md, "Versions and
 # releases"). It proves nothing again: the tag task refuses a commit whose
-# trunk run has not passed, so the gate jobs start on a tag's run
+# trunk run has not passed, so the gate and option jobs start on a tag's run
 # and pass at once, each of their steps skipped and the job on a Linux
 # runner, which leaves the macOS and Windows runners to trunk's runs. The
 # precompiled job does the same when the tagged gem has no precompiled
@@ -32,14 +27,6 @@ on:
   # Cutter starts this workflow on the commit that records a release, since
   # a push made with a run's token starts none.
   workflow_dispatch:
-  # Once a day, every gem on trunk's tip, whatever changed: a change from
-  # outside any commit, such as a runner image GitHub moves or a Ruby
-  # patch setup-ruby picks, reaches gems no push changes. GitHub may delay
-  # or drop a scheduled run when many workflows start at once, as at the
-  # start of every hour, so the minute is not on the hour (crate-watch.yml
-  # says more of the schedule event).
-  schedule:
-    - cron: "43 9 * * *"
 
 permissions:
   contents: read
@@ -50,31 +37,20 @@ permissions:
 # cancels an older waiting run when a newer push arrives. Each finished
 # run verifies the newest commit it was given and every commit below it,
 # so runs queued commit by commit, faster than runners clear them, cannot
-# leave trunk unproven. The scheduled run has a group of its own, since a
-# push would otherwise cancel it while it waited, and a day with steady
-# pushes would check no gem in full. A tag's run releases it, so no push
-# may replace it: its group is its tag. A pull request's group is its
-# ref, and its older runs are cancelled.
+# leave trunk unproven. A tag's run releases it, so no push may replace it:
+# its group is its tag. A pull request's group is its ref, and its older
+# runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || (github.event_name == 'pull_request' || github.ref_type == 'tag') && github.ref || 'trunk' }}
+  group: ${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.ref_type == 'tag') && github.ref || 'trunk' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On a tag's run every gate step is skipped (github.ref_type != 'tag'),
-  # and the job runs on the cheapest runner whatever its matrix says, unless
-  # it builds precompiled gems there are some to build, which only its own
-  # system's runner can. A step the precompiled build shares with the gate
-  # runs on a tag's run when it has gems to build (env.GEMS).
+  # On a tag's run every step is skipped (github.ref_type != 'tag'), and the
+  # job runs on the cheapest runner whatever its matrix says.
   gate:
     name: ${{ matrix.os }}, Ruby ${{ matrix.ruby }}
-    needs: choose_gems
-    runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
+    runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 60
-    env:
-      # The gems whose precompiled gems this job builds, which the
-      # choose_gems job lists; none where the matrix has no platform to
-      # build for.
-      GEMS: ${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -90,45 +66,6 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
-        # Each system checks every gem's option sets in one of its jobs
-        # (rake gate:with_option_sets), beside the gate, as the pre-push hook
-        # checks them (docs/contributors/design/gate.md, "Option sets in
-        # CI"). Linux and macOS take them on 4.1, the newest Ruby the gate
-        # runs, and Windows on 4.0, where its sets were first checked.
-        # test/tasks/test_option_sets.rb fails when a system a set changes
-        # code on has no entry here.
-        include:
-          - os: ubuntu-latest
-            ruby: "4.1"
-            options: true
-          # A Linux gem needs at least the glibc of the system it was built
-          # on, so it is built in PyPA's manylinux_2_28 image (AlmaLinux 8,
-          # glibc 2.28), the image and digest Fledge builds its glibc
-          # runtimes in (its runtime/sources.yml, manylinux), so the gem runs
-          # wherever those do. The job runs the image with docker.
-          - os: ubuntu-latest
-            ruby: "4.0"
-            precompiled: x86_64-linux-gnu
-            image: quay.io/pypa/manylinux_2_28_x86_64@sha256:55a36963bc0504cdf004011001c1072306402f0b8b83be5a5eba7068f93eec53
-          # The jobs that build a platform's precompiled gems, on the
-          # runner and architecture they would build on in a job of their
-          # own (docs/contributors/design/repository.md, "Precompiled
-          # gems"). On a tag's run they build the tagged gem's, on their own
-          # system's runner. cargo_cache marks the platforms whose build
-          # keeps Cargo's output in a cache; the others save too little for
-          # their size (docs/contributors/design/gate.md, "The Actions
-          # caches").
-          - os: macos-latest
-            ruby: "4.1"
-            options: true
-            precompiled: arm64-darwin
-          - os: windows-latest
-            ruby: "4.0"
-            options: true
-          - os: windows-latest
-            ruby: "4.1"
-            precompiled: x64-mingw-ucrt
-            cargo_cache: true
     defaults:
       run:
         shell: bash
@@ -141,13 +78,11 @@ jobs:
         if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: git config --global core.symlinks true
 
-      # The whole history, since the gate diffs each gem's base with the
-      # commit checked, and the tags with it: test/tasks/test_changelog_links.rb
+      # The tags come too, one commit deep: test/tasks/test_changelog_links.rb
       # reads `git tag` and fails where there are none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: (github.ref_type != 'tag' || env.GEMS != '')
+        if: github.ref_type != 'tag'
         with:
-          fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
@@ -157,25 +92,15 @@ jobs:
       # (rb-sys-build rb_config.rs, validate_target_compatibility), so
       # Windows takes the GNU host toolchain.
       - name: Read the toolchain pins
-        if: (github.ref_type != 'tag' || env.GEMS != '')
+        if: github.ref_type != 'tag'
         id: pins
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
-          ruby=$(sed -n 's/^ruby = { version = "\([^"]*\)".*/\1/p' mise.toml)
           python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
-          # The runner image's version, which GitHub sets in the environment
-          # of its own runners, joins the key of the Cargo cache where the
-          # image holds an input of the build: on x64 Windows, the LLVM that
-          # bindgen reads libclang from. Elsewhere it would only leave a
-          # second copy of the cache behind each time GitHub updates the image.
-          image=
-          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
-            echo "ruby=$ruby"
             echo "python=$python"
-            echo "runner_image=$image"
             # Each gem is its own Cargo workspace, compiling into the shared
             # target directory (docs/contributors/design/repository.md).
             echo "workspaces<<EOF"
@@ -184,7 +109,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: github.ref_type != 'tag'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
           components: clippy, rustfmt
@@ -202,11 +127,11 @@ jobs:
       # python-magic needs libmagic, which only the Linux image has, so
       # charset-normalizer, pure Python, serves every OS.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: github.ref_type != 'tag'
         with:
           python-version: ${{ steps.pins.outputs.python }}
       - name: Install the REUSE tool
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: github.ref_type != 'tag'
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       # Ruby, and its bundle, which bundler-cache installs and caches. On
@@ -216,14 +141,11 @@ jobs:
       # The 4.0 job's gate step averaged 1563 s against the 4.1 job's
       # 1364 s over five runs (setdef/Ferro#321). That the install
       # location is the cause is a hypothesis, which this tests
-      # (setdef/Ferro#326). The precompiled build on macOS runs on the Ruby
-      # mise.toml pins, and refuses another
-      # (tasks/precompiled_rubies.yml), so there setup-ruby takes that exact
-      # version.
+      # (setdef/Ferro#326).
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: (github.ref_type != 'tag' && runner.os != 'Windows') || (env.GEMS != '' && runner.os == 'macOS')
+        if: github.ref_type != 'tag' && runner.os != 'Windows'
         with:
-          ruby-version: ${{ runner.os == 'macOS' && matrix.precompiled && steps.pins.outputs.ruby || matrix.ruby }}
+          ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
       # SPDX-SnippetBegin
@@ -244,7 +166,7 @@ jobs:
       # mise_dir; a rename cannot leave its drive, so the unpacking happens
       # on mise_dir's drive too.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
@@ -252,14 +174,13 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ${{ matrix.ruby == '4.0' && 'ruby' || 'http:rubyinstaller-head' }} http:msys2-zlib http:msys2-libgcc http:msys2
-          cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
       # What setup-ruby gives a Windows job beyond mise.toml's environment
       # (TMPDIR above all), so builds see what they see under it.
       - name: Give Windows' Ruby the rest of setup-ruby's environment
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
 
@@ -273,7 +194,7 @@ jobs:
       # intrinsics headers bindgen cannot handle (rust-bindgen #2500).
       # libclang comes from the LLVM the runner image ships.
       - name: Point bindgen at Ruby's MSYS2 headers
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: |
           sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?mise did not set MSYSTEM_PREFIX}"
           libclang="C:/Program Files/LLVM/bin"
@@ -287,16 +208,16 @@ jobs:
       # CPU, exact Ruby (its revision too, since a preview of 4.1.0 and
       # 4.1.0 itself both say 4.1.0), and lockfile.
       - name: Read the exact Ruby
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         id: exact
         run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         with:
           path: vendor/bundle
           key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
       - name: Install the bundle
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: |
           bundle config set --local path vendor/bundle
           bundle config set --local frozen true
@@ -363,24 +284,14 @@ jobs:
       # minutes, and one on a slower runner ran past 30 with every test
       # passing. A job that fails saves no cache, so the next run could miss
       # it again. 45 minutes leaves the job's 60 for its setup.
-      #
-      # rake gate:since runs the checks for what changed since each gem's
-      # base, which the choose_gems job found, and the whole gate when no
-      # gem has one. A job that takes the option sets runs rake
-      # gate:with_option_sets in its place, which is that and the sets
-      # beside it. Each
-      # set builds in a git worktree of its own, so a set's build never
-      # replaces the extension the gate tests, and its desktop tests run
-      # under this display after the gate's own.
       - name: Run the gate under X11
         if: github.ref_type != 'tag' && runner.os == 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('{0}[{1}]', matrix.options && 'gate:with_option_sets' || 'gate:since', needs.choose_gems.outputs.bases) }}
-        run: xvfb-run --auto-servernum bundle exec rake "$GATE"
+        run: xvfb-run --auto-servernum bundle exec rake
 
-      # The gate ran the gems' tests against X11. This runs them again on
+      # The gate ran each gem's tests against X11. This runs them again on
       # Wayland, in sway's headless compositor, which has no X server of its
       # own here: a run that needs one gets an Xwayland server that the step
       # starts.
@@ -390,20 +301,18 @@ jobs:
       # it speaks X11 through XWayland. So its tests run first with
       # WAYLAND_DISPLAY and DISPLAY both set, and they fail if the build
       # takes Wayland. Then FERRO_OPTIONS builds arboard with
-      # wayland-data-control, the one build that takes Wayland, and each
+      # wayland-data-control, the one build that takes Wayland, and every
       # gem's tests run with DISPLAY unset, so that a failed Wayland
       # connection fails the tests instead of passing on X11. That build
       # replaces the default one in lib, so it runs last.
       - name: Run the gems' tests under Wayland
-        if: github.ref_type != 'tag' && runner.os == 'Linux' && needs.choose_gems.outputs.tested != ''
+        if: github.ref_type != 'tag' && runner.os == 'Linux'
         timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, "The tasks and the variable").
-        # TESTED names the gems whose tests the gate ran.
         env:
           A: --verbose
           FERRO_DESKTOP: "1"
-          TESTED: ${{ needs.choose_gems.outputs.tested }}
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
@@ -421,191 +330,184 @@ jobs:
           export WAYLAND_DISPLAY="$(basename "$socket")"
           unset DISPLAY
 
-          case " $TESTED " in
-            *" arboard "*)
-              display=300
-              while [ -e "/tmp/.X$display-lock" ]; do display=$((display + 1)); done
-              Xwayland ":$display" -noreset -nolisten tcp > "$RUNNER_TEMP/xwayland.log" 2>&1 &
-              xwayland=$!
-              for _ in $(seq 50); do
-                [ -S "/tmp/.X11-unix/X$display" ] && break
-                sleep 0.2
-              done
-              [ -S "/tmp/.X11-unix/X$display" ] || { cat "$RUNNER_TEMP/xwayland.log"; echo "::error::Xwayland did not start"; exit 1; }
-              DISPLAY=":$display" bundle exec rake test:ruby:arboard
-              kill "$xwayland"
-              xwayland=
-              ;;
-          esac
+          display=300
+          while [ -e "/tmp/.X$display-lock" ]; do display=$((display + 1)); done
+          Xwayland ":$display" -noreset -nolisten tcp > "$RUNNER_TEMP/xwayland.log" 2>&1 &
+          xwayland=$!
+          for _ in $(seq 50); do
+            [ -S "/tmp/.X11-unix/X$display" ] && break
+            sleep 0.2
+          done
+          [ -S "/tmp/.X11-unix/X$display" ] || { cat "$RUNNER_TEMP/xwayland.log"; echo "::error::Xwayland did not start"; exit 1; }
+          DISPLAY=":$display" bundle exec rake test:ruby:arboard
+          kill "$xwayland"
+          xwayland=
 
-          set --
-          for gem in $TESTED; do set -- "$@" "test:ruby:$gem"; done
-          FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake "$@"
+          FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake test:ruby
 
       - name: Run the gate
         if: github.ref_type != 'tag' && runner.os != 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('{0}[{1}]', matrix.options && 'gate:with_option_sets' || 'gate:since', needs.choose_gems.outputs.bases) }}
-        run: bundle exec rake "$GATE"
+        run: bundle exec rake
 
-      # Where the build keeps Cargo's output between builds, the folder the
-      # cache below holds. In forward slashes, since Windows' Ruby and make
-      # read this one, and the Linux scripts pass it into their containers,
-      # which see the checkout at the same path. It is set after the gate,
-      # whose builds keep theirs in the shared target folder.
-      - name: Set the precompiled build's variables
-        if: env.GEMS != '' && matrix.cargo_cache
-        run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
-
-      # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
-      # the one the build runs on: built from source on macOS and Linux,
-      # inside the image on Linux, which is part of the key. The list's
-      # stamp in each Ruby's folder makes a changed pin build it again; the
-      # downloads it made them from stay out. Windows unpacks
-      # RubyInstaller's archives in seconds, which a restore takes as long
-      # to do, so it keeps none.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != '' && runner.os != 'Windows'
-        with:
-          path: |
-            tmp/rubies
-            !tmp/rubies/downloads
-          key: precompiled-rubies-${{ matrix.precompiled }}-${{ matrix.image }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/precompiled_rubies.rb') }}
-
-      # What Cargo compiled for the gems' crates, so a build whose lockfiles
-      # have not changed compiles none of their dependencies again, keyed as
-      # the precompiled job's cache is
-      # (docs/contributors/design/repository.md, "Precompiled gems").
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != '' && matrix.cargo_cache
-        with:
-          path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.precompiled }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
-
-      # On macOS the runner builds them from source, and on Windows it
-      # unpacks RubyInstaller's archives; the Linux scripts build them in
-      # their containers.
-      - name: Install the precompiled gems' other Rubies
-        if: env.GEMS != '' && runner.os != 'Linux'
-        run: ruby tasks/precompiled_rubies.rb install
-
-      # On Linux, mise installs jdx/ruby's Ruby, which runs on glibc 2.17,
-      # and Rust, whose toolchains do too, and the manylinux image runs
-      # them, so the gem's extension links against the image's glibc. It
-      # comes after the gate, whose steps use the Ruby and Rust above.
-      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: env.GEMS != '' && runner.os == 'Linux'
-        with:
-          version: 2026.10.11
-          install_args: ruby rust
-          cache: false
-
-      # The tag's own files name the release before it, since Cutter raises
-      # the version once it has released, so the gem is built with the
-      # version the tag names (tasks/version_files.rb).
-      - name: Write the tag's version into its gem
-        if: env.GEMS != '' && github.ref_type == 'tag'
-        env:
-          TAG: ${{ github.ref_name }}
-        run: ruby tasks/version_files.rb "$TAG"
-
-      # The gem's source gem, its extension compiled as RubyGems would
-      # compile it, then installed from an empty GEM_HOME with no Rust on
-      # PATH, and the gem's smoke script run (tasks/package_check.rb,
-      # #precompiled).
-      - name: Build, install, and load the precompiled gems
-        if: env.GEMS != '' && runner.os != 'Linux'
-        run: |
-          ruby -v
-          for gem in $GEMS; do
-            bundle exec rake "package:native:$gem" "package:deliver:$gem"
-          done
-
-      # The same, inside the image, failing if a gem's extension needs a
-      # glibc symbol past 2.28.
-      - name: Build, install, and load the precompiled gems in manylinux_2_28
-        if: env.GEMS != '' && runner.os == 'Linux'
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          for gem in $GEMS; do
-            .github/scripts/manylinux-gem.sh "$IMAGE" "$gem"
-          done
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.GEMS != '' && github.ref_type == 'tag'
-        with:
-          name: precompiled-${{ matrix.precompiled }}
-          path: pkg/*.gem
-          if-no-files-found: error
-
-  # What the run checks (docs/contributors/design/gate.md, "What a trunk
-  # run checks"). A run on trunk, for a push or for Cutter's dispatch,
-  # finds each gem's base: the newest commit it builds on whose run
-  # checked the gem and passed, which that run's package job recorded in
-  # an artifact named for the gems it checked. It reads the repository's
-  # newest 100 artifacts, one request, and a gem whose record is older
-  # than those gets every check, as it does when the request fails. Any
-  # other run checks every gem. The outputs: bases, for the gate's rake
-  # task; checked, the gems every check runs for, which the package job
-  # records; tested, the gems whose tests run, for the Wayland pass; and
-  # gems, those whose precompiled gems the run builds.
-  #
-  # Which gems have a precompiled build is this job's list alone: on a
-  # trunk run, the ones of them the run builds, and on a tag's run the
-  # tagged gem if it has one (ferro-url/v0.11.4 names url). The precompiled
-  # job reads the list to build, and to take a Linux runner on a tag's run
-  # whose gem has none, since a job's runner is fixed before any of its
-  # steps run.
-  choose_gems:
-    name: Choose the gems
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      gems: ${{ steps.choose.outputs.gems }}
-      bases: ${{ steps.select.outputs.bases }}
-      checked: ${{ steps.select.outputs.checked }}
-      tested: ${{ steps.select.outputs.tested }}
+  # Each option set a gem offers at install (docs/contributors/design/
+  # cargo-features.md) builds code its default does not, so each gets a job
+  # of its own: FERRO_OPTIONS hands the set to the compile task and the
+  # Rust tests (tasks/ferro_gems.rb), and the gem's tests, which branch on
+  # what its FEATURES report, run against that build, the desktop tests
+  # included. The gate's Clippy already lints every set on every system;
+  # these run where the set changes code: Linux, on the newest Ruby, and
+  # Windows for rfd's common-controls-v6, on Ruby 4.0, which setup-ruby
+  # installs there with the MSYS2 that compiles gems for it (the gate's
+  # Windows job installs 4.1 from mise.toml instead), and macOS for
+  # notify-rust's preview-macos-un.
+  # test/tasks/test_ci.rb fails when a set has no entry here. As the gate's
+  # does, a tag's run passes this job with every step skipped.
+  options:
+    name: ${{ matrix.option }}, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}
+    runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        # The newest Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby pins").
+        ruby: ["4.1"]
+        option:
+          - rfd:gtk3
+          - rfd:gtk4
+          - rfd:xdg-portal
+          - time:large-dates
+          - kdl:v1
+          - kdl:v1-fallback
+          - usage_lib:validation
+          - usage_lib:unstable_choices_env
+          - usage_lib:no-default-features
+          - usage_lib:cli-help
+          - notify_rust:d
+          - notify_rust:d_vendored
+          # dbus-rs without notify-rust's default zbus.
+          - notify_rust:d-only
+          - notify_rust:d_vendored-only
+          # arboard's Wayland data-control build, under X11, where it falls
+          # back to X11's clipboard. Its Wayland run is the gate job's
+          # Wayland step, which already has sway.
+          - arboard:wayland-data-control
+        include:
+          - option: rfd:common-controls-v6
+            os: windows-latest
+            ruby: "4.0"
+          # notify-rust's UNUserNotificationCenter backend
+          # (gems/notify_rust/docs/contributors/design.md, "Cargo features
+          # and dependencies"),
+          # whose desktop tests launch an application bundle around the
+          # runner's Ruby.
+          - option: notify_rust:preview-macos-un
+            os: macos-latest
+            ruby: "4.1"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.ref_type != 'tag'
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      # tasks/checked_runs.rb reads Ruby's standard library alone, so there
-      # is no bundle to install.
+      - name: Read the toolchain pins
+        if: github.ref_type != 'tag'
+        id: pins
+        run: |
+          rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
+          if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+          echo "gem=${MATRIX_OPTION%%:*}" >> "$GITHUB_OUTPUT"
+        env:
+          MATRIX_OPTION: ${{ matrix.option }}
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: github.ref_type != 'tag'
+        with:
+          toolchain: ${{ steps.pins.outputs.rust }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.ref_type != 'tag'
+        with:
+          key: ruby-${{ matrix.ruby }}-${{ matrix.option }}
+          workspaces: gems/${{ steps.pins.outputs.gem }} -> ../../target
+
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         if: github.ref_type != 'tag'
         with:
-          ruby-version: "4.0"
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
 
-      - name: Find each gem's base
-        id: select
-        if: github.ref_type != 'tag'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ON_TRUNK: ${{ github.ref == 'refs/heads/trunk' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      # What the gem builds against and its tests drive: libclang for
+      # bindgen, libwayland for rfd's default, GTK for its other backends,
+      # and Xvfb and xdotool, with which the GTK tests open a real dialog
+      # and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
+      - name: Install GTK and an X display
+        if: github.ref_type != 'tag' && runner.os == 'Linux'
         run: |
-          listing="$RUNNER_TEMP/artifacts.json"
-          echo '{}' > "$listing"
-          if [ "$ON_TRUNK" = true ] && ! gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" > "$listing"; then
-            echo "::warning::GitHub did not list the artifacts, so this run checks every gem"
-            echo '{}' > "$listing"
-          fi
-          ruby tasks/checked_runs.rb "$listing" | tee -a "$GITHUB_OUTPUT"
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
+            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
+      # As the gate's step of the same name does, for the Windows entry.
+      - name: Point bindgen at Ruby's MSYS2 headers
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        run: |
+          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?setup-ruby did not set MSYSTEM_PREFIX}"
+          libclang="C:/Program Files/LLVM/bin"
+          test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
+          test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
+
+      - name: Run the gem's tests against the option set
+        if: github.ref_type != 'tag'
+        timeout-minutes: 30
+        env:
+          A: --verbose
+          FERRO_DESKTOP: "1"
+          FERRO_OPTIONS: ${{ matrix.option }}
+          GEM: ${{ steps.pins.outputs.gem }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum bundle exec rake "test:$GEM"
+          else
+            bundle exec rake "test:$GEM"
+          fi
+
+      # A feature may define methods, or change a signature, that the
+      # default build does not, so this build's signatures are checked too
+      # (FerroGem#feature_sigs); each side has its own files.
+      - name: Check the gem's signatures against the option set
+        if: github.ref_type != 'tag'
+        timeout-minutes: 15
+        env:
+          FERRO_OPTIONS: ${{ matrix.option }}
+          GEM: ${{ steps.pins.outputs.gem }}
+        run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"
+
+  # Every gem with a precompiled build, or on a tag's run the tagged gem if
+  # it has one: ferro-url/v0.11.4 names url. The precompiled job reads the
+  # list to build, and to take a Linux runner on a tag's run whose gem has
+  # none, since a job's runner is fixed before any of its steps run.
+  choose_gems:
+    name: Choose the precompiled gems
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      gems: ${{ steps.choose.outputs.gems }}
+    steps:
       - id: choose
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-          BUILT: ${{ steps.select.outputs.built }}
         run: |
           gems="url usage_lib kdl"
           if [ "$REF_TYPE" = tag ]; then
@@ -615,14 +517,6 @@ jobs:
               *" $gem "*) gems="$gem" ;;
               *) gems="" ;;
             esac
-          else
-            listed=$gems
-            gems=
-            for gem in $listed; do
-              case " $BUILT " in
-                *" $gem "*) gems="${gems:+$gems }$gem" ;;
-              esac
-            done
           fi
           echo "gems=$gems" >> "$GITHUB_OUTPUT"
 
@@ -632,10 +526,8 @@ jobs:
   # lists for the platform, and installed with no Rust on PATH and loaded on
   # each of those Rubies
   # (docs/contributors/design/repository.md, "Precompiled gems"). A run for
-  # trunk builds each listed gem whose build what changed since the gem's
-  # base can affect, and the scheduled run every listed gem, so a release
-  # meets few faults a run before it could have shown; a run for a release
-  # tag builds the tagged gem alone, with
+  # trunk builds every listed gem, so a release finds no fault a run before it could
+  # have shown; a run for a release tag builds the tagged gem alone, with
   # the tag's version, and keeps its gems for the release, and builds
   # nothing for a gem with no precompiled build, on a Linux runner whatever
   # its matrix names, so a release of several such gems holds no macOS or
@@ -665,10 +557,14 @@ jobs:
         # (docs/contributors/design/repository.md, "Precompiled gems"). mise
         # installs each with the tools mise.toml pins for its architecture:
         # ARM64's MSYS2 is CLANGARM64, and its Ruby loads with no libgcc DLL
-        # beside zlib's. cargo_cache marks the platforms whose build keeps
-        # Cargo's output in a cache; the others save too little for their
-        # size (docs/contributors/design/gate.md, "The Actions caches").
+        # beside zlib's.
         include:
+          - runner: macos-15
+            platform: arm64-darwin
+          - runner: ubuntu-24.04
+            platform: x86_64-linux-gnu
+            script: manylinux-gem.sh
+            image: quay.io/pypa/manylinux_2_28_x86_64@sha256:55a36963bc0504cdf004011001c1072306402f0b8b83be5a5eba7068f93eec53
           - runner: ubuntu-24.04-arm
             platform: aarch64-linux-gnu
             script: manylinux-gem.sh
@@ -677,16 +573,16 @@ jobs:
             platform: x86_64-linux-musl
             script: musl-gem.sh
             image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
-            cargo_cache: true
           - runner: ubuntu-24.04-arm
             platform: aarch64-linux-musl
             script: musl-gem.sh
             image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
-            cargo_cache: true
+          - runner: windows-latest
+            platform: x64-mingw-ucrt
+            mise: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
             mise: http:rubyinstaller-head http:msys2-zlib http:msys2
-            cargo_cache: true
     defaults:
       run:
         shell: bash
@@ -699,15 +595,13 @@ jobs:
       - name: Set the build's variables
         env:
           GEMS_LISTED: ${{ needs.choose_gems.outputs.gems }}
-        run: echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
-
-      # Where the build keeps Cargo's output between builds, the folder the
-      # cache below holds. In forward slashes, since Windows' Ruby and make
-      # read this one, and the Linux scripts pass it into their containers,
-      # which see the checkout at the same path.
-      - name: Set the Cargo cache's folder
-        if: env.GEMS != '' && matrix.cargo_cache
-        run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
+        run: |
+          echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
+          # Where the build keeps Cargo's output between builds, the folder
+          # the cache below holds. In forward slashes, since Windows' Ruby
+          # and make read this one, and the Linux scripts pass it into
+          # their containers, which see the checkout at the same path.
+          echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # Rust and Ruby from mise.toml, as the gate builds with them, the Ruby
       # at that exact version, which runs the build: tasks/precompiled_rubies.yml
@@ -730,20 +624,14 @@ jobs:
             Windows-X64) rust="$rust-x86_64-pc-windows-gnu" ;;
             Windows-ARM64) rust="$rust-aarch64-pc-windows-gnullvm" ;;
           esac
-          # The runner image's version, which GitHub sets in the environment
-          # of its own runners, joins the key of the Cargo cache where the
-          # image holds an input of the build: on x64 Windows, the LLVM that
-          # bindgen reads libclang from. The Linux builds run in container
-          # images the key lists, ARM64 Windows' libclang is the one mise
-          # installs, and elsewhere the version would only leave a second
-          # copy of the cache behind each time GitHub updates the image.
-          image=
-          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
-            echo "runner_image=$image"
+            # The runner image's version, which GitHub sets in the
+            # environment of its own runners: the C compiler and libraries
+            # that crates' build scripts use come from it.
+            echo "runner_image=${ImageVersion:-}"
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -763,15 +651,20 @@ jobs:
         if: env.GEMS != '' && runner.os != 'Linux'
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        if: env.GEMS != '' && runner.os == 'macOS'
+        with:
+          ruby-version: ${{ steps.pins.outputs.ruby }}
+          bundler-cache: true
+
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
       # the one the build runs on: built from source on macOS and Linux,
-      # inside the image on Linux, which is part of the key. The list's
+      # inside the image on Linux, which is part of the key, and unpacked
+      # from RubyInstaller's archives on Windows. The list's
       # stamp in each Ruby's folder makes a changed pin build it again; the
-      # downloads it made them from stay out. Windows unpacks
-      # RubyInstaller's archives in seconds, which a restore takes as long
-      # to do, so it keeps none.
+      # downloads it made them from stay out.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != '' && runner.os != 'Windows'
+        if: env.GEMS != ''
         with:
           path: |
             tmp/rubies
@@ -783,15 +676,14 @@ jobs:
       # (docs/contributors/design/repository.md, "Precompiled gems"). Each
       # gem and Ruby has a folder of its own in it, and the key holds
       # everything else the output depends on: the platform, the container
-      # image, the runner image where it is an input (the pins step says
-      # where), the Rust and the host Ruby, the list of the other Rubies and
-      # the scripts that build them and the container's tools, and every
-      # gem's lockfile. No restore key stands in for a miss, since a cache
-      # of another lockfile would be output of other dependencies. A cache
-      # is saved only when its key missed and the job passed, so a failed
-      # build leaves nothing behind.
+      # image and runner image, the Rust and the host Ruby, the list of the
+      # other Rubies and the scripts that build them and the container's
+      # tools, and every gem's lockfile. No restore key stands in for a miss,
+      # since a cache of another lockfile would be output of other
+      # dependencies. A cache is saved only when its key missed and the job
+      # passed, so a failed build leaves nothing behind.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.GEMS != '' && matrix.cargo_cache
+        if: env.GEMS != ''
         with:
           path: tmp/cargo-target
           key: precompiled-cargo-${{ matrix.platform }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
@@ -815,7 +707,6 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ${{ matrix.mise }}
-          cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -877,7 +768,6 @@ jobs:
         with:
           version: 2026.10.11
           install_args: ruby rust
-          cache: false
 
       # The musl image has the Ruby and installs the Rust itself; the
       # runner needs a Ruby only for the next step, which reads the
@@ -940,18 +830,13 @@ jobs:
   # The files a release publishes, in the one artifact the release job
   # names: the tagged gem's source gem, built with the tag's version, and
   # the precompiled gems the precompiled job kept for it. Cutter writes
-  # their SHA256SUMS. Any other run builds the source gem of each gem it
-  # checks and keeps nothing for a release. The job starts only once every
-  # gate and precompiled job passed, so a run on trunk records here, last,
-  # the gems it checked, for later runs to find each gem's base by
-  # (docs/contributors/design/gate.md, "What a trunk run checks").
+  # their SHA256SUMS. A run for trunk builds every gem's source gem and
+  # keeps nothing.
   package:
     name: Release files
-    needs: [choose_gems, gate, precompiled]
+    needs: precompiled
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      CHECKED: ${{ needs.choose_gems.outputs.checked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -968,7 +853,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          gems=$CHECKED
+          gems=$(cd gems && echo */ | tr -d /)
           if [ "$REF_TYPE" = tag ]; then
             ruby tasks/version_files.rb "$REF_NAME"
             gems="${REF_NAME%%/v*}"
@@ -995,25 +880,6 @@ jobs:
           path: release/
           if-no-files-found: error
 
-      # The record a later run finds each gem's base by: its name holds the
-      # gems this run checked in full (tasks/checked_runs.rb reads it), and
-      # GitHub's listing gives the commit and branch of its run. Only a run
-      # on trunk keeps one, never a pull request's or a tag's. A daily run
-      # renews every gem's record, so the records need not outlast a few
-      # days; 30 leaves room for a schedule that stops.
-      - name: Write the record of the gems this run checked
-        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
-        run: |
-          mkdir -p "$RUNNER_TEMP/checked"
-          echo "$GITHUB_SHA $CHECKED" > "$RUNNER_TEMP/checked/record"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
-        with:
-          name: checked ${{ env.CHECKED }}
-          path: ${{ runner.temp }}/checked/record
-          if-no-files-found: error
-          retention-days: 30
-
   # Cutter releases a gem when CI runs for its tag: it checks that every
   # other job of the run passed and that the tag's version is the one the
   # gem's CHANGELOG at the tagged commit calls for, publishes the release
@@ -1028,12 +894,11 @@ jobs:
   # each other job of the run, a second release job too. The job runs
   # unless the run was cancelled, since GitHub skips a job that needs a
   # failed one, and then Cutter files no issue for a tag that never
-  # released. Cutter stops with an error on any event but a push or a
-  # dispatch (its lib/cutter/trigger.rb), so a pull request's run and the
-  # scheduled run skip it.
+  # released. Cutter stops on any event but a push or a dispatch, so a
+  # pull request's run skips it.
   release:
-    needs: [gate, choose_gems, precompiled, package]
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: [gate, options, choose_gems, precompiled, package]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     uses: setdef/Cutter/.github/workflows/release.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
     permissions:
       contents: write

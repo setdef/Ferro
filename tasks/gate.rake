@@ -55,33 +55,6 @@ namespace :gate do
   end
 end
 
-# The gate as CI's gate jobs run it (docs/contributors/design/gate.md,
-# "What a trunk run checks"): the checks for what changed since each gem's
-# base, BASES as Impact.bases_argument writes them, or the whole gate,
-# rake's default task, when no gem has one. They run one after another, as
-# the default task runs them, since a CI runner has the gate alone to run.
-namespace :gate do
-  desc "Run the gate's checks for what changed since each gem's base (BASES), or every check"
-  task :since, [:bases] => "test:allow_desktop" do |_, args|
-    impact = Impact.for(args[:bases], gems: FERRO_GEMS)
-    puts "gate:since: #{impact.description}"
-    impact.tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
-  end
-end
-
-# The gate as CI's gate jobs run it where the option sets are checked
-# (docs/contributors/design/gate.md, "Option sets in CI"): gate:since, with
-# the option sets that change the code on this system checked beside it,
-# of each gem whose sets what changed can affect (Impact#option_set_gems),
-# as gate:affected checks those of the gems a push changes.
-namespace :gate do
-  desc "Run gate:since, with the option sets for this system of the gems it checks beside it"
-  task :with_option_sets, [:bases] => "test:allow_desktop" do |_, args|
-    impact = Impact.for(args[:bases], gems: FERRO_GEMS)
-    beside_the_option_sets(impact.option_set_gems) { Rake::Task["gate:since"].invoke(args[:bases]) }
-  end
-end
-
 # The gate's checks that read only what git tracks (Impact::STATIC), which
 # gate:affected runs in a rake of its own, beside the others. They use no
 # desktop, so these tasks are not the gate's and do not allow it.

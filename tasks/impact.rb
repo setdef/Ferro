@@ -8,10 +8,7 @@
 require "open3"
 
 # What a push can affect, from the files it changes, and so which of the
-# gate's checks the pre-push hook runs (docs/contributors/design/gate.md,
-# "What a push can affect"), and which of them, and of CI's other work for
-# each gem, a CI run on trunk runs (Impact.since; "What a trunk run
-# checks").
+# gate's checks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect").
 #
 # The whole gate checks all of Ferro's gems, which takes minutes, and a
 # push to a busy trunk that takes minutes to check is often refused
@@ -26,10 +23,8 @@ require "open3"
 # pins, and CI are what every check runs on, so a change to any of them,
 # or to a path no rule here names, runs every check.
 #
-# CI's run on trunk makes the same choice for each gem from that gem's own
-# base, the newest commit on which CI checked it and passed, and a
-# scheduled run checks every gem, so what the hook leaves out is checked
-# after the push, on a commit that already landed.
+# CI runs every check on every commit after the push, so what the
+# selection leaves out is still checked, on a commit that already landed.
 class Impact
   # Each check the gate runs, in its order, by the task the Rakefile's
   # default task names, with the tasks that stand in for it when the gate
@@ -119,21 +114,6 @@ class Impact
     "tasks/version_files.rb" => [],
   }.freeze
 
-  # The files in TASK_FILES that CI's precompiled builds load: the
-  # package:native and package:deliver tasks' file and what it requires
-  # from tasks/. No check of the gate's builds a precompiled gem, so a
-  # change to one of these has CI build every gem's precompiled gems
-  # (#precompiled_gems). The other files those builds load are in no rule
-  # here, so a change to one of them runs every check.
-  # TestImpact derives the list from the requires and fails when it
-  # differs.
-  PRECOMPILED = %w[tasks/cargo_output.rb tasks/platform_gem.rb tasks/precompiled.rake].freeze
-
-  # The checks whose tasks an option set's check runs for its gem
-  # (OptionSetCheck::CORE and DESKTOP): a change that runs one of them for
-  # every gem has CI check every gem's option sets (#option_set_gems).
-  OPTION_SET_CHECKS = %w[test steep lint:rbs].freeze
-
   # The checks a change to each exception file at the root reaches, which
   # then run for every gem: those with a task that loads the file. A task
   # every push runs whole needs no entry: the ban on Clippy allows is the
@@ -199,41 +179,6 @@ class Impact
     new(paths:, gems:, base:, lockfiles:)
   end
 
-  # The paths that changed since each gem's own base, as an Impact on
-  # +gems+, for CI's run on trunk (docs/contributors/design/gate.md, "What
-  # a trunk run checks"). +bases+ maps a gem's short name to its base. Each
-  # gem gets the checks the diff from its own base gives it, and a gem
-  # with no base gets every check. A check the diff from any base runs for
-  # every gem runs for every gem, and every check runs only when each
-  # gem's diff runs every check.
-  def self.since(bases, gems:, head: "HEAD", chdir: Dir.pwd)
-    parts = gems.group_by { |gem| bases[gem.short_name] }.map do |base, members|
-      part = base ? between(base, gems:, head:, chdir:) : new(paths: [], gems:, reason: "#{members.map(&:short_name).join(' and ')} had no base")
-      [part, members]
-    end
-    return parts.first.first if parts.all? { |part, _| part.full? }
-
-    new(paths: [], gems:, parts:)
-  end
-
-  # +bases+, a gem's short name to its base as Impact.since takes them, in
-  # one argument a rake task takes: <tt>url=SHA kdl=SHA</tt>. A comma would
-  # split it into two.
-  def self.bases_argument(bases)
-    bases.map { |name, base| "#{name}=#{base}" }.join(" ")
-  end
-
-  # The Impact a gate task's argument names: one commit, the base
-  # Impact.between takes, or each gem's own base, as
-  # Impact.bases_argument writes them. With neither, every check runs.
-  def self.for(argument, gems:, head: "HEAD", chdir: Dir.pwd)
-    text = argument.to_s.strip
-    return new(paths: [], gems:, reason: "no gem has a base") if text.empty?
-    return between(text, gems:, head:, chdir:) unless text.include?("=")
-
-    since(text.split.to_h { |pair| pair.split("=", 2) }, gems:, head:, chdir:)
-  end
-
   # The text of +path+ at +commit+, or +nil+ where it has none.
   def self.show(commit, path, chdir:)
     text, status = Open3.capture2("git", "show", "#{commit}:#{path}", chdir:, err: File::NULL)
@@ -254,18 +199,13 @@ class Impact
   # [base] The commit the paths changed since, for #description.
   # [lockfiles] Gemfile.lock's text before and after the change, when the
   #   paths include it; +nil+ for a side that has none.
-  # [parts] For Impact.since: pairs of an Impact from one base and the
-  #   gems whose base it is, which this one is made of in place of +paths+.
-  def initialize(paths:, gems:, reason: nil, base: nil, lockfiles: nil, parts: nil)
+  def initialize(paths:, gems:, reason: nil, base: nil, lockfiles: nil)
     @paths = paths
     @all = gems
     @base = base
-    @merged = !parts.nil?
     @selected = []
     @whole = []
-    @precompiled = false
     @reason = reason || paths.lazy.filter_map { |path| sort(path, lockfiles) }.first
-    parts&.each { |part, members| absorb(part, members) }
   end
 
   # Whether the gate runs every check.
@@ -289,26 +229,6 @@ class Impact
   # their option sets.
   def changed_gems
     @all.select { |gem| paths.any? { |path| path.start_with?("#{gem.dir}/") } }
-  end
-
-  # The gems the gate runs every check for: every gem when it runs every
-  # check. A CI run on trunk that passes records these as checked.
-  def checked_gems
-    full? ? @all : gems
-  end
-
-  # The gems whose option sets CI checks beside the gate: those it checks,
-  # or every gem when a check an option set's check runs for its gem
-  # (OPTION_SET_CHECKS) runs for every gem.
-  def option_set_gems
-    (OPTION_SET_CHECKS.any? { |check| whole?(check) }) ? @all : gems
-  end
-
-  # The gems whose precompiled gems CI builds: those it checks, or every
-  # gem when a file only the precompiled builds load (PRECOMPILED)
-  # changed.
-  def precompiled_gems
-    (full? || @precompiled) ? @all : gems
   end
 
   # The gems the gate's strict compile builds: every gem when it runs
@@ -361,34 +281,10 @@ class Impact
   def description
     return "every check, since #{reason}" if full?
 
-    since = if @merged then " since each gem's base" elsif @base then " since #{@base[0, 12]}" else "" end
+    since = @base ? " since #{@base[0, 12]}" : ""
     checked = gems.empty? ? "no gem" : gems.map(&:short_name).join(" and ")
     whole = @whole.empty? ? "" : ", #{@whole.join(' and ')} for every gem"
     "the checks of #{checked}#{whole}, and the repository's, for #{paths.size} file(s) changed#{since}"
-  end
-
-  # The checks the change runs for every gem, beyond those it selects.
-  protected attr_reader :whole
-
-  # Whether a file only CI's precompiled builds load changed.
-  protected def precompiled?
-    @precompiled
-  end
-
-  # Takes in +part+, an Impact on every gem, for +members+ alone
-  # (Impact.since): the members it checks, all of them when it runs every
-  # check, and RuboCop on every file then, since what changed can change
-  # any file's verdict; and the checks it runs for every gem.
-  private def absorb(part, members)
-    @paths |= part.paths
-    if part.full?
-      @selected |= members
-      @whole |= %w[rubocop]
-    else
-      @selected |= part.gems & members
-      @whole |= part.whole
-      @precompiled ||= part.precompiled?
-    end
   end
 
   # Sorts +path+ into the gems and checks it reaches, and answers why it
@@ -402,7 +298,6 @@ class Impact
       nil
     elsif TASK_FILES.key?(path)
       @whole |= TASK_FILES.fetch(path)
-      @precompiled ||= PRECOMPILED.include?(path)
       nil
     elsif EXCEPTION_FILES.key?(path)
       @whole |= EXCEPTION_FILES.fetch(path)
