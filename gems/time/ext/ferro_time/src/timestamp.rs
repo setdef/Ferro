@@ -678,7 +678,13 @@ mod tests {
 
     #[test]
     fn a_system_time_at_the_ends_of_the_range_converts() {
-        let max = instant(Timestamp::MAX.as_seconds(), 999_999_999).expect("held");
+        let max = instant(Timestamp::MAX.as_seconds(), 999_999_999);
+        // A Windows `SystemTime` ends in the year 30828, short of the last
+        // date large-dates holds.
+        assert!(max.is_some() || cfg!(all(windows, feature = "large-dates")));
+        let Some(max) = max else {
+            return;
+        };
         assert_eq!(
             timestamp_from_system(max).expect("in range").as_seconds(),
             if cfg!(feature = "large-dates") {

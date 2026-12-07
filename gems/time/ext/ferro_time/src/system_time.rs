@@ -495,6 +495,10 @@ mod tests {
         }
     }
 
+    /// A Windows `SystemTime` ends in the year 30828, short of the last
+    /// date large-dates holds, so no `SystemTime` is past this build's
+    /// range there.
+    #[cfg(not(all(windows, feature = "large-dates")))]
     #[test]
     fn from_system_time_refuses_what_time_panics_on() {
         let far = system_time(FAR, 0).unwrap();
