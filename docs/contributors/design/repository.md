@@ -173,11 +173,11 @@ version up.
 
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
-sets that runner up once: arm64-darwin in the macOS Ruby 4.1 job and
-x64-mingw-ucrt in the Windows Ruby 4.1 job. The gate's matrix lists such
-a job's platform under `precompiled`. The
-platforms no gate job runs on, such as aarch64-linux-gnu, keep a
-separate job.
+sets that runner up once; the gate's matrix lists such a job's platform
+under `precompiled`. The platforms no gate job runs on keep a job of
+their own. x86_64-linux-gnu builds in the Linux Ruby 4.0 job, after the
+gate and its Wayland pass, so that the mise tools the build puts first on
+`PATH` change nothing the gate used.
 
 The precompiled extension does not depend on which macOS image builds
 it: its minimum macOS is Rust's default for the target, 11.0 on arm64,

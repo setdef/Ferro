@@ -101,6 +101,18 @@ class TestCiRelease < Minitest::Test
     assert_equal %w[gate precompiled], @jobs.fetch("package").fetch("needs").sort
   end
 
+  # The Linux build runs a container, so the gate job that builds Linux
+  # gems names the image by digest, and the build step passes it on.
+  def test_the_gate_job_that_builds_linux_gems_names_the_image_by_digest
+    gate = @jobs.fetch("gate")
+    entry = gate.dig("strategy", "matrix", "include").find { |candidate| candidate["precompiled"].to_s.end_with?("-linux-gnu") }
+    step = gate.fetch("steps").find { |candidate| candidate.fetch("run", "").include?("manylinux-gem.sh") }
+
+    assert_match(/@sha256:\h{64}\z/, entry.fetch("image"))
+    assert_equal "${{ matrix.image }}", step.dig("env", "IMAGE")
+    assert_includes step.fetch("run"), '"$IMAGE"'
+  end
+
   def test_cutter_is_pinned_by_commit
     assert_match %r{\Asetdef/Cutter/\.github/workflows/release\.yml@\h{40}\z}, @release.fetch("uses")
   end
