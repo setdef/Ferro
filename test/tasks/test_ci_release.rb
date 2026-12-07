@@ -61,17 +61,44 @@ class TestCiRelease < Minitest::Test
   # A tag's commit passed trunk's run before the tag task accepted it, so
   # the gate and option jobs prove nothing again. They still start, since
   # Cutter counts a skipped job as a failed one, and then do nothing: every
-  # step is skipped on a tag, and the job takes a Linux runner, so a tag's
-  # run holds none of the macOS or Windows slots trunk's runs need.
+  # gate step is skipped on a tag, and the job takes a Linux runner, so a
+  # tag's run holds none of the macOS or Windows slots trunk's runs need. A
+  # gate job that builds a platform's precompiled gems takes its own
+  # system's runner when the tag has gems to build, and its steps for them
+  # run then.
   def test_a_tags_run_does_no_gate_or_option_work
-    %w[gate options].each do |name|
-      job = @jobs.fetch(name)
+    gate = @jobs.fetch("gate")
 
-      assert_equal "${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}", job.fetch("runs-on"), name
-      job.fetch("steps").each do |step|
-        assert_includes step.fetch("if", "").to_s, "github.ref_type != 'tag'", "#{name}: #{step['name'] || step['uses']} runs on a tag"
-      end
+    assert_equal "choose_gems", gate.fetch("needs")
+    assert_equal "${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}",
+      gate.fetch("runs-on")
+    assert_equal "${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}", gate.dig("env", "GEMS")
+    gate.fetch("steps").each do |step|
+      condition = step.fetch("if", "").to_s
+      label = "gate: #{step['name'] || step['uses']} runs on a tag"
+
+      assert(condition.include?("github.ref_type != 'tag'") || condition.start_with?("env.GEMS != ''"), label)
     end
+
+    options = @jobs.fetch("options")
+    assert_equal "${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}", options.fetch("runs-on")
+    options.fetch("steps").each do |step|
+      assert_includes step.fetch("if", "").to_s, "github.ref_type != 'tag'", "options: #{step['name'] || step['uses']} runs on a tag"
+    end
+  end
+
+  # A gate job that builds a platform's precompiled gems stands in for the
+  # job of its own that built them, so no platform is built twice, and the
+  # gems of each go into the release by the name the package job reads.
+  def test_each_platform_s_precompiled_gems_are_built_in_one_job
+    gate_platforms = @jobs.fetch("gate").dig("strategy", "matrix", "include").filter_map { |entry| entry["precompiled"] }
+    job_platforms = @jobs.fetch("precompiled").dig("strategy", "matrix", "include").map { |entry| entry.fetch("platform") }
+
+    refute_empty gate_platforms
+    assert_empty gate_platforms & job_platforms
+    assert_equal gate_platforms.uniq, gate_platforms
+    assert_equal ["precompiled-${{ matrix.precompiled }}"], @jobs.fetch("gate").fetch("steps").filter_map { |step| step.dig("with", "name") }
+    assert_equal %w[gate precompiled], @jobs.fetch("package").fetch("needs").sort
   end
 
   def test_cutter_is_pinned_by_commit

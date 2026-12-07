@@ -45,12 +45,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On a tag's run every step is skipped (github.ref_type != 'tag'), and the
-  # job runs on the cheapest runner whatever its matrix says.
+  # On a tag's run every gate step is skipped (github.ref_type != 'tag'),
+  # and the job runs on the cheapest runner whatever its matrix says, unless
+  # it builds precompiled gems there are some to build, which only its own
+  # system's runner can. A step the precompiled build shares with the gate
+  # runs on a tag's run when it has gems to build (env.GEMS).
   gate:
     name: ${{ matrix.os }}, Ruby ${{ matrix.ruby }}
-    runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
+    needs: choose_gems
+    runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 60
+    env:
+      # The gems whose precompiled gems this job builds, which the
+      # choose_gems job lists; none where the matrix has no platform to
+      # build for.
+      GEMS: ${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +75,15 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
+        include:
+          # The jobs that build a platform's precompiled gems, on the
+          # runner and architecture they would build on in a job of their
+          # own (docs/contributors/design/repository.md, "Precompiled
+          # gems"). On a tag's run they build the tagged gem's, on their own
+          # system's runner.
+          - os: macos-latest
+            ruby: "4.1"
+            precompiled: arm64-darwin
     defaults:
       run:
         shell: bash
@@ -81,7 +99,7 @@ jobs:
       # The tags come too, one commit deep: test/tasks/test_changelog_links.rb
       # reads `git tag` and fails where there are none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.ref_type != 'tag'
+        if: (github.ref_type != 'tag' || env.GEMS != '')
         with:
           fetch-tags: true
           persist-credentials: false
@@ -92,15 +110,21 @@ jobs:
       # (rb-sys-build rb_config.rs, validate_target_compatibility), so
       # Windows takes the GNU host toolchain.
       - name: Read the toolchain pins
-        if: github.ref_type != 'tag'
+        if: (github.ref_type != 'tag' || env.GEMS != '')
         id: pins
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
+          ruby=$(sed -n 's/^ruby = { version = "\([^"]*\)".*/\1/p' mise.toml)
           python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
           {
             echo "rust=$rust"
+            echo "ruby=$ruby"
             echo "python=$python"
+            # The runner image's version, which GitHub sets in the
+            # environment of its own runners: the C compiler and libraries
+            # that crates' build scripts use come from it.
+            echo "runner_image=${ImageVersion:-}"
             # Each gem is its own Cargo workspace, compiling into the shared
             # target directory (docs/contributors/design/repository.md).
             echo "workspaces<<EOF"
@@ -109,7 +133,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        if: github.ref_type != 'tag'
+        if: (github.ref_type != 'tag' || env.GEMS != '')
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
           components: clippy, rustfmt
@@ -127,11 +151,11 @@ jobs:
       # python-magic needs libmagic, which only the Linux image has, so
       # charset-normalizer, pure Python, serves every OS.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: github.ref_type != 'tag'
+        if: (github.ref_type != 'tag' || env.GEMS != '')
         with:
           python-version: ${{ steps.pins.outputs.python }}
       - name: Install the REUSE tool
-        if: github.ref_type != 'tag'
+        if: (github.ref_type != 'tag' || env.GEMS != '')
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       # Ruby, and its bundle, which bundler-cache installs and caches. On
@@ -141,11 +165,14 @@ jobs:
       # The 4.0 job's gate step averaged 1563 s against the 4.1 job's
       # 1364 s over five runs (setdef/Ferro#321). That the install
       # location is the cause is a hypothesis, which this tests
-      # (setdef/Ferro#326).
+      # (setdef/Ferro#326). The precompiled build on macOS runs on the Ruby
+      # mise.toml pins, and refuses another
+      # (tasks/precompiled_rubies.yml), so there setup-ruby takes that exact
+      # version.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag' && runner.os != 'Windows'
+        if: (github.ref_type != 'tag' && runner.os != 'Windows') || (env.GEMS != '' && runner.os == 'macOS')
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: ${{ runner.os == 'macOS' && matrix.precompiled && steps.pins.outputs.ruby || matrix.ruby }}
           bundler-cache: true
 
       # SPDX-SnippetBegin
@@ -352,6 +379,74 @@ jobs:
           A: --verbose
         run: bundle exec rake
 
+      # Where the build keeps Cargo's output between builds, the folder the
+      # cache below holds. In forward slashes, since Windows' Ruby and make
+      # read this one, and the Linux scripts pass it into their containers,
+      # which see the checkout at the same path. It is set after the gate,
+      # whose builds keep theirs in the shared target folder.
+      - name: Set the precompiled build's variables
+        if: env.GEMS != ''
+        run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
+
+      # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
+      # the one the build runs on: built from source on macOS and Linux,
+      # inside the image on Linux, which is part of the key, and unpacked
+      # from RubyInstaller's archives on Windows. The list's
+      # stamp in each Ruby's folder makes a changed pin build it again; the
+      # downloads it made them from stay out.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.GEMS != ''
+        with:
+          path: |
+            tmp/rubies
+            !tmp/rubies/downloads
+          key: precompiled-rubies-${{ matrix.precompiled }}-${{ matrix.image }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/precompiled_rubies.rb') }}
+
+      # What Cargo compiled for the gems' crates, so a build whose lockfiles
+      # have not changed compiles none of their dependencies again, keyed as
+      # the precompiled job's cache is
+      # (docs/contributors/design/repository.md, "Precompiled gems").
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.GEMS != ''
+        with:
+          path: tmp/cargo-target
+          key: precompiled-cargo-${{ matrix.precompiled }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
+
+      # On macOS the runner builds them from source, and on Windows it
+      # unpacks RubyInstaller's archives; the Linux scripts build them in
+      # their containers.
+      - name: Install the precompiled gems' other Rubies
+        if: env.GEMS != '' && runner.os != 'Linux'
+        run: ruby tasks/precompiled_rubies.rb install
+
+      # The tag's own files name the release before it, since Cutter raises
+      # the version once it has released, so the gem is built with the
+      # version the tag names (tasks/version_files.rb).
+      - name: Write the tag's version into its gem
+        if: env.GEMS != '' && github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ruby tasks/version_files.rb "$TAG"
+
+      # The gem's source gem, its extension compiled as RubyGems would
+      # compile it, then installed from an empty GEM_HOME with no Rust on
+      # PATH, and the gem's smoke script run (tasks/package_check.rb,
+      # #precompiled).
+      - name: Build, install, and load the precompiled gems
+        if: env.GEMS != '' && runner.os != 'Linux'
+        run: |
+          ruby -v
+          for gem in $GEMS; do
+            bundle exec rake "package:native:$gem" "package:deliver:$gem"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.GEMS != '' && github.ref_type == 'tag'
+        with:
+          name: precompiled-${{ matrix.precompiled }}
+          path: pkg/*.gem
+          if-no-files-found: error
+
   # Each option set a gem offers at install (docs/contributors/design/
   # cargo-features.md) builds code its default does not, so a gem's tests,
   # which branch on what its FEATURES report, run against each set's build,
@@ -517,8 +612,6 @@ jobs:
         # ARM64's MSYS2 is CLANGARM64, and its Ruby loads with no libgcc DLL
         # beside zlib's.
         include:
-          - runner: macos-15
-            platform: arm64-darwin
           - runner: ubuntu-24.04
             platform: x86_64-linux-gnu
             script: manylinux-gem.sh
@@ -608,12 +701,6 @@ jobs:
       - name: Install the REUSE tool
         if: env.GEMS != '' && runner.os != 'Linux'
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
-
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: env.GEMS != '' && runner.os == 'macOS'
-        with:
-          ruby-version: ${{ steps.pins.outputs.ruby }}
-          bundler-cache: true
 
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
       # the one the build runs on: built from source on macOS and Linux,
@@ -792,7 +879,7 @@ jobs:
   # keeps nothing.
   package:
     name: Release files
-    needs: precompiled
+    needs: [gate, precompiled]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

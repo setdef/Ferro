@@ -164,12 +164,25 @@ builds from that cache only while the runner image is the one that trunk
 run used. When GitHub updates a runner image, a tag cut after the update
 finds no cache and compiles every dependency.
 
-A gem has precompiled gems when the precompiled job in `ci.yml` lists
-it; nothing else declares it, since every gem's `FerroGem` already holds
-what the build reads. The gate builds no precompiled gem, so every trunk
-run of CI builds them, and a fault only a precompiled build shows turns
+A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
+nothing else declares it, since every gem's `FerroGem` already holds what
+the build reads. The gate, `bundle exec rake`, builds none, so every trunk run
+of CI builds them, and a fault only a precompiled build shows turns
 `trunk` red, where at a tag it would stop the release and use its
 version up.
+
+A platform whose runner and architecture a gate job already has builds
+in that job, after the gate, with the setup the gate did, so the run
+sets that runner up once: arm64-darwin in the macOS Ruby 4.1 job. The
+gate's matrix lists such a job's platform under `precompiled`. The
+platforms no gate job runs on, such as aarch64-linux-gnu, keep a
+separate job.
+
+The precompiled extension does not depend on which macOS image builds
+it: its minimum macOS is Rust's default for the target, 11.0 on arm64,
+whatever macOS the machine runs, and only `MACOSX_DEPLOYMENT_TARGET`
+changes it. So arm64-darwin is built on `macos-latest` with the gate,
+not on an older image.
 
 ### The public API and the native layer
 
