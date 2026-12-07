@@ -102,8 +102,27 @@ class TestGvl < Minitest::Test
     assert_empty addresses.reject { |address| IPAddr.new(address).loopback? }, "not loopback addresses"
   end
 
-  def test_socket_addrs_releases_the_lock_once
-    assert_equal 1, releases { url("https://localhost/").socket_addrs { nil } }
+  # Each wait counts a release, and an interrupt that raises nothing, which
+  # a signal or another thread can send at any moment, ends a wait and
+  # starts another (test_a_wakeup_that_raises_nothing_leaves_the_lookup_waiting),
+  # so a call's count is not fixed at one. The call releases the lock when
+  # the count grows at all.
+  def test_socket_addrs_releases_the_lock
+    assert_operator releases { url("https://localhost/").socket_addrs { nil } }, :>=, 1
+  end
+
+  def test_an_interrupt_that_raises_nothing_makes_one_call_release_the_lock_twice
+    released = in_child(<<~RUBY)
+      #{HELD_LOOKUP}
+      before = native.__send__(:gvl_releases)
+      waiter.wakeup
+      Thread.pass until native.__send__(:gvl_releases) > before && waiter.status == "sleep"
+      native.__send__(:gvl_hold_lookups, false)
+      waiter.value
+      native.__send__(:gvl_releases)
+    RUBY
+
+    assert_equal 2, released
   end
 
   def test_a_lookup_that_gets_a_thread_does_not_run_on_the_calling_thread
