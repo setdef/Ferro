@@ -58,8 +58,9 @@ jobs:
         # builds with, which mise.toml pins for the gate (docs/contributors/design/setup.md, "The Ruby pins").
         # setup-ruby picks the newest of each series, preferring a release to
         # a preview: 4.0's latest patch, and 4.1.0-preview1 until 4.1.0
-        # ships. On Windows, 4.1 is mise.toml's RubyInstaller head build,
-        # the one Fledge packages Windows apps with. Add a release when it
+        # ships. On Windows mise installs both: 4.1 is mise.toml's
+        # RubyInstaller head build, the one Fledge packages Windows apps
+        # with, and 4.0 is mise.ruby40.toml's. Add a release when it
         # ships, and remove one only when it reaches end of life.
         ruby:
           - "4.0"
@@ -133,10 +134,15 @@ jobs:
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       # Ruby, and its bundle, which bundler-cache installs and caches. On
-      # Windows setup-ruby has no 4.1 it can pin, so there 4.1 is
-      # mise.toml's, which the steps below install, with its bundle.
+      # Windows both Rubies come from mise instead, which the steps below
+      # install, with their bundle: setup-ruby puts Ruby 4.0 and its MSYS2
+      # on the runner's C: drive, and mise puts the 4.1 toolchain on D:.
+      # The 4.0 job's gate step averaged 1563 s against the 4.1 job's
+      # 1364 s over five runs (setdef/Ferro#321). That the install
+      # location is the cause is a hypothesis, which this tests
+      # (setdef/Ferro#326).
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag' && (runner.os != 'Windows' || matrix.ruby != '4.1')
+        if: github.ref_type != 'tag' && runner.os != 'Windows'
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -148,35 +154,38 @@ jobs:
       #   at d48f365f (setdef/Fledge), its job test-windows, by way of
       #   Tokra's ci.yml.
       #
-      # Ruby 4.1 on Windows, as setup installs it there: RubyInstaller's
-      # head build, the DLLs it lacks, and the MSYS2 that compiles gems for
-      # it, at mise.toml's pins, with the environment mise.toml sets
+      # Ruby on Windows, as setup installs it there: for 4.1, RubyInstaller's
+      # head build and the DLLs it lacks; for 4.0, the RubyInstaller build
+      # that mise.ruby40.toml pins, which MISE_ENV=ruby40 lays over
+      # mise.toml; and for both the MSYS2 that compiles gems for it, at
+      # mise.toml's pins, with the environment mise.toml sets
       # (docs/contributors/design/setup.md, "The Ruby pins"). PATH holds the tools' own folders, not mise's shims, so
       # ruby.exe is RubyInstaller's. mise-action unpacks mise under
       # os.tmpdir(), which is TEMP on Windows, then renames it into
       # mise_dir; a rename cannot leave its drive, so the unpacking happens
       # on mise_dir's drive too.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: github.ref_type != 'tag' && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
+          MISE_ENV: ${{ matrix.ruby == '4.0' && 'ruby40' || '' }}
         with:
           version: 2026.10.11
-          install_args: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2
+          install_args: ${{ matrix.ruby == '4.0' && 'ruby' || 'http:rubyinstaller-head' }} http:msys2-zlib http:msys2-libgcc http:msys2
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
       # What setup-ruby gives a Windows job beyond mise.toml's environment
       # (TMPDIR above all), so builds see what they see under it.
       - name: Give Windows' Ruby the rest of setup-ruby's environment
-        if: github.ref_type != 'tag' && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
 
       # bindgen parses Ruby's MinGW headers, so clang must target MinGW and
-      # find the MSYS2 tree Ruby builds gems with. setup-ruby, and for 4.1
-      # mise.toml, export what RubyInstaller's ridk enable sets
+      # find the MSYS2 tree Ruby builds gems with. mise.toml exports what
+      # RubyInstaller's ridk enable sets
       # (setup-ruby's windows.js:138-140): the tree as RI_DEVKIT and its
       # prefix as MSYSTEM_PREFIX, /ucrt64. RbConfig's host_os does not say
       # ucrt. This follows oxidize-rb/actions' setup-ruby-and-rust,
@@ -186,28 +195,28 @@ jobs:
       - name: Point bindgen at Ruby's MSYS2 headers
         if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: |
-          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?neither setup-ruby nor mise set MSYSTEM_PREFIX}"
+          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?mise did not set MSYSTEM_PREFIX}"
           libclang="C:/Program Files/LLVM/bin"
           test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
           test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
           echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
 
-      # The bundle on Windows for 4.1, as setup-ruby's bundler-cache would
+      # The bundle on Windows, as setup-ruby's bundler-cache would
       # install it: frozen to Gemfile.lock, in vendor/bundle, cached by OS,
       # CPU, exact Ruby (its revision too, since a preview of 4.1.0 and
       # 4.1.0 itself both say 4.1.0), and lockfile.
       - name: Read the exact Ruby
-        if: github.ref_type != 'tag' && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         id: exact
         run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.ref_type != 'tag' && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         with:
           path: vendor/bundle
           key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
       - name: Install the bundle
-        if: github.ref_type != 'tag' && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: |
           bundle config set --local path vendor/bundle
           bundle config set --local frozen true
