@@ -52,7 +52,7 @@ Write every commit message in the [Conventional Commits](https://www.conventiona
 - The type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, or `revert`, in lowercase.
 - The scope is optional. It is the part of the code the change affects, in lowercase.
 - The description is a short summary in the imperative mood ("add", not "added" or "adds"), with no period at the end.
-- A body, after a blank line, explains why this implementation was chosen over others. It never re-states the diff or explains anything obvious from reading the patch.
+- A body, after a blank line, explains why this implementation was chosen over others. It never restates the diff or explains anything obvious from reading the patch.
 - A breaking change has a `BREAKING CHANGE: <description>` footer.
 - An agent commit has a `Co-authored-by: <model-and-version>` footer.
 
@@ -63,7 +63,7 @@ For example: `fix(url): pass Ruby 4.1's 64-bit lengths on Windows`, or `docs: de
 - **Get each fact from its source.** Run the tool, read the current documentation or source, or read a run's result. This matters most for facts that depend on a version, such as a gem's API or how Ruby behaves in a given version, because memory about a dependency goes stale, especially for projects that change often. Never pass on an AI agent's or a tool's claim as fact without checking it, and say which facts you checked and which you didn't.
 - **Reuse before you build.** The project carries as little code as it can. Before you write a parser, protocol, server, format reader, cryptographic primitive, or anything else of that kind, look for reliable code that already exists: the Ruby standard library first, then gems that are maintained, documented, and tested. Code written for this repository in place of a library needs the same written reason that a new dependency does.
 - **Code is a liability.** The more code the project carries, the more can go wrong and the harder it is to maintain.
-- **Improve software design** according to the Boy Scout Rule, with refactorings in separate commits before implementation. Make the change easy (warning: this may be hard), then make the easy change.
+- **Improve code design** according to the Boy Scout Rule, with refactorings in separate commits before implementation. Make the change easy (warning: this may be hard), then make the easy change.
 - **TDD tests every change in behavior.** Confirm that each new test fails without the change: a test that passes either way proves nothing.
 - **Update the user documentation** in the same commit as a change to anything users see. Watch your prose style, and use best practices for developer docs.
 - **Write the RDoc comment** for every public class, module, constant, and method in the matching `.rbs` declaration in `sig/`. A comment directly above a `def`, `class`, or `module` in `lib/` would be RDoc documentation, which doesn't go in `.rb` files. Don't leave commented-out code, history notes, or decorative divider comments in the source.
@@ -71,28 +71,28 @@ For example: `fix(url): pass Ruby 4.1's 64-bit lengths on Windows`, or `docs: de
 
 ## Writing things down
 
-This is an exclusive list. If it isn't here, it doesn't go into the repository.
+This is an exclusive list of places where project information may live, even temporarily.
 
 | Axis | As it was | As it is | As it will be |
 | - | - | - | - |
-| Requirements: what the software does for its users | Git history | User documentation† | Issues |
-| Contract: what a caller can rely on | Git history; the changelog, for changes over time | RDoc comments | Issues |
-| Architecture: the few decisions the structure rests on | Git history | Accepted ADRs | Proposed ADRs |
-| Design: how each part works, and why | Git history | Design documents | Nowhere |
-| Behavior: what the code does | Git history | Tests | Nowhere |
-| Facts that constrain the design | Git history | Code comments; documents for contributors (e.g. ADRs, design documents), subject to the bullets below | The issue whose work they constrain |
+| Requirements: what the software does for its stakeholders, externally observable behavior | Git history; `CHANGELOG.md`, for changes over time; closed issues | Tests; user documentation† | Open issues |
+| API contract: what a caller can rely on | Git history; `CHANGELOG.md`, for changes over time | Standardized API contract documentation | Open issues |
+| Architecture: the few decisions the structure rests on | Superseded ADRs, only in git history | Accepted ADRs | Proposed ADRs |
+| Code design: the externally unobservable mechanisms of how parts work and interact, and why | Git history | Design documents | Nowhere |
+| Constraining facts: facts that constrain requirements or code design | Git history; closed issues | Code comments; contributor docs (e.g. ADRs, design documents), subject to the bullets below | The open issue whose work they constrain |
 
-- **Decide a design at the last responsible moment,** while building it, with the facts in hand, then record it as it is. Never write a design, or a behavior, ahead of the code, in an issue or anywhere else.
-- **A design document explains a part to the people who change it:** its concepts, how its pieces fit, why it is shaped this way, its traps, and what it deliberately doesn't do. It doesn't restate the code: no fields, option types, step-by-step restatements of the code, or private call graphs.
-- **Change a design document when a design decision changes,** never because behavior did. The two vary independently.
-- **Documentation for contributors must not re-state** the code, tests, RDoc comments, or code comments. If anybody who knows the language, libraries, and framework who reads the code, tests, and comments is confused or is curious (without the ability to answer their curiosity) or thinks another alternative is better (even when the maintainer knows it's worse), the contributor docs should assuage them. If they are instead bored because they've seen it before, the contributor docs should not include that information. This includes but is not limited to design documents.
-- **Documents for contributors other than ADRs must only hold** information that can't live in a single place nearer the code, such as a code comment. Non-exhaustive examples include explanations of the interaction between multiple files, or information that is about something other than code or API contracts.
-- **An RDoc comment describes the contract from the caller's side,** never how the code does the work inside.
-- **Check a fact at its source before anything rests on it,** on the platform it's about. A decision that rests on an unchecked fact waits.
-- **Record a fact found before its design exists as a fact, not a decision:** what was spiked or checked, how, on which platform and version, and the result. It waits in the issue whose work it constrains. The relevant facts go where the table above puts them.
-- **Issues may represent proposed or accepted** requirements or contracts, and an issue that doesn't specify which can't be assumed to have already been accepted or denied.
-- **`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).** It lists only what changes for the people who use the project: new commands, flags, and public APIs; behavior they can observe; deprecations; removals; and breaking changes. Write each entry for them, never as a restatement of a diff or a commit message. Tests, documentation, refactorings, examples, tooling, CI, and style changes stay out. New entries go under Unreleased, which covers the time since the last tag, so a commit that undoes an earlier unreleased change removes its entry. Once a release's section is dated, never edit it.
-- † **In a project being built under README-Driven Development,** the user documentation is written ahead of the code, as its requirements. Everywhere else, it describes only what the software does today.
+- Decide a code design at the last responsible moment with the facts in hand while building it, then record it as it is. Never write a code design ahead of the code, in an issue or anywhere else. (Don't let this stop you from writing detailed requirements as soon as you know them.)
+- Change a design document when a code design decision changes, never because behavior did. The two vary independently.
+- A design document explains a part to the people who change it: its concepts, how its pieces fit, why it is shaped this way, its traps, and what it deliberately doesn't do.
+- Contributor docs must not restate the code, tests, API contract documentation, or code comments. If anybody who knows the language, libraries, and framework who reads the code, tests, and comments is confused or is curious (without the ability to answer their curiosity) or thinks another alternative is better (even when the maintainer knows it's worse), the contributor docs should assuage them. If they are instead bored because they've seen it before, the contributor docs should not include that information. This includes but is not limited to design documents.
+- Contributor docs other than ADRs must only hold information that can't live in a single place nearer the code, such as a code comment. Non-exhaustive examples include cross-cutting code design; architecture too small for an ADR; operational workflows; or information about the community.
+- Standardized API contract documentation describes the API contract from the caller's side, never how the code does the work inside. RDoc is the standard for public Ruby, a jdx/Usage spec is the standard for a CLI, and so on.
+- Check a fact at its source before anything rests on it, on the platform it's about. A decision that rests on an unchecked fact waits, which may be a blocker.
+- A recorded fact is not a decision, and must not imply one. Include details like what was spiked or checked, how, on which platform and version, and the result. When implementing the work, put durable facts where they belong.
+- Issues may contain proposed or approved requirements or API contracts, and an issue that doesn't specify which can't be assumed to have already been approved or rejected. Formal templates, like those found in Cockburn's _Writing Effective Use Cases_ or Wiegers' _Software Requirements, Third Edition_, are worth considering.
+- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). It lists only what changes for the people who use the project: new commands, flags, and public APIs; behavior they can observe; deprecations; removals; and breaking changes. Write each entry for them, never as a restatement of a diff or a commit message. Tests, documentation, refactorings, examples, tooling, CI, and style changes stay out. New entries go under Unreleased, which covers the time since the last tag, so a commit that undoes an earlier unreleased change removes its entry. Unreleased must be considered as a whole, not an append-only log. Once a release's section is dated, never edit its contents.
+
+† **In a project being built under README-Driven Development,** the user documentation is written ahead of the code, as its requirements. Everywhere else, it describes only what the software does today.
 
 ## Security
 
@@ -112,7 +112,7 @@ Every Ferro gem runs native code inside someone else's Ruby process, on input fr
 
 Coverage is 100% for each file, on every system CI tests. A test skipped on one system can drop that system's branch coverage below 100% and turn its job red, even though every test passes. Never skip a test on one system to make it pass. Pass the system-dependent value in, such as a path separator or a platform flag, so the test runs everywhere.
 
-When a gate (a RubyCritic score, a Reek smell, a RuboCop length limit) pushes the design, it's actually pushing you to remember OOA&D & OOP best practices. They properly flag bad code, but their suggestions are naive. Don't game them or comply naively; take responsibility for the object design improving over time.
+When a gate (a RubyCritic score, a Reek smell, a RuboCop length limit) pushes the code design, it's actually pushing you to remember OOA&D & OOP best practices. They properly flag bad code, but their suggestions are naive. Don't game them or comply naively; take responsibility for the code design improving over time.
 
 ### What the maintainer decides
 
