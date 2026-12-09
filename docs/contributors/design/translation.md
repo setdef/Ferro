@@ -8,10 +8,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 A Ferro gem mirrors its crate one to one
 ([`repository.md`](repository.md)), and translates each Rust construct
-that has no Ruby meaning rather than porting it, in the order of
-precedence [ADR 006](../adr/006.md) records. This document holds the translations every
-gem makes, so that each gem makes them the same way, with the reason for
-each where a reader would not guess it.
+that has no Ruby meaning rather than porting it, in the order
+[ADR 006](../adr/006.md) records. This document holds the translations
+every gem makes, so that each gem makes them the same way, with the reason
+for each where a reader would not guess it.
 
 ## The table
 
@@ -355,12 +355,12 @@ Errors a gem raises where its crate would not follow one rule. Each
 gem's design document records its cases.
 
 - A crate's error classes are raised only for what the crate returns.
-- An input the crate would panic on is refused first, as AGENTS.md
-  requires, with the crate's own variant, or with `ArgumentError` or
-  `RangeError` and the panic's text verbatim. A panic for an index or a
-  key the receiver lacks raises `IndexError` or `KeyError`, as
-  `Array#fetch` and `Hash#fetch` do. A Rust test that drives the real
-  panic pins each such refusal.
+- An input the crate would panic on is refused first, as the "Security"
+  section of CONTRIBUTING.md requires, with the crate's own variant, or
+  with `ArgumentError` or `RangeError` and the panic's text verbatim. A
+  panic for an index or a key the receiver lacks raises `IndexError` or
+  `KeyError`, as `Array#fetch` and `Hash#fetch` do. A Rust test that
+  drives the real panic pins each such refusal.
 - An input on which the crate recurses without end, so that the call
   would end the process, is refused with `ArgumentError` naming what the
   cycle holds: first where a check before the call can find it, and

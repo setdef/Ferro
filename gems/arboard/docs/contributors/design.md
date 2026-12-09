@@ -52,15 +52,15 @@ between Ractors.
 
 The selections are a class with three frozen constants, not Symbols, so
 `LinuxClipboardKind::Primary` reads as it does in Rust. `:primary` would
-be the Ruby idiom, and the precedence in ADR 006 puts the crate's name
-first.
+follow a Ruby idiom, and ADR 006's order puts the crate's name ahead of
+Ruby's idioms.
 
 ## Text and paths
 
 `Set#html` takes the alternative text as a required second argument,
 `nil` for none, because arboard's `alt_text` is a required `Option`
-parameter (`src/lib.rs:110-116`). A default of `nil` would be the Ruby
-idiom, and would make Ruby culture override fidelity.
+parameter (`src/lib.rs:110-116`). A default of `nil` would follow a Ruby
+idiom, and would put Ruby's idioms ahead of the crate.
 
 On Windows, `Get#file_list` converts each path with `to_string_lossy`, so
 an unpaired surrogate becomes U+FFFD. That is the String Ruby's `Dir`

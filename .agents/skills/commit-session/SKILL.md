@@ -1,6 +1,6 @@
 ---
 name: commit-session
-description: Commits a finished step of Ferro work on trunk and pushes it - checks the definition of done, makes a scoped Conventional Commit, lets the pre-push hook run the gate on exactly that commit, and stops short of tagging or releasing. Use when a step is done and the user wants it committed or pushed, or asks to wrap up, finish, or land the work.
+description: Commits a finished step of Ferro work on trunk and pushes it - checks that the step is done, makes a scoped Conventional Commit, lets the pre-push hook run the gate on exactly that commit, and stops short of tagging or releasing. Use when a step is done and the user wants it committed or pushed, or asks to wrap up, finish, or land the work.
 ---
 
 <!-- SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com> -->
@@ -8,23 +8,23 @@ description: Commits a finished step of Ferro work on trunk and pushes it - chec
 
 # Commit and push a step
 
-AGENTS.md ("Committing", "Changelog", "Definition of done") sets the rules:
-small, complete commits on `trunk`, no transcript, scoped Conventional
-Commits with a prose body and the AI footer, the gate before every push,
-never a force-push. Releases and tags have their own rake tasks and rules
-there. Follow them; this skill is the order of operations. If your
-instructions say an orchestrator commits, stop after step 1 and hand over
-the message instead.
+CONTRIBUTING.md ("Committing to the trunk", "Commit messages", and the
+changelog rules in "Writing things down") sets the rules: small commits on
+`trunk`, scoped Conventional Commits whose body explains why, the agent's
+footer, and the gate before every push. Never force-push, and never commit
+a session transcript. Follow them; this skill is the order of operations.
+If your instructions say an orchestrator commits, stop after step 1 and
+hand over the message instead.
 
-## 1. Check the definition of done
+## 1. Check that the step is done
 
-Walk the step's brief and AGENTS.md's definition of done item by item. Each
-is done, or deferred as impossible to bind in Ruby, with that said in the
-RDoc and the gem's design document (any other deferral is unfinished work,
-with an issue; see CONTRIBUTING.md). Confirm each touched gem's CHANGELOG, RDoc,
-RBS, and README cover every change a user can observe. Run the tests the
-change touches (`bundle exec rake gate:<name>` for one gem), and
-`bundle exec rake rubocop:autocorrect`.
+Walk the step's brief item by item. Each is done, or deferred as
+impossible to bind in Ruby, with that said in the RDoc and the gem's design
+document (any other deferral is unfinished work, with an issue;
+CONTRIBUTING.md, "What the project is"). Confirm each touched gem's
+CHANGELOG, RDoc, RBS, and README cover every change a user can observe.
+Run the tests the change touches (`bundle exec rake gate:<name>` for one
+gem), and `bundle exec rake rubocop:autocorrect`.
 
 ## 2. Commit
 
@@ -38,13 +38,13 @@ git commit -F <message file>
 The message: a scoped Conventional Commits subject (`feat(arboard): ...`
 for one gem, no scope for repository-wide work), a blank line, then a body
 wrapped at 72 columns that explains in prose why this approach beat the
-alternatives. No lists, no Markdown, no file inventory. End with the AI
-footer AGENTS.md spells out ("Committing").
+alternatives. No lists, no Markdown, no file inventory. End with the
+`Co-authored-by` footer for the agent and model that did the work
+(CONTRIBUTING.md, "Commit messages").
 
 ## 3. Push through the gate
 
-For the clean build the definition of done asks for, remove build output
-first:
+To run the gate from a clean build, remove build output first:
 
 ```sh
 rm -rf tmp target gems/*/tmp gems/*/target
@@ -77,7 +77,9 @@ package:install` before the push too.
 
 ## 4. Stop
 
-Do not tag or release unless AGENTS.md's release rules say you may. Report
+Do not tag or release: neither CONTRIBUTING.md nor AGENTS.md says an agent
+may (`docs/contributors/design/repository.md`, "Releasing through Cutter",
+says how a release happens). Report
 the commit hash, the gate's counts and skips, and anything deferred. CI
 runs the gate on the systems yours is not; if it turns `trunk` red, fixing
 or reverting that commit comes before any other work.

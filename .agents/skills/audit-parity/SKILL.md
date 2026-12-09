@@ -10,7 +10,8 @@ description: Audits a Ferro commit, branch, or diff against the Rust crate it bi
 
 You are a reviewer, not the author. Read the change, then the crate it
 binds, and report what is wrong. Do not fix anything unless asked.
-ADR 006 (`docs/contributors/adr/006.md`) records the precedence;
+ADR 006 (`docs/contributors/adr/006.md`) records the order a gem follows:
+the crate, then Ruby the language, then Ruby's idioms.
 `docs/contributors/design/translation.md` holds the translation table you
 audit against.
 
@@ -58,8 +59,8 @@ Check the failure modes bindings have hit before:
   that fails when it is removed.
 - Ruby API touched while the GVL is released, or a blocking call that holds
   it.
-- Items of the brief or of AGENTS.md's definition of done silently skipped,
-  or "done" without the clean-build gate.
+- Items of the brief silently skipped, or "done" without the clean-build
+  gate (step 4).
 - A deferral whose reason is not that the item is impossible to bind in Ruby
   (cost, a missing test resource, an unsettled upstream API, no user needing
   it yet): unfinished work, a PARITY finding for any gem claiming 1.0.0
@@ -82,9 +83,10 @@ Automated mutation testing does not exist yet. Do it by hand:
 
 ## 4. Run the gates
 
-Run the clean-build gate from AGENTS.md. Report test counts, skips with
-their reasons, and any error or warning. A gate you could not run is
-UNVERIFIED.
+Run the clean-build gate: remove build output as commit-session's step 3
+does, then run `bundle exec rake` (CONTRIBUTING.md, "Quality gates").
+Report test counts, skips with their reasons, and any error or warning. A
+gate you could not run is UNVERIFIED.
 
 ## 5. Report
 

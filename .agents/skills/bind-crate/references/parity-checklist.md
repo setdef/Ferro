@@ -87,6 +87,6 @@ the item's RDoc.
 - Every behavioral caveat in the crate's rustdoc is ported (dropping the
   clipboard before exit, Windows' single-thread clipboard, Linux ownership).
 - Every deviation is in the RDoc or README a user reads and in the gem's
-  design document, with the precedence tier that justifies it.
+  design document, with the item of ADR 006's order that justifies it.
 - Every doc comment is Markdown on its declaration in `sig/`, and a
   citation links the crate's published source at the bound version.
