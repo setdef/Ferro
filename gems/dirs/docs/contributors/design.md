@@ -18,10 +18,10 @@ in dirs 7.0.0, or in dirs-sys 0.5.0 where they start with `sys:`.
 Each call keeps the GVL until it answers, though on Linux it can read
 `user-dirs.dirs`, and on Linux and macOS it reads the password database
 through `getpwuid_r` where `HOME` is unset or empty (`sys:src/lib.rs:33-70`).
-Ruby's error rule keeps blocking work off the GVL
+The error rule keeps blocking work off the GVL
 ([`translation.md`](../../../../docs/contributors/design/translation.md),
-"The error rule"), and this gem departs from it for one reason: the
-environment.
+"The error rule"), and names this gem's reason for keeping it: a call
+that reads the process environment keeps the GVL.
 
 dirs reads every variable through `std::env::var_os`, which takes Rust's
 lock around `getenv`. Ruby's `ENV[]=` takes Ruby's VM lock around

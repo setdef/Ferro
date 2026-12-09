@@ -386,9 +386,18 @@ gem's design document records its cases.
   rather than letting the store at the block's end lose it.
 - The gem's own machinery is not a source of errors. It waits rather
   than refuses, as Ruby's `Mutex` makes a second thread wait, never runs
-  blocking work with the GVL held, and falls back to the crate's own
-  behavior when a helper cannot start. Where a wait could never finish,
-  such as a thread re-entering work it holds, it raises `ThreadError`.
+  blocking work with the GVL held (a call that reads the process
+  environment is the one exception), and falls back to the crate's
+  own behavior when a helper cannot start. Where a wait could never
+  finish, such as a thread re-entering work it holds, it raises
+  `ThreadError`.
+
+A call that reads the process environment keeps the GVL, though it can
+block. Ruby's `ENV[]=` writes under a VM lock that an extension can't
+take, so only the GVL keeps another thread from changing the environment
+while the crate reads it. ferro-dirs's design document has the sources
+([`gems/dirs/docs/contributors/design.md`](../../../gems/dirs/docs/contributors/design.md),
+"The GVL").
 
 A crate's run loop that calls back into Ruby, as tao's `EventLoop::run`
 does, keeps the GVL and hands it to waiting threads once each turn, so
