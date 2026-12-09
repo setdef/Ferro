@@ -67,12 +67,14 @@ class Impact
   WHOLE = CHECKS.values.flatten.uniq.grep_v(/%s/).freeze
 
   # Paths that no check reads but the tooling's tests, RuboCop, and REUSE,
-  # which every push runs: the documents and the agents' skills.
+  # which every push runs: the documents, the agents' skills, and Cutter's
+  # settings, which only Cutter's jobs in CI read besides.
   DOCUMENTS = [
     %r{\Adocs/},
     %r{\A\.agents/},
     %r{\A\.claude/},
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
+    %r{\A\.config/cutter\.yml\z},
   ].freeze
 
   # The checks a change to each file in tasks/ reaches, which then run for

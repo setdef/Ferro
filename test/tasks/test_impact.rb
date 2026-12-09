@@ -146,6 +146,16 @@ class TestImpact < Minitest::Test
     assert_equal Impact::WHOLE, result.tasks
   end
 
+  # Cutter's settings are read by Cutter's jobs in CI and by the tooling's
+  # tests, which every push runs, and by no gem's check.
+  def test_cutter_s_settings_select_no_gem_and_run_only_the_repository_s_checks
+    result = impact(".config/cutter.yml")
+
+    refute_predicate result, :full?
+    assert_empty result.gems
+    assert_equal Impact::WHOLE, result.tasks
+  end
+
   # The tooling and everything else every gem's checks run on, and any
   # path no rule names.
   def test_shared_tooling_and_unknown_paths_run_every_check

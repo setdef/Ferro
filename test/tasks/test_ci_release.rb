@@ -19,18 +19,39 @@ require_relative "../../tasks/checked_runs"
 class TestCiRelease < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
+  # Cutter's settings, which its version and release workflows both read.
+  SETTINGS = File.join(ROOT, ".config/cutter.yml")
+
   def setup
     @jobs = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).fetch("jobs")
     @release = @jobs.fetch("release")
+    @settings = YAML.safe_load_file(SETTINGS)
   end
 
   # Cutter's tag prefix and v start the gem's tags, so the record command
   # hands tasks/version_files.rb a tag it reads.
   def test_each_gem_is_a_package_with_its_tag_prefix_and_changelog
-    listed = @release.fetch("with").fetch("packages").lines.map(&:strip).reject(&:empty?)
-    expected = FERRO_GEMS.map { |ferro_gem| "#{ferro_gem.tag_prefix.delete_suffix('v')} #{ferro_gem.dir}/#{ferro_gem.changelog}" }
+    listed = @settings.fetch("packages").map { |package| [package.fetch("prefix"), package.fetch("changelog")] }
+    expected = FERRO_GEMS.map { |ferro_gem| [ferro_gem.tag_prefix.delete_suffix("v"), "#{ferro_gem.dir}/#{ferro_gem.changelog}"] }
 
     assert_equal expected.sort, listed.sort
+  end
+
+  # Cutter finds the version files of a package that lists none, and writes
+  # them in a commit before the release, which the record command does after
+  # it, so each package lists its own.
+  def test_each_package_lists_its_version_files
+    @settings.fetch("packages").each do |package|
+      assert_kind_of Array, package["version-files"], package.fetch("prefix")
+    end
+  end
+
+  # A file that gives one of Cutter's settings makes Cutter ignore every
+  # input of its kind, so an input beside the file would be read by no one.
+  def test_cutter_s_jobs_take_their_packages_from_the_settings_file_alone
+    [@release, @jobs.fetch("version")].each do |job|
+      refute job.fetch("with", {}).key?("packages"), job.fetch("uses")
+    end
   end
 
   # A job left out of needs could still be running when Cutter counts the
@@ -45,8 +66,12 @@ class TestCiRelease < Minitest::Test
     assert_equal "write", @release.fetch("permissions").fetch("issues")
   end
 
-  # Ferro releases by a pushed tag, so a run for trunk only previews.
+  # Ferro releases by a pushed tag, so a run for trunk only previews. Cutter
+  # reads the setting from the file, and its release workflow's own steps
+  # read the input, to choose the run's concurrency group and whether to
+  # download the release's files, so the two agree.
   def test_a_run_for_trunk_releases_nothing
+    assert_equal false, @settings.fetch("release-without-tag")
     assert_equal false, @release.fetch("with").fetch("release-without-tag")
   end
 
@@ -246,11 +271,10 @@ class TestCiRelease < Minitest::Test
 
   # The release job checks that the version job read the packages it reads,
   # at the same commit of Cutter, before it releases a commit with no tag.
-  def test_the_version_job_reads_the_release_job_s_packages_at_its_commit_of_cutter
+  def test_the_version_job_runs_the_release_job_s_commit_of_cutter
     version = @jobs.fetch("version")
 
     assert_equal @release.fetch("uses").sub("/release.yml@", "/version.yml@"), version.fetch("uses")
-    assert_equal @release.fetch("with").fetch("packages"), version.fetch("with").fetch("packages")
     assert_equal "read", version.dig("permissions", "contents")
   end
 

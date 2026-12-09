@@ -15,14 +15,14 @@
 # through Cutter (docs/contributors/design/repository.md, "Versions and
 # releases"). A run on trunk builds the files of each gem whose CHANGELOG
 # calls for a release, with the version Cutter's version job names, and
-# Cutter publishes them only where the release job's release-without-tag
-# is true. A tag's run proves nothing again: the tag task refuses a commit
-# whose trunk run has not passed, so the gate and option jobs start on a
-# tag's run and pass at once, each of their steps skipped and the job on a
-# Linux runner, which leaves the macOS and Windows runners to trunk's runs.
-# The precompiled job does the same when the tagged gem has no
-# precompiled build. They must start, since Cutter counts a skipped job
-# as a failed one.
+# Cutter publishes them only where release-without-tag is true in
+# .config/cutter.yml. A tag's run proves nothing again: the tag task
+# refuses a commit whose trunk run has not passed, so the gate and
+# option jobs start on a tag's run and pass at once, each of their steps
+# skipped and the job on a Linux runner, which leaves the macOS and
+# Windows runners to trunk's runs. The precompiled job does the same
+# when the tagged gem has no precompiled build. They must start, since
+# Cutter counts a skipped job as a failed one.
 
 name: CI
 
@@ -647,31 +647,18 @@ jobs:
   # The version each gem would release as, which Cutter's release job
   # checks this run built the gem's files with before it releases a
   # commit with no tag pushed (Cutter's docs/reference/version.md). The
-  # job reads the release job's packages input, which it repeats, at the
-  # same commit of Cutter. Cutter stops with an error on any event but a
-  # push or a dispatch, so a pull request's run and the scheduled run skip
-  # the job. GitHub skips a job when any job before it, not only one it
+  # job reads the packages of .config/cutter.yml, as the release job does,
+  # at the same commit of Cutter. Cutter stops with an error on any event
+  # but a push or a dispatch, so a pull request's run and the scheduled run
+  # skip the job. GitHub skips a job when any job before it, not only one it
   # needs, was skipped, unless its if calls a status function such as
   # !cancelled() (actions/runner#491), so each job after this one says in
   # its if which jobs it waits for.
   version:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    uses: setdef/Cutter/.github/workflows/version.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
+    uses: setdef/Cutter/.github/workflows/version.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: read
-    with:
-      # The release job's packages input, line for line;
-      # test/tasks/test_ci_release.rb fails when the two differ.
-      packages: |
-        ferro-arboard/ gems/arboard/CHANGELOG.md
-        ferro-global_hotkey/ gems/global_hotkey/CHANGELOG.md
-        ferro-idna/ gems/idna/CHANGELOG.md
-        ferro-kdl/ gems/kdl/CHANGELOG.md
-        ferro-notify_rust/ gems/notify_rust/CHANGELOG.md
-        ferro-rfd/ gems/rfd/CHANGELOG.md
-        ferro-time/ gems/time/CHANGELOG.md
-        ferro-url/ gems/url/CHANGELOG.md
-        ferro-usage_lib/ gems/usage_lib/CHANGELOG.md
 
   # What the run checks (docs/contributors/design/gate.md, "What a trunk
   # run checks"). A run on trunk, for a push or for Cutter's dispatch,
@@ -1178,7 +1165,8 @@ jobs:
   # gem's CHANGELOG at the tagged commit calls for, publishes the release
   # artifact as a GitHub Release, and records the release on trunk: it
   # dates the CHANGELOG's entries and runs the record command, which raises
-  # the gem's version files to the version released
+  # the gem's version files to the version released. Its settings are in
+  # .config/cutter.yml
   # (docs/contributors/design/repository.md, "Versions and releases"). A
   # run for trunk publishes nothing, and its summary says which version
   # each gem would release as. A tag that a check stops files an issue
@@ -1193,24 +1181,14 @@ jobs:
   release:
     needs: [version, gate, options, choose_gems, precompiled, package]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@c7c13b7b9cb6cd80a8983ecb27c4e3bdb87dfe9d # v0.6.2
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
       issues: write
     with:
       artifact: release
+      # Cutter reads its settings from .config/cutter.yml, and its
+      # workflow's own steps read this input alone, so it repeats the
+      # file's value.
       release-without-tag: false
-      # Each gem's tag prefix and CHANGELOG; test/tasks/test_ci_release.rb
-      # fails when a gem has no line.
-      packages: |
-        ferro-arboard/ gems/arboard/CHANGELOG.md
-        ferro-global_hotkey/ gems/global_hotkey/CHANGELOG.md
-        ferro-idna/ gems/idna/CHANGELOG.md
-        ferro-kdl/ gems/kdl/CHANGELOG.md
-        ferro-notify_rust/ gems/notify_rust/CHANGELOG.md
-        ferro-rfd/ gems/rfd/CHANGELOG.md
-        ferro-time/ gems/time/CHANGELOG.md
-        ferro-url/ gems/url/CHANGELOG.md
-        ferro-usage_lib/ gems/usage_lib/CHANGELOG.md
-      record-command: ruby tasks/version_files.rb "${CUTTER_TAG_PREFIX}v${CUTTER_VERSION}"

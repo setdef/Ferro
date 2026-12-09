@@ -239,21 +239,17 @@ empty.
 
 A run on `trunk` builds the same files for each gem whose CHANGELOG
 calls for a release, with the version Cutter's version job names, so
-that a run that passes holds what a release of its commit would
-publish, built and tested by that run. The run puts each gem's files in
-a folder of the release artifact named by its tag prefix, and a tag's
-run does the same, since Cutter publishes each gem's folder in that
-gem's release when one run on `trunk` releases several. The version
-job's `versions` output, a JSON object from tag prefix to version, is
-what `choose_gems` turns into those releases. The Cutter that `ci.yml`
-pins has no such output, since its version workflow names a version for
-a repository of one package and none for several, so until the pin
-moves a run on `trunk` names no release and builds nothing more than it
-did. Cutter's version job, like its release job, refuses a pull
-request's run and the scheduled run, so those runs skip it, and the
-jobs after it say in their conditions which jobs they wait for: GitHub
-skips a job below a skipped one, not only a job that needs it, unless
-its condition calls a status function.
+that a run that passes holds what a release of its commit would publish,
+built and tested by that run. The run puts each gem's files in a folder
+of the release artifact named by its tag prefix, and a tag's run does
+the same, since Cutter publishes each gem's folder in that gem's release
+when one run on `trunk` releases several. The version job's `versions`
+output, a JSON object from tag prefix to version, is what `choose_gems`
+turns into those releases. Cutter's version job, like its release job,
+refuses a pull request's run and the scheduled run, so those runs skip
+it, and the jobs after it say in their conditions which jobs they wait
+for: GitHub skips a job below a skipped one, not only a job that needs
+it, unless its condition calls a status function.
 
 ### Watching the crates
 

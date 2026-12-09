@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Cutter's settings, which its version and release workflows both read at
+# the commit each run is for (Cutter's docs/reference/release.md, "The
+# settings file"). Cutter reads the file as Psych's safe_load does, YAML
+# 1.1, so a string that YAML 1.1 reads as another type is quoted.
+
+# Ferro releases a gem by a pushed tag, so a run for trunk only previews.
+# The release job in ci.yml gives the same value as an input, which
+# Cutter's release workflow reads for its own steps
+# (test/tasks/test_ci_release.rb).
+release-without-tag: false
+
+# Each gem, by its tag prefix and CHANGELOG. Its version files are its
+# own to raise, after Cutter releases it, by the record command, so each
+# lists none: Cutter finds the version files of a package that lists
+# none, and would raise them before the release.
+packages:
+  - prefix: ferro-arboard/
+    changelog: gems/arboard/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-global_hotkey/
+    changelog: gems/global_hotkey/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-idna/
+    changelog: gems/idna/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-kdl/
+    changelog: gems/kdl/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-notify_rust/
+    changelog: gems/notify_rust/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-rfd/
+    changelog: gems/rfd/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-time/
+    changelog: gems/time/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-url/
+    changelog: gems/url/CHANGELOG.md
+    version-files: []
+  - prefix: ferro-usage_lib/
+    changelog: gems/usage_lib/CHANGELOG.md
+    version-files: []
+
+# Raises the released gem's version files to the version released, in the
+# commit that records the release (tasks/version_files.rb).
+record-command: ruby tasks/version_files.rb "${CUTTER_TAG_PREFIX}v${CUTTER_VERSION}"
