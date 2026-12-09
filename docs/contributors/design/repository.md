@@ -52,6 +52,26 @@ So each crate gets a gem of its own, even where two crates work
 together, and a gem that needs another crate's value takes it as a
 plain Ruby value.
 
+### A gem that depends on another gem
+
+A crate whose own API names another crate's types has that crate's gem
+as a dependency, since a Rust caller of the crate always has the other
+crate. urlpattern's API takes and answers url's `Url` and `ParseError`, so
+ferro-urlpattern depends on ferro-url in its gemspec, takes a
+`Ferro::Url::Url` through its public interface, and answers
+`Ferro::Url::ParseError`. The two native layers still share nothing, since
+a wrapped value never crosses ([ADR 003](../adr/003.md)): a `Url` crosses
+as its text, which url parses back exactly. The gem locks url at the
+version ferro-url binds, and a test fails when the two locks differ, so
+that the text means one thing on both sides.
+
+The tooling follows the dependency: a `FerroGem` names the gems it
+`needs`, a change to a needed gem checks the gems that need it, the needed
+gem compiles first, and the packaging check builds the two together
+([`gate.md`](gate.md), "What a push can affect"). A gem takes a dependency
+only for this reason: where two crates merely work together, each gem
+takes the other's value as a plain Ruby value.
+
 ### Window handles between gems
 
 A window handle reaches a gem that takes one, such as ferro-rfd

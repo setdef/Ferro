@@ -48,6 +48,7 @@ is.
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | a parameter `impl Into<T>` for a type `T` of the crate's | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class |
 | a trait of another crate that the crate implements for its types (miette's `Diagnostic`, serde's `de::Error`) | each trait method is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default; no module is named for the trait. A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class: a span is a `Range`, a fieldless enum a `Symbol`, a struct a `Hash` of its fields by name, a data-holding enum as serde's default form writes it (`:Seq`, `{Bool: true}`), and a trait object the Ruby counterpart of the value behind it, or a `Hash` of the trait's answers, keyed by method name with `message` for its `Display` text, where that type has no class. A parameter of such a type takes the same value. A method with a public field's name is the class method the field-and-method row gives. A method whose answer no Ruby value can hold is impossible to bind |
+| a trait the crate defines for a caller to implement (urlpattern's `RegExp`) | any Ruby object that answers the trait's methods, under their names; no module is named for the trait. A crate's own implementation of it, for a type of its own or of another crate, is bound with the rest: `regex::Regex` is the default, and a crate's concrete implementation, such as urlpattern's `quirks::EcmaRegexp`, is its own class. A Ruby object that a native value holds stays reachable by the garbage collector, as ADR 003's consequence on magnus has it, and a panic or a Ruby exception inside one of its methods follows [the error rule](#the-error-rule) |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -103,6 +104,7 @@ a method the crate has stays.
 | an error type the crate re-exports from another crate | the crate's tree of classes, as the error-enum row makes it |
 | an error type of another crate that the crate does not re-export, from a trait method the gem binds (miette's `MietteError`) | the built-in class Ruby raises for the same failure, with the type's `Display` text (`OutOfBounds` as `IndexError`), as for a standard-library error |
 | std's `Error` trait on a type the crate defines | `source` answers the Ruby counterpart of what the crate's `source()` returns, or `nil`. `description` and `cause` are bound and marked deprecated, as the crate's trait marks them; on an exception class, `cause` is Ruby's own `Exception#cause`, which the gem does not override |
+| a public field whose type is `Result<T, E>` | the reader answers `T`, or raises `E`'s class, as the `Result` row has it for a method; `to_h` and `deconstruct_keys` show the stored value, with `nil` for an `Err` that carries nothing |
 
 On Unix, an `io::Error` with an OS code raises the `Errno` class of that
 code, as `File.open` does, and its message is Ruby's. Elsewhere, and
@@ -142,6 +144,8 @@ raises where its crate would not is [the error rule](#the-error-rule).
 | a `From` impl into a type of Rust's standard library (`From<Url> for String`) | the conversion method Ruby's protocols call for that type, on the value converted: `to_s`, `to_path`, `to_i`; it consumes nothing |
 | `FromStr` and `TryFrom<T>` | class methods `X.from_str(s)` and `X.try_from(value)`, raising where Rust returns `Err`; `TryFrom<&str>` and `TryFrom<String>` are one method |
 | a const generic parameter | on a function, a leading positional argument; on a type, a value the Ruby object holds, given where Rust names the type (`Iso8601.new(config)`, `Unit::Second[60]`), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters exists only on those values |
+| a type parameter bounded by a trait of the row above | follows the const-generic row: on a function where Rust gives it no default (`parse_constructor_string::<R>`), a leading positional argument, the class whose instances implement the trait; on a type with a default (`UrlPattern<R = regex::Regex>`), a `regexp:` keyword that defaults to the crate's default. `Data`'s `[]` is taken, so the turbofish spelling is not available, and the RDoc says so as a difference Ruby forces. The default path stays native, so that only a caller's own class pays for calls into Ruby |
+| a field or a method whose name is one that Ruby's own protocols call (`hash`, `eql?`, `==`, `class`, `object_id`, `send`) | that method stays Ruby's. A field stays a member, reachable through `new`, `with`, `to_h`, and pattern matching, and its reader is Ruby's method. A method of the crate's that takes an argument Ruby's does not is told apart by arity (`UrlPattern.hash(pattern)` is the crate's, and `UrlPattern.hash` with no argument is `Class#hash`). The RDoc says so where the reader will look |
 | a class method that makes a value, on a class that holds a value or a `Data` class | answers an instance of its receiver, so `Sub.new` answers a `Sub` |
 | a class method that looks up one of a closed enum's predefined values | answers that value whatever the receiver |
 | a method that derives a value from an instance | a copy (`with`, a frozen builder's methods) answers an instance of the receiver's class; a value the crate computes answers the crate's type |
@@ -334,7 +338,7 @@ as a refinement, and is not deferred for that reason.
 | a `#[deprecated]` item | bound, and marked deprecated as the gem marks every deprecated item |
 | a `#[doc(hidden)]` item, a Cargo feature that only exposes or changes one, a macro-support helper | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral; a native layer may call one to build what the crate's macro builds |
 | an item whose type is `pub(crate)`, or `pub` in a private module the crate does not re-export | unbound, recorded the same way. A value of such a type that the public API hands out is bound by what the gem answers for it |
-| an impl converting into or from a type of another crate that the crate does not re-export | bound where a Ferro gem binds that crate's version, taking or answering that gem's value through its public Ruby interface; impossible to bind where none does, and the RDoc gives the crate's method that composes the conversion, if any |
+| an impl converting into or from a type of another crate that the crate does not re-export, and a field, parameter, or variant that holds one (`UrlPatternInit`'s `base_url`, `UrlPatternMatchInput::Url`, `Error::Url`) | bound where a Ferro gem binds that crate's version, taking or answering that gem's value through its public Ruby interface; impossible to bind where none does, and the RDoc gives the crate's method that composes the conversion, if any. The gem locks the other crate at the version that gem binds, a test fails when the two locks differ, and the gem depends on the other gem, since the crate's own API names the type and a Rust caller of the crate always has it |
 
 Deprecated is the crate's word for "prefer another item", and the item
 stays in the crate's public API, so an audit that finds it unbound has
@@ -342,12 +346,14 @@ found something Ruby could match. A hidden item is no part of what the
 gem binds, because the crate's authors tell its users not to call it,
 and no code outside the crate can name a `pub(crate)` type.
 
-An impl with another crate's type is bound where another gem binds that
-crate, because a Rust caller finds it there. It works through the other
+An impl, field, parameter, or variant with another crate's type is bound
+where another gem binds that crate, because a Rust caller finds it there. It works through the other
 gem's public Ruby interface, recognizing its value by class name, since
 magnus refuses a wrapped object another extension made
 ([ADR 003](../adr/003.md)), so no two gems' native layers depend on each
-other.
+other. The Ruby gems may depend on each other, as ferro-urlpattern depends
+on ferro-url ([`repository.md`](repository.md), "Which crates, in which
+gem").
 
 ## The error rule
 
