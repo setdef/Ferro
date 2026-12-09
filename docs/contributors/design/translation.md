@@ -190,7 +190,7 @@ which reads as Rust's turbofish.
 |---|---|
 | a type's `==` | follows the crate's `PartialEq`, by variant and fields, with no hidden state, message, or backtrace; where the crate has none, Ruby's identity |
 | a type's `eql?` and `hash` | follow the crate only where it derives `Hash` as well as `Eq`, and stay Ruby's identity otherwise |
-| a type with `PartialOrd` and `Ord` | `include Comparable`, with `<=>` following the crate's order and answering `nil` for another class; a type whose `==` is not its order's equality defines `==` itself |
+| a type with `PartialOrd` and `Ord` | `include Comparable`, with `<=>` following the crate's order and answering `nil` for another class; a type whose `==` is not its order's equality defines `==` itself; and `max(other)` and `min(other)`, which answer the receiver or `other` itself, as `Ord::max` and `Ord::min` do, so that on a tie `max` answers `other` and `min` the receiver (where `[a, b].max` and `[a, b].min` answer `a`), and which raise `TypeError` for an `other` that is not of the receiver's type (all the variants of an enum are one type) |
 | a type with `PartialOrd` and not `Ord` | `<=>` answering what `partial_cmp` answers, and `<`, `<=`, `>`, `>=` answering what Rust's `lt`, `le`, `gt`, `ge` answer, with no `Comparable`; another class raises `ArgumentError` from the four operators |
 | an error type that derives `PartialEq` | `==` compares as the derive does, not as `Exception#==`, which also compares messages and backtraces |
 | a `Copy` type's value | `dup` and `clone` answer the value itself, as for an `Integer`; `clone(freeze: false)` raises `ArgumentError` |
