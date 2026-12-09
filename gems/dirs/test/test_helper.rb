@@ -92,8 +92,9 @@ module DirsSuite
     Dir.mktmpdir("ferro-dirs", &)
   end
 
-  # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
-  # value its last expression writes as JSON to standard output.
+  # Runs +script+ in a fresh Ruby with the gem loaded, with +env+ set in
+  # its environment, and returns the value its last expression writes as
+  # JSON to standard output.
   #
   # The child reads its program from standard input, not from <tt>-e</tt>.
   # Ruby on Windows expands the wildcards and braces in its command-line
@@ -103,7 +104,7 @@ module DirsSuite
   # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
   # that holds comma-separated braces would expand into patterns before
   # it ran a line.
-  private def in_child(script)
+  private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/dirs"
       require "json"
@@ -111,7 +112,7 @@ module DirsSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
+    output, errors, status = Open3.capture3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
     raise "the child Ruby failed: #{errors}" unless status.success?
 
     JSON.parse(output)

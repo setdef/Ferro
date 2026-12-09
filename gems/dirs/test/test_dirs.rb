@@ -80,6 +80,16 @@ class TestHomeDir < Minitest::Test
     end
   end
 
+  # The filesystem encoding follows the locale, so a child Ruby in the C
+  # locale, where it is US-ASCII on Linux and macOS, tells a String in it
+  # from one in UTF-8, which a Ruby in a UTF-8 locale cannot.
+  def test_home_dir_is_in_the_filesystem_encoding_of_the_locale_on_unix
+    only_unix
+    encodings = in_child(%q([Ferro::Dirs.home_dir.encoding.name, Encoding.find("filesystem").name]), "LC_ALL" => "C")
+
+    assert_equal ["US-ASCII", "US-ASCII"], encodings
+  end
+
   # Windows' profile folder, FOLDERID_Profile, comes from the system, not
   # from HOME.
   def test_home_dir_answers_the_profile_folder_whatever_home_says_on_windows
