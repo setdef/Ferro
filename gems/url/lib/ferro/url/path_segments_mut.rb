@@ -73,7 +73,7 @@ module Ferro
         # Ruby 4.0 on Windows, where a C long is 32 bits, raises ArgumentError
         # in String#freeze of a String of 2**31 - 1 bytes, its longest, since
         # it resizes the buffer. Kernel#freeze freezes the copy without that.
-        Kernel.instance_method(:freeze).bind_call(String(segment).dup)
+        Kernel.instance_method(:freeze).bind_call(Arguments.copy(String(segment)))
       end
 
       private def drop

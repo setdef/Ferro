@@ -99,6 +99,15 @@ module Ferro
         end
       end
 
+      def self.copy(string)
+        # Where Ruby's lengths are 32 bits, every copy Ruby makes of a whole
+        # String of 2**31 - 1 bytes, its longest, by String#b, String.new on
+        # Ruby 4.1, or dup of a subclass or of a String with instance
+        # variables, ends the process, so the native layer copies it
+        # (Native.binary_copy explains why).
+        Native.binary_copy(string).force_encoding(string.encoding)
+      end
+
       def self.encoded(bytes)
         raise TypeError, "an encoding override must return a String, not #{bytes.class}" unless bytes.is_a?(String)
 

@@ -35,6 +35,8 @@ module Ferro
       def self.url_to_file_path: (Url url) -> String
       def self.url_slice: (Url url, Symbol? start, Symbol? finish) -> String
       def self.no_clone: () -> NoClone
+      # A new, unfrozen binary String with the bytes of `bytes`.
+      def self.binary_copy: (String bytes) -> String
       def self.text: (Object text) -> String
       def self.u16: (Object value) -> Integer
       def self.host_parse: (String input) -> host_parts

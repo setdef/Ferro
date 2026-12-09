@@ -39,7 +39,7 @@ use std::fmt::{Debug, Display};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
+use magnus::{function, prelude::*, Error, ExceptionClass, RModule, RString, Ruby, Value};
 
 use crate::iter::NativeParse;
 use crate::native_url::NativeUrl;
@@ -217,6 +217,22 @@ pub(crate) fn guarded<T>(
 #[magnus::wrap(class = "Ferro::Url::Native::NoClone", free_immediately, size)]
 struct NoClone;
 
+/// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
+/// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
+/// with an encoding on Ruby's master since 14285dee21, `String#b`,
+/// `String#byteslice`, `String#replace`, and `dup` of a String subclass)
+/// reach `str_replace_shared_without_enc`, which adds `len + termlen` in
+/// `rb_len_t` to compare it with the embedded capacity (`string.c:1537-1548`
+/// at fa7fcd4952, `:1470-1481` at v4.0.10). Where `rb_len_t` is a 32-bit
+/// `long`, as on Windows built with MinGW, the sum overflows for a String of
+/// `2**31 - 1` bytes, and Ruby copies it into an embedded slot and crashes.
+/// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
+/// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
+/// v4.0.10), so it copies any length.
+fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
+    ruby.str_from_slice(&bytes.to_bytes())
+}
+
 /// A new `NoClone`.
 const fn no_clone() -> NoClone {
     NoClone
@@ -274,6 +290,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_class("NoClone", ruby.class_object())?
         .undef_default_alloc_func();
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
+    native.define_singleton_method("binary_copy", function!(binary_copy, 1))?;
     // Ruby 4.1 does, for the copy of a `Url` or `Parse` it sends to another
     // Ractor: it allocates one and loads the copy into it (`copy.rs`).
     copy::define(ruby, native)?;

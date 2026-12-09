@@ -198,4 +198,21 @@ class TestLongestStrings < Minitest::Test
 
     assert answer
   end
+
+  # Ruby copies a String that has instance variables, as it copies a
+  # subclass's instance, through String#replace, which ends the process the
+  # same way as the copies above, so the segment is copied by the native
+  # layer.
+  def test_a_path_segment_of_the_longest_string_with_an_instance_variable_is_pushed
+    size = longest_string_size
+    answer = in_long_child(<<~RUBY, gigabytes: true)
+      segment = "a" * #{size}
+      segment.instance_variable_set(:@marked, true)
+      url = Ferro::Url::Url.parse("http://example.com/")
+      url.path_segments_mut { |segments| segments.push(segment) }.equal?(url)
+      true
+    RUBY
+
+    assert answer
+  end
 end

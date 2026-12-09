@@ -28,6 +28,9 @@ module Ferro
     # results back (gems/url/docs/contributors/design.md, "How the halves
     # divide the work"). Private to the gem.
     module Arguments
+      # A copy of `string` in its encoding, as a plain String, which Ruby's
+      # own copies cannot make of a String of the longest length.
+      def self.copy: (String string) -> String
       # The Url holding `native`, an instance of `receiver`.
       def self.url: (Native::Url native, ?singleton(Url) receiver) -> Url
       # The native URL `url` holds. Anything but a Url raises `TypeError`.
