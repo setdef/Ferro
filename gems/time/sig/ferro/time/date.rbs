@@ -872,6 +872,38 @@ module Ferro
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date <=> Ferro::Time::Date::MAX # => -1
       def <=>: (Date other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Date. Mirrors the crate's `Ord`
+      # (`#[derive(PartialOrd, Ord)]` on `Date`, [src/date.rs:50](https://docs.rs/crate/time/0.3.55/source/src/date.rs#50)).
+      #
+      # other
+      # :   A Date.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     second = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Date. Mirrors the crate's `Ord`
+      # (`#[derive(PartialOrd, Ord)]` on `Date`, [src/date.rs:50](https://docs.rs/crate/time/0.3.55/source/src/date.rs#50)).
+      #
+      # other
+      # :   A Date.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     second = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # The date as Rust's `{}` prints it, the crate's `Display`: the year,
       # month, and day.
       #

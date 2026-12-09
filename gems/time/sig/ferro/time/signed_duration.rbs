@@ -810,6 +810,38 @@ module Ferro
       #     duration <=> Ferro::Time::Duration::MAX # => -1
       #     Ferro::Time::Duration::MINUTE < 61 # => true
       def <=>: (SignedDuration other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Duration. Mirrors the crate's `Ord`
+      # (`Ord for SignedDuration`, [src/signed_duration.rs:85-91](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#85-91)).
+      #
+      # other
+      # :   A Duration.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Duration.new(1, 0)
+      #     second = Ferro::Time::Duration.seconds(1)
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Duration. Mirrors the crate's `Ord`
+      # (`Ord for SignedDuration`, [src/signed_duration.rs:85-91](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#85-91)).
+      #
+      # other
+      # :   A Duration.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Duration.new(1, 0)
+      #     second = Ferro::Time::Duration.seconds(1)
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # The value as Rust's `{}` prints it, the crate's `Display`. Without a
       # `precision` it is the exact, full-precision form, Rust's `{}`. With one
       # it is the concise form, Rust's `{:.3}`: the largest unit the duration

@@ -610,6 +610,38 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time <=> Ferro::Time::Time::MAX # => -1
       def <=>: (Time other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Time. Mirrors the crate's `Ord`
+      # (`Ord for Time`, [src/time.rs:111-116](https://docs.rs/crate/time/0.3.55/source/src/time.rs#111-116)).
+      #
+      # other
+      # :   A Time.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Time.from_hms(1, 2, 3)
+      #     second = Ferro::Time::Time.from_hms(1, 2, 3)
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Time. Mirrors the crate's `Ord`
+      # (`Ord for Time`, [src/time.rs:111-116](https://docs.rs/crate/time/0.3.55/source/src/time.rs#111-116)).
+      #
+      # other
+      # :   A Time.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Time.from_hms(1, 2, 3)
+      #     second = Ferro::Time::Time.from_hms(1, 2, 3)
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # The value as Rust's `{}` prints it, the crate's `Display`.
       #
       # ### Example

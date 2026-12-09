@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, and `UtcOffset`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. The difference shows for an `OffsetDateTime`, which compares instants: 12:00 at +00:00 and 13:00 at +01:00 are equal, and `max` answers the second. An argument of another class raises `TypeError`, even one that `<=>` compares with.
+
 ### Fixed
 
 - On Windows, a `::Time` after the year 30828 raises `RangeError` with std's message where ferro-time takes one, and so does converting a date past that year, which only the `large-dates` build holds, to a `::Time`, because a Windows `SystemTime` ends there. The API contract promised these conversions through the end of time's range, and now gives that end.

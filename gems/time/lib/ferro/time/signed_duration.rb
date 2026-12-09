@@ -287,6 +287,14 @@ module Ferro
         end
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_s(precision = nil)
         return Native.duration_display(self) if precision.nil?
 

@@ -873,6 +873,38 @@ module Ferro
       #     Ferro::Time::Timestamp.new(1, 0) <=> Ferro::Time::Timestamp::UNIX_EPOCH # => 1
       #     Ferro::Time::Timestamp::UNIX_EPOCH < ::Time.at(1) # => true
       def <=>: (Timestamp | UtcDateTime | OffsetDateTime | ::Time other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Timestamp. Mirrors the crate's `Ord`
+      # (`Ord for Timestamp`, [src/timestamp.rs:96-101](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#96-101)).
+      #
+      # other
+      # :   A Timestamp.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Timestamp.new(1, 5)
+      #     second = Ferro::Time::Timestamp.new(1, 5)
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Timestamp. Mirrors the crate's `Ord`
+      # (`Ord for Timestamp`, [src/timestamp.rs:96-101](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#96-101)).
+      #
+      # other
+      # :   A Timestamp.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::Timestamp.new(1, 5)
+      #     second = Ferro::Time::Timestamp.new(1, 5)
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # The same instant as Ruby's ::Time, in UTC, as time's
       # `From<Timestamp> for SystemTime` does. Where std panics
       # because a SystemTime cannot hold the instant (on Windows, before 1601

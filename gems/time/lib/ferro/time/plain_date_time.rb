@@ -276,6 +276,14 @@ module Ferro
         Native.plain_cmp(self, other) if other.is_a?(PlainDateTime)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_s
         Native.plain_display(self)
       end

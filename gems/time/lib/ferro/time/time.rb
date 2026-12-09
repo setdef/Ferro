@@ -184,6 +184,14 @@ module Ferro
         Native.time_cmp(self, other) if other.is_a?(Time)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_s
         Native.time_display(self)
       end

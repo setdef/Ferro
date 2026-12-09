@@ -315,6 +315,14 @@ module Ferro
         end
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_time
         Arguments.ruby_time(Native.utc_to_system_time(self))
       end

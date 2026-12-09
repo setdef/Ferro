@@ -1012,6 +1012,38 @@ module Ferro
       #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
       #     datetime <=> Ferro::Time::OffsetDateTime::UNIX_EPOCH # => 1
       def <=>: (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is an OffsetDateTime. Mirrors the crate's `Ord`
+      # (`Ord for OffsetDateTime`, [src/offset_date_time.rs:58-63](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#58-63)).
+      #
+      # other
+      # :   An OffsetDateTime.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
+      #     second = first.to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0))
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is an OffsetDateTime. Mirrors the crate's `Ord`
+      # (`Ord for OffsetDateTime`, [src/offset_date_time.rs:58-63](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#58-63)).
+      #
+      # other
+      # :   An OffsetDateTime.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
+      #     second = first.to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0))
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # This instant as Ruby's ::Time, in UTC: time's
       # `From<OffsetDateTime> for SystemTime`, with Ruby's ::Time
       # standing for `SystemTime`, which has no offset. Where std panics

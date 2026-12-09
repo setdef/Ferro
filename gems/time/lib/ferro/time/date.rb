@@ -232,6 +232,14 @@ module Ferro
         Native.date_cmp(self, other) if other.is_a?(Date)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_s
         Native.date_display(self)
       end

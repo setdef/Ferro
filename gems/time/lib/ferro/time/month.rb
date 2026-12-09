@@ -68,6 +68,14 @@ module Ferro
         @number <=> other.to_i if other.is_a?(Month)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def to_s
         Native.month_display(@number)
       end

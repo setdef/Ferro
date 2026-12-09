@@ -194,6 +194,38 @@ module Ferro
       #
       #     Ferro::Time::Month::March < Ferro::Time::Month::April # => true
       def <=>: (Month other) -> Integer | (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Month. Mirrors the crate's `Ord`
+      # (`#[derive(PartialOrd, Ord)]` on `Month`, [src/month.rs:15](https://docs.rs/crate/time/0.3.55/source/src/month.rs#15)).
+      #
+      # other
+      # :   A Month.
+      #
+      #
+      # ### Example
+      #
+      #     march = Ferro::Time::Month::March
+      #     april = Ferro::Time::Month::April
+      #     march.max(april).equal?(april) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Month. Mirrors the crate's `Ord`
+      # (`#[derive(PartialOrd, Ord)]` on `Month`, [src/month.rs:15](https://docs.rs/crate/time/0.3.55/source/src/month.rs#15)).
+      #
+      # other
+      # :   A Month.
+      #
+      #
+      # ### Example
+      #
+      #     march = Ferro::Time::Month::March
+      #     april = Ferro::Time::Month::April
+      #     march.min(april).equal?(march) # => true
+      def min: (self other) -> self
       # The month's English name, as Rust's `{}` prints it, the crate's
       # `Display`
       # ([src/month.rs:205-250](https://docs.rs/crate/time/0.3.55/source/src/month.rs#205-250)).
