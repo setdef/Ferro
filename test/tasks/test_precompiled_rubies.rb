@@ -184,7 +184,20 @@ class TestPrecompiledRubies < Minitest::Test
       end
 
       assert_match "has SHA-256 #{Digest::SHA256.hexdigest('a changed tarball')}, not the #{'0' * 64}", error.message
+      assert_match "#{'0' * 64} tasks/precompiled_rubies.yml pins", error.message
       assert_empty Dir.children(@dir)
+    end
+  end
+
+  # tasks/windows_ruby.rb downloads through it too, and its pins are in
+  # another file.
+  def test_a_refused_download_names_the_file_that_pins_it_where_it_is_told
+    serving("a changed tarball") do |url|
+      error = assert_raises(PrecompiledRubies::Failure) do
+        capture_io { PrecompiledRubies.download(url, "0" * 64, @dir, out: @out, pinned_in: "tasks/other.yml") }
+      end
+
+      assert_match "#{'0' * 64} tasks/other.yml pins", error.message
     end
   end
 
