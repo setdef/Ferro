@@ -98,10 +98,17 @@ MSYS2's bash, zstd, tar, and gpgv unpack and check the first. So the
 cache holds the Ruby alone, and Ruby 4.0 and 4.1 compile gems with one
 toolchain.
 
+The Ruby has no CA certificates: Fledge's builder adds a bundle for the
+apps it packages, and this one doesn't. RubyGems bundles certificates for
+rubygems.org, so `bundle install` works on it, and a download from any
+other host, such as GitHub, fails with "certificate verify failed". So a
+step that downloads, such as `tasks/precompiled_rubies.rb install`, runs
+on mise's Ruby 4.0, before CI puts Ruby 4.1 first on `PATH`.
+
 The builder follows Fledge's `RuntimeBuilder::WindowsRuby`, with the
 same configure options and libraries, and leaves out what only an app
 needs: Fledge's edits of Ruby's source, except the one that lets OpenSSL
-reach Winsock on ARM64, the `ruby.exe` Fledge compiles, its CA bundle,
-and its pruning. Fledge's builder is one part of the build of a whole
+reach Winsock on ARM64, the `ruby.exe` Fledge compiles, and its
+pruning. Fledge's builder is one part of the build of a whole
 runtime, so Ferro's is separate code, with the pieces adapted from
 Fledge marked in the source.

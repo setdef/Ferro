@@ -288,6 +288,14 @@ jobs:
         with:
           path: ${{ env.FERRO_WINDOWS_RUBY }}
           key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      # The precompiled gems' other Rubies, which Windows unpacks from
+      # RubyInstaller's archives. RubyInstaller's Ruby 4.0 downloads them,
+      # before Ruby 4.1 is first on PATH: the Ruby 4.1 that
+      # tasks/windows_ruby.rb builds holds no CA certificates, so a download
+      # over TLS on it fails with "certificate verify failed".
+      - name: Install the precompiled gems' other Rubies on Windows
+        if: env.GEMS != '' && runner.os == 'Windows'
+        run: ruby tasks/precompiled_rubies.rb install
       # GITHUB_PATH puts it ahead of RubyInstaller's Ruby. rb-sys's build
       # script runs again when RUBY changes, not PATH, and each Ruby 4.1 has
       # a folder of its own, so a restored target folder that compiled
@@ -516,11 +524,11 @@ jobs:
           path: tmp/cargo-target
           key: precompiled-cargo-${{ matrix.precompiled }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
 
-      # On macOS the runner builds them from source, and on Windows it
-      # unpacks RubyInstaller's archives; the Linux scripts build them in
-      # their containers.
+      # On macOS the runner builds them from source; Windows unpacks
+      # RubyInstaller's archives before Ruby 4.1 is on PATH, and the Linux
+      # scripts build them in their containers.
       - name: Install the precompiled gems' other Rubies
-        if: env.GEMS != '' && runner.os != 'Linux'
+        if: env.GEMS != '' && runner.os == 'macOS'
         run: ruby tasks/precompiled_rubies.rb install
 
       # On Linux, mise installs jdx/ruby's Ruby, which runs on glibc 2.17,
@@ -1012,19 +1020,18 @@ jobs:
         with:
           path: ${{ env.FERRO_WINDOWS_RUBY }}
           key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      # The other Rubies the precompiled gems hold extensions for, which
+      # Windows unpacks from RubyInstaller's archives, downloaded by
+      # RubyInstaller's Ruby 4.0 as in the gate's job.
+      - name: Install the precompiled gems' other Rubies on Windows
+        if: env.GEMS != '' && runner.os == 'Windows'
+        run: ruby tasks/precompiled_rubies.rb install
       - name: Put Ruby 4.1 first on PATH
         if: env.GEMS != '' && runner.os == 'Windows'
         run: |
           test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
           cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
           echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
-
-      # On macOS the runner builds them from source, and on Windows it
-      # unpacks RubyInstaller's archives; the Linux scripts build them in
-      # their containers.
-      - name: Install the precompiled gems' other Rubies
-        if: env.GEMS != '' && runner.os != 'Linux'
-        run: ruby tasks/precompiled_rubies.rb install
 
       # bindgen parses Ruby's MinGW headers, as in the gate's job. On ARM64
       # its libclang is the one CLANGARM64 holds, beside the headers it
