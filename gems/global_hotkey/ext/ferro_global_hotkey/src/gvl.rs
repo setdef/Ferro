@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! Waits for hotkey events with Ruby's global VM lock released, and runs
@@ -55,9 +55,7 @@
 //!
 //! The design is ferro-rfd's (`gems/rfd`; `gems/rfd/docs/contributors/design.md`,
 //! "The GVL"), itself ferro-arboard's
-//! (`gems/arboard/ext/ferro_arboard/src/gvl.rs`), whose author, Kerrick Long,
-//! licenses this copy as Apache-2.0 OR MIT with the rest of
-//! ferro-global_hotkey. magnus 0.9.4 does not wrap
+//! (`gems/arboard/ext/ferro_arboard/src/gvl.rs`). magnus 0.9.4 does not wrap
 //! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
 
 use std::ffi::c_void;

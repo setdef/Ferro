@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short.
@@ -41,8 +41,7 @@
 //!
 //! This module is ferro-arboard's `lock.rs`
 //! (`gems/arboard/ext/ferro_arboard/src/lock.rs`), grown
-//! from one turn to a reader-writer lock. Its author, Kerrick Long, licenses
-//! this copy as MIT OR Apache-2.0 with the rest of ferro-notify_rust.
+//! from one turn to a reader-writer lock.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
 //! `usage::sh` (usage-lib 7.5.0 `src/sh.rs:85-158`): running a `run=` script. A

@@ -1,5 +1,5 @@
 --
-SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: CC-BY-4.0
 ++
 
@@ -68,7 +68,7 @@ with a fault in it:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -164,7 +164,7 @@ Add this line to your Gemfile:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -200,7 +200,7 @@ On Linux on x86_64:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -420,7 +420,7 @@ KDL version 2.0.0: <tt>#true</tt>, not <tt>true</tt>.
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -448,7 +448,7 @@ share a name are an Array:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -484,7 +484,7 @@ its children:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -522,7 +522,7 @@ named <tt>:"\#0"</tt> reads the first argument, and one named
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -553,7 +553,7 @@ its properties, read by name, each holding a Ferro::Kdl::KdlValue:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -595,7 +595,7 @@ with children indented four spaces:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -646,7 +646,7 @@ value, and +to_s+ writes the value as KDL does, not as Ruby does:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -677,7 +677,7 @@ the name, +value+, apart from the text it was written as, +repr+, and
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
@@ -707,7 +707,7 @@ the text it names:
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 

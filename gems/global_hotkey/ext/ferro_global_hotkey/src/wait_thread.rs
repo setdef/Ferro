@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! Runs a Linux manager call on a thread of its own, so that an interrupt
@@ -29,9 +29,7 @@
 //! This is ferro-notify_rust's `wait_thread.rs` (`gems/notify_rust`), itself
 //! ferro-arboard's (`gems/arboard`;
 //! `gems/arboard/docs/contributors/design.md`, "A write that waits"), without
-//! the pumping of a main run loop and the turn with a clipboard. Their
-//! author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT with the
-//! rest of ferro-global_hotkey.
+//! the pumping of a main run loop and the turn with a clipboard.
 
 use magnus::{Error, Ruby};
 use std::panic::{self, AssertUnwindSafe};

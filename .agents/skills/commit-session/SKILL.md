@@ -3,7 +3,7 @@ name: commit-session
 description: Commits a finished step of Ferro work on trunk and pushes it - checks the definition of done, makes a scoped Conventional Commit, lets the pre-push hook run the gate on exactly that commit, and stops short of tagging or releasing. Use when a step is done and the user wants it committed or pushed, or asks to wrap up, finish, or land the work.
 ---
 
-<!-- SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com> -->
+<!-- SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com> -->
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 # Commit and push a step

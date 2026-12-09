@@ -3,7 +3,7 @@ name: audit-parity
 description: Audits a Ferro commit, branch, or diff against the Rust crate it binds, checking API completeness, fidelity, failure paths (panics above all), tests, packaging, and docs, and reports a verdict with a findings table (BUG, PARITY, TEST-GAP, DOC, NIT) citing file:line in the change and in the crate. Use when asked to review, audit, or verify a change to a Ferro gem, or before approving a binding.
 ---
 
-<!-- SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com> -->
+<!-- SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com> -->
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 # Audit a binding for crate parity

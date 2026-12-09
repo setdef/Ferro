@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 #--
-# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
@@ -498,11 +498,11 @@ class PlatformGem
   end
 
   # The copyright of the loader's text (LOADER).
-  LOADER_COPYRIGHT = "2026 Kerrick Long <me@kerricklong.com>"
+  LOADER_COPYRIGHT = "2026 setdef <kerrick@setdef.com>"
 
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT-0
-  # SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+  # SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
   # SPDX-SnippetComment: The loader every precompiled gem carries, under
   #   the gem's license, which MIT-0 lets it take.
   #

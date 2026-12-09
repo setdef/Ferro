@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 version = 1
@@ -8,12 +8,12 @@ version = 1
 # without this file.
 [[annotations]]
 path = 'Gemfile.lock'
-SPDX-FileCopyrightText = "2026 Kerrick Long <me@kerricklong.com>"
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC0-1.0"
 
 # AGENTS.md stays word for word the template setdef's repositories share,
 # which carries no header.
 [[annotations]]
 path = 'AGENTS.md'
-SPDX-FileCopyrightText = "2026 Kerrick Long <me@kerricklong.com>"
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"

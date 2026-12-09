@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The native half of ferro-arboard: Ruby bindings for arboard 3.7.0.
@@ -192,8 +192,7 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
 /// (`src/platform/linux/mod.rs:33-35`), so those reach arboard.
 ///
 /// This function and its three tests come from Tokra's `tokra_clipboard`
-/// binding (AGPL-3.0-or-later). Their author, Kerrick Long, relicensed them
-/// to MIT OR Apache-2.0 for Ferro.
+/// binding.
 #[cfg(any(test, not(target_os = "macos")))]
 const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
     // `as u32` keeps the low 32 bits, which the mask does in `u64`.
@@ -1208,8 +1207,8 @@ mod tests {
             .map(|payload| panic_message(payload.as_ref()))
     }
 
-    // The three png_encoder_takes tests come from Tokra, relicensed with the
-    // function they test.
+    // The three png_encoder_takes tests come from Tokra, with the function
+    // they test.
     #[test]
     fn accepts_four_bytes_per_pixel() {
         assert!(png_encoder_takes(8, 2, 1));

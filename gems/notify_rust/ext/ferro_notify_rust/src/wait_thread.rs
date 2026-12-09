@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs one of notify-rust's waits for the person on a thread of its own,
@@ -36,8 +36,7 @@
 //! This is ferro-arboard's `wait_thread.rs` (`gems/arboard`;
 //! `gems/arboard/docs/contributors/design.md`, "A write that waits"), without
 //! the turn with a clipboard, since no wait for the person shares anything
-//! with another call. Their author, Kerrick Long, licenses this copy as MIT OR
-//! Apache-2.0 with the rest of ferro-notify_rust.
+//! with another call.
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};

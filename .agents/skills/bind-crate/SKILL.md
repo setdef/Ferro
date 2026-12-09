@@ -3,7 +3,7 @@ name: bind-crate
 description: Binds a Rust crate's public API to a Ferro gem one to one, or changes an existing binding. Covers reading the crate at its exact version, listing its public API in working notes, the Rust-to-Ruby translation, test-first work against the real crate, panic and image-style guards, platform extensions, SPDX attribution, and the definition of done. Use when adding a gem under gems/, binding a new crate release, or changing what a gem exposes.
 ---
 
-<!-- SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com> -->
+<!-- SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com> -->
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 # Bind a crate

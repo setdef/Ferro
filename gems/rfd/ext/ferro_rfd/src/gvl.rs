@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
 //! Runs rfd's work with Ruby's global VM lock released
@@ -48,10 +48,9 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`),
-//! whose author, Kerrick Long, licenses this copy as MIT with the rest
-//! of ferro-rfd. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so
-//! this module calls rb-sys directly.
+//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`).
+//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
+//! calls rb-sys directly.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};

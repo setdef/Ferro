@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs notify-rust's work with Ruby's global VM lock released.
@@ -58,10 +58,8 @@
 //!
 //! This module is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`),
 //! with the future wait of ferro-rfd's
-//! (`gems/rfd/docs/contributors/design.md`, "Futures"). Their author, Kerrick
-//! Long, licenses this copy as MIT OR Apache-2.0 with the rest of
-//! ferro-notify_rust. magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`,
-//! so this module calls rb-sys directly.
+//! (`gems/rfd/docs/contributors/design.md`, "Futures"). magnus 0.9.4 does not wrap
+//! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};
