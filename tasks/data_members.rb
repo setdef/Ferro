@@ -23,6 +23,11 @@ require "objspace"
 # 149-160, which Ruby 4.0.10's has at the same lines). So each gem's load
 # makes both reads, on the main Ractor, for every Data subclass it defines.
 #
+# A Ruby master since 11f224ae61 (2026-11-22) keeps the members in a field
+# that each subclass starts with, so reading them writes nothing, there is
+# no race, and #unresolved finds nothing. The guard still matters on Ruby
+# 4.0 and Ruby 4.1.0-preview1, which copy the members on the first read.
+#
 # A gem's test helper requires this after the gem and calls DataMembers.watch.
 # The suite then holds a test that fails for each subclass the load left
 # out. It reads the class, not a race of Ractors, since a race loses by

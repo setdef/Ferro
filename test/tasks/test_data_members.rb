@@ -6,6 +6,8 @@
 #++
 
 require "test_helper"
+require "json"
+require "objspace"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -22,6 +24,30 @@ class TestDataMembers < Minitest::Test
   module Fixture
     Base = Data.define(:a, :b)
     Direct = Data.define(:a)
+  end
+
+  # Whether this Ruby copies the members of Data.define's class onto a
+  # subclass the first time they are read, which shows as the subclass's
+  # shape changing. Ruby 4.0 and 4.1.0-preview1 do. A Ruby master since
+  # 11f224ae61 (2026-11-22) gives each subclass the members when the class
+  # is made, so there is nothing to read and DataMembers finds nothing
+  # unresolved. Found with a class of its own and without DataMembers, so a
+  # fault in DataMembers cannot turn its tests into skips.
+  COPIES_MEMBERS_ON_FIRST_READ = begin
+    probe = Class.new(Data.define(:a))
+    shape = -> { JSON.parse(ObjectSpace.dump(probe)).fetch("shape_id") }
+    before = shape.call
+    probe.members
+    Data.instance_method(:initialize).bind_call(probe.allocate, a: nil)
+    shape.call != before
+  end
+
+  private def skip_unless_members_are_copied_on_first_read
+    skip "this Ruby gives each Data subclass its members when it is made, so reading them writes nothing" unless COPIES_MEMBERS_ON_FIRST_READ
+  end
+
+  private def skip_if_members_are_copied_on_first_read
+    skip "this Ruby copies a Data subclass's members when they are first read" if COPIES_MEMBERS_ON_FIRST_READ
   end
 
   # A named subclass outside Fixture's namespace.
@@ -46,9 +72,18 @@ class TestDataMembers < Minitest::Test
   end
 
   def test_a_subclass_is_unresolved_until_its_members_are_read
+    skip_unless_members_are_copied_on_first_read
     klass = fresh_subclass(:ReadLater)
 
     assert_includes DataMembers.unresolved(Fixture.name), klass.name
+    refute_includes DataMembers.unresolved(Fixture.name), klass.name
+  end
+
+  def test_a_subclass_is_never_unresolved_where_members_are_given_when_it_is_made
+    skip_if_members_are_copied_on_first_read
+    klass = fresh_subclass(:GivenAtCreation)
+
+    refute_includes DataMembers.unresolved(Fixture.name), klass.name
     refute_includes DataMembers.unresolved(Fixture.name), klass.name
   end
 
@@ -86,7 +121,18 @@ class TestDataMembers < Minitest::Test
     Open3.capture2e(RbConfig.ruby, "-e", script, "--", "--seed", "1", chdir: ROOT)
   end
 
+  def test_a_suite_passes_where_members_are_given_when_a_subclass_is_made_though_a_gem_read_none
+    skip_if_members_are_copied_on_first_read
+    with_gem(resolved: false) do |dir|
+      output, status = run_suite(dir)
+
+      assert_predicate status, :success?, output
+      assert_includes output, "1 runs, 2 assertions, 0 failures"
+    end
+  end
+
   def test_a_suite_fails_naming_a_subclass_a_gem_left_unresolved
+    skip_unless_members_are_copied_on_first_read
     with_gem(resolved: false) do |dir|
       output, status = run_suite(dir)
 
