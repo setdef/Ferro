@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, `ImageData.new` takes bytes of `2**31 - 1`, the longest String there, where it ended the process.
+
 ## [0.8.2] - 2026-12-06
 
 ### Added

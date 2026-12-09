@@ -713,6 +713,23 @@ fn image_data_debug(width: usize, height: usize, bytes: RString) -> String {
     })
 }
 
+/// `ImageData`'s bytes: a new binary String with the bytes of `bytes`, for
+/// Ruby to freeze. Ruby's own copies of a whole String (`String.new` with
+/// an encoding on Ruby's master since 14285dee21, `String#b`,
+/// `String#byteslice`, `String#replace`, and `dup` of a String subclass)
+/// reach `str_replace_shared_without_enc`, which adds `len + termlen` in
+/// `rb_len_t` to compare it with the embedded capacity
+/// (`string.c:1537-1548` at fa7fcd4952, `:1470-1481` at v4.0.10). Where
+/// `rb_len_t` is a 32-bit `long`, as on
+/// Windows built with MinGW, the sum overflows for a String of `2**31 - 1`
+/// bytes, and Ruby copies it into an embedded slot and crashes.
+/// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
+/// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
+/// v4.0.10), so it copies any length.
+fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
+    ruby.str_from_slice(&bytes.to_bytes())
+}
+
 /// A path from Ruby, byte for byte, as Unix allows.
 #[cfg(unix)]
 fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
@@ -1144,6 +1161,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("error_debug", function!(error_debug, 2))?;
     native.define_singleton_method("error_std", function!(error_std, 2))?;
     native.define_singleton_method("image_data_debug", function!(image_data_debug, 3))?;
+    native.define_singleton_method("binary_copy", function!(binary_copy, 1))?;
     #[cfg(all(
         unix,
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
