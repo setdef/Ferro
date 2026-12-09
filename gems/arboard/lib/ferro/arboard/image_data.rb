@@ -59,7 +59,7 @@ module Ferro
       end
 
       private def frozen_binary(bytes)
-        return bytes if bytes.frozen? && bytes.encoding == Encoding::BINARY
+        return bytes if bytes.frozen? && bytes.encoding == Encoding::BINARY && bare_string?(bytes)
 
         # Where Ruby's String lengths are a 32-bit C long, as on Windows, every
         # copy Ruby makes of a whole String of 2**31 - 1 bytes, its longest,
@@ -69,6 +69,14 @@ module Ferro
         # Kernel#freeze freezes it, as String#freeze does but for resizing
         # the buffer, which is what raises.
         Kernel.instance_method(:freeze).bind_call(Native.binary_copy(bytes))
+      end
+
+      private def bare_string?(string)
+        # Ruby's dup of a subclass's instance, or of a String with instance
+        # variables, copies it through String#replace instead of sharing its
+        # bytes, which ends the process for 2**31 - 1 bytes where lengths are
+        # 32 bits (binary_copy explains why), so ImageData keeps neither.
+        string.instance_of?(String) && string.instance_variables.empty?
       end
 
       private def integer(value)

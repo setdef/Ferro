@@ -220,6 +220,27 @@ class TestImageData < Minitest::Test
     ].inspect
   RUBY
 
+  # The same, for into_owned_bytes of bytes given as the caller's own frozen
+  # binary String. ImageData keeps such a String as it is, unless its
+  # instance variable would make Ruby's dup copy it through String#replace,
+  # which ends the process for one of the longest length where lengths are 32
+  # bits. Kernel#freeze freezes it, as ImageData does, since String#freeze
+  # raises ArgumentError for one that long on Ruby 4.0.
+  OWNED_CHILD = <<~RUBY
+    require "ferro/arboard"
+    size = Integer(ARGV.fetch(0))
+    source = "\\0".b * size
+    source.setbyte(0, 255)
+    source.setbyte(size - 1, 255)
+    source.instance_variable_set(:@marked, true)
+    Kernel.instance_method(:freeze).bind_call(source)
+    owned = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: source).into_owned_bytes
+    puts [
+      owned.bytesize, owned.encoding, owned.frozen?, owned.equal?(source), owned.getbyte(0), owned.getbyte(size - 1),
+      source.frozen?, source.bytesize,
+    ].inspect
+  RUBY
+
   # Whether this Ruby's Strings are longer than a 32-bit long holds: asking
   # for a buffer of 2**62 bytes, more than any machine has, raises RangeError
   # at once on a Ruby whose lengths are 32 bits, and NoMemoryError on one whose
@@ -234,10 +255,16 @@ class TestImageData < Minitest::Test
     true
   end
 
-  # The child's output, ended after a minute.
-  private def copy_in_child(size, kind)
+  # The child's output, ended after a minute. It holds gigabytes, so it takes
+  # the lock that keeps two such children, in any gem's tests, from running at
+  # once (tasks/test_watchdog.rb).
+  private def copy_in_child(size, kind, program = CHILD)
+    TestWatchdog.exclusive_memory { run_copy_child(size, kind, program) }
+  end
+
+  private def run_copy_child(size, kind, program)
     lib = File.expand_path("../lib", __dir__)
-    Open3.popen2e(RbConfig.ruby, "-I", lib, "-e", CHILD, size.to_s, kind) do |input, output, waiter|
+    Open3.popen2e(RbConfig.ruby, "-I", lib, "-e", program, size.to_s, kind) do |input, output, waiter|
       input.close
       Timeout.timeout(60) { [output.read.strip, waiter.value] }
     rescue Timeout::Error
@@ -255,5 +282,14 @@ class TestImageData < Minitest::Test
       assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
       assert_equal [size, Encoding::BINARY, true, false, byte, byte, false, true, size].inspect, output
     end
+  end
+
+  def test_into_owned_bytes_of_the_longest_frozen_string_with_an_instance_variable_copies_it_without_ending_the_process
+    size = wide_strings? ? 2 ** 31 : (2 ** 31) - 1
+
+    output, status = copy_in_child(size, "binary", OWNED_CHILD)
+
+    assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+    assert_equal [size, Encoding::BINARY, false, false, 255, 255, true, size].inspect, output
   end
 end

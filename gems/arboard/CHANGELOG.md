@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, `ImageData.new` takes bytes of `2**31 - 1`, the longest String there, where it ended the process.
+- On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, `ImageData.new` takes bytes of `2**31 - 1`, the longest String there, and `ImageData#into_owned_bytes` copies them, where each ended the process. `ImageData` keeps a frozen binary `String` that is a subclass's instance, or has instance variables, as a copy of its own.
 
 ## [0.8.2] - 2026-12-06
 

@@ -119,6 +119,10 @@ module Ferro
       # one where it is already that, else a frozen binary copy.
       private def frozen_binary: (String bytes) -> String
 
+      # Whether `string` is a plain String with no instance variables, which
+      # Ruby's `dup` copies by sharing its bytes.
+      private def bare_string?: (String string) -> bool
+
       # `value`, which must be an Integer. Rust's type checker would refuse
       # a Float for arboard's `usize` fields, where the extension's
       # conversion would drop its fraction, so any other class raises
