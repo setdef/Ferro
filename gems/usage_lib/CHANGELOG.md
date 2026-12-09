@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `max` and `min` on `SpecCommandEffect` and `Framing`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do. An argument of another class raises `TypeError`.
+
 ## [0.10.4] - 2026-12-06
 
 ### Added

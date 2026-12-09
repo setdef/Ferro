@@ -36,6 +36,14 @@ module Ferro
       def label
         native(:label)
       end
+
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
     end
 
     class Spec

@@ -296,6 +296,28 @@ class TestModel < Minitest::Test
     assert_equal %w[a b c], assert_released("resolved_values") { run.resolved_values(nil) }
   end
 
+  # usage-lib 7.5.0 src/spec/effect.rs:30 and src/spec/output.rs:79 derive
+  # `Ord`, so core's `Ord::max` and `Ord::min` are bound: one of the two
+  # values, and on a tie `max` answers the argument and `min` the receiver (a
+  # variant has one value, so a tie answers that value either way).
+  def test_ordered_enums_answer_max_and_min_as_ord_does
+    [[U::SpecCommandEffect, :Read, :Destructive], [U::Framing, :Text, :Jsonl]].each do |enum, low, high|
+      assert_same enum.const_get(high), enum.const_get(low).max(enum.const_get(high))
+      assert_same enum.const_get(high), enum.const_get(high).max(enum.const_get(low))
+      assert_same enum.const_get(low), enum.const_get(low).min(enum.const_get(high))
+      assert_same enum.const_get(low), enum.const_get(high).min(enum.const_get(low))
+      assert_same enum.const_get(low), enum.const_get(low).max(enum.const_get(low))
+      assert_same enum.const_get(low), enum.const_get(low).min(enum.const_get(low))
+    end
+  end
+
+  def test_an_ordered_enum_refuses_max_and_min_of_another_class
+    error = assert_raises(TypeError) { U::Framing::Text.max(U::SpecCommandEffect::Read) }
+
+    assert_equal "wrong argument type Ferro::UsageLib::SpecCommandEffect (expected Ferro::UsageLib::Framing)", error.message
+    assert_raises(TypeError) { U::SpecCommandEffect::Read.min("read") }
+  end
+
   def test_fieldless_enums_are_frozen_constants
     effect = U::SpecCommandEffect
 

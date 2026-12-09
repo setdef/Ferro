@@ -49,6 +49,14 @@ module Ferro
       def is_streaming
         native_bool(:is_streaming)
       end
+
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
     end
 
     module Selector

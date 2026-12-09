@@ -16,6 +16,7 @@ end
 
 require_relative "usage_lib/internal/arguments"
 require_relative "usage_lib/internal/data_members"
+require_relative "usage_lib/internal/ordering"
 require_relative "usage_lib/internal/diagnosis"
 require_relative "usage_lib/error"
 require_relative "usage_lib/miette"

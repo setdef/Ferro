@@ -111,6 +111,38 @@ module Ferro
       #     Ferro::UsageLib::SpecCommandEffect::Read.label # => "read-only"
       #     Ferro::UsageLib::SpecCommandEffect::Write.label # => "modifies state"
       def label: () -> String
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a SpecCommandEffect. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `SpecCommandEffect`, [src/spec/effect.rs:30](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#30)).
+      #
+      # other
+      # :   A SpecCommandEffect.
+      #
+      #
+      # ### Example
+      #
+      #     read = Ferro::UsageLib::SpecCommandEffect::Read
+      #     write = Ferro::UsageLib::SpecCommandEffect::Write
+      #     read.max(write).equal?(write) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a SpecCommandEffect. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `SpecCommandEffect`, [src/spec/effect.rs:30](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#30)).
+      #
+      # other
+      # :   A SpecCommandEffect.
+      #
+      #
+      # ### Example
+      #
+      #     read = Ferro::UsageLib::SpecCommandEffect::Read
+      #     write = Ferro::UsageLib::SpecCommandEffect::Write
+      #     read.min(write).equal?(read) # => true
+      def min: (self other) -> self
     end
 
     #--
