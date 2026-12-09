@@ -8,8 +8,8 @@ description: Binds a Rust crate's public API to a Ferro gem one to one, or chang
 
 # Bind a crate
 
-AGENTS.md is the contract: design precedence, RBS and RDoc rules, commands,
-changelog, and the definition of done.
+CONTRIBUTING.md and AGENTS.md are the contract, and ADR 006
+(`docs/contributors/adr/006.md`) records the design precedence.
 `docs/contributors/design/translation.md` holds the translation table. This
 skill is the workflow around them. Read both first, then
 `docs/contributors/documentation_style.md` before writing prose.
@@ -52,7 +52,7 @@ error variant is a class with the crate's `Display` text; `Option` is
 disappear; a consumed value raises on further use; Cargo features are built
 in, dropped, or offered as `docs/contributors/design/cargo-features.md`
 sorts them; platform items exist only on their platform. A case the table
-does not cover is a design decision: make it while you build, by AGENTS.md's
+does not cover is a design decision: make it while you build, by ADR 006's
 design precedence, and record it as built, in the gem's design document and
 in the RDoc a user reads.
 

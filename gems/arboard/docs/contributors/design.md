@@ -52,7 +52,7 @@ between Ractors.
 
 The selections are a class with three frozen constants, not Symbols, so
 `LinuxClipboardKind::Primary` reads as it does in Rust. `:primary` would
-be the Ruby idiom, and the precedence in AGENTS.md puts the crate's name
+be the Ruby idiom, and the precedence in ADR 006 puts the crate's name
 first.
 
 ## Text and paths

@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 A Ferro gem mirrors its crate one to one
 ([`repository.md`](repository.md)), and translates each Rust construct
 that has no Ruby meaning rather than porting it, in the order of
-precedence AGENTS.md gives. This document holds the translations every
+precedence [ADR 006](../adr/006.md) records. This document holds the translations every
 gem makes, so that each gem makes them the same way, with the reason for
 each where a reader would not guess it.
 
