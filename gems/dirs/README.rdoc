@@ -1,0 +1,511 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-dirs
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-dirs%2F*&label=ferro-dirs}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/dirs/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-dirs%207.0.0-blue}[https://docs.rs/dirs/7.0.0/dirs/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Where a Ruby app's settings, caches, and data belong, on Linux, macOS,
+and Windows: ferro-dirs answers the current user's standard folders by
+each system's rules. It binds dirs 7.0.0, the
+{Rust}[https://www.rust-lang.org/] crate that Rust programs use to find
+those folders.
+
+A command-line tool written in Ruby saves its settings in
+<tt>~/.config/notes</tt> on Linux, because that is where
+<tt>XDG_CONFIG_HOME</tt> points unless the user moved it. On macOS the
+same settings belong in <tt>~/Library/Application Support/notes</tt>,
+and on Windows in the roaming <tt>AppData</tt> folder, whose location
+only a call to Windows answers. The rules differ by system: the
+{XDG Base Directory}[https://specifications.freedesktop.org/basedir-spec/latest/]
+and {XDG user directories}[https://www.freedesktop.org/wiki/Software/xdg-user-dirs/]
+specifications on Linux, Apple's
+{Standard Directories}[https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html]
+on macOS, and the
+{Known Folders}[https://learn.microsoft.com/en-us/windows/win32/shell/known-folders]
+on Windows. ferro-dirs follows them all, so one line of Ruby finds the
+right folder everywhere.
+
+It is for Ruby code that keeps files for a person: a command-line tool's
+settings and history, a desktop app's data, a cache of downloads, a
+socket for a running session, or the default folder of a save dialog.
+
+ferro-dirs answers where a folder should be, and does nothing else. It
+doesn't create a folder or check that one exists. It answers the user's
+folders, never system-wide ones such as <tt>/etc/xdg</tt> or
+<tt>ProgramData</tt>, and has no folder for your app: you add your app's
+name to the folder it answers.
+
+Compared with other Ruby choices:
+
+[Ruby's +Dir.home+]
+  Ruby's standard library answers the home folder and no other. On
+  Windows, <tt>Dir.home</tt> reads +HOME+ before the profile folder, and
+  writes <tt>/</tt> between folders, where ferro-dirs asks Windows and
+  answers what it says, with <tt>\\</tt>.
+[The xdg gem]
+  {xdg}[https://alchemists.io/projects/xdg] applies the XDG Base Directory
+  rules, including the system-wide <tt>XDG_CONFIG_DIRS</tt> and
+  <tt>XDG_DATA_DIRS</tt>, which ferro-dirs does not answer. It applies
+  them on every system, so on macOS its cache folder is
+  <tt>~/.cache</tt>, and it doesn't answer the user folders, such as the
+  music or download folder.
+[Reading +ENV+ yourself]
+  <tt>ENV.fetch("XDG_CONFIG_HOME", "~/.config")</tt> is wrong in two
+  ways the XDG specification rules out: it takes a relative path, and
+  an empty one, as a folder, and it leaves the <tt>~</tt> for every caller
+  to expand.
+
+If you know the dirs crate from Rust, ferro-dirs keeps the crate's
+function names and its behavior, so the crate's
+{documentation on docs.rs}[https://docs.rs/dirs/7.0.0/dirs/] describes
+the gem as well. The "Coming from Rust" section of the reference's
+Ferro::Dirs page lists where Ruby differs
+({Coming from Rust}[rdoc-ref:Ferro::Dirs@Coming+from+Rust]).
+
+== A settings file in the right place
+
+This script finds where a command-line tool named +notes+ keeps its
+settings, creates the folder, and writes the file:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/dirs"
+  require "fileutils"
+
+  folder = File.join(Ferro::Dirs.config_dir, "notes")
+  FileUtils.mkdir_p(folder)
+  File.write(File.join(folder, "settings.toml"), %(editor = "nano"\n))
+  folder
+  # Linux:   "/home/alice/.config/notes"
+  # macOS:   "/Users/alice/Library/Application Support/notes"
+  # Windows: "C:\\Users\\alice\\AppData\\Roaming/notes"
+
+--
+SPDX-SnippetEnd
+++
+
+The comments show the folder for a user named +alice+. On Linux, a
++XDG_CONFIG_HOME+ that holds an absolute path replaces
+<tt>~/.config</tt>. On Windows, Ferro::Dirs.config_dir answers the
+folder with <tt>\\</tt>, as Windows writes it, and +File.join+ adds
+<tt>/</tt>, which Windows accepts as well.
+
+== Compatibility
+
+  Needed        When         What
+  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
+  Rust, Cargo   to install   1.88 or newer
+  libclang      to install   a package or tool for each system, below
+
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
+Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
+<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
+macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
+build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
+toolchain, which "Installation" installs. There is no precompiled
+ferro-dirs: every install compiles the extension.
+
+Each folder follows the rules of the system Ruby runs on. The BSDs, and
+every other system but macOS and Windows, follow Linux's.
+
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
+
+== Installation
+
+ferro-dirs is not on RubyGems.org, so <tt>gem install ferro-dirs</tt>
+does not find it. Bundler installs it from its release tag on GitHub. Add
+this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v0.1.0",
+    glob: "gems/dirs/*.gemspec"
+
+--
+SPDX-SnippetEnd
+++
+
+On Windows only, once Rust is installed ("Compatibility" lists what
+compiling needs) and before you run <tt>bundle install</tt> or
+<tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
+needs, in PowerShell:
+
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
+
+Then run <tt>bundle install</tt>. Bundler checks out the tag and compiles
+the gem's Rust extension from source with <tt>cargo --locked</tt>, so
+the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>.
+The +tag+ is the release to install. The repository holds several gems,
+and Bundler looks for a gemspec no more than one folder down, so +glob+
+gives the path to this gem's gemspec.
+
+Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
+also has the gem file, and the "Gems" table in the release notes gives
+its SHA-256. To install from the file, check that SHA-256 and run
+<tt>gem install</tt> on it, which compiles the extension from source the
+same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
+"Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
+checksum:
+
+  shasum -a 256 ferro-dirs-0.1.0.gem
+
+and in PowerShell, this does:
+
+  Get-FileHash ferro-dirs-0.1.0.gem
+
+Then install:
+
+  gem install ./ferro-dirs-0.1.0.gem
+
+With either, require it:
+
+  require "ferro/dirs"
+
+== Usage
+
+Ferro::Dirs holds the crate's nineteen functions, under the crate's
+names, each a method that takes nothing and answers a String or +nil+.
+The examples in this section are for the +notes+ tool, run by +alice+.
+
+=== Choose the folder by what the files are for
+
+Each method answers one kind of folder. Ferro::Dirs.config_dir and
+Ferro::Dirs.data_dir are for files a person would copy to another
+machine, and Ferro::Dirs.config_local_dir and
+Ferro::Dirs.data_local_dir for files for this machine alone; the two
+kinds differ only on Windows, where the first kind roams between the
+machines a person signs in to. Ferro::Dirs.cache_dir is for files you can
+make again:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Dirs.config_local_dir
+  # Linux:   "/home/alice/.config"
+  # macOS:   "/Users/alice/Library/Application Support"
+  # Windows: "C:\\Users\\alice\\AppData\\Local"
+
+  Ferro::Dirs.cache_dir
+  # Linux:   "/home/alice/.cache"
+  # macOS:   "/Users/alice/Library/Caches"
+  # Windows: "C:\\Users\\alice\\AppData\\Local"
+
+--
+SPDX-SnippetEnd
+++
+
+On macOS, Ferro::Dirs.preference_dir answers
+<tt>~/Library/Preferences</tt>, which Apple keeps for the files Apple's
+preference APIs write. Put your settings in Ferro::Dirs.config_dir
+instead.
+
+=== Handle a folder the system lacks
+
+Five methods answer +nil+ on some systems, because those systems have no
+such folder: Ferro::Dirs.executable_dir, Ferro::Dirs.runtime_dir, and
+Ferro::Dirs.state_dir answer a folder on Linux alone,
+Ferro::Dirs.font_dir answers +nil+ on Windows, and
+Ferro::Dirs.template_dir on macOS. Any method answers +nil+ where the
+system cannot tell, such as Ferro::Dirs.home_dir where +HOME+ is unset
+and the password database has no entry for the user. Passing +nil+ to
++File.join+ raises +TypeError+, so choose a folder for that case:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # Wrong: on macOS and Windows, state_dir is nil, and this raises TypeError.
+  File.join(Ferro::Dirs.state_dir, "notes", "history")
+
+  history = File.join(Ferro::Dirs.state_dir || Ferro::Dirs.data_local_dir, "notes", "history")
+  # Linux:   "/home/alice/.local/state/notes/history"
+  # macOS:   "/Users/alice/Library/Application Support/notes/history"
+  # Windows: "C:\\Users\\alice\\AppData\\Local/notes/history"
+
+--
+SPDX-SnippetEnd
+++
+
+=== Find the folders a person sees
+
+Ferro::Dirs.desktop_dir, Ferro::Dirs.document_dir,
+Ferro::Dirs.download_dir, Ferro::Dirs.audio_dir,
+Ferro::Dirs.picture_dir, Ferro::Dirs.video_dir,
+Ferro::Dirs.public_dir, and Ferro::Dirs.template_dir answer the folders
+a file manager shows. On Linux they come from
+<tt>~/.config/user-dirs.dirs</tt>, which a desktop writes when the user
+first logs in, and answer +nil+ where it has no line for the folder, as
+on a server with no desktop. They never guess a folder such as
+<tt>~/Downloads</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  start_in = Ferro::Dirs.document_dir || Ferro::Dirs.home_dir
+  # Linux, with a desktop: "/home/alice/Documents"
+  # Linux, on a server:    "/home/alice"
+  # macOS:                 "/Users/alice/Documents"
+  # Windows:               "C:\\Users\\alice\\Documents"
+
+--
+SPDX-SnippetEnd
+++
+
+The {User folders on Linux}[rdoc-ref:Ferro::Dirs@User+folders+on+Linux]
+section of the reference's Ferro::Dirs page says which lines of that file
+count. A line the crate cannot read raises +RangeError+, as its
+{Exceptions}[rdoc-ref:Ferro::Dirs@Exceptions] section says.
+
+=== Tests that change the environment
+
+On Linux and macOS, every folder but Ferro::Dirs.runtime_dir starts
+from +HOME+, and on Linux each XDG variable that holds an absolute path
+replaces its folder, so a test can point the gem at a temporary folder by
+setting +ENV+. On Windows the gem doesn't read the environment:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "tmpdir"
+
+  Dir.mktmpdir do |home|
+    ENV["HOME"] = home
+    ENV["XDG_CONFIG_HOME"] = nil
+    Ferro::Dirs.config_dir
+    # Linux:   "#{home}/.config"
+    # macOS:   "#{home}/Library/Application Support"
+    # Windows: "C:\\Users\\alice\\AppData\\Roaming"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Restore what you change, as the environment is the whole process's.
+Don't change +ENV+ in one thread or Ractor while another calls the gem:
+the {Threads and Ractors}[rdoc-ref:Ferro::Dirs@Threads+and+Ractors]
+section of the reference's Ferro::Dirs page says why.
+
+=== Coming from Rust
+
+The gem keeps the crate's names, and translates what Ruby lacks: an
++Option+ becomes a String or +nil+, a +PathBuf+ a String, and a panic an
+exception you can rescue. The
+{Coming from Rust}[rdoc-ref:Ferro::Dirs@Coming+from+Rust] section of the
+reference's Ferro::Dirs page lists each translation.
+
+=== Upgrading
+
+Read CHANGELOG.md for what changed, then change the +tag+ in your
+Gemfile and run <tt>bundle install</tt>. The gem's version follows its
+Ruby API, not the crate's version. Before 1.0.0, a minor release can
+break the API; the CHANGELOG marks each such change *Breaking*.
+
+== Documentation
+
+The reference ships with the gem: an entry for each method, written as
+doc comments on the RBS signatures in the gem's +sig+ folder, with this
+README as its first page.
+
+- Ferro::Dirs, the overview, says which crate version the gem binds,
+  which folder to use for what, how the user folders work on Linux,
+  every exception the gem raises, and what each call holds while it
+  runs.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The dirs crate's {documentation}[https://docs.rs/dirs/7.0.0/dirs/]
+  describes each function under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/dirs/7.0.0/source/] is what the
+  reference cites.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::Dirs.config_dir
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads
+as it installs the gem. Bundler builds none, and neither does
+<tt>gem install --no-document</tt>; "Build the pages for ri and HTML"
+says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+On Ruby 4.1 or later, <tt>gem rdoc ferro-dirs --rdoc</tt> builds the
+HTML of a gem installed with <tt>gem install</tt>, into the
+<tt>doc/ferro-dirs-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints. On any Ruby, "Build the pages for ri and
+HTML" builds it into <tt>ferro-dirs-doc</tt> in your home folder; open
+its +index.html+ afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell. The first of each pair is for
+a gem installed with <tt>gem install</tt>, the second for Bundler. They
+ask RubyGems for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-dirs --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-dirs --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-dirs --main README.rdoc --op "$HOME/ferro-dirs-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-dirs --main README.rdoc --op "$HOME/ferro-dirs-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments: <tt>ruby -S rdoc
+--version</tt> prints your version, and <tt>gem install rdoc</tt>
+installs the latest. Ruby 4.0.10 includes RDoc 7.0.4, which fails on the
+gem's signature files, so on Ruby 4.0 <tt>gem install</tt> of the gem
+and <tt>gem rdoc</tt> end with an error; <tt>gem install rdoc</tt> fixes
+both when it puts RDoc 8.1 in the gem folder that holds RDoc 7.0.4,
+which is the default, and does not with <tt>--user-install</tt> or a
+different <tt>GEM_HOME</tt>. Without RDoc 8.1 in that folder, install
+the gem with <tt>gem install --no-document</tt> and build the pages with
+the commands in "Build the pages for ri and HTML". The commands print
+warnings that constants are already initialized, which you can ignore.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-dirs and its version, and include your operating system, the output
+of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what you
+expected, and everything it printed. When ferro-dirs answers differently
+from the dirs crate in Rust, the fault is ferro-dirs's.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-dirs lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+Each file's SPDX header gives the license that covers it, and the
++LICENSES+ folder holds the text of every license a header gives. These
+cover the folder:
+
+[MIT or Apache-2.0]
+  ferro-dirs's code, and the reference in its signature files, at your
+  choice, as the dirs crate is.
+[MIT]
+  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
+  library for writing Ruby extensions, in the +vendor+ folder, as magnus
+  is.
+[CC-BY-4.0]
+  This README and the CHANGELOG, which are prose.
+[MIT-0]
+  The code examples in this README, so you can paste them with no notice.
+[CC0-1.0]
+  The lockfile and the license metadata that go with the vendored code.
+
+When you install the gem, Cargo downloads the crates the extension is
+built from, each under its license. The
+{option-ext}[https://crates.io/crates/option-ext] crate, which the dirs
+crate's dirs-sys uses, is under the Mozilla Public License 2.0.
+
+== How ferro-dirs is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-dirs is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows: the
+dirs crate's tests, ported to Ruby and run against the real crate,
+RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
+installs the packaged gem outside the repository. The Certified
+Shovelware badge links to Justin Searls's definition of the term:
+software that works, that an AI coding agent wrote for the most part,
+and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

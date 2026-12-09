@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Dirs
+    # A call into the dirs crate panicked.
+    #
+    # The crate has no error type: each function answers a folder or
+    # `nil`. A panic is Rust's crash on a broken assumption, and one inside
+    # the crate would otherwise end the Ruby process, so the gem catches it
+    # and raises this class instead, with the message `dirs panicked: ` and
+    # the crate's text. Rust also prints the panic on standard error.
+    #
+    # The two lines of `user-dirs.dirs` the crate is known to panic on raise
+    # `RangeError` instead, with Rust's text, so this class is for a panic
+    # nobody foresaw ([the Exceptions section of
+    # Ferro::Dirs](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # ### Example
+    #
+    # The rescue is defensive: no system the gem is known to run on makes the
+    # crate panic here, and this call raises nothing.
+    #
+    #     begin
+    #       Ferro::Dirs.cache_dir
+    #     rescue Ferro::Dirs::Error => e
+    #       warn "the dirs crate failed: #{e.message}"
+    #       nil
+    #     end
+    #     # => "/home/alice/.cache"
+    class Error < StandardError
+    end
+  end
+end

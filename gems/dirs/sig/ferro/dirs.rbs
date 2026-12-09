@@ -1,0 +1,835 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-dirs.
+#
+# ferro-dirs adds one module to it, Ferro::Dirs, which answers where the
+# current user's configuration, cache, data, and other files belong on this
+# system. Start there. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2018-2019 dirs-rs contributors
+  # SPDX-SnippetComment: the crate overview and each function's docs from
+  #   dirs 7.0.0 src/lib.rs:1-301, and its design goals from README.md
+  #++
+
+  # Answers where the current user's configuration, cache, data, and other
+  # files belong on Linux, macOS, and Windows.
+  #
+  # An app that saves settings, caches downloads, or keeps a history has to
+  # put them somewhere the user expects. Each system answers that
+  # differently: Linux by the
+  # [XDG Base Directory](https://specifications.freedesktop.org/basedir-spec/latest/)
+  # and [XDG user directories](https://www.freedesktop.org/wiki/Software/xdg-user-dirs/)
+  # specifications, which read environment variables such as
+  # `XDG_CONFIG_HOME` and the file `~/.config/user-dirs.dirs`; macOS by
+  # Apple's
+  # [Standard Directories](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html),
+  # such as `~/Library/Application Support`; and Windows by its
+  # [Known Folders](https://learn.microsoft.com/en-us/windows/win32/shell/known-folders),
+  # which only a call to Windows answers. Ruby's standard library answers
+  # only the home folder, with `Dir.home`.
+  #
+  # Each method of this module answers one of those folders as a String, by
+  # the rules of the system it runs on, or `nil` where the system has no such
+  # folder. Use it to find the folder your app's files go in, then add a
+  # folder for your app under it:
+  #
+  # *   Settings a person edits or would copy to another machine:
+  #     Ferro::Dirs.config_dir, or Ferro::Dirs.config_local_dir for ones that
+  #     apply to this machine alone.
+  # *   Files your app makes and keeps: Ferro::Dirs.data_dir, or
+  #     Ferro::Dirs.data_local_dir.
+  # *   Files your app can make again, such as downloads it can repeat:
+  #     Ferro::Dirs.cache_dir.
+  # *   State worth keeping between runs but not worth copying, such as a
+  #     history or the last window size: Ferro::Dirs.state_dir.
+  # *   A socket or a lock file that lasts only as long as the session:
+  #     Ferro::Dirs.runtime_dir.
+  # *   The folders a person sees in a file manager: Ferro::Dirs.home_dir,
+  #     Ferro::Dirs.desktop_dir, Ferro::Dirs.document_dir,
+  #     Ferro::Dirs.download_dir, and the rest.
+  #
+  # These methods neither create a folder nor check that it exists: each
+  # answers where the folder should be. Creating it, with
+  # `FileUtils.mkdir_p`, is your app's to do.
+  #
+  # ### Examples
+  #
+  # Where an app named `notes` keeps its settings file, when Alice runs it:
+  #
+  #     File.join(Ferro::Dirs.config_dir, "notes", "settings.toml")
+  #     # Linux:   "/home/alice/.config/notes/settings.toml"
+  #     # macOS:   "/Users/Alice/Library/Application Support/notes/settings.toml"
+  #     # Windows: "C:\\Users\\Alice\\AppData\\Roaming/notes/settings.toml"
+  #
+  # A folder the system lacks is `nil`, so check before you join a path to
+  # it:
+  #
+  #     Ferro::Dirs.executable_dir
+  #     # Linux:   "/home/alice/.local/bin"
+  #     # macOS:   nil
+  #     # Windows: nil
+  #
+  # ## The dirs crate
+  #
+  # In this documentation, "the dirs crate", or "the crate" once an entry has
+  # named it, means the Rust library this gem binds: dirs 7.0.0, with
+  # dirs-sys 0.5.0, which reads the environment, the password database, and
+  # Windows' Known Folders for it. A Rust crate is a library, as a gem is.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/dirs/7.0.0/dirs](https://docs.rs/dirs/7.0.0/dirs/)
+  # *   Its source:
+  #     [docs.rs/crate/dirs/7.0.0/source](https://docs.rs/crate/dirs/7.0.0/source/)
+  #
+  # Each method keeps the name of the crate's function, and links to its
+  # file and lines at dirs 7.0.0, such as
+  # [src/lib.rs:74-76](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#74-76)
+  # for Ferro::Dirs.home_dir.
+  #
+  # The crate's tables, which each method's entry repeats, name the systems
+  # Linux, macOS, and Windows. "Linux" there stands for every system but
+  # macOS and Windows: dirs follows the XDG rules on each of them, the BSDs
+  # among them.
+  #
+  # The README's Documentation section says how to read this reference in a
+  # terminal, in an editor, and as HTML, and which RDoc each needs.
+  #
+  # ## Coming from Rust
+  #
+  # The functions keep the crate's names, and the crate's documentation
+  # describes them. Where Rust has something Ruby lacks, the gem translates
+  # it:
+  #
+  # *   A function of the crate: a method of this module, called on it, as
+  #     `Ferro::Dirs.home_dir`.
+  # *   `Option<PathBuf>`, a path or none: a String or `nil`.
+  # *   A `PathBuf`, the path itself: a new String, which is yours to change.
+  #     On Linux and macOS a path is bytes, and the String holds them as they
+  #     are, in Ruby's filesystem encoding (`Encoding.find("filesystem")`),
+  #     as `Dir.home` answers them, so it may hold bytes that are not valid
+  #     in that encoding. On Windows a path is UTF-16, and the String is
+  #     UTF-8; a lone surrogate, which UTF-8 cannot hold, becomes U+FFFD,
+  #     the replacement character, as it does in `Dir.home`'s answer.
+  # *   A panic, Rust's crash: the gem raises an exception you can rescue,
+  #     and the process goes on ([the Exceptions
+  #     section](rdoc-ref:Ferro::Dirs@Exceptions)).
+  # *   `Send` and `Sync`, which say what Rust code may share between
+  #     threads: any thread and any Ractor may call each method ([the
+  #     Threads and Ractors
+  #     section](rdoc-ref:Ferro::Dirs@Threads+and+Ractors)).
+  # *   Cargo features, options chosen when the crate compiles: the crate
+  #     has none, so there is nothing to choose at install.
+  #
+  # ## Exceptions
+  #
+  # A call raises only for a file the crate cannot read safely, or a crash
+  # nobody foresaw. Each method's entry lists what it raises, and links
+  # here.
+  #
+  # `RangeError`
+  # :   On Linux, the folders that come from `user-dirs.dirs`
+  #     (Ferro::Dirs.audio_dir, Ferro::Dirs.desktop_dir,
+  #     Ferro::Dirs.document_dir, Ferro::Dirs.download_dir,
+  #     Ferro::Dirs.picture_dir, Ferro::Dirs.public_dir,
+  #     Ferro::Dirs.template_dir, and Ferro::Dirs.video_dir) raise it when
+  #     the crate reads one of two malformed lines in that file before it
+  #     finds the folder's own line: a line whose name is exactly `XDG_DIR`
+  #     (`slice index starts at 4 but ends at 3`), or the folder's own line
+  #     with a value of one double quote, such as `XDG_MUSIC_DIR="`
+  #     (`slice index starts at 1 but ends at 0`). In Rust, either line
+  #     crashes the program; the message is Rust's. Fix the line, or
+  #     run `xdg-user-dirs-update`, which writes the file again.
+  #
+  # Error
+  # :   The crate crashed for a reason nobody foresaw. The message is
+  #     `dirs panicked: ` and Rust's text.
+  #
+  # `ArgumentError`
+  # :   You passed an argument. No method takes one.
+  #
+  # ### Example
+  #
+  # A settings path that falls back to the working folder when the
+  # configuration folder is missing or the system's records of it are
+  # broken:
+  #
+  #     def settings_path
+  #       folder = Ferro::Dirs.config_dir || Dir.pwd
+  #       File.join(folder, "notes", "settings.toml")
+  #     rescue RangeError, Ferro::Dirs::Error
+  #       File.join(Dir.pwd, "notes", "settings.toml")
+  #     end
+  #
+  # ## Threads and Ractors
+  #
+  # Each call holds Ruby's global lock, the GVL, until it answers, so no
+  # other thread of its Ractor runs meanwhile. A call reads environment
+  # variables and builds a path, which takes microseconds, except where it
+  # reads a file or asks the system:
+  #
+  # *   On Linux and macOS, Ferro::Dirs.home_dir, and every folder under
+  #     the home folder, reads the password database where `HOME` is unset
+  #     or empty. Where that database is a network service, such as LDAP,
+  #     the call waits for it.
+  # *   On Linux, the folders from `user-dirs.dirs` read that file.
+  # *   On Windows, every folder but the four that are `nil` asks Windows'
+  #     Known Folder API.
+  #
+  # The lock keeps another thread from changing the environment while the
+  # crate reads it, as Ruby's `Dir.home` keeps it while it reads
+  # `HOME`. Any Ractor may call each method. Ruby's `ENV` is one for the
+  # whole process, so don't change `ENV` in one Ractor while another calls
+  # a method of this module, as you wouldn't while it calls `Dir.home`:
+  # the system's C library may crash when one thread reads the environment
+  # while another changes it.
+  #
+  # ## Folders that differ by system
+  #
+  # Several methods answer one folder on one system and different folders
+  # on another, as the crate's tables show. On Linux,
+  # Ferro::Dirs.config_dir, Ferro::Dirs.config_local_dir, and
+  # Ferro::Dirs.preference_dir all answer `~/.config`, and
+  # Ferro::Dirs.data_dir and Ferro::Dirs.data_local_dir both answer
+  # `~/.local/share`. On macOS, Ferro::Dirs.preference_dir answers
+  # `~/Library/Preferences`, which Apple keeps for files Apple's
+  # preference APIs write, and Ferro::Dirs.config_dir answers
+  # `~/Library/Application Support`. On Windows, Ferro::Dirs.config_dir and
+  # Ferro::Dirs.data_dir answer the roaming folder, which a domain copies
+  # between the machines a person signs in to, and their `_local`
+  # counterparts the local one. Pick the method by what the files are for,
+  # not by the folder it answers on your machine.
+  #
+  # ## User folders on Linux
+  #
+  # On Linux, the eight folders a person sees in a file manager
+  # (Ferro::Dirs.audio_dir, Ferro::Dirs.desktop_dir,
+  # Ferro::Dirs.document_dir, Ferro::Dirs.download_dir,
+  # Ferro::Dirs.picture_dir, Ferro::Dirs.public_dir,
+  # Ferro::Dirs.template_dir, and Ferro::Dirs.video_dir) come from the file
+  # `user-dirs.dirs`, which a desktop's `xdg-user-dirs-update` writes in
+  # the configuration folder: `$XDG_CONFIG_HOME` where it holds an absolute
+  # path, and `.config` under the home folder otherwise. Each folder is a
+  # line such as this one:
+  #
+  #     XDG_MUSIC_DIR="$HOME/Music"
+  #
+  # The value is in double quotes, and is either under `$HOME/` or an
+  # absolute path; a backslash keeps the character after it, as the shell
+  # reads double quotes. The method answers `nil` where the file is
+  # missing, where it has no line for the folder, where the line's value is
+  # exactly `"$HOME/"`, which turns the folder off, and where the value is
+  # in no double quotes or is neither under `$HOME/` nor absolute. It never
+  # falls back to a folder under the home folder, such as `~/Music`. The
+  # first line for a folder is the one that counts, and the crate reads no
+  # line after it.
+  #
+  # Two malformed lines raise `RangeError` ([the Exceptions
+  # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+  #
+  # ### Example
+  #
+  # With this `~/.config/user-dirs.dirs`:
+  #
+  #     XDG_MUSIC_DIR="$HOME/Tunes"
+  #     XDG_PICTURES_DIR="/media/alice/photos"
+  #     XDG_VIDEOS_DIR="$HOME/"
+  #
+  # the methods answer:
+  #
+  #     Ferro::Dirs.audio_dir   # => "/home/alice/Tunes"
+  #     Ferro::Dirs.picture_dir # => "/media/alice/photos"
+  #     Ferro::Dirs.video_dir   # => nil
+  #     Ferro::Dirs.desktop_dir # => nil
+  module Dirs
+    # Answers the path to the user's home folder, or `nil`.
+    #
+    # | Platform | Value                | Example        |
+    # | -------- | -------------------- | -------------- |
+    # | Linux    | `$HOME`              | /home/alice    |
+    # | macOS    | `$HOME`              | /Users/Alice   |
+    # | Windows  | `{FOLDERID_Profile}` | C:\Users\Alice |
+    #
+    # On Linux and macOS:
+    #
+    # *   It uses `$HOME` if it is set and not empty.
+    # *   If `$HOME` is not set or empty, it uses `getpwuid_r` to look up
+    #     the home folder of the current user.
+    # *   If `getpwuid_r` lacks an entry for the current user ID, or the
+    #     entry's home folder is empty, it answers `nil`.
+    #
+    # On Windows, it asks for the user's profile folder with
+    # `SHGetKnownFolderPath`, and doesn't read the environment.
+    #
+    # The crate notes that this behavior differs from Rust's
+    # `std::env::home_dir`. It differs from Ruby's `Dir.home` too, on
+    # Windows: `Dir.home` answers `HOME` where it is set, then
+    # `USERPROFILE`, with `/` between folders, and raises `ArgumentError`
+    # where it finds none, where this method answers the profile folder,
+    # with `\`, or `nil`. On Linux and macOS, `Dir.home` uses `HOME` even
+    # when it is empty, and looks the user up by login name before user ID.
+    #
+    # The other folders under the home folder on Linux and macOS start from
+    # this answer.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `home_dir`
+    # ([src/lib.rs:46-76](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#46-76)).
+    #
+    # ### Examples
+    #
+    #     Ferro::Dirs.home_dir
+    #     # Linux:   "/home/alice"
+    #     # macOS:   "/Users/Alice"
+    #     # Windows: "C:\\Users\\Alice"
+    #
+    # On Linux and macOS, the home folder is `HOME`, where it is set and not
+    # empty:
+    #
+    #     ENV["HOME"] = "/srv/notes"
+    #     Ferro::Dirs.home_dir # => "/srv/notes"
+    #
+    #     ENV["HOME"] = ""
+    #     Ferro::Dirs.home_dir # => "/home/alice", from the password database
+    def self.home_dir: () -> String?
+
+    # Answers the path to the user's cache folder, or `nil`.
+    #
+    # | Platform | Value                               | Example                      |
+    # | -------- | ----------------------------------- | ---------------------------- |
+    # | Linux    | `$XDG_CACHE_HOME` or `$HOME`/.cache | /home/alice/.cache           |
+    # | macOS    | `$HOME`/Library/Caches              | /Users/Alice/Library/Caches  |
+    # | Windows  | `{FOLDERID_LocalAppData}`           | C:\Users\Alice\AppData\Local |
+    #
+    # A cache holds files your app can make again. On Linux, the method
+    # answers `$XDG_CACHE_HOME` where it holds an absolute path, and
+    # otherwise `.cache` under the home folder (Ferro::Dirs.home_dir); a
+    # relative or empty `$XDG_CACHE_HOME` is ignored. It answers `nil` only
+    # where it would build on a home folder that Ferro::Dirs.home_dir
+    # cannot find. On Windows, it answers the same folder as
+    # Ferro::Dirs.data_local_dir.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `cache_dir`
+    # ([src/lib.rs:77-88](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#77-88)).
+    #
+    # ### Example
+    #
+    #     File.join(Ferro::Dirs.cache_dir, "notes")
+    #     # Linux:   "/home/alice/.cache/notes"
+    #     # macOS:   "/Users/Alice/Library/Caches/notes"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Local/notes"
+    def self.cache_dir: () -> String?
+
+    # Answers the path to the user's config folder, or `nil`.
+    #
+    # | Platform | Value                                 | Example                                  |
+    # | -------- | ------------------------------------- | ---------------------------------------- |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config                      |
+    # | macOS    | `$HOME`/Library/Application Support   | /Users/Alice/Library/Application Support |
+    # | Windows  | `{FOLDERID_RoamingAppData}`           | C:\Users\Alice\AppData\Roaming           |
+    #
+    # On Linux, the method answers `$XDG_CONFIG_HOME` where it holds an
+    # absolute path, and otherwise `.config` under the home folder
+    # (Ferro::Dirs.home_dir); a relative or empty `$XDG_CONFIG_HOME` is
+    # ignored. It answers `nil` only where it would build on a home folder
+    # that Ferro::Dirs.home_dir cannot find. On Windows, the folder roams:
+    # a domain copies it between the machines a person signs in to. For
+    # settings for one machine alone, use Ferro::Dirs.config_local_dir
+    # ([the Folders that differ by system
+    # section](rdoc-ref:Ferro::Dirs@Folders+that+differ+by+system)).
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `config_dir`
+    # ([src/lib.rs:89-100](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#89-100)).
+    #
+    # ### Example
+    #
+    #     File.join(Ferro::Dirs.config_dir, "notes", "settings.toml")
+    #     # Linux:   "/home/alice/.config/notes/settings.toml"
+    #     # macOS:   "/Users/Alice/Library/Application Support/notes/settings.toml"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Roaming/notes/settings.toml"
+    def self.config_dir: () -> String?
+
+    # Answers the path to the user's local config folder, or `nil`.
+    #
+    # | Platform | Value                                 | Example                                  |
+    # | -------- | ------------------------------------- | ---------------------------------------- |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config                      |
+    # | macOS    | `$HOME`/Library/Application Support   | /Users/Alice/Library/Application Support |
+    # | Windows  | `{FOLDERID_LocalAppData}`             | C:\Users\Alice\AppData\Local             |
+    #
+    # The local config folder holds settings for this machine alone,
+    # which should not roam with the user. It differs from
+    # Ferro::Dirs.config_dir only on Windows; on Linux and macOS the two
+    # answer the same folder, by the same rules.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `config_local_dir`
+    # ([src/lib.rs:101-112](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#101-112)).
+    #
+    # ### Example
+    #
+    #     File.join(Ferro::Dirs.config_local_dir, "notes", "window.toml")
+    #     # Linux:   "/home/alice/.config/notes/window.toml"
+    #     # macOS:   "/Users/Alice/Library/Application Support/notes/window.toml"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Local/notes/window.toml"
+    def self.config_local_dir: () -> String?
+
+    # Answers the path to the user's data folder, or `nil`.
+    #
+    # | Platform | Value                                    | Example                                  |
+    # | -------- | ---------------------------------------- | ---------------------------------------- |
+    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | /home/alice/.local/share                 |
+    # | macOS    | `$HOME`/Library/Application Support      | /Users/Alice/Library/Application Support |
+    # | Windows  | `{FOLDERID_RoamingAppData}`              | C:\Users\Alice\AppData\Roaming           |
+    #
+    # The data folder holds files your app makes and keeps. On Linux, the
+    # method answers `$XDG_DATA_HOME` where it holds an absolute path, and
+    # otherwise `.local/share` under the home folder (Ferro::Dirs.home_dir);
+    # a relative or empty `$XDG_DATA_HOME` is ignored. It answers `nil` only
+    # where it would build on a home folder that Ferro::Dirs.home_dir
+    # cannot find. On Windows, the folder roams, as Ferro::Dirs.config_dir
+    # does; Ferro::Dirs.data_local_dir answers the local one.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `data_dir`
+    # ([src/lib.rs:113-124](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#113-124)).
+    #
+    # ### Example
+    #
+    #     File.join(Ferro::Dirs.data_dir, "notes", "notes.sqlite3")
+    #     # Linux:   "/home/alice/.local/share/notes/notes.sqlite3"
+    #     # macOS:   "/Users/Alice/Library/Application Support/notes/notes.sqlite3"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Roaming/notes/notes.sqlite3"
+    def self.data_dir: () -> String?
+
+    # Answers the path to the user's local data folder, or `nil`.
+    #
+    # | Platform | Value                                    | Example                                  |
+    # | -------- | ---------------------------------------- | ---------------------------------------- |
+    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | /home/alice/.local/share                 |
+    # | macOS    | `$HOME`/Library/Application Support      | /Users/Alice/Library/Application Support |
+    # | Windows  | `{FOLDERID_LocalAppData}`                | C:\Users\Alice\AppData\Local             |
+    #
+    # The local data folder holds files for this machine alone, which
+    # should not roam with the user. It differs from Ferro::Dirs.data_dir
+    # only on Windows; on Linux and macOS the two answer the same folder,
+    # by the same rules.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `data_local_dir`
+    # ([src/lib.rs:125-136](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#125-136)).
+    #
+    # ### Example
+    #
+    #     File.join(Ferro::Dirs.data_local_dir, "notes", "index")
+    #     # Linux:   "/home/alice/.local/share/notes/index"
+    #     # macOS:   "/Users/Alice/Library/Application Support/notes/index"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Local/notes/index"
+    def self.data_local_dir: () -> String?
+
+    # Answers the path to the user's executable folder, or `nil`.
+    #
+    # | Platform | Value                                                            | Example                |
+    # | -------- | ---------------------------------------------------------------- | ---------------------- |
+    # | Linux    | `$XDG_BIN_HOME` or `$XDG_DATA_HOME`/../bin or `$HOME`/.local/bin | /home/alice/.local/bin |
+    # | macOS    | –                                                                | –                      |
+    # | Windows  | –                                                                | –                      |
+    #
+    # The executable folder is where a user installs programs for
+    # themselves. Only Linux commonly has one, so the method answers `nil`
+    # on macOS and Windows.
+    #
+    # The crate's table lists `$XDG_DATA_HOME/../bin`, which the crate
+    # doesn't read: on Linux, the method answers `$XDG_BIN_HOME` where
+    # it holds an absolute path, and otherwise `.local/bin` under the home
+    # folder (Ferro::Dirs.home_dir), whatever `$XDG_DATA_HOME` holds
+    # ([src/lin.rs:16](https://docs.rs/crate/dirs/7.0.0/source/src/lin.rs#16)).
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `executable_dir`
+    # ([src/lib.rs:137-148](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#137-148)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.executable_dir
+    #     # Linux:   "/home/alice/.local/bin"
+    #     # macOS:   nil
+    #     # Windows: nil
+    def self.executable_dir: () -> String?
+
+    # Answers the path to the user's preference folder, or `nil`.
+    #
+    # | Platform | Value                                 | Example                          |
+    # | -------- | ------------------------------------- | -------------------------------- |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config              |
+    # | macOS    | `$HOME`/Library/Preferences           | /Users/Alice/Library/Preferences |
+    # | Windows  | `{FOLDERID_RoamingAppData}`           | C:\Users\Alice\AppData\Roaming   |
+    #
+    # On Linux and Windows the method answers the same folder as
+    # Ferro::Dirs.config_dir, by the same rules. On macOS it answers
+    # `~/Library/Preferences`, which Apple's documentation keeps for the
+    # `.plist` files that Apple's preference APIs write; put other
+    # settings in Ferro::Dirs.config_dir ([the Folders that differ by system
+    # section](rdoc-ref:Ferro::Dirs@Folders+that+differ+by+system)).
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `preference_dir`
+    # ([src/lib.rs:149-160](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#149-160)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.preference_dir
+    #     # Linux:   "/home/alice/.config"
+    #     # macOS:   "/Users/Alice/Library/Preferences"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Roaming"
+    def self.preference_dir: () -> String?
+
+    # Answers the path to the user's runtime folder, or `nil`.
+    #
+    # The runtime folder holds transient, non-essential data, such as
+    # sockets or named pipes, which the system is expected to remove when
+    # the user's session ends.
+    #
+    # | Platform | Value              | Example         |
+    # | -------- | ------------------ | --------------- |
+    # | Linux    | `$XDG_RUNTIME_DIR` | /run/user/1001/ |
+    # | macOS    | –                  | –               |
+    # | Windows  | –                  | –               |
+    #
+    # On Linux, the method answers `$XDG_RUNTIME_DIR` where it holds an
+    # absolute path, and `nil` otherwise: there is no folder to fall back
+    # to, since the system makes this one when the user logs in, lets only
+    # that user in, and removes it when the user logs out. Only Linux
+    # commonly has such a folder, so the method answers `nil` on macOS and
+    # Windows.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `runtime_dir`
+    # ([src/lib.rs:161-175](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#161-175)).
+    #
+    # ### Example
+    #
+    #     socket = Ferro::Dirs.runtime_dir&.then { |folder| File.join(folder, "notes.sock") }
+    #     # Linux, in a desktop session: "/run/user/1001/notes.sock"
+    #     # Linux, without XDG_RUNTIME_DIR, and macOS and Windows: nil
+    def self.runtime_dir: () -> String?
+
+    # Answers the path to the user's state folder, or `nil`.
+    #
+    # The state folder holds data that should be kept between sessions,
+    # unlike the runtime folder, but that may not be important or portable
+    # enough to copy between machines, unlike the config, preference, and
+    # data folders.
+    #
+    # | Platform | Value                                     | Example                  |
+    # | -------- | ----------------------------------------- | ------------------------ |
+    # | Linux    | `$XDG_STATE_HOME` or `$HOME`/.local/state | /home/alice/.local/state |
+    # | macOS    | –                                         | –                        |
+    # | Windows  | –                                         | –                        |
+    #
+    # On Linux, the method answers `$XDG_STATE_HOME` where it holds an
+    # absolute path, and otherwise `.local/state` under the home folder
+    # (Ferro::Dirs.home_dir); a relative or empty `$XDG_STATE_HOME` is
+    # ignored.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `state_dir`
+    # ([src/lib.rs:176-191](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#176-191)).
+    #
+    # ### Example
+    #
+    # A history file, in the state folder where the system has one and in
+    # the local data folder elsewhere:
+    #
+    #     folder = Ferro::Dirs.state_dir || Ferro::Dirs.data_local_dir
+    #     File.join(folder, "notes", "history")
+    #     # Linux:   "/home/alice/.local/state/notes/history"
+    #     # macOS:   "/Users/Alice/Library/Application Support/notes/history"
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Local/notes/history"
+    def self.state_dir: () -> String?
+
+    # Answers the path to the user's audio folder, or `nil`.
+    #
+    # | Platform | Value              | Example              |
+    # | -------- | ------------------ | -------------------- |
+    # | Linux    | `XDG_MUSIC_DIR`    | /home/alice/Music    |
+    # | macOS    | `$HOME`/Music      | /Users/Alice/Music   |
+    # | Windows  | `{FOLDERID_Music}` | C:\Users\Alice\Music |
+    #
+    # On Linux, `XDG_MUSIC_DIR` is a line of `user-dirs.dirs`, as for every
+    # folder a person sees in a file manager ([the User folders on Linux
+    # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `audio_dir`
+    # ([src/lib.rs:193-204](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#193-204)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.audio_dir
+    #     # Linux:   "/home/alice/Music"
+    #     # macOS:   "/Users/Alice/Music"
+    #     # Windows: "C:\\Users\\Alice\\Music"
+    def self.audio_dir: () -> String?
+
+    # Answers the path to the user's desktop folder, or `nil`.
+    #
+    # | Platform | Value                | Example                |
+    # | -------- | -------------------- | ---------------------- |
+    # | Linux    | `XDG_DESKTOP_DIR`    | /home/alice/Desktop    |
+    # | macOS    | `$HOME`/Desktop      | /Users/Alice/Desktop   |
+    # | Windows  | `{FOLDERID_Desktop}` | C:\Users\Alice\Desktop |
+    #
+    # On Linux, `XDG_DESKTOP_DIR` is a line of `user-dirs.dirs` ([the User
+    # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `desktop_dir`
+    # ([src/lib.rs:205-216](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#205-216)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.desktop_dir
+    #     # Linux:   "/home/alice/Desktop"
+    #     # macOS:   "/Users/Alice/Desktop"
+    #     # Windows: "C:\\Users\\Alice\\Desktop"
+    def self.desktop_dir: () -> String?
+
+    # Answers the path to the user's document folder, or `nil`.
+    #
+    # | Platform | Value                  | Example                  |
+    # | -------- | ---------------------- | ------------------------ |
+    # | Linux    | `XDG_DOCUMENTS_DIR`    | /home/alice/Documents    |
+    # | macOS    | `$HOME`/Documents      | /Users/Alice/Documents   |
+    # | Windows  | `{FOLDERID_Documents}` | C:\Users\Alice\Documents |
+    #
+    # On Linux, `XDG_DOCUMENTS_DIR` is a line of `user-dirs.dirs` ([the User
+    # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `document_dir`
+    # ([src/lib.rs:217-228](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#217-228)).
+    #
+    # ### Example
+    #
+    # Where an export dialog starts, when the system has no document
+    # folder, in the home folder:
+    #
+    #     Ferro::Dirs.document_dir || Ferro::Dirs.home_dir
+    #     # Linux:   "/home/alice/Documents"
+    #     # macOS:   "/Users/Alice/Documents"
+    #     # Windows: "C:\\Users\\Alice\\Documents"
+    def self.document_dir: () -> String?
+
+    # Answers the path to the user's download folder, or `nil`.
+    #
+    # | Platform | Value                  | Example                  |
+    # | -------- | ---------------------- | ------------------------ |
+    # | Linux    | `XDG_DOWNLOAD_DIR`     | /home/alice/Downloads    |
+    # | macOS    | `$HOME`/Downloads      | /Users/Alice/Downloads   |
+    # | Windows  | `{FOLDERID_Downloads}` | C:\Users\Alice\Downloads |
+    #
+    # On Linux, `XDG_DOWNLOAD_DIR` is a line of `user-dirs.dirs` ([the User
+    # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `download_dir`
+    # ([src/lib.rs:229-240](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#229-240)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.download_dir
+    #     # Linux:   "/home/alice/Downloads"
+    #     # macOS:   "/Users/Alice/Downloads"
+    #     # Windows: "C:\\Users\\Alice\\Downloads"
+    def self.download_dir: () -> String?
+
+    # Answers the path to the user's font folder, or `nil`.
+    #
+    # | Platform | Value                                                | Example                        |
+    # | -------- | ---------------------------------------------------- | ------------------------------ |
+    # | Linux    | `$XDG_DATA_HOME`/fonts or `$HOME`/.local/share/fonts | /home/alice/.local/share/fonts |
+    # | macOS    | `$HOME/Library/Fonts`                                | /Users/Alice/Library/Fonts     |
+    # | Windows  | –                                                    | –                              |
+    #
+    # The font folder is where a user installs fonts for themselves. On
+    # Linux it is `fonts` under Ferro::Dirs.data_dir. Windows has no such
+    # folder for one user, so the method answers `nil` there.
+    #
+    # Raises Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `font_dir`
+    # ([src/lib.rs:241-252](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#241-252)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.font_dir
+    #     # Linux:   "/home/alice/.local/share/fonts"
+    #     # macOS:   "/Users/Alice/Library/Fonts"
+    #     # Windows: nil
+    def self.font_dir: () -> String?
+
+    # Answers the path to the user's picture folder, or `nil`.
+    #
+    # | Platform | Value                 | Example                 |
+    # | -------- | --------------------- | ----------------------- |
+    # | Linux    | `XDG_PICTURES_DIR`    | /home/alice/Pictures    |
+    # | macOS    | `$HOME`/Pictures      | /Users/Alice/Pictures   |
+    # | Windows  | `{FOLDERID_Pictures}` | C:\Users\Alice\Pictures |
+    #
+    # On Linux, `XDG_PICTURES_DIR` is a line of `user-dirs.dirs` ([the User
+    # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `picture_dir`
+    # ([src/lib.rs:253-264](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#253-264)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.picture_dir
+    #     # Linux:   "/home/alice/Pictures"
+    #     # macOS:   "/Users/Alice/Pictures"
+    #     # Windows: "C:\\Users\\Alice\\Pictures"
+    def self.picture_dir: () -> String?
+
+    # Answers the path to the user's public folder, or `nil`.
+    #
+    # | Platform | Value                 | Example             |
+    # | -------- | --------------------- | ------------------- |
+    # | Linux    | `XDG_PUBLICSHARE_DIR` | /home/alice/Public  |
+    # | macOS    | `$HOME`/Public        | /Users/Alice/Public |
+    # | Windows  | `{FOLDERID_Public}`   | C:\Users\Public     |
+    #
+    # The public folder holds files a user shares with other users of the
+    # machine. On Windows it is one folder for every user, outside the
+    # user's profile. On Linux, `XDG_PUBLICSHARE_DIR` is a line of
+    # `user-dirs.dirs` ([the User folders on Linux
+    # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `public_dir`
+    # ([src/lib.rs:265-276](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#265-276)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.public_dir
+    #     # Linux:   "/home/alice/Public"
+    #     # macOS:   "/Users/Alice/Public"
+    #     # Windows: "C:\\Users\\Public"
+    def self.public_dir: () -> String?
+
+    # Answers the path to the user's template folder, or `nil`.
+    #
+    # | Platform | Value                  | Example                                                    |
+    # | -------- | ---------------------- | ---------------------------------------------------------- |
+    # | Linux    | `XDG_TEMPLATES_DIR`    | /home/alice/Templates                                      |
+    # | macOS    | –                      | –                                                          |
+    # | Windows  | `{FOLDERID_Templates}` | C:\Users\Alice\AppData\Roaming\Microsoft\Windows\Templates |
+    #
+    # The template folder holds the documents a file manager offers to
+    # make a new file from. macOS has none, so the method answers `nil`
+    # there. On Linux, `XDG_TEMPLATES_DIR` is a line of `user-dirs.dirs`
+    # ([the User folders on Linux
+    # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `template_dir`
+    # ([src/lib.rs:277-288](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#277-288)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.template_dir
+    #     # Linux:   "/home/alice/Templates"
+    #     # macOS:   nil
+    #     # Windows: "C:\\Users\\Alice\\AppData\\Roaming\\Microsoft\\Windows\\Templates"
+    def self.template_dir: () -> String?
+
+    # Answers the path to the user's video folder, or `nil`.
+    #
+    # | Platform | Value               | Example               |
+    # | -------- | ------------------- | --------------------- |
+    # | Linux    | `XDG_VIDEOS_DIR`    | /home/alice/Videos    |
+    # | macOS    | `$HOME`/Movies      | /Users/Alice/Movies   |
+    # | Windows  | `{FOLDERID_Videos}` | C:\Users\Alice\Videos |
+    #
+    # On Linux, `XDG_VIDEOS_DIR` is a line of `user-dirs.dirs` ([the User
+    # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
+    #
+    # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
+    # and Error for a crash inside the crate ([the Exceptions
+    # section](rdoc-ref:Ferro::Dirs@Exceptions)).
+    #
+    # Mirrors the crate's `video_dir`
+    # ([src/lib.rs:290-301](https://docs.rs/crate/dirs/7.0.0/source/src/lib.rs#290-301)).
+    #
+    # ### Example
+    #
+    #     Ferro::Dirs.video_dir
+    #     # Linux:   "/home/alice/Videos"
+    #     # macOS:   "/Users/Alice/Movies"
+    #     # Windows: "C:\\Users\\Alice\\Videos"
+    def self.video_dir: () -> String?
+
+    # The version of this gem, a String such as `"0.1.0"`. It follows
+    # [Semantic Versioning](https://semver.org/) by this gem's Ruby API alone,
+    # and says nothing about the version of the dirs crate it binds.
+    #
+    # ### Example
+    #
+    #     Gem::Version.new(Ferro::Dirs::VERSION) >= Gem::Version.new("0.1.0") # => true
+    VERSION: String
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
+end

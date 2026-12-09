@@ -1,0 +1,132 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# ferro-dirs
+
+ferro-dirs binds dirs 7.0.0, whose whole public API is nineteen
+functions that take nothing and return `Option<PathBuf>`. This document
+holds what spans the gem's files: why each call keeps the GVL, how a path
+becomes a String, and what dirs panics on.
+The contract a caller relies on is in `sig/`. Citations are `file:line`
+in dirs 7.0.0, or in dirs-sys 0.5.0 where they start with `sys:`.
+
+## The GVL
+
+Each call keeps the GVL until it answers, though on Linux it can read
+`user-dirs.dirs`, and on Linux and macOS it reads the password database
+through `getpwuid_r` where `HOME` is unset or empty (`sys:src/lib.rs:33-70`).
+Ruby's error rule keeps blocking work off the GVL
+([`translation.md`](../../../../docs/contributors/design/translation.md),
+"The error rule"), and this gem departs from it for one reason: the
+environment.
+
+dirs reads every variable through `std::env::var_os`, which takes Rust's
+lock around `getenv`. Ruby's `ENV[]=` takes Ruby's VM lock around
+`setenv` (Ruby v4.0.10 `hash.c:5158`, `:5436-5550`), and not Rust's, and
+an extension cannot take the VM lock, which Ruby keeps in internal
+headers. Rust's documentation of `set_var` says that every system but
+Windows lacks a thread-safe way to read the environment while another
+thread changes it (Rust 1.99.1 `library/std/src/env.rs:305-327`). With the
+GVL held, no other thread of the caller's Ractor runs Ruby code, so none
+can write `ENV` during the call. Ruby's `Dir.home` reads `HOME` the
+same way, with the GVL held and no VM lock (`file.c:3862-3865`), and
+releases the GVL only around its `getpwnam_r` and `getpwuid_r`
+(`process.c:5765`, `:5864`), which dirs calls inside the same function as
+its `getenv`, so the gem cannot split a call as Ruby does.
+
+The cost is a lookup that waits on a network password database, such as
+LDAP, with every other thread of the Ractor waiting too, where `HOME` is
+unset or empty, and a read of a file of a few lines in the configuration folder,
+which waits on a network home folder.
+
+On Windows dirs doesn't read the environment (`src/win.rs`), and a
+lookup is one call of `SHGetKnownFolderPath`. Releasing the GVL there
+alone would be sound, and would take an `unsafe` call of
+`rb_thread_call_without_gvl` and a test of it. The gem keeps the GVL
+there too, so a call holds it on every system alike; nobody has measured
+how long that lookup takes.
+
+## Ractors
+
+The extension is Ractor-safe: dirs keeps nothing between calls, and each
+method makes
+a new String. Ruby lets any Ractor write `ENV` (checked on Ruby
+4.1.0-preview1), and nothing in Ruby orders a write in one Ractor against
+a read in another, as nothing does for `Dir.home`. The module's
+"Threads and Ractors" section in `sig/` tells callers, and the gem cannot
+do more: the lock that would order them is Ruby's.
+
+## Paths
+
+On Unix the String holds the `PathBuf`'s bytes in Ruby's filesystem
+encoding, as ferro-rfd answers paths and as `Dir.home` answers the
+home folder. On Windows, where a path is UTF-16 that may hold a lone surrogate,
+three answers were weighed:
+
+- `to_string_lossy`, which writes U+FFFD in its place. It is what
+  `Dir.home` does, through `WideCharToMultiByte` with no flags (Ruby
+  v4.0.10 `win32/file.c:237-250`, `:264-275`), and what ferro-rfd does.
+- The path's WTF-8 bytes in a String marked UTF-8. Ruby's file methods
+  convert a UTF-8 String to UTF-16 to call Windows, so such a String
+  fails to open the file there either, and it is invalid UTF-8 that a caller's
+  `encode` or regular expression raises on.
+- `EncodingError`. dirs answers a folder, and Ruby code that joins a file
+  name to it and fails to open the file has a better error than a lookup
+  that raised.
+
+The first won: it matches what Ruby answers for the home folder, and it
+raises nowhere.
+
+## Inputs dirs panics on
+
+magnus turns a panic into Ruby's uncatchable `fatal`, so every call runs
+under `catch_unwind`. dirs-sys reads `user-dirs.dirs` on every Unix but
+macOS (`sys:src/lib.rs:101-134`) and slices two lines without a check:
+
+| Line | Where Rust panics | Ruby raises |
+|---|---|---|
+| a name of exactly `XDG_DIR`, before the folder's own line | `&key[4..key.len()-4]`, `sys:src/xdg_user_dirs.rs:34-35` | `RangeError`, "slice index starts at 4 but ends at 3" |
+| the folder's own line with a value of one `"`, after blanks are trimmed | `&value[1..value.len()-1]`, `sys:src/xdg_user_dirs.rs:52-54` | `RangeError`, "slice index starts at 1 but ends at 0" |
+
+No check before the call can see the line dirs-sys reads: the file is the
+user's, its folder depends on `XDG_CONFIG_HOME`, `HOME`, and the password
+database, and it can change between a check and the read. So the gem
+recognizes the panics by their whole text (`SLICE_PANICS`), as the error rule
+allows, and raises `RangeError`, as Ruby's `String#[]=` does for a range
+it cannot cut. A Rust test pins the texts against Rust's slicing, and a
+Linux-only Rust test and Ruby test drive dirs into each. A Rust release
+that rewords them turns the first test red; an installed gem compiled
+with such a Rust raises Error for them instead.
+
+Any other panic raises `Ferro::Dirs::Error`, "dirs panicked: ...". dirs
+has no error type, and the gem's base `Error` exists for this rule alone.
+
+## Dependencies
+
+The extension depends on dirs `=7.0.0`; magnus 0.9.4, with no features,
+since the gem doesn't convert a Ruby value into Rust; and rb-sys 0.9.130, for
+`rb_ext_ractor_safe`, which magnus does not wrap. dirs depends on
+dirs-sys 0.5.0, and dirs-sys on option-ext 0.2.0, whose license is
+MPL-2.0, on libc on Unix, and on windows-sys on Windows. Cargo resolves
+dirs-sys's `windows-sys = ">= 0.59.0"` to 0.101.0.
+
+### Cargo features
+
+dirs 7.0.0 and dirs-sys 0.5.0 declare no features, so the gem has none
+to build in, drop, or offer.
+
+## What the gem does not bind
+
+The gem binds all nineteen of dirs's public functions, and defers
+nothing. These items are outside dirs's public API:
+
+| dirs 7.0.0 | Citation | Why |
+|---|---|---|
+| the functions of the private modules `lin`, `mac`, `win`, and `wasm` | `src/lib.rs:18-44` | `pub` in modules dirs does not export; each public function calls the one for its target |
+| dirs-sys's functions | `sys:src/lib.rs` | a dependency dirs does not re-export |
+
+Every public item of dirs exists on every platform. Its private `wasm` module answers
+`None` for every function on `wasm32`, where no Ruby extension is built.

@@ -54,6 +54,9 @@ install the gem, what it runs on, and how to use it.
 - [ferro-arboard](gems/arboard/README.rdoc) binds
   [arboard](https://docs.rs/arboard): read and write the system
   clipboard's text, HTML, images, and lists of files.
+- [ferro-dirs](gems/dirs/README.rdoc) binds [dirs](https://docs.rs/dirs):
+  find where the user's configuration, cache, data, and other files
+  belong on Linux, macOS, and Windows.
 - [ferro-global_hotkey](gems/global_hotkey/README.rdoc) binds
   [global-hotkey](https://docs.rs/global-hotkey): register a keyboard
   shortcut for the whole system, and get an event each time someone

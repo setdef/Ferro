@@ -62,6 +62,31 @@ packages:
       - path: gems/arboard/README.rdoc
         before: 'gem install ferro-arboard-'
         after: '.gem -- --features=wayland-data-control'
+  - prefix: ferro-dirs/
+    changelog: gems/dirs/CHANGELOG.md
+    version-files:
+      - path: gems/dirs/lib/ferro/dirs/version.rb
+        kind: version.rb
+      - path: gems/dirs/ext/ferro_dirs/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/dirs/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_dirs
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-dirs
+      - path: gems/dirs/README.rdoc
+        before: 'gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v'
+        after: '",'
+      - path: gems/dirs/README.rdoc
+        before: 'shasum -a 256 ferro-dirs-'
+        after: '.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'Get-FileHash ferro-dirs-'
+        after: '.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'gem install ./ferro-dirs-'
+        after: '.gem'
   - prefix: ferro-global_hotkey/
     changelog: gems/global_hotkey/CHANGELOG.md
     version-files:

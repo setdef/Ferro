@@ -815,4 +815,30 @@ FERRO_GEMS = [
       end
       puts "ferro-kdl \#{Ferro::Kdl::VERSION} loads its extension"
     RUBY
+  FerroGem.new(
+    short_name: "dirs",
+    name: "ferro-dirs",
+    crate: "ext/ferro_dirs",
+    extension: "lib/ferro/dirs/ferro_dirs",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Dirs",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/dirs"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/dirs"
+      # dirs reads the user's environment and the system's records of
+      # the user's folders, so the smoke test asks it for each folder,
+      # whose answer is a String or nil wherever the check runs, and for
+      # the home folder, which every machine that runs the check has.
+      names = %i[home_dir cache_dir config_dir config_local_dir data_dir data_local_dir executable_dir
+        preference_dir runtime_dir state_dir audio_dir desktop_dir document_dir download_dir font_dir
+        picture_dir public_dir template_dir video_dir]
+      names.each do |name|
+        answer = Ferro::Dirs.public_send(name)
+        abort "\#{name} answered \#{answer.inspect}" unless answer.nil? || answer.is_a?(String)
+      end
+      home = Ferro::Dirs.home_dir
+      abort "dirs found no home folder" if home.nil? || home.empty?
+      puts "ferro-dirs \#{Ferro::Dirs::VERSION} loads its extension (\#{home})"
+    RUBY
 ].freeze

@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+
+# Windows' Known Folders, which dirs asks SHGetKnownFolderPath for, and
+# nil for the four folders Windows has no counterpart of (dirs 7.0.0
+# src/win.rs:5-25; dirs-sys 0.5.0 src/lib.rs:150-212). The test asks
+# Windows for each folder itself, through Fiddle, and compares.
+class TestWindows < Minitest::Test
+  include DirsSuite
+
+  # Each function's Known Folder, by its FOLDERID, as windows-sys 0.101.0
+  # spells the GUID (src/Windows/Win32/UI/Shell/mod.rs).
+  KNOWN = {
+    home_dir: 0x5e6c858f_0e22_4760_9afe_ea3317b67173, # FOLDERID_Profile
+    cache_dir: 0xf1b32785_6fba_4fcf_9d55_7b8e7f157091, # FOLDERID_LocalAppData
+    config_dir: 0x3eb685db_65f9_4cf6_a03a_e3ef65729f3d, # FOLDERID_RoamingAppData
+    config_local_dir: 0xf1b32785_6fba_4fcf_9d55_7b8e7f157091,
+    data_dir: 0x3eb685db_65f9_4cf6_a03a_e3ef65729f3d,
+    data_local_dir: 0xf1b32785_6fba_4fcf_9d55_7b8e7f157091,
+    preference_dir: 0x3eb685db_65f9_4cf6_a03a_e3ef65729f3d,
+    audio_dir: 0x4bd8d571_6d19_48d3_be97_422220080e43, # FOLDERID_Music
+    desktop_dir: 0xb4bfcc3a_db2c_424c_b029_7fe99a87c641, # FOLDERID_Desktop
+    document_dir: 0xfdd39ad0_238f_46af_adb4_6c85480369c7, # FOLDERID_Documents
+    download_dir: 0x374de290_123f_4565_9164_39c4925e467b, # FOLDERID_Downloads
+    picture_dir: 0x33e28130_4e1e_4676_835a_98395c3bc3bb, # FOLDERID_Pictures
+    public_dir: 0xdfdf76a2_c82a_4d63_906a_5644ac457385, # FOLDERID_Public
+    template_dir: 0xa63293e8_664e_48db_a079_df759e0509f7, # FOLDERID_Templates
+    video_dir: 0x18989b1d_99b5_455b_841c_ab7c74e4ddfc, # FOLDERID_Videos
+  }.freeze
+
+  NONE = %i[executable_dir runtime_dir state_dir font_dir].freeze
+
+  def setup
+    only_on :windows
+  end
+
+  def test_each_folder_is_the_known_folder_windows_answers
+    KNOWN.each do |name, folder_id|
+      expected = known_folder(folder_id)
+
+      refute_nil expected, name
+      assert_equal expected, Dirs.public_send(name), name
+      assert_equal Encoding::UTF_8, Dirs.public_send(name).encoding, name
+    end
+  end
+
+  # dirs reads no XDG variable on Windows.
+  def test_four_folders_are_nil
+    with_env("XDG_BIN_HOME" => "C:\\bin", "XDG_RUNTIME_DIR" => "C:\\run", "XDG_STATE_HOME" => "C:\\state",
+      "XDG_DATA_HOME" => "C:\\data") do
+      NONE.each { |name| assert_nil Dirs.public_send(name), name }
+    end
+  end
+
+  # The path of the Known Folder +folder_id+, a GUID as one Integer, as
+  # SHGetKnownFolderPath answers it with no flags, or nil where it fails.
+  private def known_folder(folder_id)
+    hex = folder_id.to_s(16).rjust(32, "0")
+    guid = [hex[0, 8].hex, hex[8, 4].hex, hex[12, 4].hex].pack("Vvv") + [hex[16, 16]].pack("H*")
+    out = Fiddle::Pointer.malloc(Fiddle::SIZEOF_VOIDP, Fiddle::RUBY_FREE)
+    return nil unless KnownFolders.SHGetKnownFolderPath(guid, 0, nil, out).zero?
+
+    wide = out.ptr
+    units = 0
+    units += 1 until wide[units * 2, 2] == "\0\0".b
+    wide[0, units * 2].force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8)
+  ensure
+    KnownFolders.CoTaskMemFree(wide) if wide
+  end
+
+  if PLATFORM == :windows
+    require "fiddle/import"
+
+    # Windows' Known Folder API, from shell32 and ole32.
+    module KnownFolders
+      extend Fiddle::Importer
+
+      dlload "shell32.dll", "ole32.dll"
+      extern "int SHGetKnownFolderPath(void*, unsigned int, void*, void*)"
+      extern "void CoTaskMemFree(void*)"
+    end
+  end
+end

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Dirs
+    module Native
+      def self.home_dir: () -> String?
+      def self.cache_dir: () -> String?
+      def self.config_dir: () -> String?
+      def self.config_local_dir: () -> String?
+      def self.data_dir: () -> String?
+      def self.data_local_dir: () -> String?
+      def self.executable_dir: () -> String?
+      def self.preference_dir: () -> String?
+      def self.runtime_dir: () -> String?
+      def self.state_dir: () -> String?
+      def self.audio_dir: () -> String?
+      def self.desktop_dir: () -> String?
+      def self.document_dir: () -> String?
+      def self.download_dir: () -> String?
+      def self.font_dir: () -> String?
+      def self.picture_dir: () -> String?
+      def self.public_dir: () -> String?
+      def self.template_dir: () -> String?
+      def self.video_dir: () -> String?
+    end
+  end
+end
