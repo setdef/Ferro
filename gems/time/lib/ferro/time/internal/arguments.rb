@@ -226,12 +226,12 @@ module Ferro
         end
 
         def binary_copy(string)
-          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
-          # String#b of a String of 2**31 - 1 bytes, its longest, where the copy
-          # needs a buffer of one more byte than a long holds (v4.0.10
-          # string.c:1477-1480). String.new with an encoding copies the same
-          # bytes without that.
-          String.new(string, encoding: Encoding::BINARY)
+          # Where Ruby's String lengths are a 32-bit C long, as on Windows, every
+          # copy Ruby makes of a whole String of 2**31 - 1 bytes, its longest,
+          # by String#b, String.new on Ruby 4.1, or dup of a subclass or of a
+          # String with instance variables, ends the process, so the native
+          # layer copies it (Native.binary_copy explains why).
+          Native.binary_copy(string)
         end
 
         def frozen(string)
@@ -244,7 +244,7 @@ module Ferro
         def text(string)
           raise TypeError, "no implicit conversion of #{string.class} into String" unless string.is_a?(String)
 
-          utf8 = string.dup.force_encoding(Encoding::UTF_8)
+          utf8 = binary_copy(string).force_encoding(Encoding::UTF_8)
           raise EncodingError, "invalid byte sequence in UTF-8" unless utf8.valid_encoding?
 
           frozen(utf8)
@@ -348,25 +348,28 @@ module Ferro
         end
 
         def append_bytes(output, written)
-          # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+          # Where a C long is 32 bits, as on Windows, Ruby ends the process in
           # append_as_bytes when the result is exactly LONG_MAX bytes, since the
           # buffer needs one more byte than a long holds (v4.0.10
-          # string.c:3949). The same bytes built in a new String, which
-          # String.new with an encoding copies without that, then replace the
-          # output's.
+          # string.c:3949). The bytes are joined in a new String instead, and
+          # the output takes a dup of it: String#replace of a String that
+          # shares its buffer does not copy it (str_replace, string.c:1971-1990
+          # at fa7fcd4952), where replace of any other copies it as String#b
+          # does and ends the process the same way.
           if output.bytesize + written.bytesize == LONG_MAX
-            joined = String.new(output, encoding: Encoding::BINARY) + written
-            output.replace(String.new(joined, encoding: output.encoding))
+            joined = binary_copy(output) + written
+            output.replace(joined.force_encoding(output.encoding).dup)
           else
             output.append_as_bytes(written)
           end
         end
 
         def slice_bytes(written, start, length)
-          # Ruby 4.0 on Windows ends the process in byteslice for a slice of
-          # LONG_MAX bytes, the whole of the longest String, which is written
-          # itself (v4.0.10 string.c:3161-3164).
-          (length == LONG_MAX) ? written : (_ = written.byteslice(start, length))
+          # Where a C long is 32 bits, as on Windows, byteslice of any part of
+          # a String of LONG_MAX bytes, the longest, ends the process, since
+          # it shares the whole String (v4.0.10 string.c:3161-3164), so the
+          # native layer copies the slice.
+          (written.bytesize == LONG_MAX) ? Native.slice_bytes(written, start, length) : (_ = written.byteslice(start, length))
         end
 
         def write_piece(output, piece)

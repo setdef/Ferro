@@ -5,6 +5,10 @@ module Ferro
   module Time
     module Native
       def self.features: () -> Array[String]
+      # A new, unfrozen binary String with the bytes of `bytes`.
+      def self.binary_copy: (String bytes) -> String
+      # A new binary String with `length` bytes of `bytes` from `start`.
+      def self.slice_bytes: (String bytes, Integer start, Integer length) -> String
       def self.wrap_as: [T < Object] (T value, Class receiver) -> T
       def self.date_eq: (Date left, Date right) -> bool
       def self.date_hash: (Date value) -> Integer

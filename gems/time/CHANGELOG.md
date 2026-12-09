@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows with a Ruby whose String lengths are 32 bits, such as Ruby 4.0 or one built with MinGW from Ruby's master, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process where the gem copies it: a `Literal` or `StringLiteral`, a `format_into` whose output is the longest `String` or is written in pieces from one, and a `String` argument that is a subclass's instance or has instance variables.
 - On Windows, a `::Time` after the year 30828 raises `RangeError` with std's message where ferro-time takes one, and so does converting a date past that year, which only the `large-dates` build holds, to a `::Time`, because a Windows `SystemTime` ends there. The API contract promised these conversions through the end of time's range, and now gives that end.
 
 ## [0.6.2] - 2026-12-06

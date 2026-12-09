@@ -54,7 +54,9 @@ use std::any::Any;
 use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
+use magnus::{
+    prelude::*, typed_data::Obj, Error, RClass, RModule, RString, Ruby, TypedData, Value,
+};
 
 pub(crate) use failure::Failure;
 
@@ -161,6 +163,42 @@ pub(crate) fn namespace(ruby: &Ruby) -> Result<RModule, Error> {
 /// accepts"). A test checks the names against the table.
 pub(crate) const FEATURES: [(&str, bool); 1] = [("large-dates", cfg!(feature = "large-dates"))];
 
+/// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
+/// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
+/// with an encoding on Ruby's master since 14285dee21, `String#b`,
+/// `String#byteslice`, `String#replace`, and `dup` of a String subclass)
+/// reach `str_replace_shared_without_enc`, which adds `len + termlen` in
+/// `rb_len_t` to compare it with the embedded capacity (`string.c:1537-1548`
+/// at fa7fcd4952, `:1470-1481` at v4.0.10). Where `rb_len_t` is a 32-bit
+/// `long`, as on Windows built with MinGW, the sum overflows for a String of
+/// `2**31 - 1` bytes, and Ruby copies it into an embedded slot and crashes.
+/// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
+/// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
+/// v4.0.10), so it copies any length.
+fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
+    ruby.str_from_slice(&bytes.to_bytes())
+}
+
+/// `Native.slice_bytes`: a new binary String with the `length` bytes of
+/// `bytes` from `start`, which `String#byteslice` cannot make of a String of
+/// `2**31 - 1` bytes where Ruby's lengths are 32 bits, for the reason
+/// `binary_copy` gives: it shares the whole String (`string.c:3295-3330` at
+/// fa7fcd4952). A range past the end of `bytes` is a `RangeError`, not a
+/// panic.
+fn slice_bytes(ruby: &Ruby, bytes: RString, start: usize, length: usize) -> Result<RString, Error> {
+    let bytes = bytes.to_bytes();
+    start
+        .checked_add(length)
+        .and_then(|end| bytes.get(start..end))
+        .map(|slice| ruby.str_from_slice(slice))
+        .ok_or_else(|| {
+            Error::new(
+                ruby.exception_range_error(),
+                "slice is past the end of the String",
+            )
+        })
+}
+
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
 /// `Ferro::Time::FEATURES`.
@@ -211,6 +249,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let time = ruby.define_module("Ferro")?.define_module("Time")?;
     let native = time.define_module("Native")?;
     native.define_singleton_method("features", magnus::function!(features, 0))?;
+    native.define_singleton_method("binary_copy", magnus::function!(binary_copy, 1))?;
+    native.define_singleton_method("slice_bytes", magnus::function!(slice_bytes, 3))?;
     copy::define(ruby, native)?;
     values::define(ruby, time)?;
     calendar::define(native)?;

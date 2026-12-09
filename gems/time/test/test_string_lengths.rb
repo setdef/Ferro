@@ -10,24 +10,32 @@ require "test_helper"
 # A String of the longest length the Ruby can build, in the places time's
 # Ruby layer copies, freezes, compares, or slices one a caller gave it.
 #
-# Ruby 4.0 on Windows, where a C long is 32 bits, builds no String past
-# 2**31 - 1 bytes, and ends the process in String#b and String#byteslice of
-# one that long, and in String#freeze raises ArgumentError for it. A Ruby
+# Where a Ruby's lengths are 32 bits, as on Windows, it builds no String past
+# 2**31 - 1 bytes, and ends the process in String#b, String#byteslice,
+# String#replace, and dup of a subclass of one that long, and Ruby 4.0
+# raises ArgumentError in String#freeze of it. A Ruby
 # with 64-bit lengths has no such limit, so each test passes the first
 # length that does not fit a 32-bit signed length, 2**31, which it handles
 # as any other. Each String is made and used in a child Ruby, since the
 # fault ends the process (in_child ends one that outlives its limit).
 #
 # The tests run one at a time, each in one child. Each String is zero bytes
-# but for its ends (script), and the copies time's Ruby layer makes of one
-# write none of its bytes, so on Linux each child peaked at about 20 MB,
-# where a String of "a" took 2 GiB. No test calls format_into with an item
-# of that length, which writes four copies, 8 GiB, at once (the item's,
+# but for its ends (script), which costs memory only when a copy is written,
+# where a String of "a" would take 2 GiB. The copies time's native layer
+# makes are written, 2 GiB each, so each child holds gigabytes and takes the
+# lock that keeps two such children, in any gem's tests, from running at
+# once (in_child, tasks/test_watchdog.rb). No test calls format_into with an
+# item of that length, which writes four copies, 8 GiB, at once (the item's,
 # the native description's, the native output's and the answer's).
 class TestStringLengths < Minitest::Test
   include TimeSuite
 
   FD = T::FormatDescription
+
+  # Each child holds gigabytes (see the class comment).
+  private def in_child(script, **)
+    TestWatchdog.exclusive_memory { super }
+  end
 
   # The length each test passes.
   private def longest
@@ -90,7 +98,7 @@ class TestStringLengths < Minitest::Test
 
   def test_a_string_literal_of_the_longest_string_is_held_frozen_and_utf8
     answer = in_child(script(<<~RUBY))
-      source = String.new(long.(size, 97), encoding: Encoding::BINARY)
+      source = long.(size, 97, binary: true)
       field = text.(:OwnedFormatItem, source).deconstruct.first
       [
         field.bytesize, field.encoding.to_s, field.frozen?, field.equal?(source), field.getbyte(size - 1),
@@ -134,6 +142,35 @@ class TestStringLengths < Minitest::Test
     RUBY
 
     assert_equal [longest, [longest]], answer
+  end
+
+  # More than one piece: write_into slices what time wrote by each write
+  # call, and a slice of the longest String, not only the whole of it, ends
+  # the process where lengths are 32 bits.
+  def test_pieces_of_the_longest_string_time_wrote_are_written_to_a_sink_one_by_one
+    answer = in_child(script(<<~RUBY))
+      sink = Object.new
+      sink.instance_variable_set(:@pieces, [])
+      def sink.write(piece) = @pieces << [piece.bytesize, piece.getbyte(0), piece.getbyte(piece.bytesize - 1)]
+      count = Ferro::Time.const_get(:Arguments).write_into(sink, long.(size, 97), [1, size], size, nil)
+      [count, sink.instance_variable_get(:@pieces)]
+    RUBY
+
+    assert_equal [longest, [[1, 97, 97], [longest - 1, 0, 97]]], answer
+  end
+
+  # Ruby copies a String that has instance variables, as it copies a
+  # subclass's instance, through String#replace, which ends the process the
+  # same way, so a text argument with one is copied by the native layer too.
+  def test_a_string_literal_of_the_longest_string_with_an_instance_variable_is_held_frozen_and_utf8
+    answer = in_child(script(<<~RUBY))
+      source = long.(size, 97)
+      source.instance_variable_set(:@marked, true)
+      field = text.(:OwnedFormatItem, source).deconstruct.first
+      [field.bytesize, field.encoding.to_s, field.frozen?, field.equal?(source), field.instance_variables, source.bytesize]
+    RUBY
+
+    assert_equal [longest, "UTF-8", true, false, [], longest], answer
   end
 
   # The sink is a String: format_into appends to the caller's own, whatever
