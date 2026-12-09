@@ -16,46 +16,57 @@ require "test_helper"
 class TestScaling < Minitest::Test
   include UrlSuite
 
-  SMALL = 10_000
-  LARGE = 80_000
+  # Calls in each timed chunk, and chunks in a loop.
+  CHUNK = 1_000
+  CHUNKS = 80
 
-  # Eight times the calls cost about eight times as long in a loop whose
-  # calls each cost the same, and about 64 times as long in one whose calls
-  # each cost the URL's length. 24 sits near the geometric mean of the two
-  # (22.6), three times the first and well under the second: a loop that
-  # copied the whole Url took 57 times as long for 160000 calls as for
-  # 20000.
-  LIMIT = 24
+  # Chunks at each end of the loop that the comparison keeps the fastest of.
+  ENDS = 10
 
-  # How many times a test measures both loops before it fails.
+  # The loop's last chunks run on a URL about 15 times as long as its first
+  # chunks' (7.5 and 0.5 times CHUNKS * CHUNK pieces long, on average), so a
+  # call that copied the whole Url would cost them tens of times as much,
+  # and a call that writes onto the end costs them about the same. 4 is
+  # well above the second and well under the first.
+  LIMIT = 4
+
+  # How many times a test runs the loop before it fails.
   TRIES = 3
 
-  # Seconds to run +count+ calls of the block, which gets the call's number,
-  # on a value +fresh+ makes.
-  private def seconds(count, fresh)
+  # The seconds each chunk of CHUNK calls took, in a loop of CHUNKS chunks
+  # of calls of the block, which gets the call's number, on a value +fresh+
+  # makes.
+  private def chunk_seconds(fresh)
     value = fresh.call
-    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    count.times { |i| yield value, i }
-    Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    Array.new(CHUNKS) do |chunk|
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      CHUNK.times { |i| yield value, (chunk * CHUNK) + i }
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    end
   end
 
-  # Asserts that LARGE calls take less than LIMIT times as long as SMALL.
-  # The first loop is not measured, so the measured loops run with the
-  # code loaded and the allocator warm. Each try takes the shortest time
-  # yet for each size, since a pause the machine takes for other work only
-  # ever lengthens a loop, and the test ends at the first try under LIMIT.
+  # Asserts that the fastest of the loop's last chunks took less than LIMIT
+  # times as long as the fastest of its first. A chunk takes about a
+  # millisecond, so on a machine with more runnable processes than
+  # processors some chunk at each end still runs without a pause, and a
+  # pause only ever lengthens a chunk. The first loop is not measured, so
+  # the measured loops run with the code loaded and the allocator warm.
+  # The test ends at the first try under LIMIT. Two loops of different
+  # lengths timed as wholes took 55 and 75 times as long for eight times
+  # the calls on a loaded Mac, as pauses fell on the longer one
+  # (setdef/Ferro#369).
   private def assert_linear(what, fresh, &call)
-    seconds(SMALL, fresh, &call)
-    small = large = Float::INFINITY
+    chunk_seconds(fresh, &call)
+    ratio = Float::INFINITY
     TRIES.times do
-      small = [small, seconds(SMALL, fresh, &call)].min
-      large = [large, seconds(LARGE, fresh, &call)].min
-      break if large / small < LIMIT
+      chunks = chunk_seconds(fresh, &call)
+      ratio = chunks.last(ENDS).min / chunks.first(ENDS).min
+      break if ratio < LIMIT
     end
 
-    assert_operator large / small, :<, LIMIT,
-      "#{what}: #{LARGE} calls took #{large.round(3)} s and #{SMALL} took #{small.round(3)} s, " \
-        "#{(large / small).round(1)} times as long for #{LARGE / SMALL} times the calls"
+    assert_operator ratio, :<, LIMIT,
+      "#{what}: the fastest of the last #{ENDS} chunks of #{CHUNK} calls took #{ratio.round(1)} times as long " \
+        "as the fastest of the first #{ENDS}"
   end
 
   def test_append_pair_on_a_url_costs_the_same_for_every_pair
