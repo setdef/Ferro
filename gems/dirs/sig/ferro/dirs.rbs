@@ -261,11 +261,11 @@ module Ferro
   module Dirs
     # Answers the path to the user's home folder, or `nil`.
     #
-    # | Platform | Value                | Example        |
-    # | -------- | -------------------- | -------------- |
-    # | Linux    | `$HOME`              | /home/alice    |
-    # | macOS    | `$HOME`              | /Users/Alice   |
-    # | Windows  | `{FOLDERID_Profile}` | C:\Users\Alice |
+    # | Platform | Value                | Example          |
+    # | -------- | -------------------- | ---------------- |
+    # | Linux    | `$HOME`              | `/home/alice`    |
+    # | macOS    | `$HOME`              | `/Users/Alice`   |
+    # | Windows  | `{FOLDERID_Profile}` | `C:\Users\Alice` |
     #
     # On Linux and macOS:
     #
@@ -314,11 +314,11 @@ module Ferro
 
     # Answers the path to the user's cache folder, or `nil`.
     #
-    # | Platform | Value                               | Example                      |
-    # | -------- | ----------------------------------- | ---------------------------- |
-    # | Linux    | `$XDG_CACHE_HOME` or `$HOME`/.cache | /home/alice/.cache           |
-    # | macOS    | `$HOME`/Library/Caches              | /Users/Alice/Library/Caches  |
-    # | Windows  | `{FOLDERID_LocalAppData}`           | C:\Users\Alice\AppData\Local |
+    # | Platform | Value                               | Example                        |
+    # | -------- | ----------------------------------- | ------------------------------ |
+    # | Linux    | `$XDG_CACHE_HOME` or `$HOME`/.cache | `/home/alice/.cache`           |
+    # | macOS    | `$HOME`/Library/Caches              | `/Users/Alice/Library/Caches`  |
+    # | Windows  | `{FOLDERID_LocalAppData}`           | `C:\Users\Alice\AppData\Local` |
     #
     # A cache holds files your app can make again. On Linux, the method
     # answers `$XDG_CACHE_HOME` where it holds an absolute path, and
@@ -344,11 +344,11 @@ module Ferro
 
     # Answers the path to the user's config folder, or `nil`.
     #
-    # | Platform | Value                                 | Example                                  |
-    # | -------- | ------------------------------------- | ---------------------------------------- |
-    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config                      |
-    # | macOS    | `$HOME`/Library/Application Support   | /Users/Alice/Library/Application Support |
-    # | Windows  | `{FOLDERID_RoamingAppData}`           | C:\Users\Alice\AppData\Roaming           |
+    # | Platform | Value                                 | Example                                    |
+    # | -------- | ------------------------------------- | ------------------------------------------ |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | `/home/alice/.config`                      |
+    # | macOS    | `$HOME`/Library/Application Support   | `/Users/Alice/Library/Application Support` |
+    # | Windows  | `{FOLDERID_RoamingAppData}`           | `C:\Users\Alice\AppData\Roaming`           |
     #
     # On Linux, the method answers `$XDG_CONFIG_HOME` where it holds an
     # absolute path, and otherwise `.config` under the home folder
@@ -376,11 +376,11 @@ module Ferro
 
     # Answers the path to the user's local config folder, or `nil`.
     #
-    # | Platform | Value                                 | Example                                  |
-    # | -------- | ------------------------------------- | ---------------------------------------- |
-    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config                      |
-    # | macOS    | `$HOME`/Library/Application Support   | /Users/Alice/Library/Application Support |
-    # | Windows  | `{FOLDERID_LocalAppData}`             | C:\Users\Alice\AppData\Local             |
+    # | Platform | Value                                 | Example                                    |
+    # | -------- | ------------------------------------- | ------------------------------------------ |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | `/home/alice/.config`                      |
+    # | macOS    | `$HOME`/Library/Application Support   | `/Users/Alice/Library/Application Support` |
+    # | Windows  | `{FOLDERID_LocalAppData}`             | `C:\Users\Alice\AppData\Local`             |
     #
     # The local config folder holds settings for this machine alone,
     # which should not roam with the user. It differs from
@@ -403,11 +403,11 @@ module Ferro
 
     # Answers the path to the user's data folder, or `nil`.
     #
-    # | Platform | Value                                    | Example                                  |
-    # | -------- | ---------------------------------------- | ---------------------------------------- |
-    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | /home/alice/.local/share                 |
-    # | macOS    | `$HOME`/Library/Application Support      | /Users/Alice/Library/Application Support |
-    # | Windows  | `{FOLDERID_RoamingAppData}`              | C:\Users\Alice\AppData\Roaming           |
+    # | Platform | Value                                    | Example                                    |
+    # | -------- | ---------------------------------------- | ------------------------------------------ |
+    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | `/home/alice/.local/share`                 |
+    # | macOS    | `$HOME`/Library/Application Support      | `/Users/Alice/Library/Application Support` |
+    # | Windows  | `{FOLDERID_RoamingAppData}`              | `C:\Users\Alice\AppData\Roaming`           |
     #
     # The data folder holds files your app makes and keeps. On Linux, the
     # method answers `$XDG_DATA_HOME` where it holds an absolute path, and
@@ -433,11 +433,11 @@ module Ferro
 
     # Answers the path to the user's local data folder, or `nil`.
     #
-    # | Platform | Value                                    | Example                                  |
-    # | -------- | ---------------------------------------- | ---------------------------------------- |
-    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | /home/alice/.local/share                 |
-    # | macOS    | `$HOME`/Library/Application Support      | /Users/Alice/Library/Application Support |
-    # | Windows  | `{FOLDERID_LocalAppData}`                | C:\Users\Alice\AppData\Local             |
+    # | Platform | Value                                    | Example                                    |
+    # | -------- | ---------------------------------------- | ------------------------------------------ |
+    # | Linux    | `$XDG_DATA_HOME` or `$HOME`/.local/share | `/home/alice/.local/share`                 |
+    # | macOS    | `$HOME`/Library/Application Support      | `/Users/Alice/Library/Application Support` |
+    # | Windows  | `{FOLDERID_LocalAppData}`                | `C:\Users\Alice\AppData\Local`             |
     #
     # The local data folder holds files for this machine alone, which
     # should not roam with the user. It differs from Ferro::Dirs.data_dir
@@ -460,11 +460,11 @@ module Ferro
 
     # Answers the path to the user's executable folder, or `nil`.
     #
-    # | Platform | Value                                                            | Example                |
-    # | -------- | ---------------------------------------------------------------- | ---------------------- |
-    # | Linux    | `$XDG_BIN_HOME` or `$XDG_DATA_HOME`/../bin or `$HOME`/.local/bin | /home/alice/.local/bin |
-    # | macOS    | –                                                                | –                      |
-    # | Windows  | –                                                                | –                      |
+    # | Platform | Value                                                            | Example                  |
+    # | -------- | ---------------------------------------------------------------- | ------------------------ |
+    # | Linux    | `$XDG_BIN_HOME` or `$XDG_DATA_HOME`/../bin or `$HOME`/.local/bin | `/home/alice/.local/bin` |
+    # | macOS    | –                                                                | –                        |
+    # | Windows  | –                                                                | –                        |
     #
     # The executable folder is where a user installs programs for
     # themselves. Only Linux commonly has one, so the method answers `nil`
@@ -492,11 +492,11 @@ module Ferro
 
     # Answers the path to the user's preference folder, or `nil`.
     #
-    # | Platform | Value                                 | Example                          |
-    # | -------- | ------------------------------------- | -------------------------------- |
-    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config              |
-    # | macOS    | `$HOME`/Library/Preferences           | /Users/Alice/Library/Preferences |
-    # | Windows  | `{FOLDERID_RoamingAppData}`           | C:\Users\Alice\AppData\Roaming   |
+    # | Platform | Value                                 | Example                            |
+    # | -------- | ------------------------------------- | ---------------------------------- |
+    # | Linux    | `$XDG_CONFIG_HOME` or `$HOME`/.config | `/home/alice/.config`              |
+    # | macOS    | `$HOME`/Library/Preferences           | `/Users/Alice/Library/Preferences` |
+    # | Windows  | `{FOLDERID_RoamingAppData}`           | `C:\Users\Alice\AppData\Roaming`   |
     #
     # On Linux and Windows the method answers the same folder as
     # Ferro::Dirs.config_dir, by the same rules. On macOS it answers
@@ -525,11 +525,11 @@ module Ferro
     # sockets or named pipes, which the system is expected to remove when
     # the user's session ends.
     #
-    # | Platform | Value              | Example         |
-    # | -------- | ------------------ | --------------- |
-    # | Linux    | `$XDG_RUNTIME_DIR` | /run/user/1001/ |
-    # | macOS    | –                  | –               |
-    # | Windows  | –                  | –               |
+    # | Platform | Value              | Example           |
+    # | -------- | ------------------ | ----------------- |
+    # | Linux    | `$XDG_RUNTIME_DIR` | `/run/user/1001/` |
+    # | macOS    | –                  | –                 |
+    # | Windows  | –                  | –                 |
     #
     # On Linux, the method answers `$XDG_RUNTIME_DIR` where it holds an
     # absolute path, and `nil` otherwise: there is no folder to fall back
@@ -558,11 +558,11 @@ module Ferro
     # enough to copy between machines, unlike the config, preference, and
     # data folders.
     #
-    # | Platform | Value                                     | Example                  |
-    # | -------- | ----------------------------------------- | ------------------------ |
-    # | Linux    | `$XDG_STATE_HOME` or `$HOME`/.local/state | /home/alice/.local/state |
-    # | macOS    | –                                         | –                        |
-    # | Windows  | –                                         | –                        |
+    # | Platform | Value                                     | Example                    |
+    # | -------- | ----------------------------------------- | -------------------------- |
+    # | Linux    | `$XDG_STATE_HOME` or `$HOME`/.local/state | `/home/alice/.local/state` |
+    # | macOS    | –                                         | –                          |
+    # | Windows  | –                                         | –                          |
     #
     # On Linux, the method answers `$XDG_STATE_HOME` where it holds an
     # absolute path, and otherwise `.local/state` under the home folder
@@ -589,11 +589,11 @@ module Ferro
 
     # Answers the path to the user's audio folder, or `nil`.
     #
-    # | Platform | Value              | Example              |
-    # | -------- | ------------------ | -------------------- |
-    # | Linux    | `XDG_MUSIC_DIR`    | /home/alice/Music    |
-    # | macOS    | `$HOME`/Music      | /Users/Alice/Music   |
-    # | Windows  | `{FOLDERID_Music}` | C:\Users\Alice\Music |
+    # | Platform | Value              | Example                |
+    # | -------- | ------------------ | ---------------------- |
+    # | Linux    | `XDG_MUSIC_DIR`    | `/home/alice/Music`    |
+    # | macOS    | `$HOME`/Music      | `/Users/Alice/Music`   |
+    # | Windows  | `{FOLDERID_Music}` | `C:\Users\Alice\Music` |
     #
     # On Linux, `XDG_MUSIC_DIR` is a line of `user-dirs.dirs`, as for every
     # folder a person sees in a file manager ([the User folders on Linux
@@ -616,11 +616,11 @@ module Ferro
 
     # Answers the path to the user's desktop folder, or `nil`.
     #
-    # | Platform | Value                | Example                |
-    # | -------- | -------------------- | ---------------------- |
-    # | Linux    | `XDG_DESKTOP_DIR`    | /home/alice/Desktop    |
-    # | macOS    | `$HOME`/Desktop      | /Users/Alice/Desktop   |
-    # | Windows  | `{FOLDERID_Desktop}` | C:\Users\Alice\Desktop |
+    # | Platform | Value                | Example                  |
+    # | -------- | -------------------- | ------------------------ |
+    # | Linux    | `XDG_DESKTOP_DIR`    | `/home/alice/Desktop`    |
+    # | macOS    | `$HOME`/Desktop      | `/Users/Alice/Desktop`   |
+    # | Windows  | `{FOLDERID_Desktop}` | `C:\Users\Alice\Desktop` |
     #
     # On Linux, `XDG_DESKTOP_DIR` is a line of `user-dirs.dirs` ([the User
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
@@ -642,11 +642,11 @@ module Ferro
 
     # Answers the path to the user's document folder, or `nil`.
     #
-    # | Platform | Value                  | Example                  |
-    # | -------- | ---------------------- | ------------------------ |
-    # | Linux    | `XDG_DOCUMENTS_DIR`    | /home/alice/Documents    |
-    # | macOS    | `$HOME`/Documents      | /Users/Alice/Documents   |
-    # | Windows  | `{FOLDERID_Documents}` | C:\Users\Alice\Documents |
+    # | Platform | Value                  | Example                    |
+    # | -------- | ---------------------- | -------------------------- |
+    # | Linux    | `XDG_DOCUMENTS_DIR`    | `/home/alice/Documents`    |
+    # | macOS    | `$HOME`/Documents      | `/Users/Alice/Documents`   |
+    # | Windows  | `{FOLDERID_Documents}` | `C:\Users\Alice\Documents` |
     #
     # On Linux, `XDG_DOCUMENTS_DIR` is a line of `user-dirs.dirs` ([the User
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
@@ -671,11 +671,11 @@ module Ferro
 
     # Answers the path to the user's download folder, or `nil`.
     #
-    # | Platform | Value                  | Example                  |
-    # | -------- | ---------------------- | ------------------------ |
-    # | Linux    | `XDG_DOWNLOAD_DIR`     | /home/alice/Downloads    |
-    # | macOS    | `$HOME`/Downloads      | /Users/Alice/Downloads   |
-    # | Windows  | `{FOLDERID_Downloads}` | C:\Users\Alice\Downloads |
+    # | Platform | Value                  | Example                    |
+    # | -------- | ---------------------- | -------------------------- |
+    # | Linux    | `XDG_DOWNLOAD_DIR`     | `/home/alice/Downloads`    |
+    # | macOS    | `$HOME`/Downloads      | `/Users/Alice/Downloads`   |
+    # | Windows  | `{FOLDERID_Downloads}` | `C:\Users\Alice\Downloads` |
     #
     # On Linux, `XDG_DOWNLOAD_DIR` is a line of `user-dirs.dirs` ([the User
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
@@ -697,11 +697,11 @@ module Ferro
 
     # Answers the path to the user's font folder, or `nil`.
     #
-    # | Platform | Value                                                | Example                        |
-    # | -------- | ---------------------------------------------------- | ------------------------------ |
-    # | Linux    | `$XDG_DATA_HOME`/fonts or `$HOME`/.local/share/fonts | /home/alice/.local/share/fonts |
-    # | macOS    | `$HOME/Library/Fonts`                                | /Users/Alice/Library/Fonts     |
-    # | Windows  | –                                                    | –                              |
+    # | Platform | Value                                                | Example                          |
+    # | -------- | ---------------------------------------------------- | -------------------------------- |
+    # | Linux    | `$XDG_DATA_HOME`/fonts or `$HOME`/.local/share/fonts | `/home/alice/.local/share/fonts` |
+    # | macOS    | `$HOME/Library/Fonts`                                | `/Users/Alice/Library/Fonts`     |
+    # | Windows  | –                                                    | –                                |
     #
     # The font folder is where a user installs fonts for themselves. On
     # Linux it is `fonts` under Ferro::Dirs.data_dir. Windows has no such
@@ -723,11 +723,11 @@ module Ferro
 
     # Answers the path to the user's picture folder, or `nil`.
     #
-    # | Platform | Value                 | Example                 |
-    # | -------- | --------------------- | ----------------------- |
-    # | Linux    | `XDG_PICTURES_DIR`    | /home/alice/Pictures    |
-    # | macOS    | `$HOME`/Pictures      | /Users/Alice/Pictures   |
-    # | Windows  | `{FOLDERID_Pictures}` | C:\Users\Alice\Pictures |
+    # | Platform | Value                 | Example                   |
+    # | -------- | --------------------- | ------------------------- |
+    # | Linux    | `XDG_PICTURES_DIR`    | `/home/alice/Pictures`    |
+    # | macOS    | `$HOME`/Pictures      | `/Users/Alice/Pictures`   |
+    # | Windows  | `{FOLDERID_Pictures}` | `C:\Users\Alice\Pictures` |
     #
     # On Linux, `XDG_PICTURES_DIR` is a line of `user-dirs.dirs` ([the User
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
@@ -749,11 +749,11 @@ module Ferro
 
     # Answers the path to the user's public folder, or `nil`.
     #
-    # | Platform | Value                 | Example             |
-    # | -------- | --------------------- | ------------------- |
-    # | Linux    | `XDG_PUBLICSHARE_DIR` | /home/alice/Public  |
-    # | macOS    | `$HOME`/Public        | /Users/Alice/Public |
-    # | Windows  | `{FOLDERID_Public}`   | C:\Users\Public     |
+    # | Platform | Value                 | Example               |
+    # | -------- | --------------------- | --------------------- |
+    # | Linux    | `XDG_PUBLICSHARE_DIR` | `/home/alice/Public`  |
+    # | macOS    | `$HOME`/Public        | `/Users/Alice/Public` |
+    # | Windows  | `{FOLDERID_Public}`   | `C:\Users\Public`     |
     #
     # The public folder holds files a user shares with other users of the
     # machine. On Windows it is one folder for every user, outside the
@@ -778,11 +778,11 @@ module Ferro
 
     # Answers the path to the user's template folder, or `nil`.
     #
-    # | Platform | Value                  | Example                                                    |
-    # | -------- | ---------------------- | ---------------------------------------------------------- |
-    # | Linux    | `XDG_TEMPLATES_DIR`    | /home/alice/Templates                                      |
-    # | macOS    | –                      | –                                                          |
-    # | Windows  | `{FOLDERID_Templates}` | C:\Users\Alice\AppData\Roaming\Microsoft\Windows\Templates |
+    # | Platform | Value                  | Example                                                      |
+    # | -------- | ---------------------- | ------------------------------------------------------------ |
+    # | Linux    | `XDG_TEMPLATES_DIR`    | `/home/alice/Templates`                                      |
+    # | macOS    | –                      | –                                                            |
+    # | Windows  | `{FOLDERID_Templates}` | `C:\Users\Alice\AppData\Roaming\Microsoft\Windows\Templates` |
     #
     # The template folder holds the documents a file manager offers to
     # make a new file from. macOS has none, so the method answers `nil`
@@ -807,11 +807,11 @@ module Ferro
 
     # Answers the path to the user's video folder, or `nil`.
     #
-    # | Platform | Value               | Example               |
-    # | -------- | ------------------- | --------------------- |
-    # | Linux    | `XDG_VIDEOS_DIR`    | /home/alice/Videos    |
-    # | macOS    | `$HOME`/Movies      | /Users/Alice/Movies   |
-    # | Windows  | `{FOLDERID_Videos}` | C:\Users\Alice\Videos |
+    # | Platform | Value               | Example                 |
+    # | -------- | ------------------- | ----------------------- |
+    # | Linux    | `XDG_VIDEOS_DIR`    | `/home/alice/Videos`    |
+    # | macOS    | `$HOME`/Movies      | `/Users/Alice/Movies`   |
+    # | Windows  | `{FOLDERID_Videos}` | `C:\Users\Alice\Videos` |
     #
     # On Linux, `XDG_VIDEOS_DIR` is a line of `user-dirs.dirs` ([the User
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
