@@ -15,7 +15,16 @@ require "tmpdir"
 class TestTestWatchdog < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # Four workers, so parallel tests run together on a machine with one core.
+  # A folder in /dev/shm, which is memory, where there is one, and else in the
+  # system's temporary folder. A child that creates or appends to a file on
+  # the disk the pre-push hook saturates waits for it, and these children
+  # create the lock and write the log inside a test whose limit is 2 s: one
+  # held its test for 18 s that way (setdef/Ferro#334, setdef/Ferro#369).
+  private def in_memory_dir(&)
+    parent = File.writable?("/dev/shm") ? "/dev/shm" : Dir.tmpdir
+    Dir.mktmpdir("ferro-memory-lock", parent, &)
+  end
+
   # Four workers, so parallel tests run together on a machine with one core.
   private def run_suite(body, env = {})
     script = %(require "tasks/test_watchdog"; require "minitest/autorun"; class TestFixture < Minitest::Test; #{body}; end)
@@ -105,7 +114,7 @@ class TestTestWatchdog < Minitest::Test
   # hold it together, and the one that waits must not be ended for the wait,
   # which with its own 1.5 s would pass the limit.
   def test_one_process_waits_for_the_memory_lock_and_the_wait_is_not_its_tests_time
-    Dir.mktmpdir("ferro-memory-lock") do |dir|
+    in_memory_dir do |dir|
       log = File.join(dir, "log")
       body = "def test_holds; TestWatchdog.exclusive_memory { " \
         "File.write(#{log.dump}, \"in\\n\", mode: \"a\"); sleep 1.5; File.write(#{log.dump}, \"out\\n\", mode: \"a\") }; assert true; end"
@@ -121,7 +130,7 @@ class TestTestWatchdog < Minitest::Test
   # The lock is a file's, so a test process that ends while it holds the
   # lock, killed at its limit, frees it for the next.
   def test_a_process_ended_while_it_holds_the_memory_lock_frees_it
-    Dir.mktmpdir("ferro-memory-lock") do |dir|
+    in_memory_dir do |dir|
       env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
       hung, = run_suite("def test_hangs; TestWatchdog.exclusive_memory { sleep 30 }; end", env)
       output, status = run_suite("def test_takes_it; TestWatchdog.exclusive_memory { assert true }; end", env)
