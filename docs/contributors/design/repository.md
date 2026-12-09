@@ -213,14 +213,34 @@ RubyGems.org stays a human step.
 A release is a tag on a `trunk` commit whose CI run passed, and
 [Cutter](https://github.com/setdef/Cutter) publishes it from the tag's
 run. A run that left the gem out passed for it too, as of the gem's
-base ([`gate.md`](gate.md), "Releasing a gem a run left out"). Nothing
-commits before the tag, so a release waits on no commit, wherever `trunk`
-has moved. Cutter takes the version from the gem's
-CHANGELOG by its markers alone, so judging that an entry breaks
-something is the writer's job, when the entry is written. The tag task
-refuses what it can tell Cutter would stop, since a stopped tag uses its
-version up, and leaves the version to the run's summary, rather than
-work it out a second way that could disagree.
+base ([`gate.md`](gate.md), "Releasing a gem a run left out"). Cutter
+takes the version from the gem's CHANGELOG by its markers alone, so
+judging that an entry breaks something is the writer's job, when the
+entry is written. The tag task refuses what it can tell Cutter would
+stop, since a stopped tag uses its version up, and leaves the version to
+the run's summary, rather than work it out a second way that could
+disagree.
+
+A tag's tree states the version it is tagged as, on every line that
+states the gem's version: in `version.rb`, the crate's `Cargo.toml`, the
+gem's entries in its `Cargo.lock` and in the root `Gemfile.lock`, and
+each line of the README that holds the release's tag or gem file.
+Bundler installs a gem from its tag as a git source, the way each
+README's install line shows, and the gem it installs reports the version
+its `version.rb` states
+([#290](https://github.com/setdef/Ferro/issues/290)). So
+`.config/cutter.yml` lists each of those lines, and when a passing run
+on `trunk` previews a version that a gem's lines don't state, Cutter
+writes it into them in a commit of its own, such as `chore: write
+ferro-url/v0.16.0 into the version files`. The tag goes on that commit
+or a later one: a release waits for one more `trunk` run, the version
+commit's, and the tag task refuses a commit whose `version.rb` states
+another version. Cutter writes the version whether or not anyone tags it
+soon, so from the version commit until the tag, the install line of
+`trunk`'s README holds a tag that doesn't exist yet. The record commit
+only dates the CHANGELOG: a command that raised the files after the
+release would write the released version over a higher one that a later
+version commit wrote.
 
 The tag's run does only the work the release needs: Cutter's version
 job, the tagged gem's precompiled build, `package`, and `release`. The

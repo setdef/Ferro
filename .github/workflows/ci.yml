@@ -493,10 +493,10 @@ jobs:
           install_args: ruby rust
           cache: false
 
-      # A gem's own files name the release before the one the run makes,
-      # since Cutter raises the version once it has released, so each gem
-      # the run releases is built with the version its release tag names
-      # (tasks/version_files.rb).
+      # A gem's own files name the release before the one the run makes
+      # until Cutter's version commit writes the new version into them, so
+      # each gem the run releases is built with the version its release
+      # tag names (tasks/version_files.rb).
       - name: Write each released gem's version into its files
         if: env.GEMS != '' && env.RELEASES != ''
         run: for tag in $RELEASES; do ruby tasks/version_files.rb "$tag"; done
@@ -1019,10 +1019,10 @@ jobs:
         with:
           ruby-version: "4.0"
 
-      # A gem's own files name the release before the one the run makes,
-      # since Cutter raises the version once it has released, so each gem
-      # the run releases is built with the version its release tag names
-      # (tasks/version_files.rb).
+      # A gem's own files name the release before the one the run makes
+      # until Cutter's version commit writes the new version into them, so
+      # each gem the run releases is built with the version its release
+      # tag names (tasks/version_files.rb).
       - name: Write each released gem's version into its files
         if: env.GEMS != '' && env.RELEASES != ''
         run: for tag in $RELEASES; do ruby tasks/version_files.rb "$tag"; done
@@ -1163,13 +1163,13 @@ jobs:
   # Cutter releases a gem when CI runs for its tag: it checks that every
   # other job of the run passed and that the tag's version is the one the
   # gem's CHANGELOG at the tagged commit calls for, publishes the release
-  # artifact as a GitHub Release, and records the release on trunk: it
-  # dates the CHANGELOG's entries and runs the record command, which raises
-  # the gem's version files to the version released. Its settings are in
-  # .config/cutter.yml
-  # (docs/contributors/design/repository.md, "Versions and releases"). A
-  # run for trunk publishes nothing, and its summary says which version
-  # each gem would release as. A tag that a check stops files an issue
+  # artifact as a GitHub Release, and records the release on trunk, where
+  # it dates the CHANGELOG's entries. A run for trunk publishes nothing,
+  # and its summary says which version each gem would release as; when
+  # the gem's version files state a lower one, Cutter writes it into them
+  # in a commit of its own, which the tag then goes on or after. Its
+  # settings, with each gem's version files, are in .config/cutter.yml
+  # (docs/contributors/design/repository.md, "Versions and releases"). A tag that a check stops files an issue
   # and the run passes, so the job's published output says whether a
   # release went out. One job names every gem, since Cutter counts
   # each other job of the run, a second release job too. The job runs

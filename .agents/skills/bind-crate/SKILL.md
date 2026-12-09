@@ -148,7 +148,8 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
 - Hand off with the commit-session skill.
 - A new gem starts at `0.1.0` with its entries under Unreleased, and
   its README's install line has the tag `ferro-<name>/v0.1.0`. Add its
-  line to the `packages` input of CI's `release` job. With no release
+  package to `.config/cutter.yml`, with every line that states its
+  version under `version-files`. With no release
   before it, Cutter releases it as `0.1.0`: once a `trunk` run passes,
   `rake release:<name>:tag[0.1.0,COMMIT]` tags the commit (AGENTS.md,
   "Committing").

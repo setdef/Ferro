@@ -67,6 +67,7 @@ class Release
   # [root] The repository root.
   # [name] The gem's name, such as <tt>ferro-arboard</tt>.
   # [dir] The gem's directory, relative to +root+.
+  # [version_file] The gem's version.rb, relative to +dir+.
   # [version] The version to release, as version.rb writes it.
   # [scope] The gem's commit scope, such as <tt>arboard</tt>.
   # [runner] Runs one command (an Array) in a directory; returns whether
@@ -76,12 +77,13 @@ class Release
   #   network.
   # [stamp] Given a checkout of the tag, writes the version into its gem's
   #   files (VersionFiles), or nil to build the checkout as it is.
-  def initialize(root:, name:, dir:, version:, scope:, runner: -> (command, chdir:) { system(*command, chdir:) },
+  def initialize(root:, name:, dir:, version_file:, version:, scope:, runner: -> (command, chdir:) { system(*command, chdir:) },
     published_versions: PUBLISHED_VERSIONS, stamp: nil
   )
     @root = root
     @name = name
     @dir = dir
+    @version_file = version_file
     @version = version
     @scope = scope
     @runner = runner
@@ -115,13 +117,17 @@ class Release
   # the tag.
   #
   # Cutter releases a tag whose CI run passes, at the version the CHANGELOG
-  # at its commit calls for, and stops at any other; a tag never moves, so
-  # one it stopped at uses its version up. So this raises Failure, before
-  # running anything, unless the version is X.Y.Z, the one form Cutter
-  # releases, and above every tag of the gem here and on origin, +commit+ is
-  # on origin's trunk, and the CHANGELOG at +commit+ lists an entry under
-  # Unreleased. Which version the CHANGELOG calls for, and whether CI passed
-  # +commit+, the run's release job says: the caller reads it there.
+  # at its commit calls for, from a tree whose version files state that
+  # version, and stops at any other; a tag never moves, so one it stopped
+  # at uses its version up. So this raises Failure, before running
+  # anything, unless the version is X.Y.Z, the one form Cutter releases,
+  # and above every tag of the gem here and on origin, +commit+ is on
+  # origin's trunk, the CHANGELOG at +commit+ lists an entry under
+  # Unreleased, and version.rb at +commit+ states the version. Cutter
+  # writes every version file in one commit, and the gate holds the others
+  # to version.rb, so version.rb stands for them all. Which version the
+  # CHANGELOG calls for, and whether CI passed +commit+, the run's release
+  # job says: the caller reads it there.
   def tag_commit!(commit)
     unless @version.match?(/\A\d+\.\d+\.\d+\z/)
       raise Failure, "Cutter releases a version of three numbers, such as 0.2.0, not #{@version}"
@@ -138,6 +144,7 @@ class Release
     raise Failure, "#{commit} is not on origin's #{BRANCH}, where Cutter releases from" unless status.success?
 
     check_untagged!(sha)
+    check_stated!(sha)
     [
       ["git", "tag", "--annotate", tag, sha, "--message", "#{@name} #{@version}"],
       ["git", "push", "origin", "refs/tags/#{tag}"],
@@ -151,9 +158,9 @@ class Release
   # RubyGems.org does not have the version. Then it checks the tag out into
   # <tt>tmp/push/</tt> as a git worktree (the gemspec lists its files with
   # <tt>git ls-files</tt>), builds the gem there, pushes it, and removes the
-  # checkout. A tag Cutter released holds the version before it, since
-  # Cutter raises the version after the release, so the checkout gets the
-  # tag's version first, as the tag's CI run built it. It needs no
+  # checkout. A tag released before Cutter wrote a gem's version files
+  # ahead of its release holds the version before it, so the checkout gets
+  # the tag's version first, as the tag's CI run built it. It needs no
   # particular branch and no clean tree.
   def push!
     raise Failure, "origin does not have #{tag}; tag it with rake release:#{@scope}:tag[#{@version},COMMIT] first" if remote_tag.empty?
@@ -213,6 +220,17 @@ class Release
     raise Failure, "#{path} at #{sha[0, 7]} lists nothing under Unreleased, and Cutter releases only what it lists"
   rescue Changelog::Failure => e
     raise Failure, e.message
+  end
+
+  # Refuses a commit whose version.rb states another version than this
+  # release's.
+  private def check_stated!(sha)
+    path = File.join(@dir, @version_file)
+    stated = git("show", "#{sha}:#{path}")[/(?<=VERSION = ")[^"]+(?=")/]
+    return if stated == @version
+
+    raise Failure, "#{path} at #{sha[0, 7]} states #{stated || 'no VERSION'}, and Cutter releases a tag only where the " \
+      "gem's version files state its version: tag the commit at which Cutter wrote #{@version} into them, or one after it"
   end
 
   # Yields a clean checkout of +revision+ under <tt>tmp/push/</tt>, and

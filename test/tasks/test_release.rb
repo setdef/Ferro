@@ -17,9 +17,13 @@ class TestRelease < Minitest::Test
   # An annotated tag needs a tagger; a CI runner has no git identity.
   IDENTITY = { "GIT_COMMITTER_NAME" => "Test", "GIT_COMMITTER_EMAIL" => "test@example.com" }.freeze
 
+  # The demo gem's version.rb, relative to the repository.
+  VERSION_FILE = "gems/demo/lib/ferro/demo/version.rb"
+
   def setup
     @root = Dir.mktmpdir("release")
     write("gems/demo/CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-10-24\n\n- First.\n")
+    write(VERSION_FILE, version_rb("0.1.0"))
     git("init", "--quiet", "--initial-branch", "trunk")
     git("add", ".")
     git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "--message", "init")
@@ -40,6 +44,10 @@ class TestRelease < Minitest::Test
       out: File::NULL, err: File::NULL)
   end
 
+  private def version_rb(version)
+    %(module Ferro\n  module Demo\n    VERSION = "#{version}"\n  end\nend\n)
+  end
+
   private def output(*)
     IO.popen(["git", *, chdir: @root], err: File::NULL, &:read)
   end
@@ -51,7 +59,8 @@ class TestRelease < Minitest::Test
       @ran << [command, chdir]
       succeed == true || (succeed && succeed != command[1])
     end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version:, scope: "demo", runner:)
+    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
+      runner:)
   end
 
   def test_the_tag_names_the_gem
@@ -135,7 +144,8 @@ class TestRelease < Minitest::Test
       @ran << command
       system(IDENTITY, *command, chdir:, out: File::NULL, err: File::NULL)
     end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version:, scope: "demo", runner:)
+    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
+      runner:)
   end
 
   private def commit_release(version = "0.1.0")
@@ -156,6 +166,14 @@ class TestRelease < Minitest::Test
     output("rev-parse", "HEAD").strip
   end
 
+  # Cutter's version commit: the gem's version files raised to +version+.
+  private def commit_version(version)
+    write(VERSION_FILE, version_rb(version))
+    git("add", ".")
+    git("commit", "--quiet", "--message", "chore: write ferro-demo/v#{version} into the version files")
+    output("rev-parse", "HEAD").strip
+  end
+
   private def later_commit
     write("gems/demo/notes.md", "after the fix\n")
     git("add", ".")
@@ -166,19 +184,37 @@ class TestRelease < Minitest::Test
   # needs no subject of its own: Cutter records the release afterwards.
   def test_a_trunk_commit_is_tagged_for_cutter_and_only_the_tag_is_pushed
     with_origin do
-      fix = commit_fix
+      commit_fix
+      written = commit_version("0.1.1")
       later_commit
       git("push", "--quiet", "origin", "trunk", "refs/tags/ferro-demo/v0.1.0")
       trunk = output("rev-parse", "HEAD").strip
 
-      tagging_release(version: "0.1.1").tag_commit!(fix[0, 10])
+      tagging_release(version: "0.1.1").tag_commit!(written[0, 10])
 
       assert_equal [
-        ["git", "tag", "--annotate", "ferro-demo/v0.1.1", fix, "--message", "ferro-demo 0.1.1"],
+        ["git", "tag", "--annotate", "ferro-demo/v0.1.1", written, "--message", "ferro-demo 0.1.1"],
         ["git", "push", "origin", "refs/tags/ferro-demo/v0.1.1"],
       ], @ran
-      assert_equal fix, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.1^{commit}", chdir: @origin], &:read).strip
+      assert_equal written, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.1^{commit}", chdir: @origin], &:read).strip
       assert_equal trunk, IO.popen(["git", "rev-parse", "trunk", chdir: @origin], &:read).strip
+    end
+  end
+
+  # Cutter stops a tag whose tree doesn't state its version in each version
+  # file, and the tag would use the version up. Cutter writes the version
+  # into them in a commit after the one whose run previewed it.
+  def test_tagging_for_cutter_refuses_a_commit_whose_version_file_states_another_version
+    with_origin do
+      fix = commit_fix
+      commit_version("0.1.1")
+      git("push", "--quiet", "origin", "trunk")
+
+      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(fix) }
+
+      assert_equal "#{VERSION_FILE} at #{fix[0, 7]} states 0.1.0, and Cutter releases a tag only where the gem's " \
+        "version files state its version: tag the commit at which Cutter wrote 0.1.1 into them, or one after it", error.message
+      assert_empty @ran
     end
   end
 
@@ -288,8 +324,8 @@ class TestRelease < Minitest::Test
       @asked << name
       published
     end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version:, scope: "demo", runner:, published_versions: lookup,
-      stamp:)
+    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
+      runner:, published_versions: lookup, stamp:)
   end
 
   # A real package, so the release reads its version back as RubyGems does.
@@ -394,7 +430,8 @@ class TestRelease < Minitest::Test
       FileUtils.mkdir_p(File.dirname(package))
       File.write(package, "a stale package")
       silent = -> (command, chdir:) { @ran << [command, chdir]; true }
-      release = Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version: "0.1.0-pre.1", scope: "demo", runner: silent, published_versions: -> (_) { [] })
+      release = Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb",
+        version: "0.1.0-pre.1", scope: "demo", runner: silent, published_versions: -> (_) { [] })
 
       error = assert_raises(Release::Failure) { release.push! }
 

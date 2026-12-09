@@ -20,7 +20,8 @@ namespace :release do
   FERRO_GEMS.each do |gem|
     release = lambda do |version = gem.written_version|
       stamp = -> (checkout) { VersionFiles.new(root: checkout, gem:).write!(GemVersion.parse(version)) }
-      Release.new(root: Dir.pwd, name: gem.name, dir: gem.dir, version:, scope: gem.short_name, stamp:)
+      Release.new(root: Dir.pwd, name: gem.name, dir: gem.dir, version_file: gem.version_file, version:, scope: gem.short_name,
+        stamp:)
     end
 
     desc "Tag #{gem.name}/vX.Y.Z, push it, and push the gem to RubyGems (maintainer only)"

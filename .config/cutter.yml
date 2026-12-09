@@ -12,39 +12,331 @@
 # (test/tasks/test_ci_release.rb).
 release-without-tag: false
 
-# Each gem, by its tag prefix and CHANGELOG. Its version files are its
-# own to raise, after Cutter releases it, by the record command, so each
-# lists none: Cutter finds the version files of a package that lists
-# none, and would raise them before the release.
+# Each gem, by its tag prefix and CHANGELOG, with every line that states
+# its version: the lines tasks/version_files.rb rewrites. When a passing
+# run for trunk previews a version those lines don't state, Cutter writes
+# it into them in a commit of its own, so the tree of each release's tag
+# states its version (Cutter's docs/reference/release.md, "Version
+# files"). A README line is declared by the texts on either side of the
+# version, and Cutter writes the first line that holds them around a
+# version, so a declaration's texts must not stand around a version on
+# any line above the one it declares.
+# test/tasks/test_cutter_version_files.rb fails when a line that states a
+# gem's version has no declaration here, or a declaration finds another
+# line.
 packages:
   - prefix: ferro-arboard/
     changelog: gems/arboard/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/arboard/lib/ferro/arboard/version.rb
+        kind: version.rb
+      - path: gems/arboard/ext/ferro_arboard/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/arboard/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_arboard
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-arboard
+      - path: gems/arboard/README.rdoc
+        before: 'gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v'
+        after: '",'
+      - path: gems/arboard/README.rdoc
+        before: 'releases/tag/ferro-arboard/v'
+        after: ']'
+      - path: gems/arboard/README.rdoc
+        before: '<tt>ferro-arboard-'
+        after: '.gem</tt>'
+      - path: gems/arboard/README.rdoc
+        before: 'shasum -a 256 ferro-arboard-'
+        after: '.gem'
+      - path: gems/arboard/README.rdoc
+        before: 'Get-FileHash ferro-arboard-'
+        after: '.gem -Algorithm SHA256'
+      - path: gems/arboard/README.rdoc
+        before: 'gem install ferro-arboard-'
+        after: '.gem'
+      - path: gems/arboard/README.rdoc
+        before: 'gem install --no-document ferro-arboard-'
+        after: '.gem'
+      - path: gems/arboard/README.rdoc
+        before: 'gem install ferro-arboard-'
+        after: '.gem -- --features=wayland-data-control'
   - prefix: ferro-global_hotkey/
     changelog: gems/global_hotkey/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/global_hotkey/lib/ferro/global_hotkey/version.rb
+        kind: version.rb
+      - path: gems/global_hotkey/ext/ferro_global_hotkey/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/global_hotkey/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_global_hotkey
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-global_hotkey
+      - path: gems/global_hotkey/README.rdoc
+        before: 'gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v'
+        after: '",'
+      - path: gems/global_hotkey/README.rdoc
+        before: 'shasum -a 256 ferro-global_hotkey-'
+        after: '.gem'
+      - path: gems/global_hotkey/README.rdoc
+        before: 'Get-FileHash ferro-global_hotkey-'
+        after: '.gem'
+      - path: gems/global_hotkey/README.rdoc
+        before: 'gem install ferro-global_hotkey-'
+        after: '.gem'
+      - path: gems/global_hotkey/README.rdoc
+        before: 'gem install --no-document ferro-global_hotkey-'
+        after: '.gem'
   - prefix: ferro-idna/
     changelog: gems/idna/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/idna/lib/ferro/idna/version.rb
+        kind: version.rb
+      - path: gems/idna/ext/ferro_idna/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/idna/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_idna
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-idna
+      - path: gems/idna/README.rdoc
+        before: 'gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v'
+        after: '",'
+      - path: gems/idna/README.rdoc
+        before: 'shasum -a 256 ferro-idna-'
+        after: '.gem'
+      - path: gems/idna/README.rdoc
+        before: 'Get-FileHash ferro-idna-'
+        after: '.gem'
+      - path: gems/idna/README.rdoc
+        before: 'gem install ./ferro-idna-'
+        after: '.gem'
   - prefix: ferro-kdl/
     changelog: gems/kdl/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/kdl/lib/ferro/kdl/version.rb
+        kind: version.rb
+      - path: gems/kdl/ext/ferro_kdl/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/kdl/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_kdl
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-kdl
+      - path: gems/kdl/README.rdoc
+        before: 'gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v'
+        after: '",'
+      - path: gems/kdl/README.rdoc
+        before: 'releases/tag/ferro-kdl/v'
+        after: ']'
+      - path: gems/kdl/README.rdoc
+        before: 'sha256sum ferro-kdl-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/kdl/README.rdoc
+        before: 'sha256sum ferro-kdl-'
+        after: '-aarch64-linux-gnu.gem'
+      - path: gems/kdl/README.rdoc
+        before: 'shasum -a 256 ferro-kdl-'
+        after: '-arm64-darwin.gem'
+      - path: gems/kdl/README.rdoc
+        before: 'certutil -hashfile ferro-kdl-'
+        after: '-x64-mingw-ucrt.gem SHA256'
+      - path: gems/kdl/README.rdoc
+        before: 'gem install ./ferro-kdl-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/kdl/README.rdoc
+        before: 'gem install --no-document ./ferro-kdl-'
+        after: '.gem'
+      - path: gems/kdl/README.rdoc
+        before: 'gem install ferro-kdl-'
+        after: '.gem -- --features=v1'
+      - path: gems/kdl/README.rdoc
+        before: 'gem install ferro-kdl-'
+        after: '.gem -- --features=v1-fallback'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/notify_rust/lib/ferro/notify_rust/version.rb
+        kind: version.rb
+      - path: gems/notify_rust/ext/ferro_notify_rust/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/notify_rust/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_notify_rust
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-notify_rust
+      - path: gems/notify_rust/README.rdoc
+        before: 'gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v'
+        after: '",'
+      - path: gems/notify_rust/README.rdoc
+        before: 'releases/tag/ferro-notify_rust/v'
+        after: ']'
+      - path: gems/notify_rust/README.rdoc
+        before: '<tt>ferro-notify_rust-'
+        after: '.gem</tt>'
+      - path: gems/notify_rust/README.rdoc
+        before: 'shasum -a 256 ferro-notify_rust-'
+        after: '.gem'
+      - path: gems/notify_rust/README.rdoc
+        before: 'Get-FileHash ferro-notify_rust-'
+        after: '.gem -Algorithm SHA256'
+      - path: gems/notify_rust/README.rdoc
+        before: 'gem install --no-document --local ferro-notify_rust-'
+        after: '.gem'
+      - path: gems/notify_rust/README.rdoc
+        before: 'gem install --local ferro-notify_rust-'
+        after: '.gem -- --features=preview-macos-un'
+      - path: gems/notify_rust/README.rdoc
+        before: 'gem install --local ferro-notify_rust-'
+        after: '.gem -- --no-default-features --features=d'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/rfd/lib/ferro/rfd/version.rb
+        kind: version.rb
+      - path: gems/rfd/ext/ferro_rfd/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/rfd/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_rfd
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-rfd
+      - path: gems/rfd/README.rdoc
+        before: 'gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v'
+        after: '",'
+      - path: gems/rfd/README.rdoc
+        before: 'gem install ferro-rfd-'
+        after: '.gem'
+      - path: gems/rfd/README.rdoc
+        before: 'gem install --no-document ferro-rfd-'
+        after: '.gem'
+      - path: gems/rfd/README.rdoc
+        before: 'gem install ferro-rfd-'
+        after: '.gem -- --no-default-features --features=gtk3'
   - prefix: ferro-time/
     changelog: gems/time/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/time/lib/ferro/time/version.rb
+        kind: version.rb
+      - path: gems/time/ext/ferro_time/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/time/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_time
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-time
+      - path: gems/time/README.rdoc
+        before: 'gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v'
+        after: '",'
+      - path: gems/time/README.rdoc
+        before: '<tt>ferro-time-'
+        after: '.gem</tt>'
+      - path: gems/time/README.rdoc
+        before: 'releases/tag/ferro-time/v'
+        after: ']'
+      - path: gems/time/README.rdoc
+        before: '<tt>shasum -a 256 ferro-time-'
+        after: '.gem</tt>'
+      - path: gems/time/README.rdoc
+        before: '<tt>Get-FileHash ferro-time-'
+        after: '.gem</tt>'
+      - path: gems/time/README.rdoc
+        before: 'gem install ferro-time-'
+        after: '.gem'
+      - path: gems/time/README.rdoc
+        before: 'gem install --no-document ferro-time-'
+        after: '.gem'
+      - path: gems/time/README.rdoc
+        before: 'gem install ferro-time-'
+        after: '.gem -- --features=large-dates'
   - prefix: ferro-url/
     changelog: gems/url/CHANGELOG.md
-    version-files: []
+    version-files:
+      - path: gems/url/lib/ferro/url/version.rb
+        kind: version.rb
+      - path: gems/url/ext/ferro_url/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/url/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_url
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-url
+      - path: gems/url/README.rdoc
+        before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v'
+        after: '",'
+      - path: gems/url/README.rdoc
+        before: 'releases/tag/ferro-url/v'
+        after: ']'
+      - path: gems/url/README.rdoc
+        before: 'Linux on x86_64, with glibc  ferro-url-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/url/README.rdoc
+        before: 'Linux on arm64, with glibc   ferro-url-'
+        after: '-aarch64-linux-gnu.gem'
+      - path: gems/url/README.rdoc
+        before: 'Linux on x86_64, with musl   ferro-url-'
+        after: '-x86_64-linux-musl.gem'
+      - path: gems/url/README.rdoc
+        before: 'Linux on arm64, with musl    ferro-url-'
+        after: '-aarch64-linux-musl.gem'
+      - path: gems/url/README.rdoc
+        before: 'macOS on arm64               ferro-url-'
+        after: '-arm64-darwin.gem'
+      - path: gems/url/README.rdoc
+        before: 'Windows on x64               ferro-url-'
+        after: '-x64-mingw-ucrt.gem'
+      - path: gems/url/README.rdoc
+        before: 'Windows on arm64             ferro-url-'
+        after: '-aarch64-mingw-ucrt.gem'
+      - path: gems/url/README.rdoc
+        before: 'sha256sum ferro-url-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/url/README.rdoc
+        before: 'shasum -a 256 ferro-url-'
+        after: '-arm64-darwin.gem'
+      - path: gems/url/README.rdoc
+        before: 'certutil -hashfile ferro-url-'
+        after: '-x64-mingw-ucrt.gem SHA256'
+      - path: gems/url/README.rdoc
+        before: 'gem install ./ferro-url-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/url/README.rdoc
+        before: '<tt>ferro-url-'
+        after: '.gem</tt>'
+      - path: gems/url/README.rdoc
+        before: 'gem install --no-document ./ferro-url-'
+        after: '.gem'
   - prefix: ferro-usage_lib/
     changelog: gems/usage_lib/CHANGELOG.md
-    version-files: []
-
-# Raises the released gem's version files to the version released, in the
-# commit that records the release (tasks/version_files.rb).
-record-command: ruby tasks/version_files.rb "${CUTTER_TAG_PREFIX}v${CUTTER_VERSION}"
+    version-files:
+      - path: gems/usage_lib/lib/ferro/usage_lib/version.rb
+        kind: version.rb
+      - path: gems/usage_lib/ext/ferro_usage_lib/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/usage_lib/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_usage_lib
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-usage_lib
+      - path: gems/usage_lib/README.rdoc
+        before: 'gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v'
+        after: '",'
+      - path: gems/usage_lib/README.rdoc
+        before: 'gem install ferro-usage_lib-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/usage_lib/README.rdoc
+        before: 'gem install --no-document ferro-usage_lib-'
+        after: '.gem'
+      - path: gems/usage_lib/README.rdoc
+        before: 'gem install ferro-usage_lib-'
+        after: '.gem -- --features=validation,unstable_choices_env'

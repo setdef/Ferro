@@ -155,10 +155,7 @@ SPDX-SnippetEnd
 ++
 
 For a gem installed with <tt>gem install</tt>, leave out
-<tt>bundle exec</tt>. The gem file on a release's page prints that
-release's version. Installed by Bundler from a release's tag, the gem
-prints the version of the release before it, since the repository
-raises its version files only after a release is tagged.
+<tt>bundle exec</tt>.
 
 Bundler needs the +glob+, because the gemspec sits two folders down in
 the repository.

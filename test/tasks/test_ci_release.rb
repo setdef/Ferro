@@ -28,22 +28,13 @@ class TestCiRelease < Minitest::Test
     @settings = YAML.safe_load_file(SETTINGS)
   end
 
-  # Cutter's tag prefix and v start the gem's tags, so the record command
-  # hands tasks/version_files.rb a tag it reads.
+  # Cutter's tag prefix and v start the gem's tags, which
+  # tasks/version_files.rb reads.
   def test_each_gem_is_a_package_with_its_tag_prefix_and_changelog
     listed = @settings.fetch("packages").map { |package| [package.fetch("prefix"), package.fetch("changelog")] }
     expected = FERRO_GEMS.map { |ferro_gem| [ferro_gem.tag_prefix.delete_suffix("v"), "#{ferro_gem.dir}/#{ferro_gem.changelog}"] }
 
     assert_equal expected.sort, listed.sort
-  end
-
-  # Cutter finds the version files of a package that lists none, and writes
-  # them in a commit before the release, which the record command does after
-  # it, so each package lists its own.
-  def test_each_package_lists_its_version_files
-    @settings.fetch("packages").each do |package|
-      assert_kind_of Array, package["version-files"], package.fetch("prefix")
-    end
   end
 
   # A file that gives one of Cutter's settings makes Cutter ignore every
