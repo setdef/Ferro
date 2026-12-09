@@ -87,8 +87,8 @@ so `workspace = true` inheritance and a root lockfile would not ship.
 
 For the same reason, whatever several gems share in their build, each
 carries a copy of: the patched magnus, the changes to `extconf.rb`, the
-code that reads offered features. A reader who sees nine identical
-copies will want one shared file, and none can exist.
+code that reads offered features. A reader who sees the same copy in
+every gem will want one shared file, and none can exist.
 
 ### Exact crate versions
 
