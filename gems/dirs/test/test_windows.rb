@@ -50,6 +50,26 @@ class TestWindows < Minitest::Test
     end
   end
 
+  NATIVE = Dirs.const_get(:Native)
+
+  # A Windows path is UTF-16 and may hold a lone surrogate, which UTF-8
+  # cannot, so the String has U+FFFD there, as Dir.home's answer does
+  # (Ruby v4.0.10 win32/file.c:264-275). The private Native hook
+  # path_from_utf16 exists only in the repository's build (the test-hooks
+  # feature, .agents/skills/bind-crate/SKILL.md, Test hooks).
+  def test_a_lone_surrogate_in_a_path_becomes_the_replacement_character
+    path = NATIVE.__send__(:path_from_utf16, [0x43, 0x3a, 0x5c, 0xd800, 0x61, 0x5c, 0xdc00])
+
+    assert_equal "C:\\\uFFFDa\\\uFFFD", path
+    assert_equal Encoding::UTF_8, path.encoding
+    assert_predicate path, :valid_encoding?
+  end
+
+  # A surrogate pair is one character, not two replacements.
+  def test_a_surrogate_pair_in_a_path_is_one_character
+    assert_equal "C:\\\u{1F980}", NATIVE.__send__(:path_from_utf16, [0x43, 0x3a, 0x5c, 0xd83e, 0xdd80])
+  end
+
   # dirs reads no XDG variable on Windows.
   def test_four_folders_are_nil
     with_env("XDG_BIN_HOME" => "C:\\bin", "XDG_RUNTIME_DIR" => "C:\\run", "XDG_STATE_HOME" => "C:\\state",

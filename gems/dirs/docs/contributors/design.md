@@ -107,21 +107,28 @@ defines, so the gem has no `Error`.
 
 ### Test hooks
 
-No input reachable from Ruby makes dirs panic with a text other than the
-two above, so no Ruby test could reach the catch-all. The repository's
-builds have one hook, `Native.panic_in_dirs`, a call of `located` that
-panics where dirs's functions run. It is a private singleton method of
-`Native`, gated by the `test-hooks` feature, which
-[global-hotkey's design
+A Ruby test can't reach two cases from outside, so each has a hook, a
+private singleton method of `Native` gated by the `test-hooks` feature,
+which [global-hotkey's design
 document](../../../global_hotkey/docs/contributors/design.md), "Test
 hooks", traces through `Cargo.toml`, `extconf.rb`, and `tasks/ferro_gems.rb`.
 The smoke script of the package check fails the package when
 `Native::TEST_HOOKS` is defined.
 
+- `panic_in_dirs` is a call of `located` that panics where dirs's
+  functions run, with a text `SLICE_PANICS` doesn't hold. No input
+  reachable from Ruby makes dirs panic that way, so without it no test
+  reaches the catch-all.
+- `path_from_utf16`, on Windows, takes UTF-16 code units and answers the
+  String `path_to_ruby` makes of that path. Windows allows a lone
+  surrogate in a path, and no Known Folder of a test machine holds one.
+  It is the one place the extension converts a Ruby value into Rust,
+  which magnus's `RArray::to_vec` does with no feature of magnus's.
+
 ## Dependencies
 
 The extension depends on dirs `=7.0.0`; magnus 0.9.4, with no features,
-since the gem doesn't convert a Ruby value into Rust; and rb-sys 0.9.130, for
+since the gem converts a Ruby value into Rust only in a test hook; and rb-sys 0.9.130, for
 `rb_ext_ractor_safe`, which magnus does not wrap. dirs depends on
 dirs-sys 0.5.0, and dirs-sys on option-ext 0.2.0, whose license is
 MPL-2.0, on libc on Unix, and on windows-sys on Windows. Cargo resolves

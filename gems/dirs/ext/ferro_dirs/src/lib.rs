@@ -18,6 +18,8 @@ use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
+#[cfg(all(windows, feature = "test-hooks"))]
+use magnus::RArray;
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
 
 /// A panic inside dirs, with its message.
@@ -179,6 +181,16 @@ fn panic_in_dirs(ruby: &Ruby) -> Result<Option<RString>, Error> {
     located(ruby, panicking_function)
 }
 
+/// `Native.path_from_utf16`: the String that a Windows path of these UTF-16
+/// code units becomes. A Windows path can hold an unpaired surrogate, but
+/// no Known Folder of a test machine does, so a test makes one here.
+#[cfg(all(windows, feature = "test-hooks"))]
+fn path_from_utf16(ruby: &Ruby, units: RArray) -> Result<RString, Error> {
+    use std::os::windows::ffi::OsStringExt;
+    let path = std::ffi::OsString::from_wide(&units.to_vec::<u16>()?);
+    Ok(path_to_ruby(ruby, Path::new(&path)))
+}
+
 /// The test hooks, private singleton methods of `Native` that only a build
 /// with the `test-hooks` feature has (`Cargo.toml`), so a gem built without
 /// the option has none, and `rbs:parity` needs no signature for them.
@@ -187,9 +199,11 @@ fn panic_in_dirs(ruby: &Ruby) -> Result<Option<RString>, Error> {
 #[cfg(feature = "test-hooks")]
 fn define_test_hooks(native: RModule) -> Result<(), Error> {
     native.const_set("TEST_HOOKS", true)?;
-    native
-        .singleton_class()?
-        .define_private_method("panic_in_dirs", function!(panic_in_dirs, 0))
+    let hooks = native.singleton_class()?;
+    hooks.define_private_method("panic_in_dirs", function!(panic_in_dirs, 0))?;
+    #[cfg(windows)]
+    hooks.define_private_method("path_from_utf16", function!(path_from_utf16, 1))?;
+    Ok(())
 }
 
 #[magnus::init]
