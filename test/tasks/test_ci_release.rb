@@ -349,6 +349,26 @@ class TestCiRelease < Minitest::Test
     end
   end
 
+  # The container's root owns what the container creates, and the job's
+  # next step, which keeps the released gems' files in tmp/, runs as the
+  # runner's user. So the runner makes tmp/ before the container starts.
+  def test_the_manylinux_script_makes_tmp_before_the_container_starts
+    Dir.mktmpdir do |dir|
+      bin = File.join(dir, "bin")
+      FileUtils.mkdir_p(bin)
+      File.write(File.join(bin, "mise"), "#!/bin/sh\nexit 0\n")
+      File.write(File.join(bin, "container"), "#!/bin/sh\ntest -d tmp && echo tmp-made-before-the-container\n")
+      FileUtils.chmod(0o755, [File.join(bin, "mise"), File.join(bin, "container")])
+      _, status = Open3.capture2e("git", "init", "--quiet", chdir: dir)
+      assert_predicate status, :success?
+      env = { "PATH" => [bin, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "CONTAINER" => "container" }
+      text, status = Open3.capture2e(env, "sh", File.join(ROOT, ".github/scripts/manylinux-gem.sh"), "image", "url", chdir: dir)
+
+      assert_predicate status, :success?, text
+      assert_includes text, "tmp-made-before-the-container"
+    end
+  end
+
   # Whether +name+ needs +other+, directly or through the jobs it needs.
   private def below?(name, other)
     Array(@jobs.fetch(name)["needs"]).any? { |need| need == other || below?(need, other) }

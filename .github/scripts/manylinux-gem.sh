@@ -97,6 +97,10 @@ set -- --env CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" --env RUSTUP_HOME="${RUSTU
 for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=absolute --git-common-dir)"; do
   set -- "$@" --volume "$dir:$dir"
 done
+# The container's root would make tmp/, where the Rubies and the build's
+# output go, and the runner's user could not then write the released gems'
+# files into it (.github/scripts/release-files.sh).
+mkdir -p tmp
 exec "${CONTAINER:-docker}" run --rm \
   --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \
   --env HOME="$HOME" --env TOOLS_PATH="$tools_path" --env FERRO_CARGO_TARGET "$@" \
