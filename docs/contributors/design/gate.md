@@ -370,8 +370,7 @@ or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job
 to restore and save it, and by enough for its size. `windows-ruby` saves the
-build of Ruby, 11 to 13 minutes on a 32-thread x64 build machine, more
-on a runner. A hit's saving is the
+build of Ruby, which takes more than 10 minutes. A hit's saving is the
 sum of the times Cargo prints when each build finishes in a job's log,
 compared with the same job's miss, or the time of the step that makes
 what the cache holds. The caches that were left out saved too little:

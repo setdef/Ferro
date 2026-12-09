@@ -69,15 +69,15 @@ SHA-256 can pin it, and Fledge doesn't publish the Ruby its Windows
 runtimes carry. So `tasks/windows_ruby.rb` builds that Ruby from the
 files Fledge pins for it, whose pins `tasks/windows_ruby.yml` copies,
 and `bin/windows-env` runs the bundle and the gate on it. Setup builds
-it the first time, which takes tens of minutes; CI keeps it in a cache
-([`gate.md`](gate.md), "The Actions caches").
+it the first time, which takes more than 10 minutes; CI keeps it in a
+cache ([`gate.md`](gate.md), "The Actions caches").
 
 The Ruby goes in a folder of mise's cache, whose path mise exports as
-`FERRO_WINDOWS_RUBY`, so every checkout on a computer, and every
-workspace of a build machine, shares one build. The folder's name is a
-digest of the builder and its pins, so a change to either builds a
-second Ruby beside the first, rather than over a Ruby another checkout
-may be running. Two builds of one folder take turns under a lock.
+`FERRO_WINDOWS_RUBY`, so every checkout on a computer shares one build.
+The folder's name is a digest of the builder and its pins, so a change
+to either builds a second Ruby beside the first, rather than over a Ruby
+another checkout may be running. Two builds of one folder take turns
+under a lock.
 
 `mise x -- ruby` is RubyInstaller's Ruby 4.0 on Windows, under either
 environment: it runs `tasks/setup.rb` and the builder, which run before
