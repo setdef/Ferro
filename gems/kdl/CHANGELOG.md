@@ -14,7 +14,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Changed
 
-- On Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952), the Ruby Fledge's Windows apps run on, where it held one for RubyInstaller's head build of 2026-11-10. On that head build, requiring the gem raises `LoadError`, which says to install the source gem.
+- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952), the Ruby Fledge's Windows apps run on, where it held one for RubyInstaller's head build of 2026-11-10. On that head build, requiring the gem raises `LoadError`, where it loaded. There, install the source gem, which compiles its extension for the Ruby that installs it: `gem install ferro-kdl --platform ruby`, or in a Gemfile, `gem "ferro-kdl", force_ruby_platform: true`.
 
 ## [0.4.0] - 2026-12-06
 
