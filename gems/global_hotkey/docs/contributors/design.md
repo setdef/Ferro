@@ -154,7 +154,8 @@ case has a fix a contributor might reach for, and each fix lost.
 
 ## Builds and dependencies
 
-AGENTS.md asks for the reason for each dependency here.
+Each dependency's reason is written here, as CONTRIBUTING.md's "Reuse
+before you build" asks of a new dependency.
 
 - global-hotkey `=0.11.0`, with neither of its features ("What the gem
   does not bind").

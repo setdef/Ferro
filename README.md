@@ -102,9 +102,9 @@ never on the forum.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) holds the rules for everyone who
 changes Ferro. To build the gems, install git and [mise](https://mise.jdx.dev),
-then run `bin/setup` (`bin\setup.cmd` on Windows) in your checkout;
-[AGENTS.md](AGENTS.md) lists the commands that run the tests and the
-checks a push has to pass.
+then run `bin/setup` (`bin\setup.cmd` on Windows) in your checkout.
+The "Committing to the trunk" section of CONTRIBUTING.md gives the commands
+that run the tests and the checks a push has to pass.
 
 ## License
 

@@ -1,6 +1,6 @@
 ---
 name: bind-crate
-description: Binds a Rust crate's public API to a Ferro gem one to one, or changes an existing binding. Covers reading the crate at its exact version, listing its public API in working notes, the Rust-to-Ruby translation, test-first work against the real crate, panic and image-style guards, platform extensions, SPDX attribution, and the definition of done. Use when adding a gem under gems/, binding a new crate release, or changing what a gem exposes.
+description: Binds a Rust crate's public API to a Ferro gem one to one, or changes an existing binding. Covers reading the crate at its exact version, listing its public API in working notes, the Rust-to-Ruby translation, test-first work against the real crate, panic and image-style guards, platform extensions, SPDX attribution, and finishing a binding. Use when adding a gem under gems/, binding a new crate release, or changing what a gem exposes.
 ---
 
 <!-- SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com> -->
@@ -9,7 +9,7 @@ description: Binds a Rust crate's public API to a Ferro gem one to one, or chang
 # Bind a crate
 
 CONTRIBUTING.md and AGENTS.md are the contract, and ADR 006
-(`docs/contributors/adr/006.md`) records the design precedence.
+(`docs/contributors/adr/006.md`) records the order a gem follows.
 `docs/contributors/design/translation.md` holds the translation table. This
 skill is the workflow around them. Read both first, then
 `docs/contributors/documentation_style.md` before writing prose.
@@ -53,8 +53,8 @@ disappear; a consumed value raises on further use; Cargo features are built
 in, dropped, or offered as `docs/contributors/design/cargo-features.md`
 sorts them; platform items exist only on their platform. A case the table
 does not cover is a design decision: make it while you build, by ADR 006's
-design precedence, and record it as built, in the gem's design document and
-in the RDoc a user reads.
+order, and record it as built, in the gem's design document and in the RDoc
+a user reads.
 
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of methods that reach the crate, private
@@ -135,7 +135,7 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   (`tasks/ferro_gems.rb`) so `rbs:parity` skips them elsewhere.
 - Doc comments in Context-Problem-Solution form, citing the crate, on the
   declarations in `sig/`, in Markdown, with none above a definition in
-  `lib/` (AGENTS.md, "Ruby, RBS, and docs"); no endless `def x = y`.
+  `lib/` (CONTRIBUTING.md, "Writing code"); no endless `def x = y`.
 - A line in the gem's CHANGELOG for anything a user can observe.
 - The gem's README and `arboard_version`-style metadata name the crate
   version. Every README carries the Certified Shovelware badge directly
@@ -151,8 +151,8 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   package to `.config/cutter.yml`, with every line that states its
   version under `version-files`. With no release
   before it, Cutter releases it as `0.1.0`: once a `trunk` run passes,
-  `rake release:<name>:tag[0.1.0,COMMIT]` tags the commit (AGENTS.md,
-  "Committing").
+  `rake release:<name>:tag[0.1.0,COMMIT]` tags the commit
+  (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 
 The mistakes that shaped these rules are in
 [references/lessons.md](references/lessons.md). Skim it before designing.
