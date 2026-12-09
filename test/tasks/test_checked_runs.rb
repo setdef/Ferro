@@ -18,7 +18,11 @@ require_relative "../../tasks/checked_runs"
 # a repository of its own.
 class TestCheckedRuns < Minitest::Test
   # CheckedRuns and Impact read only a gem's short name, name, and folder.
-  FakeGem = Data.define(:short_name) do
+  FakeGem = Data.define(:short_name, :needs) do
+    def initialize(short_name:, needs: [])
+      super
+    end
+
     def name
       "ferro-#{short_name}"
     end
@@ -28,7 +32,7 @@ class TestCheckedRuns < Minitest::Test
     end
   end
 
-  GEMS = %w[url idna arboard].map { |name| FakeGem.new(name) }.freeze
+  GEMS = %w[url idna arboard].map { |name| FakeGem.new(short_name: name) }.freeze
   GIT = { "GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1" }.freeze
 
   def setup

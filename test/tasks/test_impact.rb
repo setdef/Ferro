@@ -15,8 +15,12 @@ require_relative "../../tasks/option_set_check"
 # changes (docs/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
 # and how the base the push replaces is read from git.
 class TestImpact < Minitest::Test
-  # Impact reads only a gem's short name, name, and folder.
-  FakeGem = Data.define(:short_name) do
+  # Impact reads only a gem's short name, name, folder, and needs.
+  FakeGem = Data.define(:short_name, :needs) do
+    def initialize(short_name:, needs: [])
+      super
+    end
+
     def name
       "ferro-#{short_name}"
     end
@@ -26,7 +30,8 @@ class TestImpact < Minitest::Test
     end
   end
 
-  GEMS = %w[url idna arboard].map { |name| FakeGem.new(name) }.freeze
+  GEMS = %w[url idna arboard].map { |name| FakeGem.new(short_name: name) }.freeze
+  PATTERN_GEMS = [*GEMS, FakeGem.new(short_name: "urlpattern", needs: %w[url])].freeze
 
   # A Gemfile.lock cut down to its shape: two gems of this repository's,
   # RuboCop and Steep with dependencies of their own, and minitest's prism.
@@ -107,6 +112,14 @@ class TestImpact < Minitest::Test
   def test_a_change_inside_one_gem_selects_that_gem_alone
     assert_equal %w[url], selected("gems/url/lib/ferro/url.rb", "gems/url/ext/ferro_url/src/lib.rs")
     refute_predicate impact("gems/url/lib/ferro/url.rb"), :full?
+  end
+
+  # ferro-urlpattern loads ferro-url, so its checks run when url's files
+  # change, and not the other way round.
+  def test_a_change_to_a_needed_gem_selects_the_gems_that_need_it
+    assert_equal %w[url urlpattern], Impact.new(paths: ["gems/url/lib/ferro/url.rb"], gems: PATTERN_GEMS).gems.map(&:short_name)
+    assert_equal %w[urlpattern], Impact.new(paths: ["gems/urlpattern/lib/ferro/urlpattern.rb"], gems: PATTERN_GEMS).gems.map(&:short_name)
+    assert_equal %w[idna], Impact.new(paths: ["gems/idna/lib/ferro/idna.rb"], gems: PATTERN_GEMS).gems.map(&:short_name)
   end
 
   def test_changes_in_two_gems_select_both_in_the_gates_order

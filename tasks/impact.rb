@@ -283,7 +283,8 @@ class Impact
   # The gems whose own files, or own line in Gemfile.lock, the change
   # touches, in the gate's order; the gate runs every check for each.
   def gems
-    @all.select { |gem| @selected.include?(gem) }
+    chosen = @selected.map(&:short_name)
+    @all.select { |gem| @selected.include?(gem) || gem.needs.intersect?(chosen) }
   end
 
   # The gems whose folders the change touches, in the gate's order,

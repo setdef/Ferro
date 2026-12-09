@@ -82,6 +82,29 @@ class TestFerroGems < Minitest::Test
     end
   end
 
+  # A gem that loads another gem, as ferro-urlpattern loads ferro-url,
+  # names it, and the name must be one of the registered gems.
+  def test_a_gem_needs_no_other_gem_unless_it_says_so
+    assert_empty gem.needs
+    assert_equal %w[url], gem(needs: %w[url]).needs
+  end
+
+  def test_every_needed_gem_is_registered_and_precedes_the_gem_that_needs_it
+    names = FERRO_GEMS.map(&:short_name)
+    FERRO_GEMS.each do |each|
+      each.needs.each do |need|
+        assert_includes names, need, "#{each.name} needs #{need}, which no registered gem is"
+        assert_operator names.index(need), :<, names.index(each.short_name), "#{need} comes after #{each.name}"
+      end
+    end
+  end
+
+  def test_the_compile_task_of_a_gem_waits_for_the_gems_it_needs
+    rake = File.read(File.join(ROOT, "tasks/compile.rake"))
+
+    assert_includes rake, "*gem.needs.map"
+  end
+
   # Steep checks each gem with the same libraries rbs validate loads.
   def test_steep_targets_come_from_the_registered_gems
     steepfile = File.read(File.join(ROOT, "Steepfile"))

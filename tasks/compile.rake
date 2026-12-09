@@ -107,7 +107,7 @@ FERRO_GEMS.each do |gem|
   end
 
   desc "Compile #{gem.name}'s native extension"
-  task "compile:#{gem.short_name}" => "compile:#{gem.extension_name}"
+  task "compile:#{gem.short_name}" => ["compile:#{gem.extension_name}", *gem.needs.map { |need| "compile:#{need}" }]
 end
 
 require_relative "cargo_output"

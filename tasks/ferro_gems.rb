@@ -46,6 +46,12 @@ require_relative "package_check"
 #   and the arguments that choose it, which Cargo and the gem's extconf.rb
 #   both take, as <tt>"gtk3" => %w[--no-default-features --features=gtk3]</tt>;
 #   none by default.
+# [needs] The short names of the gems this gem requires when it loads, as
+#   ferro-urlpattern requires ferro-url, because the crate's own API names
+#   url's types (docs/contributors/design/repository.md, "Which crates, in
+#   which gem"). A change to a needed gem checks this gem too, the needed
+#   gems compile before it, and its packaging check builds them with it;
+#   none by default.
 # [option_platforms] The platforms where each option set's features change
 #   the code, by the set's name, as the extension names them (+linux+,
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
@@ -68,7 +74,8 @@ require_relative "package_check"
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
-  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs)
+  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
+  :needs)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -81,7 +88,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # Creates the description, with no standard libraries, no test hooks, no
   # option sets, and no feature signatures unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, **fields)
+  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], **fields)
     super
   end
 
