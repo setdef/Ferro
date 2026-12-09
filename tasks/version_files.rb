@@ -35,6 +35,9 @@ class VersionFiles
   # message says which.
   class Failure < StandardError; end
 
+  # What ends a line, whichever line endings the file has.
+  LINE_END = '\r?$'
+
   # Where version.rb writes the version.
   VERSION = /(?<=VERSION = ")[^"]+(?=")/
 
@@ -58,7 +61,7 @@ class VersionFiles
 
   # The version the gem has now, as version.rb writes it.
   def current
-    GemVersion.parse(File.read(path(@gem.version_file))[VERSION] || raise(Failure, "#{@gem.version_file} has no VERSION"))
+    GemVersion.parse(read(path(@gem.version_file))[VERSION] || raise(Failure, "#{@gem.version_file} has no VERSION"))
   end
 
   # The files #write! rewrites, relative to the repository root.
@@ -74,8 +77,8 @@ class VersionFiles
     from = current
     rewrite(@gem.version_file, VERSION, target.to_s, "VERSION")
     manifest = File.join(@gem.crate, "Cargo.toml")
-    rewrite(manifest, /^version = "#{Regexp.escape(from.cargo)}"$/, %(version = "#{target.cargo}"), "version #{from.cargo}")
-    rewrite("Cargo.lock", /^(name = "#{Regexp.escape(@gem.extension_name)}"\nversion = )"#{Regexp.escape(from.cargo)}"$/,
+    rewrite(manifest, /^version = "#{Regexp.escape(from.cargo)}"(?=#{LINE_END})/, %(version = "#{target.cargo}"), "version #{from.cargo}")
+    rewrite("Cargo.lock", /^(name = "#{Regexp.escape(@gem.extension_name)}"\r?\nversion = )"#{Regexp.escape(from.cargo)}"(?=#{LINE_END})/,
       %(\\1"#{target.cargo}"), "#{@gem.extension_name} #{from.cargo}")
     write_gemfile_lock(from, target)
     write_readme(target)
@@ -83,11 +86,11 @@ class VersionFiles
 
   private def write_gemfile_lock(from, target)
     gemfile_lock = File.join(@root, "Gemfile.lock")
-    text = File.read(gemfile_lock)
-    pattern = /^(\s+#{Regexp.escape(@gem.name)}) \(#{Regexp.escape(from.rubygems)}\)$/
+    text = read(gemfile_lock)
+    pattern = /^(\s+#{Regexp.escape(@gem.name)}) \(#{Regexp.escape(from.rubygems)}\)(?=#{LINE_END})/
     raise Failure, "Gemfile.lock does not list #{@gem.name} #{from.rubygems}" unless text.match?(pattern)
 
-    File.write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
+    write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
   end
 
   # Points each of the gem's own release tags in its README, the install
@@ -96,23 +99,33 @@ class VersionFiles
   # install the gem names the tag.
   private def write_readme(target)
     file = path(@gem.readme)
-    text = File.read(file)
+    text = read(file)
     unless text.match?(@gem.readme_tag)
       raise Failure, "#{File.join(@gem.dir, @gem.readme)} has no #{@gem.tag_prefix}X.Y.Z; its install line names the release tag"
     end
 
     text = text.gsub(@gem.readme_tag, "#{@gem.tag_prefix}#{target}")
-    File.write(file, text.gsub(@gem.readme_gem_file) { |file_name| file_name.sub(Regexp.last_match(1), target.rubygems) })
+    write(file, text.gsub(@gem.readme_gem_file) { |file_name| file_name.sub(Regexp.last_match(1), target.rubygems) })
   end
 
   # Replaces +pattern+ in the gem's file at +relative+, failing when the
   # file does not hold +what+.
   private def rewrite(relative, pattern, replacement, what)
     file = path(relative)
-    text = File.read(file)
+    text = read(file)
     raise Failure, "#{File.join(@gem.dir, relative)} has no #{what}; keep it equal to the gem's version" unless text.match?(pattern)
 
-    File.write(file, text.sub(pattern, replacement))
+    write(file, text.sub(pattern, replacement))
+  end
+
+  # Bytes, so that a file keeps the line endings its checkout gave it:
+  # Ruby's text mode on Windows would turn each LF into CRLF as it writes.
+  private def read(file)
+    File.binread(file).force_encoding(Encoding::UTF_8)
+  end
+
+  private def write(file, text)
+    File.binwrite(file, text)
   end
 
   private def path(relative)

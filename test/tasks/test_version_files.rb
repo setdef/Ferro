@@ -49,11 +49,11 @@ class TestVersionFiles < Minitest::Test
 
   private def write(path, content)
     FileUtils.mkdir_p(File.dirname(File.join(@root, path)))
-    File.write(File.join(@root, path), content)
+    File.binwrite(File.join(@root, path), content)
   end
 
   private def read(path)
-    File.read(File.join(@root, path))
+    File.binread(File.join(@root, path))
   end
 
   private def files
@@ -76,6 +76,25 @@ class TestVersionFiles < Minitest::Test
       "CHECKSUMS\n  ferro-demo (1.0.0.pre.beta.1)\n", read("Gemfile.lock")
     assert_equal README.sub("ferro-demo/v0.1.0", "ferro-demo/v1.0.0-beta.1")
       .sub("ferro-demo-0.1.0-x86_64", "ferro-demo-1.0.0.pre.beta.1-x86_64"), read("gems/demo/README.rdoc")
+  end
+
+  # Git writes a checkout's line endings by core.autocrlf, so a file may
+  # end its lines with LF or CRLF, and a rewrite changes the version alone.
+  def test_a_write_to_files_that_end_lines_with_lf_leaves_no_cr
+    files.write!(GemVersion.parse("0.2.0"))
+
+    refute_includes files.files.map { |path| read(path) }.join, "\r"
+  end
+
+  def test_a_write_to_files_that_end_lines_with_crlf_keeps_them
+    files.files.each { |path| write(path, read(path).gsub("\n", "\r\n")) }
+    files.write!(GemVersion.parse("0.2.0"))
+
+    assert_equal "0.2.0", files.current.to_s
+    files.files.each { |path| assert_equal read(path).lines.size, read(path).scan("\r\n").size, path }
+    assert_includes read("Gemfile.lock"), "    ferro-demo (0.2.0)\r\n"
+    assert_includes read("gems/demo/Cargo.lock"), %(name = "ferro_demo"\r\nversion = "0.2.0"\r\n)
+    assert_includes read("gems/demo/ext/ferro_demo/Cargo.toml"), %(version = "0.2.0"\r\n)
   end
 
   def test_the_files_are_named_from_the_repository_root
