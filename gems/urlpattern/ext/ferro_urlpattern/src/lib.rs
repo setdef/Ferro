@@ -1,0 +1,660 @@
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+// SPDX-License-Identifier: MIT
+
+//! The native half of ferro-urlpattern: Ruby bindings for urlpattern 0.6.0.
+//!
+//! Ruby owns the public API (`lib/ferro/urlpattern`). The functions here
+//! live on `Ferro::Urlpattern::Native`, a private module, and cross as
+//! plain values: an init as an Array of its nine fields, a component as an
+//! Array of its parts (`component_value`), and an error as the variant's
+//! name with its payload, which Ruby turns into an exception
+//! (`Error.from_native`). `Native::Pattern` holds a compiled
+//! `UrlPattern<regex::Regex>`, so a match compiles no regular expression.
+//!
+//! A panic never reaches magnus, which would turn it into Ruby's
+//! uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call
+//! into urlpattern runs under `catch_unwind` and raises
+//! `Ferro::Urlpattern::Error` instead
+//! (`docs/contributors/design/translation.md`, the error rule).
+
+use std::any::Any;
+use std::panic::{self, AssertUnwindSafe};
+
+use magnus::{
+    function, method, prelude::*, Error, ExceptionClass, IntoValue, RArray, RModule, RString, Ruby,
+    Value,
+};
+use regex::Regex;
+use urlpattern::component::Component;
+use urlpattern::matcher::{InnerMatcher, Matcher};
+use urlpattern::{
+    RegexSyntax, UrlPattern, UrlPatternComponentResult, UrlPatternInit, UrlPatternMatchInput,
+    UrlPatternOptions, UrlPatternResult,
+};
+
+/// A panic inside urlpattern, with its message.
+#[derive(Debug, PartialEq, Eq)]
+struct Panic(String);
+
+/// Runs `operation`, catching a panic.
+fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
+    panic::catch_unwind(AssertUnwindSafe(operation))
+        .map_err(|payload| Panic(panic_message(payload.as_ref())))
+}
+
+/// The message a panic carried, worded as Rust's default panic hook words
+/// a payload that is not a string.
+fn panic_message(payload: &(dyn Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|message| (*message).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
+}
+
+/// The message of the `Error` a panic raises
+/// (`docs/contributors/design/translation.md`, the error rule).
+fn panicked(panic: &Panic) -> String {
+    format!("urlpattern panicked: {}", panic.0)
+}
+
+/// An Array of what `values` yields, each pushed as it is made: a Ruby
+/// value kept only in a `Vec` is invisible to Ruby's garbage collector, which
+/// scans the stack and the registers (ADR 003, "Consequences"), so an
+/// allocation while the `Vec` is filled could free it.
+fn collect_array(ruby: &Ruby, values: impl Iterator<Item = Value>) -> RArray {
+    let array = ruby.ary_new();
+    for value in values {
+        // `push` fails only for a frozen Array, which this one is not.
+        let _ = array.push(value);
+    }
+    array
+}
+
+/// An Array of the expressions, each pushed as it is evaluated, for the
+/// reason `collect_array` gives.
+macro_rules! ary {
+    ($ruby:expr; $($value:expr),* $(,)?) => {{
+        let array = $ruby.ary_new();
+        $(let _ = array.push($value);)*
+        array
+    }};
+}
+
+/// `Ferro::Urlpattern`.
+fn gem(ruby: &Ruby) -> Result<RModule, Error> {
+    let ferro: RModule = ruby.class_object().const_get("Ferro")?;
+    ferro.const_get("Urlpattern")
+}
+
+/// `Ferro::Urlpattern::Error` with `message`, for a panic.
+fn base_error(ruby: &Ruby, message: String) -> Error {
+    match gem(ruby).and_then(|gem| gem.const_get::<_, ExceptionClass>("Error")) {
+        Ok(class) => Error::new(class, message),
+        Err(error) => error,
+    }
+}
+
+/// A Ruby `ArgumentError`, for a value the Ruby layer should have refused.
+fn argument_error(ruby: &Ruby, message: String) -> Error {
+    Error::new(ruby.exception_arg_error(), message)
+}
+
+/// How a Rust symbol of urlpattern's reaches Ruby: a variant as a Symbol
+/// for one without fields, and as a Hash of one pair for one with, the
+/// form serde's derive writes (`docs/contributors/design/translation.md`).
+fn tokenizer_error(ruby: &Ruby, error: &urlpattern::Error) -> Option<Value> {
+    // `TokenizerError` and `ParserError` are `pub` in private modules, so
+    // only their `Debug` text names them.
+    let urlpattern::Error::Tokenizer(inner, _) = error else {
+        return None;
+    };
+    let debug = format!("{inner:?}");
+    Some(variant_value(ruby, &debug, &format!("{inner}")))
+}
+
+/// A `Debug` text of a variant, as the Ruby value of serde's default form.
+fn variant_value(ruby: &Ruby, debug: &str, display: &str) -> Value {
+    match debug.split_once('(') {
+        None => ruby.to_symbol(debug).as_value(),
+        Some((name, _)) if name == "InvalidRegex" => {
+            let hash = ruby.hash_new();
+            let reason = display.strip_prefix("invalid regex: ").unwrap_or(display);
+            let _ = hash.aset(ruby.to_symbol(name), reason);
+            hash.as_value()
+        }
+        Some((name, _)) => ruby.to_symbol(name).as_value(),
+    }
+}
+
+/// The Ruby values of `error`'s payload, for `Error.from_native`.
+fn error_payload(ruby: &Ruby, error: &urlpattern::Error) -> RArray {
+    use urlpattern::Error as E;
+    match error {
+        E::BaseUrlRequired | E::BaseUrlWithInit => ruby.ary_new(),
+        E::Tokenizer(_, position) => ary![
+            ruby;
+            tokenizer_error(ruby, error).unwrap_or_else(|| ruby.qnil().as_value()),
+            position.into_value_with(ruby)
+        ],
+        E::Parser(inner) => ary![ruby; parser_error_value(ruby, inner)],
+        E::Url(inner) => ary![ruby; ruby.to_symbol(format!("{inner:?}")).as_value()],
+        E::RegExp(()) => ary![ruby; ruby.qnil().as_value()],
+    }
+}
+
+/// `ParserError` as serde's default form writes it: a Hash of one pair
+/// from the variant to what it holds. `TokenType` is a Symbol.
+fn parser_error_value(ruby: &Ruby, error: &impl std::fmt::Debug) -> Value {
+    // `ParserError::ExpectedToken(TokenType, TokenType, String)` and
+    // `DuplicateName(String)` are `pub` in a private module; their Debug
+    // text is the one fact reachable, parsed here.
+    let debug = format!("{error:?}");
+    let hash = ruby.hash_new();
+    if let Some(rest) = debug.strip_prefix("DuplicateName(") {
+        let text = rest.strip_suffix(')').unwrap_or(rest);
+        let _ = hash.aset(ruby.to_symbol("DuplicateName"), unquote(text));
+    } else if let Some(rest) = debug.strip_prefix("ExpectedToken(") {
+        let text = rest.strip_suffix(')').unwrap_or(rest);
+        let mut parts = text.splitn(3, ", ");
+        let expected = parts.next().unwrap_or_default();
+        let found = parts.next().unwrap_or_default();
+        let value = unquote(parts.next().unwrap_or_default());
+        let _ = hash.aset(
+            ruby.to_symbol("ExpectedToken"),
+            ary![
+                ruby;
+                ruby.to_symbol(expected).as_value(),
+                ruby.to_symbol(found).as_value(),
+                value.into_value_with(ruby)
+            ],
+        );
+    }
+    hash.as_value()
+}
+
+/// A `Debug`-quoted string, unquoted.
+fn unquote(text: &str) -> String {
+    let inner = text
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'));
+    inner
+        .unwrap_or(text)
+        .replace("\\\"", "\"")
+        .replace("\\\\", "\\")
+}
+
+/// The Ruby exception for `error`, made by `Error.from_native`.
+fn raise(ruby: &Ruby, error: &urlpattern::Error) -> Error {
+    let built = (|| -> Result<Value, Error> {
+        let class: Value = gem(ruby)?.const_get("Error")?;
+        let variant = match error {
+            urlpattern::Error::BaseUrlRequired => "BaseUrlRequired",
+            urlpattern::Error::BaseUrlWithInit => "BaseUrlWithInit",
+            urlpattern::Error::Tokenizer(..) => "Tokenizer",
+            urlpattern::Error::Parser(_) => "Parser",
+            urlpattern::Error::Url(_) => "Url",
+            urlpattern::Error::RegExp(()) => "RegExp",
+        };
+        let payload = error_payload(ruby, error);
+        class.funcall("from_native", (variant, payload))
+    })();
+    match built {
+        Ok(exception) => match magnus::Exception::try_convert(exception) {
+            Ok(exception) => exception.into(),
+            Err(error) => error,
+        },
+        Err(error) => error,
+    }
+}
+
+/// An optional String of a Ruby Array, or `None` for `nil`.
+fn optional(ruby: &Ruby, parts: RArray, index: isize) -> Result<Option<String>, Error> {
+    let _ = ruby;
+    parts.entry::<Option<String>>(index)
+}
+
+/// A `UrlPatternInit` from the Array of its nine fields: `protocol`,
+/// `username`, `password`, `hostname`, `port`, `pathname`, `search`,
+/// `hash`, and the base URL as its text.
+fn init_of(ruby: &Ruby, parts: RArray) -> Result<UrlPatternInit, Error> {
+    let base_url = optional(ruby, parts, 8)?
+        .map(|text| url::Url::parse(&text))
+        .transpose()
+        .map_err(|error| argument_error(ruby, format!("base_url is no URL: {error}")))?;
+    Ok(UrlPatternInit {
+        protocol: optional(ruby, parts, 0)?,
+        username: optional(ruby, parts, 1)?,
+        password: optional(ruby, parts, 2)?,
+        hostname: optional(ruby, parts, 3)?,
+        port: optional(ruby, parts, 4)?,
+        pathname: optional(ruby, parts, 5)?,
+        search: optional(ruby, parts, 6)?,
+        hash: optional(ruby, parts, 7)?,
+        base_url,
+    })
+}
+
+/// The Array of nine fields for `init`.
+fn init_value(ruby: &Ruby, init: &UrlPatternInit) -> Value {
+    let fields = collect_array(
+        ruby,
+        [
+            &init.protocol,
+            &init.username,
+            &init.password,
+            &init.hostname,
+            &init.port,
+            &init.pathname,
+            &init.search,
+            &init.hash,
+        ]
+        .into_iter()
+        .map(|field| field.clone().into_value_with(ruby))
+        .chain([init
+            .base_url
+            .as_ref()
+            .map(url::Url::to_string)
+            .into_value_with(ruby)]),
+    );
+    fields.as_value()
+}
+
+/// The `UrlPatternOptions` for a syntax's name and a flag.
+fn options_of(ruby: &Ruby, syntax: &str, ignore_case: bool) -> Result<UrlPatternOptions, Error> {
+    let regex_syntax = match syntax {
+        "Rust" => RegexSyntax::Rust,
+        "EcmaScript" => RegexSyntax::EcmaScript,
+        other => {
+            return Err(argument_error(
+                ruby,
+                format!("unknown regex syntax {other}"),
+            ))
+        }
+    };
+    Ok(UrlPatternOptions {
+        regex_syntax,
+        ignore_case,
+    })
+}
+
+/// The Array a `Result<Regex, Error>` field becomes: the pattern's text, or
+/// `nil` for the crate's only error here, `Error::RegExp`.
+fn regexp_value(ruby: &Ruby, regexp: &Result<Regex, urlpattern::Error>) -> Value {
+    regexp
+        .as_ref()
+        .ok()
+        .map(Regex::as_str)
+        .into_value_with(ruby)
+}
+
+/// A component as an Array of `pattern_string`, `regexp`,
+/// `group_name_list`, the matcher, and `has_regexp_group`; the matcher is
+/// `[prefix, suffix, kind, a, b, ignore_case]`.
+fn component_value(ruby: &Ruby, component: &Component<Regex>) -> Value {
+    let matcher = &component.matcher;
+    let (kind, first, second): (&str, Value, Value) = match &matcher.inner {
+        InnerMatcher::Literal { literal } => (
+            "Literal",
+            literal.as_str().into_value_with(ruby),
+            ruby.qnil().as_value(),
+        ),
+        InnerMatcher::SingleCapture {
+            filter,
+            allow_empty,
+        } => (
+            "SingleCapture",
+            filter.map(String::from).into_value_with(ruby),
+            allow_empty.into_value_with(ruby),
+        ),
+        InnerMatcher::RegExp { regexp } => {
+            ("RegExp", regexp_value(ruby, regexp), ruby.qnil().as_value())
+        }
+    };
+    ary![
+        ruby;
+        component.pattern_string.as_str().into_value_with(ruby),
+        regexp_value(ruby, &component.regexp),
+        component.group_name_list.clone().into_value_with(ruby),
+        ary![
+            ruby;
+            matcher.prefix.as_str().into_value_with(ruby),
+            matcher.suffix.as_str().into_value_with(ruby),
+            kind.into_value_with(ruby),
+            first,
+            second,
+            matcher.ignore_case.into_value_with(ruby)
+        ]
+        .as_value(),
+        component.has_regexp_group.into_value_with(ruby)
+    ]
+    .as_value()
+}
+
+/// The eight components of `pattern`, in the order of the crate's fields.
+const fn components(pattern: &UrlPattern<Regex>) -> [&Component<Regex>; 8] {
+    [
+        &pattern.protocol,
+        &pattern.username,
+        &pattern.password,
+        &pattern.hostname,
+        &pattern.port,
+        &pattern.pathname,
+        &pattern.search,
+        &pattern.hash,
+    ]
+}
+
+/// A compiled `UrlPattern<Regex>`, which a Ruby `UrlPattern` holds so that
+/// a match compiles nothing.
+#[magnus::wrap(class = "Ferro::Urlpattern::Native::Pattern", free_immediately, size)]
+struct NativePattern(UrlPattern<Regex>);
+
+/// A regular expression from its text, as the crate's `RegExp::parse` for
+/// `regex::Regex` makes one.
+fn compiled(ruby: &Ruby, text: &str) -> Result<Regex, Error> {
+    Regex::new(text).map_err(|error| argument_error(ruby, format!("regexp: {error}")))
+}
+
+/// A `Result<Regex, Error>` from a field's text, `nil` meaning the error.
+fn regexp_of(ruby: &Ruby, text: Option<String>) -> Result<Result<Regex, urlpattern::Error>, Error> {
+    match text {
+        Some(text) => Ok(Ok(compiled(ruby, &text)?)),
+        None => Ok(Err(urlpattern::Error::RegExp(()))),
+    }
+}
+
+/// A `Component` from the Array `component_value` writes.
+fn component_of(ruby: &Ruby, parts: RArray) -> Result<Component<Regex>, Error> {
+    let matcher: RArray = parts.entry(3)?;
+    let kind: String = matcher.entry(2)?;
+    let inner = match kind.as_str() {
+        "Literal" => InnerMatcher::Literal {
+            literal: matcher.entry(3)?,
+        },
+        "SingleCapture" => InnerMatcher::SingleCapture {
+            filter: matcher
+                .entry::<Option<String>>(3)?
+                .map(|text| single_char(ruby, &text))
+                .transpose()?,
+            allow_empty: matcher.entry(4)?,
+        },
+        "RegExp" => InnerMatcher::RegExp {
+            regexp: regexp_of(ruby, matcher.entry(3)?)?,
+        },
+        other => return Err(argument_error(ruby, format!("unknown matcher {other}"))),
+    };
+    Ok(Component {
+        pattern_string: parts.entry(0)?,
+        regexp: regexp_of(ruby, parts.entry(1)?)?,
+        group_name_list: parts.entry(2)?,
+        matcher: Matcher {
+            prefix: matcher.entry(0)?,
+            suffix: matcher.entry(1)?,
+            inner,
+            ignore_case: matcher.entry(5)?,
+        },
+        has_regexp_group: parts.entry(4)?,
+    })
+}
+
+/// The one `char` of `text`.
+fn single_char(ruby: &Ruby, text: &str) -> Result<char, Error> {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some(only), None) => Ok(only),
+        _ => Err(argument_error(
+            ruby,
+            "expected a one-character String".to_owned(),
+        )),
+    }
+}
+
+/// `Native.parse(init, syntax, ignore_case)`: `UrlPattern::parse`, answering
+/// `[pattern, components]`.
+fn parse(ruby: &Ruby, init: RArray, syntax: RString, ignore_case: bool) -> Result<RArray, Error> {
+    let init = init_of(ruby, init)?;
+    let options = options_of(ruby, &syntax.to_string()?, ignore_case)?;
+    let pattern = capture(|| UrlPattern::<Regex>::parse(init, options))
+        .map_err(|panic| base_error(ruby, panicked(&panic)))?
+        .map_err(|error| raise(ruby, &error))?;
+    let values = collect_array(
+        ruby,
+        components(&pattern)
+            .into_iter()
+            .map(|component| component_value(ruby, component)),
+    );
+    let pattern = NativePattern(pattern);
+    Ok(ary![ruby; pattern.into_value_with(ruby), values.as_value()])
+}
+
+/// `Native.pattern_from(components)`: a pattern made of eight components,
+/// as a Rust caller builds a `UrlPattern` from its public fields.
+fn pattern_from(ruby: &Ruby, parts: RArray) -> Result<NativePattern, Error> {
+    if parts.len() != 8 {
+        return Err(argument_error(ruby, "expected eight components".to_owned()));
+    }
+    let mut index = 0;
+    let mut next = || {
+        index += 1;
+        component_of(ruby, parts.entry::<RArray>(index - 1)?)
+    };
+    Ok(NativePattern(UrlPattern {
+        protocol: next()?,
+        username: next()?,
+        password: next()?,
+        hostname: next()?,
+        port: next()?,
+        pathname: next()?,
+        search: next()?,
+        hash: next()?,
+    }))
+}
+
+/// A `UrlPatternMatchInput` from `[variant, value]`: `"Init"` with an
+/// init's nine fields, or `"Url"` with a URL's text.
+fn match_input_of(ruby: &Ruby, input: RArray) -> Result<UrlPatternMatchInput, Error> {
+    let variant: String = input.entry(0)?;
+    match variant.as_str() {
+        "Init" => Ok(UrlPatternMatchInput::Init(init_of(ruby, input.entry(1)?)?)),
+        "Url" => {
+            let text: String = input.entry(1)?;
+            url::Url::parse(&text)
+                .map(UrlPatternMatchInput::Url)
+                .map_err(|error| argument_error(ruby, format!("not a URL: {error}")))
+        }
+        other => Err(argument_error(ruby, format!("unknown input {other}"))),
+    }
+}
+
+impl NativePattern {
+    /// `UrlPattern::test`.
+    fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
+        let input = match_input_of(ruby, input)?;
+        capture(|| rb_self.0.test(input))
+            .map_err(|panic| base_error(ruby, panicked(&panic)))?
+            .map_err(|error| raise(ruby, &error))
+    }
+
+    /// `UrlPattern::exec`: `nil`, or an Array of eight
+    /// `[input, [[name, value], ...]]`, groups in the order of the
+    /// component's `group_name_list`.
+    fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
+        let input = match_input_of(ruby, input)?;
+        let result = capture(|| rb_self.0.exec(input))
+            .map_err(|panic| base_error(ruby, panicked(&panic)))?
+            .map_err(|error| raise(ruby, &error))?;
+        let Some(result) = result else {
+            return Ok(ruby.qnil().as_value());
+        };
+        let pattern = &rb_self.0;
+        let names = components(pattern).map(|component| &component.group_name_list);
+        let found: [&UrlPatternComponentResult; 8] = [
+            &result.protocol,
+            &result.username,
+            &result.password,
+            &result.hostname,
+            &result.port,
+            &result.pathname,
+            &result.search,
+            &result.hash,
+        ];
+        let values = collect_array(
+            ruby,
+            found.iter().zip(names).map(|(each, names)| {
+                let groups = collect_array(
+                    ruby,
+                    names.iter().map(|name| {
+                        let value = each.groups.get(name).cloned().flatten();
+                        ary![
+                            ruby;
+                            name.as_str().into_value_with(ruby),
+                            value.into_value_with(ruby)
+                        ]
+                        .as_value()
+                    }),
+                );
+                ary![ruby; each.input.as_str().into_value_with(ruby), groups.as_value()].as_value()
+            }),
+        );
+        let _: &UrlPatternResult = &result;
+        Ok(values.as_value())
+    }
+}
+
+/// `Native.parse_constructor_string(pattern, base_url)`:
+/// `UrlPatternInit::parse_constructor_string::<regex::Regex>`, answering
+/// the init's nine fields.
+fn parse_constructor_string(
+    ruby: &Ruby,
+    pattern: RString,
+    base_url: Option<String>,
+) -> Result<Value, Error> {
+    let base_url = base_url
+        .map(|text| url::Url::parse(&text))
+        .transpose()
+        .map_err(|error| argument_error(ruby, format!("base_url is no URL: {error}")))?;
+    let pattern = pattern.to_string()?;
+    let init = capture(|| UrlPatternInit::parse_constructor_string::<Regex>(&pattern, base_url))
+        .map_err(|panic| base_error(ruby, panicked(&panic)))?
+        .map_err(|error| raise(ruby, &error))?;
+    Ok(init_value(ruby, &init))
+}
+
+#[magnus::init]
+fn init(ruby: &Ruby) -> Result<(), Error> {
+    // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
+    // object between Ractors and to be thread-safe, along with the libraries
+    // it calls (doc/extension.rdoc:2207-2266 at Ruby v4.0.10). This crate
+    // keeps no Ruby value in a static. A `Native::Pattern` holds a
+    // `UrlPattern<regex::Regex>`, which is `Send` and `Sync` and which no
+    // method changes, so sharing it frozen is sound. `rb_ext_ractor_safe`
+    // takes a plain flag, called from `Init_` as extension.rdoc:2218-2220
+    // asks.
+    #[allow(unsafe_code)]
+    unsafe {
+        rb_sys::rb_ext_ractor_safe(true);
+    }
+
+    let native = ruby
+        .define_module("Ferro")?
+        .define_module("Urlpattern")?
+        .define_module("Native")?;
+    native
+        .define_class("Pattern", ruby.class_object())?
+        .undef_default_alloc_func();
+    native.define_singleton_method("parse", function!(parse, 3))?;
+    native.define_singleton_method("pattern_from", function!(pattern_from, 1))?;
+    native.define_singleton_method(
+        "parse_constructor_string",
+        function!(parse_constructor_string, 2),
+    )?;
+    let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
+    pattern.define_method("test", method!(NativePattern::test, 1))?;
+    pattern.define_method("exec", method!(NativePattern::exec, 1))?;
+
+    // Resolve magnus's lazy class lookup for the wrapped type now, on the
+    // main Ractor (docs/contributors/design/translation.md, "Ractors").
+    let _ = <NativePattern as magnus::TypedData>::class(ruby);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{capture, panicked, Panic};
+
+    #[test]
+    fn capture_passes_values_through() {
+        assert_eq!(capture(|| 7), Ok(7));
+    }
+
+    #[test]
+    fn capture_catches_a_panic_with_its_message() {
+        assert_eq!(
+            capture::<()>(|| panic!("the {} panicked", "crate")),
+            Err(Panic("the crate panicked".to_owned()))
+        );
+    }
+
+    #[test]
+    fn capture_words_a_payload_that_is_not_text_as_rusts_hook_does() {
+        assert_eq!(
+            capture::<()>(|| std::panic::panic_any(7_u8)),
+            Err(Panic("Box<dyn Any>".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_panic_raises_the_base_error_worded_for_the_crate() {
+        assert_eq!(
+            panicked(&Panic("boom".to_owned())),
+            "urlpattern panicked: boom"
+        );
+    }
+
+    /// The text of the crate's error for a pathname it refuses.
+    fn refusal(pathname: &str) -> String {
+        let init = urlpattern::UrlPatternInit {
+            pathname: Some(pathname.to_owned()),
+            ..Default::default()
+        };
+        super::UrlPattern::<super::Regex>::parse(init, super::UrlPatternOptions::default())
+            .expect_err("the crate should refuse the pattern")
+            .to_string()
+    }
+
+    // The `Display` texts that `lib/ferro/urlpattern/error.rb` copies, so
+    // that a crate release that rewords one fails here.
+    #[test]
+    fn the_display_texts_the_ruby_side_copies_are_the_crates() {
+        assert_eq!(
+            refusal("/:"),
+            "tokenizer error: invalid name; must be at least length 1 (at char 1)"
+        );
+        assert_eq!(
+            refusal("/\\"),
+            "tokenizer error: incomplete escape code (at char 1)"
+        );
+        assert_eq!(
+            refusal("/(?:a)"),
+            "tokenizer error: invalid regex: must not start with ?, and may only contain ascii (at char 1)"
+        );
+        assert_eq!(
+            refusal("/:a/:a"),
+            "parser error: pattern contains duplicate name a"
+        );
+        assert_eq!(
+            refusal("/{"),
+            "parser error: expected token Close, found '' of type End"
+        );
+        assert_eq!(refusal("/(\\1)"), "regexp error");
+        assert_eq!(
+            urlpattern::Error::BaseUrlRequired.to_string(),
+            "a relative input without a base URL is not valid"
+        );
+        assert_eq!(
+            urlpattern::Error::BaseUrlWithInit.to_string(),
+            "specifying both an init object, and a separate base URL is not valid"
+        );
+    }
+}

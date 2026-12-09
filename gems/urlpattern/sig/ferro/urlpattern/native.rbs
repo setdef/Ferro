@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Native
+      # An init as its nine fields: `protocol`, `username`, `password`,
+      # `hostname`, `port`, `pathname`, `search`, `hash`, and the base URL's
+      # text.
+      type init_parts = Array[String?]
+      # A matcher as `[prefix, suffix, kind, a, b, ignore_case]`.
+      type matcher_parts = Array[untyped]
+      # A component as `[pattern_string, regexp, group_name_list, matcher, has_regexp_group]`.
+      type component_parts = Array[untyped]
+
+      # A compiled pattern.
+      class Pattern
+        def test: (Array[untyped] input) -> bool
+        def exec: (Array[untyped] input) -> Array[untyped]?
+      end
+
+      def self.parse: (init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
+      def self.pattern_from: (Array[component_parts] components) -> Pattern
+      def self.parse_constructor_string: (String pattern, String? base_url) -> init_parts
+    end
+  end
+end

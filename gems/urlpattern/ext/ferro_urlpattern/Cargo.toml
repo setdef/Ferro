@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_urlpattern"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# urlpattern has no Cargo features (gems/urlpattern/docs/contributors/design.md,
+# "Cargo features").
+urlpattern = "=0.6.0"
+# The url the crate's API names (UrlPatternInit's base URL), at the release
+# ferro-url binds.
+url = "=2.5.9"
+# The regex the crate's default RegExp is, named to hold its Regex values.
+regex = "1.10.5"
+magnus = "0.9.4"
+rb-sys = "0.9.130"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

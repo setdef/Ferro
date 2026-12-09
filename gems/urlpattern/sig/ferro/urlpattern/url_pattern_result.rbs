@@ -1,0 +1,188 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: UrlPatternResult, UrlPatternComponentResult, and
+    #   their documentation from urlpattern 0.6.0 src/lib.rs:616-640
+    #++
+
+    # A result of a URL pattern match on a single component: the text the
+    # component matched, and the values of its named groups.
+    #
+    # A router wants the `id` of `/users/:id`. A UrlPatternComponentResult is
+    # frozen with two fields: #input, the text the component matched, and
+    # #groups, a Hash from each group's name to its value, or `nil` for an
+    # optional group that did not match. Rust's `HashMap` has no order; the
+    # Hash lists the groups in the order of the component's
+    # Component#group_name_list. Unnamed groups are named `"0"`, `"1"`, and
+    # so on. Two results are `==` when their fields are, and `eql?` and
+    # `hash` are Ruby's identity. Mirrors the crate's
+    # `UrlPatternComponentResult`
+    # ([src/lib.rs:633-640](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#633-640)).
+    #
+    # ### Example
+    #
+    #     pattern = Ferro::Urlpattern::UrlPattern.parse(
+    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #     )
+    #     url = Ferro::Url::Url.parse("https://example.com/users/7")
+    #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.groups
+    #     # => {"id" => "7"}
+    class UrlPatternComponentResult < Data
+      include HashByIdentity
+
+      # A new result; `groups` must be a Hash of Strings to Strings or `nil`.
+      #
+      # input
+      # :   String.
+      #
+      # groups
+      # :   Hash.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/users/7", groups: { "id" => "7" })
+      def self.new: (input: String, groups: Hash[String, String?]) -> UrlPatternComponentResult
+
+      # The text the component matched. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/a", groups: {}).input # => "/a"
+      attr_reader input: String
+
+      # The values of the component's named groups. Mirrors the crate's
+      # field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/a", groups: { "x" => nil }).groups # => {"x" => nil}
+      attr_reader groups: Hash[String, String?]
+
+    end
+
+    # A result of a URL pattern match: the UrlPatternComponentResult of each
+    # of the eight parts of the URL.
+    #
+    # After UrlPattern#exec finds a match, a caller reads the parts it
+    # cares about. The value is frozen with eight fields, #protocol,
+    # #username, #password, #hostname, #port, #pathname, #search, and #hash,
+    # each a UrlPatternComponentResult. The crate's `hash` field is a
+    # member, and `to_h.fetch(:hash)` reads it, since the reader `hash` is
+    # Ruby's. Two results are `==` when their fields are, and `eql?` and
+    # `hash` are Ruby's identity. Mirrors the crate's `UrlPatternResult`
+    # ([src/lib.rs:619-630](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#619-630)).
+    #
+    # ### Example
+    #
+    #     pattern = Ferro::Urlpattern::UrlPattern.parse(
+    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #     )
+    #     url = Ferro::Url::Url.parse("https://example.com/users/7")
+    #     result = pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
+    #     result.hostname.input # => "example.com"
+    class UrlPatternResult < Data
+      include HashByIdentity
+
+      # A new result from eight component results; one that is not a
+      # UrlPatternComponentResult raises `TypeError`.
+      #
+      # protocol, username, password, hostname, port, pathname, search, hash
+      # :   UrlPatternComponentResult.
+      #
+      # ### Example
+      #
+      #     part = Ferro::Urlpattern::UrlPatternComponentResult.new(input: "", groups: {})
+      #     Ferro::Urlpattern::UrlPatternResult.new(protocol: part, username: part, password: part, hostname: part,
+      #       port: part, pathname: part, search: part, hash: part)
+      def self.new: (protocol: UrlPatternComponentResult, username: UrlPatternComponentResult, password: UrlPatternComponentResult, hostname: UrlPatternComponentResult, port: UrlPatternComponentResult, pathname: UrlPatternComponentResult, search: UrlPatternComponentResult, hash: UrlPatternComponentResult) -> UrlPatternResult
+
+      # The result for the protocol. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://example.com/")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).protocol.input # => "https"
+      attr_reader protocol: UrlPatternComponentResult
+
+      # The result for the username. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://alice@example.com/")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).username.input # => "alice"
+      attr_reader username: UrlPatternComponentResult
+
+      # The result for the password. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://alice:pw@example.com/")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).password.input # => "pw"
+      attr_reader password: UrlPatternComponentResult
+
+      # The result for the hostname. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://example.com/")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).hostname.input # => "example.com"
+      attr_reader hostname: UrlPatternComponentResult
+
+      # The result for the port. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://example.com:8443/")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).port.input # => "8443"
+      attr_reader port: UrlPatternComponentResult
+
+      # The result for the pathname. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://example.com/a")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.input # => "/a"
+      attr_reader pathname: UrlPatternComponentResult
+
+      # The result for the search string. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     url = Ferro::Url::Url.parse("https://example.com/?q=1")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).search.input # => "q=1"
+      attr_reader search: UrlPatternComponentResult
+
+      # Ruby's `hash`, which Hash and Set call. The crate's `hash` field is
+      # a member: `new`, `with`, `to_h`, and pattern matching name it, and
+      # `to_h.fetch(:hash)` reads it. `eql?` and `hash` are Ruby's identity.
+      #
+      # ### Example
+      #
+      #     result = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default).exec(
+      #       Ferro::Urlpattern::UrlPatternMatchInput::Url.new(Ferro::Url::Url.parse("https://example.com/#top"))
+      #     )
+      #     result.to_h.fetch(:hash).input # => "top"
+      def hash: () -> Integer
+
+
+      private def self.from_native: (Array[untyped] parts) -> UrlPatternResult
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

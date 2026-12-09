@@ -852,4 +852,26 @@ FERRO_GEMS = [
       abort "the package has test hooks" if Ferro::Dirs.const_get(:Native).const_defined?(:TEST_HOOKS)
       puts "ferro-dirs \#{Ferro::Dirs::VERSION} loads its extension (\#{home})"
     RUBY
+  FerroGem.new(
+    short_name: "urlpattern",
+    name: "ferro-urlpattern",
+    crate: "ext/ferro_urlpattern",
+    extension: "lib/ferro/urlpattern/ferro_urlpattern",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Urlpattern",
+    platform_sigs: {},
+    needs: %w[url],
+    platform_probe: %(require "ferro/urlpattern"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/urlpattern"
+      pattern = Ferro::Urlpattern::UrlPattern.parse(
+        Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      )
+      input = Ferro::Urlpattern::UrlPatternMatchInput::Init.new(
+        Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/123")
+      )
+      id = pattern.exec(input)&.pathname&.groups&.fetch("id")
+      abort "urlpattern matched \#{id.inspect}" unless id == "123"
+      puts "ferro-urlpattern \#{Ferro::Urlpattern::VERSION} loads its extension"
+    RUBY
 ].freeze

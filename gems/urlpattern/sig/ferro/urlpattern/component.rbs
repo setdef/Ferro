@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: Component and its documentation from urlpattern
+    #   0.6.0 src/component.rs:15-23
+    #++
+
+    # One compiled part of a pattern: the protocol, the pathname, or any of
+    # the other six.
+    #
+    # After UrlPattern.parse, a caller often needs to see what a part of a
+    # pattern came to: the normalized pattern string, the names its groups
+    # have, or how it is matched. A Component answers all of them. The value
+    # is frozen with five fields, #pattern_string, #regexp,
+    # #group_name_list, #matcher, and #has_regexp_group. Two components are
+    # `==` only when they are the same object, as the crate derives no
+    # `PartialEq`. Mirrors the crate's `Component`
+    # ([src/component.rs:15-23](https://docs.rs/crate/urlpattern/0.6.0/source/src/component.rs#15-23)).
+    #
+    # ### Example
+    #
+    #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #     component = Ferro::Urlpattern::UrlPattern.parse(init).pathname
+    #     component.pattern_string # => "/users/:id"
+    #     component.group_name_list # => ["id"]
+    class Component < Data
+      include ByIdentity
+
+      # A new component; a `matcher` that is no Matcher raises `TypeError`.
+      #
+      # pattern_string
+      # :   String.
+      #
+      # regexp
+      # :   String, the text of the regular expression, or `nil` for one
+      #     that failed to compile.
+      #
+      # group_name_list
+      # :   Array of String.
+      #
+      # matcher
+      # :   Matcher.
+      #
+      # has_regexp_group
+      # :   `true` or `false`.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false)
+      #     Ferro::Urlpattern::Component.new(pattern_string: "/", regexp: "^/$", group_name_list: [], matcher:, has_regexp_group: false)
+      def self.new: (pattern_string: String, regexp: String?, group_name_list: Array[String], matcher: Matcher, has_regexp_group: bool) -> Component
+
+      # The normalized pattern string. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string # => "/users/:id"
+      attr_reader pattern_string: String
+
+      # The text of the regular expression the component compiles to. A
+      # field of the crate's holds a `Result`, so a regular expression that
+      # failed to compile raises Error::RegExp here. Mirrors the crate's
+      # field.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.regexp # => "^/a$"
+      def regexp: () -> String
+
+      # The names of the component's groups, in order. Mirrors the crate's
+      # field.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:b")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.group_name_list # => ["a", "b"]
+      attr_reader group_name_list: Array[String]
+
+      # How the component is matched. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.class # => Ferro::Urlpattern::Matcher
+      attr_reader matcher: Matcher
+
+      # Whether the component has a group written as a regular expression.
+      # Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(\\d+)")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.has_regexp_group # => true
+      attr_reader has_regexp_group: bool
+
+
+      private def self.from_native: (Array[untyped] parts) -> Component
+
+      private def to_native: () -> Array[untyped]
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

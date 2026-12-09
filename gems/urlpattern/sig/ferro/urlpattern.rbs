@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The top-level namespace of ferro-urlpattern.
+#
+# ferro-urlpattern adds one module to it, Ferro::Urlpattern, which matches
+# URLs against patterns such as `/users/:id`. Start there. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+  # SPDX-SnippetComment: the crate overview from urlpattern 0.6.0
+  #   src/lib.rs:1-7, and README.md
+  #++
+
+  # Matches URLs against patterns written in the syntax of the
+  # [URLPattern standard](https://wicg.github.io/urlpattern/).
+  #
+  # A router, a service worker, or a link checker has to decide which
+  # handler a URL belongs to. Comparing strings misses the parts of a URL
+  # that vary, and a regular expression for each route is hard to write and
+  # to read, and says nothing of which part of the URL it reads. A URL
+  # pattern writes each part of a URL as text, with `:name` for a part that
+  # varies, `*` for anything, and `(...)` for a regular expression, and
+  # answers the parts the URL had for each name.
+  #
+  # Build a UrlPatternInit that gives the parts of the URL to match, turn it
+  # into a UrlPattern with UrlPattern.parse, and ask the pattern whether a
+  # URL matches it with UrlPattern#test, or for the parts of the match with
+  # UrlPattern#exec. A part the init leaves out matches anything.
+  #
+  # ### Examples
+  #
+  #     pattern = Ferro::Urlpattern::UrlPattern.parse(
+  #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+  #     )
+  #     url = Ferro::Url::Url.parse("https://example.com/users/123")
+  #     result = pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
+  #     result.pathname.groups # => {"id" => "123"}
+  #
+  # ## The urlpattern crate
+  #
+  # In this documentation, "the urlpattern crate", or "the crate" once an
+  # entry has named it, means the Rust library this gem binds: urlpattern
+  # 0.6.0. A Rust crate is a library, as a gem is.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/urlpattern/0.6.0/urlpattern](https://docs.rs/urlpattern/0.6.0/urlpattern/)
+  # *   Its source:
+  #     [docs.rs/crate/urlpattern/0.6.0/source](https://docs.rs/crate/urlpattern/0.6.0/source/)
+  #
+  # Each class, method, and field keeps the crate's name.
+  #
+  # ## Exceptions
+  #
+  # A pattern or an input that the crate refuses raises a subclass of
+  # Ferro::Urlpattern::Error, one for each variant of the crate's `Error`.
+  # A wrong type raises `TypeError`, as Ruby's own methods do.
+  #
+  # ## Differences Ruby forces
+  #
+  # *   A field of the crate named `hash` is a member, and `new`, `with`,
+  #     `to_h`, and pattern matching name it, but its reader is Ruby's
+  #     `hash`, which Hash, Set, and `uniq` call. Read it with
+  #     `to_h.fetch(:hash)`.
+  # *   `UrlPatternInit` and its like have every field required, as a Rust
+  #     struct literal does. Start from `UrlPatternInit.default` and call
+  #     `with`, as `..Default::default()` does in Rust.
+  module Urlpattern
+    # The version of this gem.
+    VERSION: String
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
+end
