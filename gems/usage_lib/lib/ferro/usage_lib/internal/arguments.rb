@@ -31,11 +31,11 @@ module Ferro
       end
 
       def self.binary(bytes)
-        # Ruby 4.0 on Windows ends the process in String#b of a String of
-        # 2**31 - 1 bytes, where the copy needs a buffer one byte longer than
-        # a long holds; String.new with an encoding copies the same bytes
-        # without it.
-        String.new(bytes, encoding: Encoding::BINARY)
+        # Where Ruby's String lengths are a 32-bit C long, as on Windows, every
+        # copy Ruby makes of a whole String of 2**31 - 1 bytes, its longest,
+        # by String#b, String.new on Ruby 4.1, or dup of a subclass, ends the
+        # process, so the native layer copies it (binary_copy explains why).
+        Native.binary_copy(bytes)
       end
 
       def self.path(value)

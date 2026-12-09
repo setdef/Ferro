@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, a `String` of `2**31 - 1` bytes, the longest there, given where an error variant takes bytes or a path no longer ends the process.
+
 ### Added
 
 - `max` and `min` on `SpecCommandEffect` and `Framing`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do. An argument of another class raises `TypeError`.

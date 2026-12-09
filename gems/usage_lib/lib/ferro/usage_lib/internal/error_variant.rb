@@ -109,7 +109,7 @@ module Ferro
         # other is transcoded to it, so the bytes of a name that is not valid
         # in that encoding stay.
         fs = _ = Encoding.find("filesystem")
-        return Arguments.freeze_string(value.dup.force_encoding(fs)) if value.encoding == Encoding::BINARY
+        return Arguments.freeze_string(Arguments.binary(value).force_encoding(fs)) if value.encoding == Encoding::BINARY
 
         Arguments.freeze_string(value.encode(fs))
       end

@@ -9,6 +9,8 @@ module Ferro
 
     module Native
       def self.no_clone: () -> NoClone
+      # A new, unfrozen binary String with the bytes of `bytes`.
+      def self.binary_copy: (String bytes) -> String
 
       class NoClone
       end

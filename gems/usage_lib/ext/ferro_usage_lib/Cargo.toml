@@ -54,7 +54,7 @@ miette = { version = "7", default-features = false }
 # without re-exporting it; the writers build one. The same version usage-lib
 # locks, so no crate is added.
 indexmap = "2.14.2"
-magnus = { version = "0.9.4", features = ["rb-sys"] }
+magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

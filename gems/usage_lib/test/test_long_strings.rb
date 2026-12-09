@@ -10,7 +10,10 @@ require "test_helper"
 # Ruby 4.0 on Windows, where a C long is 32 bits, builds no String past
 # 2**31 - 1 bytes, ends the process in String#b of one that long, and raises
 # ArgumentError in String#freeze of one. A String a caller passes must be
-# held, frozen, without either.
+# held, frozen, without either. Ruby's dup of a String that has instance
+# variables, as of a subclass's, copies it through String#replace, which
+# ends the process the same way, so a String with an instance variable is
+# among the Strings the tests pass.
 # A Ruby with 64-bit lengths has no such limit, so the same test passes the
 # first length that does not fit a 32-bit signed length, 2**31. The child
 # process ends in Ruby itself, so each String is made and held in one, and
@@ -33,10 +36,12 @@ class TestLongStrings < Minitest::Test
     require "ferro/usage_lib"
     U = Ferro::UsageLib
     size = Integer(ARGV.fetch(0))
-    binary = ARGV.fetch(2) == "binary"
+    kind = ARGV.fetch(2)
+    binary = kind.start_with?("binary")
     source = (binary ? "\\0".b : "\\0") * size
     source.setbyte(0, binary ? 255 : 97)
     source.setbyte(size - 1, binary ? 255 : 97)
+    source.instance_variable_set(:@marked, true) if kind.end_with?("_with_ivar")
     encoding = source.encoding
     held = case ARGV.fetch(1)
     when "named_source_name" then U::Miette::NamedSource.new(source, "x").name
@@ -69,8 +74,14 @@ class TestLongStrings < Minitest::Test
     true
   end
 
-  # The child's output and status, ended after CHILD_LIMIT seconds.
+  # The child's output and status, ended after CHILD_LIMIT seconds. It holds
+  # gigabytes, so it takes the lock that keeps two such children, in any
+  # gem's tests, from running at once (tasks/test_watchdog.rb).
   private def hold_in_child(size, call, kind)
+    TestWatchdog.exclusive_memory { run_child(size, call, kind) }
+  end
+
+  private def run_child(size, call, kind)
     Open3.popen2e(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
       input.close
       reader = Thread.new { output.read.strip }
@@ -96,6 +107,7 @@ class TestLongStrings < Minitest::Test
     ["bytes", "utf8", Encoding::BINARY, 97],
     ["path", "binary", Encoding.find("filesystem"), 255],
     ["path", "utf8", Encoding.find("filesystem"), 97],
+    ["path", "binary_with_ivar", Encoding.find("filesystem"), 255],
   ].freeze
 
   CALLS.each do |call, kind, held_encoding, byte|
