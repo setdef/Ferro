@@ -99,10 +99,11 @@ allows, and raises `RangeError`, as Ruby's `String#[]=` does for a range
 it cannot cut. A Rust test pins the texts against Rust's slicing, and a
 Linux-only Rust test and Ruby test drive dirs into each. A Rust release
 that rewords them turns the first test red; an installed gem compiled
-with such a Rust raises Error for them instead.
+with such a Rust raises `RuntimeError` for them instead.
 
-Any other panic raises `Ferro::Dirs::Error`, "dirs panicked: ...". dirs
-has no error type, and the gem's base `Error` exists for this rule alone.
+Any other panic raises `RuntimeError`, "dirs panicked: ...". dirs has no
+error type, and the error rule gives a crate with none no class the gem
+defines, so the gem has no `Error`.
 
 ### Test hooks
 

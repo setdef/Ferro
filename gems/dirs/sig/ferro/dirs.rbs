@@ -146,9 +146,11 @@ module Ferro
   #     crashes the program; the message is Rust's. Fix the line, or
   #     run `xdg-user-dirs-update`, which writes the file again.
   #
-  # Error
+  # `RuntimeError`
   # :   The crate crashed for a reason nobody foresaw. The message is
-  #     `dirs panicked: ` and Rust's text.
+  #     `dirs panicked: ` and Rust's text. The crate has no error type, so
+  #     the gem doesn't define a class for this, and raises what
+  #     `raise "text"` raises.
   #
   # `ArgumentError`
   # :   You passed an argument. No method takes one.
@@ -162,7 +164,7 @@ module Ferro
   #     def settings_path
   #       folder = Ferro::Dirs.config_dir || Dir.pwd
   #       File.join(folder, "notes", "settings.toml")
-  #     rescue RangeError, Ferro::Dirs::Error
+  #     rescue RangeError, RuntimeError
   #       File.join(Dir.pwd, "notes", "settings.toml")
   #     end
   #
@@ -277,7 +279,7 @@ module Ferro
     # The other folders under the home folder on Linux and macOS start from
     # this answer.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `home_dir`
@@ -316,7 +318,7 @@ module Ferro
     # cannot find. On Windows, it answers the same folder as
     # Ferro::Dirs.data_local_dir.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `cache_dir`
@@ -348,7 +350,7 @@ module Ferro
     # ([the Folders that differ by system
     # section](rdoc-ref:Ferro::Dirs@Folders+that+differ+by+system)).
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `config_dir`
@@ -375,7 +377,7 @@ module Ferro
     # Ferro::Dirs.config_dir only on Windows; on Linux and macOS the two
     # answer the same folder, by the same rules.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `config_local_dir`
@@ -405,7 +407,7 @@ module Ferro
     # cannot find. On Windows, the folder roams, as Ferro::Dirs.config_dir
     # does; Ferro::Dirs.data_local_dir answers the local one.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `data_dir`
@@ -432,7 +434,7 @@ module Ferro
     # only on Windows; on Linux and macOS the two answer the same folder,
     # by the same rules.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `data_local_dir`
@@ -464,7 +466,7 @@ module Ferro
     # folder (Ferro::Dirs.home_dir), whatever `$XDG_DATA_HOME` holds
     # ([src/lin.rs:16](https://docs.rs/crate/dirs/7.0.0/source/src/lin.rs#16)).
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `executable_dir`
@@ -493,7 +495,7 @@ module Ferro
     # settings in Ferro::Dirs.config_dir ([the Folders that differ by system
     # section](rdoc-ref:Ferro::Dirs@Folders+that+differ+by+system)).
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `preference_dir`
@@ -526,7 +528,7 @@ module Ferro
     # commonly has such a folder, so the method answers `nil` on macOS and
     # Windows.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `runtime_dir`
@@ -557,7 +559,7 @@ module Ferro
     # (Ferro::Dirs.home_dir); a relative or empty `$XDG_STATE_HOME` is
     # ignored.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `state_dir`
@@ -588,7 +590,7 @@ module Ferro
     # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `audio_dir`
@@ -614,7 +616,7 @@ module Ferro
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `desktop_dir`
@@ -640,7 +642,7 @@ module Ferro
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `document_dir`
@@ -669,7 +671,7 @@ module Ferro
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `download_dir`
@@ -695,7 +697,7 @@ module Ferro
     # Linux it is `fonts` under Ferro::Dirs.data_dir. Windows has no such
     # folder for one user, so the method answers `nil` there.
     #
-    # Raises Error for a crash inside the crate ([the Exceptions
+    # Raises `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `font_dir`
@@ -721,7 +723,7 @@ module Ferro
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `picture_dir`
@@ -750,7 +752,7 @@ module Ferro
     # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `public_dir`
@@ -779,7 +781,7 @@ module Ferro
     # section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `template_dir`
@@ -805,7 +807,7 @@ module Ferro
     # folders on Linux section](rdoc-ref:Ferro::Dirs@User+folders+on+Linux)).
     #
     # Raises `RangeError` on Linux for a malformed line of `user-dirs.dirs`,
-    # and Error for a crash inside the crate ([the Exceptions
+    # and `RuntimeError` for a crash inside the crate ([the Exceptions
     # section](rdoc-ref:Ferro::Dirs@Exceptions)).
     #
     # Mirrors the crate's `video_dir`

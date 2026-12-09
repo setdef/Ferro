@@ -18,7 +18,7 @@ use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
-use magnus::{function, prelude::*, Error, ExceptionClass, RModule, RString, Ruby};
+use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
 
 /// A panic inside dirs, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -60,8 +60,10 @@ enum Raised {
     /// as Ruby's `String#[]=` raises `RangeError` for a range it cannot
     /// cut.
     Range(String),
-    /// `Ferro::Dirs::Error`, as "dirs panicked: ...", for any other panic.
-    Panicked(String),
+    /// `RuntimeError`, as "dirs panicked: ...", for any other panic: dirs has
+    /// no error type, so the gem defines no class for one, and raises what
+    /// Ruby's `raise "text"` does.
+    Runtime(String),
 }
 
 impl From<Panic> for Raised {
@@ -69,7 +71,7 @@ impl From<Panic> for Raised {
         if SLICE_PANICS.contains(&panic.0.as_str()) {
             Self::Range(panic.0)
         } else {
-            Self::Panicked(format!("dirs panicked: {}", panic.0))
+            Self::Runtime(format!("dirs panicked: {}", panic.0))
         }
     }
 }
@@ -79,21 +81,9 @@ impl Raised {
     fn into_error(self, ruby: &Ruby) -> Error {
         match self {
             Self::Range(message) => Error::new(ruby.exception_range_error(), message),
-            Self::Panicked(message) => match base_error(ruby) {
-                Ok(class) => Error::new(class, message),
-                Err(error) => error,
-            },
+            Self::Runtime(message) => Error::new(ruby.exception_runtime_error(), message),
         }
     }
-}
-
-/// `Ferro::Dirs::Error`, which `lib/ferro/dirs.rb` defines before it loads
-/// this extension.
-fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Dirs")?
-        .const_get("Error")
 }
 
 /// A path for Ruby: its bytes in the filesystem encoding on Unix, as
@@ -274,10 +264,10 @@ mod tests {
     }
 
     #[test]
-    fn any_other_panic_raises_the_base_error() {
+    fn any_other_panic_raises_runtime_error() {
         assert_eq!(
             Raised::from(Panic("slice index starts at 9 but ends at 8".to_owned())),
-            Raised::Panicked("dirs panicked: slice index starts at 9 but ends at 8".to_owned())
+            Raised::Runtime("dirs panicked: slice index starts at 9 but ends at 8".to_owned())
         );
     }
 

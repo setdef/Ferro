@@ -117,9 +117,9 @@ exception class the translation is Ruby's method; a gem that defined its
 own would change what every `raise` inside a `rescue` sets. A `Data`
 class has no `Exception#cause`, so it gets the crate's method.
 
-A crate that gives an error no type gets no invented one from the gem.
-Which errors a gem raises where its crate would not is [the error
-rule](#the-error-rule).
+A crate that gives an error no type gets no invented one from the gem,
+not even for the error rule's catch-all for a panic. Which errors a gem
+raises where its crate would not is [the error rule](#the-error-rule).
 
 ### Structs, enums, and builders
 
@@ -372,7 +372,9 @@ gem's design document records its cases.
   where a check can find it, and otherwise raised, with `ThreadError` and
   the panic's text.
 - Any other caught panic raises the gem's base `Error` as
-  "<crate> panicked: ...".
+  "<crate> panicked: ...", except in a crate with no error type, which
+  has no base `Error` and whose gem raises `RuntimeError` with the same
+  text, as `raise "text"` does.
 - A method the crate makes panic with `unimplemented!` for its receiver
   is refused first with `NotImplementedError` and the panic's text.
 - A breach of Ruby's own rules (a wrong type, a missing block, a frozen

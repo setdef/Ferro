@@ -6,7 +6,6 @@
 #++
 
 require_relative "dirs/version"
-require_relative "dirs/error"
 require "ferro/dirs/ferro_dirs"
 
 module Ferro

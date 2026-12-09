@@ -320,8 +320,12 @@ section of the reference's Ferro::Dirs page says why.
 === Coming from Rust
 
 The gem keeps the crate's names, and translates what Ruby lacks: an
-+Option+ becomes a String or +nil+, a +PathBuf+ a String, and a panic an
-exception you can rescue. The
++Option+ becomes a String or +nil+, a +PathBuf+ a String, and a panic, which
+is Rust's crash, an exception you can rescue: +RangeError+ for the two
+lines of <tt>user-dirs.dirs</tt> the crate is known to crash on, and
++RuntimeError+, with the message <tt>dirs panicked: </tt> and Rust's
+text, for any other. dirs has no error type, so the gem doesn't define
+an exception class for it. The
 {Coming from Rust}[rdoc-ref:Ferro::Dirs@Coming+from+Rust] section of the
 reference's Ferro::Dirs page lists each translation.
 
