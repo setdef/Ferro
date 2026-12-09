@@ -58,3 +58,23 @@ module Tracked
     files(root, "gems/*/**").map { |path| path.split("/").first(2).join("/") }.uniq
   end
 end
+
+# Cargo holds a lock on the package cache in CARGO_HOME for every command it
+# runs, `cargo metadata --offline` of a crate that depends on nothing from a
+# registry included, and waits for each other Cargo process that holds it.
+# The gate's compiles, fetches, and tests all run Cargo in one CARGO_HOME,
+# so a test whose fixture asks Cargo a question waited out the others, past
+# the watchdog's 60 s (setdef/Ferro#369). A test whose fixture needs no
+# crate from a registry runs Cargo in a CARGO_HOME of its own, which no
+# other process holds.
+module OwnCargoHome
+  # Points CARGO_HOME at the folder +dir+ until #restore_cargo_home.
+  private def use_own_cargo_home(dir)
+    @cargo_home_before = ENV.fetch("CARGO_HOME", nil)
+    ENV["CARGO_HOME"] = dir
+  end
+
+  private def restore_cargo_home
+    ENV["CARGO_HOME"] = @cargo_home_before
+  end
+end

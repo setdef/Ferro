@@ -13,8 +13,11 @@ require_relative "../../tasks/package_check"
 # Tests the packaging gate against throwaway gems in their own git
 # repository, built and loaded with the real gem, git, and cargo commands.
 class TestPackageCheck < Minitest::Test
+  include OwnCargoHome
+
   def setup
     @root = Dir.mktmpdir("package_check")
+    use_own_cargo_home(File.join(@root, "cargo-home"))
     write("fixture/fixture.gemspec", gemspec("fixture"))
     write("fixture/lib/fixture.rb", %(require_relative "fixture/part"\n))
     write("fixture/lib/fixture/part.rb", "module Fixture; PART = 42; end\n")
@@ -30,6 +33,7 @@ class TestPackageCheck < Minitest::Test
   end
 
   def teardown
+    restore_cargo_home
     FileUtils.remove_entry(@root)
   end
 
@@ -48,6 +52,12 @@ class TestPackageCheck < Minitest::Test
         #{dependencies.map { |dep| "spec.add_dependency #{Array(dep).map(&:dump).join(', ')}" }.join("\n  ")}
       end
     RUBY
+  end
+
+  # The fixtures' Cargo commands wait for no other process's, which they
+  # would in a CARGO_HOME the gate's other Cargo commands share (OwnCargoHome).
+  def test_cargo_runs_in_a_home_of_the_fixture_s_own
+    assert_operator ENV.fetch("CARGO_HOME"), :start_with?, @root
   end
 
   private def write(path, content)
@@ -411,7 +421,9 @@ class TestPackageCheck < Minitest::Test
   # The two halves of rb_sys ship fixes separately, so the locked crate has
   # to satisfy the gem requirement the gemspec states.
   def test_a_locked_rb_sys_crate_outside_the_gem_requirement_fails
-    write_crate("", dependencies: %(\n[dependencies]\nrb-sys = "0.9"\n))
+    write("fixture/ext/rb-sys/Cargo.toml", %([package]\nname = "rb-sys"\nversion = "0.9.1"\nedition = "2021"\n))
+    write("fixture/ext/rb-sys/src/lib.rs", "")
+    write_crate("", dependencies: %(\n[dependencies]\nrb-sys = { path = "../rb-sys" }\n))
     write("fixture/fixture.gemspec", gemspec("fixture", dependencies: [["rb_sys", "~> 0.9.900"]]))
     git("add", ".")
 

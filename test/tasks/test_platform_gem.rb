@@ -17,8 +17,11 @@ require_relative "../../tasks/platform_gem"
 # and whose install rule copies it into sitearchdir, marking it, as
 # rb_sys's sets a Mac extension's install name there.
 class TestPlatformGem < Minitest::Test
+  include OwnCargoHome
+
   def setup
     @root = Dir.mktmpdir("platform_gem")
+    use_own_cargo_home(File.join(@root, "cargo-home"))
     write("fixture/fixture.gemspec", <<~RUBY)
       Gem::Specification.new do |spec|
         spec.name = "fixture"
@@ -53,7 +56,14 @@ class TestPlatformGem < Minitest::Test
   end
 
   def teardown
+    restore_cargo_home
     FileUtils.remove_entry(@root)
+  end
+
+  # The fixtures' Cargo commands wait for no other process's, which they
+  # would in a CARGO_HOME the gate's other Cargo commands share (OwnCargoHome).
+  def test_cargo_runs_in_a_home_of_the_fixture_s_own
+    assert_operator ENV.fetch("CARGO_HOME"), :start_with?, @root
   end
 
   private def write(path, content)

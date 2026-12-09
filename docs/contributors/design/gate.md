@@ -172,6 +172,18 @@ ms, waited for it, and creating a file took up to 91 s
 `/dev/shm`, which is memory, where a script may run there, as
 `TestLinuxDialogs` does with its fake zenity and the logs.
 
+Cargo's package cache is shared too. Cargo commands lock the package
+cache in `CARGO_HOME`, `cargo metadata --offline` of a crate with no
+registry dependency included, and wait for any other Cargo process that
+holds the lock, which the gate's compiles and fetches do at times. In
+runs of the full gate on Linux, two tooling tests waited in `cargo
+metadata` past the watchdog's 60 s, and Cargo printed "Blocking waiting
+for file lock on package cache" again and again (setdef/Ferro#369). So a
+test whose fixture depends on no crate from a registry runs Cargo in a
+`CARGO_HOME` of its own (`OwnCargoHome`, in `test/test_helper.rb`), where
+no other process holds the lock. A test that needs the real gems'
+registry crates, as `TestSharedTarget` does, has to use the shared one.
+
 ### Tests that hold gigabytes
 
 Some tests check a String of 2 GiB, the shortest a 32-bit length cannot
