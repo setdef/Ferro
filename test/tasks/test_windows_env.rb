@@ -126,6 +126,82 @@ class TestWindowsEnv < Minitest::Test
     assert_equal [%w[ruby -S bundle exec rake N=/a|b/], %w[cargo build]], @runner.streamed.map(&:first)
   end
 
+  # mise.toml names the folder of Ruby 4.1 on Windows in FERRO_WINDOWS_RUBY,
+  # which tasks/windows_ruby.rb builds. The command runs on it, with the
+  # MSYS2 the gems compile with on PATH, its compiler's folder and its
+  # usr/bin with make, as ci.yml's Windows jobs put them there.
+  def test_the_command_runs_on_ruby_4_1_with_the_msys2_s_programs_where_mise_toml_names_its_folder
+    ruby = built_ruby
+    status = run_env("bundle", "install")
+
+    assert_equal 0, status, @err.string
+    entries = added["PATH"].split(File::PATH_SEPARATOR)
+
+    assert_equal [File.join(ruby, "bin"), File.join(@sysroot, "bin"), File.join(@msys, "usr/bin"), File.join(@msys, "usr/bin")], entries
+  end
+
+  # rb-sys's build script runs again when RUBY changes, and not when PATH
+  # does, so a target folder that compiled against another Ruby would keep
+  # that Ruby's bindings. The folder's name changes with every Ruby 4.1, so
+  # RUBY does too.
+  def test_ruby_names_ruby_4_1_s_executable_for_rb_sys
+    ruby = built_ruby
+    run_env("recorder")
+
+    assert_equal File.join(ruby, "bin", "ruby.exe"), added["RUBY"]
+
+    @env["FERRO_WINDOWS_RUBY"] = ""
+    run_env("recorder")
+
+    refute added.key?("RUBY")
+  end
+
+  # Ruby 4.0, which runs windows-env, finds the MSYS2, so it is asked before
+  # Ruby 4.1 is first on PATH.
+  def test_the_msys2_is_asked_of_the_ruby_that_runs_it
+    built_ruby
+    run_env("recorder")
+
+    refute @runner.asked.first.last.key?("PATH")
+  end
+
+  # Ruby 4.1's bundle, rake, and gem have a .bat file beside them too.
+  def test_ruby_4_1_s_scripts_with_a_batch_file_beside_them_start_through_ruby
+    ruby = built_ruby
+    %w[bundle bundle.bat].each { |name| File.write(File.join(ruby, "bin", name), "") }
+    run_env("bundle", "exec", "rake")
+
+    assert_equal %w[ruby -S bundle exec rake], @runner.streamed.last.first
+  end
+
+  # A folder with no finished build, as before bin/setup, would leave the
+  # command on Ruby 4.0 unseen; this says so and runs nothing.
+  def test_a_ruby_4_1_that_is_not_built_stops_it_before_the_command
+    ruby = built_ruby
+    File.delete(File.join(ruby, WindowsRuby::DONE))
+
+    assert_equal 1, run_env("recorder")
+    assert_includes @err.string, "windows-env: Ruby 4.1 is not built in #{ruby}; run bin/setup."
+    assert_empty @runner.streamed
+  end
+
+  # mise.ruby40.toml empties it, and off Windows mise.toml does: the
+  # command runs on the Ruby that runs windows-env.
+  def test_with_no_folder_for_ruby_4_1_path_stays_as_it_is
+    @env["FERRO_WINDOWS_RUBY"] = ""
+    run_env("recorder")
+
+    refute added.key?("PATH")
+  end
+
+  private def built_ruby
+    ruby = File.join(@dir, "cache/ferro/windows-ruby-0123456789abcdef")
+    FileUtils.mkdir_p(File.join(ruby, "bin"))
+    File.write(File.join(ruby, WindowsRuby::DONE), "")
+    @env["FERRO_WINDOWS_RUBY"] = ruby
+    ruby
+  end
+
   # The same clang arguments ci.yml's step writes, at Ruby's own MSYS2,
   # and libclang from the wheel setup installs, with forward slashes as
   # ci.yml writes them. The wheel has none of the headers a full LLVM has

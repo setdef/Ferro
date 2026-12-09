@@ -15,10 +15,10 @@
 #   MISE_ENV=ruby40 mise x -- bundle exec rake test
 
 [tools]
-# mise.toml limits its Ruby to Linux and macOS, since RubyInstaller builds
-# no 4.1 preview; Ruby 4.0 has a RubyInstaller build, which mise installs on
-# Windows.
-ruby = "4.0.10"
-# The head build is Ruby 4.1's on Windows. No system is named "none", so
-# mise installs it nowhere, and 4.0.10 is the Ruby on the path.
-"http:rubyinstaller-head" = { version = "20261110", os = ["none"] }
+# On Windows, Ruby 4.0.10 is mise.toml's http:rubyinstaller, checked by its
+# SHA-256, which mise.toml installs there under every MISE_ENV.
+ruby = { version = "4.0.10", os = ["linux", "macos"] }
+
+[env]
+# No Ruby 4.1 on Windows: bin/windows-env runs a command on Ruby 4.0.
+FERRO_WINDOWS_RUBY = ""

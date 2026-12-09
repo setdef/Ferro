@@ -1,0 +1,145 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+#
+# What tasks/windows_ruby.rb builds Ruby 4.1 for Windows from, each file
+# pinned by its SHA-256: the Ruby that Fledge builds its Windows runtimes
+# from, so Ferro's gems are tested and precompiled on the Ruby Fledge
+# packages Windows apps with (docs/contributors/design/setup.md, "Ruby
+# 4.1 on Windows"). Copied from Fledge's runtime/sources.yml at 53225de3
+# (setdef/Fledge): ruby and libraries are its musl-ruby pins, which its
+# ruby-build and Windows Ruby take too, and msys2 is its msys2 pins, with
+# their comments shortened. Move them together with Fledge's.
+#
+# ruby is a snapshot of Ruby's master, as cache.ruby-lang.org published it
+# on the day its URL names, kept by Fledge as a pre-release of its
+# repository, since Ruby serves only the newest snapshot. Its
+# RbConfig::CONFIG["ruby_version"] is 4.1.0+8, which
+# tasks/precompiled_rubies.yml lists.
+ruby:
+  version: 4.1.0-dev
+  url: https://github.com/setdef/Fledge/releases/download/inputs-ruby-master-20261208-fa7fcd4952/snapshot-master.tar.gz
+  sha256: 865470509bd4c70a896b3a6f0b799c368ca61c8eb1b74dd3b287cf5d03f24141
+
+# The libraries Ruby's extensions link statically, so that the Ruby needs
+# no DLL beside Windows' own and its own: zlib, libyaml for psych, libffi
+# for fiddle, and OpenSSL for openssl.
+libraries:
+  zlib:
+    version: 1.4
+    url: https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz
+    sha256: 02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
+  libyaml:
+    version: 0.2.7
+    url: https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz
+    sha256: 0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13
+  libffi:
+    version: 3.8.3
+    url: https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz
+    sha256: ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2
+  openssl:
+    version: 3.5.10
+    url: https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+    sha256: 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+
+# The MSYS2 that compiles them: its base system, which runs the build's
+# shell, make, and configure scripts, and the packages of its UCRT64
+# environment (GCC) for x64 and its CLANGARM64 environment (clang) for
+# ARM64, each with its dependencies, as MSYS2's package databases named
+# them on the day packages' version gives, plus MSYS2's make and Perl,
+# which OpenSSL's Configure runs. Each file is pinned by its path in
+# MSYS2's repository, its SHA-256, and its detached signature's SHA-256,
+# and the build checks each signature with gpgv: a package's against the
+# keys of the pinned msys2-keyring package, and the base archive's against
+# the key MSYS2 signs its installers with, by its fingerprint. pacman never
+# runs, so nothing comes from a repository's newest state.
+msys2:
+  base:
+    version: "20261120"
+    url: https://mirror.msys2.org/distrib/x86_64/msys2-base-x86_64-20261120.tar.zst
+    mirrors: [https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20261120.tar.zst]
+    sha256: adde59fcb53760bd0fd2aa3c3e8da516f03159b771dc62b77c340e4ac187fcdd
+    signature:
+      url: https://mirror.msys2.org/distrib/x86_64/msys2-base-x86_64-20261120.tar.zst.sig
+      mirrors: [https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20261120.tar.zst.sig]
+      sha256: 62f07b14e20b80d17a8a8abcecf8181200b183690719b372cb9c764797469bed
+      key:
+        url: https://keys.openpgp.org/vks/v1/by-fingerprint/0EBF782C5D53F7E5FB02A66746BD761F7A49B0EC
+        sha256: dc3278286afa2c11f66fc0f741e1a69550f43edf85b0bf57ed803b61ba5a2819
+        fingerprint: 0EBF782C5D53F7E5FB02A66746BD761F7A49B0EC
+  keyring:
+    version: 1~20261203-1
+    url: https://mirror.msys2.org/msys/x86_64/msys2-keyring-1~20261203-1-any.pkg.tar.zst
+    mirrors: [https://repo.msys2.org/msys/x86_64/msys2-keyring-1~20261203-1-any.pkg.tar.zst]
+    sha256: 6a06d25ea320bb9626aec103f63383c975e12434b56f3846cc88f665a3cac431
+  packages:
+    # The day the package databases were read.
+    version: "2026-12-08"
+    x64-mingw-ucrt:
+      msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst: {sha256: af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d, signature: 7f53c96aeb1a29d9917e2b00e9f709fbdc5b0458e6535e88b1fed69365191265}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst: {sha256: 5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d, signature: 02c27aa4d0eb7a737c6cb25e8b5ac3c6fe10913cec206889f859dcfa93c3939f}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst: {sha256: bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797, signature: 64e444756ebc1727c752b790f599e7ed4bb9cb6ba0b94472cb073a0f01b88e4e}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 70e07cad0db01e5f2d8a84a8c30df1704a7e9e470af3eb887d08cdb6648ef8a5, signature: d40830e8836fa1d10257ba88771b3bb419b49f959bbfe8e7c3ba70febc7a82b5}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst: {sha256: c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9, signature: f92a97612cf810b3f605fbe19d251bd8ea10058e73ebf5146597bd74ad563ffa}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst: {sha256: ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157, signature: 4754e870d55cacb5e7e3707313b68edb29d2598cc7a1ee399c74715007f38c4d}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst: {sha256: e82a75968a556484a50084578238a84eb60fb93e34986fd6695c537975bd39ea, signature: 99d2b95269ef099bdc8f3dd0e3db8a9171346e4076bfe0c0c58855d7b97220ff}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: b4e4ac07e2985c7e9e8c2a2f012ab01bc868f2e7bf8e981d9fe24fffd2283468, signature: 6ba30276ec90521a91a9b0d17518aff857520933f951cd6e965f7f46864e5f48}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst: {sha256: 8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223, signature: 7154a96c9936f5d00504ae012c74a82cd15f094d925e0cf1a17b7a2bf1be11a6}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.3-1-any.pkg.tar.zst: {sha256: b34142533d04a900377450afd19f634a520cb2bd22d44ab42bdd6de4c35191f5, signature: f83434d923f3b16c51ef13fa7f64ca7aabea2731d3f61e81fc59d6b0e442d971}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst: {sha256: bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62, signature: 7067642bd6062ae90293742f1475a904fbdf4916dbacb4570f8ddf2ff3fff60a}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst: {sha256: 8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf, signature: 2090df1911c3adbe74fc01b5cb200c07c5fe44f14984450ced85f1dec84ad7fe}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst: {sha256: 4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253, signature: 709ffd4705a84c99f7cc99eb61d88566ef9754831b3db7d456e905826e4605b7}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 521ff237e112e56378d0a29457e88dabdccc1d8d1718d26cd813ab22e25ea875, signature: 64f0ddd3357c0808a29a0fe6f7fa3d70ac4bc56c352100e6d6e433ae115fd119}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst: {sha256: f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce, signature: c6816cce004dfe57f976a60bdac037a52c7dbf29a4ee0f8085acca13b26cb5a0}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst: {sha256: 6b70a275d2ec75c70aa50a236c218e6b7ee9a5ab4c6d52cb0b580267b7d200fe, signature: 6eb04885039d85bbf17a932840fc54aca8b871545711347c04309dcc840e11cd}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst: {sha256: 68c157c7c19f9015b6b0b65cfef16046da6dd628aea816e2cdfe385b710263ad, signature: 01c0a5492356b5ed2de36a31568a6bb4e25aee529fb8827bf231c6dcbdba5eda}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst: {sha256: dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323, signature: bb37a04bfccf491f157a3d3e5a80f16347d79cf95a54781c27f1dc89f6b729f9}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst: {sha256: b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca, signature: e3d5eeee4fc45230c973bb8f08bd1fb3e0cd97846ffbe0a34c4ca54cc09a84fb}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 69f8c86b48ef19de90537423be321ce315bb0342213532b448330a48d1408f79, signature: eaf2068d8f67d5a213dc6e7bada38154a2bb3408570501f811954504fd1c8201}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst: {sha256: 172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf, signature: b0567f5c3451e7bb855d385b18916d683f6f31e30f2821db6892211193644891}
+      mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst: {sha256: d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5, signature: 87baf55512a58a04175320801ba8abeabc5d2a57cafe2ef1b49b3c5d3c55ef3d}
+      msys/x86_64/perl-5.44.0-1-x86_64.pkg.tar.zst: {sha256: ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b, signature: c68b35d480794d2f474eaeb0e7fffb0169bdd6d85f702d054d8ecc613ac2a45e}
+    aarch64-mingw-ucrt:
+      msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst: {sha256: af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d, signature: 7f53c96aeb1a29d9917e2b00e9f709fbdc5b0458e6535e88b1fed69365191265}
+      mingw/clangarm64/mingw-w64-clang-aarch64-clang-23.1.7-1-any.pkg.tar.zst: {sha256: 255ffbc027df26fcf1604e220e0fea05619f2649dcd90c0738c063393f217d9c, signature: 402235f61348c68694b707f891dffb685d5487f58ee7a757400125dba48e9839}
+      mingw/clangarm64/mingw-w64-clang-aarch64-clang-libs-23.1.7-1-any.pkg.tar.zst: {sha256: 04d831638db6d10d3f8b0d0edf38c16373a379c34a785a42cd2a6f7a03016d17, signature: 21deba7911a6290145c2696f6535797427eaa4c84d0c295abd8a4041bdb477d3}
+      mingw/clangarm64/mingw-w64-clang-aarch64-compiler-rt-23.1.7-1-any.pkg.tar.zst: {sha256: 254f8b8d1608b906bd55e5c810034801e13c077d502c293cd084c5ab9c688f5e, signature: eb75dac36a4e62d2914baf11db42e08efad8cd93eecbdd5be6b1c58b794587c2}
+      mingw/clangarm64/mingw-w64-clang-aarch64-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: e091643f14148f3026722a6021309272552c7c7144b09e505cb2f46e74429936, signature: 943f2995d1309e433c2a381155b1de833c2bbfa2efbb25d2130324adf8a36135}
+      mingw/clangarm64/mingw-w64-clang-aarch64-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 7533c156d90fa5e97e8c75a5cd0e18c61086db27d65b9a6d5f174cfc2db8ea5f, signature: 8be425d8b9b8dffd4879fff90481479ee6eb1edf659e6aa86381a22ee1eff30a}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libc++-23.1.7-1-any.pkg.tar.zst: {sha256: 6e5de83734dc33deb4c006708c9256dce24797192cc0f666a84428ebf43a863c, signature: 7f29119c08cb68f4036599d240de225a2aa14188b385988dac086085b3041a4b}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libc++-runtime-23.1.7-1-any.pkg.tar.zst: {sha256: f45ee83d388c3246c2358924279696e1caf553b849a500c2aef6119c7a9b1317, signature: 2c2e87c2bebde94ea5ca2dbb20e6b4f4e802b9dbaf68b3d19fd85416ebe18977}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libffi-3.8.3-1-any.pkg.tar.zst: {sha256: 4bb625dee2d6eda22d95caaa3da3fe1c751438d1907625d27f4d6d948b60aa0a, signature: ec20d0955280e98cd87cfec0fa2e4f9c79901f5e73db53fbc899dc26c8d2bf1a}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libiconv-1.19.1-1-any.pkg.tar.zst: {sha256: 71091b7681d3e94820422793a8c23b612d52b1a858615d95acbb389cd3dd7206, signature: fde139f85c1a12164616c6ccf3a5ea69e01987db0a67fe32b83998684592cbf4}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libunwind-23.1.7-1-any.pkg.tar.zst: {sha256: ebbd2b6b1bd848734aa23b1f44581930809277743fa24f593f987087225b700e, signature: 66bda96bb41b04cc67df0342f975e14046ef4f5e754db556f83d772e18ab48e5}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 97423652ed3f440931d49694c921672a1738deaeb27c14a534c2bef34941b464, signature: a5e8c0b4c4090c929e5bd39b2af907707c0e42d0302ac91763d7e8b73c63f58a}
+      mingw/clangarm64/mingw-w64-clang-aarch64-libxml2-2.15.4-3-any.pkg.tar.zst: {sha256: e9834f865456b02022614f412c25aa998895ea241ff5977a609c260c5920fe94, signature: c40135c2f06d5f0fb2fcc4da3215393218de8ec3e54ca96b95c52f905c408107}
+      mingw/clangarm64/mingw-w64-clang-aarch64-lld-23.1.7-1-any.pkg.tar.zst: {sha256: b9166ad206f2073ddbe9ed59c1bc5159a9cbb2addf174b05afeeac776345ab1e, signature: ea5c0037cbaa2b7ed2118e0cb10f13543b1853d4b77a8f964cdba801e55fd023}
+      mingw/clangarm64/mingw-w64-clang-aarch64-llvm-libs-23.1.7-1-any.pkg.tar.zst: {sha256: 38803dfe4cd801c6ee98911bd0fa71a375ebe1e6a4cbbcce5703c1e7ec6e8b69, signature: f731e4824edf6a790325ab75b04d527f33e996fc04be3ff8c23a620d2a2d3210}
+      mingw/clangarm64/mingw-w64-clang-aarch64-llvm-tools-23.1.7-1-any.pkg.tar.zst: {sha256: b3df1d78146fae4b3722e80d5225072688dd90e65053d5e6e015580fced7362c, signature: 05f6b1c09ac909d303a52e8bb7c7f9b6939fefd98de177ea85ae2fd7ac2b810a}
+      mingw/clangarm64/mingw-w64-clang-aarch64-pkgconf-1~3.0.11-2-any.pkg.tar.zst: {sha256: f57dea3be147cd34babc509e24afdddbac17f30081f327698e62e99f3a552036, signature: 6bf027249f06925a7aa9557323eb1e6a8f3fb0ecc522f40523d2356a94b71e8e}
+      mingw/clangarm64/mingw-w64-clang-aarch64-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst: {sha256: 8c340657ef527f8d50c80abeb98a9bbb6dde1a6cfa41ed158bd0e0b51363f4a0, signature: 9b23e0e34fe037f2ea163181a1c26fa62305b2d0e2dcbb5a6b9906e740c7a647}
+      mingw/clangarm64/mingw-w64-clang-aarch64-zlib-1.4-2-any.pkg.tar.zst: {sha256: ff28742649461c300f8817cc106252ad817aab9611f391c8112ba73f30dafa70, signature: a9659fa6e321312e8aaea3739fbe1149841922f70efd6b12526a1eddac4f7daa}
+      mingw/clangarm64/mingw-w64-clang-aarch64-zstd-1.6.0-1-any.pkg.tar.zst: {sha256: ea0dca3f10de809a7823f23a2ab1b0528dff531f8747558104584761c05952ef, signature: c7e34b684d870ebc2dabd7267bbd1b5f39a943067ab1221efb487808df44cefc}
+      msys/x86_64/perl-5.44.0-1-x86_64.pkg.tar.zst: {sha256: ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b, signature: c68b35d480794d2f474eaeb0e7fffb0169bdd6d85f702d054d8ecc613ac2a45e}
+
+
+# OpenSSL's Configure target for ARM64, which OpenSSL 3.5 has none of:
+# Configure reads it from a file the build writes, through --config, and
+# the build says no-asm. Fledge's runtime/openssl/mingwarm64.conf at
+# 53225de3.
+openssl_arm64_target: |
+  ## -*- mode: perl; -*-
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: Apache-2.0
+  # SPDX-SnippetCopyrightText: The OpenSSL Project Authors
+  # SPDX-SnippetComment: Ported from the "mingw64" entry of OpenSSL 3.5.10's Configurations/10-main.conf. The port renames the target to mingwarm64 and drops the entry's comment, cflags (-m64), asm_arch, perlasm_scheme, and shared_rcflag, which are x86-64's, and sets CC to cc, where mingw-common has gcc.
+  my %targets = (
+      "mingwarm64" => {
+          inherit_from     => [ "mingw-common" ],
+          CC               => "cc",
+          sys_id           => "MINGW64",
+          bn_ops           => add("SIXTY_FOUR_BIT"),
+          uplink_arch      => undef,
+          multilib         => "64",
+      },
+  );
+  # SPDX-SnippetEnd

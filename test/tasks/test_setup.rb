@@ -470,6 +470,26 @@ class TestSetup < Minitest::Test
     assert_equal ["mise x -- ruby bin/windows-env bundle install"], printed
   end
 
+  # mise has no Ruby 4.1 for Windows, so setup builds the one mise.toml
+  # names in FERRO_WINDOWS_RUBY, before the bundle, which bin/windows-env
+  # installs on it.
+  def test_on_windows_it_builds_ruby_4_1_where_mise_toml_names_a_folder_with_no_finished_build
+    as_windows
+    ruby = File.join(@dir, "windows-ruby")
+    status = run_setup(WINDOWS.merge("FERRO_WINDOWS_RUBY" => ruby), "--gate", host_os: "mingw-ucrt")
+
+    assert_equal 0, status, @err.string
+    assert_equal ["mise x -- ruby bin/clang-headers", "mise x -- ruby tasks/windows_ruby.rb build", "mise x -- ruby bin/windows-env bundle check"],
+      calls.drop_while { |call| call != "mise x -- ruby bin/clang-headers" }.first(3)
+
+    FileUtils.mkdir_p(ruby)
+    File.write(File.join(ruby, WindowsRuby::DONE), "")
+    recorder.calls.clear
+    run_setup(WINDOWS.merge("FERRO_WINDOWS_RUBY" => ruby), "--gate", host_os: "mingw-ucrt")
+
+    refute_includes calls, "mise x -- ruby tasks/windows_ruby.rb build"
+  end
+
   # A toolchain installed without a component CI has is installed again.
   def test_on_windows_a_toolchain_that_lacks_a_component_is_installed_again
     as_windows
@@ -691,19 +711,23 @@ class TestSetup < Minitest::Test
   # The pre-push hook runs the tests on Ruby 4.0 under MISE_ENV=ruby40,
   # which lays mise.ruby40.toml over mise.toml, so setup's own commands
   # (mise install, mise x) install and use that Ruby with no change of
-  # theirs. The overlay holds Ruby 4.0's last patch on every system, which
-  # mise.toml's own pin limits to Linux and macOS, and it turns off the head
-  # build that Windows would otherwise put on the path before it.
-  def test_mise_ruby40_toml_pins_ruby_4_0_on_every_system_and_not_the_head_build
+  # theirs. The overlay holds Ruby 4.0's last patch on Linux and macOS,
+  # where mise.toml's own pin is 4.1; on Windows Ruby 4.0 is mise.toml's
+  # RubyInstaller build of that patch in every environment, and the
+  # overlay names no folder of Ruby 4.1, so bin/windows-env runs the tests
+  # on Ruby 4.0.
+  def test_mise_ruby40_toml_pins_ruby_4_0_on_every_system_and_no_ruby_4_1_on_windows
     overlay = File.read(File.join(ROOT, "mise.ruby40.toml")).lines.grep_v(/\A\s*#/).join
+    mise = File.read(File.join(ROOT, "mise.toml"))
 
-    assert_match(/^ruby = "4\.0\.10"$/, overlay)
-    assert_match(/^"http:rubyinstaller-head" = \{ version = "20261110", os = \["none"\] \}$/, overlay)
+    assert_match(/^ruby = \{ version = "4\.0\.10", os = \["linux", "macos"\] \}$/, overlay)
+    assert_match(/^FERRO_WINDOWS_RUBY = ""$/, overlay)
     refute_match(/^(python|rust|pre-commit) /, overlay)
-    assert_match(/^ruby = \{ version = "4\.1\.0-preview1"/, File.read(File.join(ROOT, "mise.toml")), "the gate's own Ruby stays 4.1")
-    head = File.read(File.join(ROOT, "mise.toml"))[/^\[tools\."http:rubyinstaller-head"\]\nversion = "([^"]*)"/, 1]
+    assert_match(/^ruby = \{ version = "4\.1\.0-preview1", os = \["linux", "macos"\] \}$/, mise, "the gate's own Ruby stays 4.1")
+    windows = mise[/^\[tools\."http:rubyinstaller"\]\nversion = "([^"]*)"\nos = \["windows"\]$/, 1]
 
-    assert_equal "20261110", head, "the overlay turns off the head build mise.toml pins"
+    assert_equal "4.0.10-1", windows, "Windows' Ruby 4.0 is RubyInstaller's build of the overlay's 4.0.10"
+    assert_match(/^FERRO_WINDOWS_RUBY = '\{% if os\(\) == "windows" %\}/, mise)
   end
 
   # What mise.ruby40.toml says Ruby 4.0 is, CI's matrix runs too.

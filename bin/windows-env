@@ -6,8 +6,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# Runs a command on Windows with what Rust needs to build Ferro's gems for
-# RubyInstaller's Ruby, as CI's Windows job sets it
+# Runs a command on Windows on Ruby 4.1, with what Rust needs to build
+# Ferro's gems for it, as CI's Windows job sets it
 # (.github/workflows/ci.yml): tasks/setup.rb runs bundle install through
 # it, and .githooks/pre-push the gate. Run anything else the same way,
 # from cmd.exe, PowerShell, or bash, through mise, which a file with no

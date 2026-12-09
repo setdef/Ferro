@@ -10,6 +10,7 @@ require "open3"
 require "shellwords"
 require "timeout"
 require "yaml"
+require_relative "windows_ruby"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
 # (docs/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
@@ -124,8 +125,8 @@ class Setup
   # ci.yml's Rust components, which the Windows GNU toolchain gets too.
   COMPONENTS = %w[clippy rustfmt].freeze
 
-  # The target of the Rust toolchain a RubyInstaller Ruby's gems build
-  # with on Windows.
+  # The target of the Rust toolchain the gems build with on Windows, where
+  # Ruby is a MinGW build.
   GNU_TARGET = "x86_64-pc-windows-gnu"
 
   # What the stub in a clone's hooks folder says about itself. A hook of
@@ -293,12 +294,25 @@ class Setup
     # clang source release of the same version (bin/clang-headers).
     install_python_package("libclang", "libclang==#{LIBCLANG_VERSION}", LIBCLANG_VERSION)
     mise("ruby", "bin/clang-headers") unless File.exist?(File.join(clang_headers_dir, "include", "stddef.h"))
+    install_windows_ruby
   end
 
-  # On Windows, mise's Ruby is RubyInstaller's, a MinGW build, which rb-sys
-  # builds only with Rust's GNU target, so Cargo runs the GNU host
-  # toolchain of mise.toml's Rust, with CI's components (ci.yml, "Read the
-  # toolchain pins"). bin/windows-env selects it.
+  # Ruby 4.1, which mise has none of for Windows: tasks/windows_ruby.rb
+  # builds it into the folder mise.toml names in FERRO_WINDOWS_RUBY, in
+  # tens of minutes, once for every checkout on the computer, and
+  # bin/windows-env runs the bundle and the gate on it. Under
+  # mise.ruby40.toml the folder is empty, and nothing is built.
+  private def install_windows_ruby
+    folder = @env["FERRO_WINDOWS_RUBY"].to_s
+    return if folder.empty? || File.file?(File.join(folder, WindowsRuby::DONE))
+
+    mise("ruby", "tasks/windows_ruby.rb", "build")
+  end
+
+  # On Windows, both Rubies are MinGW builds, which rb-sys builds only with
+  # Rust's GNU target, so Cargo runs the GNU host toolchain of mise.toml's
+  # Rust, with CI's components (ci.yml, "Read the toolchain pins").
+  # bin/windows-env selects it.
   private def install_gnu_toolchain
     rust = File.read(File.join(@root, "mise.toml"))[/^rust = "([^"]*)"/, 1]
     toolchain = "#{rust}-#{GNU_TARGET}"

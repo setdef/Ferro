@@ -133,8 +133,8 @@ macOS, and {LLVM}[https://llvm.org/] on Windows.
 also needs a C compiler.
 
 A precompiled gem needs no compiler. It works on one Ruby: Ruby
-4.1.0-preview1 on macOS and Linux, and on Windows RubyInstaller's build
-of Ruby's master of 2026-11-10 (commit 0e25874222). RubyGems offers each
+4.1.0-preview1 on macOS and Linux, and on Windows Fledge's build of
+Ruby's master of 2026-12-08 (commit fa7fcd4952). RubyGems offers each
 to every prerelease of Ruby 4.1.0. On another prerelease, on macOS or
 Linux, <tt>require "ferro/usage_lib"</tt> raises +LoadError+
 (<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads the

@@ -7,17 +7,25 @@
 
 require_relative "clang_headers"
 require_relative "setup"
+require_relative "windows_ruby"
 
-# Runs a command on Windows with what Rust needs to build Ferro's gems for
-# RubyInstaller's Ruby, as CI's Windows job sets it
+# Runs a command on Windows on Ruby 4.1, with what Rust needs to build
+# Ferro's gems for it, as CI's Windows job sets it
 # (.github/workflows/ci.yml): tasks/setup.rb runs bundle install through
 # it, and .githooks/pre-push the gate
 # (docs/contributors/design/setup.md). Adapted from Tokra's
 # tasks/windows_env.rb (setdef/Tokra, plan 074).
 #
-# RubyInstaller's Ruby is a MinGW build, and rb-sys refuses to build it
-# with Rust's MSVC target, so Cargo runs the GNU host toolchain of
-# mise.toml's Rust, which tasks/setup.rb installs. bindgen parses Ruby's
+# mise.toml names the folder of Ruby 4.1, which tasks/windows_ruby.rb
+# builds, in FERRO_WINDOWS_RUBY, and the command runs with it first on
+# PATH, and then the MSYS2 the gems compile with, its compiler's folder
+# and its usr/bin, where make is. Where FERRO_WINDOWS_RUBY is empty, as
+# under mise.ruby40.toml, the command runs on mise's Ruby 4.0, which runs
+# this, and which finds the MSYS2 itself.
+#
+# Both Rubies are MinGW builds, and rb-sys refuses to build one with
+# Rust's MSVC target, so Cargo runs the GNU host toolchain of mise.toml's
+# Rust, which tasks/setup.rb installs. bindgen parses Ruby's
 # headers with clang targeting MinGW, against the MSYS2 tree Ruby builds
 # gems with, and loads libclang from the PyPI wheel tasks/setup.rb
 # installs into mise's Python, with clang's own headers from
@@ -74,7 +82,8 @@ class WindowsEnv
       return 2
     end
 
-    @runner.stream(*launched(argv), chdir: Dir.pwd, env: environment)
+    env = environment
+    @runner.stream(*launched(argv, env), chdir: Dir.pwd, env:)
   rescue Failure => e
     @err.puts "windows-env: #{e.message}"
     1
@@ -82,14 +91,23 @@ class WindowsEnv
 
   # The variables to add to the environment of the command: the Rust
   # toolchain, bindgen's clang arguments, and libclang's folder, worked
-  # out each time, with MSYS2_PATH where Ruby needs it. Raises Failure
-  # where Ruby finds no MSYS2, and where the C headers, libclang, or
-  # clang's headers are missing.
+  # out each time, with MSYS2_PATH where Ruby needs it, and PATH where the
+  # command runs on Ruby 4.1. Raises Failure where Ruby 4.1 is not built,
+  # where Ruby finds no MSYS2, and where the C headers, libclang, or clang's
+  # headers are missing.
   def environment
     added = {}
     msys2 = msys2_path
     added["MSYS2_PATH"] = msys2 if msys2
-    sysroot = asked_of("ruby", "-e", SYSROOT, env: added)
+    sysroot = asked_of("ruby", "-e", SYSROOT, env: added.dup)
+    ruby = ruby41
+    if ruby
+      added["PATH"] = path_with(ruby, sysroot)
+      # rb-sys's build script runs again when RUBY changes, not PATH, and
+      # each Ruby 4.1 has a folder of its own, so a target folder that
+      # compiled against another Ruby binds this one's headers again.
+      added["RUBY"] = File.join(ruby, "bin", "ruby.exe")
+    end
     libclang = asked_of("python", "-c", LIBCLANG)
     resource = File.expand_path(ClangHeaders.directory(@env))
     expect(File.join(sysroot, "include", "stdio.h"), "no C headers (stdio.h) in #{sysroot}/include, Ruby's MSYS2; run bin/setup.")
@@ -107,15 +125,32 @@ class WindowsEnv
   # Windows starts a batch file through cmd.exe, which reads | & < > ^ and %
   # in an argument as its own, so a Rake filter such as N=/a|b/ ran a
   # program named b. Ruby starts the script itself, as Beside's commands do.
-  private def launched(argv)
+  private def launched(argv, env)
     program = argv.first
-    return argv unless search_path.any? { |dir| File.file?(File.join(dir, program)) && File.file?(File.join(dir, "#{program}.bat")) }
+    return argv unless search_path(env).any? { |dir| File.file?(File.join(dir, program)) && File.file?(File.join(dir, "#{program}.bat")) }
 
     ["ruby", "-S", *argv]
   end
 
-  private def search_path
-    @env["PATH"].to_s.split(File::PATH_SEPARATOR).map { |entry| entry.tr("\\", "/") }
+  private def search_path(env)
+    env.fetch("PATH") { @env["PATH"] }.to_s.split(File::PATH_SEPARATOR).map { |entry| entry.tr("\\", "/") }
+  end
+
+  # The folder of Ruby 4.1 that FERRO_WINDOWS_RUBY names, or nil where it
+  # names none. Raises Failure where its build has not finished.
+  private def ruby41
+    folder = @env["FERRO_WINDOWS_RUBY"].to_s.tr("\\", "/")
+    return if folder.empty?
+    raise Failure, "Ruby 4.1 is not built in #{folder}; run bin/setup." unless File.file?(File.join(folder, WindowsRuby::DONE))
+
+    folder
+  end
+
+  # PATH with Ruby 4.1's programs first, and then those of the MSYS2 whose
+  # MinGW prefix is +sysroot+.
+  private def path_with(ruby, sysroot)
+    [File.join(ruby, "bin"), File.join(sysroot, "bin"), File.join(File.dirname(sysroot), "usr", "bin"), *@env["PATH"].to_s.split(File::PATH_SEPARATOR)]
+      .join(File::PATH_SEPARATOR)
   end
 
   private def rust

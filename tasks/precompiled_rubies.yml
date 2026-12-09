@@ -18,8 +18,9 @@
 #
 # A Ruby comes one of three ways:
 #
-# - host: the build runs on it, with the bundle: mise.toml's Ruby, or on
-#   musl the Alpine image's (.github/scripts/musl-gem.sh).
+# - host: the build runs on it, with the bundle: mise.toml's Ruby, on
+#   Windows the Ruby 4.1 tasks/windows_ruby.rb builds, or on musl the
+#   Alpine image's (.github/scripts/musl-gem.sh).
 # - source: built from its source tarball, checked against its SHA-256,
 #   into tmp/rubies/<id>, on macOS and Linux.
 # - rubyinstaller: RubyInstaller's archive for the platform, checked
@@ -66,8 +67,10 @@ rubies:
     platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x86_64-linux-musl, aarch64-linux-musl]
     host: true
 
-  # RubyInstaller's head build of 2026-11-10, mise.toml's Ruby on Windows.
-  - id: rubyinstaller-head-20261110
-    abi: 4.1.0+6
+  # Ruby's master of 2026-12-08, revision fa7fcd4952, which
+  # tasks/windows_ruby.rb builds from the snapshot tasks/windows_ruby.yml
+  # pins, the Ruby of Fledge's Windows runtimes and the gate's on Windows.
+  - id: ruby-master-20261208-fa7fcd4952
+    abi: 4.1.0+8
     platforms: [x64-mingw-ucrt, aarch64-mingw-ucrt]
     host: true

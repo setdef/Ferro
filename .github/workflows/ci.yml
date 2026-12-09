@@ -76,7 +76,9 @@ jobs:
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
-    timeout-minutes: 60
+    # Ruby 4.1 on Windows is built from source when its cache misses, for
+    # up to the build step's limit, which comes on top of the rest.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.ruby == '4.1' && 120 || 60 }}
     env:
       # The gems whose precompiled gems this job builds, which the
       # choose_gems job lists; none where the matrix has no platform to
@@ -93,9 +95,9 @@ jobs:
         # builds with, which mise.toml pins for the gate (docs/contributors/design/setup.md, "The Ruby pins").
         # setup-ruby picks the newest of each series, preferring a release to
         # a preview: 4.0's latest patch, and 4.1.0-preview1 until 4.1.0
-        # ships. On Windows mise installs both: 4.1 is mise.toml's
-        # RubyInstaller head build, the one Fledge packages Windows apps
-        # with, and 4.0 is mise.ruby40.toml's. Add a release when it
+        # ships. On Windows 4.0 is mise.toml's RubyInstaller build, and 4.1
+        # is the Ruby Fledge packages Windows apps with, which
+        # tasks/windows_ruby.rb builds from source. Add a release when it
         # ships, and remove one only when it reaches end of life.
         ruby:
           - "4.0"
@@ -148,8 +150,8 @@ jobs:
           persist-credentials: false
 
       # mise.toml pins the toolchains contributors use; CI reads the same
-      # pins rather than repeating them. RubyInstaller's Ruby is a MinGW
-      # build, and rb-sys refuses to build it with Rust's MSVC target
+      # pins rather than repeating them. Windows' Rubies are MinGW builds,
+      # and rb-sys refuses to build one with Rust's MSVC target
       # (rb-sys-build rb_config.rs, validate_target_compatibility), so
       # Windows takes the GNU host toolchain.
       - name: Read the toolchain pins
@@ -206,9 +208,9 @@ jobs:
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       # Ruby, and its bundle, which bundler-cache installs and caches. On
-      # Windows both Rubies come from mise instead, which the steps below
-      # install, with their bundle: setup-ruby puts Ruby 4.0 and its MSYS2
-      # on the runner's C: drive, and mise puts the 4.1 toolchain on D:.
+      # Windows both Rubies come from the steps below instead, with their
+      # bundle: setup-ruby puts Ruby 4.0 and its MSYS2 on the runner's C:
+      # drive, and mise puts the 4.1 toolchain on D:.
       # The 4.0 job's gate step averaged 1563 s against the 4.1 job's
       # 1364 s over five runs (setdef/Ferro#321). That the install
       # location is the cause is a hypothesis, which this tests
@@ -229,12 +231,13 @@ jobs:
       #   at d48f365f (setdef/Fledge), its job test-windows, by way of
       #   Tokra's ci.yml.
       #
-      # Ruby on Windows, as setup installs it there: for 4.1, RubyInstaller's
-      # head build and the DLLs it lacks; for 4.0, the RubyInstaller build
-      # that mise.ruby40.toml pins, which MISE_ENV=ruby40 lays over
-      # mise.toml; and for both the MSYS2 that compiles gems for it, at
-      # mise.toml's pins, with the environment mise.toml sets
-      # (docs/contributors/design/setup.md, "The Ruby pins"). PATH holds the tools' own folders, not mise's shims, so
+      # Ruby on Windows, as setup installs it there: mise.toml's
+      # RubyInstaller build of Ruby 4.0, which runs Ruby 4.0's gate and
+      # builds Ruby 4.1 for the other, and the MSYS2 that compiles gems for
+      # both, at mise.toml's pins, with the environment mise.toml sets
+      # (docs/contributors/design/setup.md, "The Ruby pins"). MISE_ENV=ruby40
+      # lays mise.ruby40.toml over mise.toml for 4.0, which names no Ruby
+      # 4.1. PATH holds the tools' own folders, not mise's shims, so
       # ruby.exe is RubyInstaller's. mise-action unpacks mise under
       # os.tmpdir(), which is TEMP on Windows, then renames it into
       # mise_dir; a rename cannot leave its drive, so the unpacking happens
@@ -247,7 +250,7 @@ jobs:
           MISE_ENV: ${{ matrix.ruby == '4.0' && 'ruby40' || '' }}
         with:
           version: 2026.10.11
-          install_args: ${{ matrix.ruby == '4.0' && 'ruby' || 'http:rubyinstaller-head' }} http:msys2-zlib http:msys2-libgcc http:msys2
+          install_args: http:rubyinstaller http:msys2
           cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
@@ -258,6 +261,44 @@ jobs:
         if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
+
+      # Ruby 4.1 on Windows, the Ruby Fledge's Windows runtimes have, which
+      # tasks/windows_ruby.rb builds from the files tasks/windows_ruby.yml
+      # pins into the folder mise.toml names (FERRO_WINDOWS_RUBY), and
+      # which the cache keeps by everything the build reads: the
+      # processor, the builder, and its pins. Nothing on the runner image
+      # takes part, since the build runs in an MSYS2 of its own with
+      # Windows' System32 alone beside it. A job whose cache misses builds
+      # it, and saves it at once, so a gate that fails after it does not
+      # throw the build away (docs/contributors/design/setup.md, "Ruby 4.1
+      # on Windows").
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        name: Restore Ruby 4.1
+        id: windows_ruby
+        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1'
+        with:
+          path: ${{ env.FERRO_WINDOWS_RUBY }}
+          key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      - name: Build Ruby 4.1
+        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1' && steps.windows_ruby.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        run: ruby tasks/windows_ruby.rb build
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1' && steps.windows_ruby.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.FERRO_WINDOWS_RUBY }}
+          key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      # GITHUB_PATH puts it ahead of RubyInstaller's Ruby. rb-sys's build
+      # script runs again when RUBY changes, not PATH, and each Ruby 4.1 has
+      # a folder of its own, so a restored target folder that compiled
+      # against another Ruby binds this one's headers again (as
+      # bin/windows-env sets it).
+      - name: Put Ruby 4.1 first on PATH
+        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1'
+        run: |
+          test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
+          cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
+          echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
 
       # bindgen parses Ruby's MinGW headers, so clang must target MinGW and
       # find the MSYS2 tree Ruby builds gems with. mise.toml exports what
@@ -549,8 +590,7 @@ jobs:
   # Clippy already lints every set on every system. Linux and macOS take the
   # newest Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
   # pins"), and Windows 4.0, which setup-ruby installs there with the MSYS2
-  # that compiles gems for it (the gate's Windows job installs 4.1 from
-  # mise.toml instead).
+  # that compiles gems for it (the gate's Windows job builds 4.1 instead).
   # test/tasks/test_option_sets.rb fails when a system a set changes code on
   # has no entry here. As the gate's does, a tag's run passes this job with
   # every step skipped. The job runs once the choose_gems job passed,
@@ -773,7 +813,9 @@ jobs:
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}
-    timeout-minutes: 60
+    # Ruby 4.1 on Windows is built from source when its cache misses, as in
+    # the gate's job.
+    timeout-minutes: ${{ matrix.runner == 'windows-11-arm' && 120 || 60 }}
     strategy:
       fail-fast: false
       matrix:
@@ -786,14 +828,12 @@ jobs:
         # images.alpine-ruby), which has the Ruby mise.toml pins, with
         # docker run, since GitHub's JavaScript actions cannot run in an
         # Alpine job container on an ARM runner. The Windows gems are built on
-        # RubyInstaller's head build of Ruby's master, the Ruby Fledge
-        # packages Windows apps with, set up as the gate's Windows job on
-        # Ruby 4.1 sets it up: x64 on windows-latest, and ARM64 on
-        # windows-11-arm, with an ARM64 Ruby and Rust
-        # (docs/contributors/design/repository.md, "Precompiled gems"). mise
-        # installs each with the tools mise.toml pins for its architecture:
-        # ARM64's MSYS2 is CLANGARM64, and its Ruby loads with no libgcc DLL
-        # beside zlib's. cargo_cache marks the platforms whose build keeps
+        # the Ruby Fledge packages Windows apps with, Ruby's master built
+        # from source, set up as the gate's Windows job on Ruby 4.1 sets it
+        # up: x64 on windows-latest, and ARM64 on windows-11-arm, with an
+        # ARM64 Ruby and Rust (docs/contributors/design/repository.md,
+        # "Precompiled gems"). mise installs the tools mise.toml pins for
+        # its architecture: ARM64's MSYS2 is CLANGARM64. cargo_cache marks the platforms whose build keeps
         # Cargo's output in a cache; the others save too little for their
         # size (docs/contributors/design/gate.md, "The Actions caches").
         include:
@@ -813,7 +853,6 @@ jobs:
             cargo_cache: true
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
-            mise: http:rubyinstaller-head http:msys2-zlib http:msys2
             cargo_cache: true
     defaults:
       run:
@@ -854,10 +893,10 @@ jobs:
           test -n "$rust" || { echo "::error::no Rust pin in mise.toml"; exit 1; }
           test -n "$ruby" || { echo "::error::no Ruby pin in mise.toml"; exit 1; }
           test -n "$python" || { echo "::error::no Python pin in mise.toml"; exit 1; }
-          # RubyInstaller's Ruby is a MinGW build, and rb-sys refuses Rust's
-          # MSVC target for it, so Windows takes a GNU host toolchain: on
-          # ARM64, gnullvm, Rust's MinGW target for it, which rb-sys picks
-          # for RubyInstaller's ARM64 Ruby (rb-sys-build, rb_config.rs).
+          # Windows' Ruby is a MinGW build, and rb-sys refuses Rust's MSVC
+          # target for it, so Windows takes a GNU host toolchain: on ARM64,
+          # gnullvm, Rust's MinGW target for it, which rb-sys picks for an
+          # ARM64 MinGW Ruby (rb-sys-build, rb_config.rs).
           case "$RUNNER_OS-$RUNNER_ARCH" in
             Windows-X64) rust="$rust-x86_64-pc-windows-gnu" ;;
             Windows-ARM64) rust="$rust-aarch64-pc-windows-gnullvm" ;;
@@ -935,9 +974,9 @@ jobs:
       #   at d48f365f (setdef/Fledge), its job test-windows, by way of
       #   Tokra's ci.yml and Ferro's.
       #
-      # Ruby 4.1 on Windows, as the gate's Windows job installs it:
-      # mise.toml's RubyInstaller head build, the DLLs it lacks, and the
-      # MSYS2 that compiles gems for it, with the environment mise.toml
+      # Ruby on Windows, as the gate's Windows job on Ruby 4.1 installs it:
+      # mise.toml's RubyInstaller build of Ruby 4.0, which builds Ruby 4.1,
+      # and the MSYS2 that compiles gems, with the environment mise.toml
       # sets.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         if: env.GEMS != '' && runner.os == 'Windows'
@@ -946,7 +985,7 @@ jobs:
           TMP: ${{ runner.temp }}
         with:
           version: 2026.10.11
-          install_args: ${{ matrix.mise }}
+          install_args: http:rubyinstaller http:msys2
           cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
@@ -955,6 +994,30 @@ jobs:
         if: env.GEMS != '' && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
+
+      # Ruby 4.1, restored or built and saved, as in the gate's job.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        name: Restore Ruby 4.1
+        id: windows_ruby
+        if: env.GEMS != '' && runner.os == 'Windows'
+        with:
+          path: ${{ env.FERRO_WINDOWS_RUBY }}
+          key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      - name: Build Ruby 4.1
+        if: env.GEMS != '' && runner.os == 'Windows' && steps.windows_ruby.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        run: ruby tasks/windows_ruby.rb build
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.GEMS != '' && runner.os == 'Windows' && steps.windows_ruby.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.FERRO_WINDOWS_RUBY }}
+          key: windows-ruby-${{ runner.arch }}-${{ hashFiles('tasks/windows_ruby.rb', 'tasks/windows_ruby.yml') }}
+      - name: Put Ruby 4.1 first on PATH
+        if: env.GEMS != '' && runner.os == 'Windows'
+        run: |
+          test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
+          cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
+          echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
 
       # On macOS the runner builds them from source, and on Windows it
       # unpacks RubyInstaller's archives; the Linux scripts build them in

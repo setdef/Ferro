@@ -60,3 +60,48 @@ system that lacks a tool listed in such a file for another system.
 Tokra and Fledge pin 4.1 the same way. Ruby 4.0, which the gate does
 not run on, is the one pin laid over `mise.toml` (`mise.ruby40.toml`),
 since only the hook's second run asks for it.
+
+## Ruby 4.1 on Windows
+
+mise has no Ruby 4.1 to install on Windows. RubyInstaller's only build
+of it is its head build, which RubyInstaller replaces every day, so no
+SHA-256 can pin it, and Fledge doesn't publish the Ruby its Windows
+runtimes carry. So `tasks/windows_ruby.rb` builds that Ruby from the
+files Fledge pins for it, whose pins `tasks/windows_ruby.yml` copies,
+and `bin/windows-env` runs the bundle and the gate on it. Setup builds
+it the first time, which takes tens of minutes; CI keeps it in a cache
+([`gate.md`](gate.md), "The Actions caches").
+
+The Ruby goes in a folder of mise's cache, whose path mise exports as
+`FERRO_WINDOWS_RUBY`, so every checkout on a computer, and every
+workspace of a build machine, shares one build. The folder's name is a
+digest of the builder and its pins, so a change to either builds a
+second Ruby beside the first, rather than over a Ruby another checkout
+may be running. Two builds of one folder take turns under a lock.
+
+`mise x -- ruby` is RubyInstaller's Ruby 4.0 on Windows, under either
+environment: it runs `tasks/setup.rb` and the builder, which run before
+Ruby 4.1 exists, and `bin/windows-env`, which puts Ruby 4.1 first on
+`PATH` for the command it runs. Under `mise.ruby40.toml`,
+`FERRO_WINDOWS_RUBY` is empty, and `bin/windows-env` runs the tests on
+Ruby 4.0. With the folder on mise's `PATH` (`_.path`), `mise x -- ruby`
+would be Ruby 4.1, but mise adds the `_.path` entries of every file it
+reads, so the hook's run on Ruby 4.0 would get Ruby 4.1 too, and mise
+turns an empty entry into the checkout's root.
+
+Two MSYS2s take part. The builder unpacks one from Fledge's pinned base
+system and packages, each checked against its SHA-256 and its
+signature, compiles Ruby in it, and deletes it. The gems compile with
+the MSYS2 `mise.toml` pins, as a Fledge developer compiles gems against
+Fledge's Ruby with an MSYS2 other than the one that built it, and that
+MSYS2's bash, zstd, tar, and gpgv unpack and check the first. So the
+cache holds the Ruby alone, and Ruby 4.0 and 4.1 compile gems with one
+toolchain.
+
+The builder follows Fledge's `RuntimeBuilder::WindowsRuby`, with the
+same configure options and libraries, and leaves out what only an app
+needs: Fledge's edits of Ruby's source, except the one that lets OpenSSL
+reach Winsock on ARM64, the `ruby.exe` Fledge compiles, its CA bundle,
+and its pruning. Fledge's builder is one part of the build of a whole
+runtime, so Ferro's is separate code, with the pieces adapted from
+Fledge marked in the source.

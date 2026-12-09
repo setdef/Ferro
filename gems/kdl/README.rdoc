@@ -117,9 +117,9 @@ installing needs:
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.95 or newer, libclang
   Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
                                                      or with musl, as on Alpine; macOS on arm64
-  Precompiled gem  RubyInstaller's build of Ruby's   Windows on x64 or arm64                              nothing
-                   master of 2026-11-10 (commit
-                   0e25874222)
+  Precompiled gem  Fledge's build of Ruby's master  Windows on x64 or arm64                              nothing
+                   of 2026-12-08 (commit
+                   fa7fcd4952)
 
 To install from source, on Windows use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby and get Rust and Cargo

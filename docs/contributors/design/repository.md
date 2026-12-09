@@ -142,7 +142,10 @@ platform. The build compiles the other Rubies it holds extensions for
 from source tarballs checked against a SHA-256, because one container
 has to hold every Ruby a Linux gem compiles with, and the ready-made
 builds would arrive unchecked: setup-ruby downloads its builds with no
-checksum, and mise checks nothing of the build `mise.toml` gives it.
+checksum, and mise checks nothing of the build `mise.toml` gives it. On
+Windows the Ruby 4.1 the build runs on is built from source as well,
+from the files Fledge builds its Windows runtimes' Ruby from
+([`setup.md`](setup.md), "Ruby 4.1 on Windows").
 
 The build of four platforms keeps Cargo's output between runs (the
 matrix's `cargo_cache`), so a run whose lockfiles are unchanged compiles
