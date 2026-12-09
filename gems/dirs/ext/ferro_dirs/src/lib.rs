@@ -171,6 +171,37 @@ bind!(
     video_dir,
 );
 
+/// What the hook `panic_in_dirs` panics with: a text `SLICE_PANICS` doesn't
+/// hold, so the call raises as any panic nobody foresaw does.
+#[cfg(feature = "test-hooks")]
+const HOOKED_PANIC: &str = "a panic the test hooks make";
+
+/// Stands where one of dirs's functions does, and panics.
+#[cfg(feature = "test-hooks")]
+fn panicking_function() -> Option<PathBuf> {
+    panic!("{HOOKED_PANIC}")
+}
+
+/// `Native.panic_in_dirs`: a call that panics where dirs's functions run,
+/// so a Ruby test reaches the exception a panic nobody foresaw raises.
+#[cfg(feature = "test-hooks")]
+fn panic_in_dirs(ruby: &Ruby) -> Result<Option<RString>, Error> {
+    located(ruby, panicking_function)
+}
+
+/// The test hooks, private singleton methods of `Native` that only a build
+/// with the `test-hooks` feature has (`Cargo.toml`), so a gem built without
+/// the option has none, and `rbs:parity` needs no signature for them.
+/// `Native::TEST_HOOKS` marks such a build, so the packaging check refuses
+/// any package that has it.
+#[cfg(feature = "test-hooks")]
+fn define_test_hooks(native: RModule) -> Result<(), Error> {
+    native.const_set("TEST_HOOKS", true)?;
+    native
+        .singleton_class()?
+        .define_private_method("panic_in_dirs", function!(panic_in_dirs, 0))
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -190,11 +221,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         rb_sys::rb_ext_ractor_safe(true);
     }
 
-    define(
-        ruby.define_module("Ferro")?
-            .define_module("Dirs")?
-            .define_module("Native")?,
-    )
+    let native = ruby
+        .define_module("Ferro")?
+        .define_module("Dirs")?
+        .define_module("Native")?;
+    #[cfg(feature = "test-hooks")]
+    define_test_hooks(native)?;
+    define(native)
 }
 
 #[cfg(test)]

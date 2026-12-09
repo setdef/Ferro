@@ -104,6 +104,19 @@ with such a Rust raises Error for them instead.
 Any other panic raises `Ferro::Dirs::Error`, "dirs panicked: ...". dirs
 has no error type, and the gem's base `Error` exists for this rule alone.
 
+### Test hooks
+
+No input reachable from Ruby makes dirs panic with a text other than the
+two above, so no Ruby test could reach the catch-all. The repository's
+builds have one hook, `Native.panic_in_dirs`, a call of `located` that
+panics where dirs's functions run. It is a private singleton method of
+`Native`, gated by the `test-hooks` feature, which
+[global-hotkey's design
+document](../../../global_hotkey/docs/contributors/design.md), "Test
+hooks", traces through `Cargo.toml`, `extconf.rb`, and `tasks/ferro_gems.rb`.
+The smoke script of the package check fails the package when
+`Native::TEST_HOOKS` is defined.
+
 ## Dependencies
 
 The extension depends on dirs `=7.0.0`; magnus 0.9.4, with no features,

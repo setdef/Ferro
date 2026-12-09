@@ -824,6 +824,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Dirs",
     platform_sigs: {},
     platform_probe: %(require "ferro/dirs"; print "any"),
+    test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/dirs"
       # dirs reads the user's environment and the system's records of
@@ -839,6 +840,9 @@ FERRO_GEMS = [
       end
       home = Ferro::Dirs.home_dir
       abort "dirs found no home folder" if home.nil? || home.empty?
+      # The package is built without the hooks the repository's tests
+      # call; a build with them defines Native::TEST_HOOKS.
+      abort "the package has test hooks" if Ferro::Dirs.const_get(:Native).const_defined?(:TEST_HOOKS)
       puts "ferro-dirs \#{Ferro::Dirs::VERSION} loads its extension (\#{home})"
     RUBY
 ].freeze

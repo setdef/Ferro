@@ -13,6 +13,13 @@ require "tmpdir"
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
 #
+# --enable-test-hooks: the repository's own compiles pass it
+# (tasks/compile.rake), to build the hooks its tests call (the test-hooks
+# feature in Cargo.toml). The hooks are off unless the installer passes
+# the option (gem install -- --enable-test-hooks, a Bundler build config,
+# or CONFIGURE_ARGS reach mkmf), which only the repository's own build
+# does (.agents/skills/bind-crate/SKILL.md, Test hooks).
+#
 # rb_sys's Makefile hands every RbConfig::CONFIG entry to rb-sys's build
 # script as RBCONFIG_<key> (rb_sys 0.9.130, cargo_builder.rb,
 # rb_config_env), which reads one before RbConfig itself. Windows' names
@@ -46,6 +53,7 @@ if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pw
 end
 create_rust_makefile("ferro/dirs/ferro_dirs") do |r|
   r.extra_cargo_args += ["--locked"]
+  r.features += ["test-hooks"] if enable_config("test-hooks", false)
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target

@@ -18,6 +18,18 @@ dirs = "=7.0.0"
 magnus = "0.9.4"
 rb-sys = "0.9.130"
 
+[features]
+# Hooks the gem's own tests call inside the native layer: one makes a call
+# panic where dirs would, since no input reachable from Ruby makes dirs
+# panic with a text the gem doesn't already know. dirs has no such
+# function, and a gem adds nothing its crate lacks, so only the
+# repository's development and test builds turn this on
+# (.agents/skills/bind-crate/SKILL.md, Test hooks). The hooks are off
+# unless the installer passes `--enable-test-hooks` to extconf.rb, which
+# only the repository's own build does, and it is no option an app
+# chooses (docs/contributors/design/cargo-features.md).
+test-hooks = []
+
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
 [lints.clippy]
