@@ -58,10 +58,11 @@ dispatch2 = "0.3.1"
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
 all = { level = "deny", priority = -1 }
-# Every unsafe block carries a SAFETY comment (AGENTS.md).
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
 undocumented_unsafe_blocks = "deny"
 
 # Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
-# block, a SAFETY comment citing its source, and a test (AGENTS.md).
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
 [lints.rust]
 unsafe_code = "deny"

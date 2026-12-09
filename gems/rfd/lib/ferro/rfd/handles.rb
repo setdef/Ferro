@@ -12,7 +12,7 @@ module Ferro
     class Win32WindowHandle < Data.define(:hwnd, :hinstance)
       def initialize(hwnd:, hinstance: nil) # steep:ignore MethodParameterMismatch
         # Steep checks this against Data's own initialize; sig/ declares
-        # the shape as self.new, as AGENTS.md asks of Data classes.
+        # the shape as self.new.
         super
       end
 
@@ -24,7 +24,7 @@ module Ferro
     class XlibWindowHandle < Data.define(:window, :visual_id)
       def initialize(window:, visual_id: 0) # steep:ignore MethodParameterMismatch
         # Steep checks this against Data's own initialize; sig/ declares
-        # the shape as self.new, as AGENTS.md asks of Data classes.
+        # the shape as self.new.
         super
       end
 
@@ -36,7 +36,7 @@ module Ferro
     class XcbWindowHandle < Data.define(:window, :visual_id)
       def initialize(window:, visual_id: nil) # steep:ignore MethodParameterMismatch
         # Steep checks this against Data's own initialize; sig/ declares
-        # the shape as self.new, as AGENTS.md asks of Data classes.
+        # the shape as self.new.
         super
       end
 
@@ -87,7 +87,7 @@ module Ferro
     class UiKitWindowHandle < Data.define(:ui_view, :ui_view_controller)
       def initialize(ui_view:, ui_view_controller: nil) # steep:ignore MethodParameterMismatch
         # Steep checks this against Data's own initialize; sig/ declares
-        # the shape as self.new, as AGENTS.md asks of Data classes.
+        # the shape as self.new.
         super
       end
 
@@ -195,7 +195,7 @@ module Ferro
     class HaikuWindowHandle < Data.define(:b_window, :b_direct_window)
       def initialize(b_window:, b_direct_window: nil) # steep:ignore MethodParameterMismatch
         # Steep checks this against Data's own initialize; sig/ declares
-        # the shape as self.new, as AGENTS.md asks of Data classes.
+        # the shape as self.new.
         super
       end
 

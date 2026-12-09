@@ -10,12 +10,11 @@ require "rubygems"
 # A gem's version, as the tasks read it.
 #
 # Ferro writes versions as SemVer: <tt>0.1.0</tt>, or a prerelease such as
-# <tt>1.0.0-beta.1</tt>, in version.rb, in tags, and in CHANGELOG headings
-# (AGENTS.md, "Committing"). RubyGems stores that version as
-# <tt>1.0.0.pre.beta.1</tt>, which is how Gemfile.lock and the built
-# package's file name spell it. Versions released before that rule, such
-# as <tt>0.1.0.pre.4</tt>, were written in RubyGems' form, and still are
-# wherever they are tagged. This class reads either form, remembers which
+# <tt>1.0.0-beta.1</tt>, in version.rb, in tags, and in CHANGELOG headings.
+# RubyGems stores that version as <tt>1.0.0.pre.beta.1</tt>, which is how
+# Gemfile.lock and the built package's file name spell it. Versions
+# released before that rule, such as <tt>0.1.0.pre.4</tt>, were written in
+# RubyGems' form, and still are wherever they are tagged. This class reads either form, remembers which
 # one it was given, and writes it back unchanged with #to_s; #rubygems and
 # #cargo write the other two spellings. Ordering is RubyGems', which is
 # what users' Bundler applies: it reads the hyphen of <tt>0.1.0-pre.5</tt>

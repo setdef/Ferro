@@ -11,11 +11,10 @@ require_relative "version_files"
 # Replaces bundler/gem_tasks, whose v0.1.0 tags would collide between gems
 # (docs/contributors/design/repository.md). release:<gem>:tag[X.Y.Z,COMMIT]
 # tags a trunk commit for Cutter to release at the version the commit's CI
-# run says it would release as, and pushes only the tag; agents may run it
-# once the gate and CI pass for that commit. release:<gem> also tags and
-# pushes the gem to RubyGems.org, and release:<gem>:push[version] pushes an
-# already-tagged version there from a clean checkout of its tag; only the
-# maintainer does either, and not yet.
+# run says it would release as, and pushes only the tag. release:<gem> also
+# tags and pushes the gem to RubyGems.org, and release:<gem>:push[version]
+# pushes an already-tagged version there from a clean checkout of its tag;
+# only the maintainer does either, and not yet.
 namespace :release do
   FERRO_GEMS.each do |gem|
     release = lambda do |version = gem.written_version|

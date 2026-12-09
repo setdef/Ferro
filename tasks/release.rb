@@ -31,10 +31,9 @@ require_relative "gem_version"
 # releases it through Cutter (docs/contributors/design/repository.md,
 # "Releasing through Cutter").
 #
-# Publishing with #run! is the maintainer's step alone; agents may run
-# #tag_commit! once the gate and CI pass for that commit (AGENTS.md). #run!
-# refuses a version that is already tagged, so a version tagged first goes
-# to RubyGems.org with #push!, also the maintainer's step alone.
+# Publishing with #run! is the maintainer's step alone. #run! refuses a
+# version that is already tagged, so a version tagged first goes to
+# RubyGems.org with #push!, also the maintainer's step alone.
 #
 # The version is the SemVer string version.rb holds, <tt>1.0.0-beta.1</tt>,
 # and the tag and the CHANGELOG heading spell it that way. The built

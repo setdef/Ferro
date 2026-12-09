@@ -18,10 +18,10 @@ require "tmpdir"
 # repository, by a link into a plan folder or by "plan 017".
 #
 # Three things are left out. The released sections of a gem's CHANGELOG.md
-# are never edited (AGENTS.md, "Changelog"). A plan of another repository: a
-# link to that repository, or the word Tokra within forty characters before
-# the citation, marks it as that repository's. And this file, which holds the
-# citations it seeds as fixtures.
+# are never edited (CONTRIBUTING.md, "Writing things down"). A plan of
+# another repository: a link to that repository, or the word Tokra within
+# forty characters before the citation, marks it as that repository's. And
+# this file, which holds the citations it seeds as fixtures.
 class TestNoPlans < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   SELF = "test/tasks/test_no_plans.rb"
