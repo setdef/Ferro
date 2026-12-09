@@ -217,6 +217,38 @@ module Ferro
       #
       #     Ferro::Url::Host.parse("example.com") < Ferro::Url::Host.parse("1.2.3.4") # => true
       def <=>: (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Host of any variant. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `Host`, [src/host.rs:45](https://docs.rs/crate/url/2.5.9/source/src/host.rs#45)).
+      #
+      # other
+      # :   A Host of any variant.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Url::Host.parse("example.com")
+      #     second = Ferro::Url::Host.parse("example.com")
+      #     first.max(second).equal?(second) # => true
+      def max: (Host other) -> Host
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Host of any variant. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `Host`, [src/host.rs:45](https://docs.rs/crate/url/2.5.9/source/src/host.rs#45)).
+      #
+      # other
+      # :   A Host of any variant.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Url::Host.parse("example.com")
+      #     second = Ferro::Url::Host.parse("example.com")
+      #     first.min(second).equal?(first) # => true
+      def min: (Host other) -> Host
       # The variant and its value, as the crate's `Debug` text has them: what
       # Rust's `{:?}` formatting prints, formatted by Rust.
       # `inspect` stays Ruby's. Mirrors the crate's

@@ -275,6 +275,14 @@ module Ferro
         as_str <=> other.as_str if other.is_a?(Url)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def hash
         [Url, as_str].hash
       end

@@ -57,6 +57,14 @@ module Ferro
         Native.host_cmp(Arguments.host_parts(self), Arguments.host_parts(other)) if other.is_a?(Host)
       end
 
+      def max(other)
+        Ordering.greater?(self, other, Host) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other, Host) ? other : self
+      end
+
       def debug
         Native.host_debug(Arguments.host_parts(self))
       end

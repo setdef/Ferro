@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Added
+
+- `Url#max`, `Url#min`, `Host#max`, and `Host#min`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. An argument that is not a `Url` (or a `Host`) raises `TypeError`.
+
 ## [0.15.2] - 2026-12-06
 
 ### Added

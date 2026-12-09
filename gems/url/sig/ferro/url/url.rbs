@@ -1427,6 +1427,38 @@ module Ferro
       #
       #     Ferro::Url::Url.parse("http://a/") < Ferro::Url::Url.parse("http://b/") # => true
       def <=>: (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a Url. Mirrors the crate's `Ord`
+      # ([src/lib.rs:2838-2844](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2838-2844)).
+      #
+      # other
+      # :   A Url.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Url::Url.parse("http://a")
+      #     second = Ferro::Url::Url.parse("http://a/")
+      #     first.max(second).equal?(second) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a Url. Mirrors the crate's `Ord`
+      # ([src/lib.rs:2838-2844](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2838-2844)).
+      #
+      # other
+      # :   A Url.
+      #
+      #
+      # ### Example
+      #
+      #     first = Ferro::Url::Url.parse("http://a")
+      #     second = Ferro::Url::Url.parse("http://a/")
+      #     first.min(second).equal?(first) # => true
+      def min: (self other) -> self
       # Hashes by the serialization, as the crate's `Hash` (what a Rust hash
       # map uses) does
       # ([src/lib.rs:2854-2863](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2854-2863)).

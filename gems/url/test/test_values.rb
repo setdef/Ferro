@@ -461,6 +461,64 @@ class TestValues < Minitest::Test
     assert_equal "https://example.net/changed/", base.as_str
   end
 
+  # url 2.5.9 src/lib.rs:2838-2852 and core's `Ord::max` and `Ord::min`: the
+  # greater or lesser of the two, and on a tie `max` answers its argument and
+  # `min` its receiver, where `[a, b].max` and `[a, b].min` answer `a`.
+  def test_a_url_answers_max_and_min_as_ord_does
+    low = url("http://a/")
+    high = url("http://b/")
+
+    assert_same high, low.max(high)
+    assert_same high, high.max(low)
+    assert_same low, low.min(high)
+    assert_same low, high.min(low)
+  end
+
+  def test_equal_urls_answer_the_argument_to_max_and_the_receiver_to_min
+    first = url("http://a")
+    second = url("http://a/")
+
+    refute_same first, second
+    assert_same second, first.max(second)
+    assert_same first, first.min(second)
+    assert_same first, [first, second].max
+  end
+
+  def test_a_url_refuses_max_and_min_of_what_is_not_a_url
+    error = assert_raises(TypeError) { url("http://a/").max("http://b/") }
+
+    assert_equal "wrong argument type String (expected Ferro::Url::Url)", error.message
+    assert_raises(TypeError) { url("http://a/").min(nil) }
+  end
+
+  # url 2.5.9 src/host.rs:45 derives `Ord` for the enum, so `max` and `min`
+  # take any variant.
+  def test_hosts_answer_max_and_min_across_variants
+    domain = U::Host.parse("example.com")
+    v4 = U::Host.parse("1.2.3.4")
+
+    assert_same v4, domain.max(v4)
+    assert_same v4, v4.max(domain)
+    assert_same domain, domain.min(v4)
+    assert_same domain, v4.min(domain)
+  end
+
+  def test_equal_hosts_answer_the_argument_to_max_and_the_receiver_to_min
+    first = U::Host::Domain.new("example.com")
+    second = U::Host::Domain.new("example.com")
+
+    refute_same first, second
+    assert_same second, first.max(second)
+    assert_same first, first.min(second)
+  end
+
+  def test_a_host_refuses_max_and_min_of_what_is_not_a_host
+    error = assert_raises(TypeError) { U::Host.parse("example.com").max("example.com") }
+
+    assert_equal "wrong argument type String (expected Ferro::Url::Host)", error.message
+    assert_raises(TypeError) { U::Host.parse("example.com").min(nil) }
+  end
+
   def test_hosts_are_values_ordered_as_url_derives
     domain = U::Host.parse("example.com")
     v4 = U::Host.parse("1.2.3.4")

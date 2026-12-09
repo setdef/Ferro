@@ -93,6 +93,16 @@ end
 
 module Ferro
   module Url
+    # Rust's `Ord::max` and `Ord::min` for a type that orders by `<=>`, which
+    # the gem's types with an `Ord` bind (docs/contributors/design/translation.md,
+    # the `Ord` row). Private to the gem.
+    module Ordering
+      # Whether `receiver` orders after `other` by `<=>`, as the `Greater`
+      # that `Ord::max` and `Ord::min` test for. `other` that is not a
+      # `type` raises `TypeError`.
+      def self.greater?: (top receiver, top other, ?Module type) -> bool
+    end
+
     # What the variants of Host and Origin share, each a tuple variant in
     # the url crate (url 2.5.9 src/host.rs:46-63, src/origin.rs:58-64):
     # fields by position, as the tuple-variant row of
