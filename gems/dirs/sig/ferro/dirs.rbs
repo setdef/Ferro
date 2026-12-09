@@ -223,18 +223,19 @@ module Ferro
   #
   # The value is in double quotes, and is either under `$HOME/` or an
   # absolute path; a backslash keeps the character after it, as the shell
-  # reads double quotes. The method answers `nil` where the file is
-  # missing, where it has no line for the folder, where the line's value is
-  # exactly `"$HOME/"`, which turns the folder off, and where the value is
-  # in no double quotes or is neither under `$HOME/` nor absolute. It never
-  # falls back to a folder under the home folder, such as `~/Music`. The
-  # first line for a folder is the one that counts, and the crate reads no
-  # line after it.
+  # reads double quotes. The crate uses the first line for the folder that
+  # has such a value, and ignores the lines after it. It skips a line for the
+  # folder whose value is in no double quotes, is neither under `$HOME/`
+  # nor absolute, or is exactly `"$HOME/"`, which is how `xdg-user-dirs`
+  # turns a folder off, and reads on to the next line for the folder. The
+  # method answers `nil` where the file is missing or no line for the
+  # folder has such a value. It never falls back to a folder under the
+  # home folder, such as `~/Music`.
   #
   # Two malformed lines raise `RangeError` ([the Exceptions
   # section](rdoc-ref:Ferro::Dirs@Exceptions)).
   #
-  # ### Example
+  # ### Examples
   #
   # With this `~/.config/user-dirs.dirs`:
   #
@@ -248,6 +249,15 @@ module Ferro
   #     Ferro::Dirs.picture_dir # => "/media/alice/photos"
   #     Ferro::Dirs.video_dir   # => nil
   #     Ferro::Dirs.desktop_dir # => nil
+  #
+  # A line the crate skips doesn't end the search. With this file:
+  #
+  #     XDG_MUSIC_DIR="$HOME/"
+  #     XDG_MUSIC_DIR="$HOME/Tunes"
+  #
+  # the method answers the second line's folder:
+  #
+  #     Ferro::Dirs.audio_dir # => "/home/alice/Tunes"
   module Dirs
     # Answers the path to the user's home folder, or `nil`.
     #

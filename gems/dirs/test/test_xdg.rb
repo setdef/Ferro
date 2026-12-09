@@ -179,6 +179,25 @@ class TestXdg < Minitest::Test
     end
   end
 
+  # dirs-sys skips a line for the folder whose value is in no double
+  # quotes, is "$HOME/", or is neither under $HOME/ nor absolute, reads on
+  # to the next line for the folder, uses the first that qualifies, and
+  # reads no further (src/xdg_user_dirs.rs:52-72, :85-87).
+  def test_the_first_line_dirs_uses_for_a_folder_counts_and_it_reads_none_after_it
+    in_home do |home|
+      write_user_dirs(home, [
+        %(XDG_MUSIC_DIR=music),
+        %(XDG_MUSIC_DIR="$HOME/"),
+        %(XDG_MUSIC_DIR="relative"),
+        %(XDG_MUSIC_DIR="$HOME/Tunes"),
+        %(XDG_MUSIC_DIR="$HOME/Later"),
+        %(XDG_DIR="$HOME/x"),
+      ])
+
+      assert_equal "#{home}/Tunes", Dirs.audio_dir
+    end
+  end
+
   private def in_home
     in_folder do |home|
       with_env(VARIABLES.to_h { |name| [name, nil] }.merge("HOME" => home)) { yield home }
