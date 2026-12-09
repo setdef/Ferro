@@ -7,6 +7,7 @@
 
 require "test_helper"
 require_relative "../../tasks/pin_check"
+require_relative "../../tasks/ferro_gems"
 
 # Tests the check that every gem links the same magnus and rb-sys
 # (docs/contributors/design/repository.md), on lockfiles shaped like Cargo's.
@@ -142,7 +143,7 @@ class TestPinCheck < Minitest::Test
       paths.to_h { |path| [path.split("/", 5).last, File.binread(File.join(root, path))] }
     end
 
-    assert_equal 9, vendored.size
+    assert_equal FERRO_GEMS.map(&:short_name).sort, vendored.keys.sort
     assert PinCheck.new(lockfiles: {}, requirements: {}, vendored:).check!
   end
 
