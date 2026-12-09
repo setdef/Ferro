@@ -8,16 +8,16 @@
 require "test_helper"
 
 # The Strings a caller passes that take the whole of a Ruby's String
-# length. Ruby 4.0 on Windows ends the process in String#b of a String of
-# exactly 2**31 - 1 bytes, and raises ArgumentError in String#freeze and
-# String#-@ of one, so the gem copies and freezes a caller's String
-# without them (longest_string_size, in test_helper.rb). Each test runs in a
-# child, since the fault ends the process, and the tests run one after
+# length. Where lengths are 32 bits, as on Windows, a Ruby's own copy of a
+# String of exactly 2**31 - 1 bytes ends the process (String#b, String#dup
+# of a subclass, and String.new with an encoding on Ruby's master), and
+# Ruby 4.0 raises ArgumentError in String#freeze and String#-@ of one, so
+# the gem copies a caller's String in its native layer and freezes it
+# without them (longest_string_size, in test_helper.rb). Each test runs in
+# a child, since the fault ends the process, and the tests run one after
 # another. A child makes the one String of the test's length that it needs,
-# of zero bytes (long_string_source), and holds in memory only what the gem
-# writes of it: on Linux, nothing for the binary copy, which shares the
-# String's bytes, and one copy, 2 GiB, for text, which the native layer
-# checks.
+# of zero bytes (long_string_source), and holds in memory the copies the
+# gem writes of it, 2 GiB each, so each test holds gigabytes.
 class TestLongestStrings < Minitest::Test
   include RfdSuite
 
@@ -64,7 +64,7 @@ class TestLongestStrings < Minitest::Test
     # The bytes of a write are a frozen binary copy of the caller's String.
     define_method("test_the_longest_#{kind}_string_is_written_as_frozen_binary_bytes") do
       size = longest_string_size
-      answer = in_long_child(<<~RUBY)
+      answer = in_long_child(<<~RUBY, gigabytes: true)
         source = #{long_string_source(size, byte, binary: kind == 'binary')}
         encoding = source.encoding
         bytes = Ferro::Rfd.__send__(:bytes, source)

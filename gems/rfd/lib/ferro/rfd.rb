@@ -41,11 +41,15 @@ module Ferro
       Native.check_string(string)
       return string if string.frozen?
 
-      # Ruby 4.0 on Windows, where a C long is 32 bits, raises ArgumentError
-      # in String#-@, as in String#freeze, of a String of 2**31 - 1 bytes,
-      # its longest, since both resize the buffer. String.new copies the
-      # bytes and Kernel#freeze freezes the copy without that resize.
-      Kernel.instance_method(:freeze).bind_call(String.new(string, encoding: string.encoding))
+      # Where Ruby's String lengths are a 32-bit C long, as on Windows, every
+      # copy Ruby makes of a whole String of 2**31 - 1 bytes, its longest,
+      # by String.new on Ruby 4.1, String#b, or dup of a subclass, ends the
+      # process, so the native layer copies it (binary_copy explains why).
+      # Ruby 4.0's String#-@ and String#freeze raise ArgumentError for such a
+      # String, since both resize the buffer, so Kernel#freeze freezes the
+      # copy without that resize.
+      copy = Native.binary_copy(string).force_encoding(string.encoding)
+      Kernel.instance_method(:freeze).bind_call(copy)
     end
     private_class_method :string
 
@@ -69,13 +73,10 @@ module Ferro
       string = String.try_convert(value)
       raise TypeError, "no implicit conversion of #{value.nil? ? 'nil' : value.class} into String" unless string
 
-      # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
-      # String#b of a String of 2**31 - 1 bytes, its longest, and raises
-      # ArgumentError in String#freeze of one. String.new with an encoding
-      # copies the same bytes to a plain String as String#b does, without
-      # the crash, and Kernel#freeze freezes it without the resize that
-      # raises.
-      Kernel.instance_method(:freeze).bind_call(String.new(string, encoding: Encoding::BINARY))
+      # See string: the native layer copies a String of 2**31 - 1 bytes where
+      # Ruby's own copies end the process, and Kernel#freeze freezes the copy
+      # without the resize that raises ArgumentError on Ruby 4.0.
+      Kernel.instance_method(:freeze).bind_call(Native.binary_copy(string))
     end
     private_class_method :bytes
 

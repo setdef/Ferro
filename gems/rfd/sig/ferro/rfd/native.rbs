@@ -22,6 +22,8 @@ module Ferro
       def self.message_dialog_result_display: (native_result result) -> String
       def self.check_string: (String text) -> nil
       def self.check_path: (String path) -> nil
+      # A new, unfrozen binary String with the bytes of `bytes`.
+      def self.binary_copy: (String bytes) -> String
       def self.features: () -> Array[String]
       def self.no_clone: () -> NoClone
       def self.check_parent: (native_parent pair) -> nil

@@ -128,6 +128,22 @@ pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Err
     outcome.map_err(|panic| panic_error(ruby, &panic))
 }
 
+/// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
+/// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
+/// with an encoding on Ruby's master since 14285dee21, `String#b`,
+/// `String#byteslice`, `String#replace`, and `dup` of a String subclass)
+/// reach `str_replace_shared_without_enc`, which adds `len + termlen` in
+/// `rb_len_t` to compare it with the embedded capacity (`string.c:1537-1548`
+/// at fa7fcd4952, `:1470-1481` at v4.0.10). Where `rb_len_t` is a 32-bit
+/// `long`, as on Windows built with MinGW, the sum overflows for a String of
+/// `2**31 - 1` bytes, and Ruby copies it into an embedded slot and crashes.
+/// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
+/// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
+/// v4.0.10), so it copies any length.
+fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
+    ruby.str_from_slice(&bytes.to_bytes())
+}
+
 /// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
 /// `File.path`, which has refused a NUL byte already.
 #[cfg(unix)]
@@ -264,6 +280,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     native.define_singleton_method("check_string", function!(dialogs::check_string, 1))?;
     native.define_singleton_method("check_path", function!(check_path, 1))?;
+    native.define_singleton_method("binary_copy", function!(binary_copy, 1))?;
     native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("check_parent", function!(handles::check_parent, 1))?;
     native.define_singleton_method("window_handle_debug", function!(handles::window_debug, 1))?;

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, the dialogs' text arguments and `FileHandle#write` take a String of `2**31 - 1` bytes, the longest there, where they ended the process.
+
 ## [0.7.8] - 2026-12-06
 
 ### Fixed
