@@ -37,6 +37,14 @@ require_relative "precompiled_rubies"
 # alone, and goes with the build's other files; the gems compile with the
 # MSYS2 mise.toml pins, as Fledge's developers' gems compile with theirs.
 #
+# The Ruby carries no CA bundle. The gems the gate tests make no HTTPS
+# request, and the ABI a precompiled gem loads against does not depend on
+# one, so a bundle would add a license (curl.se's bundle is MPL-2.0, and
+# Fledge's way of pointing OpenSSL at it is BSD-2-Clause code) for nothing
+# the gate proves. RubyGems bundles certificates for rubygems.org alone,
+# so a download from any other host fails with "certificate verify
+# failed", and a step that downloads runs on mise.toml's Ruby 4.0.
+#
 # Ferro's own code, which follows Fledge's tasks/runtime_builder/msys2.rb,
 # ruby_build.rb, and windows_ruby.rb at 53225de3 (setdef/Fledge); the
 # parts adapted from them are marked.
@@ -171,6 +179,19 @@ class WindowsRuby
     edited
   end
 
+  # The text of rbconfig.rb +text+ without the --with-*-dir options that
+  # name +deps+, the libraries' folder, which the build deletes. mkmf reads
+  # configure_args back for every extension's dir_config, so a gem that
+  # called dir_config("openssl") would look in it. Raises when another such
+  # option remains.
+  def self.forget_libraries(text, deps)
+    edited = text.gsub(/ ?'--with-[\w-]+-dir=#{Regexp.escape(deps)}'/, "")
+    remaining = edited[/ ?'--with-[\w-]+-dir=[^']*'/]
+    raise Failure, "rbconfig.rb still holds #{remaining.strip}, a folder of the build" if remaining
+
+    edited
+  end
+
   # The bytes of the ASCII-armored OpenPGP key block +armored+, which gpgv
   # reads only as binary (RFC 4880, section 6). Raises when the armor's
   # CRC-24 does not match its data.
@@ -210,6 +231,7 @@ class WindowsRuby
     AUTOTOOLS.each { |name| build_library(name, root, work, deps) }
     build_openssl(root, work, deps)
     build_ruby(root, work, deps)
+    forget_libraries(deps)
     strip_debug(root, work)
     check
     File.write(File.join(@prefix, DONE), "#{@pins.fetch('ruby').fetch('url')}\n")
@@ -415,6 +437,21 @@ class WindowsRuby
       "--without-gmp",
       *("LDFLAGS=-static-libgcc" if @platform == "x64-mingw-ucrt"),
     ]
+  end
+  # SPDX-SnippetEnd
+
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+  # SPDX-SnippetComment: Adapted from Fledge's tasks/runtime_builder/windows_ruby.rb at 12f4c962 (setdef/Fledge), its forget_libraries.
+
+  # Removes from the rbconfig.rb of the Ruby at #prefix the options whose
+  # folder is +deps+, as Fledge's RuntimeBuilder::WindowsRuby#forget_libraries
+  # does, and fails when another remains.
+  private def forget_libraries(deps)
+    Dir.glob(File.join(@prefix, "lib", "ruby", "*", "*", "rbconfig.rb")).each do |path|
+      File.binwrite(path, self.class.forget_libraries(File.binread(path), deps))
+    end
   end
   # SPDX-SnippetEnd
 

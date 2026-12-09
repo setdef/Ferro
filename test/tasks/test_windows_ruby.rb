@@ -56,9 +56,20 @@ class TestWindowsRuby < Minitest::Test
       elsif program == "bash.exe" && argv[5] == "./configure" && File.basename(windows(argv[4])) == "ruby"
         @extconf = File.read(File.join(windows(argv[4]), "ext", "openssl", "extconf.rb"))
         @prefix = argv.find { |argument| argument.start_with?("--prefix=") }.delete_prefix("--prefix=")
+        @deps = argv.find { |argument| argument.start_with?("--with-openssl-dir=") }.delete_prefix("--with-openssl-dir=")
       elsif program == "bash.exe" && argv[5, 2] == %w[make install-nodoc]
-        FileUtils.mkdir_p(File.join(@prefix, "bin"))
+        install_ruby
       end
+    end
+
+    # What make install-nodoc leaves in the prefix: ruby.exe and the
+    # rbconfig.rb that records the options configure took, the libraries'
+    # folder among them.
+    private def install_ruby
+      FileUtils.mkdir_p(File.join(@prefix, "bin"))
+      library = File.join(@prefix, "lib", "ruby", "4.1.0+8")
+      options = ["--without-git", "--prefix=#{@prefix}", *%w[openssl libyaml libffi zlib].map { |name| "--with-#{name}-dir=#{@deps}" }, "--without-gmp"]
+      write(File.join(library, "x64-mingw-ucrt", "rbconfig.rb"), %(  CONFIG["configure_args"] = "#{options.map { |option| " '#{option}'" }.join}"\n))
     end
 
     private def unpack(archive, into)
@@ -319,6 +330,31 @@ class TestWindowsRuby < Minitest::Test
     refute_includes ruby, "LDFLAGS=-static-libgcc"
     assert_equal "CLANGARM64", @runner.commands.last(2).first[0]["MSYSTEM"]
     assert_equal pins.dig("msys2", "packages", "aarch64-mingw-ucrt").size, commands.count { |argv| File.basename(argv.first) == "gpgv.exe" } - 1
+  end
+
+  # mkmf reads configure_args back for every extension's dir_config, so a
+  # gem that calls dir_config("openssl") would look in the folder the build
+  # deletes.
+  def test_rbconfig_keeps_no_option_that_names_a_folder_of_the_build
+    build
+    rbconfig = File.read(File.join(@prefix, "lib", "ruby", "4.1.0+8", "x64-mingw-ucrt", "rbconfig.rb"))
+
+    assert_includes rbconfig, %( '--without-git' '--prefix=#{@prefix}' '--without-gmp'")
+    refute_includes rbconfig, "#{@prefix}.work"
+  end
+
+  def test_forgetting_the_libraries_folder_removes_its_options_alone
+    text = %(CONFIG["configure_args"] = " '--prefix=C:/ruby' '--with-openssl-dir=C:/a.work/deps' '--with-zlib-dir=C:/a.work/deps' '--without-gmp'"\n)
+
+    assert_equal %(CONFIG["configure_args"] = " '--prefix=C:/ruby' '--without-gmp'"\n), WindowsRuby.forget_libraries(text, "C:/a.work/deps")
+  end
+
+  # A dot in the folder's name matches only a dot, and any other --with
+  # option is a folder the build did not expect.
+  def test_an_option_that_names_another_folder_stops_the_build
+    error = assert_raises(WindowsRuby::Failure) { WindowsRuby.forget_libraries(" '--with-zlib-dir=C:/aXwork/deps'", "C:/a.work/deps") }
+
+    assert_includes error.message, "'--with-zlib-dir=C:/aXwork/deps'"
   end
 
   def test_openssl_s_extconf_names_winsock_s_library_before_ruby_s

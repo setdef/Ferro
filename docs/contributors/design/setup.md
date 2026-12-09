@@ -98,12 +98,22 @@ MSYS2's bash, zstd, tar, and gpgv unpack and check the first. So the
 cache holds the Ruby alone, and Ruby 4.0 and 4.1 compile gems with one
 toolchain.
 
-The Ruby has no CA certificates: Fledge's builder adds a bundle for the
-apps it packages, and this one doesn't. RubyGems bundles certificates for
-rubygems.org, so `bundle install` works on it, and a download from any
-other host, such as GitHub, fails with "certificate verify failed". So a
-step that downloads, such as `tasks/precompiled_rubies.rb install`, runs
-on mise's Ruby 4.0, before CI puts Ruby 4.1 first on `PATH`.
+The Ruby carries no CA bundle, which Fledge adds for the apps it
+packages. The gems the gate tests make no HTTPS request, and the ABI a
+precompiled gem loads against does not depend on a bundle, so carrying
+one would add licenses (curl.se's bundle is MPL-2.0, and Fledge's way of
+pointing OpenSSL at it is BSD-2-Clause code) for nothing the gate
+proves. RubyGems bundles certificates for rubygems.org, so `bundle
+install` works on it, and a download from any other host, such as
+GitHub, fails with "certificate verify failed". So a step that
+downloads, such as `tasks/precompiled_rubies.rb install`, runs on
+mise's Ruby 4.0, before CI puts Ruby 4.1 first on `PATH`.
+
+The build deletes the folder it builds the libraries in, so it removes
+the `--with-*-dir` options that name it from the `configure_args` in
+`rbconfig.rb`, as Fledge's builder does: mkmf reads them back for every
+extension's `dir_config`, and a gem that called `dir_config("openssl")`
+would otherwise look in a folder that no longer exists.
 
 The builder follows Fledge's `RuntimeBuilder::WindowsRuby`, with the
 same configure options and libraries, and leaves out what only an app

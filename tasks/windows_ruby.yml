@@ -5,7 +5,7 @@
 # pinned by its SHA-256: the Ruby that Fledge builds its Windows runtimes
 # from, so Ferro's gems are tested and precompiled on the Ruby Fledge
 # packages Windows apps with (docs/contributors/design/setup.md, "Ruby
-# 4.1 on Windows"). Copied from Fledge's runtime/sources.yml at 53225de3
+# 4.1 on Windows"). Copied from Fledge's runtime/sources.yml at 4bf6f88f
 # (setdef/Fledge): ruby and libraries are its musl-ruby pins, which its
 # ruby-build and Windows Ruby take too, and msys2 is its msys2 pins, with
 # their comments shortened. Move them together with Fledge's.
@@ -125,7 +125,7 @@ msys2:
 # OpenSSL's Configure target for ARM64, which OpenSSL 3.5 has none of:
 # Configure reads it from a file the build writes, through --config, and
 # the build says no-asm. Fledge's runtime/openssl/mingwarm64.conf at
-# 53225de3.
+# 4bf6f88f.
 openssl_arm64_target: |
   ## -*- mode: perl; -*-
   # SPDX-SnippetBegin
