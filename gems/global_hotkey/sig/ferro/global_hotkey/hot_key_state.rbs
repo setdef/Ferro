@@ -138,6 +138,38 @@ module Ferro
       #
       #     Ferro::GlobalHotkey::HotKeyState::Pressed < Ferro::GlobalHotkey::HotKeyState::Released # => true
       def <=>: (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+      # unless `other` is a HotKeyState. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `HotKeyState`, [src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#64)).
+      #
+      # other
+      # :   A HotKeyState.
+      #
+      #
+      # ### Example
+      #
+      #     pressed = Ferro::GlobalHotkey::HotKeyState::Pressed
+      #     released = Ferro::GlobalHotkey::HotKeyState::Released
+      #     pressed.max(released).equal?(released) # => true
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+      # answers it: one of the two objects, not a copy. On a tie it answers
+      # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+      # unless `other` is a HotKeyState. Mirrors the crate's `Ord`
+      # (`#[derive(Ord, PartialOrd)]` on `HotKeyState`, [src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.11.0/source/src/lib.rs#64)).
+      #
+      # other
+      # :   A HotKeyState.
+      #
+      #
+      # ### Example
+      #
+      #     pressed = Ferro::GlobalHotkey::HotKeyState::Pressed
+      #     released = Ferro::GlobalHotkey::HotKeyState::Released
+      #     pressed.min(released).equal?(pressed) # => true
+      def min: (self other) -> self
     end
 
     #--

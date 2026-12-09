@@ -3,6 +3,16 @@
 
 module Ferro
   module GlobalHotkey
+    # Rust's `Ord::max` and `Ord::min` for a type that orders by `<=>`, which
+    # the gem's types with an `Ord` bind (docs/contributors/design/translation.md,
+    # the `Ord` row). Private to the gem.
+    module Ordering
+      # Whether `receiver` orders after `other` by `<=>`, as the `Greater`
+      # that `Ord::max` and `Ord::min` test for. `other` that is not a
+      # `type` raises `TypeError`.
+      def self.greater?: (top receiver, top other, ?Module type) -> bool
+    end
+
     # What a `Data` class includes whose global-hotkey type derives
     # `PartialEq` and `Eq` and no `Hash`: `eql?` and `hash` are Ruby's
     # identity, which gives back what `Data` adds, since Ruby requires objects

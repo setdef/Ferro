@@ -330,6 +330,25 @@ class TestModifiers < Minitest::Test
     assert_equal 0x3FFF, Mods.from_bits_truncate(0xFFFF_FFFF).bits
   end
 
+  # keyboard-types 0.8.3 src/modifiers.rs:13 derives `Ord`: `max` and `min`
+  # answer one of the two objects, and on a tie `max` the argument.
+  def test_values_answer_max_and_min_as_ord_does
+    assert_same Mods::SHIFT, Mods::ALT.max(Mods::SHIFT)
+    assert_same Mods::SHIFT, Mods::SHIFT.max(Mods::ALT)
+    assert_same Mods::ALT, Mods::ALT.min(Mods::SHIFT)
+    assert_same Mods::ALT, Mods::SHIFT.min(Mods::ALT)
+    assert_raises(TypeError) { Mods::ALT.max(1) }
+    assert_raises(TypeError) { Mods::ALT.min(nil) }
+  end
+
+  def test_equal_values_answer_the_argument_to_max_and_the_receiver_to_min
+    second = Mods.from_bits_retain(Mods::SHIFT.bits)
+
+    refute_same Mods::SHIFT, second
+    assert_same second, Mods::SHIFT.max(second)
+    assert_same Mods::SHIFT, Mods::SHIFT.min(second)
+  end
+
   def test_values_order_and_hash_by_bits
     assert_operator Mods::ALT, :<, Mods::SHIFT
     assert_nil Mods::ALT <=> 1

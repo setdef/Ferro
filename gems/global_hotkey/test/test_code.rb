@@ -61,6 +61,17 @@ class TestCode < Minitest::Test
     assert_equal 0, Code::Backquote.to_i
   end
 
+  # keyboard-types 0.8.3 src/code.rs:22 derives `Ord`: `max` and `min` answer
+  # one of the two objects.
+  def test_codes_answer_max_and_min_as_ord_does
+    assert_same Code::KeyB, Code::KeyA.max(Code::KeyB)
+    assert_same Code::KeyB, Code::KeyB.max(Code::KeyA)
+    assert_same Code::KeyA, Code::KeyA.min(Code::KeyB)
+    assert_same Code::KeyA, Code::KeyB.min(Code::KeyA)
+    assert_raises(TypeError) { Code::KeyA.max("KeyB") }
+    assert_raises(TypeError) { Code::KeyA.min(1) }
+  end
+
   def test_codes_order_as_keyboard_types_declares_them
     assert_operator Code::Backquote, :<, Code::Backslash
     assert_operator Code::KeyA, :<, Code::KeyB

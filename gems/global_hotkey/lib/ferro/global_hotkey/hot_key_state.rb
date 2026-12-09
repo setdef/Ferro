@@ -38,6 +38,14 @@ module Ferro
         @index <=> other.to_i if other.is_a?(HotKeyState)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def dup
         self
       end

@@ -88,6 +88,45 @@ class TestEvent < Minitest::Test
     assert_equal [0, 1], [State::Pressed.to_i, State::Released.to_i]
   end
 
+  # global-hotkey 0.11.0 src/lib.rs:64: `#[derive(Ord)]`, so core's `Ord::max`
+  # and `Ord::min` are bound: the greater or lesser of the two objects, the
+  # argument to `max` and the receiver to `min` on a tie.
+  def test_states_answer_max_and_min_as_ord_does
+    assert_same State::Released, State::Pressed.max(State::Released)
+    assert_same State::Released, State::Released.max(State::Pressed)
+    assert_same State::Pressed, State::Pressed.min(State::Released)
+    assert_same State::Pressed, State::Released.min(State::Pressed)
+    assert_same State::Pressed, State::Pressed.max(State::Pressed)
+    assert_raises(TypeError) { State::Pressed.max(0) }
+    assert_raises(TypeError) { State::Pressed.min(:Released) }
+  end
+
+  def test_events_answer_max_and_min_as_ord_does
+    low = Event.new(id: 1, state: State::Released)
+    high = Event.new(id: 2, state: State::Pressed)
+
+    assert_same high, low.max(high)
+    assert_same high, high.max(low)
+    assert_same low, low.min(high)
+    assert_same low, high.min(low)
+  end
+
+  def test_equal_events_answer_the_argument_to_max_and_the_receiver_to_min
+    first = Event.new(id: 1, state: State::Pressed)
+    second = Event.new(id: 1, state: State::Pressed)
+
+    refute_same first, second
+    assert_same second, first.max(second)
+    assert_same first, first.min(second)
+  end
+
+  def test_an_event_refuses_max_and_min_of_what_is_not_an_event
+    error = assert_raises(TypeError) { Event.new(id: 1, state: State::Pressed).max(1) }
+
+    assert_equal "wrong argument type Integer (expected Ferro::GlobalHotkey::GlobalHotKeyEvent)", error.message
+    assert_raises(TypeError) { Event.new(id: 1, state: State::Pressed).min(State::Pressed) }
+  end
+
   def test_events_order_by_id_then_state
     first = Event.new(id: 1, state: State::Released)
     second = Event.new(id: 2, state: State::Pressed)

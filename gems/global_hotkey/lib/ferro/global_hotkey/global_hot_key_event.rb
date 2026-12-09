@@ -32,6 +32,14 @@ module Ferro
         [id, state] <=> [other.id, other.state] if other.is_a?(GlobalHotKeyEvent)
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def debug
         Native.event_debug(id, state.debug.to_sym)
       end

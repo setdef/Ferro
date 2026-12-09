@@ -811,6 +811,38 @@ module Ferro
         #     Modifiers::ALT < Modifiers::SHIFT # => true
         #     Modifiers::SHIFT == 512 # => false
         def <=>: (Object other) -> Integer?
+        # The greater of the receiver and `other` by #<=>, as `Ord::max`
+        # answers it: one of the two objects, not a copy. On a tie it answers
+        # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+        # unless `other` is a Hotkey::Modifiers. Mirrors the crate's `Ord`
+        # (`#[derive(Ord, PartialOrd)]` on `Modifiers`, [src/modifiers.rs:13](https://docs.rs/crate/keyboard-types/0.8.3/source/src/modifiers.rs#13)).
+        #
+        # other
+        # :   A Hotkey::Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     first = Hotkey::Modifiers::SHIFT
+        #     second = Hotkey::Modifiers.from_bits_retain(first.bits)
+        #     first.max(second).equal?(second) # => true
+        def max: (self other) -> self
+        # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+        # answers it: one of the two objects, not a copy. On a tie it answers
+        # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+        # unless `other` is a Hotkey::Modifiers. Mirrors the crate's `Ord`
+        # (`#[derive(Ord, PartialOrd)]` on `Modifiers`, [src/modifiers.rs:13](https://docs.rs/crate/keyboard-types/0.8.3/source/src/modifiers.rs#13)).
+        #
+        # other
+        # :   A Hotkey::Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     first = Hotkey::Modifiers::SHIFT
+        #     second = Hotkey::Modifiers.from_bits_retain(first.bits)
+        #     first.min(second).equal?(first) # => true
+        def min: (self other) -> self
         # Whether `other` is a Modifiers with the same bits, which a Hash
         # asks of its keys, with #hash.
         #

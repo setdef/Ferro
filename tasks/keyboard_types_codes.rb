@@ -201,6 +201,14 @@ class KeyboardTypesCodes
               @index <=> other.to_i if other.is_a?(Code)
             end
 
+            def max(other)
+              Ordering.greater?(self, other) ? self : other
+            end
+
+            def min(other)
+              Ordering.greater?(self, other) ? other : self
+            end
+
             def dup
               self
             end
@@ -460,6 +468,38 @@ class KeyboardTypesCodes
             #     Hotkey::Code::KeyA <=> Hotkey::Code::KeyB # => -1
             #     Hotkey::Code::KeyA <=> "KeyA" # => nil
             def <=>: (Object other) -> Integer?
+            # The greater of the receiver and `other` by #<=>, as `Ord::max`
+            # answers it: one of the two objects, not a copy. On a tie it answers
+            # `other`, where Ruby's `[a, b].max` answers `a`. Raises `TypeError`
+            # unless `other` is a Hotkey::Code. Mirrors the crate's `Ord`
+            # (`#[derive(Ord, PartialOrd)]` on `Code`, [src/code.rs:22](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#22)).
+            #
+            # other
+            # :   A Hotkey::Code.
+            #
+            #
+            # ### Example
+            #
+            #     key_a = Hotkey::Code::KeyA
+            #     key_b = Hotkey::Code::KeyB
+            #     key_a.max(key_b).equal?(key_b) # => true
+            def max: (self other) -> self
+            # The lesser of the receiver and `other` by #<=>, as `Ord::min`
+            # answers it: one of the two objects, not a copy. On a tie it answers
+            # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
+            # unless `other` is a Hotkey::Code. Mirrors the crate's `Ord`
+            # (`#[derive(Ord, PartialOrd)]` on `Code`, [src/code.rs:22](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#22)).
+            #
+            # other
+            # :   A Hotkey::Code.
+            #
+            #
+            # ### Example
+            #
+            #     key_a = Hotkey::Code::KeyA
+            #     key_b = Hotkey::Code::KeyB
+            #     key_a.min(key_b).equal?(key_a) # => true
+            def min: (self other) -> self
 
           end
         end

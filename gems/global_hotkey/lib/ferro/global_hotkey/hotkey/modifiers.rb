@@ -354,6 +354,14 @@ module Ferro
           @bits <=> other.bits if other.is_a?(Modifiers)
         end
 
+        def max(other)
+          Ordering.greater?(self, other) ? self : other
+        end
+
+        def min(other)
+          Ordering.greater?(self, other) ? other : self
+        end
+
         def dup
           self
         end
