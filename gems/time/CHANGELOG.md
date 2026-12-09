@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, a `::Time` after the year 30828 raises `RangeError` with std's message where ferro-time takes one, and so does converting a date past that year, which only the `large-dates` build holds, to a `::Time`, because a Windows `SystemTime` ends there. The API contract promised these conversions through the end of time's range, and now gives that end.
+
 ## [0.6.2] - 2026-12-06
 
 ### Added
