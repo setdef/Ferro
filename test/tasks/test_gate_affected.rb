@@ -148,8 +148,9 @@ class TestGateAffected < Minitest::Test
       [command.last.delete_prefix("test:core:"), command] if command.last&.start_with?("test:core:")
     end.to_h
     # The tooling's shards: what the task that starts them needs first, and
-    # what starts each.
+    # what starts each, and the Ruby a rake starts a Ruby with.
     answers["tooling_shards"] = {
+      "ruby" => FileUtils::RUBY,
       "prerequisites" => Rake::Task["test:tooling:beside"].prerequisites.dup,
       "commands" => ObjectSpace.each_object(Beside).map(&:command).select { |command| command.join(" ").include?("TestShard.install") }.uniq,
     }
@@ -295,14 +296,17 @@ class TestGateAffected < Minitest::Test
 
   # The tooling's shards run the tests' command, not a rake, which would
   # load the Rakefile and fetch every gem's crates again in each, and the
-  # rake that starts them fetches the crates first, once.
+  # rake that starts them fetches the crates first, once. They start the
+  # Ruby that Rake's FileUtils::RUBY names, which is the RUBY variable where
+  # one is set. CI sets it for Ruby 4.1 on Windows with backslashes, where
+  # RbConfig.ruby has forward slashes.
   def test_the_tooling_s_shards_run_the_test_command_after_one_fetch
     shards = answers.fetch("tooling_shards")
 
     assert_equal %w[package:fetch], shards.fetch("prerequisites")
     assert_equal 1, shards.fetch("commands").size
     command = shards.fetch("commands").first.join(" ")
-    assert command.start_with?(RbConfig.ruby), command
+    assert command.start_with?(shards.fetch("ruby")), command
     assert_includes command, "test/tasks/test_gate_affected.rb"
     refute_match(/\srake\s/, command)
   end
