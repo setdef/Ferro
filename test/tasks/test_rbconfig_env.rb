@@ -9,6 +9,7 @@ require "test_helper"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require_relative "../../tasks/ferro_gems"
 
 # Tests what a gem's extconf.rb has rb_sys's Makefile hand rb-sys's build
 # script: every RbConfig entry as RBCONFIG_<key>, except on Windows, where
@@ -19,9 +20,6 @@ require "tmpdir"
 # Gem.win_platform? answering as on the system the test is about.
 class TestRbconfigEnv < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-
-  # The gems whose extconf.rb leaves those keys out: every gem.
-  GEMS = %w[arboard global_hotkey idna notify_rust rfd time url usage_lib].freeze
 
   # The RBCONFIG_ variables the Makefile exports, as extconf.rb writes it
   # on Windows if +windows+, and elsewhere otherwise.
@@ -45,7 +43,7 @@ class TestRbconfigEnv < Minitest::Test
 
   # Each gem is a test of its own, since each writes a Makefile with mkmf,
   # which takes seconds on Windows.
-  GEMS.each do |gem|
+  FERRO_GEMS.map(&:short_name).each do |gem|
     name = gem.tr("-", "_")
     define_method("test_on_windows_no_two_keys_#{name}_exports_differ_only_in_case") do
       names = exported(gem, windows: true)

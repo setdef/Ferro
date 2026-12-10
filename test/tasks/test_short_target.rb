@@ -10,6 +10,7 @@ require "fileutils"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require_relative "../../tasks/ferro_gems"
 
 # Tests where a gem's extconf.rb has Cargo build on Windows. gcc-ar
 # refuses a path past 260 characters, and rb-sys's build script archives C
@@ -22,8 +23,6 @@ require "tmpdir"
 # Gem.win_platform? answering as on the system the test is about.
 class TestShortTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-
-  GEMS = %w[arboard global_hotkey idna kdl notify_rust rfd time url usage_lib].freeze
 
   # Runs extconf.rb as on Windows, or elsewhere unless +windows+, in a
   # folder +depth+ levels of 40 characters deep, with +env+ added to the
@@ -45,7 +44,7 @@ class TestShortTarget < Minitest::Test
     end
   end
 
-  GEMS.each do |gem|
+  FERRO_GEMS.map(&:short_name).each do |gem|
     name = gem.tr("-", "_")
 
     define_method("test_#{name}_builds_in_a_short_folder_when_its_own_is_deep") do
