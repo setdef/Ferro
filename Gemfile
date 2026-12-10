@@ -22,7 +22,6 @@ gemspec path: "gems/url"
 gemspec path: "gems/time"
 gemspec path: "gems/usage_lib"
 gemspec path: "gems/dirs"
-gemspec path: "gems/urlpattern"
 
 gem "irb"
 gem "rake", "~> 13.0"

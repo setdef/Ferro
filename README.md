@@ -79,10 +79,6 @@ install the gem, what it runs on, and how to use it.
 - [ferro-url](gems/url/README.rdoc) binds [url](https://docs.rs/url):
   parse, resolve, change, and serialize URLs by the
   [WHATWG URL Standard](https://url.spec.whatwg.org/), as browsers do.
-- [ferro-urlpattern](gems/urlpattern/README.rdoc) binds
-  [urlpattern](https://docs.rs/urlpattern): match URLs against patterns
-  such as `/users/:id` by the
-  [URLPattern standard](https://wicg.github.io/urlpattern/).
 - [ferro-usage_lib](gems/usage_lib/README.rdoc) binds
   [usage-lib](https://docs.rs/usage-lib): parse a program's command line
   by a [usage](https://usage.jdx.dev) spec, show its help, and write its
