@@ -78,12 +78,11 @@ module Ferro
           # bytes left (src/lib.rs:165-171), which #peek read before it took
           # the slice.
 
-          # String#byteslice of the whole of a String of 2**31 - 1 bytes, its
-          # longest on Ruby 4.0 on Windows, ends the process, and the whole
-          # of the bytes is the rest from the start.
+          # The whole of the bytes is the rest from the start, and needs no
+          # slice or copy.
           return Native.form_byte_serialize(@bytes) if @unpeeked_from.zero?
 
-          Native.form_byte_serialize((@bytes.byteslice(@unpeeked_from..) || "").freeze)
+          Native.form_byte_serialize(Arguments.slice(@bytes, @unpeeked_from, @bytes.bytesize - @unpeeked_from).freeze)
         end
 
         private def walk(slices)

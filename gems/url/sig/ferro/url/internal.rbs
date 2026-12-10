@@ -31,6 +31,9 @@ module Ferro
       # A copy of `string` in its encoding, as a plain String, which Ruby's
       # own copies cannot make of a String of the longest length.
       def self.copy: (String string) -> String
+      # `string.byteslice(start, length)`, which Ruby cannot make of a
+      # String of the longest length where its lengths are 32 bits.
+      def self.slice: (String string, Integer start, Integer length) -> String
       # The Url holding `native`, an instance of `receiver`.
       def self.url: (Native::Url native, ?singleton(Url) receiver) -> Url
       # The native URL `url` holds. Anything but a Url raises `TypeError`.

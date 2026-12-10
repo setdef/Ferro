@@ -172,11 +172,12 @@ module Ferro
           # its characters raises here, with the target unchanged.
           #
           # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
-          # in String#byteslice of the whole of a String of 2**31 - 1 bytes,
-          # its longest, and in String#replace of one that Rust made. A prefix
-          # as long as the target is the target, and a String#dup of the
-          # answer, which shares its bytes, is one replace takes.
-          prefix = (start_position < target.bytesize) ? target.byteslice(0, start_position).to_s : target
+          # in String#replace of a String of 2**31 - 1 bytes, its longest,
+          # that Rust made, and a String#dup of the answer, which shares its
+          # bytes, is one replace takes. A prefix as long as the target is the
+          # target, and a shorter one is sliced by the native layer, since
+          # String#byteslice ends the process on any part of such a String.
+          prefix = (start_position < target.bytesize) ? Arguments.slice(target, 0, start_position) : target
           start_position = Native.text(prefix).bytesize
           target.replace(Native.form_serialize(target, start_position, operation, encodings).dup)
           @start_position = start_position
@@ -191,7 +192,7 @@ module Ferro
           # Nothing to cut is only checked for being frozen.
           return target.replace(target) if start_position == target.bytesize
 
-          prefix = target.byteslice(0, start_position).to_s
+          prefix = Arguments.slice(target, 0, start_position)
           raise ArgumentError, "assertion failed: self.is_char_boundary(new_len)" unless prefix.valid_encoding?
 
           target.replace(prefix)

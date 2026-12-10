@@ -233,6 +233,26 @@ fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
     ruby.str_from_slice(&bytes.to_bytes())
 }
 
+/// `Native.slice_bytes`: a new binary String with the `length` bytes of
+/// `bytes` from `start`, which `String#byteslice` cannot make of a String of
+/// `2**31 - 1` bytes where Ruby's lengths are 32 bits, for the reason
+/// `binary_copy` gives: it shares the whole String (`string.c:3295-3330` at
+/// fa7fcd4952). A range past the end of `bytes` is a `RangeError`, not a
+/// panic.
+fn slice_bytes(ruby: &Ruby, bytes: RString, start: usize, length: usize) -> Result<RString, Error> {
+    let bytes = bytes.to_bytes();
+    start
+        .checked_add(length)
+        .and_then(|end| bytes.get(start..end))
+        .map(|slice| ruby.str_from_slice(slice))
+        .ok_or_else(|| {
+            Error::new(
+                ruby.exception_range_error(),
+                "slice is past the end of the String",
+            )
+        })
+}
+
 /// A new `NoClone`.
 const fn no_clone() -> NoClone {
     NoClone
@@ -291,6 +311,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .undef_default_alloc_func();
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     native.define_singleton_method("binary_copy", function!(binary_copy, 1))?;
+    native.define_singleton_method("slice_bytes", function!(slice_bytes, 3))?;
     // Ruby 4.1 does, for the copy of a `Url` or `Parse` it sends to another
     // Ractor: it allocates one and loads the copy into it (`copy.rs`).
     copy::define(ruby, native)?;

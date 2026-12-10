@@ -37,6 +37,9 @@ module Ferro
       def self.no_clone: () -> NoClone
       # A new, unfrozen binary String with the bytes of `bytes`.
       def self.binary_copy: (String bytes) -> String
+      # A new, unfrozen binary String with the `length` bytes of `bytes` from
+      # `start`.
+      def self.slice_bytes: (String bytes, Integer start, Integer length) -> String
       def self.text: (Object text) -> String
       def self.u16: (Object value) -> Integer
       def self.host_parse: (String input) -> host_parts

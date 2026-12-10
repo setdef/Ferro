@@ -24,7 +24,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ### Fixed
 
-- On Windows with a Ruby whose String lengths are 32 bits, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process where the gem copies it: a path segment that is a subclass's instance or has instance variables.
+- On Windows with a Ruby whose String lengths are 32 bits, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process where the gem copies it: a path segment that is a subclass's instance or has instance variables, and the part of a `String` that a form serializer cuts or reads back to a point inside it, or a `ByteSerialize` slices after a `peek` past its start, for its `size_hint` or `debug`.
 
 ## [0.15.2] - 2026-12-06
 

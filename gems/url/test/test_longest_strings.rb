@@ -9,7 +9,7 @@ require "test_helper"
 
 # The Strings a caller passes that take the whole of a Ruby's String
 # length. Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
-# in String#byteslice of the whole of a String of 2**31 - 1 bytes, in
+# in String#byteslice of any part of a String of 2**31 - 1 bytes, in
 # String#bytesplice and String#<< of one that another String shares, and
 # raises ArgumentError in String#freeze of one (longest_string_size, in
 # test_helper.rb), so the gem copies, slices, cuts, and freezes a caller's
@@ -63,6 +63,15 @@ class TestLongestStrings < Minitest::Test
     end
   end
 
+  # Ruby source for a String of +size+ zero bytes that nothing has written
+  # to. Ruby 4.1 on Windows, where a C long is 32 bits, ends the process in
+  # String#byteslice of any part of one that is that long, but not of the
+  # part from its start of one that setbyte has written to (long_string_source
+  # does), which no longer shares its bytes.
+  private def untouched_string_source(size)
+    %(("\\0" * #{size}))
+  end
+
   # A String made from another shares its bytes with it, and Ruby 4.0 on
   # Windows goes wrong in more calls on one of 2**31 - 1 bytes that is
   # shared than on one that is not, so each target is both.
@@ -106,6 +115,37 @@ class TestLongestStrings < Minitest::Test
       RUBY
 
       assert_equal [size, 97], answer
+    end
+
+    # Cutting one back to all but its last byte cuts a part of it, which
+    # String#byteslice cannot slice from a String that long where Ruby's
+    # lengths are 32 bits, and the String is one that nothing has written
+    # to (untouched_string_source). The child holds the one String of the
+    # test's length, and the gem's prefix of it: two at most.
+    define_method("test_a_serializer_over_the_longest_utf8_string_with_#{name}_cuts_its_last_byte") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY, gigabytes: true)
+        kept = Ferro::Url::FormUrlencoded::Serializer.for_suffix(#{untouched_string_source(size)}#{copy}, #{size - 1}).clear.finish
+        [kept.bytesize, kept.getbyte(0), kept.getbyte(#{size - 2})]
+      RUBY
+
+      assert_equal [size - 1, 0, 0], answer
+    end
+
+    # A serializer whose target is not UTF-8 reads the target's first
+    # start_position bytes as text, here all but the last, so the prefix is a
+    # part of the target, one that nothing has written to. The child holds
+    # the target, the prefix, the text the native layer reads from it, and
+    # its answer.
+    define_method("test_a_serializer_over_the_longest_non_utf8_string_with_#{name}_reads_all_but_its_last_byte") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY, gigabytes: true)
+        target = #{untouched_string_source(size)}.force_encoding(Encoding::US_ASCII)#{copy}
+        finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, #{size - 1}).clear.finish
+        [finished.bytesize, finished.getbyte(0), finished.getbyte(#{size - 2})]
+      RUBY
+
+      assert_equal [size - 1, 0, 0], answer
     end
 
     # Appending nothing leaves a UTF-8 target as it is. The child holds the
@@ -182,6 +222,23 @@ class TestLongestStrings < Minitest::Test
     RUBY
 
     assert_equal ["+", [1, size], "+"], answer
+  end
+
+  # After #next, #peek leaves the iterator at a byte past the start of the
+  # input, so #size_hint slices the rest of the input from there, a part of
+  # a String that String#byteslice cannot slice where Ruby's lengths are 32
+  # bits. The child holds the input, the gem's copy of it, the native
+  # layer's, and the slice: four Strings of the test's length at most.
+  def test_a_byte_serialize_of_the_longest_string_gives_its_size_hint_after_a_peek_past_the_start
+    size = longest_string_size
+    answer = in_long_child(<<~RUBY, gigabytes: true)
+      input = #{long_string_source(size, 97, binary: false)}
+      input.setbyte(0, 32)
+      iterator = Ferro::Url::FormUrlencoded.byte_serialize(input)
+      [iterator.next, iterator.peek, iterator.size_hint]
+    RUBY
+
+    assert_equal ["+", "%00", [1, size - 1]], answer
   end
 
   # A segment pushed to a URL is kept, frozen, to show in #debug. The child

@@ -108,6 +108,16 @@ module Ferro
         Native.binary_copy(string).force_encoding(string.encoding)
       end
 
+      def self.slice(string, start, length)
+        # Where Ruby's lengths are 32 bits, byteslice of any part of a String
+        # of 2**31 - 1 bytes, its longest, ends the process, since it shares
+        # the whole String, so the native layer copies the slice
+        # (Native.slice_bytes explains why). It copies only the slice, so it
+        # serves a String of any length, and no branch hides on the systems
+        # whose lengths are wide.
+        Native.slice_bytes(string, start, length).force_encoding(string.encoding)
+      end
+
       def self.encoded(bytes)
         raise TypeError, "an encoding override must return a String, not #{bytes.class}" unless bytes.is_a?(String)
 
