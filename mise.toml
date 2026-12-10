@@ -46,7 +46,7 @@ python = "3.12"
 # on Linux and macOS; on Windows mise can install it only through pipx,
 # and tasks/setup.rb installs no commit hook there.
 pre-commit = { version = "latest", os = ["linux", "macos"] }
-rust = "1.99.1"
+rust = "1.100.1"
 
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT

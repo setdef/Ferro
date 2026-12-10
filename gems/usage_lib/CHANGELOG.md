@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, a `String` of `2**31 - 1` bytes, the longest there, given where an error variant takes bytes or a path no longer ends the process.
+- On ARM64 Windows, the precompiled gem's extension no longer imports `libunwind.dll`, a DLL Windows doesn't have, so requiring the gem works on a computer without one, where it raised `LoadError`.
 
 ### Added
 

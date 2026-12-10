@@ -19,6 +19,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 ### Fixed
 
 - On Ruby 4.0, Ractors that read structs with `De.from_str(type, text)` at once could crash the process with a segmentation fault in the garbage collector.
+- On ARM64 Windows, the precompiled gem's extension no longer imports `libunwind.dll`, a DLL Windows doesn't have, so requiring the gem works on a computer without one, where it raised `LoadError`.
 
 ## [0.4.0] - 2026-12-06
 

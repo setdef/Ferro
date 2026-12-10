@@ -25,6 +25,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 ### Fixed
 
 - On Windows with a Ruby whose String lengths are 32 bits, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process in these calls: `PathSegmentsMut#push` and `#extend`, when a segment is a subclass's instance or has instance variables; `FormUrlencoded::Serializer#clear`, on a target longer than the serializer's start position, and `#append_pair`, `#append_key_only`, `#extend_pairs`, and `#extend_keys_only`, on such a target that is not a valid UTF-8 String; and `FormUrlencoded::ByteSerialize#size_hint` and `#debug`, after `#next` and then `#peek` have moved the iterator past the start of its input.
+- On ARM64 Windows, the precompiled gem's extension no longer imports `libunwind.dll`, a DLL Windows doesn't have, so requiring the gem works on a computer without one, where it raised `LoadError`.
 
 ## [0.15.2] - 2026-12-06
 
