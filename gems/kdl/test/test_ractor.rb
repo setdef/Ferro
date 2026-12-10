@@ -105,6 +105,26 @@ class TestRactor < Minitest::Test
     assert_equal [1, { "Left" => 2 }, "x 3\ny Up\n"], result
   end
 
+  # A struct's class makes it from values that must stay where the
+  # collector finds them while it allocates. Registering them with the
+  # collector edits a list that Ruby 4.0 keeps for the whole VM without a
+  # lock, so Ractors reading structs at once corrupted it, and the next
+  # collection crashed while it marked the list. The reads run in a child,
+  # since the fault ends the process.
+  def test_ractors_read_structs_at_once
+    sums = in_child(<<~RUBY)
+      Point = Data.define(:x, :y)
+      type = Ractor.make_shareable([:struct, Point, { x: :i32, y: :i32 }])
+      4.times.map do
+        Ractor.new(type) do |described|
+          10_000.times.sum { Ferro::Kdl::De.from_str(described, "x 1\\ny 2\\n").x }
+        end
+      end.map(&:value)
+    RUBY
+
+    assert_equal [10_000] * 4, sums
+  end
+
   # An unfrozen document is the sender's own, so another Ractor gets a copy of
   # it, whose native value shares the tree until either side changes it.
   def test_a_document_sent_to_another_ractor_is_copied_and_reads_alike

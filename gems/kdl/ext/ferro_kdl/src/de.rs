@@ -21,7 +21,7 @@ use std::vec;
 
 use kdl::de;
 use kdl::KdlDiagnostic;
-use magnus::value::BoxValue;
+use magnus::rb_sys::{protect, AsRawId, AsRawValue, FromRawValue};
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Symbol, TryConvert, Value};
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Unexpected, Visitor};
 
@@ -245,20 +245,7 @@ fn made(ruby: &Ruby, make: &Make, items: RArray, classes: RArray) -> Result<Valu
         }
         Make::Struct(class) => {
             let class: Value = classes.entry(isize::try_from(*class).unwrap_or(isize::MAX))?;
-            // The values are in `items` and then in `values`, a Rust Vec the
-            // garbage collector does not read, and `new` is handed a
-            // pointer into it, not copies on Ruby's stack. `items` would
-            // hold the values up if the compiler kept it, but it is dead
-            // once `values` is made, and a collection while `new`
-            // allocates then frees them and gives their slots to later
-            // structs: on Windows that made a chain of structs a cycle no
-            // walk ends. A compiler that keeps `items` on the stack hides the
-            // fault, as on Linux, so `GC.stress` on one system does not show
-            // it absent. The box registers `items` with the collector until
-            // `new` returns.
-            let held = BoxValue::new(items);
-            let values: Vec<Value> = held.into_iter().collect();
-            class.funcall("new", values.as_slice())?
+            new_from(ruby, class, items)?
         }
         Make::Variant(name) => {
             let hash = ruby.hash_new();
@@ -266,6 +253,37 @@ fn made(ruby: &Ruby, make: &Make, items: RArray, classes: RArray) -> Result<Valu
             hash.as_value()
         }
     })
+}
+
+/// `class.new(*items)`, through Ruby's `rb_apply` (`vm_eval.c`), which
+/// copies the items to the machine stack, where the collector looks,
+/// before `new` allocates. A Rust `Vec` of them is where it does not look,
+/// and once the compiler lets `items` die, a collection in `new` frees
+/// them. Registering `items` with the collector (`BoxValue`) instead edits
+/// a list that Ruby 4.0 keeps for the whole VM without a lock
+/// (`gc.c:3444-3488` at v4.0.9), which Ractors reading structs at once
+/// corrupt.
+fn new_from(ruby: &Ruby, class: Value, items: RArray) -> Result<Value, Error> {
+    let new = ruby.intern("new").as_raw();
+    let mut made = ruby.qnil().as_value();
+    protect(|| {
+        // SAFETY: `rb_apply` takes a live receiver, an ID, and a live Array,
+        // which this frame holds as arguments, with the GVL, as magnus
+        // guarantees for any `&Ruby`. It reads the Array's length and
+        // copies its items to an `ALLOCA_N` buffer (or, for 256 or more, to
+        // a hidden Array it guards) before it calls `new` (`vm_eval.c`,
+        // `rb_apply`, at v4.0.9 and v4.1.0-preview1). `new` may raise, so it
+        // runs under `protect` (magnus `src/rb_sys.rs:186-191`), where a
+        // raise skips only this closure and magnus's adapter, which hold
+        // `VALUE`s and nothing with a destructor. What it answers is a live
+        // Ruby value, which `from_raw` keeps as one.
+        #[allow(unsafe_code)]
+        let answer =
+            unsafe { Value::from_raw(rb_sys::rb_apply(class.as_raw(), new, items.as_raw())) };
+        made = answer;
+        answer.as_raw()
+    })?;
+    Ok(made)
 }
 
 /// Builds the Ruby value `parsed` stands for, without recursion. A

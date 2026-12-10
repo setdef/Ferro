@@ -453,11 +453,11 @@ dot")
   end
 
   # A struct is made by sending its class `new` with the values built for
-  # it, which wait in a Rust Vec that the garbage collector does not read,
-  # while `new` allocates. A collection there freed the values and gave their
-  # slots to later structs, which made the chain a cycle (on Windows, at
-  # 37,748 levels, the walk of a read never ended). Collecting at every
-  # allocation reaches it at 20 levels.
+  # it, which must wait where the garbage collector looks while `new`
+  # allocates. In a Rust Vec, which it does not read, a collection there
+  # freed the values and gave their slots to later structs, which made the
+  # chain a cycle (on Windows, at 37,748 levels, the walk of a read never
+  # ended). Collecting at every allocation reaches it at 20 levels.
   def test_structs_survive_a_collection_while_they_are_made
     depth = in_child(<<~RUBY)
       Link = Data.define(:a)
