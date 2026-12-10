@@ -67,7 +67,8 @@ that the text means one thing on both sides.
 
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem checks the gems that need it, the needed
-gem compiles first, and the packaging check builds the two together
+gem compiles first, RBS and Steep read its signatures with the gem's own,
+which name its types, and the packaging check builds the two together
 ([`gate.md`](gate.md), "What a push can affect"). A gem takes a dependency
 only for this reason: where two crates merely work together, each gem
 takes the other's value as a plain Ruby value.

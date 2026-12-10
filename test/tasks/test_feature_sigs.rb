@@ -201,7 +201,7 @@ class TestFeatureSigs < Minitest::Test
   end
 
   def test_steep_and_parity_leave_out_what_the_build_lacks
-    assert_includes File.read(File.join(ROOT, "Steepfile")), "ignore_signature(*ferro_gem.absent_sigs)"
+    assert_includes File.read(File.join(ROOT, "Steepfile")), "ignore_signature(*read.absent_sigs)"
     assert_includes File.read(File.join(ROOT, "tasks/rbs.rake")), "gem.absent_sigs"
   end
 

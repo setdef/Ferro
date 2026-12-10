@@ -171,8 +171,24 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # library their signatures name, then each gem's signature directory, or
   # the files of it that remain when its build lacks some.
   def self.rbs_validate_arguments(gems, env = ENV, all = FERRO_GEMS)
-    libraries = gems.flat_map(&:rbs_libraries).uniq.flat_map { |library| ["-r", library] }
-    [*libraries, *gems.flat_map { |gem| gem.sig_inputs(env, all) }.flat_map { |path| ["-I", path] }, "validate"]
+    read = gems.flat_map { |gem| gem.with_needed(all) }.uniq
+    libraries = read.flat_map(&:rbs_libraries).uniq.flat_map { |library| ["-r", library] }
+    [*libraries, *read.flat_map { |gem| gem.sig_inputs(env, all) }.flat_map { |path| ["-I", path] }, "validate"]
+  end
+
+  # This gem and the gems it needs, of +all+, each needed gem before the
+  # gems that need it: the gems whose signatures RBS and Steep read to
+  # check this gem's, since its signatures name their types, as
+  # ferro-urlpattern's name Ferro::Url::Url.
+  def with_needed(all = FERRO_GEMS)
+    needed = needs.flat_map { |short| all.find { |gem| gem.short_name == short }.with_needed(all) }
+    [*needed, self].uniq
+  end
+
+  # The standard libraries RBS loads to read this gem's signatures and
+  # those of the gems it needs (with_needed).
+  def sig_libraries(all = FERRO_GEMS)
+    with_needed(all).flat_map(&:rbs_libraries).uniq
   end
 
   # What RBS reads for this gem's signatures in the build +env+ chooses:

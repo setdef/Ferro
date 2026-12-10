@@ -99,18 +99,45 @@ class TestFerroGems < Minitest::Test
     end
   end
 
+  # A gem's signatures name the types of the gems it needs, as
+  # ferro-urlpattern's name Ferro::Url::Url, so RBS reads theirs first.
+  def test_a_gem_reads_the_signatures_of_the_gems_it_needs_first
+    url = gem(short_name: "url", rbs_libraries: %w[ipaddr socket])
+    pattern = gem(short_name: "urlpattern", needs: %w[url])
+    router = gem(short_name: "router", needs: %w[urlpattern url])
+    all = [url, pattern, router]
+
+    assert_equal [url], url.with_needed(all)
+    assert_equal [url, pattern], pattern.with_needed(all)
+    assert_equal [url, pattern, router], router.with_needed(all)
+    assert_equal %w[ipaddr socket], pattern.sig_libraries(all)
+  end
+
+  def test_rbs_validate_reads_each_needed_gem_once_before_the_gems_that_need_it
+    url = gem(short_name: "url", rbs_libraries: %w[ipaddr])
+    pattern = gem(short_name: "urlpattern", needs: %w[url])
+    all = [url, pattern]
+
+    assert_equal %w[-r ipaddr -I gems/url/sig -I gems/urlpattern/sig validate],
+      FerroGem.rbs_validate_arguments([pattern], {}, all)
+    assert_equal %w[-r ipaddr -I gems/url/sig -I gems/urlpattern/sig validate],
+      FerroGem.rbs_validate_arguments([url, pattern], {}, all)
+  end
+
   def test_the_compile_task_of_a_gem_waits_for_the_gems_it_needs
     rake = File.read(File.join(ROOT, "tasks/compile.rake"))
 
     assert_includes rake, "*gem.needs.map"
   end
 
-  # Steep checks each gem with the same libraries rbs validate loads.
+  # Steep checks each gem with the same signatures and libraries rbs
+  # validate loads.
   def test_steep_targets_come_from_the_registered_gems
     steepfile = File.read(File.join(ROOT, "Steepfile"))
 
     assert_includes steepfile, "FERRO_GEMS.each"
-    assert_includes steepfile, "library(*ferro_gem.rbs_libraries)"
+    assert_includes steepfile, "ferro_gem.with_needed.each"
+    assert_includes steepfile, "library(*ferro_gem.sig_libraries)"
   end
 
   # The version file sits beside the extension, whatever the gem's name.
