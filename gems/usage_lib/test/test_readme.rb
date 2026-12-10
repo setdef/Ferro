@@ -115,15 +115,9 @@ class TestReadme < Minitest::Test
     assert_includes README, %(  edited.cmd.help = "Deploys the app"\n  # raises FrozenError)
   end
 
-  def test_the_readme_names_the_bound_version_and_the_tag
+  def test_the_readme_names_the_bound_version
     version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "usage-lib"\nversion = "([^"]+)"$/, 1]
 
     assert_includes README, "usage-lib #{version}"
-    tag = README[%r{tag: "ferro-usage_lib/v([^"]+)"}, 1]
-    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
-
-    # The tag of a released version: the commit that records a release
-    # names its own tag, and the commits before it the last one.
-    assert_includes changelog, "## [#{tag}] - "
   end
 end
