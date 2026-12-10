@@ -78,30 +78,3 @@ module OwnCargoHome
     ENV["CARGO_HOME"] = @cargo_home_before
   end
 end
-
-# The bytes of a Windows DLL as WindowsImports reads them: the headers, and
-# one section that holds an import table listing +imports+, which starts at
-# +table+, a relative virtual address. A PE32+ file is a 64-bit program's,
-# and a PE32 file a 32-bit one's. The optional header lists +directories+
-# data directories, of which the import table is the second.
-module PortableExecutable
-  SECTION = 0x1000
-  OFFSET = 0x200
-
-  def self.dll(*imports, pe32_plus: true, directories: 16, table: SECTION)
-    names = +""
-    entries = imports.map do |name|
-      entry = [0, 0, 0, SECTION + (20 * (imports.size + 1)) + names.bytesize, 0].pack("V5")
-      names << name << "\0"
-      entry
-    end
-    data = entries.join + ("\0" * 20) + names
-    listed = Array.new(2 * directories, 0)
-    listed[2, 2] = [imports.empty? ? 0 : table, data.bytesize] if directories > 1
-    optional = [pe32_plus ? 0x20B : 0x10B].pack("v").ljust(pe32_plus ? 108 : 92, "\0") +
-      [directories, *listed].pack("V*")
-    coff = [0xAA64, 1, 0, 0, 0, optional.bytesize, 0x2022].pack("vvVVVvv")
-    section = [".idata", data.bytesize, SECTION, data.bytesize, OFFSET, 0, 0, 0, 0, 0].pack("a8V6v2V")
-    [["MZ", 0x40, "PE"].pack("a60Va4"), coff, optional, section].join.ljust(OFFSET, "\0") + data
-  end
-end
