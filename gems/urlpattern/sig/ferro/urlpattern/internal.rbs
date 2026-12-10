@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    # What a `Data` class includes whose urlpattern type derives no `Hash`:
+    # `eql?` and `hash` are Ruby's identity, which also keeps a field
+    # named `hash` from replacing the method Hash and Set call. Private to
+    # the gem.
+    module HashByIdentity
+      # Whether `other` is this object.
+      def eql?: (Object other) -> bool
+      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      def hash: () -> Integer
+    end
+
+    # What a `Data` class includes whose urlpattern type derives no
+    # `PartialEq`: `==`, `eql?`, and `hash` are Ruby's identity. Private to
+    # the gem.
+    module ByIdentity
+      include HashByIdentity
+
+      # Whether `other` is this object.
+      def ==: (Object other) -> bool
+    end
+
+    # The methods of an error class whose Rust variant is a tuple. Private
+    # to the gem. `F` is the tuple of the variant's fields.
+    module TupleVariant[F] : Exception
+      @fields: F
+
+      # A new error from its fields, with the crate's message for them.
+      def initialize: (*Object? fields) -> void
+      # The variant's fields, as Rust's pattern reads them.
+      def deconstruct: () -> F
+      # The same as #deconstruct.
+      def to_a: () -> F
+    end
+
+    # Checks the gem's Ruby values on their way to the native layer. Private
+    # to the gem.
+    module Arguments
+      # The Ferro::Url::Url class's name, by which another gem's value is
+      # recognized.
+      URL_CLASS: String
+
+      # `nil`, or `value` as a frozen UTF-8 String.
+      def self.text: (Object? value) -> String?
+      # `value` as a frozen UTF-8 String, never `nil`.
+      def self.text!: (Object? value) -> String
+      # `nil`, or a frozen copy of `value`, a Ferro::Url::Url.
+      def self.url: (Object? value) -> ::Ferro::Url::Url?
+      # `value`, which must be `true` or `false`.
+      def self.boolean: (Object? value) -> bool
+      # `nil`, or `value`, a one-character String.
+      def self.char: (Object? value) -> String?
+    end
+
+    # Makes Ruby resolve the members of each of the gem's `Data` classes
+    # as the gem loads, so that Ractors never make the first write of them.
+    # Private to the gem.
+    module DataMembers
+      # The namespace of the gem's classes.
+      NAMESPACE: String
+
+      # Resolves the members of each subclass of `root`.
+      def self.resolve: (?Class root) -> void
+    end
+
+    # The value's `initialize` is private here, as RDoc would otherwise
+    # list a `new` for it, and its native form is private too.
+    class RegexSyntax
+      def initialize: (Symbol name) -> void
+      private def to_native: () -> String
+    end
+
+    class UrlPatternInit < Data
+      private def to_native: () -> Native::init_parts
+      private def self.from_native: (Native::init_parts parts) -> UrlPatternInit
+    end
+  end
+end

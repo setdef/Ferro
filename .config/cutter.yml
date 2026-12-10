@@ -340,6 +340,31 @@ packages:
       - path: gems/url/README.rdoc
         before: 'gem install --no-document ./ferro-url-'
         after: '.gem'
+  - prefix: ferro-urlpattern/
+    changelog: gems/urlpattern/CHANGELOG.md
+    version-files:
+      - path: gems/urlpattern/lib/ferro/urlpattern/version.rb
+        kind: version.rb
+      - path: gems/urlpattern/ext/ferro_urlpattern/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/urlpattern/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_urlpattern
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-urlpattern
+      - path: gems/urlpattern/README.rdoc
+        before: 'gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
+        after: '",'
+      - path: gems/urlpattern/README.rdoc
+        before: 'shasum -a 256 ferro-urlpattern-'
+        after: '.gem'
+      - path: gems/urlpattern/README.rdoc
+        before: 'Get-FileHash ferro-urlpattern-'
+        after: '.gem'
+      - path: gems/urlpattern/README.rdoc
+        before: 'gem install ./ferro-urlpattern-'
+        after: '.gem'
   - prefix: ferro-usage_lib/
     changelog: gems/usage_lib/CHANGELOG.md
     version-files:

@@ -1,0 +1,183 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: Error, its variants, and their Display text from
+    #   urlpattern 0.6.0 src/error.rs:1-76
+    #++
+
+    # A pattern or an input that the crate refuses.
+    #
+    # Building a pattern from text or fields, and matching a URL against
+    # it, can fail in six ways, which the crate's `Error` enum names. Each
+    # is a subclass of this class, so one `rescue` catches them all, and a
+    # `case` on the class tells them apart. The message is the crate's
+    # `Display` text.
+    #
+    # Four of them carry a value, which pattern matching reads by
+    # position, as Rust's pattern does: `in Error::Tokenizer[reason,
+    # position]`. A reason or a parser error is the Ruby value serde's
+    # default form writes for the crate's own type: a Symbol such as
+    # `:IncompleteEscapeCode`, or a Hash of one pair such as
+    # `{InvalidRegex: "missing closing )"}`.
+    #
+    # The classes `Tokenizer`, `Parser`, `Url`, and `RegExp` share three
+    # methods. `new` takes the value or values, and its message is the
+    # crate's `Display` text for them, which Rust formats from the same
+    # values. A value of the wrong type raises `TypeError`, and a wrong
+    # count `ArgumentError`. `deconstruct` answers the values in an Array,
+    # and `to_a` answers the same Array. `BaseUrlRequired` and
+    # `BaseUrlWithInit` take an optional message and no value. Mirrors the
+    # crate's `Error`
+    # ([src/error.rs:7-34](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#7-34)).
+    #
+    # ### Example
+    #
+    #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(")
+    #     begin
+    #       Ferro::Urlpattern::UrlPattern.parse(init)
+    #     rescue Ferro::Urlpattern::Error::Tokenizer => e
+    #       e.message # => "tokenizer error: invalid regex: missing closing ) (at char 1)"
+    #       e.to_a    # => [{InvalidRegex: "missing closing )"}, 1]
+    #     end
+    class Error < StandardError
+      # A reason of `Tokenizer`: the crate's `TokenizerError`, as serde's
+      # default form writes it.
+      type tokenizer_error = :IncompleteEscapeCode | :InvalidName | { InvalidRegex: String }
+
+      # The value of `Parser`: the crate's `ParserError`, as serde's
+      # default form writes it, with each `TokenType` a Symbol.
+      type parser_error = { DuplicateName: String } | { ExpectedToken: [Symbol, Symbol, String] }
+
+      # The exception for a variant a native call reports.
+      def self.from_native: (String variant, Native::error_payload payload) -> Error
+
+      # Raised for a pattern string without a protocol or a base URL, which
+      # cannot say what URL it stands for. Mirrors `Error::BaseUrlRequired`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("/users")
+      #     # raises Ferro::Urlpattern::Error::BaseUrlRequired: a relative input without a base URL is not valid
+      class BaseUrlRequired < Error
+        # A new error; the message is the crate's text unless given.
+        #
+        # message
+        # :   String, the message.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::BaseUrlRequired.new.message
+        #     # => "a relative input without a base URL is not valid"
+        def initialize: (?String message) -> void
+      end
+
+      # Raised for an init and a separate base URL together. Mirrors
+      # `Error::BaseUrlWithInit`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Error::BaseUrlWithInit.new.message
+      #     # => "specifying both an init object, and a separate base URL is not valid"
+      class BaseUrlWithInit < Error
+        # A new error; the message is the crate's text unless given.
+        #
+        # message
+        # :   String, the message.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::BaseUrlWithInit.new.message
+        #     # => "specifying both an init object, and a separate base URL is not valid"
+        def initialize: (?String message) -> void
+      end
+
+      # Raised for a pattern string the tokenizer cannot read. Mirrors
+      # `Error::Tokenizer(TokenizerError, usize)`; the position is the
+      # character index in the string.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Urlpattern::UrlPattern.parse(
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(")
+      #       )
+      #     rescue Ferro::Urlpattern::Error::Tokenizer => e
+      #       e.deconstruct # => [{InvalidRegex: "missing closing )"}, 1]
+      #     end
+      class Tokenizer < Error
+        include TupleVariant[[tokenizer_error, Integer]]
+
+        private def check: (Array[Object?] fields) -> [tokenizer_error, Integer]
+
+        private def crate_message: ([tokenizer_error, Integer] fields) -> String
+      end
+
+      # Raised for a pattern string whose tokens make no pattern. Mirrors
+      # `Error::Parser(ParserError)`.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Urlpattern::UrlPattern.parse(
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:a")
+      #       )
+      #     rescue Ferro::Urlpattern::Error::Parser => e
+      #       e.deconstruct # => [{DuplicateName: "a"}]
+      #     end
+      class Parser < Error
+        include TupleVariant[[parser_error]]
+
+        private def check: (Array[Object?] fields) -> [parser_error]
+
+        private def crate_message: ([parser_error] fields) -> String
+      end
+
+      # Raised when the url crate refuses a part of a URL the pattern
+      # builds, such as a protocol with a space in it. Mirrors
+      # `Error::Url(url::ParseError)`; the value is the ParseError
+      # subclass of ferro-url, `Ferro::Url::ParseError`.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Urlpattern::UrlPattern.parse(
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(hostname: "a b")
+      #       )
+      #     rescue Ferro::Urlpattern::Error::Url => e
+      #       e.deconstruct.first.class # => Ferro::Url::ParseError::InvalidDomainCharacter
+      #     end
+      class Url < Error
+        include TupleVariant[[::Ferro::Url::ParseError]]
+
+        private def check: (Array[Object?] fields) -> [::Ferro::Url::ParseError]
+
+        private def crate_message: ([::Ferro::Url::ParseError] fields) -> String
+      end
+
+      # Raised when a regular expression of a pattern fails to compile.
+      # Mirrors `Error::RegExp(())`; the value is `nil`, which stands for
+      # Rust's `()`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Error::RegExp.new(nil).message # => "regexp error"
+      class RegExp < Error
+        include TupleVariant[[nil]]
+
+        private def check: (Array[Object?] fields) -> [nil]
+
+        private def crate_message: ([nil] fields) -> String
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

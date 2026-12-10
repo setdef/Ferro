@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Native
+      # An init as its nine fields: `protocol`, `username`, `password`,
+      # `hostname`, `port`, `pathname`, `search`, `hash`, and the base URL's
+      # text.
+      type init_parts = [String?, String?, String?, String?, String?, String?, String?, String?, String?]
+      # An inner matcher as `[kind, a, b]`: a literal's text, a single
+      # capture's filter and whether it allows an empty match, or a
+      # regular expression's text, `nil` for the crate's `Error::RegExp`.
+      type inner_parts = ["Literal", String, nil] | ["SingleCapture", String?, bool] | ["RegExp", String?, nil]
+      # A matcher as `[prefix, suffix, inner, ignore_case]`.
+      type matcher_parts = [String, String, inner_parts, bool]
+      # A component as `[pattern_string, regexp, group_name_list, matcher, has_regexp_group]`,
+      # its `regexp` `nil` for the crate's `Error::RegExp`.
+      type component_parts = [String, String?, Array[String], matcher_parts, bool]
+      # A match input as its variant's name and its value: an init's
+      # fields, or a URL's text.
+      type match_input_parts = ["Init", init_parts] | ["Url", String]
+      # A component's result as `[input, groups]`, each group a name and
+      # its value, in the order of the component's group names.
+      type component_result_parts = [String, Array[[String, String?]]]
+      # The payload of an error variant, for `Error.from_native`: none for
+      # `BaseUrlRequired` and `BaseUrlWithInit`, the reason and position
+      # for `Tokenizer`, the parser error for `Parser`, the name of
+      # url's `ParseError` variant for `Url`, and `nil` for `RegExp`.
+      type error_payload = [] | [Error::tokenizer_error, Integer] | [Error::parser_error] | [Symbol] | [nil]
+
+      # A compiled pattern.
+      class Pattern
+        def test: (match_input_parts input) -> bool
+        def exec: (match_input_parts input) -> Array[component_result_parts]?
+      end
+
+      def self.parse: (init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
+      def self.pattern_from: (Array[component_parts] components) -> Pattern
+      def self.parse_constructor_string: (String pattern, String? base_url) -> init_parts
+    end
+  end
+end

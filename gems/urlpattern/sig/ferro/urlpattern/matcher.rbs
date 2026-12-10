@@ -1,0 +1,223 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: Matcher, InnerMatcher, and their documentation
+    #   from urlpattern 0.6.0 src/matcher.rs:1-42
+    #++
+
+    # How a component of a pattern is matched without a regular expression,
+    # where it can be: one of three variants, each a class that includes
+    # this module.
+    #
+    # A pattern like `/users` needs no regular expression to match, and one
+    # made of a prefix, a wildcard, and a suffix needs only to cut those
+    # off. The crate picks the cheapest way for each component and states
+    # it as a Matcher, whose #inner is one of InnerMatcher::Literal,
+    # InnerMatcher::SingleCapture, or InnerMatcher::RegExp. Each is a frozen
+    # value with named fields, read by name, and `in
+    # InnerMatcher::Literal(literal:)` reads as Rust's pattern does. They
+    # are `==` when their fields are, and `eql?` and `hash` are Ruby's
+    # identity. Mirrors the crate's `InnerMatcher`
+    # ([src/matcher.rs:14-42](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#14-42)).
+    #
+    # ### Example
+    #
+    #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.inner.class
+    #     # => Ferro::Urlpattern::InnerMatcher::SingleCapture
+    module InnerMatcher : Object
+      # A matcher that matches the literal text, such as `/` or `/foo`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/foo").literal # => "/foo"
+      class Literal < Data
+        include ByIdentity
+        include InnerMatcher
+
+        # A new matcher; a `literal` that is not a String raises `TypeError`.
+        #
+        # literal
+        # :   String.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/foo")
+        def self.new: (literal: String) -> Literal
+
+        # The text that matches. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/foo").literal # => "/foo"
+        attr_reader literal: String
+
+        private def to_native: () -> ["Literal", String, nil]
+      end
+
+      # A matcher that matches any text but one containing the filter
+      # character, such as `*`, `/old/*`, or `/:slug`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false).filter # => "/"
+      class SingleCapture < Data
+        include ByIdentity
+        include InnerMatcher
+
+        # A new matcher.
+        #
+        # filter
+        # :   A one-character String, or `nil`.
+        #
+        # allow_empty
+        # :   `true` or `false`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: nil, allow_empty: true)
+        def self.new: (filter: String?, allow_empty: bool) -> SingleCapture
+
+        # The character the text must not contain, or `nil`. Mirrors the
+        # crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false).filter # => "/"
+        attr_reader filter: String?
+
+        # Whether the text may be empty. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false).allow_empty # => false
+        attr_reader allow_empty: bool
+
+        private def to_native: () -> ["SingleCapture", String?, bool]
+      end
+
+      # A matcher that runs a regular expression, for a component too
+      # complex for the other two, such as `/foo/:id?`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$").regexp # => "^a$"
+      class RegExp < Data
+        include ByIdentity
+        include InnerMatcher
+
+        # A new matcher from the text of a regular expression, or `nil` for
+        # one that failed to compile.
+        #
+        # regexp
+        # :   String, or `nil`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$")
+        def self.new: (regexp: String?) -> RegExp
+
+        # The regular expression's text, as the regex crate's
+        # `Regex::as_str` answers it. A field of the crate's holds a
+        # `Result`, so a regular expression that failed to compile raises
+        # Error::RegExp here. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$").regexp # => "^a$"
+        #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: nil).regexp
+        #     # raises Ferro::Urlpattern::Error::RegExp: regexp error
+        def regexp: () -> String
+
+        private def to_native: () -> ["RegExp", String?, nil]
+      end
+
+      private def self.from_native: (Native::inner_parts parts) -> InnerMatcher
+    end
+
+    # A structured representation of the matching of a component: a prefix
+    # and a suffix to cut off, and the way to match what remains.
+    #
+    # Matching a URL against a pattern many times is the common case, and a
+    # Matcher is what makes it fast: it checks the literal prefix and
+    # suffix, then matches the middle by the cheapest of the three
+    # InnerMatcher variants. The value is frozen with four fields, #prefix,
+    # #suffix, #inner, and #ignore_case. Two matchers are `==` only when
+    # they are the same object, as the crate derives no `PartialEq`. Mirrors the
+    # crate's `Matcher`
+    # ([src/matcher.rs:5-12](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#5-12)).
+    #
+    # ### Example
+    #
+    #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #     matcher = Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher
+    #     [matcher.prefix, matcher.suffix] # => ["/users/", ""]
+    class Matcher < Data
+      include ByIdentity
+
+      # A new matcher; an `inner` that is no InnerMatcher raises `TypeError`.
+      #
+      # prefix, suffix
+      # :   String.
+      #
+      # inner
+      # :   InnerMatcher.
+      #
+      # ignore_case
+      # :   `true` or `false`.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false)
+      def self.new: (prefix: String, suffix: String, inner: InnerMatcher, ignore_case: bool) -> Matcher
+
+      # The text the input must start with. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     Ferro::Urlpattern::Matcher.new(prefix: "/a", suffix: "", inner:, ignore_case: false).prefix # => "/a"
+      attr_reader prefix: String
+
+      # The text the input must end with. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "/b", inner:, ignore_case: false).suffix # => "/b"
+      attr_reader suffix: String
+
+      # How what remains is matched. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false).inner == inner # => true
+      attr_reader inner: InnerMatcher
+
+      # Whether the match ignores case. Mirrors the crate's field.
+      #
+      # ### Example
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
+      #     Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: true).ignore_case # => true
+      attr_reader ignore_case: bool
+
+
+      private def self.from_native: (Native::matcher_parts parts) -> Matcher
+
+      private def to_native: () -> Native::matcher_parts
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end
