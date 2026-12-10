@@ -120,6 +120,7 @@ class Impact
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
     "tasks/version_files.rb" => [],
+    "tasks/windows_imports.rb" => [],
   }.freeze
 
   # The files in TASK_FILES that CI's precompiled builds load: the
@@ -130,7 +131,7 @@ class Impact
   # here, so a change to one of them runs every check.
   # TestImpact derives the list from the requires and fails when it
   # differs.
-  PRECOMPILED = %w[tasks/cargo_output.rb tasks/platform_gem.rb tasks/precompiled.rake].freeze
+  PRECOMPILED = %w[tasks/cargo_output.rb tasks/platform_gem.rb tasks/precompiled.rake tasks/windows_imports.rb].freeze
 
   # The checks whose tasks an option set's check runs for its gem
   # (OptionSetCheck::CORE and DESKTOP): a change that runs one of them for

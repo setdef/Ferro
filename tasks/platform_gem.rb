@@ -15,6 +15,7 @@ require "tmpdir"
 require_relative "cargo_output"
 require_relative "package_check"
 require_relative "precompiled_rubies"
+require_relative "windows_imports"
 
 # Builds a gem's precompiled gem, for the platform it runs on and the Rubies
 # that tasks/precompiled_rubies.yml lists there, from its source gem
@@ -69,20 +70,23 @@ class PlatformGem
   #   RubyGems keys an installed gem's extensions by the same value
   #   (Gem.ruby_api_version).
   # [version] Its version as RubyGems sees it (Gem.ruby_version).
-  class Ruby < Data.define(:executable, :abi, :version)
+  # [libruby] RbConfig::CONFIG["LIBRUBY_SO"] on it: on Windows, the DLL an
+  #   extension compiled with it imports Ruby's C API from.
+  class Ruby < Data.define(:executable, :abi, :version, :libruby)
     # The Ruby running this.
     def self.host
-      new(executable: RbConfig.ruby, abi: RbConfig::CONFIG["ruby_version"], version: Gem.ruby_version)
+      new(executable: RbConfig.ruby, abi: RbConfig::CONFIG["ruby_version"], version: Gem.ruby_version,
+        libruby: RbConfig::CONFIG["LIBRUBY_SO"])
     end
 
     # The Ruby at +executable+, as it reports itself.
     def self.of(executable)
       output, errors, status = Open3.capture3(UNBUNDLED, executable, "-e",
-        'print RbConfig::CONFIG["ruby_version"], "\n", Gem.ruby_version')
+        'print RbConfig::CONFIG["ruby_version"], "\n", Gem.ruby_version, "\n", RbConfig::CONFIG["LIBRUBY_SO"]')
       raise Failure, "#{executable} did not run:\n#{errors}" unless status.success?
 
-      abi, version = output.split("\n")
-      new(executable:, abi:, version: Gem::Version.new(version))
+      abi, version, libruby = output.split("\n")
+      new(executable:, abi:, version: Gem::Version.new(version), libruby:)
     end
 
     # The Rubies this one serves, as RubyGems compares them: a release's
@@ -162,8 +166,11 @@ class PlatformGem
   #   Each Ruby's compile gets a folder of its own below it, named for the
   #   gem and the Ruby's ABI (#cargo_target_for).
   # [out] Where the compile's output goes.
+  # [system_dir] Windows' system folder, which holds the DLLs Windows
+  #   provides (#verify_imports).
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
-    rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout
+    rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32")
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -177,6 +184,7 @@ class PlatformGem
     @reuse = reuse
     @cargo_target = cargo_target
     @out = out
+    @system_dir = system_dir
   end
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
@@ -572,8 +580,36 @@ class PlatformGem
     installed = File.join(site, loaded)
     raise Failure, "make install put no #{loaded} in #{site}" unless File.file?(installed)
 
+    verify_imports(installed, ruby)
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
     FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
+  end
+
+  # Fails the build when the Windows extension at +file+, compiled with
+  # +ruby+, imports a DLL that neither Windows nor that Ruby provides.
+  # Windows refuses to load an extension when it finds no DLL of a name the
+  # extension imports. The build's computer has MSYS2's DLLs, so such an
+  # extension loads there, in the delivery check too, and fails on a
+  # computer without them: Rust 1.99's ARM64 MinGW target imported
+  # libunwind.dll, which only MSYS2 has (setdef/Ferro#389).
+  #
+  # Windows provides the DLLs in its system folder, and the API sets, whose
+  # names begin with "api-ms-win-" and which its loader maps to DLLs of its
+  # own; the "ext-ms-" API sets are left out, since not every edition of
+  # Windows has them. Ruby provides its own DLL, Ruby#libruby. No gem
+  # carries a DLL of its own.
+  private def verify_imports(file, ruby)
+    return unless platform.os == "mingw"
+
+    missing = WindowsImports.of(file).reject do |dll|
+      dll.casecmp?(ruby.libruby) || dll.downcase.start_with?("api-ms-win-") || File.file?(File.join(@system_dir, dll))
+    end
+    return if missing.empty?
+
+    raise Failure, "#{loaded}, compiled with Ruby #{ruby.version}, imports #{missing.join(', ')}, which neither " \
+      "Windows (#{@system_dir}) nor Ruby (#{ruby.libruby}) provides, so it loads only on a computer that has them"
+  rescue WindowsImports::Failure => e
+    raise Failure, e.message
   end
 
   # The environment that points a compile of +ruby+ at its own folder for
