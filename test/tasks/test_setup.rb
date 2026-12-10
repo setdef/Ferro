@@ -691,10 +691,9 @@ class TestSetup < Minitest::Test
   end
 
   # The hook runs bin/setup as git's sh does, and a clone's checkout keeps
-  # the mode git recorded.
+  # the mode git recorded. git's index holds that mode on every system,
+  # Windows' too, whatever the file system there keeps.
   def test_bin_setup_is_tracked_as_executable
-    skip "Windows records no executable bit" if Gem.win_platform?
-
     listed, status = Open3.capture2(GIT_PLACE, "git", "ls-files", "--stage", "--", "bin/setup", chdir: ROOT)
 
     assert_predicate status, :success?
