@@ -208,7 +208,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_rfd"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "dispatch2",
  "embed-resource",

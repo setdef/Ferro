@@ -161,7 +161,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.11.3",
+  gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.11.4",
     glob: "gems/global_hotkey/*.gemspec"
 
 --
@@ -181,23 +181,23 @@ SHA-256. To install from the file, download both, print the gem file's
 SHA-256, and check that it matches the gem file's line in
 <tt>SHA256SUMS</tt>:
 
-  shasum -a 256 ferro-global_hotkey-0.11.3.gem
+  shasum -a 256 ferro-global_hotkey-0.11.4.gem
 
 On Windows, in PowerShell, which prints the hash in capital letters:
 
-  Get-FileHash ferro-global_hotkey-0.11.3.gem
+  Get-FileHash ferro-global_hotkey-0.11.4.gem
 
 Then run <tt>gem install</tt> on the file, which compiles the extension
 from source the same way:
 
-  gem install ferro-global_hotkey-0.11.3.gem
+  gem install ferro-global_hotkey-0.11.4.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
 includes fails while <tt>gem install</tt> builds the gem's reference, so
 the install ends with an error. "Ruby 4.0 and macOS", under
 Documentation, says how to build the reference there:
 
-  gem install --no-document ferro-global_hotkey-0.11.3.gem
+  gem install --no-document ferro-global_hotkey-0.11.4.gem
 
 Then require it:
 
