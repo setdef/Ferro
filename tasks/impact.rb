@@ -114,6 +114,7 @@ class Impact
     "tasks/ruby_objects_on_heap.rb" => %w[test lint:rust package:check],
     "tasks/rust.rake" => %w[test lint:rust package:check],
     "tasks/steep_output.rb" => %w[steep lint:rbs],
+    "tasks/termination.rb" => %w[test],
     "tasks/test.rake" => %w[test],
     "tasks/test_command.rb" => %w[test],
     "tasks/test_shard.rb" => %w[test],

@@ -5,12 +5,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "termination"
+
 # The guard process TestWatchdog starts (tasks/test_watchdog.rb). It reads
 # "start <thread> <test>" and "done <thread>" lines on stdin, one pair for
 # each test running on each thread, and kills the process ARGV[0] when a
 # test outlives ARGV[1] seconds, which only happens when that process's own
-# watchdog thread could not run. It names every test that has outlived it. It exits when the pipe
-# closes, that is, when the test process ends.
+# watchdog thread could not run. The kill is Termination's, so that the run
+# waiting for that process fails on every system. It names every test that
+# has outlived it. It exits when the pipe closes, that is, when the test
+# process ends.
 parent = Integer(ARGV.fetch(0))
 limit = Float(ARGV.fetch(1))
 running = {}
@@ -43,6 +47,6 @@ loop do
     warn "❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', now - started)} s), " \
       "and holds Ruby's VM lock; killing the test process"
   end
-  Process.kill(:KILL, parent)
+  Termination.kill(parent)
   exit 1
 end

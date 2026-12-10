@@ -79,7 +79,8 @@ class TestTestWatchdog < Minitest::Test
   end
 
   # The guard names every test past its limit, the one that holds the VM
-  # lock and the ones queued behind it, then kills the process it guards.
+  # lock and the ones queued behind it, then kills the process it guards,
+  # which then reports that it failed, so the run that waits for it fails.
   def test_the_guard_names_every_late_test_and_kills_the_process
     victim = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
     commands, writer = IO.pipe
@@ -90,11 +91,12 @@ class TestTestWatchdog < Minitest::Test
     writer.puts("start 1 TestFixture#test_a", "start 2 TestFixture#test_b", "start 3 TestFixture#test_c", "done 3")
     output = reader.read
     Process.wait(guard)
-    Process.wait(victim)
+    _, killed = Process.wait2(victim)
 
     assert_includes output, "TestFixture#test_a did not finish"
     assert_includes output, "TestFixture#test_b did not finish"
     refute_includes output, "test_c"
+    refute_predicate killed, :success?
   ensure
     writer&.close
   end
@@ -148,7 +150,7 @@ class TestTestWatchdog < Minitest::Test
   # watchdog needs, without RubyGems or Bundler.
   private def memory_lock_in_checkout(checkout)
     FileUtils.mkdir_p([File.join(checkout, "tasks"), File.join(checkout, "home"), File.join(checkout, "tmp")])
-    FileUtils.cp(%w[test_watchdog.rb test_watchdog_guard.rb].map { |file| File.join(ROOT, "tasks", file) },
+    FileUtils.cp(%w[test_watchdog.rb test_watchdog_guard.rb termination.rb].map { |file| File.join(ROOT, "tasks", file) },
       File.join(checkout, "tasks"))
     temporary = File.join(checkout, "tmp")
     env = { "FERRO_MEMORY_LOCK" => nil, "RUBYOPT" => "--disable-gems", "HOME" => File.join(checkout, "home") }
