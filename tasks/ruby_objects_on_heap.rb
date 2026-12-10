@@ -23,9 +23,9 @@
 # out: +BoxValue+ keeps its object alive from the heap by registering the
 # object's address with the collector (<tt>BoxValue::new</tt> in magnus),
 # so a +Vec+ of them frees nothing early, and Clippy refuses the type for
-# the reason gems/time/ext/ferro_time/src/failure.rs gives. Clippy has no rule for a type argument of a container, so
-# this reads the source, with these limits, each a place a Ruby object can
-# reach the heap that this does not see:
+# the reason that gate.md gives. Clippy has no rule for a type argument of a
+# container, so this reads the source, with these limits, each a place a
+# Ruby object can reach the heap that this does not see:
 #
 # * A container whose type is inferred: <tt>let mut found = Vec::new();
 #   found.push(value)</tt>, <tt>collect::<Vec<_>>()</tt>, and +vec![value]+

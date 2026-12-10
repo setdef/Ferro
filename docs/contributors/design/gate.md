@@ -36,8 +36,15 @@ does ([#306](https://github.com/setdef/Ferro/issues/306)).
   through `disallowed-types` and `disallowed-methods` in the `clippy.toml`
   beside each extension crate's `Cargo.toml`. Clippy matches a path by the
   item it resolves to, so a renamed or re-imported `BoxValue` is refused
-  too. The source check leaves `BoxValue` to Clippy, since `BoxValue`
-  registers its object's address with the collector.
+  too. `BoxValue` keeps its object alive by registering the object's
+  address with the collector, so a `Vec` of them frees nothing early, and
+  the source check leaves it to Clippy. Clippy refuses it because the
+  registration is unsafe under Ractors on Ruby 4.0.9:
+  `rb_gc_register_address` and `rb_gc_unregister_address` edit the VM-wide
+  `global_object_list` with no lock (`gc.c:3444-3488` at v4.0.9), and
+  ferro-kdl's Ractors that read typed structs at once corrupted it, and
+  the next collection crashed in `rb_vm_mark` (`60f75689`). Ruby
+  4.1.0-preview1 adds a mutex (`gc.c:4276-4320`).
 - **`rake rust:on_stack:<name>` reads each gem's Rust** and fails on a
   heap container (`Vec`, `Box`, `HashMap`, and the others in
   `RubyObjectsOnHeap::CONTAINERS`) whose written-out type arguments name a

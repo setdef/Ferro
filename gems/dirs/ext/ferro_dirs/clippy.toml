@@ -5,9 +5,13 @@
 # Adopted from RatatuiRuby's crate: a binding hands every value it keeps to
 # Ruby's garbage collector, so nothing is ever leaked into a 'static.
 #
-# magnus's BoxValue keeps a Ruby object in the heap by registering its
-# address with the collector, which the gem does not use: it keeps a Ruby
-# object on the stack. Clippy matches a path by the item it resolves to, so a
+# magnus's BoxValue keeps a Ruby object alive from the heap by registering
+# its address with the collector. On Ruby 4.0.9, rb_gc_register_address and
+# rb_gc_unregister_address edit the VM-wide global_object_list with no lock
+# (gc.c:3444-3488 at v4.0.9), so Ractors that make a BoxValue at once
+# corrupt the list, and the next collection crashes in rb_vm_mark. Ruby
+# 4.1.0-preview1 adds a mutex (gc.c:4276-4320). A Ruby object stays on the
+# stack instead. Clippy matches a path by the item it resolves to, so a
 # renamed import is refused too (docs/contributors/design/gate.md, "Ruby
 # objects on the heap").
 disallowed-methods = [
