@@ -19,24 +19,25 @@ require "tmpdir"
 # short folder of the temporary folder instead
 # (docs/contributors/design/repository.md, "Builds"). Each test writes the
 # gem's real Makefile with its real extconf.rb, on every system, with
-# Gem.win_platform? answering true where it would not.
+# Gem.win_platform? answering as on the system the test is about.
 class TestShortTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   GEMS = %w[arboard global_hotkey idna kdl notify_rust rfd time url usage_lib].freeze
 
-  # Runs extconf.rb as on Windows, in a folder +depth+ levels of 40
-  # characters deep, with +env+ added to the environment and a temporary
-  # folder named +temporary+ inside the test's own, and answers the
-  # Makefile's text and the folder that holds the temporary folder.
-  private def makefile(gem, depth:, env: {}, temporary: "")
+  # Runs extconf.rb as on Windows, or elsewhere unless +windows+, in a
+  # folder +depth+ levels of 40 characters deep, with +env+ added to the
+  # environment and a temporary folder named +temporary+ inside the test's
+  # own, and answers the Makefile's text and the folder that holds the
+  # temporary folder.
+  private def makefile(gem, depth:, env: {}, temporary: "", windows: true)
     extconf = Dir.glob(File.join(ROOT, "gems", gem, "ext", "*", "extconf.rb")).fetch(0)
     Dir.mktmpdir("s") do |tmp|
       work = File.join(tmp, Array.new(depth) { "d" * 40 })
       FileUtils.mkdir_p(work)
       temporary = temporary.empty? ? tmp : File.join(tmp, temporary)
       FileUtils.mkdir_p(temporary)
-      script = "def Gem.win_platform? = true; load ARGV.fetch(0)"
+      script = "def Gem.win_platform? = #{windows}; load ARGV.fetch(0)"
       output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil, "TMPDIR" => temporary, "TMP" => temporary, "TEMP" => temporary }.merge(env),
         RbConfig.ruby, "-e", script, extconf, chdir: work)
       assert status.success?, output
@@ -91,16 +92,8 @@ class TestShortTarget < Minitest::Test
   end
 
   def test_elsewhere_the_folder_is_not_touched
-    skip "On Windows the folder is used" if Gem.win_platform?
+    text, = makefile("idna", depth: 3, windows: false)
 
-    extconf = Dir.glob(File.join(ROOT, "gems", "idna", "ext", "*", "extconf.rb")).fetch(0)
-    Dir.mktmpdir("s") do |tmp|
-      work = File.join(tmp, Array.new(3) { "d" * 40 })
-      FileUtils.mkdir_p(work)
-      output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil }, RbConfig.ruby, extconf, chdir: work)
-
-      assert status.success?, output
-      refute_match(/^export RB_SYS_CARGO_TARGET_DIR/, File.read(File.join(work, "Makefile")))
-    end
+    refute_match(/^export RB_SYS_CARGO_TARGET_DIR/, text)
   end
 end
