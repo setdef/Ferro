@@ -47,6 +47,28 @@ module Desktop
     end
   end
 
+  # The session a process runs in on a system whose RbConfig host_os is
+  # +host_os+. On a Mac, launchd names it when +managername+, a command,
+  # asks: Aqua for a person's login, System for a daemon's.
+  class Session
+    # The command that asks launchd for the session's name.
+    MANAGERNAME = %w[launchctl managername].freeze
+
+    def initialize(host_os: RbConfig::CONFIG["host_os"], managername: MANAGERNAME)
+      @host_os = host_os
+      @managername = managername
+    end
+
+    # Why this Mac has no GUI session, or +nil+ when it has one or this is
+    # not a Mac. It asks launchd once.
+    def unavailable_reason
+      return nil unless @host_os.include?("darwin")
+      return @reason if defined?(@reason)
+
+      @reason = Desktop.no_session_reason(IO.popen(@managername, err: File::NULL, &:read).to_s.strip)
+    end
+  end
+
   class << self
     # Whether +env+ lets this process use the desktop.
     def allowed?(env = ENV)
@@ -59,14 +81,10 @@ module Desktop
       { VARIABLE => (desktop ? "1" : nil) }
     end
 
-    # Why this Mac has no GUI session, or +nil+ when it has one or this is
-    # not a Mac. launchd names the session a process runs in: Aqua for a
-    # person's login, System for a daemon's.
+    # Why the session this process runs in has no desktop, or +nil+ when it
+    # has one (Session#unavailable_reason).
     def session_unavailable_reason
-      return nil unless macos?
-      return @session if defined?(@session)
-
-      @session = no_session_reason(IO.popen(["launchctl", "managername"], err: File::NULL, &:read).to_s.strip)
+      (@session ||= Session.new).unavailable_reason
     end
 
     # Why launchd's session +name+ is not a GUI session, or +nil+ for Aqua.
