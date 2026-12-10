@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "fileutils"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -125,6 +126,38 @@ class TestTestWatchdog < Minitest::Test
       runs.each { |output, status| assert_predicate status, :success?, output }
       assert_equal "in\nout\nin\nout\n", File.read(log)
     end
+  end
+
+  # Two gates on one computer can run in two checkouts, two clones or two
+  # worktrees, each with a HOME and a temporary folder of its own, and
+  # their tests that hold gigabytes must still take turns
+  # (setdef/Ferro#394). Each copy of the watchdog here stands in for one
+  # checkout's.
+  def test_the_memory_lock_is_one_file_for_every_checkout_whatever_its_home_and_temporary_folder
+    Dir.mktmpdir("ferro-checkouts") do |dir|
+      locks = %w[one two].map { |name| memory_lock_in_checkout(File.join(dir, name)) }
+
+      assert_equal locks.first, locks.last
+      refute locks.first.start_with?(dir), "#{locks.first} is inside a checkout or its HOME or temporary folder"
+    end
+  end
+
+  # The default lock of a copy of the watchdog in +checkout+, which a
+  # Ruby started there reads with a HOME and temporary folder of the
+  # checkout's and no FERRO_MEMORY_LOCK. It loads Minitest, which the
+  # watchdog needs, without RubyGems or Bundler.
+  private def memory_lock_in_checkout(checkout)
+    FileUtils.mkdir_p([File.join(checkout, "tasks"), File.join(checkout, "home"), File.join(checkout, "tmp")])
+    FileUtils.cp(%w[test_watchdog.rb test_watchdog_guard.rb].map { |file| File.join(ROOT, "tasks", file) },
+      File.join(checkout, "tasks"))
+    temporary = File.join(checkout, "tmp")
+    env = { "FERRO_MEMORY_LOCK" => nil, "RUBYOPT" => "--disable-gems", "HOME" => File.join(checkout, "home") }
+    env.merge!(%w[TMPDIR TMP TEMP].to_h { |name| [name, temporary] })
+    libs = [*Gem.loaded_specs.fetch("minitest").full_require_paths, checkout].flat_map { |path| ["-I", path] }
+    script = %(require "tasks/test_watchdog"; print TestWatchdog::MEMORY_LOCK)
+    output, status = Open3.capture2e(env, RbConfig.ruby, *libs, "-e", script, chdir: checkout)
+    assert_predicate status, :success?, output
+    File.expand_path(output)
   end
 
   # The lock is a file's, so a test process that ends while it holds the

@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "etc"
 require "fileutils"
 require "minitest"
 require "rbconfig"
@@ -47,10 +48,15 @@ module TestWatchdog
   # rather than -e, whose quoting differs on Windows.
   GUARD = File.expand_path("test_watchdog_guard.rb", __dir__)
 
-  # The file whose lock the test that holds gigabytes takes, shared by every
-  # test process of the gate's two runs (the pre-push hook sets the variable
-  # to one path for both), and by default one under this checkout's tmp/.
-  MEMORY_LOCK = ENV.fetch("FERRO_MEMORY_LOCK") { File.expand_path("../tmp/memory.lock", __dir__) }
+  # The file whose lock each test that holds gigabytes takes: FERRO_MEMORY_LOCK,
+  # or else one file for every gate the user runs on this computer, in any
+  # checkout. That file is in the folder Etc.systmpdir returns, /tmp on
+  # Linux and a temporary folder of the user's on macOS and Windows, which
+  # Ruby finds without reading HOME or TMPDIR, since two checkouts' runs can
+  # set those differently. Every user on Linux shares /tmp, so the file's
+  # name holds the user's ID: a second user's gate then makes a file of its
+  # own, where opening the first user's would fail.
+  MEMORY_LOCK = ENV.fetch("FERRO_MEMORY_LOCK") { File.join(Etc.systmpdir, "ferro-memory-#{Process.uid}.lock") }
 
   @running = {}
   @lock = Mutex.new

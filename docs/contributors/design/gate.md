@@ -228,10 +228,15 @@ registry crates, as `TestSharedTarget` does, has to use the shared one.
 Some tests check a String of 2 GiB, the shortest a 32-bit length cannot
 hold, in a child process, since the fault they look for ends the
 process. Together they held more than a machine has, so each runs inside
-`TestWatchdog.exclusive_memory`. The sizes stay, because a shorter
-String would miss the boundary these tests exist to check, and the
-String is built from zero bytes where the test allows, so calloc gives
-it memory that is never written.
+`TestWatchdog.exclusive_memory`. Its lock is one for the whole computer,
+not one for each checkout: the hook's run on Ruby 4.0 has a checkout of
+its own, and so do the gates of two clones or two worktrees. With a lock
+in each checkout, two gates ran their gigabyte tests at once, and on
+macOS one of ferro-url's children took 20 to 24 s, against 16 s alone
+([#394](https://github.com/setdef/Ferro/issues/394)). The sizes stay,
+because a shorter String would miss the boundary these tests exist to
+check, and the String is built from zero bytes where the test allows,
+so calloc gives it memory that is never written.
 
 To learn whether a Ruby's lengths are wider than 32 bits, a test asks
 for `String.new(capacity: 2 ** 62)`, which raises `RangeError` where a
