@@ -109,10 +109,9 @@ class TestLinuxEnv < Minitest::Test
     File.chmod(0o755, path)
   end
 
-  private def linux_env(linux: true, env: {})
-    LinuxEnv.new(checkout: @checkout, packages: %w[libfoo-dev xdotool], linux:, status: @status, host: @host,
-      env: { "PATH" => "#{@bin}#{File::PATH_SEPARATOR}/usr/bin#{File::PATH_SEPARATOR}/bin" }.merge(env),
-      err: StringIO.new)
+  private def linux_env(linux: true, env: {}, path: [@bin, "/usr/bin", "/bin"].join(File::PATH_SEPARATOR))
+    LinuxEnv.new(checkout: @checkout, packages: %w[libfoo-dev xdotool], linux:, status: @status, host: @host, env:,
+      runner: Setup::Shell.new(env: { "PATH" => path }), err: StringIO.new)
   end
 
   # Each stand-in's calls, by name, each an Array of its arguments.
@@ -169,7 +168,7 @@ class TestLinuxEnv < Minitest::Test
     File.delete(File.join(@bin, "dpkg-query"))
 
     # Only the stand-ins, since a Debian system has the real dpkg-query.
-    assert_equal %w[echo hi], linux_env(env: { "PATH" => @bin }).command(%w[echo hi])
+    assert_equal %w[echo hi], linux_env(path: @bin).command(%w[echo hi])
     assert_empty calls("apt-get")
   end
 

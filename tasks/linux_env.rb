@@ -6,11 +6,10 @@
 #++
 
 require "digest"
-require "etc"
 require "fileutils"
-require "open3"
 require "shellwords"
 require "yaml"
+require_relative "setup"
 
 # Runs a command with the Linux packages ci.yml installs, on a Debian or
 # Ubuntu machine where you cannot install them (docs/contributors/design/setup.md, "Linux
@@ -77,15 +76,22 @@ class LinuxEnv
   # architecture.
   INST = /^Inst (\S+) (?:\[[^\]]*\] )?\((\S+) [^\n]*\[([^\]\n]+)\]\)/
 
+  # What every tool runs with: apt prints its simulation in English, which
+  # INST reads.
+  TOOL_ENV = { "LC_ALL" => "C" }.freeze
+
   # [checkout] The repository's folder; builds go in its tmp/linux-env.
   # [packages] The apt packages to have, by default those ci.yml installs.
   # [linux] Whether this is Linux.
   # [status] dpkg's status file, whose changes mean a new build.
   # [host] The system's root folder, which the tree of links joins.
-  # [env] The environment the tools run with and the command checks.
+  # [env] The environment the command checks for VARIABLE.
+  # [runner] What runs dpkg-query, apt-get, dpkg-deb, bwrap, and id: a
+  #          Setup::Shell, or whatever answers #capture and
+  #          #capture_separately.
   # [err] Where it says what it fetches.
   def initialize(checkout:, packages: nil, linux: RUBY_PLATFORM.include?("linux"), status: STATUS, host: "/",
-    env: ENV, err: $stderr
+    env: ENV, runner: Setup::Shell.new(env: {}), err: $stderr
   )
     @checkout = checkout
     @packages = packages
@@ -93,6 +99,7 @@ class LinuxEnv
     @status = status
     @host = host
     @env = env
+    @runner = runner
     @err = err
     @home = File.join(checkout, "tmp", "linux-env")
     @apt = []
@@ -190,20 +197,17 @@ class LinuxEnv
     words.drop(words.index("install") + 1).reject { |word| word.start_with?("-") }
   end
 
-  # Whether a package is missing that this class can bring.
+  # Whether a package is missing that this class can bring. Off Debian's
+  # family there is no dpkg-query to ask, and the runner gives a command
+  # that cannot start the status 127.
   private def missing?
-    return false unless @linux && !@env.key?(VARIABLE) && found?("dpkg-query")
+    return false unless @linux && !@env.key?(VARIABLE)
 
-    printed, = Open3.capture3(tool_env, "dpkg-query", "-W", "-f", "${db:Status-Abbrev}\\n", *packages)
-    printed.lines.count { |line| line.start_with?("ii") } < packages.size
-  end
+    answer = @runner.capture_separately("dpkg-query", "-W", "-f", "${db:Status-Abbrev}\\n", *packages, chdir: @checkout,
+      env: TOOL_ENV)
+    return false if answer.status == 127
 
-  private def found?(tool)
-    @env.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, tool)) }
-  end
-
-  private def tool_env
-    { "PATH" => @env.fetch("PATH", ""), "LC_ALL" => "C" }
+    answer.output.lines.count { |line| line.start_with?("ii") } < packages.size
   end
 
   # The build for this system as it is, made first if it is not ready.
@@ -270,7 +274,8 @@ class LinuxEnv
   end
 
   # Fetches apt's package lists into #lists, and makes every later apt-get
-  # read them.
+  # read them. apt's sandbox is the user this runs as, which id names, as
+  # apt cannot change user without root.
   private def refresh
     %w[lists/partial cache/archives/partial].each { |dir| FileUtils.mkdir_p(File.join(lists, dir)) }
     @apt = [
@@ -281,20 +286,27 @@ class LinuxEnv
       "-o",
       "Debug::NoLocking=true",
       "-o",
-      "APT::Sandbox::User=#{Etc.getpwuid.name}",
+      "APT::Sandbox::User=#{user}",
     ]
-    printed, status = Open3.capture2e(tool_env, "apt-get", "update", *@apt)
-    raise Failure, "apt-get update could not fetch the package lists:\n#{printed}" unless status.success?
+    result = capture("apt-get", "update", *@apt)
+    raise Failure, "apt-get update could not fetch the package lists:\n#{result.output}" unless result.success?
+  end
+
+  # The name of the user this runs as.
+  private def user
+    answer = @runner.capture_separately("id", "-un", chdir: @checkout, env: TOOL_ENV)
+    raise Failure, "id could not name this user:\n#{answer.error}" unless answer.status.zero?
+
+    answer.output.strip
   end
 
   # What apt-get install would install, by apt's simulation, which needs
   # no root.
   private def resolve
-    printed, status = Open3.capture2e(tool_env, "apt-get", "--simulate", "--no-install-recommends", "install",
-      *packages, *@apt)
-    raise Failure, "apt-get could not resolve ci.yml's packages:\n#{printed}" unless status.success?
+    result = capture("apt-get", "--simulate", "--no-install-recommends", "install", *packages, *@apt)
+    raise Failure, "apt-get could not resolve ci.yml's packages:\n#{result.output}" unless result.success?
 
-    self.class.simulated(printed)
+    self.class.simulated(result.output)
   end
 
   private def debs
@@ -310,13 +322,13 @@ class LinuxEnv
     FileUtils.mkdir_p(partial)
     return if wanted.empty?
 
-    printed, status = Open3.capture2e(tool_env, "apt-get", "download", *wanted.map(&:spec), *@apt, chdir: partial)
-    raise Failure, "apt-get download failed:\n#{printed}" unless status.success?
+    result = capture("apt-get", "download", *wanted.map(&:spec), *@apt, chdir: partial)
+    raise Failure, "apt-get download failed:\n#{result.output}" unless result.success?
 
     wanted.each do |package|
       File.rename(File.join(partial, package.deb), File.join(debs, package.deb))
     rescue Errno::ENOENT
-      raise Failure, "apt-get download wrote no #{package.deb}:\n#{printed}"
+      raise Failure, "apt-get download wrote no #{package.deb}:\n#{result.output}"
     end
   ensure
     FileUtils.rm_rf(partial)
@@ -352,7 +364,12 @@ class LinuxEnv
   end
 
   private def run(*command)
-    printed, status = Open3.capture2e(tool_env, *command)
-    raise Failure, "#{command.join(' ')} failed:\n#{printed}" unless status.success?
+    result = capture(*command)
+    raise Failure, "#{command.join(' ')} failed:\n#{result.output}" unless result.success?
+  end
+
+  # What +argv+ printed and its status, as a Setup::Result.
+  private def capture(*argv, chdir: @checkout)
+    @runner.capture(*argv, chdir:, env: TOOL_ENV)
   end
 end
