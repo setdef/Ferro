@@ -17,14 +17,19 @@ require_relative "../../tasks/setup"
 # gate as ci.yml does, with mise's tools. Each test hands the real hook the
 # lines git would, in a real repository, or pushes through it with a real
 # git push, with stand-ins for tasks/setup.rb, bin/linux-env, mise, bundle,
-# and xvfb-run that log their arguments and their environment.
+# and xvfb-run that log their arguments and their environment. Each test
+# runs the hook and the stand-ins with sh, as git does on Windows, so they
+# run on every system; the stand-ins are written with LF line endings,
+# which sh needs and Ruby on Windows would otherwise turn into CRLF.
 class TestPrePushHook < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   HOOK = File.join(ROOT, ".githooks/pre-push")
   ZERO = "0" * 40
 
   # A command that logs its name and arguments, one line a call, keeps the
-  # environment it was given, and exits with GATE_STATUS, or 0. A call
+  # environment it was given and the checkout it ran in, as git names it
+  # (sh's own pwd would be an MSYS2 path on Windows, which Ruby cannot
+  # read), and exits with GATE_STATUS, or 0. A call
   # that MISE_ENV is set for, as the run on Ruby 4.0 makes, logs
   # "[ruby40] " first, keeps its environment in a file of its own, says
   # something, and exits with RUBY40_STATUS instead. With RENDEZVOUS set,
@@ -39,6 +44,7 @@ class TestPrePushHook < Minitest::Test
     for a in "$@"; do line="$line $a"; done
     echo "$line" >> "$dir/log"
     env > "$dir/env$MISE_ENV"
+    git rev-parse --show-toplevel > "$dir/checkout$MISE_ENV"
     if [ -n "$RENDEZVOUS" ] && { [ "$(basename "$0")" = bundle ] || [ "$(basename "$0")" = xvfb-run ]; }; then
       : > "$dir/met$MISE_ENV"
       n=0
@@ -126,11 +132,11 @@ class TestPrePushHook < Minitest::Test
       git.call("init", "--quiet", "--template=", "--initial-branch", "trunk")
       FileUtils.mkdir_p([File.join(dir, "bin"), File.join(dir, "tasks")])
       { "bin/linux-env" => LINUX_ENV, "tasks/setup.rb" => SETUP }.each do |path, script|
-        File.write(File.join(dir, path), script)
+        File.binwrite(File.join(dir, path), script)
         File.chmod(0o755, File.join(dir, path))
       end
       # The hook writes what tasks/setup.rb prints under tmp/, which git ignores.
-      File.write(File.join(dir, ".gitignore"), "/tmp/\n")
+      File.binwrite(File.join(dir, ".gitignore"), "/tmp/\n")
       File.write(File.join(dir, "file"), "one")
       git.call("add", "bin/linux-env", "tasks/setup.rb", ".gitignore", "file")
       git.call("commit", "--quiet", "--message", "one")
@@ -139,15 +145,10 @@ class TestPrePushHook < Minitest::Test
   end
 
   def setup
-    skip "Ruby on Windows cannot run the hook or its stand-ins as commands; OS=Windows_NT tests its Windows branch elsewhere" if Gem.win_platform?
-
     @dir = File.realpath(Dir.mktmpdir("pre_push"))
     @bin = File.join(@dir, "bin")
     Dir.mkdir(@bin)
-    { "bundle" => LOGGER, "xvfb-run" => LOGGER, "mise" => MISE }.each do |name, script|
-      File.write(File.join(@bin, name), script)
-      File.chmod(0o755, File.join(@bin, name))
-    end
+    { "bundle" => LOGGER, "xvfb-run" => LOGGER, "mise" => MISE }.each { |name, script| stand_in(name, script) }
     @repo = File.join(@dir, "repo")
     base, @first = self.class.base_repository
     FileUtils.cp_r(base, @repo, preserve: true)
@@ -155,6 +156,17 @@ class TestPrePushHook < Minitest::Test
 
   def teardown
     FileUtils.rm_rf(@dir) if @dir
+  end
+
+  private def stand_in(name, script)
+    File.binwrite(File.join(@bin, name), script)
+    File.chmod(0o755, File.join(@bin, name))
+  end
+
+  # The hook tells Linux from the rest by uname -s, so a stand-in for it
+  # that answers Linux runs the hook's Linux branch on any system.
+  private def as_linux
+    stand_in("uname", "#!/bin/sh\necho Linux\n")
   end
 
   # The Rubies the stand-ins start (tasks/setup.rb and bin/windows-env, as
@@ -190,7 +202,7 @@ class TestPrePushHook < Minitest::Test
   # <tt>local_ref local_sha remote_ref remote_sha</tt>, and returns what it
   # printed and its status.
   private def push(*refs, extra: {})
-    Open3.capture2e(env(extra), HOOK, "origin", "git@example.com:ferro.git", stdin_data: refs.map { |ref| "#{ref}\n" }.join, chdir: @repo)
+    Open3.capture2e(env(extra), "sh", HOOK, "origin", "git@example.com:ferro.git", stdin_data: refs.map { |ref| "#{ref}\n" }.join, chdir: @repo)
   end
 
   # What the stand-ins were called with, one line a call, for the gate.
@@ -213,6 +225,12 @@ class TestPrePushHook < Minitest::Test
   # that name no variable; only a line that begins one is read.
   private def gate_env(file = "env")
     File.readlines(File.join(@bin, file), chomp: true).grep(/\A[A-Za-z_][A-Za-z0-9_]*=/).to_h { |line| line.split("=", 2) }
+  end
+
+  # Whether the gate's command, or with +run+ "ruby40" the other run's, ran
+  # in the checkout +dir+.
+  private def ran_in?(dir, run = "")
+    File.identical?(dir, File.read(File.join(@bin, "checkout#{run}")).strip)
   end
 
   # The calls a push that runs the gate makes: setup, which is bin/setup's
@@ -364,7 +382,7 @@ class TestPrePushHook < Minitest::Test
   # the step's own variables for Windows.
   def test_on_windows_the_gate_runs_through_windows_env_with_ci_s_variables
     FileUtils.mkdir_p(File.join(@repo, "bin"))
-    File.write(File.join(@repo, "bin/windows-env"), WINDOWS_ENV)
+    File.binwrite(File.join(@repo, "bin/windows-env"), WINDOWS_ENV)
     git("add", "bin/windows-env")
     git("commit", "--quiet", "--message", "windows-env")
     head = git("rev-parse", "HEAD")
@@ -383,8 +401,7 @@ class TestPrePushHook < Minitest::Test
   # desktop the clipboard tests would write the desktop's own clipboard,
   # not Xvfb's.
   def test_on_linux_the_gate_is_kept_off_a_wayland_desktop
-    skip "the hook starts Xvfb only on Linux" unless LINUX
-
+    as_linux
     output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "WAYLAND_DISPLAY" => "wayland-0" })
 
     assert_predicate status, :success?, output
@@ -406,8 +423,7 @@ class TestPrePushHook < Minitest::Test
 
   # bin/linux-env brings ci.yml's packages where the system lacks them.
   def test_on_linux_the_gate_runs_through_bin_linux_env
-    skip "the hook runs bin/linux-env only on Linux" unless LINUX
-
+    as_linux
     output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
 
     assert_predicate status, :success?, output
@@ -428,7 +444,7 @@ class TestPrePushHook < Minitest::Test
 
   def test_on_windows_the_run_on_ruby_4_0_goes_through_windows_env_too
     FileUtils.mkdir_p(File.join(@repo, "bin"))
-    File.write(File.join(@repo, "bin/windows-env"), WINDOWS_ENV)
+    File.binwrite(File.join(@repo, "bin/windows-env"), WINDOWS_ENV)
     git("add", "bin/windows-env")
     git("commit", "--quiet", "--message", "windows-env")
     head = git("rev-parse", "HEAD")
@@ -448,8 +464,8 @@ class TestPrePushHook < Minitest::Test
     assert_predicate status, :success?, output
     own = File.join(@repo, "tmp/ruby-4.0")
 
-    assert_equal own, File.realpath(gate_env("envruby40").fetch("PWD"))
-    assert_equal @repo, File.realpath(gate_env.fetch("PWD"))
+    assert ran_in?(own, "ruby40")
+    assert ran_in?(@repo)
     assert_equal own, File.realpath(git("rev-parse", "--show-toplevel", chdir: own))
     assert_equal @first, git("rev-parse", "HEAD", chdir: own)
   end
@@ -644,7 +660,7 @@ class TestPrePushHook < Minitest::Test
     git("worktree", "add", "--quiet", worktree)
     hooks = File.join(@dir, "hooks")
     Dir.mkdir(hooks)
-    File.write(File.join(hooks, "pre-push"), "#!/bin/sh\nexec #{HOOK} \"$@\"\n")
+    File.binwrite(File.join(hooks, "pre-push"), "#!/bin/sh\nexec \"#{HOOK}\" \"$@\"\n")
     File.chmod(0o755, File.join(hooks, "pre-push"))
     git("push", "--quiet", remote, "HEAD:refs/heads/trunk", chdir: worktree, hooks:)
 
@@ -669,9 +685,9 @@ class TestPrePushHook < Minitest::Test
   end
 
   def test_the_stub_setup_writes_runs_the_hook_of_whichever_worktree_pushes
-    hook = "#!/bin/sh\nprintf '%s\\n' \"$(pwd -P)\" \"$@\" > \"$(git rev-parse --show-toplevel)/ran\"\n"
+    hook = "#!/bin/sh\ntop=$(git rev-parse --show-toplevel)\nprintf '%s\\n' \"$top\" \"$@\" > \"$top/ran\"\n"
     FileUtils.mkdir_p(File.join(@repo, ".githooks"))
-    File.write(File.join(@repo, ".githooks/pre-push"), hook)
+    File.binwrite(File.join(@repo, ".githooks/pre-push"), hook)
     File.chmod(0o755, File.join(@repo, ".githooks/pre-push"))
     git("add", ".githooks/pre-push")
     git("commit", "--quiet", "--message", "the hook")
@@ -680,16 +696,19 @@ class TestPrePushHook < Minitest::Test
     git("worktree", "add", "--quiet", worktree)
 
     [@repo, worktree].each do |pushing|
-      output, status = Open3.capture2e(env, stub, "origin", "git@example.com:ferro.git", chdir: pushing)
+      output, status = Open3.capture2e(env, "sh", stub, "origin", "git@example.com:ferro.git", chdir: pushing)
 
       assert_predicate status, :success?, output
-      assert_equal [File.realpath(pushing), "origin", "git@example.com:ferro.git"], File.readlines(File.join(pushing, "ran"), chomp: true)
+      top, *arguments = File.readlines(File.join(pushing, "ran"), chomp: true)
+
+      assert File.identical?(pushing, top), "#{top} is not #{pushing}"
+      assert_equal %w[origin git@example.com:ferro.git], arguments
     end
   end
 
   def test_the_stub_passes_a_push_from_a_commit_that_has_no_hook
     stub = write_stub
-    output, status = Open3.capture2e(env, stub, "origin", "git@example.com:ferro.git", chdir: @repo)
+    output, status = Open3.capture2e(env, "sh", stub, "origin", "git@example.com:ferro.git", chdir: @repo)
 
     assert_predicate status, :success?, output
     assert_empty calls
