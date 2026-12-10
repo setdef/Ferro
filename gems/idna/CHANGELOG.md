@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, `Uts46::Uts46#process` with a String sink, and `Idna#to_ascii` and `Idna#to_unicode` with an `out`, where the String is `2**31 - 1` bytes, the longest there, and another String shares its bytes, raise `ArgumentError`, "string sizes too big", for output that makes it longer, as Ruby does for a String that shares nothing, where each ended the process.
+
 ## [0.4.4] - 2026-12-06
 
 ### Added

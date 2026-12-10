@@ -296,7 +296,12 @@ module Ferro
   #     (`IDNA 2008 rules are no longer supported`). Also
   #     Uts46::Uts46#to_user_interface given both a callable and a block, or
   #     neither, Uts46::Uts46#process given `nil` for its callable, and
-  #     `clone(freeze: false)` on a value that cannot be unfrozen.
+  #     `clone(freeze: false)` on a value that cannot be unfrozen. Also
+  #     `string sizes too big`, the message of String#<<, from
+  #     Uts46::Uts46#process and from Ferro::Idna::Idna#to_ascii and
+  #     #to_unicode, when the output would make a String sink or `out` longer
+  #     than this Ruby's Strings (2**31 - 1 bytes on Windows with Ruby 4.0).
+  #     The crate has run by then, and the String keeps what it held.
   #
   # EncodingError
   # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds an

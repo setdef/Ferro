@@ -53,7 +53,7 @@ module Ferro
       def self.write_into(sink, pieces)
         case sink
         when String
-          sink << pieces.join
+          append_text(sink, pieces.join)
         else
           pieces.each { |piece| write_piece(sink, piece) }
         end
@@ -66,7 +66,39 @@ module Ferro
       end
 
       def self.append(out, text)
-        (out.encoding == Encoding::BINARY) ? out.append_as_bytes(text) : out << text
+        append_text(out, text, bytes: out.encoding == Encoding::BINARY)
+      end
+
+      def self.append_text(target, text, bytes: false)
+        # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
+        # String#<< of a String of 2**31 - 1 bytes, its longest, that another
+        # String shares, even when it appends nothing. A target with nothing
+        # to append is left alone: the callers have checked it for being
+        # frozen.
+        return if text.empty?
+
+        refuse_if_too_long(target, text)
+        bytes ? target.append_as_bytes(text) : target << text
+      end
+
+      def self.refuse_if_too_long(target, text)
+        # String#<<, after the check it makes of a String that shares nothing:
+        # ArgumentError, with its message, where the result would be longer
+        # than this Ruby's Strings. On a String that another String shares,
+        # Ruby 4.0 on Windows ends the process before it makes that check. A
+        # result of 2 ** 31 bytes or more is too long only where lengths are
+        # 32 bits, which a request for a buffer of 2 ** 62 bytes, more than
+        # any machine has, shows by raising RangeError at once, where wider
+        # lengths raise NoMemoryError, and neither allocates anything. (One of
+        # 2 ** 31 bytes answers the same, but where lengths are wider it costs
+        # 2 GiB that the process keeps until a garbage collection.)
+        return if target.bytesize + text.bytesize < 2 ** 31
+
+        String.new(capacity: 2 ** 62)
+      rescue RangeError
+        raise ArgumentError, "string sizes too big"
+      rescue NoMemoryError
+        nil
       end
     end
   end

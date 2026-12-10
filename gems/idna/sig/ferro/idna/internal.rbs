@@ -62,6 +62,16 @@ module Ferro
       # Appends `text` to `out`: the bytes as they are for a binary String,
       # which keeps its encoding, and `<<` for any other.
       def self.append: (String out, String text) -> void
+      # Appends `text` to `target`, the bytes as they are with `bytes`, and
+      # `<<` otherwise. Appends nothing for an empty `text`, and raises
+      # ArgumentError, as String#<< does for a String that shares nothing,
+      # where the result would be longer than this Ruby's Strings. Ruby 4.0
+      # on Windows ends the process instead, for a `target` of 2**31 - 1
+      # bytes that another String shares.
+      def self.append_text: (String target, String text, ?bytes: bool) -> void
+      # Raises ArgumentError, with the message of String#<<, where `text`
+      # appended to `target` would be longer than this Ruby's Strings.
+      def self.refuse_if_too_long: (String target, String text) -> void
     end
   end
 end
