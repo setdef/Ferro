@@ -11,62 +11,13 @@ require "stringio"
 require "tmpdir"
 require_relative "../../tasks/linux_env"
 
-# Tests bin/linux-env (docs/contributors/design/setup.md, "Linux packages without root"): when it runs a command unchanged, and how
-# it brings ci.yml's packages without root otherwise. Each test runs
-# LinuxEnv in folders of its own, with stand-ins for dpkg-query, apt-get,
-# dpkg-deb, and bwrap that log their arguments and do what files beside
-# them say, so it runs on any system and touches no network.
+# Tests bin/linux-env (docs/contributors/design/setup.md, "Linux packages
+# without root"): when it runs a command unchanged, and how it brings
+# ci.yml's packages without root otherwise. Each test runs LinuxEnv in
+# folders of its own, with a stand-in for the runner that answers for
+# dpkg-query, apt-get, dpkg-deb, bwrap, and id in Ruby, so it runs on
+# every system, starts no process, and touches no network.
 class TestLinuxEnv < Minitest::Test
-  # Logs each call, one line a call, tab between arguments, and its folder.
-  LOG = <<~'SH'
-    dir=$(dirname "$0")
-    { printf '%s' "$(basename "$0")"; for a in "$@"; do printf '\t%s' "$a"; done; printf '\n'; } >> "$dir/log"
-  SH
-
-  # Says every package is installed when the file "installed" is there.
-  DPKG_QUERY = <<~SH
-    shift 3
-    for p in "$@"; do
-      if [ -e "$dir/installed" ]; then echo "ii "; else echo "un "; fi
-    done
-  SH
-
-  # Prints the file "simulation"; downloads a file for each name=version,
-  # named as apt names it, unless "download-fails" says what to print, or
-  # "stale" does and apt reads the system's package lists; "update" notes
-  # that it ran.
-  APT_GET = <<~SH
-    case "$1" in
-      --simulate) cat "$dir/simulation" ;;
-      update) touch "$dir/updated" ;;
-      download)
-        if [ -e "$dir/download-fails" ]; then cat "$dir/download-fails"; exit 100; fi
-        case "$*" in
-          *Dir::State::Lists=*) ;;
-          *) if [ -e "$dir/stale" ]; then cat "$dir/stale"; exit 100; fi ;;
-        esac
-        shift
-        skip=
-        for spec in "$@"; do
-          if [ -n "$skip" ]; then skip=; continue; fi
-          if [ "$spec" = -o ]; then skip=1; continue; fi
-          name=${spec%%=*}; version=$(printf '%s' "${spec#*=}" | sed 's/:/%3a/')
-          echo "$name" > "${name}_${version}_amd64.deb"
-        done ;;
-    esac
-  SH
-
-  # Unpacks DEB into DIR as usr/share/NAME/NAME, and the paths the file
-  # "files.NAME" lists, each a line.
-  DPKG_DEB = <<~SH
-    name=$(cat "$2")
-    mkdir -p "$3/usr/share/$name"
-    echo "$name" > "$3/usr/share/$name/$name"
-    if [ -e "$dir/files.$name" ]; then
-      while read -r path; do mkdir -p "$3/$(dirname "$path")"; echo "$name" > "$3/$path"; done < "$dir/files.$name"
-    fi
-  SH
-
   SIMULATION = <<~TEXT
     NOTE: This is only a simulation!
           apt-get needs root privileges for real execution.
@@ -80,16 +31,105 @@ class TestLinuxEnv < Minitest::Test
     Conf libfoo-dev (1:1.2-3 Ubuntu:24.04/noble [amd64])
   TEXT
 
-  def setup
-    skip "the stand-ins are POSIX shell scripts" if Gem.win_platform?
+  # Answers for the tools LinuxEnv runs, as a Setup::Shell would run them,
+  # and logs each call: its arguments and the environment it was given.
+  class Tools
+    # Each call, as the arguments and the environment it was given.
+    attr_reader :calls
 
-    @dir = File.realpath(Dir.mktmpdir("linux_env"))
-    @bin = File.join(@dir, "bin")
-    Dir.mkdir(@bin)
-    { "dpkg-query" => DPKG_QUERY, "apt-get" => APT_GET, "dpkg-deb" => DPKG_DEB, "bwrap" => "" }.each do |name, body|
-      stand_in(name, body)
+    # Whether dpkg-query finds every package installed.
+    attr_writer :installed
+
+    # What apt-get --simulate prints.
+    attr_writer :simulation
+
+    # What apt-get download prints when it fails, as a mirror newer than
+    # the system's package lists makes it, unless it reads lists of
+    # LinuxEnv's own.
+    attr_writer :stale
+
+    # The paths each package ships besides usr/share/NAME/NAME, by name.
+    attr_reader :files
+
+    def initialize
+      @calls = []
+      @installed = false
+      @simulation = SIMULATION
+      @stale = nil
+      @files = {}
+      @failures = {}
     end
-    File.write(File.join(@bin, "simulation"), SIMULATION)
+
+    # Makes +command+, a tool's name or its name and first argument, print
+    # +output+ and fail.
+    def fail_with(command, output)
+      @failures[command] = output
+    end
+
+    def capture(*argv, chdir:, env: {})
+      @calls << [argv, env]
+      failure = @failures[argv.first] || @failures[argv.first(2).join(" ")]
+      return Setup::Result.new(output: failure, status: 100) if failure
+
+      case argv
+      in ["apt-get", "--simulate", *] then Setup::Result.new(output: @simulation, status: 0)
+      in ["apt-get", "download", *specs] then download(specs, chdir)
+      in ["dpkg-deb", "-x", deb, root] then unpack(deb, root)
+      else Setup::Result.new(output: "", status: 0)
+      end
+    end
+
+    def capture_separately(*argv, chdir:, env: {})
+      @calls << [argv, env]
+      failure = @failures[argv.first]
+      return Setup::Answer.new(output: "", error: failure, status: 1) if failure
+
+      case argv
+      in ["dpkg-query", "-W", "-f", _, *packages]
+        Setup::Answer.new(output: packages.map { @installed ? "ii \n" : "un \n" }.join, error: "", status: 0)
+      in ["id", "-un"] then Setup::Answer.new(output: "builder\n", error: "", status: 0)
+      end
+    end
+
+    # Writes a file named as apt names it for each name=version in +specs+,
+    # which hold the name, into +dir+.
+    private def download(arguments, dir)
+      specs = []
+      options = []
+      rest = arguments.dup
+      while (argument = rest.shift)
+        if argument == "-o"
+          options << rest.shift
+        else
+          specs << argument
+        end
+      end
+      if @stale && options.none? { |option| option.start_with?("Dir::State::Lists=") }
+        return Setup::Result.new(output: @stale, status: 100)
+      end
+
+      specs.each do |spec|
+        name, version = spec.split("=", 2)
+        File.write(File.join(dir, "#{name}_#{version.sub(':', '%3a')}_amd64.deb"), name)
+      end
+      Setup::Result.new(output: "", status: 0)
+    end
+
+    # Unpacks +deb+ into +root+ as usr/share/NAME/NAME, and the paths
+    # #files gives for it.
+    private def unpack(deb, root)
+      name = File.read(deb)
+      [File.join("usr/share", name, name), *@files.fetch(name, [])].each do |path|
+        FileUtils.mkdir_p(File.dirname(File.join(root, path)))
+        File.write(File.join(root, path), name)
+      end
+      Setup::Result.new(output: "", status: 0)
+    end
+  end
+
+  def setup
+    @dir = File.realpath(Dir.mktmpdir("linux_env"))
+    @tools = Tools.new
     @checkout = File.join(@dir, "checkout")
     Dir.mkdir(@checkout)
     @status = File.join(@dir, "status")
@@ -103,22 +143,14 @@ class TestLinuxEnv < Minitest::Test
     FileUtils.rm_rf(@dir) if @dir
   end
 
-  private def stand_in(name, body)
-    path = File.join(@bin, name)
-    File.write(path, "#!/bin/sh\n#{LOG}#{body}")
-    File.chmod(0o755, path)
-  end
-
-  private def linux_env(linux: true, env: {}, path: [@bin, "/usr/bin", "/bin"].join(File::PATH_SEPARATOR))
+  private def linux_env(linux: true, env: {}, runner: @tools)
     LinuxEnv.new(checkout: @checkout, packages: %w[libfoo-dev xdotool], linux:, status: @status, host: @host, env:,
-      runner: Setup::Shell.new(env: { "PATH" => path }), err: StringIO.new)
+      runner:, err: StringIO.new)
   end
 
-  # Each stand-in's calls, by name, each an Array of its arguments.
+  # Each call of the tool +name+, as its arguments.
   private def calls(name)
-    log = File.join(@bin, "log")
-    lines = File.exist?(log) ? File.readlines(log, chomp: true) : []
-    lines.map { |line| line.split("\t") }.select { |call| call.first == name }.map { |call| call.drop(1) }
+    @tools.calls.map(&:first).select { |argv| argv.first == name }.map { |argv| argv.drop(1) }
   end
 
   private def home = File.join(@checkout, "tmp/linux-env")
@@ -164,17 +196,20 @@ class TestLinuxEnv < Minitest::Test
     assert_empty calls("dpkg-query")
   end
 
+  # Off Debian's family there is no dpkg-query to start, which a real
+  # Setup::Shell answers with the status 127. Its PATH holds nothing, since
+  # a Debian system has the real dpkg-query.
   def test_without_dpkg_query_it_runs_the_command_unchanged
-    File.delete(File.join(@bin, "dpkg-query"))
+    nothing = File.join(@dir, "nothing")
+    Dir.mkdir(nothing)
 
-    # Only the stand-ins, since a Debian system has the real dpkg-query.
-    assert_equal %w[echo hi], linux_env(path: @bin).command(%w[echo hi])
-    assert_empty calls("apt-get")
+    assert_equal %w[echo hi], linux_env(runner: Setup::Shell.new(env: { "PATH" => nothing })).command(%w[echo hi])
+    refute_path_exists home
   end
 
   # As on CI, and wherever ci.yml's apt-get install has run.
   def test_with_every_package_installed_it_runs_the_command_unchanged
-    File.write(File.join(@bin, "installed"), "")
+    @tools.installed = true
 
     assert_equal %w[echo hi], linux_env.command(%w[echo hi])
     assert_equal [["-W", "-f", "${db:Status-Abbrev}\\n", "libfoo-dev", "xdotool"]], calls("dpkg-query")
@@ -201,12 +236,20 @@ class TestLinuxEnv < Minitest::Test
     assert_equal %w[libfoo1_1.2-3_amd64.deb libbar2_2.0-2_amd64.deb libfoo-dev_1%3a1.2-3_amd64.deb],
       calls("dpkg-deb").map { |call| File.basename(call[1]) }
     assert_equal wrapped(build, "echo", "hi"), command
-    assert_equal "libfoo1\n", File.read(File.join(build, "farm/usr/share/libfoo1/libfoo1"))
+    assert_equal "libfoo1", File.read(File.join(build, "farm/usr/share/libfoo1/libfoo1"))
     assert_equal File.join(build, "host/usr/share/host"), File.readlink(File.join(build, "farm/usr/share/host"))
   end
 
+  # apt prints its simulation in the language of the environment, and
+  # LinuxEnv reads it in English.
+  def test_every_tool_runs_in_the_c_locale
+    linux_env.command(%w[true])
+
+    assert_equal [{ "LC_ALL" => "C" }], @tools.calls.map(&:last).uniq
+  end
+
   def test_packages_that_ship_etc_get_etc_bound_too
-    File.write(File.join(@bin, "files.libfoo1"), "etc/xdg/foo/foorc\n")
+    @tools.files["libfoo1"] = %w[etc/xdg/foo/foorc]
     FileUtils.mkdir_p(File.join(@host, "etc"))
     command = linux_env.command(%w[true])
 
@@ -236,7 +279,7 @@ class TestLinuxEnv < Minitest::Test
 
   def test_a_second_run_reuses_the_build_and_fetches_and_unpacks_nothing
     first = linux_env.command(%w[true])
-    File.delete(File.join(@bin, "log"))
+    @tools.calls.clear
     second = linux_env.command(%w[true])
 
     assert_equal first, second
@@ -249,9 +292,9 @@ class TestLinuxEnv < Minitest::Test
     linux_env.command(%w[true])
     old = build
     File.write(@status, "Package: two\n")
-    File.write(File.join(@bin, "simulation"), "Inst libfoo1 (1.2-3 Ubuntu:24.04/noble [amd64])\n" \
-      "Inst libnew1 (5 Ubuntu:24.04/noble [amd64])\n")
-    File.delete(File.join(@bin, "log"))
+    @tools.simulation = "Inst libfoo1 (1.2-3 Ubuntu:24.04/noble [amd64])\n" \
+      "Inst libnew1 (5 Ubuntu:24.04/noble [amd64])\n"
+    @tools.calls.clear
     command = linux_env.command(%w[true])
 
     assert_equal [%w[download libnew1=5]], calls("apt-get").drop(1)
@@ -262,7 +305,7 @@ class TestLinuxEnv < Minitest::Test
   end
 
   def test_a_failed_download_keeps_no_file_and_says_what_apt_said
-    File.write(File.join(@bin, "download-fails"), "E: Failed to fetch libfoo1 404 Not Found")
+    @tools.fail_with("apt-get download", "E: Failed to fetch libfoo1 404 Not Found")
     error = assert_raises(LinuxEnv::Failure) { linux_env.command(%w[true]) }
 
     assert_includes error.message, "404 Not Found"
@@ -272,9 +315,10 @@ class TestLinuxEnv < Minitest::Test
   # A mirror keeps only each package's newest version, so system lists
   # older than it name files it no longer has. apt-get update then fills
   # lists of LinuxEnv's own, which needs no root, and apt resolves and
-  # downloads again against those.
+  # downloads again against those, as the user id names, since apt cannot
+  # change user without root.
   def test_lists_older_than_the_mirror_are_fetched_afresh_into_a_folder_of_its_own
-    File.write(File.join(@bin, "stale"), "E: Failed to fetch libfoo1 404 Not Found")
+    @tools.stale = "E: Failed to fetch libfoo1 404 Not Found"
     command = linux_env.command(%w[true])
     own = %W[
       -o
@@ -284,7 +328,7 @@ class TestLinuxEnv < Minitest::Test
       -o
       Debug::NoLocking=true
       -o
-      APT::Sandbox::User=#{Etc.getpwuid.name}
+      APT::Sandbox::User=builder
 ]
 
     assert_equal [
@@ -294,7 +338,7 @@ class TestLinuxEnv < Minitest::Test
       ["--simulate", "--no-install-recommends", "install", "libfoo-dev", "xdotool", *own],
       ["download", "libfoo1=1.2-3", "libbar2=2.0-2", "libfoo-dev=1:1.2-3", *own],
     ], calls("apt-get")
-    assert_path_exists File.join(@bin, "updated")
+    assert_equal [["-un"]], calls("id")
     assert_equal wrapped(build, "true"), command
     assert_equal %w[libbar2_2.0-2_amd64.deb libfoo-dev_1%3a1.2-3_amd64.deb libfoo1_1.2-3_amd64.deb],
       Dir.children(File.join(home, "debs")).sort
@@ -302,16 +346,25 @@ class TestLinuxEnv < Minitest::Test
   end
 
   def test_a_failed_simulation_says_what_apt_said
-    stand_in("apt-get", "echo 'E: Package xdotool has no installation candidate'; exit 100")
+    @tools.fail_with("apt-get --simulate", "E: Package xdotool has no installation candidate")
     error = assert_raises(LinuxEnv::Failure) { linux_env.command(%w[true]) }
 
     assert_includes error.message, "has no installation candidate"
   end
 
+  def test_an_id_that_cannot_name_the_user_says_what_it_said
+    @tools.stale = "E: Failed to fetch libfoo1 404 Not Found"
+    @tools.fail_with("id", "id: cannot find name for user ID 1234")
+    error = assert_raises(LinuxEnv::Failure) { linux_env.command(%w[true]) }
+
+    assert_includes error.message, "cannot find name for user ID 1234"
+    assert_empty calls("apt-get").select { |call| call.first == "update" }
+  end
+
   def test_a_build_cut_short_is_built_again
     linux_env.command(%w[true])
     File.delete(File.join(build, "ready"))
-    File.delete(File.join(@bin, "log"))
+    @tools.calls.clear
     command = linux_env.command(%w[true])
 
     assert_equal 3, calls("dpkg-deb").size
@@ -320,9 +373,11 @@ class TestLinuxEnv < Minitest::Test
   end
 
   def test_settings_schemas_and_pixbuf_loaders_are_compiled_in_the_writable_tree
-    File.write(File.join(@bin, "files.libfoo1"), "usr/share/glib-2.0/schemas/org.foo.gschema.xml\n" \
-      "usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders/libpng.so\n" \
-      "usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders\n")
+    @tools.files["libfoo1"] = %w[
+      usr/share/glib-2.0/schemas/org.foo.gschema.xml
+      usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders/libpng.so
+      usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders
+    ]
     linux_env.command(%w[true])
     writable = [
       "--dev-bind",
@@ -347,8 +402,8 @@ class TestLinuxEnv < Minitest::Test
   end
 
   def test_a_cache_that_fails_to_build_says_what_its_tool_said
-    File.write(File.join(@bin, "files.libfoo1"), "usr/share/glib-2.0/schemas/org.foo.gschema.xml\n")
-    stand_in("bwrap", "echo 'bad schema'; exit 1")
+    @tools.files["libfoo1"] = %w[usr/share/glib-2.0/schemas/org.foo.gschema.xml]
+    @tools.fail_with("bwrap", "bad schema")
     error = assert_raises(LinuxEnv::Failure) { linux_env.command(%w[true]) }
 
     assert_includes error.message, "bad schema"
