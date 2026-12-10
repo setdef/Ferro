@@ -7,6 +7,7 @@
 
 require_relative "cargo_output"
 require_relative "lint"
+require_relative "ruby_objects_on_heap"
 
 # Runs a cargo command, failing the task on any warning (CargoOutput).
 def cargo!(*command, chdir:)
@@ -40,9 +41,33 @@ namespace :rust do
       end
     end
 
+    namespace :on_stack do
+      desc "Fail on a heap container in #{gem.name}'s Rust that names a magnus type holding a Ruby object"
+      task gem.short_name do
+        found = RubyObjectsOnHeap.gem_violations(gem)
+        abort <<~ERROR if found.any?
+          ❌ A Ruby object may be in the heap in #{gem.name} (docs/contributors/design/gate.md, "Ruby objects on the heap"):
+          #{found.map { |line| "  #{line}" }.join("\n")}
+
+          Ruby's garbage collector reads the stack, not a Rust container, so it can free an object kept there.
+          Keep each Ruby object in a local variable or an array on the stack until Ruby has it.
+        ERROR
+
+        puts "✅ #{gem.name} keeps no Ruby object in a heap container it names"
+      end
+    end
+
     desc "Run every Rust lint on #{gem.name}"
-    task gem.short_name => ["rust:clippy:#{gem.short_name}", "rust:fmt:#{gem.short_name}", "rust:no_allows"]
+    task gem.short_name => %W[
+      rust:clippy:#{gem.short_name}
+      rust:fmt:#{gem.short_name}
+      rust:on_stack:#{gem.short_name}
+      rust:no_allows
+    ]
   end
+
+  desc "Fail on a Ruby object in a heap container in any gem"
+  task on_stack: FERRO_GEMS.map { |gem| "rust:on_stack:#{gem.short_name}" }
 
   desc "Run Clippy on every gem"
   task clippy: FERRO_GEMS.map { |gem| "rust:clippy:#{gem.short_name}" }
@@ -74,5 +99,5 @@ end
 
 namespace :lint do
   desc "Run every Rust lint on every gem"
-  task rust: %w[rust:clippy rust:fmt rust:no_allows]
+  task rust: %w[rust:clippy rust:fmt rust:on_stack rust:no_allows]
 end

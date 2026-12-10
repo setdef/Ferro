@@ -111,6 +111,7 @@ class Impact
     "tasks/rbs_parity.rb" => %w[steep lint:rbs],
     "tasks/release.rb" => [],
     "tasks/releases.rake" => [],
+    "tasks/ruby_objects_on_heap.rb" => %w[test lint:rust package:check],
     "tasks/rust.rake" => %w[test lint:rust package:check],
     "tasks/steep_output.rb" => %w[steep lint:rbs],
     "tasks/test.rake" => %w[test],

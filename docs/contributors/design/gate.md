@@ -29,13 +29,31 @@ Ruby's garbage collector finds an object from the Ruby thread's stack, from
 the roots it was told of, and from what a marked object holds, and not from
 a block that a Rust container allocates. magnus's README puts the rule on
 every gem's author: keep Ruby objects on the stack, never in a `Vec`,
-`HashMap`, or `Box`
-([#306](https://github.com/setdef/Ferro/issues/306)).
+`HashMap`, or `Box`. Two checks keep it, because neither sees what the other
+does ([#306](https://github.com/setdef/Ferro/issues/306)).
 
-Clippy refuses magnus's `BoxValue`, the type, and `BoxValue::new`, through
-`disallowed-types` and `disallowed-methods` in the `clippy.toml` beside each
-extension crate's `Cargo.toml`. Clippy matches a path by the item it resolves
-to, so a renamed or re-imported `BoxValue` is refused too.
+- **Clippy refuses magnus's `BoxValue`,** the type, and `BoxValue::new`,
+  through `disallowed-types` and `disallowed-methods` in the `clippy.toml`
+  beside each extension crate's `Cargo.toml`. Clippy matches a path by the
+  item it resolves to, so a renamed or re-imported `BoxValue` is refused
+  too. The source check leaves `BoxValue` to Clippy, since `BoxValue`
+  registers its object's address with the collector.
+- **`rake rust:on_stack:<name>` reads each gem's Rust** and fails on a
+  heap container (`Vec`, `Box`, `HashMap`, and the others in
+  `RubyObjectsOnHeap::CONTAINERS`) whose written-out type arguments name a
+  magnus type that holds a Ruby object. Clippy has no rule for a type
+  argument. The set of magnus types comes from the gem's own vendored magnus,
+  since each gem carries a patched copy: every type that implements
+  `ReprValue`, less the immediates, and a short list of other types that
+  hold a Ruby object. A name counts only when the file imports it from
+  magnus, since `Time`, `Mutex`, and `Error` are other crates' too.
+
+The source check reads text, so a container whose type is inferred, such as
+`let mut found = Vec::new()` and `collect::<Vec<_>>()`, passes it, as do the
+other places `tasks/ruby_objects_on_heap.rb` lists. It also fails a
+container that is safe, because the type holding it marks every object in
+it (`DataTypeFunctions::mark`). It has no list of exceptions. No gem
+needs one today.
 
 ## Doc comments in sig/
 
