@@ -5,7 +5,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "rbconfig"
 require "shellwords"
+require_relative "memory_tmpdir"
 
 # The arguments a test process starts with, a gem's or the tooling's
 # (tasks/test.rake).
@@ -21,5 +23,12 @@ module TestCommand
   # The arguments +test_task+ would start Ruby with, as a list.
   def self.argv(test_task)
     Shellwords.split(test_task.make_test_cmd)
+  end
+
+  # The command that starts +test_task+'s tests through MemoryTmpdir, as a
+  # list. The tooling's tests start this way, whether rake runs them or the
+  # pre-push hook starts them in shards beside its other checks.
+  def self.in_memory(test_task)
+    MemoryTmpdir.command([RbConfig.ruby, *argv(test_task)])
   end
 end

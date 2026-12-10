@@ -62,9 +62,10 @@ class TestPlatformGem < Minitest::Test
 
   # The fixtures' Cargo commands wait for no other process's, which they
   # would in a CARGO_HOME the gate's other Cargo commands share, nor for the
-  # disk, which they would in a home there (OwnCargoHome).
-  def test_cargo_runs_in_a_home_of_the_fixture_s_own_in_memory
-    assert_equal OwnCargoHome.parent, File.dirname(ENV.fetch("CARGO_HOME"))
+  # disk, which they would in a home there, since the tooling's tests keep
+  # their temporary folder in memory (OwnCargoHome, MemoryTmpdir).
+  def test_cargo_runs_in_a_home_of_the_fixture_s_own_in_the_temporary_folder
+    assert_equal Dir.tmpdir, File.dirname(ENV.fetch("CARGO_HOME"))
   end
 
   private def write(path, content)

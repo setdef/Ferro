@@ -75,18 +75,12 @@ end
 # disk that six writers kept syncing, as the hook's compiles keep it, a
 # fixture's `cargo metadata` waited 30 to 100 s that way and on no lock, and
 # in /dev/shm, which is memory, it took 0.15 s at most (setdef/Ferro#401).
-# So the home goes in memory where the system has some.
+# The tooling's tests start with their temporary folder in memory where the
+# system has some (tasks/memory_tmpdir.rb), so the home goes in it.
 module OwnCargoHome
-  MEMORY = "/dev/shm"
-
-  # The folder an own CARGO_HOME goes in: +memory+ where the system has it,
-  # and else the system's temporary folder.
-  def self.parent(memory = MEMORY)
-    File.writable?(memory) ? memory : Dir.tmpdir
-  end
-
-  # Points CARGO_HOME at a new folder in +parent+ until #restore_cargo_home.
-  private def use_own_cargo_home(parent = OwnCargoHome.parent)
+  # Points CARGO_HOME at a new folder in +parent+, the temporary folder
+  # unless given another, until #restore_cargo_home.
+  private def use_own_cargo_home(parent = nil)
     @cargo_home_before = ENV.fetch("CARGO_HOME", nil)
     @own_cargo_home = Dir.mktmpdir("ferro-cargo-home", parent)
     ENV["CARGO_HOME"] = @own_cargo_home

@@ -9,6 +9,7 @@ require "test_helper"
 require "minitest/test_task"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/memory_tmpdir"
 require_relative "../../tasks/test_command"
 
 # Tests the argument list tasks/test.rake starts a gem's tests with. Minitest
@@ -50,5 +51,14 @@ class TestTestCommand < Minitest::Test
 
     assert_predicate status, :success?
     assert_equal filter, out
+  end
+
+  # The tooling's tests start through the launcher that gives them a
+  # temporary folder in memory (tasks/memory_tmpdir.rb), whichever way they
+  # start, and it starts Ruby with the same arguments.
+  def test_the_tooling_s_command_is_the_launcher_over_the_same_ruby_arguments
+    expected = MemoryTmpdir.command([RbConfig.ruby, *TestCommand.argv(task("/x/"))])
+
+    assert_equal expected, TestCommand.in_memory(task("/x/"))
   end
 end

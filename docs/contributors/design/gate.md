@@ -207,9 +207,35 @@ minutes, and a process that creates or truncates a file on the saturated
 disk waits for it. In runs of the full gate on Linux, a stand-in that
 wrote a log waited 28 s and then 45 s while Ruby, which had started in 2
 ms, waited for it, and creating a file took up to 91 s
-(setdef/Ferro#334). So a test whose child writes files keeps them in
+(setdef/Ferro#334). So a gem's test whose child writes files keeps them in
 `/dev/shm`, which is memory, where a script may run there, as
 `TestLinuxDialogs` does with its fake zenity and the logs.
+
+The tooling's tests all write files, so they all run with `TMPDIR` in
+memory: a new folder in `/dev/shm`, where `/dev/shm` is writable, and
+`TMPDIR` as it is everywhere else. In one hook run on Linux, tests
+waited past the watchdog's 60 s in `IO.binwrite`, `File.unlink`, and
+Cargo, none of them on a lock (setdef/Ferro#401). `tasks/memory_tmpdir.rb`
+makes the folder, runs the tests inside it, and deletes it once they end,
+and `TestCommand.in_memory` starts both rake's run of them and each of
+the hook's shards through it, so no test sets the folder itself. Three other
+places for the setting lost:
+
+- **The tests' prelude or `test/test_helper.rb`** would set `TMPDIR` in
+  the test process, and delete the folder from `at_exit`. The watchdog
+  ends a hanging process with `exit!`, and its guard process kills one,
+  and neither runs `at_exit`, so the folder would stay in memory.
+- **The rake task or `Beside`** would cover one way of starting the tests
+  and not the other, and `Beside` would need a folder made before
+  `start` and deleted after `wait!`.
+- **Each fixture that writes**, as `OwnCargoHome` did, with a `/dev/shm`
+  choice, covers the fixtures someone remembers, and repeats
+  the setting once it exists.
+
+A tooling test file run alone with `ruby -Itest`, with no launcher, has
+its temporary folder on the disk, as on any other machine. A test that
+runs a program from its temporary folder fails where `/dev/shm` is
+mounted `noexec`, as `TestLinuxDialogs` allows for; no tooling test does.
 
 Cargo's package cache is shared too. Cargo commands lock the package
 cache in `CARGO_HOME`, `cargo metadata --offline` of a crate with no
@@ -223,11 +249,11 @@ test whose fixture depends on no crate from a registry runs Cargo in a
 no other process holds the lock. A test that needs the real gems'
 registry crates, as `TestSharedTarget` does, has to use the shared one.
 
-That home is in `/dev/shm` as well, since Cargo creates files in a new
-home and waits for the disk to commit them (setdef/Ferro#401). A
-"Blocking waiting for file lock" line in a hook's log comes from one of
-the gate's checks, not from a test, since a test captures what its Cargo
-prints.
+That home is in the test's temporary folder, so in memory, since Cargo
+creates files in a new home and waits for the disk to commit them
+(setdef/Ferro#401). A "Blocking waiting for file lock" line in a hook's
+log comes from one of the gate's checks, not from a test, since a test
+captures what its Cargo prints.
 
 ### Tests that hold gigabytes
 

@@ -65,23 +65,17 @@ class TestOwnCargoHome < Minitest::Test
     end
   end
 
-  # A disk the hook saturates makes Cargo wait to create a new home
-  # (OwnCargoHome), and memory doesn't.
-  def test_the_own_home_is_a_new_folder_in_memory_where_the_system_has_some
-    memory = File.join(@root, "memory")
-    FileUtils.mkdir_p(memory)
+  # A disk the hook saturates makes Cargo wait to create a new home, so the
+  # tooling's tests keep their temporary folder in memory (MemoryTmpdir).
+  def test_the_own_home_is_a_new_folder_in_the_temporary_folder
     with_cargo_home("shared") do
-      use_own_cargo_home(OwnCargoHome.parent(memory))
+      use_own_cargo_home
 
-      assert_equal memory, File.dirname(ENV.fetch("CARGO_HOME"))
+      assert_equal File.realpath(Dir.tmpdir), File.dirname(File.realpath(ENV.fetch("CARGO_HOME")))
       assert_empty Dir.children(ENV.fetch("CARGO_HOME"))
     ensure
       restore_cargo_home
     end
-  end
-
-  def test_the_own_home_is_in_the_temporary_folder_where_the_system_has_no_memory_folder
-    assert_equal Dir.tmpdir, OwnCargoHome.parent(File.join(@root, "no-such-folder"))
   end
 
   def test_the_own_home_is_gone_once_the_test_is_done
