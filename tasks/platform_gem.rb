@@ -168,9 +168,13 @@ class PlatformGem
   # [out] Where the compile's output goes.
   # [system_dir] Windows' system folder, which holds the DLLs Windows
   #   provides (#verify_imports).
+  # [imports] What lists the DLLs a Windows extension imports: anything that
+  #   answers +of+ with the names in the table of the file at a path, as
+  #   WindowsImports does, which is the default. A test whose fixture
+  #   extension is no DLL gives it a list of its own.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
-    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32")
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -185,6 +189,7 @@ class PlatformGem
     @cargo_target = cargo_target
     @out = out
     @system_dir = system_dir
+    @imports = imports
   end
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
@@ -601,7 +606,7 @@ class PlatformGem
   private def verify_imports(file, ruby)
     return unless platform.os == "mingw"
 
-    missing = WindowsImports.of(file).reject do |dll|
+    missing = @imports.of(file).reject do |dll|
       dll.casecmp?(ruby.libruby) || dll.downcase.start_with?("api-ms-win-") || File.file?(File.join(@system_dir, dll))
     end
     return if missing.empty?

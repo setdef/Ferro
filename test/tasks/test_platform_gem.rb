@@ -88,10 +88,20 @@ class TestPlatformGem < Minitest::Test
   end
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
-    rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32")
+    rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32"),
+    imports: WindowsImports
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:)
+  end
+
+  # Lists +dlls+ as the imports of any file it is asked about, as
+  # WindowsImports would list a DLL's. A build that is given it reads no
+  # file, so a fixture extension need not be a PE file.
+  ListedImports = Data.define(:dlls) do
+    def of(_path)
+      dlls
+    end
   end
 
   # The extension's path in the gem, for the Ruby ABI +abi+.
@@ -256,6 +266,17 @@ class TestPlatformGem < Minitest::Test
     assert_equal "fixture/fixture.#{RbConfig::CONFIG['DLEXT']}, compiled with Ruby 4.1.0.preview1, imports " \
       "libunwind.dll, ext-ms-win-ntuser-window-l1-1-0.dll, which neither Windows (#{File.join(@root, 'System32')}) " \
       "nor Ruby (x64-ucrt-ruby410.dll) provides, so it loads only on a computer that has them", error.message
+  end
+
+  # The build asks what it is given for an extension's imports, so what a
+  # fixture extension imports is what the stand-in says.
+  def test_a_windows_build_asks_the_imports_it_is_given_for_each_extension
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "aarch64-mingw-ucrt", host_os: "mingw32", imports: ListedImports.new(%w[libunwind.dll]))
+        .build(File.join(@root, "pkg"))
+    end
+
+    assert_includes error.message, "imports libunwind.dll, which neither Windows"
   end
 
   def test_a_windows_extension_that_is_no_dll_stops_the_build
@@ -765,9 +786,12 @@ class TestPlatformGem < Minitest::Test
       extension: "lib/fixture/fixture", smoke: %(require "fixture"\nputs "part \#{Fixture::PART}"\n), reuse: false)
   end
 
-  # A gem for this platform and Ruby, so RubyGems installs it here.
+  # A gem for this platform and Ruby, so RubyGems installs it here. Its
+  # extension lists no imports: a fixture's is no DLL on Windows, and these
+  # tests check delivery, not what an extension imports.
   private def local_gem
-    PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out).build(File.join(@root, "pkg"))
+    PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out, imports: ListedImports.new([]))
+      .build(File.join(@root, "pkg"))
   end
 
   # Makes the fixture's extension one Ruby loads: C, which mkmf compiles,
@@ -813,7 +837,7 @@ class TestPlatformGem < Minitest::Test
   def test_the_loader_on_a_ruby_the_gem_holds_no_extension_for_names_the_source_gem
     loadable_extension
     package = PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out,
-      rubies: [ruby(Gem.ruby_version.to_s, "0.0.0+1")]).build(File.join(@root, "pkg"))
+      rubies: [ruby(Gem.ruby_version.to_s, "0.0.0+1")], imports: ListedImports.new([])).build(File.join(@root, "pkg"))
     lib = File.join(@root, "unpacked")
     Gem::Package.new(package).extract_files(lib)
     script = 'begin; require "fixture/fixture"; rescue LoadError => e; print e.message; end'
