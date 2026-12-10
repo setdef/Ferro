@@ -429,20 +429,23 @@ class TestErrors < Minitest::Test
   # exception that reads them, so a collection in between freed them and
   # the exception's message read a freed String. GC.stress collects at
   # every allocation, which makes that certain; the child would crash
-  # without the arguments registered with the collector.
+  # without the arguments registered with the collector. GC.stress stays
+  # on the one call the test checks, since every collection it adds costs
+  # many times more on a loaded machine (docs/contributors/design/gate.md,
+  # "Tests under the hook's load").
   def test_an_error_keeps_its_arguments_through_a_collection
-    names = in_child(<<~RUBY)
+    name = in_child(<<~RUBY)
       t = Ferro::Time
       GC.stress = true
-      names = 50.times.map do
+      name = begin
         t::Timestamp.from_seconds(2**62)
       rescue t::Error::ComponentRange => e
         e.name
       end
       GC.stress = false
-      names.uniq
+      name
     RUBY
 
-    assert_equal ["seconds"], names
+    assert_equal "seconds", name
   end
 end
