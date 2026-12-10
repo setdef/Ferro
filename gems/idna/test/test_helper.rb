@@ -79,6 +79,39 @@ module IdnaSuite
     quietly { Idna::Idna }
   end
 
+  # The longest String this Ruby holds, or the first one past 32 bits where
+  # its lengths are wider. Ruby 4.0 on Windows, where a C long is 32 bits,
+  # builds none past 2**31 - 1 bytes, and ends the process in String#<<
+  # onto one of exactly that length that another String shares, so a test of
+  # that length is the test of the fault. A Ruby with 64-bit lengths has no
+  # such limit, so the same test passes it 2**31, which it treats as any
+  # other. Asking for a buffer of 2**62 bytes, more than any machine has,
+  # raises RangeError at once on a Ruby whose lengths are 32 bits, and
+  # NoMemoryError on one whose lengths are wider, before either allocates
+  # anything. (A buffer of 2**31 bytes would cost 2 GiB that the process
+  # keeps.)
+  private def longest_string_size
+    String.new(capacity: 2 ** 62)
+    2 ** 31
+  rescue RangeError
+    (2 ** 31) - 1
+  rescue NoMemoryError
+    2 ** 31
+  end
+
+  # Ruby source for a String of +size+ bytes, binary or UTF-8, whose first
+  # and last bytes are +byte+ and whose others are zero. String#* of one
+  # zero byte takes a zeroed buffer from calloc and writes none of it (Ruby
+  # v4.0.10 string.c:2608-2620), so on Linux a child holds almost none of a
+  # String of 2 GiB made this way, where one of "a" holds all of it and
+  # takes a second to fill, and only a copy the code under test writes
+  # costs its length. Windows still counts the whole buffer against its
+  # commit limit.
+  private def long_string_source(size, byte, binary:)
+    zero = binary ? '"\0".b' : '"\0"'
+    "(#{zero} * #{size}).tap { |s| s.setbyte(0, #{byte}); s.setbyte(#{size - 1}, #{byte}) }"
+  end
+
   # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
   # value its last expression writes as JSON to standard output.
   #
