@@ -1389,7 +1389,7 @@ mod tests {
             let start = Url::parse(input).expect("a URL");
             let predicted = guard_debug_panic(&start, &operations);
             assert_eq!(predicted.as_deref(), expected, "{input}");
-            let mut url = start.clone();
+            let mut url = start;
             let real = panic_text(|| {
                 let mut path = url.path_segments_mut().expect("a base");
                 for operation in &operations {
