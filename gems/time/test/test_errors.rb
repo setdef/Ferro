@@ -425,27 +425,32 @@ class TestErrors < Minitest::Test
     end
   end
 
-  # The arguments of an error live on Rust's heap while Ruby allocates the
-  # exception that reads them, so a collection in between freed them and
-  # the exception's message read a freed String. GC.stress collects at
-  # every allocation, which makes that certain; the child would crash
-  # without the arguments registered with the collector. GC.stress stays
-  # on the one call the test checks, since every collection it adds costs
-  # many times more on a loaded machine (docs/contributors/design/gate.md,
+  # An error's arguments are made one after another and then passed to
+  # Class#new, which allocates the exception before initialize reads them.
+  # With GC.stress on, Ruby makes a full collection at each allocation, so
+  # arguments held where the collector cannot see them, such as a
+  # Vec<Value>, are freed and their slots reused: initialize then gets
+  # another object, such as a Class or the second String, or the child
+  # crashes. The error has two Strings because the first is held only by
+  # the arguments while the second is allocated. With a Vec, an error with
+  # one String still passed on Ruby 4.0.10 on Linux, where this one failed.
+  # GC.stress stays on the one call the test checks, and goes off before
+  # anything else is raised, since every collection it adds costs many
+  # times more on a loaded machine (docs/contributors/design/gate.md,
   # "Tests under the hook's load").
   def test_an_error_keeps_its_arguments_through_a_collection
-    name = in_child(<<~RUBY)
+    fields = in_child(<<~RUBY)
       t = Ferro::Time
-      GC.stress = true
-      name = begin
-        t::Timestamp.from_seconds(2**62)
-      rescue t::Error::ComponentRange => e
-        e.name
+      begin
+        GC.stress = true
+        t::FormatDescription.parse_owned(3, "[month repr:numerical case_sensitive:false]")
+      rescue t::Error::InvalidFormatDescription::InvalidModifierCombination => e
+        [e.modifier, e.context, e.index]
+      ensure
+        GC.stress = false
       end
-      GC.stress = false
-      name
     RUBY
 
-    assert_equal "seconds", name
+    assert_equal ["case_sensitive", "for numerical month", 22], fields
   end
 end
