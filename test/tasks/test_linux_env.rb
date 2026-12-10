@@ -352,6 +352,15 @@ class TestLinuxEnv < Minitest::Test
     assert_includes error.message, "has no installation candidate"
   end
 
+  def test_lists_that_cannot_be_fetched_say_what_apt_said
+    @tools.stale = "E: Failed to fetch libfoo1 404 Not Found"
+    @tools.fail_with("apt-get update", "E: The repository is not signed")
+    error = assert_raises(LinuxEnv::Failure) { linux_env.command(%w[true]) }
+
+    assert_includes error.message, "could not fetch the package lists"
+    assert_includes error.message, "is not signed"
+  end
+
   def test_an_id_that_cannot_name_the_user_says_what_it_said
     @tools.stale = "E: Failed to fetch libfoo1 404 Not Found"
     @tools.fail_with("id", "id: cannot find name for user ID 1234")
