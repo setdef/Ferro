@@ -4,7 +4,17 @@
 # Lint parameters for this crate; lint levels live in Cargo.toml [lints].
 # Adopted from RatatuiRuby's crate: a binding hands every value it keeps to
 # Ruby's garbage collector, so nothing is ever leaked into a 'static.
+#
+# magnus's BoxValue keeps a Ruby object in the heap by registering its
+# address with the collector, which the gem does not use: it keeps a Ruby
+# object on the stack. Clippy matches a path by the item it resolves to, so a
+# renamed import is refused too (docs/contributors/design/gate.md, "Ruby
+# objects on the heap").
 disallowed-methods = [
     { path = "std::boxed::Box::leak", reason = "Let Ruby's garbage collector own the value (magnus::wrap) instead of leaking it." },
     { path = "std::vec::Vec::leak", reason = "Let Ruby's garbage collector own the value instead of leaking it." },
+    { path = "magnus::value::BoxValue::new", reason = "Keep a Ruby object in a local variable or an array on the stack, where the collector reads it." },
+]
+disallowed-types = [
+    { path = "magnus::value::BoxValue", reason = "Keep a Ruby object in a local variable or an array on the stack, where the collector reads it." },
 ]

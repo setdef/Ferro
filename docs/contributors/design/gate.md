@@ -23,6 +23,20 @@ turns into a failed gate. So a call to `super` with a block passes the
 block as a lambda, `super(&-> (x) { ... })`, which Steep checks against
 the superclass.
 
+## Ruby objects on the heap
+
+Ruby's garbage collector finds an object from the Ruby thread's stack, from
+the roots it was told of, and from what a marked object holds, and not from
+a block that a Rust container allocates. magnus's README puts the rule on
+every gem's author: keep Ruby objects on the stack, never in a `Vec`,
+`HashMap`, or `Box`
+([#306](https://github.com/setdef/Ferro/issues/306)).
+
+Clippy refuses magnus's `BoxValue`, the type, and `BoxValue::new`, through
+`disallowed-types` and `disallowed-methods` in the `clippy.toml` beside each
+extension crate's `Cargo.toml`. Clippy matches a path by the item it resolves
+to, so a renamed or re-imported `BoxValue` is refused too.
+
 ## Doc comments in sig/
 
 A gem's doc comments go on the declarations in its `sig/`, the files
