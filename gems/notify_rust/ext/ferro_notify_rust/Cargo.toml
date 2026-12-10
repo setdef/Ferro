@@ -29,9 +29,13 @@ chrono = "0.4"
 # pins for it: notify-rust returns mac-usernotifications's settings types
 # without exporting their names, and one of its errors holds futures-channel's
 # Canceled, so the native layer names them through their crates to build the
-# values Ruby holds.
+# values Ruby holds. futures-channel goes by a name of its own here: the
+# Linux table below takes it for d and d_vendored, and Cargo builds a
+# feature's dependency on every system whose table names it, so with one
+# name d would build it on macOS, and preview-macos-un on Linux, where
+# nothing uses it and Cargo warns of an unused dependency.
 mac-usernotifications = { version = "0.3.1", optional = true }
-futures-channel = { version = "0.3.34", optional = true }
+un-futures-channel = { package = "futures-channel", version = "0.3.34", optional = true }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
@@ -52,7 +56,7 @@ z = ["notify-rust/z"]
 # NSUserNotificationCenter one and its API, offered at install with
 # `--features=preview-macos-un`. Elsewhere it builds nothing more, as
 # notify-rust gates it to macOS.
-preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:futures-channel"]
+preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:un-futures-channel"]
 # notify-rust's dbus-rs transport, offered at install, beside zbus or, with
 # --no-default-features, alone: d links the system's libdbus-1, d_vendored
 # compiles libdbus from the source libdbus-sys ships. With either, the handle

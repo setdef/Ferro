@@ -830,7 +830,7 @@ fn mac_os_error_named(name: &str) -> Option<MacOsError> {
         "ResponseDeliveryInterupted" => {
             // A receiver whose sender is gone reports `Canceled`, the unit
             // struct this variant holds.
-            let (sender, mut receiver) = futures_channel::oneshot::channel::<()>();
+            let (sender, mut receiver) = un_futures_channel::oneshot::channel::<()>();
             drop(sender);
             MacOsError::from(receiver.try_recv().err()?)
         }
