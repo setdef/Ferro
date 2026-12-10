@@ -9,8 +9,8 @@ require "test_helper"
 
 # Notifications shown on macOS, through mac-notification-sys. A
 # notification sent from a process the notification center does not know is
-# never confirmed delivered: mac-notification-sys then gives up after two
-# seconds and reports it auto-dismissed (objc/notify.m:161-209), which is
+# seldom confirmed delivered: mac-notification-sys then gives up after two
+# seconds and reports it auto-dismissed (objc/notify.m:161-231), which is
 # what lets these tests wait without a person. The child also removes any
 # delivered notification each half second, so a Mac that does show one
 # still ends the wait. test_macos.rb has the rest of the macOS API.
@@ -128,10 +128,19 @@ class TestMacOSNotifications < Minitest::Test
   end
 
   # A wait on the main thread runs the main run loop while it waits, and a
-  # wait on another thread hears its answer through that loop too, so both
-  # end when their notifications go away by themselves, the other thread's
-  # first, since it was shown half a second sooner. Neither ends before
-  # macOS gives up on its notification, about two seconds on.
+  # wait on another thread hears its answer through that loop too, so the
+  # other thread's wait ends while the main thread waits, and not before
+  # the main thread's first wait starts to run the loop. Once no wait runs
+  # the loop, the other thread's wait hears nothing, so the main thread
+  # waits on one notification after another until the other's wait ends.
+  #
+  # How soon a notification goes away depends on whether macOS confirms its
+  # delivery. Unconfirmed, mac-notification-sys gives up on it after two
+  # seconds. Confirmed, it reports the notification gone at its next look
+  # once the center no longer lists it, which a session that never lists
+  # one makes the first look: another thread's wait looks every half second
+  # from the main run loop (objc/notify.m:211-231), and on a Mac under load
+  # it ended 0.6 s after its notification was shown.
   def test_a_wait_on_the_main_thread_runs_the_loop_another_threads_wait_needs
     outcome, = in_child(<<~RUBY)
       #{SWEEPER}
@@ -145,19 +154,22 @@ class TestMacOSNotifications < Minitest::Test
       end
       sleep 0.5
       actions = []
-      Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump}).show do |handle|
-        handle.wait_for_action { |action| actions << action }
+      looping = nil
+      while other.alive? && clock.call - started < 20
+        Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump}).show do |handle|
+          looping ||= clock.call - started
+          handle.wait_for_action { |action| actions << action }
+        end
       end
-      [actions, clock.call - started, other.join(10) ? reasons : "waiting"]
+      [actions.uniq, looping, other.join(0) ? reasons : "waiting"]
     RUBY
 
-    actions, main_seconds, other = outcome
+    actions, looping, other = outcome
 
     assert_equal ["__closed"], actions
-    assert_operator main_seconds, :>=, 2.5, "the main thread's wait ended before its notification went away"
     assert_equal 1, other.size, "the other thread's wait: #{other.inspect}"
     assert_match(/\A(Expired|Dismissed)\z/, other.first.first)
-    assert_operator other.first.last, :>=, 2, "the other thread's wait ended before its notification went away"
+    assert_operator other.first.last, :>=, looping, "the other thread's wait ended before the main thread ran the loop"
   end
 
   # A notification with a reply field, whose text field replaces its
