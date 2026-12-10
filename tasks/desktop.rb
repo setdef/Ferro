@@ -128,10 +128,5 @@ module Desktop
     def guarded?(owner, name)
       owner.instance_method(name).source_location&.first == __FILE__
     end
-
-    # Whether this is a Mac.
-    def macos?
-      RbConfig::CONFIG["host_os"].include?("darwin")
-    end
   end
 end

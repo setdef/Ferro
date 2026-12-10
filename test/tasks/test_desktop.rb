@@ -6,13 +6,16 @@
 #++
 
 require "test_helper"
+require "fileutils"
 require "open3"
 require "rbconfig"
+require "tmpdir"
 require "tasks/desktop"
 
 # Tests Desktop (docs/contributors/design/gate.md, "The desktop tests"): the variable that lets a test process use the
 # desktop, the guard that refuses the desktop to every other process, the
-# skip where there is no desktop session, and launchd's answer on macOS.
+# skip where there is no desktop session, and launchd's answer on macOS,
+# which a stand-in for launchctl gives on every system.
 class TestDesktop < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -123,23 +126,50 @@ class TestDesktop < Minitest::Test
     assert_nil Desktop.no_session_reason("Aqua")
   end
 
-  def test_off_macos_no_session_is_missing
-    skip "Desktop asks launchd here" if Desktop.macos?
+  # A stand-in for launchctl managername, which prints +name+ and logs
+  # each time it is asked, and the log.
+  private def managername(name)
+    log = File.join(@dir, "asked")
+    [[RbConfig.ruby, "--disable-gems", "-e", "File.write(ARGV[0], 'x', mode: 'a'); print ARGV[1]", log, name], log]
+  end
 
-    assert_nil Desktop.session_unavailable_reason
+  def setup
+    @dir = Dir.mktmpdir("desktop")
+  end
+
+  def teardown
+    FileUtils.rm_rf(@dir)
+  end
+
+  def test_off_macos_no_session_is_missing_and_launchd_is_not_asked
+    command, log = managername("System")
+
+    assert_nil Desktop::Session.new(host_os: "linux-gnu", managername: command).unavailable_reason
+    assert_nil Desktop::Session.new(host_os: "mingw-ucrt", managername: command).unavailable_reason
+    refute_path_exists log
   end
 
   def test_on_macos_the_answer_is_launchds_and_is_asked_once
-    skip "Desktop asks launchd only on macOS" unless Desktop.macos?
+    command, log = managername("System")
+    session = Desktop::Session.new(host_os: "darwin27", managername: command)
 
-    session = IO.popen(["launchctl", "managername"], &:read).strip
-    reason = Desktop.session_unavailable_reason
+    assert_equal Desktop.no_session_reason("System"), session.unavailable_reason
+    assert_same session.unavailable_reason, session.unavailable_reason
+    assert_equal "x", File.read(log)
+  end
 
-    if session == "Aqua"
-      assert_nil reason
-    else
-      assert_equal Desktop.no_session_reason(session), reason
-    end
-    assert_same reason, Desktop.session_unavailable_reason
+  def test_on_macos_a_gui_session_is_no_reason
+    command, = managername("Aqua")
+
+    assert_nil Desktop::Session.new(host_os: "darwin27", managername: command).unavailable_reason
+  end
+
+  def test_launchctl_is_what_names_the_session
+    assert_equal %w[launchctl managername], Desktop::Session::MANAGERNAME
+  end
+
+  # This process's answer is the session's it runs in, kept for every test.
+  def test_this_process_asks_once_for_its_own_session
+    assert_same Desktop.session_unavailable_reason, Desktop.session_unavailable_reason
   end
 end
