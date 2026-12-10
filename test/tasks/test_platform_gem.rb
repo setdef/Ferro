@@ -82,14 +82,14 @@ class TestPlatformGem < Minitest::Test
   # A Ruby to build with: this one, standing in for the Ruby +version+ of
   # ABI +abi+.
   private def ruby(version, abi = "4.1.0+5")
-    PlatformGem::Ruby.new(executable: Gem.ruby, abi:, version: Gem::Version.new(version))
+    PlatformGem::Ruby.new(executable: Gem.ruby, abi:, version: Gem::Version.new(version), libruby: "x64-ucrt-ruby410.dll")
   end
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
-    rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil
+    rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32")
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, cargo_target:, out: @out)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:)
   end
 
   # The extension's path in the gem, for the Ruby ABI +abi+.
@@ -216,6 +216,52 @@ class TestPlatformGem < Minitest::Test
     %w[3.4.9 4.1.0 4.1.1 4.2.0.dev].each do |other|
       refute requirement.satisfied_by?(Gem::Version.new(other)), "#{requirement} admits #{other}"
     end
+  end
+
+  # The fixture's extension, for a Windows build: a DLL that imports
+  # +imports+, which make copies where the extension goes. The system
+  # folder holds KERNEL32.dll.
+  private def windows_extension(*imports)
+    File.binwrite(File.join(@root, "extension.dll"), PortableExecutable.dll(*imports))
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp #{File.join(@root, 'extension.dll')} \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n")
+    RUBY
+    git("add", ".")
+    write("System32/KERNEL32.dll", "")
+  end
+
+  # Windows provides the DLLs in its system folder and the API sets, and the
+  # Ruby that loads the extension provides its own DLL.
+  def test_a_windows_extension_may_import_what_windows_and_ruby_provide
+    windows_extension("x64-ucrt-ruby410.dll", "KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll")
+    package = Gem::Package.new(platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32").build(File.join(@root, "pkg")))
+
+    assert_includes package.spec.files, compiled
+  end
+
+  # An extension of Rust 1.99's ARM64 MinGW target imported libunwind.dll,
+  # which only the build's MSYS2 had (setdef/Ferro#389).
+  def test_a_windows_extension_that_imports_a_dll_neither_windows_nor_ruby_provides_stops_the_build
+    windows_extension("x64-ucrt-ruby410.dll", "KERNEL32.dll", "libunwind.dll", "ext-ms-win-ntuser-window-l1-1-0.dll")
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "aarch64-mingw-ucrt", host_os: "mingw32").build(File.join(@root, "pkg"))
+    end
+
+    assert_equal "fixture/fixture.#{RbConfig::CONFIG['DLEXT']}, compiled with Ruby 4.1.0.preview1, imports " \
+      "libunwind.dll, ext-ms-win-ntuser-window-l1-1-0.dll, which neither Windows (#{File.join(@root, 'System32')}) " \
+      "nor Ruby (x64-ucrt-ruby410.dll) provides, so it loads only on a computer that has them", error.message
+  end
+
+  def test_a_windows_extension_that_is_no_dll_stops_the_build
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32").build(File.join(@root, "pkg"))
+    end
+
+    assert_match(/is not a PE file\z/, error.message)
   end
 
   def test_two_rubies_of_one_abi_are_refused
