@@ -285,7 +285,7 @@ fn finish<T>(
     ruby: &Ruby,
     outcome: Result<Result<T, platform::Refusal>, Panic>,
 ) -> Result<T, Error> {
-    settle(ruby, outcome)?.map_err(|refusal| platform::refusal_error(ruby, refusal))
+    settle(ruby, outcome)?.map_err(platform::refusal_error(ruby))
 }
 
 /// Runs `job` with `parent`, for a `debug` text: with the GVL released

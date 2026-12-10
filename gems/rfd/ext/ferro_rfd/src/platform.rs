@@ -239,9 +239,10 @@ mod apple {
         OffMain,
     }
 
-    /// The exception Ruby raises for `refusal`.
-    pub fn refusal_error(ruby: &magnus::Ruby, refusal: Refusal) -> magnus::Error {
-        match refusal {
+    /// The exception Ruby raises for a refusal, as the function
+    /// `Result::map_err` takes.
+    pub fn refusal_error(ruby: &magnus::Ruby) -> impl Fn(Refusal) -> magnus::Error + '_ {
+        |refusal| match refusal {
             Refusal::Unknown(message) => magnus::Error::new(ruby.exception_arg_error(), message),
             Refusal::OffMain => magnus::Error::new(ruby.exception_thread_error(), LOOKUP_OFF_MAIN),
         }
@@ -335,10 +336,13 @@ pub use apple::{look_up, on_main, refusal_error, LookedUp, Refusal};
 #[cfg(not(target_os = "macos"))]
 pub type Refusal = std::convert::Infallible;
 
-/// The exception Ruby raises for `refusal`, which off macOS cannot exist.
+/// The exception Ruby raises for a refusal, which off macOS cannot exist,
+/// as the function `Result::map_err` takes. It is that function, not the
+/// error for a refusal given, because rustc 1.100 counts a call that
+/// passes a value of an uninhabited type as unreachable code, and warns.
 #[cfg(not(target_os = "macos"))]
-pub const fn refusal_error(_ruby: &magnus::Ruby, refusal: Refusal) -> magnus::Error {
-    match refusal {}
+pub const fn refusal_error(_ruby: &magnus::Ruby) -> impl Fn(Refusal) -> magnus::Error {
+    |refusal| match refusal {}
 }
 
 /// Off macOS, rfd has no thread rules, and these answers refuse nothing.
