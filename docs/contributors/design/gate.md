@@ -223,6 +223,12 @@ test whose fixture depends on no crate from a registry runs Cargo in a
 no other process holds the lock. A test that needs the real gems'
 registry crates, as `TestSharedTarget` does, has to use the shared one.
 
+That home is in `/dev/shm` as well, since Cargo creates files in a new
+home and waits for the disk to commit them (setdef/Ferro#401). A
+"Blocking waiting for file lock" line in a hook's log comes from one of
+the gate's checks, not from a test, since a test captures what its Cargo
+prints.
+
 ### Tests that hold gigabytes
 
 Some tests check a String of 2 GiB, the shortest a 32-bit length cannot

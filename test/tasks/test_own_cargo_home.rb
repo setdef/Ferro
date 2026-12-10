@@ -38,8 +38,10 @@ class TestOwnCargoHome < Minitest::Test
     shared = File.join(@root, "shared")
     FileUtils.mkdir_p(shared)
     errors = with_cargo_home(shared) do
-      use_own_cargo_home(File.join(@root, "own"))
+      use_own_cargo_home(@root)
       holding(shared) { cargo_metadata }
+    ensure
+      restore_cargo_home
     end
 
     refute_includes errors, WAITING
@@ -47,7 +49,7 @@ class TestOwnCargoHome < Minitest::Test
 
   def test_the_shared_home_is_back_once_the_test_is_done
     with_cargo_home("shared") do
-      use_own_cargo_home("own")
+      use_own_cargo_home(@root)
       restore_cargo_home
 
       assert_equal "shared", ENV.fetch("CARGO_HOME")
@@ -56,10 +58,39 @@ class TestOwnCargoHome < Minitest::Test
 
   def test_no_shared_home_stays_none
     with_cargo_home(nil) do
-      use_own_cargo_home("own")
+      use_own_cargo_home(@root)
       restore_cargo_home
 
       assert_nil ENV.fetch("CARGO_HOME", nil)
+    end
+  end
+
+  # A disk the hook saturates makes Cargo wait to create a new home
+  # (OwnCargoHome), and memory doesn't.
+  def test_the_own_home_is_a_new_folder_in_memory_where_the_system_has_some
+    memory = File.join(@root, "memory")
+    FileUtils.mkdir_p(memory)
+    with_cargo_home("shared") do
+      use_own_cargo_home(OwnCargoHome.parent(memory))
+
+      assert_equal memory, File.dirname(ENV.fetch("CARGO_HOME"))
+      assert_empty Dir.children(ENV.fetch("CARGO_HOME"))
+    ensure
+      restore_cargo_home
+    end
+  end
+
+  def test_the_own_home_is_in_the_temporary_folder_where_the_system_has_no_memory_folder
+    assert_equal Dir.tmpdir, OwnCargoHome.parent(File.join(@root, "no-such-folder"))
+  end
+
+  def test_the_own_home_is_gone_once_the_test_is_done
+    with_cargo_home("shared") do
+      use_own_cargo_home(@root)
+      own = ENV.fetch("CARGO_HOME")
+      restore_cargo_home
+
+      refute_path_exists own
     end
   end
 

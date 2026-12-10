@@ -32,7 +32,9 @@ ENV["GIT_CONFIG_VALUE_1"] = "0"
 # repositories use their own indexes.
 ENV.delete("GIT_INDEX_FILE")
 
+require "fileutils"
 require "open3"
+require "tmpdir"
 
 # What the repository lists, as opposed to what its folders hold. A build
 # machine's workspace keeps untracked, ignored build output between runs,
@@ -67,14 +69,31 @@ end
 # the watchdog's 60 s (setdef/Ferro#369). A test whose fixture needs no
 # crate from a registry runs Cargo in a CARGO_HOME of its own, which no
 # other process holds.
+#
+# In a new CARGO_HOME, Cargo creates files, its global cache's database
+# among them, and waits for the disk's journal to commit them. On a Linux
+# disk that six writers kept syncing, as the hook's compiles keep it, a
+# fixture's `cargo metadata` waited 30 to 100 s that way and on no lock, and
+# in /dev/shm, which is memory, it took 0.15 s at most (setdef/Ferro#401).
+# So the home goes in memory where the system has some.
 module OwnCargoHome
-  # Points CARGO_HOME at the folder +dir+ until #restore_cargo_home.
-  private def use_own_cargo_home(dir)
+  MEMORY = "/dev/shm"
+
+  # The folder an own CARGO_HOME goes in: +memory+ where the system has it,
+  # and else the system's temporary folder.
+  def self.parent(memory = MEMORY)
+    File.writable?(memory) ? memory : Dir.tmpdir
+  end
+
+  # Points CARGO_HOME at a new folder in +parent+ until #restore_cargo_home.
+  private def use_own_cargo_home(parent = OwnCargoHome.parent)
     @cargo_home_before = ENV.fetch("CARGO_HOME", nil)
-    ENV["CARGO_HOME"] = dir
+    @own_cargo_home = Dir.mktmpdir("ferro-cargo-home", parent)
+    ENV["CARGO_HOME"] = @own_cargo_home
   end
 
   private def restore_cargo_home
     ENV["CARGO_HOME"] = @cargo_home_before
+    FileUtils.rm_rf(@own_cargo_home) if @own_cargo_home
   end
 end
