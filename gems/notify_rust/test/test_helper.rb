@@ -100,14 +100,18 @@ module NotifySuite
       stdin.close
       output = Thread.new { stdout.binmode.read }
       errors = Thread.new { stderr.read }
-      [output, errors].each { |reader| reader.report_on_exception = false }
-      unless thread.join(CHILD_LIMIT)
-        Process.kill(:KILL, thread.pid)
-        flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{errors.value}"
-      end
-      raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
+      timed_out = !thread.join(CHILD_LIMIT)
+      Process.kill(:KILL, thread.pid) if timed_out
+      # Both readers end at the end of the child's pipes, which the child's
+      # exit or kill closes. popen3 closes the pipes when this block ends,
+      # under a reader that has not read to the end, and Ruby reports that
+      # reader's IOError, so each is joined on every way out.
+      answer = output.value
+      messages = errors.value
+      flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{messages}" if timed_out
+      raise "the child Ruby failed: #{messages}" unless thread.value.success?
 
-      [JSON.parse(output.value), errors.value]
+      [JSON.parse(answer), messages]
     end
   end
 

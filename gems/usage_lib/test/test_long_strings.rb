@@ -85,11 +85,16 @@ class TestLongStrings < Minitest::Test
     Open3.popen2e(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
       input.close
       reader = Thread.new { output.read.strip }
-      unless waiter.join(CHILD_LIMIT)
-        Process.kill(:KILL, waiter.pid)
-        flunk "#{call} outlived #{CHILD_LIMIT} seconds for #{size} bytes"
-      end
-      [reader.value, waiter.value]
+      timed_out = !waiter.join(CHILD_LIMIT)
+      Process.kill(:KILL, waiter.pid) if timed_out
+      # The reader ends at the end of the child's pipe, which its exit or
+      # kill closes. popen2e closes the pipe when this block ends, under a
+      # reader that has not read to the end, and Ruby reports that
+      # reader's IOError, so it is joined on every way out.
+      printed = reader.value
+      flunk "#{call} outlived #{CHILD_LIMIT} seconds for #{size} bytes" if timed_out
+
+      [printed, waiter.value]
     end
   end
 
