@@ -24,7 +24,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ### Fixed
 
-- On Windows with a Ruby whose String lengths are 32 bits, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process where the gem copies it: a path segment that is a subclass's instance or has instance variables, and the part of a `String` that a form serializer cuts or reads back to a point inside it, or a `ByteSerialize` slices after a `peek` past its start, for its `size_hint` or `debug`.
+- On Windows with a Ruby whose String lengths are 32 bits, a `String` of `2**31 - 1` bytes, the longest there, no longer ends the process in these calls: `PathSegmentsMut#push` and `#extend`, when a segment is a subclass's instance or has instance variables; `FormUrlencoded::Serializer#clear`, on a target longer than the serializer's start position, and `#append_pair`, `#append_key_only`, `#extend_pairs`, and `#extend_keys_only`, on such a target that is not a valid UTF-8 String; and `FormUrlencoded::ByteSerialize#size_hint` and `#debug`, after `#next` and then `#peek` have moved the iterator past the start of its input.
 
 ## [0.15.2] - 2026-12-06
 
