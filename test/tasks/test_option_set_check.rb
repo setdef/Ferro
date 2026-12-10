@@ -91,4 +91,13 @@ class TestOptionSetCheck < Minitest::Test
     assert_equal "a:x did not start", error.message
     assert_equal ["start a:x at abc123", "start a:y at abc123", "finish a:y"], @log
   end
+
+  # A file of tasks/ is loaded by the tests alone, with no Rakefile, so it
+  # loads what it uses: another test file's require of rake can't be there.
+  def test_it_loads_the_rake_it_uses
+    script = 'require ARGV.fetch(0); Rake::Task.task_defined?("none")'
+    output, status = Open3.capture2e(Gem.ruby, "-e", script, File.expand_path("../../tasks/option_set_check", __dir__))
+
+    assert_predicate status, :success?, output
+  end
 end

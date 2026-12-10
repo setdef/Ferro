@@ -7,6 +7,7 @@
 
 require "fileutils"
 require "open3"
+require "rake"
 require_relative "beside"
 
 # One option set of one gem, checked beside the pre-push gate
