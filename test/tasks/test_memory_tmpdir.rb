@@ -17,6 +17,12 @@ require_relative "../../tasks/memory_tmpdir"
 # load"): a fresh folder of its own, deleted when the tests end, and the
 # temporary folder as it is where the system has no memory folder.
 class TestMemoryTmpdir < Minitest::Test
+  # Ruby code that kills the process it runs in as the watchdog's guard
+  # kills a hanging test process (tasks/termination.rb), and so as a
+  # failure on every system. It sleeps on, since a kill on Windows only
+  # starts the process's end.
+  KILL_SELF = %(require #{File.expand_path('../../tasks/termination', __dir__).dump}; Termination.kill($$); sleep).freeze
+
   def setup
     @root = Dir.mktmpdir("memory-tmpdir")
     @memory = File.join(@root, "memory")
@@ -60,9 +66,9 @@ class TestMemoryTmpdir < Minitest::Test
   # The test watchdog ends a hanging test process without letting it clean
   # up (tasks/test_watchdog.rb), so the launcher does.
   def test_the_folder_is_gone_when_the_child_is_killed_and_so_never_cleans_up
-    _, status = launch(%(File.write(File.join(ENV.fetch("TMPDIR"), "scratch"), "x"); Process.kill(:KILL, $$)))
+    _, status = launch(%(File.write(File.join(ENV.fetch("TMPDIR"), "scratch"), "x"); #{KILL_SELF}))
 
-    assert_predicate status, :signaled?
+    refute_predicate status, :success?
     assert_empty Dir.children(@memory)
   end
 
@@ -108,7 +114,7 @@ class TestMemoryTmpdir < Minitest::Test
   end
 
   def test_the_launcher_ends_as_a_killed_command_does
-    _, status = Open3.capture2(*MemoryTmpdir.command([RbConfig.ruby, "-e", "Process.kill(:KILL, $$)"]))
+    _, status = Open3.capture2(*MemoryTmpdir.command([RbConfig.ruby, "-e", KILL_SELF]))
 
     refute_predicate status, :success?
   end
