@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-11
+
 ### Added
 
 - `Url#max`, `Url#min`, `Host#max`, and `Host#min`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. An argument that is not a `Url` (or a `Host`) raises `TypeError`.
@@ -289,7 +291,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.15.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.16.0...HEAD
+[0.16.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.16.0
 [0.15.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.15.2
 [0.15.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.15.1
 [0.15.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.15.0
