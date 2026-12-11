@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Fixed
 
 - `ri` and the HTML reference have entries for `debug`, `description`, and `source` on `Error::UsageErr`, `Error::EnumParseError`, and `Miette::MietteError`, and for `deconstruct`, `to_a`, and `deconstruct_keys` on `Error::EnumParseError` and the variants of `Error::UsageErr`, where they answered "Nothing known about".
@@ -253,7 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.10.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.11.0...HEAD
+[0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.11.0
 [0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.4
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.3
 [0.10.2]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.2
