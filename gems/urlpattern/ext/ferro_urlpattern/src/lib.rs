@@ -484,17 +484,25 @@ enum Compiled {
     Caller(UrlPattern<Held>),
 }
 
+/// The caller's regular expression of `matcher`, if its inner matcher holds
+/// one.
+fn matcher_held(matcher: &Matcher<Held>) -> Option<&Held> {
+    match &matcher.inner {
+        InnerMatcher::RegExp { regexp } => regexp.as_ref().ok(),
+        InnerMatcher::Literal { .. } | InnerMatcher::SingleCapture { .. } => None,
+    }
+}
+
 /// The caller's regular expressions of `pattern`: each component's, and its
 /// matcher's.
 fn held_in(pattern: &UrlPattern<Held>) -> Vec<&Held> {
     components(pattern)
         .into_iter()
         .flat_map(|component| {
-            let inner = match &component.matcher.inner {
-                InnerMatcher::RegExp { regexp } => regexp.as_ref().ok(),
-                InnerMatcher::Literal { .. } | InnerMatcher::SingleCapture { .. } => None,
-            };
-            [component.regexp.as_ref().ok(), inner]
+            [
+                component.regexp.as_ref().ok(),
+                matcher_held(&component.matcher),
+            ]
         })
         .flatten()
         .collect()
@@ -847,6 +855,50 @@ fn parse_pattern_string(
     ))
 }
 
+/// `Matcher::matches` on `matcher`: `nil`, or an Array of the captures, each
+/// a String or `nil`.
+fn matches_on<R: RegExp>(ruby: &Ruby, matcher: &Matcher<R>, input: &str) -> Result<Value, Error> {
+    let found = crate_call(ruby, || matcher.matches(input))?;
+    Ok(found.map_or_else(
+        || ruby.qnil().as_value(),
+        |captures| {
+            collect_array(
+                ruby,
+                captures
+                    .into_iter()
+                    .map(|capture| capture.into_value_with(ruby)),
+            )
+            .as_value()
+        },
+    ))
+}
+
+/// `Native.matcher_matches(regexp, matcher, input)`: `Matcher::matches` for
+/// the regular expression type `regexp` names.
+fn matcher_matches(
+    ruby: &Ruby,
+    regexp: RString,
+    matcher: RArray,
+    input: RString,
+) -> Result<Value, Error> {
+    let input = input.to_string()?;
+    match kind_named(ruby, regexp)? {
+        Kind::Regex => matches_on(ruby, &matcher_of::<Regex>(ruby, matcher)?, &input),
+        Kind::EcmaRegexp => matches_on(ruby, &matcher_of::<Ecma>(ruby, matcher)?, &input),
+        Kind::Caller(_) => {
+            // The matcher stays on this frame, where the collector finds
+            // the caller's object and does not move it, as it does for a
+            // pattern's, which `NativePattern` marks.
+            let matcher = matcher_of::<Held>(ruby, matcher)?;
+            let running = Cell::new(0);
+            let _active = Active::start(&running, matcher_held(&matcher).into_iter().collect());
+            let found = matches_on(ruby, &matcher, &input);
+            std::hint::black_box(&matcher);
+            found
+        }
+    }
+}
+
 /// `Native.parse(regexp, init, syntax, ignore_case)`: `UrlPattern::parse`
 /// with the regular expression type `regexp` names, answering
 /// `[pattern, components]`.
@@ -1175,6 +1227,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "generate_segment_wildcard_regexp",
         function!(generate_segment_wildcard_regexp, 1),
     )?;
+    native.define_singleton_method("matcher_matches", function!(matcher_matches, 3))?;
     native.define_singleton_method("parse", function!(parse, 4))?;
     native.define_singleton_method("pattern_from", function!(pattern_from, 2))?;
     native.define_singleton_method(

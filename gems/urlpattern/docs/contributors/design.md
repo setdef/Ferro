@@ -56,6 +56,7 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `PartType` and `PartModifier`, fieldless enums that derive neither `Clone` nor `Copy` | classes whose four values are frozen constants, as `RegexSyntax`'s two are; `dup`, `clone`, and `Marshal.dump` raise `TypeError` ("can't copy ...: urlpattern's PartType is not Clone") | the no-`Clone` row asks for `dup` and `clone` to raise; `Marshal.dump` raises as it does for ferro-url's values with no `Clone`, since a Marshal copy would be a copy Rust cannot make; the derived `PartialEq` is the identity of a constant |
 | the `Fn(&str) -> Result<String, Error>` closure of `parse_pattern_string` | a block or a callable, not both, answering a String; an exception it raises, of any class, a `throw`, or a `break` reaches the caller unchanged once the crate returns | the closure row and the `Result` row. The crate's `Error` cannot hold a Ruby exception, so the first one is kept on the stack and the closure answers the crate an `Err` for it, which stops the crate at its next call; no frame of the crate is unwound |
 | a delimiter that is not ASCII, in an `Options` | accepted by `new`; refused with `ArgumentError` by the three calls that reach the crate's assertion (see below) | a Rust caller builds such an `Options` without a panic, and the crate asserts only when it escapes the delimiter |
+| `Matcher::matches` on a Ruby `Matcher` | each call makes the crate's `Matcher<R>` from the Ruby matcher's fields, with the `R` its regular expression gives (`String` when it holds none), and a `String` regular expression is compiled again by each call | a Ruby `Matcher` holds the regular expression's text, or the caller's object, where Rust's holds a compiled `Regex`, and a `Matcher` made by hand has no compiled one to reuse |
 
 ## A caller's own class
 
@@ -94,6 +95,10 @@ the sources for each step; what follows is why it is shaped this way.
   the ones the pattern calls once compaction moves them; a test compacts
   the heap and matches. While the crate parses, the `Call` holds every
   object `parse` made, wherever the crate keeps it.
+- **A matcher made for one call stays on the stack.** `Matcher#matches` builds
+  the crate's `Matcher` with the caller's object in it, and the frame that
+  calls the crate keeps it, where the collector finds the object and does not
+  move it, since no `NativePattern` marks this one.
 - **The GVL stays held.** Ruby methods need it, and translation.md says why
   releasing it around the crate and taking it back for each callback is not
   sound. Another thread may match the same pattern while a callback has
@@ -143,7 +148,6 @@ unfinished work, and each has an issue:
 | Item | Citation |
 |---|---|
 | the rest of the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-176`, `:207-310` |
-| `Matcher#matches` | `src/matcher.rs:44-95` |
 | `debug`, the crate's `Debug` text, for each type that derives it | the derives of each type |
 | `Error::BaseUrlWithInit`, which only the `quirks` functions raise | `src/quirks.rs:50-55` |
 

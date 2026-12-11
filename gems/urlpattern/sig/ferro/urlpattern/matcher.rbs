@@ -213,6 +213,62 @@ module Ferro
       #     Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: true).ignore_case # => true
       attr_reader ignore_case: bool
 
+      # Matches `input` against the matcher: cuts off #prefix and #suffix,
+      # then matches what remains with #inner. Answers `nil` where the
+      # input does not match, and otherwise a new Array of the captures,
+      # which is empty for an InnerMatcher::Literal, holds the text that
+      # remains for an InnerMatcher::SingleCapture, and holds the groups of
+      # the regular expression for an InnerMatcher::RegExp, in the order
+      # they appear in it, with `nil` for a group that took no part in the
+      # match and the whole match left out. Mirrors the crate's
+      # `Matcher::matches`
+      # ([src/matcher.rs:44-95](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#44-95)).
+      #
+      # An input shorter than #prefix and #suffix together, or one that does
+      # not start with #prefix and end with #suffix, does not match, and
+      # neither does one whose remaining text is empty where a
+      # SingleCapture does not allow that. #ignore_case makes a Literal
+      # compare without regard to case, and makes a SingleCapture refuse its
+      # filter character in either case; the prefix and the suffix are
+      # always compared exactly, and a regular expression's case is its
+      # own. An InnerMatcher::RegExp
+      # whose regular expression failed to compile never matches, so it
+      # answers `nil` instead of raising Error::RegExp.
+      #
+      # A regular expression that is a String is compiled again by every
+      # call, since a matcher holds the text of the pattern and no compiled
+      # `Regex`. Match through UrlPattern#exec or UrlPattern#test where you
+      # match often: a pattern keeps its compiled regular expressions. A String the regex crate refuses raises
+      # `ArgumentError`. A regular expression of a class of your own gets
+      # `matches` called with the remaining text, and what it raises
+      # propagates as itself. An `input` that is not a String raises
+      # `TypeError`.
+      #
+      # input
+      # :   String.
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     matcher = Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher
+      #     matcher.matches("/users/ann") # => ["ann"]
+      #     matcher.matches("/users/") # => nil
+      #     matcher.matches("/accounts/ann") # => nil
+      #
+      # A literal captures nothing, so a match is an empty Array:
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "Users")
+      #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "/", suffix: "", inner:, ignore_case: true)
+      #     matcher.matches("/uSERS") # => []
+      #
+      # The groups of a regular expression keep their places:
+      #
+      #     inner = Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^(a)?(b)$")
+      #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false)
+      #     matcher.matches("b") # => [nil, "b"]
+      def matches: (String input) -> Array[String?]?
+
+      private def regexp_kind: () -> Native::regexp_kind
 
       private def self.from_native: (Native::matcher_parts parts) -> Matcher
 

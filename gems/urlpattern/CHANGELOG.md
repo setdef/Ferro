@@ -20,5 +20,6 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 - `Quirks::EcmaRegexp`, the crate's regular expression type for an ECMAScript engine, with `syntax`, `parse`, `matches`, and `pattern_string`. `UrlPattern.parse` takes the regular expression type as `regexp:`, `String` (for regex's `Regex`, the default) or `Quirks::EcmaRegexp`, and a component's `regexp` is an instance of that type; `UrlPattern.new` and `with` take the type from the components.
 - A class of your own as the regular expression type, as the crate's `RegExp` trait lets a Rust caller implement one: any class that answers `syntax` and `parse`, whose instances answer `matches` and `pattern_string`. Its `parse` raises `Ferro::Urlpattern::Error` for the crate's `Err(())`, and any other exception from these methods propagates as itself.
 - `UrlPatternInit.parse_constructor_string` takes the regular expression type as its first argument, and its base URL, `nil` for none, as a required third argument, as the crate's function does.
+- `Matcher#matches`, the crate's `Matcher::matches`: the captures of an input, `nil` where it does not match, for a `Literal`, a `SingleCapture`, and a `RegExp` that holds a `String`, a `Quirks::EcmaRegexp`, or an object of your own class.
 
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/urlpattern

@@ -84,6 +84,14 @@ module Ferro
       end
       private_class_method :from_native
 
+      def matches(input)
+        Native.matcher_matches(regexp_kind, to_native, Arguments.text!(input))
+      end
+
+      private def regexp_kind
+        Arguments.regexp_kind(Arguments.inner_regexps(inner))
+      end
+
       private def to_native
         [prefix, suffix, (_ = inner).__send__(:to_native), ignore_case]
       end
