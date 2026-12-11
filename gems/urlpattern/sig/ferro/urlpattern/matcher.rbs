@@ -117,15 +117,17 @@ module Ferro
         #
         # regexp
         # :   String, the text of the regex crate's `Regex`; a
-        #     Quirks::EcmaRegexp; or `nil`.
+        #     Quirks::EcmaRegexp; a regular expression of a class of your
+        #     own, as Component.new takes one; or `nil`.
         #
         # ### Example
         #
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$")
-        def self.new: (regexp: (String | Quirks::EcmaRegexp)?) -> RegExp
+        def self.new: (regexp: Native::regexp?) -> RegExp
 
         # The regular expression: its text, as the regex crate's
-        # `Regex::as_str` answers it, or a Quirks::EcmaRegexp. A field of
+        # `Regex::as_str` answers it, a Quirks::EcmaRegexp, or one of your
+        # own class's. A field of
         # the crate's holds a `Result`, so a regular expression that failed
         # to compile raises Error::RegExp here. Mirrors the crate's field.
         #
@@ -134,9 +136,9 @@ module Ferro
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$").regexp # => "^a$"
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: nil).regexp
         #     # raises Ferro::Urlpattern::Error::RegExp: regexp error
-        def regexp: () -> (String | Quirks::EcmaRegexp)
+        def regexp: () -> Native::regexp
 
-        private def to_native: () -> ["RegExp", (String | Quirks::EcmaRegexp)?, nil]
+        private def to_native: () -> ["RegExp", Native::regexp?, nil]
       end
 
       private def self.from_native: (Native::inner_parts parts) -> InnerMatcher

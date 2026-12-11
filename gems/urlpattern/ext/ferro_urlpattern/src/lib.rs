@@ -19,12 +19,17 @@
 //! (`docs/contributors/design/translation.md`, the error rule).
 
 use std::any::Any;
+use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
 
+mod caller;
+
+use caller::{Active, Held};
+
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, IntoValue, RArray,
-    RClass, RModule, RString, Ruby, TryConvert, TypedData, Value,
+    function, method, prelude::*, typed_data::Obj, DataTypeFunctions, Error, ExceptionClass,
+    IntoValue, RArray, RClass, RModule, RString, Ruby, TryConvert, TypedData, Value,
 };
 use regex::Regex;
 use urlpattern::component::Component;
@@ -55,6 +60,19 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
         .map(|message| (*message).to_owned())
         .or_else(|| payload.downcast_ref::<String>().cloned())
         .unwrap_or_else(|| "Box<dyn Any>".to_owned())
+}
+
+/// Runs `operation`, a call into urlpattern, raising what a caller's method
+/// raised inside it, or the base `Error` for a panic.
+fn crate_call<T>(ruby: &Ruby, operation: impl FnOnce() -> T) -> Result<T, Error> {
+    panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| {
+        if payload.is::<caller::Raised>() {
+            if let Some(error) = caller::failure() {
+                return error;
+            }
+        }
+        base_error(ruby, panicked(&Panic(panic_message(payload.as_ref()))))
+    })
 }
 
 /// The message of the `Error` a panic raises
@@ -362,6 +380,18 @@ impl Crossing for Ecma {
     }
 }
 
+/// A caller's regular expression is the object its class's `parse`
+/// answered.
+impl Crossing for Held {
+    fn to_ruby(&self, ruby: &Ruby) -> Value {
+        self.object(ruby)
+    }
+
+    fn from_ruby(_ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        Ok(Self::new(value))
+    }
+}
+
 /// `value` wrapped as its Ruby class and frozen.
 fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
     let object = ruby.obj_wrap(value);
@@ -438,26 +468,88 @@ const fn components<R: RegExp>(pattern: &UrlPattern<R>) -> [&Component<R>; 8] {
 enum Compiled {
     Regex(UrlPattern<Regex>),
     EcmaRegexp(UrlPattern<Ecma>),
+    Caller(UrlPattern<Held>),
+}
+
+/// The caller's regular expressions of `pattern`: each component's, and its
+/// matcher's.
+fn held_in(pattern: &UrlPattern<Held>) -> Vec<&Held> {
+    components(pattern)
+        .into_iter()
+        .flat_map(|component| {
+            let inner = match &component.matcher.inner {
+                InnerMatcher::RegExp { regexp } => regexp.as_ref().ok(),
+                InnerMatcher::Literal { .. } | InnerMatcher::SingleCapture { .. } => None,
+            };
+            [component.regexp.as_ref().ok(), inner]
+        })
+        .flatten()
+        .collect()
 }
 
 /// A compiled pattern, which a Ruby `UrlPattern` holds so that a match
-/// compiles nothing the crate would not.
-#[magnus::wrap(class = "Ferro::Urlpattern::Native::Pattern", free_immediately, size)]
-struct NativePattern(Compiled);
+/// compiles nothing the crate would not, and the number of crate calls
+/// running on it.
+#[derive(TypedData)]
+#[magnus(
+    class = "Ferro::Urlpattern::Native::Pattern",
+    free_immediately,
+    size,
+    mark
+)]
+struct NativePattern {
+    compiled: Compiled,
+    active: Cell<usize>,
+}
 
-/// The regular expression type a Ruby class names, as the Ruby layer
-/// passes its name: `"Regex"` for `String`, the crate's default, or
-/// `"EcmaRegexp"`.
+/// A pattern compiled with a caller's class holds the caller's objects,
+/// which the collector finds through it.
+impl DataTypeFunctions for NativePattern {
+    fn mark(&self, marker: &magnus::gc::Marker) {
+        if let Compiled::Caller(pattern) = &self.compiled {
+            for held in held_in(pattern) {
+                held.mark(marker);
+            }
+        }
+    }
+}
+
+impl NativePattern {
+    /// A pattern with no crate call running on it.
+    const fn new(compiled: Compiled) -> Self {
+        Self {
+            compiled,
+            active: Cell::new(0),
+        }
+    }
+}
+
+/// The regular expression type a Ruby value names: `String`, the crate's
+/// default, `Quirks::EcmaRegexp`, or a caller's own class.
 enum Kind {
     Regex,
     EcmaRegexp,
+    Caller(Value),
 }
 
-/// The `Kind` of `name`.
-fn kind_of(ruby: &Ruby, name: RString) -> Result<Kind, Error> {
+/// The `Kind` of `regexp`, a class.
+fn kind_of(ruby: &Ruby, regexp: Value) -> Result<Kind, Error> {
+    if regexp.equal(ruby.class_string())? {
+        Ok(Kind::Regex)
+    } else if regexp.equal(<Ecma as TypedData>::class(ruby))? {
+        Ok(Kind::EcmaRegexp)
+    } else {
+        Ok(Kind::Caller(regexp))
+    }
+}
+
+/// The `Kind` the Ruby layer names for the components of a pattern:
+/// `"Regex"`, `"EcmaRegexp"`, or `"Caller"`.
+fn kind_named(ruby: &Ruby, name: RString) -> Result<Kind, Error> {
     match name.to_string()?.as_str() {
         "Regex" => Ok(Kind::Regex),
         "EcmaRegexp" => Ok(Kind::EcmaRegexp),
+        "Caller" => Ok(Kind::Caller(ruby.qnil().as_value())),
         other => Err(argument_error(ruby, format!("unknown regexp {other}"))),
     }
 }
@@ -642,7 +734,7 @@ fn generate_segment_wildcard_regexp(ruby: &Ruby, options: RArray) -> Result<Stri
 /// `[pattern, components]`.
 fn parse(
     ruby: &Ruby,
-    regexp: RString,
+    regexp: Value,
     init: RArray,
     syntax: RString,
     ignore_case: bool,
@@ -652,6 +744,9 @@ fn parse(
     match kind_of(ruby, regexp)? {
         Kind::Regex => parse_as(ruby, init, options, Compiled::Regex),
         Kind::EcmaRegexp => parse_as(ruby, init, options, Compiled::EcmaRegexp),
+        Kind::Caller(class) => caller::in_call(ruby, class, || {
+            parse_as(ruby, init, options, Compiled::Caller)
+        }),
     }
 }
 
@@ -662,8 +757,7 @@ fn parse_as<R: Crossing>(
     options: UrlPatternOptions,
     compiled: fn(UrlPattern<R>) -> Compiled,
 ) -> Result<RArray, Error> {
-    let pattern = capture(|| UrlPattern::<R>::parse(init, options))
-        .map_err(|panic| base_error(ruby, panicked(&panic)))?
+    let pattern = crate_call(ruby, || UrlPattern::<R>::parse(init, options))?
         .map_err(|error| raise(ruby, &error))?;
     let values = collect_array(
         ruby,
@@ -671,7 +765,7 @@ fn parse_as<R: Crossing>(
             .into_iter()
             .map(|component| component_value(ruby, component)),
     );
-    let pattern = NativePattern(compiled(pattern));
+    let pattern = NativePattern::new(compiled(pattern));
     Ok(ary![ruby; pattern.into_value_with(ruby), values.as_value()])
 }
 
@@ -682,9 +776,10 @@ fn pattern_from(ruby: &Ruby, regexp: RString, parts: RArray) -> Result<NativePat
     if parts.len() != 8 {
         return Err(argument_error(ruby, "expected eight components".to_owned()));
     }
-    Ok(NativePattern(match kind_of(ruby, regexp)? {
+    Ok(NativePattern::new(match kind_named(ruby, regexp)? {
         Kind::Regex => Compiled::Regex(pattern_of(ruby, parts)?),
         Kind::EcmaRegexp => Compiled::EcmaRegexp(pattern_of(ruby, parts)?),
+        Kind::Caller(_) => Compiled::Caller(pattern_of(ruby, parts)?),
     }))
 }
 
@@ -729,9 +824,7 @@ fn test_on<R: RegExp>(
     pattern: &UrlPattern<R>,
     input: UrlPatternMatchInput,
 ) -> Result<bool, Error> {
-    capture(|| pattern.test(input))
-        .map_err(|panic| base_error(ruby, panicked(&panic)))?
-        .map_err(|error| raise(ruby, &error))
+    crate_call(ruby, || pattern.test(input))?.map_err(|error| raise(ruby, &error))
 }
 
 /// `UrlPattern::exec` on `pattern`: `nil`, or an Array of eight
@@ -742,9 +835,7 @@ fn exec_on<R: RegExp>(
     pattern: &UrlPattern<R>,
     input: UrlPatternMatchInput,
 ) -> Result<Value, Error> {
-    let result = capture(|| pattern.exec(input))
-        .map_err(|panic| base_error(ruby, panicked(&panic)))?
-        .map_err(|error| raise(ruby, &error))?;
+    let result = crate_call(ruby, || pattern.exec(input))?.map_err(|error| raise(ruby, &error))?;
     let Some(result) = result else {
         return Ok(ruby.qnil().as_value());
     };
@@ -785,18 +876,26 @@ impl NativePattern {
     /// `UrlPattern::test`.
     fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
         let input = match_input_of(ruby, input)?;
-        match &rb_self.0 {
+        match &rb_self.compiled {
             Compiled::Regex(pattern) => test_on(ruby, pattern, input),
             Compiled::EcmaRegexp(pattern) => test_on(ruby, pattern, input),
+            Compiled::Caller(pattern) => {
+                let _active = Active::start(&rb_self.active, held_in(pattern));
+                test_on(ruby, pattern, input)
+            }
         }
     }
 
     /// `UrlPattern::exec`.
     fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
         let input = match_input_of(ruby, input)?;
-        match &rb_self.0 {
+        match &rb_self.compiled {
             Compiled::Regex(pattern) => exec_on(ruby, pattern, input),
             Compiled::EcmaRegexp(pattern) => exec_on(ruby, pattern, input),
+            Compiled::Caller(pattern) => {
+                let _active = Active::start(&rb_self.active, held_in(pattern));
+                exec_on(ruby, pattern, input)
+            }
         }
     }
 }
@@ -806,7 +905,7 @@ impl NativePattern {
 /// expression type `regexp` names, answering the init's nine fields.
 fn parse_constructor_string(
     ruby: &Ruby,
-    regexp: RString,
+    regexp: Value,
     pattern: RString,
     base_url: Option<String>,
 ) -> Result<Value, Error> {
@@ -816,11 +915,19 @@ fn parse_constructor_string(
         .transpose()
         .map_err(|error| argument_error(ruby, format!("base_url is no URL: {error}")))?;
     let pattern = pattern.to_string()?;
-    let init = capture(|| match kind {
-        Kind::Regex => UrlPatternInit::parse_constructor_string::<Regex>(&pattern, base_url),
-        Kind::EcmaRegexp => UrlPatternInit::parse_constructor_string::<Ecma>(&pattern, base_url),
-    })
-    .map_err(|panic| base_error(ruby, panicked(&panic)))?
+    let init = match kind {
+        Kind::Regex => crate_call(ruby, || {
+            UrlPatternInit::parse_constructor_string::<Regex>(&pattern, base_url)
+        }),
+        Kind::EcmaRegexp => crate_call(ruby, || {
+            UrlPatternInit::parse_constructor_string::<Ecma>(&pattern, base_url)
+        }),
+        Kind::Caller(class) => caller::in_call(ruby, class, || {
+            crate_call(ruby, || {
+                UrlPatternInit::parse_constructor_string::<Held>(&pattern, base_url)
+            })
+        }),
+    }?
     .map_err(|error| raise(ruby, &error))?;
     Ok(init_value(ruby, &init))
 }
@@ -905,7 +1012,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // keeps no Ruby value in a static. A `Native::Pattern` holds a
     // `UrlPattern<regex::Regex>` or a `UrlPattern<Ecma>`, and a
     // `Quirks::EcmaRegexp` an `Arc<EcmaRegexp>`; each is `Send` and `Sync`
-    // and no method changes it, so sharing one frozen is sound. `rb_ext_ractor_safe`
+    // and no method changes it, so sharing one frozen is sound. A pattern of
+    // a caller's class holds the caller's objects, and neither it nor a
+    // `Native::Call` is `frozen_shareable`, so Ruby refuses to share either
+    // with another Ractor. `rb_ext_ractor_safe`
     // takes a plain flag, called from `Init_` as extension.rdoc:2218-2220
     // asks.
     #[allow(unsafe_code)]
@@ -920,6 +1030,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = gem.define_module("Native")?;
     native
         .define_class("Pattern", ruby.class_object())?
+        .undef_default_alloc_func();
+    native
+        .define_class("Call", ruby.class_object())?
         .undef_default_alloc_func();
     native.define_singleton_method(
         "full_wildcard_regexp_value",
@@ -950,6 +1063,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // main Ractor (docs/contributors/design/translation.md, "Ractors").
     let _ = <NativePattern as TypedData>::class(ruby);
     let _ = <Ecma as TypedData>::class(ruby);
+    let _ = <caller::Call as TypedData>::class(ruby);
     Ok(())
 }
 

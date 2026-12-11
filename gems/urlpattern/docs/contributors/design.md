@@ -18,7 +18,8 @@ Ruby holds the public API, and the extension a private `Native` module
 with three functions, `parse`, `pattern_from`, and
 `parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, and
 two wrapped classes: `Native::Pattern`, which holds a compiled
-`UrlPattern<regex::Regex>` or `UrlPattern<EcmaRegexp>`, and the public
+`UrlPattern<regex::Regex>`, `UrlPattern<EcmaRegexp>`, or a
+`UrlPattern<Held>` of a caller's own class, and the public
 `Quirks::EcmaRegexp`. Each of the three takes the regular expression type
 by name, `"Regex"` or `"EcmaRegexp"`, and runs the crate's generic code
 with that type. Values cross as plain Ruby values: an init as the Array
@@ -51,6 +52,52 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `R` of `Component`, `Matcher`, and `InnerMatcher`, types with no default | no keyword: the `regexp` value is a String or a `Quirks::EcmaRegexp`, and `UrlPattern.new` refuses a component of the wrong type with `TypeError` | a Rust struct literal does not name `R`: Rust infers it from the `regexp` field's value, so in Ruby the value carries it, and the const-generic row gives a type a parameter only where Rust names the type |
 | `R` in `UrlPattern.new` and `with` | no keyword: the components' regular expressions give it, `Quirks::EcmaRegexp` if one of them is one, else `String`, and the native layer refuses the other type with `TypeError` | a Rust struct literal and struct update infer `R` from the fields, and `Data#with` calls `new` with the members alone, so it keeps `R` with no code of the gem's |
 
+## A caller's own class
+
+`ext/ferro_urlpattern/src/caller.rs` implements the crate's `RegExp` for
+`Held`, a caller's object, by calling its Ruby methods. Its comments give
+the sources for each step; what follows is why it is shaped this way.
+
+- **The class lives in fiber-local storage.** `syntax` and `parse` have no
+  receiver, so they read the class from a `Native::Call` that
+  `caller::in_call` stores for the length of the crate call, and puts the
+  previous one back after, so a call inside a callback gets its own. A Rust
+  `thread_local` would be shared by every fiber on the thread: a caller's
+  method that resumes another fiber, as `Enumerator#next` does, could let
+  that fiber's call read this one's class, and a fiber collected while
+  suspended would leave its entry behind. Ruby code can read and replace
+  the key, so nothing in it is trusted for memory: a replaced `Call` can
+  only call a different class.
+- **A raise leaves the crate by unwinding.** A caller's method runs under
+  magnus's `rb_protect`, so its exception, `throw`, or kill comes back as an
+  `Error`; the callback keeps it in a `thread_local` and unwinds to
+  `crate_call` with a `Raised` payload. No Ruby code runs between the two,
+  so no fiber can reach the slot meanwhile, and magnus raises the `Error`,
+  or jumps with its tag, once the crate's frames are gone. Answering the
+  crate a made-up value instead would let it run on with a regular
+  expression that does not exist.
+- **The crate borrows copies the pattern owns.** `matches` and
+  `pattern_string` answer borrows of the text, and a Ruby method answers a
+  new String, so each `Held` keeps the copies it lends, and the one
+  `unsafe` block in the crate gives them the borrow's lifetime. A copy in the
+  `Call` would not do, since Ruby code can replace the `Call`. `Active`
+  counts the calls running on a pattern, and drops the copies when the
+  count returns to zero; a slice of the text would not do either, since a
+  capture of the caller's need not be part of it.
+- **The pattern marks what it holds.** `Native::Pattern` marks each
+  caller's object, pinned, since the copies the Ruby components hold are not
+  the ones the pattern calls once compaction moves them; a test compacts
+  the heap and matches. While the crate parses, the `Call` holds every
+  object `parse` made, wherever the crate keeps it.
+- **The GVL stays held.** Ruby methods need it, and translation.md says why
+  releasing it around the crate and taking it back for each callback is not
+  sound. Another thread may match the same pattern while a callback has
+  released the GVL itself; the crate only reads the pattern.
+
+What it does not do: a fiber that is collected while it waits inside a
+callback never ends its call, so the pattern it was matching keeps the
+copies it lent until the pattern is collected.
+
 ## Inputs urlpattern panics on
 
 Every call into the crate runs under `catch_unwind`, and a panic raises
@@ -65,13 +112,12 @@ The gem binds the root of the crate, `Error`, `UrlPatternOptions`,
 `UrlPatternInit`, `UrlPattern`, `UrlPatternMatchInput`, `UrlPatternResult`,
 and `UrlPatternComponentResult`, and `RegexSyntax`, `Component`, `Matcher`,
 and `InnerMatcher` from the public modules `component`, `matcher`, and
-`parser`, and `EcmaRegexp` from `quirks`, with `regex::Regex` and
-`EcmaRegexp` as `R`. These public items of urlpattern 0.6.0 remain unbound, as
+`parser`, and `EcmaRegexp` from `quirks`, with `regex::Regex`,
+`EcmaRegexp`, or a caller's own class as `R`. These public items of urlpattern 0.6.0 remain unbound, as
 unfinished work, and each has an issue:
 
 | Item | Citation |
 |---|---|
-| the `RegExp` trait for a caller's own class, as `regexp:` and the leading class argument | `src/regexp.rs:3-24` |
 | the rest of the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-176`, `:207-310` |
 | the `parser` module: `FULL_WILDCARD_REGEXP_VALUE`, `Options` and its methods, `PartType`, `PartModifier`, `Part`, `parse_pattern_string` | `src/parser.rs:12-420` |
 | `Matcher#matches` | `src/matcher.rs:44-95` |

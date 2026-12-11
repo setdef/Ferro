@@ -20,12 +20,12 @@ module Ferro
       # A component as `[pattern_string, regexp, group_name_list, matcher, has_regexp_group]`,
       # its `regexp` `nil` for the crate's `Error::RegExp`.
       type component_parts = [String, regexp?, Array[String], matcher_parts, bool]
-      # A regular expression: a `regex::Regex` as its text, or a
-      # Quirks::EcmaRegexp.
-      type regexp = String | Quirks::EcmaRegexp
-      # The name of a regular expression type: `"Regex"` for `String`, or
-      # `"EcmaRegexp"`.
-      type regexp_kind = "Regex" | "EcmaRegexp"
+      # A regular expression: a `regex::Regex` as its text, a
+      # Quirks::EcmaRegexp, or a caller's own.
+      type regexp = String | Quirks::EcmaRegexp | _RegExp
+      # The name of a regular expression type: `"Regex"` for `String`,
+      # `"EcmaRegexp"`, or `"Caller"` for a caller's own class.
+      type regexp_kind = "Regex" | "EcmaRegexp" | "Caller"
       # A match input as its variant's name and its value: an init's
       # fields, or a URL's text.
       type match_input_parts = ["Init", init_parts] | ["Url", String]
@@ -49,9 +49,9 @@ module Ferro
       def self.options: (String kind) -> options_parts
       def self.escape_regexp_string: (options_parts options, String input) -> String
       def self.generate_segment_wildcard_regexp: (options_parts options) -> String
-      def self.parse: (regexp_kind regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
+      def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
       def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> Pattern
-      def self.parse_constructor_string: (regexp_kind regexp, String pattern, String? base_url) -> init_parts
+      def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, String? base_url) -> init_parts
       def self.ecma_syntax: () -> ("Rust" | "EcmaScript")
       def self.ecma_parse: (singleton(Quirks::EcmaRegexp) klass, String pattern, String flags, bool force_eval) -> Quirks::EcmaRegexp?
       def self.ecma_matches: (Quirks::EcmaRegexp regexp, String text) -> Array[String?]?

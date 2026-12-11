@@ -84,7 +84,7 @@ class TestRegExp < Minitest::Test
     assert_raises(Error::RegExp) { Pattern.parse(init(pathname: "/(a(?=b))"), Options.default, regexp: Ecma) }
   end
 
-  def test_a_pattern_refuses_a_regexp_class_that_is_not_bound
+  def test_a_pattern_refuses_a_class_that_does_not_answer_the_trait
     assert_raises(TypeError) { Pattern.parse(init(pathname: "/a"), Options.default, regexp: Object) }
     assert_raises(TypeError) { Pattern.parse(init(pathname: "/a"), Options.default, regexp: Class.new(String)) }
   end

@@ -24,15 +24,20 @@ module Ferro
       end
 
       def self.regexp(value)
-        value.is_a?(Quirks::EcmaRegexp) ? value : text(value)
+        return value if value.is_a?(Quirks::EcmaRegexp)
+        return text(value) if value.nil? || String.try_convert(value)
+        # Answering the trait's methods is all Ruby can check of a type.
+        return _ = value if value.respond_to?(:matches) && value.respond_to?(:pattern_string)
+
+        raise TypeError, "wrong argument type #{value.class} (expected a regular expression)"
       end
 
       def self.regexp_class(value)
         # A Ruby String stands for a regex::Regex, the crate's default.
-        if value.equal?(String) then "Regex"
-        elsif value.equal?(Quirks::EcmaRegexp) then "EcmaRegexp"
-        else raise TypeError, "wrong argument #{value.inspect} (expected String or #{Quirks::EcmaRegexp})"
-        end
+        return _ = value if value.equal?(String) || value.equal?(Quirks::EcmaRegexp)
+        return _ = value if value.respond_to?(:syntax) && value.respond_to?(:parse)
+
+        raise TypeError, "wrong argument #{value.inspect} (expected String, #{Quirks::EcmaRegexp}, or a class that answers syntax and parse)"
       end
 
       def self.url(value)

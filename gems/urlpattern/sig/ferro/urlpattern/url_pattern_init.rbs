@@ -62,8 +62,9 @@ module Ferro
       # regexp
       # :   The regular expression type the crate compiles the protocol
       #     with, to learn whether it matches a special scheme such as
-      #     `https`: `String`, for the regex crate's `Regex`, or
-      #     Quirks::EcmaRegexp. Any other value raises `TypeError`.
+      #     `https`: `String`, for the regex crate's `Regex`;
+      #     Quirks::EcmaRegexp; or a class of your own, as UrlPattern.parse
+      #     takes one. Any other value raises `TypeError`.
       #
       # pattern
       # :   String, the pattern string.

@@ -48,18 +48,36 @@ module Ferro
       def self.text: (Object? value) -> String?
       # `value` as a frozen UTF-8 String, never `nil`.
       def self.text!: (Object? value) -> String
-      # `nil`, `value` if it is a Quirks::EcmaRegexp, or `value` as a frozen
-      # UTF-8 String.
-      def self.regexp: (Object? value) -> (String | Quirks::EcmaRegexp)?
-      # The name the native layer gives the regular expression type
-      # `value`: `"Regex"` for `String`, or `"EcmaRegexp"`.
-      def self.regexp_class: (Object value) -> Native::regexp_kind
+      # `nil`, `value` if it is a Quirks::EcmaRegexp or answers `matches`
+      # and `pattern_string`, or `value` as a frozen UTF-8 String.
+      def self.regexp: (Object? value) -> Native::regexp?
+      # `value`, if it is `String`, Quirks::EcmaRegexp, or a class that
+      # answers `syntax` and `parse`.
+      def self.regexp_class: (Object value) -> UrlPattern::regexp_class
       # `nil`, or a frozen copy of `value`, a Ferro::Url::Url.
       def self.url: (Object? value) -> ::Ferro::Url::Url?
       # `value`, which must be `true` or `false`.
       def self.boolean: (Object? value) -> bool
       # `nil`, or `value`, a one-character String.
       def self.char: (Object? value) -> String?
+    end
+
+    # A caller's own regular expression class, as the crate's `RegExp`
+    # trait has its functions without a receiver. Private to the gem.
+    interface _RegExpClass
+      # The syntax the crate writes the class's regular expressions in.
+      def syntax: () -> RegexSyntax
+      # A regular expression of the class.
+      def parse: (String pattern, String flags, bool force_eval) -> _RegExp
+    end
+
+    # A caller's own regular expression, as the crate's `RegExp` trait has
+    # its methods. Private to the gem.
+    interface _RegExp
+      # The captures of the regular expression in `text`.
+      def matches: (String text) -> Array[String?]?
+      # The regular expression's text.
+      def pattern_string: () -> String
     end
 
     # Makes Ruby resolve the members of each of the gem's `Data` classes

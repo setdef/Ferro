@@ -38,8 +38,9 @@ module Ferro
     #
     # `R` is the regular expression type the pattern compiles with, the
     # `regexp:` keyword of UrlPattern.parse: `String`, which stands for the
-    # regex crate's `Regex` and is the crate's default, or
-    # Quirks::EcmaRegexp. Each component's `regexp` is an instance of it.
+    # regex crate's `Regex` and is the crate's default; Quirks::EcmaRegexp;
+    # or a class of your own, as the crate's `RegExp` trait lets a Rust
+    # caller implement one. Each component's `regexp` is an instance of it.
     # Ruby gives the type no `UrlPattern[R]` spelling, as `Data` takes
     # `[]`, so the keyword stands in for Rust's `UrlPattern::<R>::parse`.
     # UrlPattern.new and `with` take `R` from the values of the
@@ -67,8 +68,8 @@ module Ferro
       @native: Native::Pattern
 
       # The classes a pattern compiles with: `String`, which stands for the
-      # regex crate's `Regex`, or Quirks::EcmaRegexp.
-      type regexp_class = singleton(String) | singleton(Quirks::EcmaRegexp)
+      # regex crate's `Regex`, Quirks::EcmaRegexp, or a caller's own.
+      type regexp_class = singleton(String) | singleton(Quirks::EcmaRegexp) | _RegExpClass
 
       # Parses an init into a pattern. A part the init leaves `nil` matches
       # anything. A pattern string that cannot be read raises a subclass of
@@ -83,8 +84,42 @@ module Ferro
       #
       # regexp
       # :   The regular expression type, the crate's `R`: `String`, the
-      #     default, for the regex crate's `Regex`, or Quirks::EcmaRegexp.
-      #     Any other value raises `TypeError`.
+      #     default, for the regex crate's `Regex`; Quirks::EcmaRegexp; or
+      #     your own class, any object that answers the class methods of
+      #     the crate's `RegExp` trait
+      #     ([src/regexp.rs:3-21](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#3-21)),
+      #     `syntax` and `parse`, whose instances answer `matches` and
+      #     `pattern_string`. Any other value raises `TypeError`.
+      #
+      # ### Your own regular expression class
+      #
+      # The crate calls your class's methods while it parses and matches,
+      # under their names and with the trait's arguments:
+      #
+      # *   `syntax` answers a RegexSyntax, the syntax the crate writes the
+      #     pattern's regular expressions in; anything else raises
+      #     `TypeError`.
+      # *   `parse(pattern, flags, force_eval)` answers a regular
+      #     expression of yours. The crate passes `flags` as `"u"`, or
+      #     `"ui"` to ignore case, and parses a pattern with a regexp group
+      #     a second time with `force_eval` true when `syntax` is
+      #     RegexSyntax::EcmaScript. Raise Error, or a subclass, for the
+      #     crate's `Err(())`: the crate then raises Error::RegExp. Ruby has
+      #     no value to return for "no regular expression", so the raise
+      #     stands for it.
+      # *   `matches(text)` answers an Array of the captures, each a String
+      #     or `nil`, without the whole match, or `nil` if `text` does not
+      #     match; anything else raises `TypeError`.
+      # *   `pattern_string` answers the regular expression's text.
+      #
+      # Any other exception, and a `throw`, from one of these leaves the
+      # call that made the crate call yours, unchanged. Each runs with the
+      # GVL held, in the thread and fiber that called UrlPattern.parse,
+      # UrlPattern#test, or UrlPattern#exec, and may itself call this gem.
+      # The pattern holds your objects, so the garbage collector keeps
+      # them, and Ruby refuses to share it with another Ractor. Its
+      # matching runs through Ruby method calls, where `String` and
+      # Quirks::EcmaRegexp run natively.
       #
       # ### Examples
       #
@@ -99,6 +134,37 @@ module Ferro
       #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default,
       #       regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
       #     ecma.pathname.regexp.pattern_string # => "^/users(?:/([^/]+?))$"
+      #
+      # A class of your own, on Ruby's Regexp:
+      #
+      #     class OnigRegexp
+      #       def self.syntax
+      #         Ferro::Urlpattern::RegexSyntax::Rust
+      #       end
+      #
+      #       def self.parse(pattern, flags, _force_eval)
+      #         new(Regexp.new(pattern, flags.include?("i") ? Regexp::IGNORECASE : nil))
+      #       rescue RegexpError
+      #         raise Ferro::Urlpattern::Error, "#{pattern} is no regular expression"
+      #       end
+      #
+      #       def initialize(regexp)
+      #         @regexp = regexp
+      #       end
+      #
+      #       def matches(text)
+      #         @regexp.match(text)&.captures
+      #       end
+      #
+      #       def pattern_string
+      #         @regexp.source
+      #       end
+      #     end
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/(\\d+)")
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default, regexp: OnigRegexp)
+      #     url = Ferro::Url::Url.parse("https://example.com/users/7")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.groups # => {"0" => "7"}
       def self.parse: (UrlPatternInit init, ?UrlPatternOptions options, ?regexp: regexp_class) -> UrlPattern
 
       # A new pattern from eight components, as a Rust caller builds a
@@ -107,8 +173,9 @@ module Ferro
       #
       # The regular expression type `R` comes from the values of the
       # components' regular expressions, as Rust infers it from a struct
-      # literal's fields: Quirks::EcmaRegexp if one of them is an
-      # EcmaRegexp, else `String`. Regular expressions of two types raise
+      # literal's fields: Quirks::EcmaRegexp if they are EcmaRegexps, the
+      # class of your own regular expressions if they are yours, else
+      # `String`. Regular expressions of two types raise
       # `TypeError`, as Rust refuses components of two `R`. This differs
       # from UrlPattern.parse because Ruby forces it: a `Data` class's
       # `new` takes only its members, so there is no `regexp:` keyword to

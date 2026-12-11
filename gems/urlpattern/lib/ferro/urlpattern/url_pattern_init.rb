@@ -29,7 +29,7 @@ module Ferro
 
       def self.parse_constructor_string(regexp, pattern, base_url)
         base = Arguments.url(base_url)
-        from_native(Native.parse_constructor_string(Arguments.regexp_class(regexp), Arguments.text!(pattern), base&.to_s))
+        from_native(Native.parse_constructor_string(Arguments.regexp_class(_ = regexp), Arguments.text!(pattern), base&.to_s))
       end
 
       def self.from_native(parts)
