@@ -8,19 +8,27 @@
 require "open3"
 require_relative "option_set_check"
 
-# The gate for one gem, while you work on it. The full gate (rake with no
-# arguments) also covers the tooling, the other gems, licensing, RDoc, and
-# the pins every gem must share.
+# The gate for one gem, while you work on it: each task Impact::CHECKS
+# names once for each gem, which is each check the pre-push gate runs for
+# a gem (TestGateAffected holds the list to that), and RuboCop on the
+# gem's folder. The checks that read the whole repository and have no task
+# for one gem are the full gate's alone (rake with no arguments): the
+# tooling's tests, the ban on +untyped+ in signatures, RDoc coverage,
+# REUSE, and the pins every gem must share.
 namespace :gate do
   FERRO_GEMS.each do |gem|
-    desc "Run every check for #{gem.name} alone, its desktop tests included"
+    desc "Run every check of the gate for #{gem.name} alone, its desktop tests included"
     task gem.short_name => [
       "test:allow_desktop",
-      "compile:#{gem.short_name}",
+      "compile:strict:#{gem.short_name}",
       "test:#{gem.short_name}",
-      "rust:#{gem.short_name}",
       "steep:#{gem.short_name}",
+      "rbs:validate:#{gem.short_name}",
       "rbs:parity:#{gem.short_name}",
+      "docs:placement:#{gem.short_name}",
+      "docs:visibility:#{gem.short_name}",
+      "docs:pages:#{gem.short_name}",
+      "rust:#{gem.short_name}",
       "package:check:#{gem.short_name}",
     ] do
       sh "bundle", "exec", "rubocop", gem.dir

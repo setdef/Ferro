@@ -135,6 +135,8 @@ class TestGateAffected < Minitest::Test
       [spec.name, features.sort]
     end.reject { |_, features| features.empty? }
 
+    answers["gate_reaches"] = FERRO_GEMS.to_h { |gem| [gem.short_name, reached.call(["gate:#{gem.short_name}"]).to_a] }
+
     whole = reached.call(["default"])
     answers["unreached"] = FERRO_GEMS.to_h do |gem|
       selection = reached.call(Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks)
@@ -245,6 +247,18 @@ class TestGateAffected < Minitest::Test
   # gem does not, is a check the pre-push gate would skip.
   def test_a_gem_s_selection_reaches_every_task_of_that_gem_the_whole_gate_reaches
     answers.fetch("unreached").each { |gem, tasks| assert_empty tasks, gem }
+  end
+
+  # rake gate:<name> is a contributor's run of what the pre-push gate runs
+  # for that gem, so every task Impact::CHECKS names once for each gem
+  # must be one it reaches. A check that reads the whole repository, with
+  # no task for one gem, is not in it.
+  def test_a_gem_s_own_gate_reaches_every_task_the_gate_names_for_each_gem
+    each_gem = Impact::CHECKS.values.flatten.grep(/%s/).uniq
+
+    answers.fetch("gate_reaches").each do |gem, reached|
+      assert_empty each_gem.map { |name| format(name, gem) } - reached, "rake gate:#{gem} leaves these tasks out"
+    end
   end
 
   # The tooling's tests, and the checks that read only what git tracks
