@@ -98,4 +98,37 @@ class TestDebug < Minitest::Test
   def test_an_url_error_of_a_parse_error_with_no_debug_has_none
     assert_nil Error::Url.new(Ferro::Url::ParseError.new("made by hand")).debug
   end
+
+  def test_the_presets_of_the_parsers_options
+    options = Ferro::Urlpattern::Options
+
+    assert_equal 'Options { delimiter_code_point: None, prefix_code_point: "", regex_syntax: Rust, ignore_case: false }', options.default.debug
+    assert_equal 'Options { delimiter_code_point: Some(\'.\'), prefix_code_point: "", regex_syntax: Rust, ignore_case: false }', options.hostname.debug
+    assert_equal 'Options { delimiter_code_point: Some(\'/\'), prefix_code_point: "/", regex_syntax: Rust, ignore_case: false }', options.pathname.debug
+  end
+
+  def test_the_parsers_options_show_a_character_and_a_string_as_rust_does
+    options = Ferro::Urlpattern::Options.new(
+      delimiter_code_point: "é", prefix_code_point: 'a"', regex_syntax: Ferro::Urlpattern::RegexSyntax::EcmaScript, ignore_case: true
+    )
+
+    assert_equal 'Options { delimiter_code_point: Some(\'é\'), prefix_code_point: "a\\"", regex_syntax: EcmaScript, ignore_case: true }', options.debug
+  end
+
+  def test_a_part_type_and_a_part_modifier_show_their_variants
+    types = %i[FixedText Regexp SegmentWildcard FullWildcard]
+    modifiers = %i[None Optional ZeroOrMore OneOrMore]
+
+    assert_equal types.map(&:to_s), types.map { |name| Ferro::Urlpattern::PartType.const_get(name).debug }
+    assert_equal modifiers.map(&:to_s), modifiers.map { |name| Ferro::Urlpattern::PartModifier.const_get(name).debug }
+  end
+
+  def test_the_parts_of_a_pattern_string
+    parts = Ferro::Urlpattern.parse_pattern_string("/users/:id(\\d+)?", Ferro::Urlpattern::Options.pathname, &:itself)
+
+    assert_equal [
+      'Part { kind: FixedText, value: "/users", modifier: None, name: "", prefix: "", suffix: "" }',
+      'Part { kind: Regexp, value: "\\\\d+", modifier: Optional, name: "id", prefix: "/", suffix: "" }',
+    ], parts.map(&:debug)
+  end
 end

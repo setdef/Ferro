@@ -60,6 +60,8 @@ module Ferro
       def self.component_result_debug: (component_result_parts result) -> String
       def self.result_debug: (Array[component_result_parts] results) -> String
       def self.debug_string: (String text) -> String
+      def self.parser_options_debug: (options_parts options) -> String
+      def self.part_debug: (part_parts part) -> String
       def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
       def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> Pattern
       def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, String? base_url) -> init_parts

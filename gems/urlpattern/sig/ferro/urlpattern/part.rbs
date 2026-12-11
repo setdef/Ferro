@@ -126,6 +126,20 @@ module Ferro
       #     Ferro::Urlpattern.parse_pattern_string("{:id-}", Ferro::Urlpattern::Options.default, &:itself).last.suffix
       #     # => "-"
       attr_reader suffix: String
+
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `Part`
+      # ([src/parser.rs:155](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#155)).
+      #
+      # ### Example
+      #
+      #     part = Ferro::Urlpattern.parse_pattern_string("/users", Ferro::Urlpattern::Options.pathname, &:itself).first
+      #     part.debug
+      #     # => "Part { kind: FixedText, value: \"/users\", modifier: None, name: \"\", prefix: \"\", suffix: \"\" }"
+      def debug: () -> String
+
+      private def to_native: () -> Native::part_parts
     end
 
     #--

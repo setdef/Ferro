@@ -164,7 +164,7 @@ an issue:
 
 | Item | Citation |
 |---|---|
-| `debug`, the crate's `Debug` text, for `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
+| `debug`, the crate's `Debug` text, for `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public

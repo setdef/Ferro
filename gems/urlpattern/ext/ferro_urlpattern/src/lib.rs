@@ -654,6 +654,17 @@ const fn full_wildcard_regexp_value() -> &'static str {
     FULL_WILDCARD_REGEXP_VALUE
 }
 
+/// The `PartType` a variant's name stands for.
+fn part_type_of(ruby: &Ruby, name: &str) -> Result<PartType, Error> {
+    match name {
+        "FixedText" => Ok(PartType::FixedText),
+        "Regexp" => Ok(PartType::Regexp),
+        "SegmentWildcard" => Ok(PartType::SegmentWildcard),
+        "FullWildcard" => Ok(PartType::FullWildcard),
+        other => Err(argument_error(ruby, format!("unknown part type {other}"))),
+    }
+}
+
 /// The `PartModifier` a variant's name stands for.
 fn part_modifier_of(ruby: &Ruby, name: &str) -> Result<PartModifier, Error> {
     match name {
@@ -1187,6 +1198,27 @@ fn debug_string(text: RString) -> Result<String, Error> {
     Ok(format!("{:?}", text.to_string()?))
 }
 
+/// The crate's `Debug` text of a parser `Options`, from the Array
+/// `parser_options_of` reads: `Native.parser_options_debug(options)`.
+fn parser_options_debug(ruby: &Ruby, options: RArray) -> Result<String, Error> {
+    let options = parser_options_of(ruby, options)?;
+    guarded(ruby, || format!("{options:?}"))
+}
+
+/// The crate's `Debug` text of a `Part`, from the Array `part_value` writes:
+/// `Native.part_debug(part)`.
+fn part_debug(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
+    let part = Part {
+        kind: part_type_of(ruby, &parts.entry::<String>(0)?)?,
+        value: parts.entry(1)?,
+        modifier: part_modifier_of(ruby, &parts.entry::<String>(2)?)?,
+        name: parts.entry(3)?,
+        prefix: parts.entry(4)?,
+        suffix: parts.entry(5)?,
+    };
+    guarded(ruby, || format!("{part:?}"))
+}
+
 /// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
 fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
     let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
@@ -1319,6 +1351,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(component_result_debug, 1),
     )?;
     native.define_singleton_method("result_debug", function!(result_debug, 1))?;
+    native.define_singleton_method("parser_options_debug", function!(parser_options_debug, 1))?;
+    native.define_singleton_method("part_debug", function!(part_debug, 1))?;
     native.define_singleton_method("debug_string", function!(debug_string, 1))?;
     native.define_singleton_method("ecma_syntax", function!(ecma_syntax, 0))?;
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;

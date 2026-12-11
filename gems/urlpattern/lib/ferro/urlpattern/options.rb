@@ -50,6 +50,10 @@ module Ferro
         Native.generate_segment_wildcard_regexp(to_native)
       end
 
+      def debug
+        Native.parser_options_debug(to_native)
+      end
+
       private def to_native
         [delimiter_code_point, prefix_code_point, (_ = regex_syntax).__send__(:to_native), ignore_case]
       end

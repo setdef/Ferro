@@ -25,6 +25,10 @@ module Ferro
         freeze
       end
 
+      def debug
+        (_ = @name.to_s)
+      end
+
       FixedText = new(:FixedText)
 
       Regexp = new(:Regexp)

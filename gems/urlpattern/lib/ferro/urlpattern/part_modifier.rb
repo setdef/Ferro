@@ -29,6 +29,10 @@ module Ferro
         Native.part_modifier_display(@name.to_s)
       end
 
+      def debug
+        (_ = @name.to_s)
+      end
+
       None = new(:None)
 
       Optional = new(:Optional)

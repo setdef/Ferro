@@ -38,6 +38,14 @@ module Ferro
         }
         super(**fields)
       end
+
+      def debug
+        Native.part_debug(to_native)
+      end
+
+      private def to_native
+        [kind.debug, value, modifier.debug, name, prefix, suffix]
+      end
     end
 
     #--

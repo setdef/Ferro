@@ -61,6 +61,16 @@ module Ferro
 
       @name: Symbol
 
+      # The variant's name, as the crate's `Debug` text has it: what Rust's
+      # `{:?}` formatting prints. `inspect` stays Ruby's. Mirrors the crate's
+      # `#[derive(Debug)]` on `PartModifier`
+      # ([src/parser.rs:134](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#134)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::ZeroOrMore.debug # => "ZeroOrMore"
+      def debug: () -> ("None" | "Optional" | "ZeroOrMore" | "OneOrMore")
+
       # The crate's `Display` text for the value: `""` for None, and `"?"`,
       # `"*"`, and `"+"` for the others.
       #

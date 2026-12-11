@@ -63,6 +63,16 @@ module Ferro
       FullWildcard: PartType
 
       @name: Symbol
+
+      # The variant's name, as the crate's `Debug` text has it: what Rust's
+      # `{:?}` formatting prints. `inspect` stays Ruby's. Mirrors the crate's
+      # `#[derive(Debug)]` on `PartType`
+      # ([src/parser.rs:125](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#125)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartType::SegmentWildcard.debug # => "SegmentWildcard"
+      def debug: () -> ("FixedText" | "Regexp" | "SegmentWildcard" | "FullWildcard")
     end
 
     #--

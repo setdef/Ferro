@@ -161,6 +161,17 @@ module Ferro
       #     Ferro::Urlpattern::Options.pathname.generate_segment_wildcard_regexp # => "[^/]+?"
       #     Ferro::Urlpattern::Options.default.generate_segment_wildcard_regexp # => ".+?"
       def generate_segment_wildcard_regexp: () -> String
+
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `Options`
+      # ([src/parser.rs:31](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#31)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.pathname.debug
+      #     # => "Options { delimiter_code_point: Some('/'), prefix_code_point: \"/\", regex_syntax: Rust, ignore_case: false }"
+      def debug: () -> String
     end
 
     #--
