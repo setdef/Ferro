@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_tao"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# tao's default features, rwh_06, x11, and dbus. Which features the gem
+# builds in, drops, or offers is still to be sorted, as
+# docs/contributors/design/cargo-features.md asks of every gem
+# (gems/tao/docs/contributors/design.md, "What the gem binds so far").
+tao = "=0.38.0"
+magnus = "0.9.4"
+rb-sys = "0.9.130"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The version tao 0.38.0 locks, for MainThreadMarker: the gem makes tao's
+# own test of the thread before tao's macOS EventLoop::new, which
+# registers its run loop observers before it makes that test
+# (gems/tao/docs/contributors/design.md, "Threads").
+objc2 = "0.6.5"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

@@ -890,4 +890,20 @@ FERRO_GEMS = [
       abort "urlpattern matched \#{id.inspect}" unless id == "123"
       puts "ferro-urlpattern \#{Ferro::Urlpattern::VERSION} loads its extension"
     RUBY
+  FerroGem.new(
+    short_name: "tao",
+    name: "ferro-tao",
+    crate: "ext/ferro_tao",
+    extension: "lib/ferro/tao/ferro_tao",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Tao",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/tao"; print Ferro::Tao.const_get(:Native)::PLATFORM),
+    smoke: <<~RUBY),
+      require "ferro/tao"
+      # The extension loads and names the platform tao was compiled for.
+      platform = Ferro::Tao.const_get(:Native)::PLATFORM
+      abort "the extension names no platform: \#{platform.inspect}" unless %i[linux macos windows].include?(platform)
+      puts "ferro-tao \#{Ferro::Tao::VERSION} loads its extension (\#{platform})"
+    RUBY
 ].freeze

@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    # What the variants of the gem's enums share: each holds its fields
+    # frozen. Each class defines its public methods itself, where its
+    # signature documents them.
+    module Variants
+      # A variant with no fields, such as ControlFlow::Poll: one frozen
+      # instance per variant, made when the gem loads.
+      module Unit
+        @name: Symbol
+
+        private def hold: (Symbol name) -> void
+        private attr_reader name: Symbol
+      end
+
+      # A variant with positional or named fields, frozen with them.
+      module Fields[T < Object]
+        @fields: T
+
+        private def hold: (T fields) -> void
+        private def initialize_copy: (self original) -> void
+      end
+    end
+
+    # std's Instant, as Ruby reads the monotonic clock: a Float of seconds,
+    # as Process.clock_gettime(Process::CLOCK_MONOTONIC) answers
+    # (docs/contributors/design/translation.md, the Instant row). An
+    # Instant crosses to the native layer as a signed count of nanoseconds
+    # from now, which each side reads for itself (ext/ferro_tao/src/raw.rs).
+    module Instants
+      NANOSECONDS: Integer
+
+      def self.now: () -> Float
+      # The Instant `offset` nanoseconds from now.
+      def self.from_offset: (Integer offset) -> Float
+      # The nanoseconds from now to `instant`.
+      def self.offset: (Float instant) -> Integer
+      # `instant` as a Float, or TypeError where it is no Integer, Float, or
+      # Rational, as
+      # Ruby words a conversion it refuses.
+      def self.check: (Object instant) -> Float
+    end
+
+    module ControlFlow
+      I32: Range[Integer]
+
+      class Value
+        include Variants::Unit
+        include ControlFlow
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      # The tagged Array the native layer takes and gives for a control flow:
+      # `[:Poll, 0]`, or `[:WaitUntil, offset]` with the nanoseconds from now.
+      type raw = [Symbol, Integer]
+
+      private def self.from_native: (raw raw) -> ControlFlow
+      private def self.to_native: (Object flow) -> raw
+    end
+
+    module StartCause
+      class Value
+        include Variants::Unit
+        include StartCause
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      class ResumeTimeReached
+        private def self.new: (Float start, Float requested_resume, String debug) -> instance
+        def initialize: (Float start, Float requested_resume, String debug) -> void
+      end
+
+      class WaitCancelled
+        private def self.new: (Float start, Float? requested_resume, String debug) -> instance
+        def initialize: (Float start, Float? requested_resume, String debug) -> void
+      end
+
+      # The tagged Array the native layer gives for a start cause, with tao's
+      # `Debug` text last: `[:Init, 0, nil, "Init"]`, or
+      # `[:WaitCancelled, start, requested_resume, text]` with nanoseconds
+      # from now.
+      type raw = [Symbol, Integer, Integer?, String]
+
+      private def self.from_native: (raw raw) -> StartCause
+    end
+
+    module Event
+      class Value
+        include Variants::Unit
+        include Event
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      class Reopen
+        private def self.new: (bool has_visible_windows) -> instance
+        def initialize: (bool has_visible_windows) -> void
+      end
+
+      # The tagged Array the native layer gives for an event:
+      # `[:LoopDestroyed, nil, false]`, `[:NewEvents, cause, false]`, or
+      # `[:Reopen, nil, has_visible_windows]`.
+      type raw = [Symbol, StartCause::raw?, bool]
+
+      private def self.from_native: (raw raw) -> Event
+    end
+
+    class EventLoopWindowTarget
+      private def self.new: (Native::EventLoopWindowTarget native_target) -> instance
+      def initialize: (Native::EventLoopWindowTarget native_target) -> void
+    end
+
+    class EventLoop
+      def initialize: (Native::EventLoop native) -> void
+      private def initialize_copy: (EventLoop original) -> bot
+    end
+  end
+end

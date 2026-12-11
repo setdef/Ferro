@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# The top-level namespace of ferro-tao.
+#
+# ferro-tao adds one module to it, Ferro::Tao, which opens windows and runs
+# the event loop that delivers their events. Start there. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # Opens windows on Linux, macOS, and Windows, and runs the event loop
+  # that delivers what happens to them.
+  #
+  # A Ruby program that shows a window has to talk to each system's
+  # windowing API in that system's terms: GTK on Linux, AppKit on macOS,
+  # and Win32 on Windows. Each one wants its own calls, its own thread
+  # rules, and its own loop that waits for events. ferro-tao binds
+  # [tao](https://docs.rs/tao/0.38.0/tao/) 0.38.0, the Rust crate that
+  # [Tauri](https://tauri.app/) builds its windows on, which gives all
+  # three one API, under the names tao gives them.
+  #
+  # The gem binds tao a part at a time. This release binds the event loop:
+  #
+  # - EventLoop runs the loop on the main thread, and EventLoopBuilder
+  #   builds one.
+  # - EventLoopWindowTarget is what the loop's block gets to make windows
+  #   with.
+  # - Event is what the loop hands the block, and StartCause says why a
+  #   turn of the loop began.
+  # - ControlFlow is what the block answers: poll, wait, wait until a time,
+  #   or exit.
+  #
+  # tao's windows and its other events are not bound yet.
+  #
+  # ### Threads and the GVL
+  #
+  # tao's event loop belongs to the process's main thread. EventLoop says
+  # what that means in Ruby: which thread may build and use a loop, when
+  # other Ruby threads run while it runs, and what ends it early.
+  #
+  # ### Exceptions
+  #
+  # - `ThreadError`, with tao's text, from EventLoop.new on a thread other
+  #   than the main one, and from a loop used on a thread other than its
+  #   own.
+  # - Ferro::Tao::Error, as `tao panicked: ` and Rust's text, where tao
+  #   panics, such as on Linux with no display.
+  # - What the loop's block raises, from EventLoop#run_return, once the loop
+  #   is down; `TypeError` where the block answers no ControlFlow.
+  # - `NotImplementedError` from EventLoop#run_return, where tao hands the
+  #   loop an event the gem does not bind yet.
+  # - `RuntimeError` for a loop used while it runs, and `IOError` for one
+  #   EventLoop#run used up.
+  #
+  # ### Coming from Rust
+  #
+  # | Rust | Ruby |
+  # |---|---|
+  # | `EventLoop::new()`, `EventLoopBuilder::new().build()` | `EventLoop.new`, `EventLoopBuilder.new.build` |
+  # | `event_loop.run(move \|event, target, control_flow\| { ... })` | `event_loop.run { \|event, target, control_flow\| ... }` |
+  # | `*control_flow = ControlFlow::Wait;` | the block answers `ControlFlow::Wait` |
+  # | `EventLoopExtRunReturn::run_return` | `EventLoop#run_return` |
+  # | `Deref<Target = EventLoopWindowTarget>` | `EventLoop < EventLoopWindowTarget` |
+  # | `Instant` | a Float of seconds on the monotonic clock |
+  # | `std::process::exit` at the end of `run` | Ruby's `exit` |
+  # | a panic | Ferro::Tao::Error, or `ThreadError` for the wrong thread |
+  # | `{:?}` | `debug` |
+  module Tao
+    # The version of this gem, a String such as `"0.1.0"`. It follows
+    # [Semantic Versioning](https://semver.org/) by this gem's Ruby API alone,
+    # and says nothing about the version of the tao crate it binds.
+    #
+    # ### Example
+    #
+    #     Gem::Version.new(Ferro::Tao::VERSION) >= Gem::Version.new("0.1.0") # => true
+    VERSION: String
+  end
+end

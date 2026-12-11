@@ -1,0 +1,183 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: StartCause's docs from tao 0.38.0 src/event.rs:276-307
+    #++
+
+    # Why a turn of the event loop began: the loop started, a deadline
+    # passed, an event came before the deadline, or the loop polls.
+    #
+    # Describes the reason the iteration was started. Event::NewEvents
+    # carries one at the start of each turn, so a program that answered
+    # ControlFlow::WaitUntil can tell whether its time came or an event
+    # woke it early.
+    #
+    # The times are readings of the monotonic clock in seconds, as
+    # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers them, which is
+    # what Rust's `Instant` stands for in Ruby. The gem reads them from
+    # Rust's `Instant` when tao hands it the event, through a reading of
+    # each clock taken then, so a time can differ from what Rust holds by
+    # the microseconds between the two readings.
+    #
+    # Each value is frozen, compares with `==` by variant and fields, and is
+    # its own copy, as tao's `StartCause` is `Copy`. `eql?` and `hash` are
+    # Ruby's identity, since tao derives no `Hash` for it. tao marks
+    # `ResumeTimeReached` and `WaitCancelled` `#[non_exhaustive]`, so no code
+    # outside tao builds one, and their `new` is private.
+    #
+    # tao's [`StartCause`](https://docs.rs/tao/0.38.0/tao/event/enum.StartCause.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Example
+    #
+    #     event_loop.run_return do |event, _target, _control_flow|
+    #       case event
+    #       in Ferro::Tao::Event::NewEvents[Ferro::Tao::StartCause::ResumeTimeReached] then puts "tick"
+    #       else
+    #       end
+    #       Ferro::Tao::ControlFlow::WaitUntil.new(Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1)
+    #     end
+    module StartCause
+      @debug: String?
+      @name: Symbol?
+
+      # Sent if the time specified by `ControlFlow::WaitUntil` has been
+      # reached.
+      #
+      # ### Example
+      #
+      #     case cause
+      #     in Ferro::Tao::StartCause::ResumeTimeReached(requested_resume:) then requested_resume # => 12.5
+      #     end
+      class ResumeTimeReached
+        include Variants::Fields[{ start: Float, requested_resume: Float }]
+        include StartCause
+
+        # When the turn began, in seconds on the monotonic clock.
+        #
+        # ### Example
+        #
+        #     cause.start # => 12.5003
+        def start: () -> Float
+
+        # The time the `WaitUntil` asked for, in seconds on the monotonic
+        # clock.
+        #
+        # ### Example
+        #
+        #     cause.requested_resume # => 12.5
+        def requested_resume: () -> Float
+
+        # The fields by name, for pattern matching; `keys` limits them.
+        #
+        # ### Example
+        #
+        #     cause.deconstruct_keys([:start]) # => {start: 12.5003}
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, Float]
+
+        # Whether `other` is a `ResumeTimeReached` with equal times, as tao's
+        # derived `PartialEq` compares.
+        #
+        # ### Example
+        #
+        #     cause == cause.dup # => true
+        def ==: (Object other) -> bool
+      end
+
+      # Sent if the OS has new events to send to the window, after a wait was
+      # requested. Contains the moment the wait was requested and the resume
+      # time, if requested.
+      #
+      # ### Example
+      #
+      #     case cause
+      #     in Ferro::Tao::StartCause::WaitCancelled(requested_resume: nil) then "woken while it waited"
+      #     end
+      class WaitCancelled
+        include Variants::Fields[{ start: Float, requested_resume: Float? }]
+        include StartCause
+
+        # When the turn began, in seconds on the monotonic clock.
+        #
+        # ### Example
+        #
+        #     cause.start # => 12.2
+        def start: () -> Float
+
+        # The time a `WaitUntil` asked for, in seconds on the monotonic
+        # clock, or `nil` after a `Wait`.
+        #
+        # ### Example
+        #
+        #     cause.requested_resume # => nil after ControlFlow::Wait
+        def requested_resume: () -> Float?
+
+        # The fields by name, for pattern matching; `keys` limits them.
+        #
+        # ### Example
+        #
+        #     cause.deconstruct_keys(nil) # => {start: 12.2, requested_resume: nil}
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, Float?]
+
+        # Whether `other` is a `WaitCancelled` with equal times, as tao's
+        # derived `PartialEq` compares.
+        #
+        # ### Example
+        #
+        #     cause == cause.dup # => true
+        def ==: (Object other) -> bool
+      end
+
+      # Sent if the event loop is being resumed after the loop's control flow
+      # was set to `ControlFlow::Poll`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::StartCause::Poll.debug # => "Poll"
+      Poll: StartCause
+
+      # Sent once, immediately after `run` is called. Indicates that the loop
+      # was just initialized.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Event::NewEvents.new(Ferro::Tao::StartCause::Init).debug # => "NewEvents(Init)"
+      Init: StartCause
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text. A variant with times holds Rust's `Instant`s as
+      # Rust printed them on this system when tao handed the event over.
+      #
+      # ### Examples
+      #
+      #     Ferro::Tao::StartCause::Init.debug # => "Init"
+      #     cause.debug # => "WaitCancelled { start: Instant { tv_sec: 12, tv_nsec: 200000000 }, requested_resume: None }" on Linux
+      def debug: () -> String
+
+      # The value itself, as tao's `StartCause` is `Copy`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::StartCause::Init.dup.equal?(Ferro::Tao::StartCause::Init) # => true
+      def dup: () -> self
+
+      # The value itself, as tao's `StartCause` is `Copy`; `freeze: false`
+      # raises `ArgumentError`, since the value is frozen.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::StartCause::Init.clone(freeze: false) # raises ArgumentError
+      def clone: (?freeze: bool?) -> self
+    end
+  end
+end
