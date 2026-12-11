@@ -48,7 +48,7 @@ is.
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | a parameter `impl Into<T>` for a type `T` of the crate's | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class |
 | a trait of another crate that the crate implements for its types (miette's `Diagnostic`, serde's `de::Error`) | each trait method is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default; no module is named for the trait. A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class: a span is a `Range`, a fieldless enum a `Symbol`, a struct a `Hash` of its fields by name, a data-holding enum as serde's default form writes it (`:Seq`, `{Bool: true}`), and a trait object the Ruby counterpart of the value behind it, or a `Hash` of the trait's answers, keyed by method name with `message` for its `Display` text, where that type has no class. A parameter of such a type takes the same value. A method with a public field's name is the class method the field-and-method row gives. A method whose answer no Ruby value can hold is impossible to bind |
-| a trait the crate defines for a caller to implement (urlpattern's `RegExp`) | any Ruby object that answers the trait's methods, under their names; no module is named for the trait. A crate's own implementation of it, for a type of its own or of another crate, is bound with the rest: `regex::Regex` is the default, and a crate's concrete implementation, such as urlpattern's `quirks::EcmaRegexp`, is its own class. A Ruby object that a native value holds stays reachable by the garbage collector, as ADR 003's consequence on magnus has it, and a panic or a Ruby exception inside one of its methods follows [the error rule](#the-error-rule) |
+| a trait the crate defines for a caller to implement (urlpattern's `RegExp`) | any Ruby object that answers the trait's methods, under their names; no module is named for the trait. A crate's own implementation of it, for a type of its own or of another crate, is bound with the rest: `regex::Regex` is the default, and a crate's concrete implementation, such as urlpattern's `quirks::EcmaRegexp`, is its own class. A Ruby object that a native value holds stays reachable by the garbage collector, as ADR 003's consequence on magnus has it, and a panic or a Ruby exception inside one of its methods follows [the error rule](#the-error-rule). Where a trait method answers `Result<_, ()>`, the gem's base `Error`, or a subclass, raised from the Ruby method is the crate's `Err(())`; any other exception, and any exception from a method that has no `Err` to answer, propagates as itself |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -88,6 +88,15 @@ default form for an enum (serde_derive's externally tagged form) is the
 one every serde format already writes. A trait method whose answer has
 behavior no Ruby value has, such as a handle only the other crate takes,
 is impossible to bind.
+
+A caller's method signals the crate's `Err(())` by raising the gem's
+`Error`, the class the gem raises for an `Err(())` it answers, so a class
+that delegates to the gem's own implementation, such as
+`Quirks::EcmaRegexp.parse`, passes the error back unchanged. Any other
+`StandardError` would have done as well, but then a bug inside the
+caller's method, such as a `NoMethodError`, would become the crate's
+error; and a Ruby method does not report a failed constructor by
+answering `nil` or `false`.
 
 A method that only makes a borrowing type owning changes nothing in
 Ruby, where a String is always owned; it is bound all the same, because
