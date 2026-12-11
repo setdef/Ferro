@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-11
+
 ### Fixed
 
 - On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, `ImageData.new` takes bytes of `2**31 - 1`, the longest String there, and `ImageData#into_owned_bytes` copies them, where each ended the process. `ImageData` keeps a frozen binary `String` that is a subclass's instance, or has instance variables, as a copy of its own.
@@ -191,7 +193,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.3...HEAD
+[0.8.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.0
