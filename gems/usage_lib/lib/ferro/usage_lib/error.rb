@@ -33,6 +33,18 @@ module Ferro
         extend ErrorVariant
         include ErrorVariant::Methods
 
+        def self.from(source)
+          case source
+          when UsageLib::Miette::MietteError then Miette.new(source)
+          when SystemCallError, IOError then IO.new(_ = source)
+          when EnumParseError then Strum.new(source)
+          when ::String then FromUtf8Error.new(source)
+          else
+            raise TypeError, "wrong argument type #{source.class} (expected Ferro::UsageLib::Miette::MietteError, " \
+              "SystemCallError, IOError, Ferro::UsageLib::Error::EnumParseError, or String)"
+          end
+        end
+
         def code
           diagnosis.code
         end

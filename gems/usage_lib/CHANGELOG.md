@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Error::UsageErr.from`, usage-lib's `From` impls for `UsageErr`. It takes a `Miette::MietteError`, a `SystemCallError` or `IOError`, an `Error::EnumParseError`, or a binary String that is not UTF-8, and answers the variant that holds it: `UsageErr::Miette`, `IO`, `Strum`, or `FromUtf8Error`. Any other class raises `TypeError`. The impls from Tera's error and from the `#[doc(hidden)]` `KdlError` have no Ruby source, so they stay unbound.
 - `max` and `min` on `SpecCommandEffect` and `Framing`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do. An argument of another class raises `TypeError`.
 
 ### Changed

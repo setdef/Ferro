@@ -133,6 +133,8 @@ module Ferro
       # enumeration `#[non_exhaustive]`, so a later usage-lib can add variants:
       # this gem raises UsageErr itself for one it does not know, and
       # `UsageErr.new` raises `TypeError`, since no variant stands for it.
+      # `UsageErr.from` makes the variant that holds a given error, as
+      # usage-lib's `From` impls do.
       #
       # usage-lib gives `UsageErr` miette's `Diagnostic` trait, the methods
       # miette's handlers call to render a report, and the gem binds them on
@@ -187,6 +189,64 @@ module Ferro
                         source_code: String | ::Ferro::UsageLib::Miette::NamedSource | nil,
                         labels: Enumerator[labeled_span, void]?, related: Enumerator[report, void]?,
                         diagnostic_source: report? }
+
+        # The variant that holds `source`, as usage-lib's `From` impls make one
+        # for the variants whose field has a Ruby value. Rust's `UsageErr::from`
+        # picks the impl by the type of its argument, and Ruby picks by class:
+        #
+        # | `source` | Rust's `From` impl | Answers |
+        # |---|---|---|
+        # | Miette::MietteError | `From<MietteError>` | Miette |
+        # | `SystemCallError` or `IOError` | `From<std::io::Error>` | IO |
+        # | Error::EnumParseError | `From<EnumParseError>` | Strum |
+        # | a binary String that is not UTF-8 | `From<FromUtf8Error>` | FromUtf8Error |
+        #
+        # The variant's field is `source` itself, and the message is the
+        # variant's. Any other class raises `TypeError`, as does a String that
+        # is UTF-8, since Rust's `FromUtf8Error` holds bytes that are not. The
+        # method answers the same variant for whichever subclass receives it,
+        # since Rust's `UsageErr::from` is the enumeration's, not a variant's.
+        #
+        # usage-lib has two more impls the gem leaves unbound, `From<tera::Error>`
+        # (only with usage-lib's `tera` feature, which `cli-help` turns on) and
+        # `From<KdlError>`, because no Ruby value stands for either source: Tera's
+        # error is a type of a crate no Ferro gem binds, and `KdlError` is a type
+        # in a `#[doc(hidden)]` module. UsageErr::TeraError and
+        # UsageErr::KdlError come only from usage-lib's calls.
+        #
+        # Mirrors the `#[from]` fields of `UsageErr`
+        # ([src/error.rs:77](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#77),
+        # [:80](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#80),
+        # [:83](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#83), and
+        # [:86](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#86)), through thiserror's
+        # derive.
+        #
+        # source
+        # :   Miette::MietteError, `SystemCallError`, `IOError`,
+        #     Error::EnumParseError, or a binary String that is not UTF-8.
+        #
+        # ### Example
+        #
+        # Each source lands in the variant that holds it:
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr.from(Ferro::UsageLib::Error::EnumParseError.new("maybe"))
+        #     error.class # => Ferro::UsageLib::Error::UsageErr::Strum
+        #     error.message # => "invalid enum value `maybe`"
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr.from("deploy \xFF".b)
+        #     error.class # => Ferro::UsageLib::Error::UsageErr::FromUtf8Error
+        #     error.message # => "invalid utf-8 sequence of 1 bytes from index 7"
+        #
+        # A message is no source, and a String of valid UTF-8 has no
+        # `FromUtf8Error` to stand for:
+        #
+        #     # Wrong: a String that is UTF-8 is no FromUtf8Error.
+        #     Ferro::UsageLib::Error::UsageErr.from("no such file")
+        #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::FromUtf8Error has no Rust value for these fields
+        #
+        #     Ferro::UsageLib::Error::UsageErr.from(nil)
+        #     # raises TypeError: wrong argument type NilClass (expected Ferro::UsageLib::Miette::MietteError, SystemCallError, IOError, Ferro::UsageLib::Error::EnumParseError, or String)
+        def self.from: (::Ferro::UsageLib::Miette::MietteError | SystemCallError | IOError | ::Ferro::UsageLib::Error::EnumParseError | ::String source) -> UsageErr
 
         # A code that names the kind of fault, to look it up by: `usage::file`
         # for FileError, `usage::shell` for ShellError, and `nil` for every

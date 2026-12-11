@@ -119,6 +119,53 @@ class TestError < Minitest::Test
     assert_raises(ArgumentError) { E::UsageErr::MissingGroup.new(group: "g", members: "a", extra: 1) }
   end
 
+  # usage-lib 7.6.0 derives `From` for the four variants whose field has a
+  # Ruby value (src/error.rs:77, :80, :83, :86); the table's `From` row makes
+  # each a class method, and the rows for the field's types say what it takes.
+  def test_from_makes_the_variant_that_holds_the_source
+    cause = M::MietteError.new("bad")
+    word = E::EnumParseError.new("maybe")
+    missing = Errno::ENOENT.new("spec.kdl")
+    failed = IOError.new("closed stream")
+    made = {
+      E::UsageErr::Miette => E::UsageErr.from(cause),
+      E::UsageErr::Strum => E::UsageErr.from(word),
+      E::UsageErr::IO => E::UsageErr.from(missing),
+      E::UsageErr::FromUtf8Error => E::UsageErr.from("deploy \xFF".b),
+    }
+
+    made.each { |variant, error| assert_instance_of variant, error }
+    assert_same cause, made.fetch(E::UsageErr::Miette).to_a.first
+    assert_same word, made.fetch(E::UsageErr::Strum).to_a.first
+    assert_same missing, made.fetch(E::UsageErr::IO).to_a.first
+    assert_equal ["deploy \xFF".b], made.fetch(E::UsageErr::FromUtf8Error).to_a
+    assert_equal "Invalid usage config: bad", made.fetch(E::UsageErr::Miette).message
+    assert_equal "invalid enum value `maybe`", made.fetch(E::UsageErr::Strum).message
+    assert_equal E::UsageErr::IO.new(missing).message, made.fetch(E::UsageErr::IO).message
+    assert_equal "invalid utf-8 sequence of 1 bytes from index 7", made.fetch(E::UsageErr::FromUtf8Error).message
+    assert_same failed, E::UsageErr.from(failed).to_a.first
+  end
+
+  def test_from_takes_what_each_source_type_stands_for_and_no_other_class
+    [nil, 1, :bad, ArgumentError.new("x"), E::UsageErr::MissingArg.new("x"), E.new("x")].each do |other|
+      error = assert_raises(TypeError, other.inspect) { E::UsageErr.from(other) }
+
+      assert_match(/\Awrong argument type #{other.class} \(expected /, error.message)
+    end
+  end
+
+  # Rust's FromUtf8Error holds bytes that are not UTF-8, so a String that is
+  # UTF-8 stands for no value.
+  def test_from_refuses_a_string_that_is_utf8
+    assert_raises(TypeError) { E::UsageErr.from("valid utf-8") }
+  end
+
+  def test_from_answers_the_same_variant_whichever_class_receives_it
+    cause = M::MietteError.new("bad")
+
+    assert_instance_of E::UsageErr::Miette, E::UsageErr::MissingArg.from(cause)
+  end
+
   def test_an_error_no_rust_value_stands_for_raises_type_error
     assert_raises(TypeError) { E::UsageErr.new }
     assert_raises(TypeError) { E::UsageErr::TeraError.new(nil) } if U::FEATURES.include?("cli-help")

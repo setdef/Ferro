@@ -98,6 +98,7 @@ deferral.
 | `__spec_flag_attr!`, `__spec_arg_attr!`, `__spec_cmd_attr!` | `src/macros.rs:129`, `:207`, `:279` | `#[doc(hidden)]` helpers of the macros |
 | `spec::helpers::NodeHelper` | `src/spec/helpers.rs:119-203` | its fields and methods are `pub(crate)`, and its constructor takes the private `ParsingContext` |
 | `Diagnostic` and std's `Error` for the `kdl` module's `KdlError` and `KdlDiagnostic`, and `Error` for `shell_words::ParseError` | `src/kdl/error.rs:52-63`, `:91-118` | impls on `#[doc(hidden)]` types; what they answer reaches Ruby through `UsageErr#related` |
+| `From<KdlError> for UsageErr` | `src/error.rs:92-93` | `#[from]` on a field of the `#[doc(hidden)]` `kdl` module's type, so no Ruby value is a source; `UsageErr::KdlError`, the variant, is bound, and only usage-lib makes one |
 | the model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1249`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | they convert into the hidden `kdl` module's type |
 
 ### Rust machinery
@@ -117,3 +118,4 @@ These have no meaning in Ruby, so nothing in Ruby stands for them:
 | usage-lib 7.6.0 | Citation | Why |
 |---|---|---|
 | `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers a place inside an enum variant's payload, which the translation table's row for such a method calls impossible; Ruby code writes a new `ParseValue` into the output instead |
+| `From<tera::Error> for UsageErr` | `src/error.rs:88-90` | with usage-lib's `tera` feature (which `cli-help` turns on), `#[from]` on a field of tera's `Error`, a type of another crate that usage-lib does not re-export and no Ferro gem binds, so the translation table's row for such an impl calls it impossible; `UsageErr::TeraError`, the variant, is bound and holds `nil`, and only usage-lib makes one |
