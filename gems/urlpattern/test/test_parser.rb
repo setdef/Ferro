@@ -17,6 +17,7 @@ class TestParser < Minitest::Test
   Type = Urlpattern::PartType
   Modifier = Urlpattern::PartModifier
   Syntax = Urlpattern::RegexSyntax
+  Part = Urlpattern::Part
   ParserOptions = Urlpattern::Options
 
   # What the crate's `escape_regexp_string` asserts of its input
@@ -158,5 +159,163 @@ class TestParser < Minitest::Test
 
   private def fields(options)
     options.to_h.values
+  end
+
+  def test_a_part_holds_the_crates_six_fields_in_its_order
+    part = Part.new(kind: Type::Regexp, value: "\\d+", modifier: Modifier::OneOrMore, name: "id", prefix: "/", suffix: "-")
+
+    assert_equal %i[kind value modifier name prefix suffix], part.to_h.keys
+    assert_equal [Type::Regexp, "\\d+", Modifier::OneOrMore, "id", "/", "-"], part.to_h.values
+    assert_predicate part, :frozen?
+    assert_predicate part.value, :frozen?
+    assert_equal "", part.with(name: String.new).name
+    assert_raises(ArgumentError) { Part.new(kind: Type::Regexp) }
+  end
+
+  def test_a_part_checks_each_field
+    part = Part.new(kind: Type::FixedText, value: "/", modifier: Modifier::None, name: "", prefix: "", suffix: "")
+
+    assert_raises(TypeError) { part.with(kind: :FixedText) }
+    assert_raises(TypeError) { part.with(modifier: "") }
+    assert_raises(TypeError) { part.with(value: nil) }
+    assert_raises(TypeError) { part.with(name: nil) }
+    assert_raises(TypeError) { part.with(prefix: 1) }
+    assert_raises(TypeError) { part.with(suffix: nil) }
+  end
+
+  # The crate derives only Debug for Part (src/parser.rs:154), so a part is
+  # equal to itself alone.
+  def test_a_part_is_equal_to_itself_alone
+    fields = { kind: Type::FixedText, value: "/", modifier: Modifier::None, name: "", prefix: "", suffix: "" }
+    part = Part.new(**fields)
+
+    assert_equal part, part
+    refute_equal part, Part.new(**fields)
+    assert_equal 1, { part => 1 }[part]
+    assert_predicate part.dup, :frozen?
+  end
+
+  # src/parser.rs:368-448, by the standard's "parse a pattern string".
+  def test_a_pattern_string_is_cut_into_its_parts
+    assert_equal [part(Type::FixedText, "/foo"), part(Type::SegmentWildcard, "", name: "id", prefix: "/")], hashes(parts("/foo/:id"))
+    assert_equal [part(Type::FixedText, "/foo"), part(Type::SegmentWildcard, "", name: "id", prefix: "/", modifier: Modifier::Optional)], hashes(parts("/foo/:id?"))
+    assert_equal [part(Type::FixedText, "/a"), part(Type::Regexp, "\\d+", name: "0", prefix: "/")], hashes(parts("/a/(\\d+)"))
+    assert_equal [part(Type::FixedText, "/a"), part(Type::FullWildcard, "", name: "0", prefix: "/")], hashes(parts("/a/*"))
+    assert_equal [part(Type::SegmentWildcard, "", name: "a", prefix: "/", modifier: Modifier::ZeroOrMore)], hashes(parts("/:a*"))
+    assert_equal [part(Type::FixedText, "/b", modifier: Modifier::Optional)], hashes(parts("{/b}?"))
+    found = hashes(parts("/a{-:b}+c"))
+
+    assert_equal [part(Type::FixedText, "/a"), part(Type::SegmentWildcard, "", name: "b", prefix: "-", modifier: Modifier::OneOrMore), part(Type::FixedText, "c")], found
+    assert_equal [], parts("")
+  end
+
+  def test_the_options_decide_what_a_group_is
+    assert_equal [Type::Regexp], parts("/(.+?)").map(&:kind)
+    assert_equal [Type::SegmentWildcard], parts("/([^/]+?)").map(&:kind)
+    assert_equal [Type::FullWildcard], parts("/(.*)").map(&:kind)
+    assert_equal [Type::FixedText, Type::SegmentWildcard], parts("/(.+?)", ParserOptions.default).map(&:kind)
+    assert_equal [Type::SegmentWildcard], parts("/([^\\/]+?)", ParserOptions.pathname.with(regex_syntax: Syntax::EcmaScript)).map(&:kind)
+    assert_equal [part(Type::FixedText, "a."), part(Type::SegmentWildcard, "", name: "b"), part(Type::FixedText, ".c")], hashes(parts("a.:b.c", ParserOptions.hostname))
+  end
+
+  def test_text_that_is_not_ascii_is_a_pattern_string_like_any_other
+    assert_equal [part(Type::FixedText, "/é")], hashes(parts("/é"))
+  end
+
+  # The crate hands its callback each piece of text it writes into a part
+  # (src/parser.rs:178-239): the fixed text, then a group's prefix and
+  # suffix. It uses what the callback answers.
+  def test_the_callback_encodes_each_piece_of_text_in_order
+    seen = []
+    found = parts("/foo/:id") do |text|
+      seen << text
+      text.upcase
+    end
+
+    assert_equal ["/foo", "/", ""], seen
+    assert_equal [part(Type::FixedText, "/FOO"), part(Type::SegmentWildcard, "", name: "id", prefix: "/")], hashes(found)
+    seen.clear
+    parts("{a:b-}?c", ParserOptions.default) { |text| text.tap { seen << text } }
+
+    assert_equal ["a", "-", "c"], seen
+  end
+
+  def test_the_callback_is_a_block_or_a_callable_and_not_both
+    shout = :upcase.to_proc
+    path = ParserOptions.pathname
+
+    assert_equal "/FOO", Urlpattern.parse_pattern_string("/foo", path, shout).first.value
+    assert_equal "/f00", Urlpattern.parse_pattern_string("/foo", path, -> (text) { text.tr("o", "0") }).first.value
+    assert_equal "/FOO", Urlpattern.parse_pattern_string("/foo", path, method(:upcased)).first.value
+    assert_raises(ArgumentError) { Urlpattern.parse_pattern_string("/foo", path, shout, &shout) }
+    assert_raises(ArgumentError) { Urlpattern.parse_pattern_string("/foo", path) }
+    assert_raises(TypeError) { Urlpattern.parse_pattern_string("/foo", path, 1) }
+  end
+
+  def test_the_callback_answers_a_string_or_raises_type_error
+    assert_raises(TypeError) { parts("/foo") { nil } }
+    assert_raises(TypeError) { parts("/foo") { 1 } }
+    assert_equal "/foo", parts("/foo") { |text| Struct.new(:to_str).new(text) }.first.value
+  end
+
+  def test_an_exception_the_callback_raises_reaches_the_caller_unchanged
+    boom = RuntimeError.new("boom")
+    calls = 0
+    raised = assert_raises(RuntimeError) do
+      parts("/foo/:id") do |_text|
+        calls += 1
+        raise boom
+      end
+    end
+
+    assert_same boom, raised
+    assert_equal 1, calls
+    crate_error = Error::BaseUrlRequired.new
+    assert_same crate_error, assert_raises(Error::BaseUrlRequired) { parts("/foo") { raise crate_error } }
+    assert_equal :stopped, parts("/foo") { break :stopped }
+    assert_equal :thrown, catch(:out) { parts("/foo") { throw :out, :thrown } }
+  end
+
+  def test_a_pattern_string_the_crate_refuses_raises_the_crates_error
+    assert_equal "parser error: pattern contains duplicate name a", assert_raises(Error::Parser) { parts("/:a/:a") }.message
+    assert_equal "parser error: expected token Close, found '' of type End", assert_raises(Error::Parser) { parts("/{") }.message
+    assert_equal "tokenizer error: invalid name; must be at least length 1 (at char 1)", assert_raises(Error::Tokenizer) { parts("/:") }.message
+    assert_kind_of Error::Tokenizer, assert_raises(Error) { parts("/(?:a)") }
+  end
+
+  def test_the_arguments_are_checked_before_the_crate_is_called
+    called = false
+    assert_raises(TypeError) { Urlpattern.parse_pattern_string("/", Urlpattern::UrlPatternOptions.default) { called = true } }
+    assert_raises(TypeError) { Urlpattern.parse_pattern_string(nil, ParserOptions.pathname) { called = true } }
+    refute called
+  end
+
+  # The crate escapes the delimiter to build the segment wildcard, and
+  # panics on one that is not ASCII (src/parser.rs:77, 112, 380), so the
+  # gem refuses it before it calls the crate or the callback.
+  def test_a_delimiter_that_is_not_ascii_is_refused_before_the_crate_or_the_callback
+    called = false
+    options = ParserOptions.pathname.with(delimiter_code_point: "é")
+    error = assert_raises(ArgumentError) { Urlpattern.parse_pattern_string("/a", options) { called = true } }
+
+    assert_equal NOT_ASCII, error.message
+    refute called
+  end
+
+  # What `Part#to_h` answers for a part with these fields.
+  private def part(kind, value, name: "", prefix: "", suffix: "", modifier: Modifier::None)
+    { kind:, value:, modifier:, name:, prefix:, suffix: }
+  end
+
+  private def upcased(text)
+    text.upcase
+  end
+
+  private def hashes(parts)
+    parts.map(&:to_h)
+  end
+
+  private def parts(input, options = ParserOptions.pathname, &callback)
+    Urlpattern.parse_pattern_string(input, options, &(callback || :itself.to_proc))
   end
 end

@@ -15,6 +15,9 @@ module Ferro
       # `Options` as `[delimiter_code_point, prefix_code_point, regex_syntax,
       # ignore_case]`, the syntax as its name.
       type options_parts = [String?, String, "Rust" | "EcmaScript", bool]
+      # A `Part` as `[kind, value, modifier, name, prefix, suffix]`, the kind
+      # and the modifier as their variants' names.
+      type part_parts = [("FixedText" | "Regexp" | "SegmentWildcard" | "FullWildcard"), String, ("None" | "Optional" | "ZeroOrMore" | "OneOrMore"), String, String, String]
       # A matcher as `[prefix, suffix, inner, ignore_case]`.
       type matcher_parts = [String, String, inner_parts, bool]
       # A component as `[pattern_string, regexp, group_name_list, matcher, has_regexp_group]`,
@@ -49,6 +52,7 @@ module Ferro
       def self.options: (String kind) -> options_parts
       def self.escape_regexp_string: (options_parts options, String input) -> String
       def self.generate_segment_wildcard_regexp: (options_parts options) -> String
+      def self.parse_pattern_string: (String input, options_parts options, ^(String) -> String encode) -> Array[part_parts]
       def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
       def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> Pattern
       def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, String? base_url) -> init_parts

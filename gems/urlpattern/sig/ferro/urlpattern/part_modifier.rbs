@@ -14,7 +14,8 @@ module Ferro
     # How many times a piece of a pattern string may repeat.
     #
     # In `/users/:id?`, the `?` makes the group optional, and `*` and `+`
-    # make a group repeat. PartModifier names the four possibilities, and
+    # make a group repeat. PartModifier names the four possibilities, one
+    # for each Part's #modifier, and
     # #to_s answers the character that writes each, so a caller that
     # rebuilds a pattern string can write it back. The four values are the
     # only ones, frozen and shared, so compare them with `==`. They are

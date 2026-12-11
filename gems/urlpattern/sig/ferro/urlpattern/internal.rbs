@@ -58,6 +58,9 @@ module Ferro
       def self.url: (Object? value) -> ::Ferro::Url::Url?
       # `value`, which must be `true` or `false`.
       def self.boolean: (Object? value) -> bool
+      # `callable` or `block`, whichever was given, one only, which answers
+      # `call`. `name` is the callable's parameter.
+      def self.closure: (String name, encoder? callable, encoder? block) -> encoder
       # `nil`, or `value`, a one-character String.
       def self.char: (Object? value) -> String?
     end
@@ -119,6 +122,10 @@ module Ferro
       include NotClone
 
       def initialize: (Symbol name) -> void
+    end
+
+    class Part < Data
+      private def self.from_native: (Native::part_parts parts) -> Part
     end
 
     class Options < Data

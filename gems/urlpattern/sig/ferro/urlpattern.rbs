@@ -88,16 +88,17 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
-    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE and its documentation
-    #   from urlpattern 0.6.0 src/parser.rs:11-12
+    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE, parse_pattern_string,
+    #   and their documentation from urlpattern 0.6.0 src/parser.rs:11-12,
+    #   368-448
     #++
 
     # The regular expression a full wildcard, the `*` of a pattern, stands
     # for: `".*"`.
     #
-    # A caller that compiles a pattern string into a regular expression
-    # writes this text for each PartType::FullWildcard. The String is
-    # frozen. Mirrors the crate's `parser::FULL_WILDCARD_REGEXP_VALUE`
+    # A Part of kind PartType::FullWildcard has an empty #value, since this
+    # text is what it matches. A caller that compiles the parts into a
+    # regular expression writes this text for each. The String is frozen. Mirrors the crate's `parser::FULL_WILDCARD_REGEXP_VALUE`
     # ([src/parser.rs:11-12](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#11-12)),
     # which the standard's
     # [full wildcard regexp value](https://wicg.github.io/urlpattern/#full-wildcard-regexp-value)
@@ -107,6 +108,83 @@ module Ferro
     #
     #     Ferro::Urlpattern::FULL_WILDCARD_REGEXP_VALUE # => ".*"
     FULL_WILDCARD_REGEXP_VALUE: String
+
+    # A callable that encodes a piece of text of a pattern string, as the
+    # block of parse_pattern_string does.
+    type encoder = ^(String text) -> String
+
+    # Cuts a pattern string into its Parts.
+    #
+    # A pattern string such as `/users/:id?` is the text a caller writes
+    # for one component of a URL pattern. To build a regular expression
+    # from it, or to show a person what it means, you need its pieces: the
+    # fixed text, and each group with its name, its prefix and suffix, and
+    # how often it may repeat. This function reads the string as the
+    # standard's "parse a pattern string" does and answers them in order.
+    # The Options say how the component reads it: Options.pathname,
+    # Options.hostname, or Options.default.
+    #
+    # Each piece of text that goes into a Part, a fixed text and a group's
+    # prefix and suffix, is first given to the encoding callback, whose
+    # answer is used instead. A URL's components canonicalize their text in
+    # different ways, and the callback is where the caller does. Pass the
+    # callback as a block, or as any object that answers `call`, not both.
+    # It runs on your thread, in the middle of the crate's work. An
+    # exception it raises stops later calls and reaches you unchanged once
+    # the crate returns, and the parts the crate computed are dropped;
+    # `throw` and `break` leave the call the same way. The crate's closure
+    # answers a `Result`, and the callback answers a String or raises. A
+    # callback that answers something else raises `TypeError`, and one that
+    # raises an Error is the crate's `Err`.
+    #
+    # Raises the crate's Error classes for a string the crate refuses, such
+    # as one with a duplicate group name (Error::Parser) or a group with no
+    # name (Error::Tokenizer). Raises `ArgumentError` for both a callable
+    # and a block, or neither, and for options whose delimiter is not ASCII,
+    # where the crate would panic ([Options#escape_regexp_string](rdoc-ref:Ferro::Urlpattern::Options#escape_regexp_string)
+    # says why), and `TypeError` for a callable that does not answer
+    # `call`, an `input` that is not a String, or `options` that are not an
+    # Options. Mirrors the crate's `parser::parse_pattern_string`
+    # ([src/parser.rs:368-448](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#368-448)),
+    # whose encoding callback is a Rust closure (a function value) where
+    # Ruby takes a block.
+    #
+    # input
+    # :   String, the pattern string.
+    #
+    # options
+    # :   Options.
+    #
+    # encoding_callback
+    # :   Callable, or `nil` with a block: given each piece of text as a
+    #     String, answers the String to use in its place.
+    #
+    # ### Examples
+    #
+    # The parts of a pathname pattern, with the text left as it is:
+    #
+    #     parts = Ferro::Urlpattern.parse_pattern_string(
+    #       "/users/:id", Ferro::Urlpattern::Options.pathname, &:itself
+    #     )
+    #     parts.map { |part| [part.kind, part.value, part.name, part.prefix] }
+    #     # => [[Ferro::Urlpattern::PartType::FixedText, "/users", "", ""],
+    #     #     [Ferro::Urlpattern::PartType::SegmentWildcard, "", "id", "/"]]
+    #
+    # A callback that sees each piece of text, in the order the crate writes
+    # it:
+    #
+    #     seen = []
+    #     Ferro::Urlpattern.parse_pattern_string("/users/:id", Ferro::Urlpattern::Options.pathname) do |text|
+    #       seen << text
+    #       text.downcase
+    #     end
+    #     seen # => ["/users", "/", ""]
+    #
+    # A pattern string the crate refuses:
+    #
+    #     Ferro::Urlpattern.parse_pattern_string("/:a/:a", Ferro::Urlpattern::Options.pathname, &:itself)
+    #     # raises Ferro::Urlpattern::Error::Parser: parser error: pattern contains duplicate name a
+    def self.parse_pattern_string: (String input, Options options, ?encoder? encoding_callback) ?{ (String text) -> String } -> Array[Part]
 
     #--
     # SPDX-SnippetEnd

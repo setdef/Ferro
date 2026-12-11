@@ -61,6 +61,16 @@ module Ferro
         end
       end
 
+      def self.closure(name, callable, block)
+        raise ArgumentError, "give #{name} or a block, not both" if callable && block
+
+        closure = callable || block
+        raise ArgumentError, "give #{name} or a block" if closure.nil?
+        raise TypeError, "#{name} must respond to call" unless closure.respond_to?(:call)
+
+        closure
+      end
+
       def self.char(value)
         return if value.nil?
 

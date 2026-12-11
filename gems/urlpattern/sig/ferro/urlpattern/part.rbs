@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: Part and its documentation from urlpattern 0.6.0
+    #   src/parser.rs:154-176
+    #++
+
+    # One piece of a pattern string: a run of fixed text, or a group with
+    # the text around it and the number of times it may repeat.
+    #
+    # To turn a pattern string such as `/users/:id?` into a regular
+    # expression, or to describe it, you need its pieces, not its
+    # characters. Ferro::Urlpattern.parse_pattern_string cuts a string into
+    # Parts, and each one says what it is (#kind), what it matches (#value),
+    # how often (#modifier), what the group is called (#name), and the text
+    # before and after it (#prefix and #suffix). The value is frozen and
+    # has six fields. The crate derives no `PartialEq` or `Hash` for it,
+    # so two values are `==` only when they are the same object, and `eql?`
+    # and `hash` are Ruby's identity. Mirrors the crate's `Part`
+    # ([src/parser.rs:154-176](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#154-176)),
+    # which the standard's [part](https://wicg.github.io/urlpattern/#part)
+    # defines.
+    #
+    # ### Example
+    #
+    #     parts = Ferro::Urlpattern.parse_pattern_string(
+    #       "/users/:id?", Ferro::Urlpattern::Options.pathname, &:itself
+    #     )
+    #     parts.map { |part| [part.kind, part.name, part.modifier.to_s] }
+    #     # => [[Ferro::Urlpattern::PartType::FixedText, "", ""],
+    #     #     [Ferro::Urlpattern::PartType::SegmentWildcard, "id", "?"]]
+    class Part < Data
+      include ByIdentity
+
+      # New part with all six fields, as a Rust struct literal has them.
+      # A `kind` that is no PartType, or a `modifier` that is no
+      # PartModifier, raises `TypeError`, as does a text field that is not
+      # a String.
+      #
+      # kind
+      # :   PartType.
+      #
+      # value
+      # :   String: a fixed text's text, or a PartType::Regexp group's
+      #     regular expression. It is empty for the other kinds.
+      #
+      # modifier
+      # :   PartModifier.
+      #
+      # name
+      # :   String: the group's name, a number for an unnamed group, and
+      #     empty for fixed text.
+      #
+      # prefix
+      # :   String.
+      #
+      # suffix
+      # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Part.new(
+      #       kind: Ferro::Urlpattern::PartType::FixedText, value: "/users",
+      #       modifier: Ferro::Urlpattern::PartModifier::None,
+      #       name: "", prefix: "", suffix: ""
+      #     ).value # => "/users"
+      def self.new: (kind: PartType, value: String, modifier: PartModifier, name: String, prefix: String, suffix: String) -> Part
+
+      # What the part is. Mirrors the crate's `kind` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("/a", Ferro::Urlpattern::Options.pathname, &:itself).first.kind
+      #     # => Ferro::Urlpattern::PartType::FixedText
+      attr_reader kind: PartType
+
+      # The text of a fixed part, or the regular expression of a
+      # PartType::Regexp group. A group of another kind has none, since its
+      # kind says what it matches. Mirrors the crate's `value` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("/a", Ferro::Urlpattern::Options.pathname, &:itself).first.value
+      #     # => "/a"
+      attr_reader value: String
+
+      # How often the part may repeat. Mirrors the crate's `modifier`
+      # field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("/:a*", Ferro::Urlpattern::Options.pathname, &:itself).first.modifier
+      #     # => Ferro::Urlpattern::PartModifier::ZeroOrMore
+      attr_reader modifier: PartModifier
+
+      # The group's name: what follows the colon, or a number counted from
+      # `"0"` for a group with no name, and empty for fixed text. Mirrors
+      # the crate's `name` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("/:id", Ferro::Urlpattern::Options.pathname, &:itself).last.name
+      #     # => "id"
+      attr_reader name: String
+
+      # The text before a group that belongs to it, after the encoding
+      # callback. Mirrors the crate's `prefix` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("/:id", Ferro::Urlpattern::Options.pathname, &:itself).last.prefix
+      #     # => "/"
+      attr_reader prefix: String
+
+      # The text after a group that belongs to it, after the encoding
+      # callback. Mirrors the crate's `suffix` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern.parse_pattern_string("{:id-}", Ferro::Urlpattern::Options.default, &:itself).last.suffix
+      #     # => "-"
+      attr_reader suffix: String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

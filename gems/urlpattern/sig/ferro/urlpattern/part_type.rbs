@@ -16,7 +16,7 @@ module Ferro
     # A pattern string such as `/users/:id/*` is a run of fixed text and of
     # groups. To compile one into a regular expression, or to explain one,
     # you have to know which kind each piece is, and PartType names the four
-    # kinds. The four values are the only ones, frozen and shared, so
+    # kinds, one for each Part's #kind. The four values are the only ones, frozen and shared, so
     # compare them with `==`. They are equal to themselves alone, and no
     # copy of one can be made, as the crate derives neither `Clone` nor
     # `Copy`, so `dup`, `clone`, and `Marshal.dump` raise `TypeError`.
@@ -27,8 +27,11 @@ module Ferro
     #
     # ### Example
     #
-    #     Ferro::Urlpattern::PartType.constants.sort
-    #     # => [:FixedText, :FullWildcard, :Regexp, :SegmentWildcard]
+    #     parts = Ferro::Urlpattern.parse_pattern_string(
+    #       "/users/:id", Ferro::Urlpattern::Options.pathname, &:itself
+    #     )
+    #     parts.map(&:kind)
+    #     # => [Ferro::Urlpattern::PartType::FixedText, Ferro::Urlpattern::PartType::SegmentWildcard]
     class PartType
       # Text that matches itself, such as the `/users` of `/users/:id`.
       #

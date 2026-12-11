@@ -18,6 +18,7 @@ require_relative "urlpattern/quirks/ecma_regexp"
 require_relative "urlpattern/part_type"
 require_relative "urlpattern/part_modifier"
 require_relative "urlpattern/options"
+require_relative "urlpattern/part"
 require_relative "urlpattern/url_pattern_options"
 require_relative "urlpattern/url_pattern_init"
 require_relative "urlpattern/matcher"
@@ -34,11 +35,20 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
-    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE and its documentation
-    #   from urlpattern 0.6.0 src/parser.rs:11-12
+    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE, parse_pattern_string,
+    #   and their documentation from urlpattern 0.6.0 src/parser.rs:11-12,
+    #   368-448
     #++
 
     FULL_WILDCARD_REGEXP_VALUE = -Native.full_wildcard_regexp_value
+
+    def self.parse_pattern_string(input, options, encoding_callback = nil, &block)
+      raise TypeError, "wrong argument type #{options.class} (expected #{Options})" unless options.is_a?(Options)
+
+      encode = Arguments.closure("encoding_callback", encoding_callback, block)
+      parts = Native.parse_pattern_string(Arguments.text!(input), (_ = options).__send__(:to_native), -> (text) { Arguments.text!(encode.call(text)) })
+      parts.map { |part| (_ = Part).__send__(:from_native, part) }
+    end
 
     #--
     # SPDX-SnippetEnd

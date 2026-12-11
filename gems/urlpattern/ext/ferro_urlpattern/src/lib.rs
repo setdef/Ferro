@@ -19,7 +19,7 @@
 //! (`docs/contributors/design/translation.md`, the error rule).
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
 
@@ -34,7 +34,9 @@ use magnus::{
 use regex::Regex;
 use urlpattern::component::Component;
 use urlpattern::matcher::{InnerMatcher, Matcher};
-use urlpattern::parser::{Options as ParserOptions, PartModifier, FULL_WILDCARD_REGEXP_VALUE};
+use urlpattern::parser::{
+    Options as ParserOptions, Part, PartModifier, PartType, FULL_WILDCARD_REGEXP_VALUE,
+};
 use urlpattern::quirks::EcmaRegexp;
 use urlpattern::regexp::RegExp;
 use urlpattern::{
@@ -729,6 +731,104 @@ fn generate_segment_wildcard_regexp(ruby: &Ruby, options: RArray) -> Result<Stri
     guarded(ruby, || options.generate_segment_wildcard_regexp())
 }
 
+/// The name of `kind`'s variant.
+const fn part_type_name(kind: &PartType) -> &'static str {
+    match kind {
+        PartType::FixedText => "FixedText",
+        PartType::Regexp => "Regexp",
+        PartType::SegmentWildcard => "SegmentWildcard",
+        PartType::FullWildcard => "FullWildcard",
+    }
+}
+
+/// The name of `modifier`'s variant.
+const fn part_modifier_name(modifier: &PartModifier) -> &'static str {
+    match modifier {
+        PartModifier::None => "None",
+        PartModifier::Optional => "Optional",
+        PartModifier::ZeroOrMore => "ZeroOrMore",
+        PartModifier::OneOrMore => "OneOrMore",
+    }
+}
+
+/// A `Part` as the Array `[kind, value, modifier, name, prefix, suffix]`,
+/// the kind and the modifier as their variants' names.
+fn part_value(ruby: &Ruby, part: &Part) -> Value {
+    ary![
+        ruby;
+        part_type_name(&part.kind).into_value_with(ruby),
+        part.value.as_str().into_value_with(ruby),
+        part_modifier_name(&part.modifier).into_value_with(ruby),
+        part.name.as_str().into_value_with(ruby),
+        part.prefix.as_str().into_value_with(ruby),
+        part.suffix.as_str().into_value_with(ruby)
+    ]
+    .as_value()
+}
+
+/// The first exception the encoding callback raised during one call into
+/// `parse_pattern_string`. magnus calls Ruby under `rb_protect`, so the
+/// exception comes back as an `Err` and unwinds through none of the crate's
+/// frames; the crate stops at the `Err` the callback answers for it, and
+/// the caller raises the exception once the crate returns. It lives in that
+/// call's frame, on the stack, where Ruby's garbage collector finds the
+/// exception it holds. The same design is ferro-idna's `Failure`.
+#[derive(Default)]
+struct Failure(RefCell<Option<Error>>);
+
+impl Failure {
+    /// What the callback answers the crate once Ruby has raised: the crate
+    /// stops at any `Err`, and the exception is raised in place of it.
+    const STOP: urlpattern::Error = urlpattern::Error::BaseUrlRequired;
+
+    /// Calls `encode` with `text`, or answers `STOP` without calling it
+    /// after a failure.
+    fn encode(&self, encode: Value, text: &str) -> Result<String, urlpattern::Error> {
+        if self.0.borrow().is_some() {
+            return Err(Self::STOP);
+        }
+        encode.funcall("call", (text,)).map_err(|error| {
+            *self.0.borrow_mut() = Some(error);
+            Self::STOP
+        })
+    }
+
+    /// The exception, if any, for the caller to raise.
+    fn take(&self) -> Option<Error> {
+        self.0.borrow_mut().take()
+    }
+}
+
+/// `Native.parse_pattern_string(input, options, encode)`:
+/// `parser::parse_pattern_string`, whose encoding callback calls `encode`
+/// with each piece of text. Answers an Array of `part_value`s.
+fn parse_pattern_string(
+    ruby: &Ruby,
+    input: RString,
+    options: RArray,
+    encode: Value,
+) -> Result<RArray, Error> {
+    let options = parser_options_of(ruby, options)?;
+    if let Some(refusal) = delimiter_refusal(&options) {
+        return Err(argument_error(ruby, refusal.to_owned()));
+    }
+    let input = input.to_string()?;
+    let failure = Failure::default();
+    let parsed = guarded(ruby, || {
+        urlpattern::parser::parse_pattern_string(&input, &options, |text| {
+            failure.encode(encode, text)
+        })
+    })?;
+    if let Some(error) = failure.take() {
+        return Err(error);
+    }
+    let parts = parsed.map_err(|error| raise(ruby, &error))?;
+    Ok(collect_array(
+        ruby,
+        parts.iter().map(|part| part_value(ruby, part)),
+    ))
+}
+
 /// `Native.parse(regexp, init, syntax, ignore_case)`: `UrlPattern::parse`
 /// with the regular expression type `regexp` names, answering
 /// `[pattern, components]`.
@@ -1040,6 +1140,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
     native.define_singleton_method("part_modifier_display", function!(part_modifier_display, 1))?;
     native.define_singleton_method("options", function!(options, 1))?;
+    native.define_singleton_method("parse_pattern_string", function!(parse_pattern_string, 3))?;
     native.define_singleton_method("escape_regexp_string", function!(escape_regexp_string, 2))?;
     native.define_singleton_method(
         "generate_segment_wildcard_regexp",
@@ -1070,8 +1171,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture, delimiter_refusal, non_ascii_refusal, panicked, Panic, ParserOptions, NOT_ASCII,
+        capture, delimiter_refusal, non_ascii_refusal, panicked, part_modifier_name,
+        part_type_name, Panic, ParserOptions, NOT_ASCII,
     };
+    use urlpattern::parser::{PartModifier, PartType};
 
     #[test]
     fn capture_passes_values_through() {
@@ -1187,5 +1290,44 @@ mod tests {
             }
         }
         assert_eq!(delimiter_refusal(&ParserOptions::default()), None);
+    }
+
+    // The Ruby side names the variants of the two enums as the crate's
+    // `Debug` text does, which `Part`'s values cross as.
+    #[test]
+    fn the_variant_names_are_the_crates_debug_text() {
+        for kind in [
+            PartType::FixedText,
+            PartType::Regexp,
+            PartType::SegmentWildcard,
+            PartType::FullWildcard,
+        ] {
+            assert_eq!(part_type_name(&kind), format!("{kind:?}"));
+        }
+        for modifier in [
+            PartModifier::None,
+            PartModifier::Optional,
+            PartModifier::ZeroOrMore,
+            PartModifier::OneOrMore,
+        ] {
+            assert_eq!(part_modifier_name(&modifier), format!("{modifier:?}"));
+        }
+    }
+
+    // `parse_pattern_string` builds its segment wildcard from the
+    // delimiter (src/parser.rs:380), so a delimiter that is not ASCII
+    // reaches the assertion there too.
+    #[test]
+    fn parse_pattern_string_panics_on_the_delimiter_the_gem_refuses() {
+        let options = ParserOptions {
+            delimiter_code_point: Some('\u{e9}'),
+            ..ParserOptions::default()
+        };
+        let parsed = capture(|| {
+            urlpattern::parser::parse_pattern_string("/a", &options, |text| Ok(text.to_owned()))
+        });
+
+        assert_eq!(parsed.map(|_| ()), Err(Panic(NOT_ASCII.to_owned())));
+        assert_eq!(delimiter_refusal(&options), Some(NOT_ASCII));
     }
 }
