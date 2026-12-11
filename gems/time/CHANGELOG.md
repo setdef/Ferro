@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-11
+
 ### Added
 
 - `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, `UtcOffset`, the units (`Unit::Second`, `Unit::Second[60]`, and the rest), and the variants of `Unit::Unit`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. The difference shows for an `OffsetDateTime`, which compares instants: 12:00 at +00:00 and 13:00 at +01:00 are equal, and `max` answers the second. An argument of another class raises `TypeError`, even one that `<=>` compares with. Two units of one kind and `N` are equal, so `max` answers the argument and `min` the receiver; a different unit, a different `N`, or a `Unit::Unit` variant beside a unit is another type, as it is in Rust, and raises `TypeError` though `<=>` compares some of them.
@@ -215,7 +217,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.6.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.6.3...HEAD
+[0.6.3]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.3
 [0.6.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.2
 [0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.1
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.0
