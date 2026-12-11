@@ -273,6 +273,11 @@ class TestQuirks < Minitest::Test
     assert_instance_of matcher_class, matcher_class.from(pattern(pathname: "/a").pathname.matcher)
   end
 
+  def test_the_re_exports_name_the_roots_classes
+    assert_same Ferro::Urlpattern::Error, Quirks::Error
+    assert_same Ferro::Urlpattern::Component, Quirks::Component
+  end
+
   def test_construct_checks_its_arguments
     assert_raises(TypeError) { construct("https://example.com/") }
     assert_raises(TypeError) { construct(StringOrInit::String.new("/a"), Ferro::Url::Url.parse("https://example.com/")) }

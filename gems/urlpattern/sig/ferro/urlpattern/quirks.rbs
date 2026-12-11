@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
     # SPDX-SnippetComment: the quirks module, its functions, and their
-    #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 45-82,
+    #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 9-11, 45-82,
     #   236-341
     #++
 
@@ -39,6 +39,25 @@ module Ferro
     #     init.base_url.to_s # => "https://example.com/"
     #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string # => "/users/:id"
     module Quirks
+      # Another name for Ferro::Urlpattern::Error, as the crate re-exports
+      # its `Error` in `quirks`. Mirrors `pub use crate::Error`
+      # ([src/quirks.rs:9](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#9)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Quirks::Error.equal?(Ferro::Urlpattern::Error) # => true
+      Error: singleton(::Ferro::Urlpattern::Error)
+
+      # Another name for Ferro::Urlpattern::Component, as the crate
+      # re-exports its `component::Component` in `quirks`. Mirrors
+      # `pub use crate::component::Component`
+      # ([src/quirks.rs:11](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#11)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Quirks::Component.equal?(Ferro::Urlpattern::Component) # => true
+      Component: singleton(::Ferro::Urlpattern::Component)
+
       # Turns what a JavaScript `URLPattern` constructor takes, a string or
       # a dictionary and an optional base URL, into the
       # Ferro::Urlpattern::UrlPatternInit that UrlPattern.parse takes.

@@ -13,8 +13,12 @@ module Ferro
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
       # SPDX-SnippetComment: the functions of urlpattern 0.6.0's quirks module,
-      #   src/quirks.rs:45-82, 236-341
+      #   src/quirks.rs:9-11, 45-82, 236-341
       #++
+
+      Error = Urlpattern::Error
+
+      Component = Urlpattern::Component
 
       def self.process_construct_pattern_input(input, base_url)
         parts = Native.quirks_process_construct_pattern_input(StringOrInit.__send__(:checked, input).__send__(:to_native), Arguments.text(base_url))
