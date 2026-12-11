@@ -264,20 +264,22 @@ fn init_value(ruby: &Ruby, init: &UrlPatternInit) -> Value {
     fields.as_value()
 }
 
+/// The `RegexSyntax` a syntax's name stands for.
+fn regex_syntax_of(ruby: &Ruby, syntax: &str) -> Result<RegexSyntax, Error> {
+    match syntax {
+        "Rust" => Ok(RegexSyntax::Rust),
+        "EcmaScript" => Ok(RegexSyntax::EcmaScript),
+        other => Err(argument_error(
+            ruby,
+            format!("unknown regex syntax {other}"),
+        )),
+    }
+}
+
 /// The `UrlPatternOptions` for a syntax's name and a flag.
 fn options_of(ruby: &Ruby, syntax: &str, ignore_case: bool) -> Result<UrlPatternOptions, Error> {
-    let regex_syntax = match syntax {
-        "Rust" => RegexSyntax::Rust,
-        "EcmaScript" => RegexSyntax::EcmaScript,
-        other => {
-            return Err(argument_error(
-                ruby,
-                format!("unknown regex syntax {other}"),
-            ))
-        }
-    };
     Ok(UrlPatternOptions {
-        regex_syntax,
+        regex_syntax: regex_syntax_of(ruby, syntax)?,
         ignore_case,
     })
 }
