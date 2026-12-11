@@ -51,6 +51,11 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `quirks::EcmaRegexp`, which has private fields and no `Clone` (`src/quirks.rs:178`) | a frozen `Quirks::EcmaRegexp` that wraps an `Arc<EcmaRegexp>`; the native pattern is a `UrlPattern<Ecma>`, whose `RegExp` methods answer what `EcmaRegexp`'s do | a component Ruby holds and the pattern compiled from it must hold one value, and Rust cannot copy one; no method changes it, so sharing it is not observable, and the pattern holds no Ruby object, so the collector has nothing to find |
 | `R` of `Component`, `Matcher`, and `InnerMatcher`, types with no default | no keyword: the `regexp` value is a String or a `Quirks::EcmaRegexp`, and `UrlPattern.new` refuses a component of the wrong type with `TypeError` | a Rust struct literal does not name `R`: Rust infers it from the `regexp` field's value, so in Ruby the value carries it, and the const-generic row gives a type a parameter only where Rust names the type |
 | `R` in `UrlPattern.new` and `with` | no keyword: the components' regular expressions give it, `Quirks::EcmaRegexp` if one of them is one, else `String`, and the native layer refuses the other type with `TypeError` | a Rust struct literal and struct update infer `R` from the fields, and `Data#with` calls `new` with the members alone, so it keeps `R` with no code of the gem's |
+| the items of the `parser` module, `FULL_WILDCARD_REGEXP_VALUE`, `Options`, `PartType`, `PartModifier`, `Part`, and `parse_pattern_string` | named as the crate names them, in `Ferro::Urlpattern`, with no `Parser` module, as `Component` and `Matcher` have none for `component` and `matcher`; `parse_pattern_string` is a function of `Ferro::Urlpattern` | the names row keeps the crate's names, and the gem has one namespace for the public modules it binds |
+| the constant and the presets, `FULL_WILDCARD_REGEXP_VALUE`, `Options.default`, `.hostname`, `.pathname`, and `PartModifier#to_s` | read from the crate when the gem loads or when called, never written out in Ruby | a crate release that changes one changes the gem, and a second copy has nothing to drift from |
+| `PartType` and `PartModifier`, fieldless enums that derive neither `Clone` nor `Copy` | classes whose four values are frozen constants, as `RegexSyntax`'s two are; `dup`, `clone`, and `Marshal.dump` raise `TypeError` ("can't copy ...: urlpattern's PartType is not Clone") | the no-`Clone` row asks for `dup` and `clone` to raise; `Marshal.dump` raises as it does for ferro-url's values with no `Clone`, since a Marshal copy would be a copy Rust cannot make; the derived `PartialEq` is the identity of a constant |
+| the `Fn(&str) -> Result<String, Error>` closure of `parse_pattern_string` | a block or a callable, not both, answering a String; an exception it raises, of any class, a `throw`, or a `break` reaches the caller unchanged once the crate returns | the closure row and the `Result` row. The crate's `Error` cannot hold a Ruby exception, so the first one is kept on the stack and the closure answers the crate an `Err` for it, which stops the crate at its next call; no frame of the crate is unwound |
+| a delimiter that is not ASCII, in an `Options` | accepted by `new`; refused with `ArgumentError` by the three calls that reach the crate's assertion (see below) | a Rust caller builds such an `Options` without a panic, and the crate asserts only when it escapes the delimiter |
 
 ## A caller's own class
 
@@ -102,9 +107,26 @@ copies it lent until the pattern is collected.
 
 Every call into the crate runs under `catch_unwind`, and a panic raises
 `Ferro::Urlpattern::Error` as "urlpattern panicked: ...". The suite runs
-the crate's own test cases, and no input in them panics. The one public
-panic known is `Options::escape_regexp_string` on text that is not ASCII
-(`src/parser.rs:76-78`), which the gem does not bind.
+the crate's own test cases, and no input in them panics. The public
+panics known are one assertion, `assert!(input.is_ascii())` in
+`Options::escape_regexp_string` (`src/parser.rs:76-78`), reached by three
+calls, which the gem refuses first with `ArgumentError` and the
+assertion's own text, `assertion failed: input.is_ascii()`:
+
+- `Options#escape_regexp_string`, given text that is not ASCII;
+- `Options#generate_segment_wildcard_regexp`, whose delimiter the crate
+  escapes with it (`src/parser.rs:108-122`);
+- `parse_pattern_string`, which calls the second to build the segment
+  wildcard before it reads the pattern string (`src/parser.rs:385`).
+
+The last two panic only for a delimiter that is not ASCII, which `Options`
+accepts, as a Rust struct literal does. `parse_pattern_string` refuses it
+before it calls the callback. `lib.rs`'s tests drive the real panic for
+each route, and compare the `char::is_ascii` check the gem makes with where
+the crate panics. A fuzz of `parse_pattern_string` with 400,000 random
+strings of pattern syntax and non-ASCII text, run on macOS against
+urlpattern 0.6.0 under the three presets, a non-ASCII prefix, and a prefix
+of two characters, found no other panic.
 
 ## What the gem does not yet bind
 
@@ -112,14 +134,15 @@ The gem binds the root of the crate, `Error`, `UrlPatternOptions`,
 `UrlPatternInit`, `UrlPattern`, `UrlPatternMatchInput`, `UrlPatternResult`,
 and `UrlPatternComponentResult`, and `RegexSyntax`, `Component`, `Matcher`,
 and `InnerMatcher` from the public modules `component`, `matcher`, and
-`parser`, and `EcmaRegexp` from `quirks`, with `regex::Regex`,
+`parser`, and `Options`, `PartType`, `PartModifier`, `Part`,
+`parse_pattern_string`, and `FULL_WILDCARD_REGEXP_VALUE` from `parser`, and
+`EcmaRegexp` from `quirks`, with `regex::Regex`,
 `EcmaRegexp`, or a caller's own class as `R`. These public items of urlpattern 0.6.0 remain unbound, as
 unfinished work, and each has an issue:
 
 | Item | Citation |
 |---|---|
 | the rest of the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-176`, `:207-310` |
-| the `parser` module: `FULL_WILDCARD_REGEXP_VALUE`, `Options` and its methods, `PartType`, `PartModifier`, `Part`, `parse_pattern_string` | `src/parser.rs:12-420` |
 | `Matcher#matches` | `src/matcher.rs:44-95` |
 | `debug`, the crate's `Debug` text, for each type that derives it | the derives of each type |
 | `Error::BaseUrlWithInit`, which only the `quirks` functions raise | `src/quirks.rs:50-55` |

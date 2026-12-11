@@ -1272,7 +1272,7 @@ mod tests {
     }
 
     // `Options::generate_segment_wildcard_regexp` escapes the delimiter
-    // (src/parser.rs:108-117), so a delimiter that is not ASCII reaches
+    // (src/parser.rs:108-122), so a delimiter that is not ASCII reaches
     // the same assertion.
     #[test]
     fn generate_segment_wildcard_regexp_panics_on_exactly_the_delimiter_the_gem_refuses() {
@@ -1315,7 +1315,7 @@ mod tests {
     }
 
     // `parse_pattern_string` builds its segment wildcard from the
-    // delimiter (src/parser.rs:380), so a delimiter that is not ASCII
+    // delimiter (src/parser.rs:385), so a delimiter that is not ASCII
     // reaches the assertion there too.
     #[test]
     fn parse_pattern_string_panics_on_the_delimiter_the_gem_refuses() {

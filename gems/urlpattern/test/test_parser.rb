@@ -291,7 +291,7 @@ class TestParser < Minitest::Test
   end
 
   # The crate escapes the delimiter to build the segment wildcard, and
-  # panics on one that is not ASCII (src/parser.rs:77, 112, 380), so the
+  # panics on one that is not ASCII (src/parser.rs:77, 116, 385), so the
   # gem refuses it before it calls the crate or the callback.
   def test_a_delimiter_that_is_not_ascii_is_refused_before_the_crate_or_the_callback
     called = false
