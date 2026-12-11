@@ -440,6 +440,48 @@ class TestValues < Minitest::Test
     end
   end
 
+  # idna 1.1.0 src/uts46.rs:435-439: `From<fmt::Error> for ProcessingError`
+  # answers `SinkError`. Any StandardError stands for `fmt::Error`
+  # (translation.md, the `fmt::Write` row).
+  def test_from_any_standard_error_is_a_sink_error
+    [IOError.new("closed"), Errno::EPIPE.new, RuntimeError.new("boom"), ArgumentError.new("bad"), StandardError.new].each do |error|
+      made = Uts46::ProcessingError.from(error)
+
+      assert_instance_of Uts46::ProcessingError::SinkError, made, error.class.name
+      assert_equal "SinkError", made.message
+      assert_equal Uts46::ProcessingError::SinkError.new, made
+      assert_equal 1, made.to_i
+      assert_equal "SinkError", made.debug
+    end
+  end
+
+  def test_from_answers_a_new_error_each_time_that_rescue_catches_once_raised
+    error = IOError.new("closed")
+
+    refute_same Uts46::ProcessingError.from(error), Uts46::ProcessingError.from(error)
+    assert_raises(Uts46::ProcessingError) { raise Uts46::ProcessingError.from(error) }
+  end
+
+  # `From` makes a `ProcessingError`, whichever variant's class receives it,
+  # as `Encoding.find` answers the predefined value (translation.md, the
+  # closed-enum row).
+  def test_from_answers_the_sink_error_whatever_the_receiver
+    error = IOError.new("closed")
+
+    assert_instance_of Uts46::ProcessingError::SinkError, Uts46::ProcessingError::ValidityError.from(error)
+    assert_instance_of Uts46::ProcessingError::SinkError, Uts46::ProcessingError::SinkError.from(error)
+  end
+
+  def test_from_refuses_what_is_not_a_standard_error
+    [nil, true, false, "closed", :closed, IOError, Object.new, Interrupt.new, NoMemoryError.new].each do |value|
+      error = assert_raises(TypeError, value.inspect) { Uts46::ProcessingError.from(value) }
+
+      assert_equal "wrong argument type #{[nil, true, false].include?(value) ? value.inspect : value.class} " \
+        "(expected StandardError)", error.message
+    end
+    assert_raises(ArgumentError) { Uts46::ProcessingError.from }
+  end
+
   def test_a_failing_ascii_sink_is_a_sink_error_after_the_display_sink_has_its_pieces
     display = Recorder.new
     lookup = Recorder.new(fail_at: 1)

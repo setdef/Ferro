@@ -477,6 +477,42 @@ block. A String sink must be one you can change: a frozen one raises
 +process+ raises Ferro::Idna::Uts46::ProcessingError::SinkError, whose
 +cause+ is that exception.
 
+=== The crate's From impls
+
+A +From+ impl is Rust's conversion of one type into another. The idna
+crate has four, and ferro-idna binds one: <tt>From<fmt::Error> for
+ProcessingError</tt>, as Ferro::Idna::Uts46::ProcessingError.from. It
+answers the Ferro::Idna::Uts46::ProcessingError::SinkError that
++process+ raises when a sink fails, for any StandardError, since Ruby
+code holds no <tt>fmt::Error</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  error = Ferro::Idna::Uts46::ProcessingError.from(IOError.new("closed"))
+  error.class   # => Ferro::Idna::Uts46::ProcessingError::SinkError
+  error.message # => "SinkError"
+
+--
+SPDX-SnippetEnd
+++
+
+The other three are not bound:
+
+[<tt>From<Errors> for Result<(), Errors></tt>]
+  Rust's +Result+ has no Ruby class: a Ruby method answers its value or
+  raises. The conversion makes an +Err+ of an Errors, and the Ruby
+  counterpart of an +Err+ is <tt>raise errors</tt>.
+[<tt>From<PunycodeEncodeError> for ProcessingError</tt> and <tt>From<fmt::Error> for PunycodeEncodeError</tt>]
+  <tt>PunycodeEncodeError</tt> is private to the crate, so no code
+  outside idna can name it, in Rust or in Ruby.
+
+The {From impls}[rdoc-ref:Ferro::Idna@The+From+impls] section of the
+reference's Ferro::Idna page cites each impl in the crate's source.
+
 === Encode and decode Punycode
 
 Ferro::Idna::Punycode converts one label, with no <tt>xn--</tt> prefix
@@ -617,8 +653,9 @@ folder, with this README as its first page.
 
 - Ferro::Idna, the overview, says which crate version the gem binds and
   which functions read bytes and which read text, lists every exception
-  the gem raises, and shows, under "Coming from Rust", how the gem
-  translates the crate's Rust.
+  the gem raises, says which of the crate's +From+ impls it binds, and
+  shows, under "Coming from Rust", how the gem translates the crate's
+  Rust.
 - Ferro::Idna::Uts46 explains each option.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The idna crate's {documentation}[https://docs.rs/idna/1.1.0/idna/]

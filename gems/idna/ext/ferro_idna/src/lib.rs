@@ -280,6 +280,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "processing_error_debug",
         function!(uts46::processing_error_debug, 1),
     )?;
+    native.define_singleton_method(
+        "processing_error_from_fmt_error",
+        function!(uts46::processing_error_from_fmt_error, 0),
+    )?;
     Ok(())
 }
 

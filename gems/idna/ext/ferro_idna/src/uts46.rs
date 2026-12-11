@@ -400,6 +400,18 @@ pub fn processing_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error
     debug_text(&value).map_err(|panic| panic.into_error(ruby))
 }
 
+/// The path, under `Uts46`, of the class `ProcessingError::from` makes of
+/// a `fmt::Error` (`src/uts46.rs:435-439`), which Ruby's `Uts46#process`
+/// raises for a sink whose `write` raises.
+pub fn processing_error_from_fmt_error(ruby: &Ruby) -> Result<&'static str, Error> {
+    guarded(ruby, || Ok(from_fmt_error()))
+}
+
+/// The name of the variant `ProcessingError::from(fmt::Error)` answers.
+fn from_fmt_error() -> &'static str {
+    outcome_name(Err(ProcessingError::from(std::fmt::Error)))
+}
+
 /// The path, under `Uts46`, of the value or class `outcome` names.
 const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'static str {
     match outcome {
@@ -412,7 +424,7 @@ const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'
 
 #[cfg(test)]
 mod tests {
-    use super::{outcome_name, refusal, Pieces};
+    use super::{from_fmt_error, outcome_name, refusal, Pieces};
     use crate::debug_text;
     use idna::uts46::{
         AsciiDenyList, DnsLength, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
@@ -524,6 +536,18 @@ mod tests {
         assert_eq!(pieces.0.concat(), string);
         assert_eq!(string, "bücher.example");
         assert!(pieces.0.len() > 1, "{:?}", pieces.0);
+    }
+
+    // `From<fmt::Error> for ProcessingError` (src/uts46.rs:435-439) is what
+    // `?` applies to a failed write, so it answers what the failing sink
+    // above drives idna to.
+    #[test]
+    fn a_fmt_error_becomes_idnas_sink_error() {
+        assert_eq!(
+            ProcessingError::from(std::fmt::Error),
+            ProcessingError::SinkError
+        );
+        assert_eq!(from_fmt_error(), "ProcessingError::SinkError");
     }
 
     #[test]

@@ -97,8 +97,8 @@ and `Idna` included, except these, which have no Ruby counterpart:
 | idna 1.1.0 | Citation | Why |
 |---|---|---|
 | `From<Errors> for Result<(), Errors>` | `src/lib.rs:68-72` | a conversion into `Result`, which Ruby expresses by raising |
-| `From<fmt::Error> for ProcessingError` | `src/uts46.rs:435-439` | a conversion idna applies inside `process`; Ruby code holds no `fmt::Error` |
 | `From<PunycodeEncodeError> for ProcessingError` | `src/uts46.rs:441-447` | its source type is `pub(crate)`, so no code outside idna can name it |
+| `From<fmt::Error> for PunycodeEncodeError` | `src/punycode.rs:351-355` | its target type is `pub(crate)` |
 
 idna's `pub(crate)` items, such as `Uts46::to_ascii_from_cow`,
 `Decoder`, `PunycodeCaller`, and `PunycodeEncodeError`, are outside its

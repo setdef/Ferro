@@ -47,6 +47,44 @@ module Ferro
       #       sink # => "\u{FFFD}.example"
       #     end
       class ProcessingError < StandardError
+        # Makes the error the crate makes of a failed write, as its
+        # `From<fmt::Error> for ProcessingError`
+        # ([src/uts46.rs:435-439](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#435-439))
+        # does: a new SinkError, unraised.
+        #
+        # Ruby code holds no `fmt::Error` (Rust's error for a failed write),
+        # so any StandardError stands for it, as for a sink whose `write`
+        # raises. Uts46#process applies this conversion itself, when a sink's
+        # `write` raises, and raises the SinkError with the exception the sink
+        # raised as its `cause`. Call `from` to make the same value yourself.
+        #
+        # As in the crate, where the conversion drops the `fmt::Error`, the
+        # argument is not kept: the error's message is `SinkError` and its
+        # `cause` is `nil` until you raise it from a `rescue`. The class that
+        # receives `from` does not matter: `ProcessingError.from`,
+        # `ValidityError.from`, and `SinkError.from` each answer a SinkError,
+        # since the crate's impl is on the enum, and its variants are no types
+        # in Rust.
+        #
+        # error
+        # :   StandardError. Any other object, an Exception that is not a
+        #     StandardError included, raises `TypeError`
+        #     (`wrong argument type String (expected StandardError)`).
+        #
+        #
+        # ### Examples
+        #
+        # Make the error for a sink that failed:
+        #
+        #     error = Ferro::Idna::Uts46::ProcessingError.from(IOError.new("closed"))
+        #     error.class # => Ferro::Idna::Uts46::ProcessingError::SinkError
+        #     error.message # => "SinkError"
+        #     error.cause # => nil
+        #
+        #     Ferro::Idna::Uts46::ProcessingError.from("closed")
+        #     # raises TypeError: wrong argument type String (expected StandardError)
+        def self.from: (StandardError error) -> SinkError
+
         # Whether `other` is the same variant, as the crate's `PartialEq` on
         # `ProcessingError`
         # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422))

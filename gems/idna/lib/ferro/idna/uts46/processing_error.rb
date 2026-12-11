@@ -17,6 +17,12 @@ module Ferro
       #++
 
       class ProcessingError < StandardError
+        def self.from(error)
+          Arguments.standard_error(error)
+          variant = Native.processing_error_from_fmt_error.split("::").last
+          ProcessingError.const_get(variant.to_s, false).new
+        end
+
         def ==(other)
           other.instance_of?(self.class)
         end

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Uts46::ProcessingError.from`, the crate's `From<fmt::Error> for ProcessingError`: it takes any `StandardError`, which stands for `fmt::Error`, and answers a new `Uts46::ProcessingError::SinkError`, whichever class receives it. Anything but a `StandardError` raises `TypeError`.
+
 ### Fixed
 
 - On Windows with Ruby 4.0, where String lengths are 32 bits, `Uts46::Uts46#process` with a String sink, and `Idna#to_ascii` and `Idna#to_unicode` with an `out`, raise `ArgumentError`, "string sizes too big", for output that would make the String `2**31 - 1` bytes or more, as Ruby does for a longer String that shares nothing. Each ended the process, an empty `out` given a domain of `2**31 - 1` bytes included.

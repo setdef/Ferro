@@ -125,6 +125,10 @@ module Ferro
   #     made with `Marshal` loads as the same constant. `to_i` answers the
   #     integer a Rust caller reads with `as`
   #     ([the Frozen values section](rdoc-ref:Ferro::Idna@Frozen+values)).
+  # *   A `From` impl, Rust's conversion of one type into another: a class
+  #     method `from`, as Uts46::ProcessingError.from. [The From impls
+  #     section](rdoc-ref:Ferro::Idna@The+From+impls) says which of the
+  #     crate's four the gem binds, and why it leaves the others.
   # *   `Copy`, Rust's mark for a value copied bit for bit: `dup` and
   #     `clone` answer the value itself, which stays frozen and equal, as
   #     for an AsciiDenyList, an enum's constants, and a Config
@@ -151,6 +155,41 @@ module Ferro
   # *   `Send` and `Sync`, a type's safety across threads: every value you
   #     configure the gem with is frozen and shareable between Ractors ([the
   #     Threads and Ractors section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
+  #
+  # ## The From impls
+  #
+  # A `From` impl is Rust's conversion of one type into another. The idna
+  # crate has four, and the gem binds one.
+  #
+  # `From<fmt::Error> for ProcessingError`
+  # :   Bound as Uts46::ProcessingError.from, which answers a
+  #     Uts46::ProcessingError::SinkError for any StandardError, since Ruby
+  #     code holds no `fmt::Error`, and a sink's `write` raising any
+  #     StandardError stands for one
+  #     ([src/uts46.rs:435-439](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#435-439)).
+  #
+  # `From<Errors> for Result<(), Errors>`
+  # :   Not bound. Rust's `Result` has no Ruby class: a Ruby method answers
+  #     its value or raises. The conversion makes an `Err` of an Errors, and
+  #     the Ruby counterpart of an `Err` is `raise errors`
+  #     ([src/lib.rs:68-72](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#68-72)).
+  #
+  # `From<PunycodeEncodeError> for ProcessingError`
+  # :   Not bound. Its source type is private to the crate (`pub(crate)`), so
+  #     no code outside idna can name it, in Rust or in Ruby
+  #     ([src/uts46.rs:441-447](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#441-447)).
+  #
+  # `From<fmt::Error> for PunycodeEncodeError`
+  # :   Not bound, for the same reason: `PunycodeEncodeError` is
+  #     `pub(crate)`
+  #     ([src/punycode.rs:351-355](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#351-355)).
+  #
+  # ### Example
+  #
+  # Make the error a failed sink becomes:
+  #
+  #     error = Ferro::Idna::Uts46::ProcessingError.from(IOError.new("closed"))
+  #     error.class # => Ferro::Idna::Uts46::ProcessingError::SinkError
   #
   # ## Frozen values
   #
@@ -262,7 +301,8 @@ module Ferro
   # Uts46::ProcessingError::SinkError
   # :   A sink's `write` raised in Uts46::Uts46#process. Its `cause` is the
   #     exception the sink raised. `rescue
-  #     Ferro::Idna::Uts46::ProcessingError` covers it.
+  #     Ferro::Idna::Uts46::ProcessingError` covers it. Uts46::ProcessingError.from
+  #     makes one that is not raised.
   #
   # Error
   # :   The crate panicked (Rust's crash on a broken assumption), which would
@@ -279,6 +319,8 @@ module Ferro
   #     Symbol `:Allow`
   #     (`wrong argument type Symbol (expected Ferro::Idna::Uts46::Hyphens)`),
   #     a sink that is neither a String nor an object that answers `write`,
+  #     anything but a StandardError for Uts46::ProcessingError.from
+  #     (`wrong argument type String (expected StandardError)`),
   #     an `out` that is not a String, a callable that does not answer
   #     `call`, anything but a Config for Ferro::Idna::Idna.new, and
   #     anything but an Array of one-character

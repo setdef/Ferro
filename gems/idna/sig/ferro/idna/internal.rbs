@@ -49,6 +49,9 @@ module Ferro
       # `[text, ok]`: the text, and `nil` or an unraised Errors
       # (docs/contributors/design/translation.md, the tuple row).
       def self.pair: ([String, bool] native) -> pair
+      # Refuses `error`, which stands for idna's `fmt::Error`, unless it is a
+      # StandardError, raising `TypeError` as Ruby words a wrong argument type.
+      def self.standard_error: (Object? error) -> void
       # Refuses a sink that is a frozen String, or neither a String nor an
       # object that answers `write`, before idna runs.
       def self.sink: (String | _Writer sink) -> void

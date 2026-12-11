@@ -39,6 +39,12 @@ module Ferro
         [text, ok ? nil : Errors.new]
       end
 
+      def self.standard_error(error)
+        return if error.is_a?(StandardError)
+
+        raise TypeError, "wrong argument type #{named(error)} (expected StandardError)"
+      end
+
       def self.sink(sink)
         case sink
         when String
