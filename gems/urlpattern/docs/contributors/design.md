@@ -28,20 +28,8 @@ regular expression because each `UrlPattern` holds, in an instance variable
 it sets before `Data` freezes it, the `Native::Pattern` it was parsed
 into, or one that `Native.pattern_from` builds from its eight components
 when a caller made the value by hand or with `with`. The native value is
-the cache that the record of this decision allows: it changes nothing a
-caller can observe, since `exec` runs the crate's own `UrlPattern::exec`
-on a value built from the same fields.
-
-## Ruby objects in Rust
-
-The native layer builds Ruby Arrays by pushing each value as it is made
-(`collect_array` and `ary!` in `lib.rs`). A Ruby value kept only in a
-`Vec` is invisible to the garbage collector, which scans the stack and
-the registers, so an allocation while a `Vec` of fresh values filled
-could free one. An earlier draft built them in a `Vec`, and the suite
-failed intermittently with `TypeError: can't convert Array into Array`
-and once crashed the VM; `test_url_pattern.rb` runs a parse and a match
-under `GC.stress`.
+a cache: it changes nothing a caller can observe, since `exec` runs the
+crate's own `UrlPattern::exec` on a value built from the same fields.
 
 ## What the table does not settle, as built
 
@@ -60,9 +48,8 @@ under `GC.stress`.
 Every call into the crate runs under `catch_unwind`, and a panic raises
 `Ferro::Urlpattern::Error` as "urlpattern panicked: ...". The suite runs
 the crate's own test cases, and no input in them panics. The one public
-panic known at this slice is `Options::escape_regexp_string` on text that
-is not ASCII (`src/parser.rs:76-78`), which this slice does not bind; its
-refusal goes in with `Options`.
+panic known is `Options::escape_regexp_string` on text that is not ASCII
+(`src/parser.rs:76-78`), which the gem does not bind.
 
 ## What the gem does not yet bind
 
@@ -100,4 +87,4 @@ standard's web platform tests, as the crate's `test_cases` does
 Cargo's registry, found with `cargo metadata`, so the gem carries no copy
 of a file whose license the crate's does not state. Its Ruby counterparts
 of the `quirks` steps that turn a String into an init or a match input stand
-in the test until `quirks` is bound.
+in the test, since `quirks` is unbound.

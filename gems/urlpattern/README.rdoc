@@ -85,6 +85,10 @@ build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
 toolchain, which "Installation" installs. There is no precompiled
 ferro-urlpattern: every install compiles the extension, and ferro-url's.
 
+Rust 1.88 is the newest minimum that any crate in the gem's
+<tt>Cargo.lock</tt> declares, as its +rust-version+. The gem's own code
+declares none, and Ferro builds it with Rust 1.100.1.
+
 On Windows with Ruby 4.0, a program that uses Ractors can hang in a
 garbage collection, with or without any gem loaded. Ruby bug
 {#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
