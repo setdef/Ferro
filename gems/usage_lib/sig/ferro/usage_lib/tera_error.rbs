@@ -52,7 +52,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::TeraError.new("unexpected end of template")
           #     # raises TypeError: wrong argument type String (expected NilClass)
           def initialize: (nil error) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::TeraError(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         #--

@@ -316,6 +316,47 @@ module Ferro
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
+        # The text Rust's `{:?}` formatting prints for this error (usage-lib's
+        # derived `Debug` on `MietteError`); `inspect` stays Ruby's.
+        #
+        # Mirrors `Debug` for `MietteError`
+        # ([src/miette.rs:99](https://docs.rs/crate/usage-lib/7.6.0/source/src/miette.rs#99)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Miette::MietteError.new("folded").debug # => "MietteError(\"folded\")"
+        def debug: () -> String
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the
+        # text std's `Error::description` answers for this error,
+        # `"description() is deprecated; use Display"`, which says nothing of
+        # what went wrong.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the
+        # Display impl or to_string()", and usage-lib's `impl Error for
+        # MietteError {}` leaves the trait's default. Calling it warns when
+        # `Warning[:deprecated]` is on.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description)
+        # ([src/miette.rs:114](https://docs.rs/crate/usage-lib/7.6.0/source/src/miette.rs#114)).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Miette::MietteError.new("folded")
+        #     error.description # => "description() is deprecated; use Display"
+        #     error.message # => "folded"
+        def description: () -> String
+        # The error that caused this one, which is `nil`: the error holds a
+        # message and no other error.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source)
+        # ([src/miette.rs:114](https://docs.rs/crate/usage-lib/7.6.0/source/src/miette.rs#114)).
+        # It is not `Exception#cause`, which Ruby sets to the error that was
+        # being handled when this one was raised.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Miette::MietteError.new("folded").source # => nil
+        def source: () -> MietteError?
       end
 
       # An Error holding a MietteError with `message`, as usage-lib's `miette!`

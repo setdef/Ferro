@@ -26,15 +26,24 @@ module Ferro
         @named_fields == true
       end
 
+      private def own(source, *names)
+        # A method of a private module the class includes is no entry in
+        # `ri` or the HTML reference, which list a method under the class
+        # whose signature declares it, and RBS parity refuses a signature
+        # for a method the class only inherits. So the class defines its own
+        # copy.
+        names.each { |name| define_method(name, source.instance_method(name)) }
+      end
+
       private def struct_fields(**kinds)
-        include StructMethods
+        own(StructMethods, :deconstruct_keys)
         @named_fields = true
         @field_kinds = kinds.freeze
         kinds.each_key { |name| define_method(name) { (_ = self).instance_variable_get(:@fields).fetch(name) } }
       end
 
       private def tuple_fields(*kinds)
-        include TupleMethods
+        own(TupleMethods, :deconstruct, :to_a)
         @named_fields = false
         @field_kinds = kinds.each_with_index.to_h { |kind, at| [:"field#{at}", kind] }.freeze
       end
@@ -145,6 +154,10 @@ module Ferro
       end
 
       module Methods
+        def self.included(base)
+          base.__send__(:own, self, :debug, :description, :source)
+        end
+
         def initialize
           build({})
         end

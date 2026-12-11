@@ -289,6 +289,10 @@ module Ferro
       # Whether the fields have names, as a Rust struct variant's do.
       def named_fields?: () -> bool
 
+      # Defines `names` on the class from `source`'s methods, so that the class
+      # owns them, as its public signature declares them.
+      private def own: (Module source, *Symbol names) -> void
+
       # Declares a struct variant's fields: a reader each, and `new` with each
       # as a keyword.
       private def struct_fields: (**Symbol kinds) -> void
@@ -402,43 +406,16 @@ module Ferro
         # Keeps `given`, the fields by name, checked against the class's
         # kinds, and takes usage-lib's message for them.
         private def build: (Hash[Symbol, field_value] given) -> void
+        # Copied by #included onto the class that includes this module, which
+        # declares `debug`, `description`, and `source` in its public
+        # signature, where RDoc reads their documentation.
+        def self.included: (Class base) -> void
         # The text Rust's `{:?}` formatting prints for this error (usage-lib's
         # `Debug`); `inspect` stays Ruby's.
         def debug: () -> String
-        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the
-        # text std's `Error::description` answers for this error,
-        # `"description() is deprecated; use Display"`, which says nothing of
-        # what went wrong.
-        #
-        # Rust deprecated `description` in 1.42.0, with the note "use the
-        # Display impl or to_string()", and usage-lib's thiserror derive
-        # leaves the trait's default. The native layer asks the crate's
-        # value, rebuilt from the fields. Calling it warns when
-        # `Warning[:deprecated]` is on.
-        #
-        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
-        #
-        # ### Example
-        #
-        #     error = Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env")
-        #     error.description # => "description() is deprecated; use Display"
-        #     error.message # => "Missing required flag: --env <env>"
+        # The text std's `Error::description` answers for this error.
         def description: () -> String
-        # The error that caused this one, or `nil`. Only a UsageErr::Miette
-        # has one, its Miette::MietteError, since thiserror's `#[from]` makes
-        # that field the source. Every other variant answers `nil`: the
-        # fields of the transparent variants hold errors with none of their
-        # own.
-        #
-        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source).
-        # It is not `Exception#cause`, which Ruby sets to the error that was
-        # being handled when this one was raised.
-        #
-        # ### Example
-        #
-        #     error = Ferro::UsageLib::Error::UsageErr::Miette.new(Ferro::UsageLib::Miette::MietteError.new("folded"))
-        #     error.source # => #<Ferro::UsageLib::Miette::MietteError: folded>
-        #     Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env").source # => nil
+        # The error std's `Error::source` answers for this error, or `nil`.
         def source: () -> Miette::MietteError?
         # What std's `Error` answers for this error, as the native layer reads
         # it from the crate's value.
@@ -450,7 +427,8 @@ module Ferro
         private def hold: (Hash[Symbol, field_value] fields, String debug, ?native_report? report) -> void
       end
 
-      # The instance methods of a struct variant's class.
+      # The instance methods of a struct variant's class, which #struct_fields
+      # copies onto it, so that the class declares them in its public signature.
       module StructMethods
         # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
         # Rust's `Variant { field, .. }` pattern reaches them. It answers
@@ -458,7 +436,8 @@ module Ferro
         def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
       end
 
-      # The instance methods of a tuple variant's class.
+      # The instance methods of a tuple variant's class, which #tuple_fields
+      # copies onto it, so that the class declares them in its public signature.
       module TupleMethods
         # The variant's fields, in order, for Ruby's array patterns, as Rust
         # reaches them by position.

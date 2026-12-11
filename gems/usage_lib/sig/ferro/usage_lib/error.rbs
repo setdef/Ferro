@@ -106,7 +106,50 @@ module Ferro
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
-        include ErrorVariant::TupleMethods
+        # The text Rust's `{:?}` formatting prints for this error (usage-lib's
+        # derived `Debug` on `EnumParseError`); `inspect` stays Ruby's.
+        #
+        # Mirrors `Debug` for `EnumParseError`
+        # ([src/error.rs:5](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#5)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Error::EnumParseError.new("maybe").debug # => "EnumParseError(\"maybe\")"
+        def debug: () -> String
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the
+        # text std's `Error::description` answers for this error,
+        # `"description() is deprecated; use Display"`, which says nothing of
+        # what went wrong.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the
+        # Display impl or to_string()", and usage-lib's thiserror derive
+        # leaves the trait's default. Calling it warns when
+        # `Warning[:deprecated]` is on.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::EnumParseError.new("maybe")
+        #     error.description # => "description() is deprecated; use Display"
+        #     error.message # => "invalid enum value `maybe`"
+        def description: () -> String
+        # The error that caused this one, which is `nil`: the error holds a
+        # word and no other error.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source).
+        # It is not `Exception#cause`, which Ruby sets to the error that was
+        # being handled when this one was raised.
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Error::EnumParseError.new("maybe").source # => nil
+        def source: () -> ::Ferro::UsageLib::Miette::MietteError?
+        # The variant's fields, in order, for Ruby's array patterns, as Rust's
+        # `EnumParseError(..)` pattern reaches them, by position.
+        def deconstruct: () -> Array[field_value]
+        # The variant's fields, in order, as #deconstruct gives them.
+        def to_a: () -> Array[field_value]
       end
 
       # A spec or a command line usage-lib refused, or a command it could not
@@ -398,6 +441,54 @@ module Ferro
         #     Ferro::UsageLib::Error::UsageErr::MissingArg.new("version").diagnostic_source # => nil
         def diagnostic_source: () -> report?
 
+        # The text Rust's `{:?}` formatting prints for this error (usage-lib's
+        # derived `Debug` on `UsageErr`); `inspect` stays Ruby's.
+        #
+        # Mirrors `Debug` for `UsageErr`
+        # ([src/error.rs:18](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#18)).
+        #
+        # ### Example
+        #
+        #     Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env").debug # => "MissingFlag(\"env\")"
+        def debug: () -> String
+
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the
+        # text std's `Error::description` answers for this error,
+        # `"description() is deprecated; use Display"`, which says nothing of
+        # what went wrong.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the
+        # Display impl or to_string()", and usage-lib's thiserror derive
+        # leaves the trait's default. The native layer asks the crate's
+        # value, rebuilt from the fields. Calling it warns when
+        # `Warning[:deprecated]` is on.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env")
+        #     error.description # => "description() is deprecated; use Display"
+        #     error.message # => "Missing required flag: --env <env>"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. Only a UsageErr::Miette
+        # has one, its Miette::MietteError, since thiserror's `#[from]` makes
+        # that field the source. Every other variant answers `nil`: the
+        # fields of the transparent variants hold errors with none of their
+        # own.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source).
+        # It is not `Exception#cause`, which Ruby sets to the error that was
+        # being handled when this one was raised.
+        #
+        # ### Example
+        #
+        #     error = Ferro::UsageLib::Error::UsageErr::Miette.new(Ferro::UsageLib::Miette::MietteError.new("folded"))
+        #     error.source # => #<Ferro::UsageLib::Miette::MietteError: folded>
+        #     Ferro::UsageLib::Error::UsageErr::MissingFlag.new("env").source # => nil
+        def source: () -> ::Ferro::UsageLib::Miette::MietteError?
+
         private def diagnosis: () -> Diagnosis
 
         # A flag given without the value it takes, or with a flag or an
@@ -444,7 +535,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::InvalidFlag.new(token: "--env", reason: "requires an argument")
           #     # raises ArgumentError: missing keywords: :span, :input
           def initialize: (token: String, reason: String, span: ::Ferro::UsageLib::Miette::SourceSpan, input: String) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::InvalidFlag { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The word, as it was typed.
           attr_reader token: String
           # Why it was refused.
@@ -484,7 +578,11 @@ module Ferro
           #     error.message # => "Missing required flag: --env <env>"
           #     error.to_a # => ["env"]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::MissingFlag(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A flag that cannot repeat was given twice, in a command whose
@@ -523,7 +621,11 @@ module Ferro
           #     error.message # => "Flag --verbose cannot be used multiple times"
           #     error.to_a # => ["verbose"]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::DuplicateFlag(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A required group had none of its members given. The message is
@@ -554,7 +656,10 @@ module Ferro
           #     error.message # => "Missing one of the required flags in group source: --version-file, --tag"
           #     error.members.split(", ") # => ["--version-file", "--tag"]
           def initialize: (group: String, members: String) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::MissingGroup { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The group's name.
           attr_reader group: String
           # Its members, as usage-lib lists them in one String.
@@ -593,7 +698,11 @@ module Ferro
           #     error.message # => "Invalid usage config"
           #     error.to_a.first # => "unsupported key flg"
           def initialize: (String text, ::Ferro::UsageLib::Miette::SourceSpan span, ::Ferro::UsageLib::Miette::NamedSource source) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::InvalidInput(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # The spec is wrong. Its field says how; the message is
@@ -624,7 +733,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::InvalidSpec.new("a clause flag conflicts").to_a
           #     # => ["a clause flag conflicts"]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::InvalidSpec(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A required argument was not given. Its field is the argument's name;
@@ -651,7 +764,11 @@ module Ferro
           #
           #     Ferro::UsageLib::Error::UsageErr::MissingArg.new("version").message # => "Missing required arg: <version>"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::MissingArg(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # One instance of a repeatable clause lacks a required argument. The
@@ -680,7 +797,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::MissingClauseArg.new(clause: "target", instance: -1, arg: "host")
           #     # raises RangeError
           def initialize: (clause: String, instance: Integer, arg: String) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::MissingClauseArg { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The clause's name.
           attr_reader clause: String
           # Which instance, an Integer.
@@ -718,7 +838,11 @@ module Ferro
           #     error.message # => "`db` needs a subcommand: one of migrate, seed"
           #     error.to_a # => ["db", "migrate, seed"]
           def initialize: (String text, String text2) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::MissingSubcommand(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # An argument that only follows `--` was given before it.
@@ -749,7 +873,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::ArgRequiresDoubleDash.new("hooks").message
           #     # => "Argument <hooks> can only be set after a `--` separator"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::ArgRequiresDoubleDash(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A help flag was given. Its field, and the message, is the help page.
@@ -785,7 +913,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::Help.new("Usage: deploy rollback [steps]").message
           #     # => "Usage: deploy rollback [steps]"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::Help(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A version flag was given. Its field, and the message, is the version
@@ -808,7 +940,11 @@ module Ferro
           #
           #     Ferro::UsageLib::Error::UsageErr::Version.new("1.2.0").message # => "1.2.0"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::Version(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # usage-lib's diagnostics module failed. Its field is the
@@ -838,7 +974,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::Miette.new("no source")
           #     # raises TypeError: wrong argument type String (expected Ferro::UsageLib::Miette::MietteError)
           def initialize: (::Ferro::UsageLib::Miette::MietteError error) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::Miette(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # Reading or running something failed. Its field is the operating
@@ -869,7 +1009,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::IO.new("No such file")
           #     # raises TypeError: wrong argument type String (expected SystemCallError or IOError)
           def initialize: (SystemCallError | IOError io_error) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::IO(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A word named no variant of an enum. Its field is the
@@ -893,7 +1037,11 @@ module Ferro
           #     cause = Ferro::UsageLib::Error::EnumParseError.new("maybe")
           #     Ferro::UsageLib::Error::UsageErr::Strum.new(cause).to_a.first.message # => "invalid enum value `maybe`"
           def initialize: (::Ferro::UsageLib::Error::EnumParseError error) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::Strum(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # Output that should be UTF-8 was not. Its field is the bytes, a
@@ -921,7 +1069,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::FromUtf8Error.new("deploy")
           #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::FromUtf8Error has no Rust value for these fields
           def initialize: (String bytes) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::FromUtf8Error(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # The spec is not valid KDL. Its field, the KDL parser's error, has no
@@ -951,7 +1103,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::KdlError.new(nil)
           #     # raises TypeError: Ferro::UsageLib::Error::UsageErr::KdlError has no Rust value for these fields
           def initialize: (nil error) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::KdlError(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A file could not be read. Its fields are the operating system's
@@ -986,7 +1142,11 @@ module Ferro
           #     error = Ferro::UsageLib::Error::UsageErr::FileError.new(Errno::ENOENT.new, "deploy.usage.kdl")
           #     error.message.lines.last # => "File: deploy.usage.kdl"
           def initialize: (SystemCallError | IOError io_error, String path) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::FileError(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A `run=` script could not be run, exited with a failure,
@@ -1009,7 +1169,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::ShellError.new("exited with code 3\nsh -c exit 3").to_a
           #     # => ["exited with code 3\nsh -c exit 3"]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::ShellError(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A variadic argument got fewer values than its `var_min`. The
@@ -1037,7 +1201,10 @@ module Ferro
           #     error.message # => "Variadic argument <servers> requires at least 2 value(s), got 1"
           #     error.min - error.got # => 1
           def initialize: (name: String, min: Integer, got: Integer) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::VarArgTooFew { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The argument's name.
           attr_reader name: String
           # The fewest values it takes.
@@ -1079,7 +1246,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::VarArgTooMany.new(name: "servers", max: 2, got: 3).message
           #     # => "Variadic argument <servers> accepts at most 2 value(s), got 3"
           def initialize: (name: String, max: Integer, got: Integer) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::VarArgTooMany { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The argument's name.
           attr_reader name: String
           # The most values it takes.
@@ -1111,7 +1281,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::VarFlagTooFew.new(name: "server", min: 2, got: 1).message
           #     # => "Variadic flag --server requires at least 2 value(s), got 1"
           def initialize: (name: String, min: Integer, got: Integer) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::VarFlagTooFew { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The flag's name.
           attr_reader name: String
           # The fewest values it takes.
@@ -1143,7 +1316,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::VarFlagTooMany.new(name: "server", max: 1, got: 2).message
           #     # => "Variadic flag --server accepts at most 1 value(s), got 2"
           def initialize: (name: String, max: Integer, got: Integer) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::VarFlagTooMany { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The flag's name.
           attr_reader name: String
           # The most values it takes.
@@ -1172,7 +1348,11 @@ module Ferro
           #
           #     Ferro::UsageLib::Error::UsageErr::InvalidPath.new("/srv/deploy/..").to_a # => ["/srv/deploy/.."]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::InvalidPath(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A view the spec does not declare, or declares wrongly. Its field
@@ -1197,7 +1377,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::InvalidView.new("spec declares no view named `ops`").message
           #     # => "Invalid spec view: spec declares no view named `ops`"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::InvalidView(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A command's `output` and `select` declarations disagree, with each
@@ -1219,7 +1403,11 @@ module Ferro
           #
           #     Ferro::UsageLib::Error::UsageErr::InvalidOutput.new("`select` lists no flag").to_a # => ["`select` lists no flag"]
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::InvalidOutput(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A value its declaration refuses. The message is
@@ -1248,7 +1436,10 @@ module Ferro
           #     error.message # => "Invalid value for dry-run: maybe: expected `true` or `false`"
           #     error.value # => "maybe"
           def initialize: (name: String, value: String, reason: String) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::InvalidValue { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The flag's or argument's name.
           attr_reader name: String
           # The value given.
@@ -1275,7 +1466,11 @@ module Ferro
           #
           #     Ferro::UsageLib::Error::UsageErr::UnsupportedShell.new("tcsh").message # => "Unsupported shell: tcsh"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::UnsupportedShell(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # A mount whose command Parser#with_mount_outputs gave no output for.
@@ -1308,7 +1503,11 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::MissingMountOutput.new("deploy-plugins --usage").message
           #     # => "No injected output was provided for mount command: deploy-plugins --usage"
           def initialize: (String text) -> void
-          include ErrorVariant::TupleMethods
+          # The variant's fields, in order, for Ruby's array patterns, as Rust's
+          # `UsageErr::MissingMountOutput(..)` pattern reaches them, by position.
+          def deconstruct: () -> Array[field_value]
+          # The variant's fields, in order, as #deconstruct gives them.
+          def to_a: () -> Array[field_value]
         end
 
         # Variables under the spec's `unknown_env` prefix that nothing
@@ -1344,7 +1543,10 @@ module Ferro
           #     Ferro::UsageLib::Error::UsageErr::UnknownEnv.new(prefix: "DEPLOY_", names: []).message
           #     # => "Unknown environment variables under DEPLOY_: "
           def initialize: (prefix: String, names: Array[String]) -> void
-          include ErrorVariant::StructMethods
+          # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
+          # Rust's `UsageErr::UnknownEnv { .. }` pattern reaches them. It answers every
+          # field, whichever `keys` Ruby asks for.
+          def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
           # The prefix.
           attr_reader prefix: String
           # The variables, an Array of Strings.
