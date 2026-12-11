@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: PartModifier and its documentation from
+    #   urlpattern 0.6.0 src/parser.rs:133-152
+    #++
+
+    # How many times a piece of a pattern string may repeat.
+    #
+    # In `/users/:id?`, the `?` makes the group optional, and `*` and `+`
+    # make a group repeat. PartModifier names the four possibilities, and
+    # #to_s answers the character that writes each, so a caller that
+    # rebuilds a pattern string can write it back. The four values are the
+    # only ones, frozen and shared, so compare them with `==`. They are
+    # equal to themselves alone, and no copy of one can be made, as the
+    # crate derives neither `Clone` nor `Copy`, so `dup`, `clone`, and
+    # `Marshal.dump` raise `TypeError`. Mirrors the crate's `PartModifier`
+    # ([src/parser.rs:133-152](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#133-152)),
+    # which the standard's
+    # [part modifier](https://wicg.github.io/urlpattern/#part-modifier)
+    # defines.
+    #
+    # ### Example
+    #
+    #     Ferro::Urlpattern::PartModifier::OneOrMore.to_s # => "+"
+    class PartModifier
+      # The part occurs once.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::None.to_s # => ""
+      None: PartModifier
+
+      # The part occurs zero or one times: `?`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::Optional.to_s # => "?"
+      Optional: PartModifier
+
+      # The part occurs zero or more times: `*`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::ZeroOrMore.to_s # => "*"
+      ZeroOrMore: PartModifier
+
+      # The part occurs one or more times: `+`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::OneOrMore.to_s # => "+"
+      OneOrMore: PartModifier
+
+      @name: Symbol
+
+      # The crate's `Display` text for the value: `""` for None, and `"?"`,
+      # `"*"`, and `"+"` for the others.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartModifier::Optional.to_s # => "?"
+      def to_s: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

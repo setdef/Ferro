@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: PartType and its documentation from urlpattern
+    #   0.6.0 src/parser.rs:124-131
+    #++
+
+    # The kind of piece a pattern string is made of.
+    #
+    # A pattern string such as `/users/:id/*` is a run of fixed text and of
+    # groups. To compile one into a regular expression, or to explain one,
+    # you have to know which kind each piece is, and PartType names the four
+    # kinds. The four values are the only ones, frozen and shared, so
+    # compare them with `==`. They are equal to themselves alone, and no
+    # copy of one can be made, as the crate derives neither `Clone` nor
+    # `Copy`, so `dup`, `clone`, and `Marshal.dump` raise `TypeError`.
+    # Mirrors the crate's `PartType`
+    # ([src/parser.rs:124-131](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#124-131)),
+    # which the standard's
+    # [part type](https://wicg.github.io/urlpattern/#part-type) defines.
+    #
+    # ### Example
+    #
+    #     Ferro::Urlpattern::PartType.constants.sort
+    #     # => [:FixedText, :FullWildcard, :Regexp, :SegmentWildcard]
+    class PartType
+      # Text that matches itself, such as the `/users` of `/users/:id`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartType::FixedText.instance_of?(Ferro::Urlpattern::PartType) # => true
+      FixedText: PartType
+
+      # A group with a regular expression of its own, such as `(\d+)`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartType::Regexp.frozen? # => true
+      Regexp: PartType
+
+      # A group that matches one segment of the text, the default of a named
+      # group such as `:id`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartType::SegmentWildcard.frozen? # => true
+      SegmentWildcard: PartType
+
+      # A group that matches anything, the `*` of a pattern.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::PartType::FullWildcard.frozen? # => true
+      FullWildcard: PartType
+
+      @name: Symbol
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

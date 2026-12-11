@@ -11,9 +11,12 @@ require "ferro/urlpattern/ferro_urlpattern"
 require_relative "urlpattern/internal/identity"
 require_relative "urlpattern/internal/arguments"
 require_relative "urlpattern/internal/data_members"
+require_relative "urlpattern/internal/not_clone"
 require_relative "urlpattern/error"
 require_relative "urlpattern/regex_syntax"
 require_relative "urlpattern/quirks/ecma_regexp"
+require_relative "urlpattern/part_type"
+require_relative "urlpattern/part_modifier"
 require_relative "urlpattern/url_pattern_options"
 require_relative "urlpattern/url_pattern_init"
 require_relative "urlpattern/matcher"
@@ -25,6 +28,20 @@ require_relative "urlpattern/url_pattern"
 module Ferro
   module Urlpattern
     private_constant :Native
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE and its documentation
+    #   from urlpattern 0.6.0 src/parser.rs:11-12
+    #++
+
+    FULL_WILDCARD_REGEXP_VALUE = -Native.full_wildcard_regexp_value
+
+    #--
+    # SPDX-SnippetEnd
+    #++
 
     DataMembers.resolve
     private_constant :DataMembers

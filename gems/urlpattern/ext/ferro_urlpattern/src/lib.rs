@@ -29,6 +29,7 @@ use magnus::{
 use regex::Regex;
 use urlpattern::component::Component;
 use urlpattern::matcher::{InnerMatcher, Matcher};
+use urlpattern::parser::{PartModifier, FULL_WILDCARD_REGEXP_VALUE};
 use urlpattern::quirks::EcmaRegexp;
 use urlpattern::regexp::RegExp;
 use urlpattern::{
@@ -60,6 +61,12 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 /// (`docs/contributors/design/translation.md`, the error rule).
 fn panicked(panic: &Panic) -> String {
     format!("urlpattern panicked: {}", panic.0)
+}
+
+/// Runs `operation`, catching a panic, which raises
+/// `Ferro::Urlpattern::Error` as the error rule has it.
+fn guarded<T>(ruby: &Ruby, operation: impl FnOnce() -> T) -> Result<T, Error> {
+    capture(operation).map_err(|panic| base_error(ruby, panicked(&panic)))
 }
 
 /// An Array of what `values` yields, each pushed as it is made: a Ruby
@@ -519,6 +526,32 @@ fn single_char(ruby: &Ruby, text: &str) -> Result<char, Error> {
     }
 }
 
+/// `Native.full_wildcard_regexp_value`: the crate's
+/// `parser::FULL_WILDCARD_REGEXP_VALUE`.
+const fn full_wildcard_regexp_value() -> &'static str {
+    FULL_WILDCARD_REGEXP_VALUE
+}
+
+/// The `PartModifier` a variant's name stands for.
+fn part_modifier_of(ruby: &Ruby, name: &str) -> Result<PartModifier, Error> {
+    match name {
+        "None" => Ok(PartModifier::None),
+        "Optional" => Ok(PartModifier::Optional),
+        "ZeroOrMore" => Ok(PartModifier::ZeroOrMore),
+        "OneOrMore" => Ok(PartModifier::OneOrMore),
+        other => Err(argument_error(
+            ruby,
+            format!("unknown part modifier {other}"),
+        )),
+    }
+}
+
+/// `Native.part_modifier_display(name)`: `PartModifier`'s `Display`.
+fn part_modifier_display(ruby: &Ruby, name: RString) -> Result<String, Error> {
+    let modifier = part_modifier_of(ruby, &name.to_string()?)?;
+    guarded(ruby, || modifier.to_string())
+}
+
 /// `Native.parse(regexp, init, syntax, ignore_case)`: `UrlPattern::parse`
 /// with the regular expression type `regexp` names, answering
 /// `[pattern, components]`.
@@ -803,6 +836,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("Pattern", ruby.class_object())?
         .undef_default_alloc_func();
+    native.define_singleton_method(
+        "full_wildcard_regexp_value",
+        function!(full_wildcard_regexp_value, 0),
+    )?;
+    native.define_singleton_method("part_modifier_display", function!(part_modifier_display, 1))?;
     native.define_singleton_method("parse", function!(parse, 4))?;
     native.define_singleton_method("pattern_from", function!(pattern_from, 2))?;
     native.define_singleton_method(

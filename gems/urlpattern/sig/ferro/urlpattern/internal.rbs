@@ -80,6 +80,29 @@ module Ferro
       private def to_native: () -> String
     end
 
+    # What a class includes whose urlpattern type derives neither `Clone`
+    # nor `Copy`: no copy of a value can be made. Private to the gem.
+    module NotClone : Object
+      private def initialize_copy: (Object source) -> bot
+      private def marshal_dump: () -> bot
+      private def refusal: () -> String
+    end
+
+    # The value's `initialize` is private here, as RDoc would otherwise
+    # list a `new` for it.
+    class PartType
+      include NotClone
+
+      def initialize: (Symbol name) -> void
+    end
+
+    # As PartType's.
+    class PartModifier
+      include NotClone
+
+      def initialize: (Symbol name) -> void
+    end
+
     class UrlPatternInit < Data
       private def to_native: () -> Native::init_parts
       private def self.from_native: (Native::init_parts parts) -> UrlPatternInit

@@ -81,6 +81,34 @@ module Ferro
   module Urlpattern
     # The version of this gem.
     VERSION: String
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: FULL_WILDCARD_REGEXP_VALUE and its documentation
+    #   from urlpattern 0.6.0 src/parser.rs:11-12
+    #++
+
+    # The regular expression a full wildcard, the `*` of a pattern, stands
+    # for: `".*"`.
+    #
+    # A caller that compiles a pattern string into a regular expression
+    # writes this text for each PartType::FullWildcard. The String is
+    # frozen. Mirrors the crate's `parser::FULL_WILDCARD_REGEXP_VALUE`
+    # ([src/parser.rs:11-12](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#11-12)),
+    # which the standard's
+    # [full wildcard regexp value](https://wicg.github.io/urlpattern/#full-wildcard-regexp-value)
+    # defines.
+    #
+    # ### Example
+    #
+    #     Ferro::Urlpattern::FULL_WILDCARD_REGEXP_VALUE # => ".*"
+    FULL_WILDCARD_REGEXP_VALUE: String
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 
   #--
