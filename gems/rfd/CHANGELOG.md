@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-11
+
 ### Fixed
 
 - On Windows with a Ruby 4.1 whose String lengths are 32 bits, such as one built with MinGW from Ruby's master, the dialogs' text arguments and `FileHandle#write` take a String of `2**31 - 1` bytes, the longest there, where they ended the process.
@@ -195,7 +197,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.8...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.9...HEAD
+[0.7.9]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.9
 [0.7.8]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.8
 [0.7.7]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.7
 [0.7.6]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.6
