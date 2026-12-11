@@ -75,6 +75,84 @@ class TestLongestStrings < Minitest::Test
     end
   end
 
+  # What a child answers for an append to a String of +before+ bytes whose
+  # result would be +size+ bytes: String#<<'s ArgumentError where the result
+  # would be 2**31 - 1 bytes or more and this Ruby's lengths are 32 bits,
+  # since Ruby 4.0 on Windows ends the process in String#<< of a short String
+  # whose result is exactly 2**31 - 1 bytes (setdef/Ferro#406), and the
+  # String where they are not. The answer's last items are the String's
+  # length and last byte, which a refused append leaves as it was.
+  private def written_or_refused(size, before: 0)
+    if size == (2 ** 31) - 1
+      ["ArgumentError", "string sizes too big", before]
+    else
+      [size, 97]
+    end
+  end
+
+  # idna returns a domain of lowercase letters unchanged, so an empty out
+  # that the gem appends it to becomes a String as long as the domain. The
+  # child holds the domain and the out that grows to a copy of it, and the
+  # native layer's own copy of the domain: three at most.
+  %i[to_ascii to_unicode].each do |method|
+    define_method("test_idna_#{method}_of_the_longest_domain_with_an_empty_out_writes_the_domain") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        domain = "a" * #{size}
+        out = +""
+        begin
+          Ferro::Idna::Idna.default.#{method}(domain, out)
+          [out.bytesize, out.getbyte(#{size - 1})]
+        rescue ArgumentError => error
+          [error.class.name, error.message, out.bytesize]
+        end
+      RUBY
+
+      assert_equal written_or_refused(size), answer
+    end
+  end
+
+  # A result one byte shorter than the longest String is appended, so the
+  # gem refuses no more than Ruby ends the process for.
+  def test_idna_to_ascii_of_a_domain_one_byte_short_of_the_longest_with_an_empty_out_writes_the_domain
+    size = longest_string_size - 1
+    answer = in_long_child(<<~RUBY)
+      domain = "a" * #{size}
+      out = +""
+      Ferro::Idna::Idna.default.to_ascii(domain, out)
+      [out.bytesize, out.getbyte(#{size - 1})]
+    RUBY
+
+    assert_equal [size, 97], answer
+  end
+
+  # A domain of lowercase letters whose last label, "aA", idna rewrites to
+  # "aa", so that the output is a new String that the sink is not a copy of,
+  # and 64 bytes shorter than the longest String, so that the sink of 64
+  # bytes makes it exactly that long. (Array#join, which the gem calls first,
+  # raises its own ArgumentError for output that is 2**31 - 1 bytes itself,
+  # before it appends anything.) The letters before the last label pass
+  # through, which costs no more than their length: rewriting one label of
+  # 2**31 - 1 bytes held about 35 GB on Windows. The child holds the domain,
+  # the pieces of output, the String they are joined into, and the sink that
+  # grows to a copy of it: four at most.
+  def test_uts46_process_with_a_domain_rewritten_to_fill_the_longest_sink_writes_the_output
+    size = longest_string_size
+    answer = in_long_child(<<~RUBY)
+      domain = ("a" * #{size - 64}).tap { |s| s.setbyte(#{size - 67}, 46); s.setbyte(#{size - 65}, 65) }
+      sink = "." * 64
+      begin
+        Ferro::Idna::Uts46::Uts46.new.process(domain, Ferro::Idna::Uts46::AsciiDenyList::URL,
+          Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::MarkErrors, ->(*) { true }, sink, nil)
+        [sink.bytesize, sink.getbyte(#{size - 1})]
+      rescue ArgumentError => error
+        [error.class.name, error.message, sink.bytesize]
+      end
+    RUBY
+
+    assert_equal written_or_refused(size, before: 64), answer
+  end
+
   # A String made from another shares its bytes with it, and Ruby 4.0 on
   # Windows goes wrong in more calls on one of 2**31 - 1 bytes that is
   # shared than on one that is not, so each target is both.
