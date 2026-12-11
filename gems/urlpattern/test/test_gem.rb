@@ -33,6 +33,19 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "urlpattern #{locked('urlpattern')}"
   end
 
+  # Cutter writes a release's tag into the lines of the README that hold
+  # the gem's own tag (.config/cutter.yml). A ferro-url tag of its own
+  # would stay where it was as ferro-url releases, so the README names
+  # ferro-url from the gem's own tag, whose tree holds the ferro-url this
+  # release was made with and tested against.
+  def test_the_readme_installs_ferro_url_from_the_gems_own_release_tag
+    tags = File.read(File.join(ROOT, "README.rdoc")).scan(/^\s*gem "ferro-url(?:pattern)?", git: "[^"]+", tag: "([^"]+)"/).flatten
+
+    assert_equal 2, tags.size, "the README's Gemfile lines name ferro-urlpattern and ferro-url once each"
+    assert_equal 1, tags.uniq.size, "both lines name one tag"
+    assert_match %r{\Aferro-urlpattern/v\d}, tags.first
+  end
+
   def test_the_gem_takes_urlpatterns_license_and_ruby_4
     assert_equal %w[MIT], SPEC.licenses
     assert_equal Gem::Requirement.new(">= 4.0"), SPEC.required_ruby_version

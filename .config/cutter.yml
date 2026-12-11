@@ -357,6 +357,9 @@ packages:
         before: 'gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
         after: '",'
       - path: gems/urlpattern/README.rdoc
+        before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
+        after: '",'
+      - path: gems/urlpattern/README.rdoc
         before: 'shasum -a 256 ferro-urlpattern-'
         after: '.gem'
       - path: gems/urlpattern/README.rdoc

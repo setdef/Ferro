@@ -94,8 +94,9 @@ garbage collection, with or without any gem loaded. Ruby bug
 
 ferro-urlpattern is not on RubyGems.org, so <tt>gem install
 ferro-urlpattern</tt> does not find it. Bundler installs it from its
-release tag on GitHub, with the ferro-url it depends on from the same
-repository. Add this to your Gemfile:
+release tag on GitHub, and the ferro-url it depends on from the same
+tag, which holds the ferro-url that release was made with. Add this to
+your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -105,7 +106,7 @@ SPDX-License-Identifier: MIT-0
 
   gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.1.0",
     glob: "gems/urlpattern/*.gemspec"
-  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.15.2",
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.1.0",
     glob: "gems/url/*.gemspec"
 
 --
@@ -120,12 +121,13 @@ needs, in PowerShell:
   rustup toolchain install stable-x86_64-pc-windows-gnu
   rustup default stable-x86_64-pc-windows-gnu
 
-Then run <tt>bundle install</tt>. Bundler checks out each tag and
-compiles the gem's Rust extension from source with <tt>cargo
---locked</tt>, so the build uses the exact crate versions in the gem's
-<tt>Cargo.lock</tt>. The +tag+ is the release to install. The repository
-holds several gems, and Bundler looks for a gemspec no more than one
-folder down, so +glob+ gives the path to each gemspec.
+Then run <tt>bundle install</tt>. Bundler checks out the tag and
+compiles each gem's Rust extension from source with <tt>cargo
+--locked</tt>, so the build uses the exact crate versions in each gem's
+<tt>Cargo.lock</tt>. The +tag+ is the release to install, the same for
+both gems. The repository holds several gems, and Bundler looks for a
+gemspec no more than one folder down, so +glob+ gives the path to each
+gemspec.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and the "Gems" table in the release notes gives
@@ -262,9 +264,9 @@ difference.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your
-Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not the crate's version. Before 1.0.0, a minor release can
+Read CHANGELOG.md for what changed, then change the +tag+ in both
+Gemfile lines and run <tt>bundle install</tt>. The gem's version follows
+its Ruby API, not the crate's version. Before 1.0.0, a minor release can
 break the API; the CHANGELOG marks each such change *Breaking*.
 
 == Documentation

@@ -65,6 +65,15 @@ as its text, which url parses back exactly. The gem locks url at the
 version ferro-url binds, and a test fails when the two locks differ, so
 that the text means one thing on both sides.
 
+The dependent's README installs both gems from the dependent's own
+release tag, since a tag's tree holds the dependency at the version the
+release was made with, and Cutter writes only a gem's own tag into the
+lines that hold it ("Releasing through Cutter"). A line that named the
+dependency's own tag would stay where it was as the dependency releases,
+and could install a ferro-url that the dependent's lock of url doesn't
+match. Cutter's settings declare both lines under the dependent's
+package, and a test fails when the README names two tags.
+
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem checks the gems that need it, the needed
 gem compiles first, RBS and Steep read its signatures with the gem's own,
