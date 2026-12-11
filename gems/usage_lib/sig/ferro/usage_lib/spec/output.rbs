@@ -355,6 +355,8 @@ module Ferro
       #     text = Ferro::UsageLib::Framing::Text
       #     json = Ferro::UsageLib::Framing::Json
       #     text.max(json).equal?(json) # => true
+      #     text.max(text).equal?(text) # => true
+      #     text.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::UsageLib::Framing)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -371,6 +373,8 @@ module Ferro
       #     text = Ferro::UsageLib::Framing::Text
       #     json = Ferro::UsageLib::Framing::Json
       #     text.min(json).equal?(text) # => true
+      #     text.min(text).equal?(text) # => true
+      #     text.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::UsageLib::Framing)
       def min: (self other) -> self
     end
 

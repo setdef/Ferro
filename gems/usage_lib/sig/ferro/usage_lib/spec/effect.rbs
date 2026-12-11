@@ -126,6 +126,8 @@ module Ferro
       #     read = Ferro::UsageLib::SpecCommandEffect::Read
       #     write = Ferro::UsageLib::SpecCommandEffect::Write
       #     read.max(write).equal?(write) # => true
+      #     read.max(read).equal?(read) # => true
+      #     read.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::UsageLib::SpecCommandEffect)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -142,6 +144,8 @@ module Ferro
       #     read = Ferro::UsageLib::SpecCommandEffect::Read
       #     write = Ferro::UsageLib::SpecCommandEffect::Write
       #     read.min(write).equal?(read) # => true
+      #     read.min(read).equal?(read) # => true
+      #     read.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::UsageLib::SpecCommandEffect)
       def min: (self other) -> self
     end
 
