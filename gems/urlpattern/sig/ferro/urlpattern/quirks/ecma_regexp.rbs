@@ -12,7 +12,7 @@ module Ferro
     #++
 
     # The crate's `quirks` module: what a JavaScript engine that runs the
-    # URLPattern standard's own regular expressions needs, as Deno does.
+    # URLPattern standard's regular expressions needs, as Deno does.
     # This gem binds Quirks::EcmaRegexp from it. Mirrors the crate's
     # `quirks` module
     # ([src/quirks.rs](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs)).
