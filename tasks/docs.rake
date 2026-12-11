@@ -6,6 +6,7 @@
 #++
 
 require_relative "doc_placement"
+require_relative "doc_entries"
 require_relative "doc_pages"
 require_relative "doc_visibility"
 
@@ -67,4 +68,24 @@ namespace :docs do
 
   desc "Fail when any gem's RDoc, as RubyGems builds it, has a page for a constant Ruby keeps private"
   task pages: FERRO_GEMS.map { |gem| "docs:pages:#{gem.short_name}" }
+
+  FERRO_GEMS.each do |gem|
+    desc "Fail when a public method of #{gem.name}'s public classes and modules has no entry in ri or the HTML reference"
+    task "entries:#{gem.short_name}" => "compile:#{gem.short_name}" do
+      lib = File.join(gem.dir, "lib")
+      requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
+      found = DocEntries.violations(gem.dir, namespace: gem.native_namespace, requires:)
+      abort <<~ERROR if found.any?
+        ❌ #{gem.name} answers methods that ri and the HTML reference know nothing of (docs/contributors/design/gate.md, "Doc comments in sig/"):
+        #{found.map { |line| "  #{line}" }.join("\n")}
+
+        Declare each, with its doc comment, on the public signature of the class or module that answers it.
+      ERROR
+
+      puts "✅ Every public method of #{gem.name}'s public classes and modules has an entry in ri and the HTML reference"
+    end
+  end
+
+  desc "Fail when a public method of any gem's public classes and modules has no entry in ri or the HTML reference"
+  task entries: FERRO_GEMS.map { |gem| "docs:entries:#{gem.short_name}" }
 end

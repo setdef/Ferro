@@ -94,6 +94,7 @@ class Impact
     "tasks/data_members.rb" => %w[test],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/desktop.rb" => %w[test],
+    "tasks/doc_entries.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_pages.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_placement.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_visibility.rb" => %w[docs:placement docs:visibility docs:pages],
