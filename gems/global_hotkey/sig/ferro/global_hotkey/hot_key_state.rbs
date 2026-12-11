@@ -153,6 +153,8 @@ module Ferro
       #     pressed = Ferro::GlobalHotkey::HotKeyState::Pressed
       #     released = Ferro::GlobalHotkey::HotKeyState::Released
       #     pressed.max(released).equal?(released) # => true
+      #     pressed.max(pressed).equal?(pressed) # => true
+      #     pressed.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::HotKeyState)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -169,6 +171,8 @@ module Ferro
       #     pressed = Ferro::GlobalHotkey::HotKeyState::Pressed
       #     released = Ferro::GlobalHotkey::HotKeyState::Released
       #     pressed.min(released).equal?(pressed) # => true
+      #     pressed.min(pressed).equal?(pressed) # => true
+      #     pressed.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::HotKeyState)
       def min: (self other) -> self
     end
 

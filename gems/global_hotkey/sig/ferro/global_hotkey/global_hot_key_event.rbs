@@ -303,6 +303,10 @@ module Ferro
       #     first = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
       #     second = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
+      #     later = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 2, state: state)
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::GlobalHotKeyEvent)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -320,6 +324,10 @@ module Ferro
       #     first = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
       #     second = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1, state: state)
+      #     later = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 2, state: state)
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::GlobalHotKeyEvent)
       def min: (self other) -> self
       # The text Rust prints for the event with `{:?}`, its debugging format,
       # such as `GlobalHotKeyEvent { id: 7, state: Pressed }`, formatted by

@@ -483,6 +483,8 @@ class KeyboardTypesCodes
             #     key_a = Hotkey::Code::KeyA
             #     key_b = Hotkey::Code::KeyB
             #     key_a.max(key_b).equal?(key_b) # => true
+            #     key_a.max(key_a).equal?(key_a) # => true
+            #     key_a.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Code)
             def max: (self other) -> self
             # The lesser of the receiver and `other` by #<=>, as `Ord::min`
             # answers it: one of the two objects, not a copy. On a tie it answers
@@ -499,6 +501,8 @@ class KeyboardTypesCodes
             #     key_a = Hotkey::Code::KeyA
             #     key_b = Hotkey::Code::KeyB
             #     key_a.min(key_b).equal?(key_a) # => true
+            #     key_a.min(key_a).equal?(key_a) # => true
+            #     key_a.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Code)
             def min: (self other) -> self
 
           end

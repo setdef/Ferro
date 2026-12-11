@@ -826,6 +826,10 @@ module Ferro
         #     first = Hotkey::Modifiers::SHIFT
         #     second = Hotkey::Modifiers.from_bits_retain(first.bits)
         #     first.max(second).equal?(second) # => true
+        #     earlier = Hotkey::Modifiers::ALT
+        #     later = Hotkey::Modifiers::ALT | Hotkey::Modifiers::SHIFT
+        #     earlier.max(later).equal?(later) # => true
+        #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Modifiers)
         def max: (self other) -> self
         # The lesser of the receiver and `other` by #<=>, as `Ord::min`
         # answers it: one of the two objects, not a copy. On a tie it answers
@@ -842,6 +846,10 @@ module Ferro
         #     first = Hotkey::Modifiers::SHIFT
         #     second = Hotkey::Modifiers.from_bits_retain(first.bits)
         #     first.min(second).equal?(first) # => true
+        #     earlier = Hotkey::Modifiers::ALT
+        #     later = Hotkey::Modifiers::ALT | Hotkey::Modifiers::SHIFT
+        #     earlier.min(later).equal?(earlier) # => true
+        #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Modifiers)
         def min: (self other) -> self
         # Whether `other` is a Modifiers with the same bits, which a Hash
         # asks of its keys, with #hash.
