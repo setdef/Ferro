@@ -209,8 +209,9 @@ nothing else declares it, since every gem's `FerroGem` already holds what
 the build reads. The gate, `bundle exec rake`, builds none, so CI's run
 on `trunk` builds each gem's that what changed can affect, and the
 scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
-checks"). A fault only a precompiled build shows then turns `trunk` red,
-where at a tag it would stop the release and use its version up.
+checks"). A fault only a precompiled build shows then turns `trunk` red
+and holds back the release of that run, where a release made from a pushed
+tag would stop at the tag and use its version up.
 
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
@@ -243,16 +244,31 @@ RubyGems.org stays a human step.
 
 ### Releasing through Cutter
 
-A release is a tag on a `trunk` commit whose CI run passed, and
-[Cutter](https://github.com/setdef/Cutter) publishes it from the tag's
-run. A run that left the gem out passed for it too, as of the gem's
-base ([`gate.md`](gate.md), "Releasing a gem a run left out"). Cutter
-takes the version from the gem's CHANGELOG by its markers alone, so
-judging that an entry breaks something is the writer's job, when the
-entry is written. The tag task refuses what it can tell Cutter would
-stop, since a stopped tag uses its version up, and leaves the version to
-the run's summary, rather than work it out a second way that could
-disagree.
+[Cutter](https://github.com/setdef/Cutter) releases each gem whose
+CHANGELOG lists something new when a run on `trunk` passes, from the
+files that run built and tested, and nobody pushes a tag. The release job
+tags the commit, publishes the gem's folder of the release artifact as a
+GitHub Release, and records the release in a commit that dates the
+CHANGELOG. A run that left the gem out passed for it too, as of the gem's
+base ([`gate.md`](gate.md), "Releasing a gem a run left out"), so it
+releases the gem all the same. Cutter takes the version from the gem's
+CHANGELOG by its markers alone, so judging that an entry breaks something
+is the writer's job, when the entry is written. A change that is not
+ready to release lands with no CHANGELOG entry, or behind a flag that is
+off, since Cutter releases every commit whose run passes and whose
+CHANGELOG lists something new. A check that holds a release back, such as
+a failed job, leaves its entries under Unreleased for the next passing
+run, and makes no tag, so no version is used up.
+
+Cutter never picks 1.0.0. From a `0.X.Y` release, a breaking entry gives
+`0.(X+1).0` and any other entry `0.X.(Y+1)` (Cutter's
+`docs/explanation/versions.md`), so no run on `trunk` releases a gem as
+1.0.0. A gem's 1.0.0 is a tag that someone pushes, which Cutter releases
+when its run passes. Cutter does not check who pushed a tag
+(`docs/reference/release.md`, "What a run does"); a GitHub tag ruleset
+that targets a gem's 1.0.0 tag is what limits that push
+(`docs/how-to/release-packages.md`, "Keep each package's 1.0.0 a
+person's").
 
 A tag's tree states the version it is tagged as, on every line that
 states the gem's version: in `version.rb`, the crate's `Cargo.toml`, the
@@ -263,46 +279,45 @@ README's install line shows, and the gem it installs reports the version
 its `version.rb` states
 ([#290](https://github.com/setdef/Ferro/issues/290)). So
 `.config/cutter.yml` lists each of those lines, and when a passing run
-on `trunk` previews a version that a gem's lines don't state, Cutter
-writes it into them in a commit of its own, such as `chore: write
-ferro-url/v0.16.0 into the version files`. The tag goes on that commit
-or a later one: a release waits for one more `trunk` run, the version
-commit's, and the tag task refuses a commit whose `version.rb` states
-another version. Cutter writes the version whether or not anyone tags it
-soon, so from the version commit until the tag, the install line of
-`trunk`'s README holds a tag that doesn't exist yet. The record commit
-only dates the CHANGELOG: a command that raised the files after the
-release would write the released version over a higher one that a later
-version commit wrote.
+on `trunk` would release a version that a gem's lines don't state,
+Cutter writes it into them in a separate commit, such as `chore: write
+ferro-url/v0.16.0 into the version files`, and releases nothing from
+that run. It starts a run on that commit itself, since a push made with
+a run's token starts none, and that run releases the version: a release
+waits for one more `trunk` run, the version commit's. From the version
+commit until the release, the install line of `trunk`'s README holds a
+tag that doesn't exist yet. The record commit only dates the CHANGELOG: a
+command that raised the files after the release would write the released
+version over a higher one that a later version commit wrote.
 
-The tag's run does only the work the release needs: Cutter's version
-job, the tagged gem's precompiled build, `package`, and `release`. The
-tag task accepts only a commit on origin's `trunk`, and one is tagged
-only once its run passed, so the gate and the option sets would prove
-it a second time, at about 215 build-minutes a tag, and take the
-organization's concurrent-job slots from `trunk`'s runs while they
-did. Those jobs
-still start, since Cutter counts a skipped job as a failed one, and
-pass at once with each step skipped, on a Linux runner whatever their
-matrix names. The precompiled job does the same for a gem with no
-precompiled build. A job's runner is fixed before its steps run, so a
-job before it, `choose_gems`, works out the gems to build, and the
-precompiled job takes a Linux runner for each platform when the list is
-empty.
+A run for a tag that someone pushes, such as a gem's 1.0.0, does only the
+work the release needs: Cutter's version job, the tagged gem's
+precompiled build, `package`, and `release`. The gate and the option sets
+start on it, since Cutter counts a skipped job as a failed one, and pass
+at once with each step skipped, on a Linux runner whatever their matrix
+names, which leaves the macOS and Windows runners to `trunk`'s runs. The
+precompiled job does the same
+for a gem with no precompiled build. A job's runner is fixed before its
+steps run, so a job before it, `choose_gems`, works out the gems to
+build, and the precompiled job takes a Linux runner for each platform
+when the list is empty. Cutter checks that the tagged commit is on
+`trunk`, and that the other jobs of the tag's run passed, which these
+jobs do whatever the commit holds (`docs/reference/release.md`, "What a
+run does", steps 3 and 4). So a tag on a commit whose run on `trunk` has
+not passed releases that commit unproven.
 
-A run on `trunk` builds the same files for each gem whose CHANGELOG
-calls for a release, with the version Cutter's version job names, so
-that a run that passes holds what a release of its commit would publish,
-built and tested by that run. The run puts each gem's files in a folder
-of the release artifact named by its tag prefix, and a tag's run does
-the same, since Cutter publishes each gem's folder in that gem's release
-when one run on `trunk` releases several. The version job's `versions`
-output, a JSON object from tag prefix to version, is what `choose_gems`
-turns into those releases. Cutter's version job, like its release job,
-refuses a pull request's run and the scheduled run, so those runs skip
-it, and the jobs after it say in their conditions which jobs they wait
-for: GitHub skips a job below a skipped one, not only a job that needs
-it, unless its condition calls a status function.
+A run on `trunk` builds the files of each gem whose CHANGELOG calls for a
+release, with the version Cutter's version job names, so that the release
+publishes what that run built and tested. The run puts each gem's files
+in a folder of the release artifact named by its tag prefix, and a tag's
+run does the same, since Cutter publishes each gem's folder in that gem's
+release when one run on `trunk` releases several. The version job's
+`versions` output, a JSON object from tag prefix to version, is what
+`choose_gems` turns into those releases. Cutter's version job, like its
+release job, refuses a pull request's run and the scheduled run, so those
+runs skip it, and the jobs after it say in their conditions which jobs
+they wait for: GitHub skips a job below a skipped one, not only a job
+that needs it, unless its condition calls a status function.
 
 ### Watching the crates
 

@@ -10,19 +10,17 @@
 # commit on which a run checked it and passed, and a run that finds none
 # checks the gem in full. The scheduled run, and a pull request's, check
 # every gem (docs/contributors/design/gate.md, "What a trunk run
-# checks"). A run for a gem's
-# release tag also builds that gem's files, and its last job releases them
-# through Cutter (docs/contributors/design/repository.md, "Versions and
-# releases"). A run on trunk builds the files of each gem whose CHANGELOG
-# calls for a release, with the version Cutter's version job names, and
-# Cutter publishes them only where release-without-tag is true in
-# .config/cutter.yml. A tag's run proves nothing again: the tag task
-# refuses a commit whose trunk run has not passed, so the gate and
-# option jobs start on a tag's run and pass at once, each of their steps
-# skipped and the job on a Linux runner, which leaves the macOS and
-# Windows runners to trunk's runs. The precompiled job does the same
-# when the tagged gem has no precompiled build. They must start, since
-# Cutter counts a skipped job as a failed one.
+# checks"). A run on trunk also builds the files of each gem whose
+# CHANGELOG calls for a release, with the version Cutter's version job
+# names, and Cutter's release job releases those gems once every other job
+# of the run passed, with no tag pushed (docs/contributors/design/repository.md,
+# "Versions and releases"). A run for a gem's release tag, which a person
+# pushes, as for a gem's 1.0.0, builds that gem's files, and the release job
+# releases them. A tag's run proves nothing again: the gate and option jobs
+# start on it and pass at once, each of their steps skipped and the job on a
+# Linux runner, which leaves the macOS and Windows runners to trunk's runs.
+# The precompiled job does the same when the tagged gem has no precompiled
+# build. They must start, since Cutter counts a skipped job as a failed one.
 
 name: CI
 
@@ -1230,22 +1228,26 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Cutter releases a gem when CI runs for its tag: it checks that every
-  # other job of the run passed and that the tag's version is the one the
-  # gem's CHANGELOG at the tagged commit calls for, publishes the release
-  # artifact as a GitHub Release, and records the release on trunk, where
-  # it dates the CHANGELOG's entries. A run for trunk publishes nothing,
-  # and its summary says which version each gem would release as; when
-  # the gem's version files state a lower one, Cutter writes it into them
-  # in a commit of its own, which the tag then goes on or after. Its
-  # settings, with each gem's version files, are in .config/cutter.yml
-  # (docs/contributors/design/repository.md, "Versions and releases"). A tag that a check stops files an issue
-  # and the run passes, so the job's published output says whether a
-  # release went out. One job names every gem, since Cutter counts
-  # each other job of the run, a second release job too. The job runs
-  # unless the run was cancelled, since GitHub skips a job that needs a
-  # failed one, and then Cutter files no issue for a tag that never
-  # released. Cutter stops with an error on any event but a push or a
+  # Cutter releases each gem whose CHANGELOG calls for a release when a run
+  # on trunk passes: it checks that every other job of the run passed and
+  # that the version job named the version the run built the gem's files
+  # with, tags the commit, publishes the gem's folder of the release
+  # artifact as a GitHub Release, and records the release on trunk, where it
+  # dates the CHANGELOG's entries. When a gem's version files state a lower
+  # version, Cutter writes it into them in a commit of its own and releases
+  # nothing, and the run of that commit releases it. The run summary says
+  # which version each gem releases as, or why it releases nothing. A run
+  # for a tag a person pushes releases that tag instead, when its version
+  # is the one the gem's CHANGELOG at the tagged commit calls for, and
+  # Cutter never calls for 1.0.0. Cutter's settings, with each gem's
+  # version files, are in .config/cutter.yml
+  # (docs/contributors/design/repository.md, "Versions and releases"). A tag
+  # that a check stops files an issue and the run passes, so the job's
+  # published output says whether a release went out. One job names every
+  # gem, since Cutter counts each other job of the run, a second release job
+  # too. The job runs unless the run was cancelled, since GitHub skips a job
+  # that needs a failed one, and then Cutter files no issue for a tag that
+  # never released. Cutter stops with an error on any event but a push or a
   # dispatch (its lib/cutter/trigger.rb), so a pull request's run and the
   # scheduled run skip it.
   release:
@@ -1258,7 +1260,3 @@ jobs:
       issues: write
     with:
       artifact: release
-      # Cutter reads its settings from .config/cutter.yml, and its
-      # workflow's own steps read this input alone, so it repeats the
-      # file's value.
-      release-without-tag: false

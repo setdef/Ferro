@@ -376,7 +376,7 @@ run waiting in `trunk`'s group, and a day of steady pushes would leave
 every gem unchecked in full.
 
 Such a fault in a gem no push changes shows at the next scheduled run,
-or at a tag's run, where it stops the release and uses its version up.
+or at a run that releases the gem, which holds the release back.
 A run for each push that checked every gem would have shown it sooner,
 at a cost in slots and build-minutes on every push
 ([#323](https://github.com/setdef/Ferro/issues/323)).
@@ -385,9 +385,10 @@ at a cost in slots and build-minutes on every push
 
 A run that passes proves each gem it left out as of the gem's base:
 the gem's files, and everything its checks read, are as they were
-there, or the run would have checked it. So a tag on that run's commit
-releases the gem that a tag on its base would, and a release may tag any
-`trunk` commit whose run passed. The log of the `choose_gems` job's
+there, or the run would have checked it. So that run releases the gem,
+when its CHANGELOG calls for a release, as a run on its base would have,
+and a tag that someone pushes may be on any `trunk` commit whose run
+passed. The log of the `choose_gems` job's
 step "Find each gem's base" lists each gem's base and what the run
 checks.
 

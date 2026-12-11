@@ -6,11 +6,11 @@
 # settings file"). Cutter reads the file as Psych's safe_load does, YAML
 # 1.1, so a string that YAML 1.1 reads as another type is quoted.
 
-# Ferro releases a gem by a pushed tag, so a run for trunk only previews.
-# The release job in ci.yml gives the same value as an input, which
-# Cutter's release workflow reads for its own steps
-# (test/tasks/test_ci_release.rb).
-release-without-tag: false
+# Cutter's default, release-without-tag: true, is left unset, so a passing
+# run for trunk releases each gem whose CHANGELOG lists something new, with
+# no tag pushed. The release job in ci.yml leaves its input unset too,
+# which Cutter's release workflow reads for its own steps, and
+# test/tasks/test_ci_release.rb fails when either says false.
 
 # Each gem, by its tag prefix and CHANGELOG, with every line that states
 # its version: the lines tasks/version_files.rb rewrites. When a passing

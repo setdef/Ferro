@@ -57,13 +57,16 @@ class TestCiRelease < Minitest::Test
     assert_equal "write", @release.fetch("permissions").fetch("issues")
   end
 
-  # Ferro releases by a pushed tag, so a run for trunk only previews. Cutter
-  # reads the setting from the file, and its release workflow's own steps
-  # read the input, to choose the run's concurrency group and whether to
-  # download the release's files, so the two agree.
-  def test_a_run_for_trunk_releases_nothing
-    assert_equal false, @settings.fetch("release-without-tag")
-    assert_equal false, @release.fetch("with").fetch("release-without-tag")
+  # A passing run for trunk releases each gem whose CHANGELOG calls for a
+  # release, which is what Cutter does unless release-without-tag is false
+  # (Cutter's docs/reference/release.md, "Inputs"). Cutter reads the setting
+  # from the file, or takes its default when the file leaves it out, and its
+  # release workflow's own steps read the input, to choose the run's
+  # concurrency group and whether to download the release's files, so
+  # neither of them says false.
+  def test_a_passing_run_for_trunk_releases
+    assert_equal true, @settings.fetch("release-without-tag", true)
+    assert_equal true, @release.fetch("with").fetch("release-without-tag", true)
   end
 
   # GitHub skips a job whose needs include a failed job, and a skipped
@@ -77,14 +80,13 @@ class TestCiRelease < Minitest::Test
       @release.fetch("if")
   end
 
-  # A tag's commit passed trunk's run before the tag task accepted it, so
-  # the gate and option jobs prove nothing again. They still start, since
-  # Cutter counts a skipped job as a failed one, and then do nothing: every
-  # gate step is skipped on a tag, and the job takes a Linux runner, so a
-  # tag's run holds none of the macOS or Windows slots trunk's runs need. A
-  # gate job that builds a platform's precompiled gems takes its own
-  # system's runner when the tag has gems to build, and its steps for them
-  # run then.
+  # A tag's run proves nothing again, so the gate and option jobs still
+  # start, since Cutter counts a skipped job as a failed one, and then do
+  # nothing: every gate step is skipped on a tag, and the job takes a Linux
+  # runner, so a tag's run holds none of the macOS or Windows slots trunk's
+  # runs need. A gate job that builds a platform's precompiled gems takes
+  # its own system's runner when the tag has gems to build, and its steps
+  # for them run then.
   def test_a_tags_run_does_no_gate_or_option_work
     gate = @jobs.fetch("gate")
 

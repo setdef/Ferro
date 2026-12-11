@@ -150,8 +150,7 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   its README's install line has the tag `ferro-<name>/v0.1.0`. Add its
   package to `.config/cutter.yml`, with every line that states its
   version under `version-files`. With no release
-  before it, Cutter releases it as `0.1.0`: once a `trunk` run passes,
-  `rake release:<name>:tag[0.1.0,COMMIT]` tags the commit
+  before it, Cutter releases it as `0.1.0` once a `trunk` run passes
   (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 
 The mistakes that shaped these rules are in

@@ -78,8 +78,9 @@ package:install` before the push too.
 ## 4. Stop
 
 Do not tag or release: neither CONTRIBUTING.md nor AGENTS.md says an agent
-may (`docs/contributors/design/repository.md`, "Releasing through Cutter",
-says how a release happens). Report
+may. Cutter tags and releases a gem when a run on `trunk` passes a commit
+whose CHANGELOG lists something new for it
+(`docs/contributors/design/repository.md`, "Releasing through Cutter"). Report
 the commit hash, the gate's counts and skips, and anything deferred. CI
 runs the gate on the systems yours is not; if it turns `trunk` red, fixing
 or reverting that commit comes before any other work.
