@@ -42,8 +42,13 @@ module Ferro
     # Quirks::EcmaRegexp. Each component's `regexp` is an instance of it.
     # Ruby gives the type no `UrlPattern[R]` spelling, as `Data` takes
     # `[]`, so the keyword stands in for Rust's `UrlPattern::<R>::parse`.
-    # UrlPattern.new and `with` take `R` from the components, as a Rust
-    # struct literal infers it from its fields.
+    # UrlPattern.new and `with` take `R` from the values of the
+    # components' regular expressions, as a Rust struct literal infers it
+    # from its fields. That is a difference Ruby forces: a `Data` class's
+    # `new` takes only its members, and `Data#with` calls `new` with the
+    # members alone, so no keyword can carry `R` there. A component of
+    # another regular expression type than the others raises `TypeError`
+    # from either, as Rust refuses one.
     #
     # ### Examples
     #
@@ -98,11 +103,16 @@ module Ferro
 
       # A new pattern from eight components, as a Rust caller builds a
       # `UrlPattern` from its public fields. A component that is no
-      # Component raises `TypeError`. The regular expression type is the
-      # one the components' regular expressions have, as Rust infers `R`
-      # from the fields: Quirks::EcmaRegexp if one of them is an
-      # EcmaRegexp, else `String`. Regular expressions of both types raise
-      # `TypeError`, as Rust refuses components of two `R`.
+      # Component raises `TypeError`.
+      #
+      # The regular expression type `R` comes from the values of the
+      # components' regular expressions, as Rust infers it from a struct
+      # literal's fields: Quirks::EcmaRegexp if one of them is an
+      # EcmaRegexp, else `String`. Regular expressions of two types raise
+      # `TypeError`, as Rust refuses components of two `R`. This differs
+      # from UrlPattern.parse because Ruby forces it: a `Data` class's
+      # `new` takes only its members, so there is no `regexp:` keyword to
+      # name `R` with, as there is no `UrlPattern::<R>` spelling.
       #
       # protocol, username, password, hostname, port, pathname, search, hash
       # :   Component.
