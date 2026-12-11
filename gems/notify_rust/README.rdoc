@@ -132,7 +132,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.11.3",
+  gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.11.4",
     glob: "gems/notify_rust/*.gemspec"
 
 --
@@ -162,23 +162,23 @@ the repository.
 
 To install without Bundler, or to keep the gem file in a
 <tt>vendor/cache</tt>, take it from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.3]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4]
 on GitHub, which has the gem file,
-<tt>ferro-notify_rust-0.11.3.gem</tt>, and a <tt>SHA256SUMS</tt> file
+<tt>ferro-notify_rust-0.11.4.gem</tt>, and a <tt>SHA256SUMS</tt> file
 that lists its SHA-256. Download both, and check that the SHA-256 this
 prints matches the gem file's line in <tt>SHA256SUMS</tt>:
 
-  shasum -a 256 ferro-notify_rust-0.11.3.gem
+  shasum -a 256 ferro-notify_rust-0.11.4.gem
 
 In PowerShell:
 
-  Get-FileHash ferro-notify_rust-0.11.3.gem -Algorithm SHA256
+  Get-FileHash ferro-notify_rust-0.11.4.gem -Algorithm SHA256
 
 Then install the file. <tt>gem install</tt> compiles the extension from
 source, as Bundler does. On Ruby 4.0, add <tt>--no-document</tt>;
 "When the reference fails to build" says why:
 
-  gem install --no-document --local ferro-notify_rust-0.11.3.gem
+  gem install --no-document --local ferro-notify_rust-0.11.4.gem
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock. To build against newer ones
@@ -224,7 +224,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-0.11.3.gem -- --features=preview-macos-un
+  gem install --local ferro-notify_rust-0.11.4.gem -- --features=preview-macos-un
 
 --
 SPDX-SnippetEnd
@@ -253,7 +253,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-0.11.3.gem -- --no-default-features --features=d
+  gem install --local ferro-notify_rust-0.11.4.gem -- --no-default-features --features=d
 
 --
 SPDX-SnippetEnd
