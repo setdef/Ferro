@@ -357,17 +357,25 @@ SPDX-SnippetEnd
 === Ruby 4.0 and macOS
 
 Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
-later, the tool that reads the doc comments: <tt>ruby -S rdoc
---version</tt> prints your version, and <tt>gem install rdoc</tt>
-installs the latest. Ruby 4.0.10 includes RDoc 7.0.4, which fails on the
-gem's signature files, so on Ruby 4.0 <tt>gem install</tt> of the gem
-and <tt>gem rdoc</tt> end with an error; <tt>gem install rdoc</tt> fixes
-both when it puts RDoc 8.1 in the gem folder that holds RDoc 7.0.4,
-which is the default, and does not with <tt>--user-install</tt> or a
-different <tt>GEM_HOME</tt>. Without RDoc 8.1 in that folder, install
-the gem with <tt>gem install --no-document</tt> and build the pages with
-the commands in "Build the pages for ri and HTML". The commands print
-warnings that constants are already initialized, which you can ignore.
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+. Where RDoc 8.1 goes
+into the gem folder that holds RDoc 7.0.4, which is the default, it also
+lets <tt>gem install</tt> of the gem and <tt>gem rdoc</tt> work on Ruby
+4.0. With <tt>--user-install</tt> or a different <tt>GEM_HOME</tt> it
+does not, and those two end with an error, so install the gem with
+<tt>gem install --no-document</tt>.
 
 On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
 the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,

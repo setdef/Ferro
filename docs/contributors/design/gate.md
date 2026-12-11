@@ -104,8 +104,9 @@ a gem follow from what it does:
 
 Bundler and `gem install --no-document` build no RDoc, so each gem's
 README gives one command line that builds the gem's `ri` and HTML pages
-from its installed folder. Its shape is odd for reasons a reader will
-want to undo:
+from its installed folder, on every Ruby the gems support
+([#374](https://github.com/setdef/Ferro/issues/374)). Its shape is odd
+for reasons a reader will want to undo:
 
 - **Ruby finds the folder and changes into it.** A shell `cd "$(gem
   contents ...)"` would have to be joined to the build with `;`, since
@@ -124,6 +125,51 @@ want to undo:
   builds a reference with no documentation in it. A bare `rdoc` can find
   that one first on `PATH`; `ruby -S rdoc` runs the RDoc of the Ruby
   that holds the gem.
+- **The same line on every Ruby, after a one-time `gem install rdoc`
+  on Ruby 4.0.** Ruby 4.0.10 bundles RDoc 7.0.4, which has no parser for
+  `.rbs` files of its own. The rbs gem it bundles, 3.10.0, registers one
+  through `lib/rdoc/discover.rb`, and that parser makes methods,
+  attributes, and constants with no file, since it never calls
+  `record_location`, and gives a constant's comment a module for its
+  location. RDoc 7.0.4's `ri` generator then ends with `undefined method
+  'relative_name' for nil` or `no implicit conversion of
+  RDoc::NormalModule into String`, and `ri` finds nothing in the store
+  ([#219](https://github.com/setdef/Ferro/issues/219),
+  [#374](https://github.com/setdef/Ferro/issues/374)). Ruby 4.1
+  bundles RDoc 8.1.0, which builds the pages. So each README's Ruby 4.0
+  paragraph tells the reader to run `gem install rdoc -v ">= 8.1"`
+  once, before the command, and says what a reader who skips it sees:
+  the command ends with "RDoc had a problem", and `ri` answers "Nothing
+  known about" the gem's classes. The failed build leaves half-written
+  pages, and `ri` raises `TypeError` ("no implicit conversion of
+  RDoc::NormalModule into String", in `Constant#marshal_load`) on them
+  even after RDoc 8.1 has built over them, so the paragraph says to
+  delete the folder the build named. The version is in double quotes
+  because `>` redirects in bash, zsh, and PowerShell 5.1, and double
+  quotes keep it an argument in all three. The install compiles rbs 4, so it needs a
+  C compiler. It goes into Ruby's gem folder, which is what `gem install`
+  is for: checked on Ruby 4.0.10 on Linux, with RDoc 8.1 there, `gem
+  install` of a gem with documents succeeds. With RDoc 8.1 in another
+  `GEM_HOME`, as `--user-install` makes it, `gem install` with documents
+  ends with `wrong number of arguments` at
+  `rdoc-8.1.0/lib/rdoc/markup/formatter.rb:46`, since the `gem` command
+  has loaded RDoc 7.0.4 by then, and the paragraph says to install the
+  gem with `--no-document`. Other ways lost:
+  - **A command that installs RDoc itself**, with `gem install rdoc -v
+    >=8.1 --conservative` into a temporary `GEM_HOME` before `rdoc`.
+    It works on Ruby 4.0 and 4.1 on Linux, macOS, and Windows, and
+    leaves the reader's gems alone, but it downloads RDoc and compiles
+    rbs 4 on every run on Ruby 4.0, and it makes each of the 44 command
+    lines, in 11 READMEs, about 160 characters longer.
+  - **A patch to the plugin's parser, run inside the command or from a
+    `lib/rdoc/discover.rb` in each gem.** It reaches into code private to
+    RDoc and rbs and takes more than one patch, as #219 found, and RDoc
+    loads a `discover.rb` in every RDoc process of whoever installs a
+    Ferro gem.
+  - **Handing RDoc no signature files on RDoc below 8.** The reference
+    would hold no documentation, since the doc comments are in `sig/`.
+  - **A dependency on `rdoc` in each gemspec.** Every install would
+    compile rbs 4, for readers who never build the reference.
 
 The commands fail in cmd.exe, where a single-quoted string means
 nothing, so the READMEs give them for bash, zsh, and PowerShell.
