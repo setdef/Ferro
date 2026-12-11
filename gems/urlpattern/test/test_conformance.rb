@@ -84,7 +84,7 @@ class TestConformance < Minitest::Test
     # The crate's <tt>process_construct_pattern_input</tt> parses a base
     # URL itself, and answers its failure as <tt>Error::Url</tt>.
     init = if input.is_a?(String)
-      Init.parse_constructor_string(input, base && Ferro::Url::Url.parse(base))
+      Init.parse_constructor_string(String, input, base && Ferro::Url::Url.parse(base))
     else
       raise Error::BaseUrlWithInit if base
 

@@ -21,7 +21,7 @@ class TestErrors < Minitest::Test
   end
 
   def test_a_relative_pattern_string_without_a_base_raises_base_url_required
-    error = assert_raises(Error::BaseUrlRequired) { Init.parse_constructor_string("/users") }
+    error = assert_raises(Error::BaseUrlRequired) { Init.parse_constructor_string(String, "/users", nil) }
 
     assert_equal "a relative input without a base URL is not valid", error.message
   end

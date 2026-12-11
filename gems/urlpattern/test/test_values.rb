@@ -57,14 +57,14 @@ class TestValues < Minitest::Test
   end
 
   def test_the_init_of_a_constructor_string_is_the_crates
-    init = Init.parse_constructor_string("https://example.com:8080/a/b?q=1#top")
+    init = Init.parse_constructor_string(String, "https://example.com:8080/a/b?q=1#top", nil)
 
     assert_equal ["https", nil, nil, "example.com", "8080", "/a/b", "q=1", "top"], init.to_h.values_at(:protocol, :username, :password, :hostname, :port, :pathname, :search, :hash)
   end
 
   def test_a_relative_constructor_string_takes_its_base_url
     base = Ferro::Url::Url.parse("https://example.com/a/")
-    init = Init.parse_constructor_string("b", base)
+    init = Init.parse_constructor_string(String, "b", base)
 
     assert_equal "b", init.pathname
     assert_equal base.to_s, init.base_url.to_s

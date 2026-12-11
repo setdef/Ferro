@@ -48,7 +48,7 @@ class TestUrlPattern < Minitest::Test
   end
 
   def test_issue46_a_constructor_string_with_a_non_ascii_name_parses
-    Init.parse_constructor_string(":café://:foo")
+    Init.parse_constructor_string(String, ":café://:foo", nil)
   end
 
   def test_has_regexp_groups

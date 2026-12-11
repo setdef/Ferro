@@ -69,6 +69,15 @@ module Ferro
   # *   `UrlPatternInit` and its like have every field required, as a Rust
   #     struct literal does. Start from `UrlPatternInit.default` and call
   #     `with`, as `..Default::default()` does in Rust.
+  # *   The crate's type parameter `R`, the regular expression type a
+  #     pattern compiles with, is a class: `String`, which stands for the
+  #     regex crate's `Regex`, or Quirks::EcmaRegexp. `UrlPattern<R>` has a
+  #     default, so it is the `regexp:` keyword of UrlPattern.parse, since
+  #     `Data` takes the `[]` that would spell `UrlPattern[R]`;
+  #     `parse_constructor_string::<R>` has none, so it is the function's
+  #     first argument. A component's `regexp` is an instance of the
+  #     class, and UrlPattern.new takes `R` from the components, as Rust
+  #     infers it from a struct's fields.
   module Urlpattern
     # The version of this gem.
     VERSION: String

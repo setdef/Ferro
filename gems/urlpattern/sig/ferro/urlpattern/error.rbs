@@ -62,7 +62,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("/users")
+      #     Ferro::Urlpattern::UrlPatternInit.parse_constructor_string(String, "/users", nil)
       #     # raises Ferro::Urlpattern::Error::BaseUrlRequired: a relative input without a base URL is not valid
       class BaseUrlRequired < Error
         # A new error; the message is the crate's text unless given.

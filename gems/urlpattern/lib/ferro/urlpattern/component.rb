@@ -24,7 +24,7 @@ module Ferro
         names = group_name_list.to_ary.map { |name| Arguments.text!(name) }.freeze
         fields = {
 pattern_string: Arguments.text!(pattern_string),
-regexp: Arguments.text(regexp),
+regexp: Arguments.regexp(regexp),
 group_name_list: names,
 matcher:,
 has_regexp_group: Arguments.boolean(has_regexp_group),

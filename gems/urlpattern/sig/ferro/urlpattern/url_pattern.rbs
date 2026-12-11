@@ -34,8 +34,16 @@ module Ferro
     # it is Ruby's. Two patterns are `==` only if they are the same
     # object, as the crate derives no `PartialEq`. Mirrors the crate's
     # `UrlPattern<R>`
-    # ([src/lib.rs:290-300](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#290-300)),
-    # with the regex crate's `Regex` as `R`.
+    # ([src/lib.rs:290-300](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#290-300)).
+    #
+    # `R` is the regular expression type the pattern compiles with, the
+    # `regexp:` keyword of UrlPattern.parse: `String`, which stands for the
+    # regex crate's `Regex` and is the crate's default, or
+    # Quirks::EcmaRegexp. Each component's `regexp` is an instance of it.
+    # Ruby gives the type no `UrlPattern[R]` spelling, as `Data` takes
+    # `[]`, so the keyword stands in for Rust's `UrlPattern::<R>::parse`.
+    # UrlPattern.new and `with` take `R` from the components, as a Rust
+    # struct literal infers it from its fields.
     #
     # ### Examples
     #
@@ -53,6 +61,10 @@ module Ferro
 
       @native: Native::Pattern
 
+      # The classes a pattern compiles with: `String`, which stands for the
+      # regex crate's `Regex`, or Quirks::EcmaRegexp.
+      type regexp_class = singleton(String) | singleton(Quirks::EcmaRegexp)
+
       # Parses an init into a pattern. A part the init leaves `nil` matches
       # anything. A pattern string that cannot be read raises a subclass of
       # Error. Mirrors the crate's `UrlPattern::parse`
@@ -64,6 +76,11 @@ module Ferro
       # options
       # :   UrlPatternOptions, UrlPatternOptions.default if omitted.
       #
+      # regexp
+      # :   The regular expression type, the crate's `R`: `String`, the
+      #     default, for the regex crate's `Regex`, or Quirks::EcmaRegexp.
+      #     Any other value raises `TypeError`.
+      #
       # ### Examples
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
@@ -73,19 +90,31 @@ module Ferro
       #     pattern = Ferro::Urlpattern::UrlPattern.parse(init, options)
       #     url = Ferro::Url::Url.parse("https://example.com/USERS/1")
       #     pattern.test(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)) # => true
-      def self.parse: (UrlPatternInit init, ?UrlPatternOptions options) -> UrlPattern
+      #
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default,
+      #       regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     ecma.pathname.regexp.pattern_string # => "^/users(?:/([^/]+?))$"
+      def self.parse: (UrlPatternInit init, ?UrlPatternOptions options, ?regexp: regexp_class) -> UrlPattern
 
       # A new pattern from eight components, as a Rust caller builds a
-      # `UrlPattern` from its public fields. A component that is no Component
-      # raises `TypeError`.
+      # `UrlPattern` from its public fields. A component that is no
+      # Component raises `TypeError`. The regular expression type is the
+      # one the components' regular expressions have, as Rust infers `R`
+      # from the fields: Quirks::EcmaRegexp if one of them is an
+      # EcmaRegexp, else `String`. Regular expressions of both types raise
+      # `TypeError`, as Rust refuses components of two `R`.
       #
       # protocol, username, password, hostname, port, pathname, search, hash
       # :   Component.
       #
-      # ### Example
+      # ### Examples
       #
       #     source = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
       #     Ferro::Urlpattern::UrlPattern.new(**source.to_h)
+      #
+      #     source = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default,
+      #       Ferro::Urlpattern::UrlPatternOptions.default, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     Ferro::Urlpattern::UrlPattern.new(**source.to_h).pathname.regexp.pattern_string # => "^(.*)$"
       def self.new: (protocol: Component, username: Component, password: Component, hostname: Component, port: Component, pathname: Component, search: Component, hash: Component) -> UrlPattern
 
       # The pattern string of `pattern`'s protocol, the crate's
@@ -272,6 +301,8 @@ module Ferro
       def exec: (UrlPatternMatchInput input) -> UrlPatternResult?
 
       private def self.pattern_string_of: (Symbol name, UrlPattern pattern, ?Integer given) -> String
+
+      private def regexp_kind: (Array[Component] parts) -> Native::regexp_kind
 
       private def checked: (UrlPatternMatchInput | Object input) -> UrlPatternMatchInput
     end

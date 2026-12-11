@@ -161,7 +161,9 @@ which is a URL or a UrlPatternInit of the parts of one.
 A constructor string writes a whole URL pattern in one string, as the web
 platform's <tt>new URLPattern("https://example.com/users/:id")</tt> does.
 Ferro::Urlpattern::UrlPatternInit.parse_constructor_string reads one into
-an init:
+an init. Its first argument is the crate's type parameter, the regular
+expression type: +String+ stands for the regex crate's +Regex+, the
+crate's default:
 
 --
 SPDX-SnippetBegin
@@ -169,18 +171,19 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  init = Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("https://example.com/users/:id")
+  init = Ferro::Urlpattern::UrlPatternInit.parse_constructor_string(String, "https://example.com/users/:id", nil)
   init.hostname # => "example.com"
   init.pathname # => "/users/:id"
 
-  Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("/users/:id")
+  Ferro::Urlpattern::UrlPatternInit.parse_constructor_string(String, "/users/:id", nil)
   # raises Ferro::Urlpattern::Error::BaseUrlRequired
 
 --
 SPDX-SnippetEnd
 ++
 
-A string without a protocol needs a base URL as a second argument.
+A string without a protocol needs a Ferro::Url::Url as its base URL, the
+third argument, which is +nil+ for none.
 
 === Ignore case
 
@@ -247,9 +250,13 @@ SPDX-SnippetEnd
 
 The gem keeps the crate's names, and translates what Ruby lacks: an
 +Option+ becomes a value or +nil+, a +Result+ raises, a struct with
-public fields is a frozen +Data+ value, and a field and a method of one
+public fields is a frozen +Data+ value, a field and a method of one
 name, such as +UrlPattern+'s +pathname+, are an instance reader and a
-class method that takes the pattern. The reference's
+class method that takes the pattern, and the type parameter +R+, the
+regular expression type, is a <tt>regexp:</tt> keyword of
+<tt>UrlPattern.parse</tt> and a leading argument of
+<tt>parse_constructor_string</tt>: +String+ for the regex crate's
++Regex+, or Ferro::Urlpattern::Quirks::EcmaRegexp. The reference's
 {Ferro::Urlpattern}[rdoc-ref:Ferro::Urlpattern] page lists each
 difference.
 

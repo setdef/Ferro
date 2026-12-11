@@ -55,9 +55,15 @@ module Ferro
       #
       # A string without a protocol needs a base URL, or the call raises
       # Error::BaseUrlRequired. Mirrors the crate's
-      # `UrlPatternInit::parse_constructor_string`, which this gem runs
-      # with the regex crate's syntax
+      # `UrlPatternInit::parse_constructor_string::<R>`, whose type
+      # parameter is the leading argument
       # ([src/lib.rs:56-65](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#56-65)).
+      #
+      # regexp
+      # :   The regular expression type the crate compiles the protocol
+      #     with, to learn whether it matches a special scheme such as
+      #     `https`: `String`, for the regex crate's `Regex`, or
+      #     Quirks::EcmaRegexp. Any other value raises `TypeError`.
       #
       # pattern
       # :   String, the pattern string.
@@ -67,12 +73,12 @@ module Ferro
       #
       # ### Examples
       #
-      #     init = Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("https://example.com/users/:id")
+      #     init = Ferro::Urlpattern::UrlPatternInit.parse_constructor_string(String, "https://example.com/users/:id", nil)
       #     init.hostname # => "example.com"
       #
-      #     Ferro::Urlpattern::UrlPatternInit.parse_constructor_string("/users/:id")
+      #     Ferro::Urlpattern::UrlPatternInit.parse_constructor_string(String, "/users/:id", nil)
       #     # raises Ferro::Urlpattern::Error::BaseUrlRequired: a relative input without a base URL is not valid
-      def self.parse_constructor_string: (String pattern, ?::Ferro::Url::Url? base_url) -> UrlPatternInit
+      def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, ::Ferro::Url::Url? base_url) -> UrlPatternInit
 
       # A new init with all nine fields. A field that is neither `nil` nor
       # a String raises `TypeError`, and so does a `base_url` that is

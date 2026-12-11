@@ -1,0 +1,127 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: EcmaRegexp and its RegExp methods from urlpattern
+    #   0.6.0 src/quirks.rs:178-205
+    #++
+
+    # The crate's `quirks` module: what a JavaScript engine that runs the
+    # URLPattern standard's own regular expressions needs, as Deno does.
+    # This gem binds Quirks::EcmaRegexp from it. Mirrors the crate's
+    # `quirks` module
+    # ([src/quirks.rs](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs)).
+    module Quirks
+      # A regular expression kept as its ECMAScript text, for a pattern
+      # whose regular expressions an ECMAScript engine runs.
+      #
+      # The URLPattern standard writes a pattern's regular expressions in
+      # ECMAScript's syntax, and the regex crate, which compiles them by
+      # default, refuses some of them. A caller that runs them with an
+      # ECMAScript engine compiles the pattern with EcmaRegexp, and with
+      # RegexSyntax::EcmaScript in its options:
+      # `UrlPattern.parse(init, options, regexp: Quirks::EcmaRegexp)`. Each
+      # component's `regexp` is then an EcmaRegexp, whose #pattern_string
+      # is the text the engine takes. The crate checks such a text with
+      # the regex crate only where the pattern has a part written in
+      # parentheses, such as `(\d+)`, and raises Error::RegExp if the regex
+      # crate refuses it.
+      #
+      # An EcmaRegexp is frozen, and a pattern compiled with it shares it,
+      # since the crate's type keeps its fields private and has no `Clone`:
+      # `dup` and `clone` raise `TypeError`, and two are `==` only if they
+      # are the same object. EcmaRegexp.parse is the only way to make one.
+      # Mirrors the crate's `quirks::EcmaRegexp` and its `RegExp` methods
+      # ([src/quirks.rs:178-205](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#178-205)).
+      #
+      # ### Examples
+      #
+      #     regexp = Ferro::Urlpattern::Quirks::EcmaRegexp.parse("^a(b)?$", "u", false)
+      #     regexp.pattern_string # => "^a(b)?$"
+      #     regexp.matches("a") # => [nil]
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/(\\d+)")
+      #     options = Ferro::Urlpattern::UrlPatternOptions.default.with(
+      #       regex_syntax: Ferro::Urlpattern::RegexSyntax::EcmaScript
+      #     )
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(init, options, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     pattern.pathname.regexp.pattern_string # => "^\\/users(?:\\/(\\d+))$"
+      class EcmaRegexp
+        # RegexSyntax::EcmaScript, the syntax the crate writes a pattern's
+        # regular expressions in when it compiles them with EcmaRegexp.
+        # Mirrors the crate's `syntax`
+        # ([src/quirks.rs:181-183](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#181-183)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::EcmaRegexp.syntax # => Ferro::Urlpattern::RegexSyntax::EcmaScript
+        def self.syntax: () -> RegexSyntax
+
+        # A new EcmaRegexp that keeps `pattern` and `flags`. With
+        # `force_eval` false, it keeps them unchecked, and #matches answers
+        # `nil` for every text if the regex crate cannot compile `pattern`;
+        # with `force_eval` true, a `pattern` the regex crate cannot compile
+        # raises Error with the message
+        # `urlpattern::quirks::EcmaRegexp::parse returned Err(())`, as the
+        # crate's `Err(())` carries nothing. The flags change nothing the
+        # crate does with the value. A subclass that calls it gets an
+        # instance of the subclass. Mirrors the crate's `parse`
+        # ([src/quirks.rs:185-195](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#185-195)).
+        #
+        # pattern
+        # :   String, the regular expression's text.
+        #
+        # flags
+        # :   String, as the crate gives them: `"u"`, or `"ui"` to ignore
+        #     case.
+        #
+        # force_eval
+        # :   `true` or `false`.
+        #
+        # ### Examples
+        #
+        #     Ferro::Urlpattern::Quirks::EcmaRegexp.parse("(", "u", false).pattern_string # => "("
+        #
+        #     Ferro::Urlpattern::Quirks::EcmaRegexp.parse("(", "u", true)
+        #     # raises Ferro::Urlpattern::Error: urlpattern::quirks::EcmaRegexp::parse returned Err(())
+        def self.parse: (String pattern, String flags, bool force_eval) -> instance
+
+        # The captures of the regular expression in `text`, in the order
+        # their groups appear in it, without the whole match, each a String
+        # or `nil` for a group that did not take part; `nil` if `text` does
+        # not match, or if the regex crate cannot compile the pattern. The
+        # crate compiles the pattern with the regex crate on each call.
+        # Mirrors the crate's `matches`
+        # ([src/quirks.rs:197-200](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#197-200)).
+        #
+        # text
+        # :   String.
+        #
+        # ### Example
+        #
+        #     regexp = Ferro::Urlpattern::Quirks::EcmaRegexp.parse("^a(b)(c)?$", "u", false)
+        #     regexp.matches("ab") # => ["b", nil]
+        #     regexp.matches("x") # => nil
+        def matches: (String text) -> Array[String?]?
+
+        # The regular expression's text, as EcmaRegexp.parse kept it.
+        # Mirrors the crate's `pattern_string`
+        # ([src/quirks.rs:202-204](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#202-204)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::EcmaRegexp.parse("^a$", "u", false).pattern_string # => "^a$"
+        def pattern_string: () -> String
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

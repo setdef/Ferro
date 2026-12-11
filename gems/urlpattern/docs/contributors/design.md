@@ -16,11 +16,15 @@ relies on is in `sig/`. Citations are `file:line` in urlpattern 0.6.0.
 
 Ruby holds the public API, and the extension a private `Native` module
 with three functions, `parse`, `pattern_from`, and
-`parse_constructor_string`, and one wrapped class, `Native::Pattern`,
-which holds a compiled `UrlPattern<regex::Regex>`. Values cross as plain
-Ruby values: an init as the Array of its nine fields, a component as an
-Array of its parts, and an error as the name of its variant with its
-payload, from which `Error.from_native` builds the exception.
+`parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, and
+two wrapped classes: `Native::Pattern`, which holds a compiled
+`UrlPattern<regex::Regex>` or `UrlPattern<EcmaRegexp>`, and the public
+`Quirks::EcmaRegexp`. Each of the three takes the regular expression type
+by name, `"Regex"` or `"EcmaRegexp"`, and runs the crate's generic code
+with that type. Values cross as plain Ruby values: an init as the Array
+of its nine fields, a component as an Array of its parts, and an error as
+the name of its variant with its payload, from which `Error.from_native`
+builds the exception.
 
 `UrlPattern` is a `Data` class of eight `Component`s, as the table's
 public-fields row has it (`src/lib.rs:290-300`). A match compiles no
@@ -42,6 +46,10 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `Error::Url(url::ParseError)` | the payload is the matching `Ferro::Url::ParseError` | the same reason |
 | the payloads of `Error::Tokenizer` and `Error::Parser`, public types in the private modules `error` and `tokenizer` | serde's default form: `:InvalidName`, `{InvalidRegex: "..."}`, `{DuplicateName: "a"}`, `{ExpectedToken: [:Close, :End, ""]}`, with `TokenType` as Symbols | the hidden-item row says a value the API hands out is bound by what the gem answers for it; the Rust `Debug` text is the one fact reachable, and `native/lib.rs` parses it |
 | serde's `Serialize` and `Deserialize` on `UrlPatternOptions`, `RegexSyntax`, and the `quirks` types | dropped | they reach only Rust's serde, as in ferro-url and ferro-usage_lib |
+| `regex::Regex` as a type argument, the default `R` | `String`, the class of the values that stand for a `Regex` | the type-parameter row asks for the class whose instances implement the trait, and a `Regex` is its pattern String |
+| `quirks::EcmaRegexp`, which has private fields and no `Clone` (`src/quirks.rs:178`) | a frozen `Quirks::EcmaRegexp` that wraps an `Arc<EcmaRegexp>`; the native pattern is a `UrlPattern<Ecma>`, whose `RegExp` methods answer what `EcmaRegexp`'s do | a component Ruby holds and the pattern compiled from it must hold one value, and Rust cannot copy one; no method changes it, so sharing it is not observable, and the pattern holds no Ruby object, so the collector has nothing to find |
+| `R` of `Component`, `Matcher`, and `InnerMatcher`, types with no default | no keyword: the `regexp` value is a String or a `Quirks::EcmaRegexp`, and `UrlPattern.new` refuses a component of the wrong type with `TypeError` | a Rust struct literal does not name `R`: Rust infers it from the `regexp` field's value, so in Ruby the value carries it, and the const-generic row gives a type a parameter only where Rust names the type |
+| `R` in `UrlPattern.new` and `with` | no keyword: the components' regular expressions give it, `Quirks::EcmaRegexp` if one of them is one, else `String`, and the native layer refuses the other type with `TypeError` | a Rust struct literal and struct update infer `R` from the fields, and `Data#with` calls `new` with the members alone, so it keeps `R` with no code of the gem's |
 
 ## Inputs urlpattern panics on
 
@@ -57,14 +65,14 @@ The gem binds the root of the crate, `Error`, `UrlPatternOptions`,
 `UrlPatternInit`, `UrlPattern`, `UrlPatternMatchInput`, `UrlPatternResult`,
 and `UrlPatternComponentResult`, and `RegexSyntax`, `Component`, `Matcher`,
 and `InnerMatcher` from the public modules `component`, `matcher`, and
-`parser`. These public items of urlpattern 0.6.0 remain unbound, as
+`parser`, and `EcmaRegexp` from `quirks`, with `regex::Regex` and
+`EcmaRegexp` as `R`. These public items of urlpattern 0.6.0 remain unbound, as
 unfinished work, and each has an issue:
 
 | Item | Citation |
 |---|---|
-| the `RegExp` trait for a caller's own class, `UrlPattern`'s `regexp:` keyword, and the leading class argument of `parse_constructor_string` and `quirks::parse_pattern` | `src/regexp.rs:3-24`, `src/lib.rs:290` |
-| `quirks::EcmaRegexp` as its own class | `src/quirks.rs:178-205` |
-| the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern`, `parse_pattern_as_lib`, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-310` |
+| the `RegExp` trait for a caller's own class, as `regexp:` and the leading class argument | `src/regexp.rs:3-24` |
+| the rest of the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-176`, `:207-310` |
 | the `parser` module: `FULL_WILDCARD_REGEXP_VALUE`, `Options` and its methods, `PartType`, `PartModifier`, `Part`, `parse_pattern_string` | `src/parser.rs:12-420` |
 | `Matcher#matches` | `src/matcher.rs:44-95` |
 | `debug`, the crate's `Debug` text, for each type that derives it | the derives of each type |

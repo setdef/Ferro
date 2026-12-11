@@ -23,6 +23,18 @@ module Ferro
         text(value) || raise(TypeError, "no implicit conversion of nil into String")
       end
 
+      def self.regexp(value)
+        value.is_a?(Quirks::EcmaRegexp) ? value : text(value)
+      end
+
+      def self.regexp_class(value)
+        # A Ruby String stands for a regex::Regex, the crate's default.
+        if value.equal?(String) then "Regex"
+        elsif value.equal?(Quirks::EcmaRegexp) then "EcmaRegexp"
+        else raise TypeError, "wrong argument #{value.inspect} (expected String or #{Quirks::EcmaRegexp})"
+        end
+      end
+
       def self.url(value)
         return if value.nil?
 

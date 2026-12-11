@@ -47,7 +47,7 @@ module Ferro
         include InnerMatcher
 
         def initialize(regexp:) # steep:ignore MethodParameterMismatch
-          super(regexp: Arguments.text(regexp)) # steep:ignore UnexpectedKeywordArgument
+          super(regexp: Arguments.regexp(regexp)) # steep:ignore UnexpectedKeywordArgument
         end
 
         def regexp

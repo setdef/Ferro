@@ -38,8 +38,9 @@ module Ferro
       # :   String.
       #
       # regexp
-      # :   String, the text of the regular expression, or `nil` for one
-      #     that failed to compile.
+      # :   The regular expression: a String, its text, for the regex
+      #     crate's `Regex`; a Quirks::EcmaRegexp; or `nil` for one that
+      #     failed to compile.
       #
       # group_name_list
       # :   Array of String.
@@ -55,7 +56,7 @@ module Ferro
       #     inner = Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")
       #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false)
       #     Ferro::Urlpattern::Component.new(pattern_string: "/", regexp: "^/$", group_name_list: [], matcher:, has_regexp_group: false)
-      def self.new: (pattern_string: String, regexp: String?, group_name_list: Array[String], matcher: Matcher, has_regexp_group: bool) -> Component
+      def self.new: (pattern_string: String, regexp: (String | Quirks::EcmaRegexp)?, group_name_list: Array[String], matcher: Matcher, has_regexp_group: bool) -> Component
 
       # The normalized pattern string. Mirrors the crate's field.
       #
@@ -65,16 +66,21 @@ module Ferro
       #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string # => "/users/:id"
       attr_reader pattern_string: String
 
-      # The text of the regular expression the component compiles to. A
-      # field of the crate's holds a `Result`, so a regular expression that
-      # failed to compile raises Error::RegExp here. Mirrors the crate's
-      # field.
+      # The regular expression the component compiles to, an instance of
+      # the pattern's regular expression type: its text, a String, for the
+      # regex crate's `Regex`, or a Quirks::EcmaRegexp. A field of the
+      # crate's holds a `Result`, so a regular expression that failed to
+      # compile raises Error::RegExp here. Mirrors the crate's field.
       #
-      # ### Example
+      # ### Examples
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
       #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.regexp # => "^/a$"
-      def regexp: () -> String
+      #
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default,
+      #       regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     ecma.pathname.regexp.pattern_string # => "^/a$"
+      def regexp: () -> (String | Quirks::EcmaRegexp)
 
       # The names of the component's groups, in order. Mirrors the crate's
       # field.

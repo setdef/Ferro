@@ -112,30 +112,31 @@ module Ferro
         include ByIdentity
         include InnerMatcher
 
-        # A new matcher from the text of a regular expression, or `nil` for
-        # one that failed to compile.
+        # A new matcher from a regular expression, or `nil` for one that
+        # failed to compile.
         #
         # regexp
-        # :   String, or `nil`.
+        # :   String, the text of the regex crate's `Regex`; a
+        #     Quirks::EcmaRegexp; or `nil`.
         #
         # ### Example
         #
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$")
-        def self.new: (regexp: String?) -> RegExp
+        def self.new: (regexp: (String | Quirks::EcmaRegexp)?) -> RegExp
 
-        # The regular expression's text, as the regex crate's
-        # `Regex::as_str` answers it. A field of the crate's holds a
-        # `Result`, so a regular expression that failed to compile raises
-        # Error::RegExp here. Mirrors the crate's field.
+        # The regular expression: its text, as the regex crate's
+        # `Regex::as_str` answers it, or a Quirks::EcmaRegexp. A field of
+        # the crate's holds a `Result`, so a regular expression that failed
+        # to compile raises Error::RegExp here. Mirrors the crate's field.
         #
         # ### Example
         #
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$").regexp # => "^a$"
         #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: nil).regexp
         #     # raises Ferro::Urlpattern::Error::RegExp: regexp error
-        def regexp: () -> String
+        def regexp: () -> (String | Quirks::EcmaRegexp)
 
-        private def to_native: () -> ["RegExp", String?, nil]
+        private def to_native: () -> ["RegExp", (String | Quirks::EcmaRegexp)?, nil]
       end
 
       private def self.from_native: (Native::inner_parts parts) -> InnerMatcher

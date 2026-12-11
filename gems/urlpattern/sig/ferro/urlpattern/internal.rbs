@@ -48,6 +48,12 @@ module Ferro
       def self.text: (Object? value) -> String?
       # `value` as a frozen UTF-8 String, never `nil`.
       def self.text!: (Object? value) -> String
+      # `nil`, `value` if it is a Quirks::EcmaRegexp, or `value` as a frozen
+      # UTF-8 String.
+      def self.regexp: (Object? value) -> (String | Quirks::EcmaRegexp)?
+      # The name the native layer gives the regular expression type
+      # `value`: `"Regex"` for `String`, or `"EcmaRegexp"`.
+      def self.regexp_class: (Object value) -> Native::regexp_kind
       # `nil`, or a frozen copy of `value`, a Ferro::Url::Url.
       def self.url: (Object? value) -> ::Ferro::Url::Url?
       # `value`, which must be `true` or `false`.

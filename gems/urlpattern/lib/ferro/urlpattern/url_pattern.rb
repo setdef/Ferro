@@ -67,11 +67,11 @@ module Ferro
         private :pattern_string_of
       end
 
-      def self.parse(init, options = UrlPatternOptions.default)
+      def self.parse(init, options = UrlPatternOptions.default, regexp: String)
         raise TypeError, "wrong argument type #{init.class} (expected #{UrlPatternInit})" unless init.is_a?(UrlPatternInit)
         raise TypeError, "wrong argument type #{options.class} (expected #{UrlPatternOptions})" unless options.is_a?(UrlPatternOptions)
 
-        native, components = Native.parse(init.__send__(:to_native), (_ = options.regex_syntax).__send__(:to_native), options.ignore_case)
+        native, components = Native.parse(Arguments.regexp_class(regexp), init.__send__(:to_native), (_ = options.regex_syntax).__send__(:to_native), options.ignore_case)
         found = components.map { |parts| Component.__send__(:from_native, parts) }
         new(native:, protocol: found.fetch(0), username: found.fetch(1), password: found.fetch(2), hostname: found.fetch(3), # steep:ignore UnexpectedKeywordArgument
           port: found.fetch(4), pathname: found.fetch(5), search: found.fetch(6), hash: found.fetch(7))
@@ -82,7 +82,7 @@ module Ferro
         parts.each do |value|
           raise TypeError, "wrong argument type #{value.class} (expected #{Component})" unless value.is_a?(Component)
         end
-        @native = native || Native.pattern_from(parts.map { |part| part.__send__(:to_native) })
+        @native = native || Native.pattern_from(regexp_kind(parts), parts.map { |part| part.__send__(:to_native) })
         super(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:) # steep:ignore UnexpectedKeywordArgument
       end
 
@@ -97,6 +97,17 @@ module Ferro
       def exec(input)
         parts = @native.exec((_ = checked(input)).__send__(:to_native))
         parts && UrlPatternResult.__send__(:from_native, parts)
+      end
+
+      private def regexp_kind(parts)
+        # A Rust struct literal infers R from its fields, so the components'
+        # regular expressions give it; one of another type raises TypeError
+        # in the native layer, as Rust refuses it when it compiles.
+        held = parts.flat_map do |part|
+          inner = part.matcher.inner
+          [part.to_h.fetch(:regexp), (inner.to_h.fetch(:regexp) if inner.is_a?(InnerMatcher::RegExp))]
+        end
+        held.any?(Quirks::EcmaRegexp) ? "EcmaRegexp" : "Regex"
       end
 
       private def checked(input)
