@@ -329,6 +329,8 @@ module Ferro
         # `output_as_unicode` is positional here, since the sinks follow it; it
         # runs as it does for #to_user_interface, and a block given to this
         # method is ignored, as Ruby ignores a block a method does not take.
+        # An exception it raises also stops the crate at its next write, so
+        # the sinks keep what the crate wrote before and take nothing more.
         #
         # ### A domain in error
         #
@@ -342,18 +344,25 @@ module Ferro
         #
         # The crate writes to any `core::fmt::Write` (Rust's trait for a text
         # destination), and here each sink is a String or any object that
-        # answers `write`. The gem gives the sinks what the crate wrote once
-        # the crate returns, `sink` first and then `ascii_sink`, whether the
-        # call succeeded or raised ValidityError.
+        # answers `write`. The crate writes its output a piece at a time,
+        # most pieces one character long, and each sink gets each piece as
+        # the crate writes it, in the middle of the crate's work, as a Rust
+        # writer does. The crate asks `output_as_unicode` about each label
+        # after it has written the labels before it, so your callable sees
+        # each sink as the crate has filled it so far. It writes to
+        # `ascii_sink` only after all of `sink`'s output, and only for a
+        # domain with no error. The crate stops at the first write that
+        # fails, so it asks `output_as_unicode` about no later label and
+        # writes nothing more to either sink.
         #
-        # A String sink gets the output with `<<`, so a String given as both
+        # A String sink gets each piece with `<<`, so a String given as both
         # sinks gets both outputs, one after the other. The output is UTF-8,
         # and each append follows Ruby's rules for `<<`. An empty output
         # appends to any sink. An empty sink takes the output and its
         # encoding. A sink in an ASCII-compatible encoding keeps that
         # encoding for ASCII output, and becomes UTF-8 for other output if it
         # held only ASCII. When the sink and the output are both non-empty,
-        # Ruby refuses the append with Encoding::CompatibilityError in two
+        # Ruby refuses an append with Encoding::CompatibilityError in two
         # cases:
         #
         # *   The sink's encoding is not ASCII-compatible, such as UTF-16LE,
@@ -363,30 +372,35 @@ module Ferro
         #     not ASCII.
         #
         # Any other sink gets a `write` call for each piece of text the crate
-        # wrote to it, in order, with a UTF-8 String, as the crate's writer
+        # writes to it, in order, with a UTF-8 String, as the crate's writer
         # gets each `write_str`, and its answer is not read. A piece may be
-        # empty, as the crate's `write_str` may be given no text. The crate's
-        # processing is over before the first call, so the sink sees nothing
-        # while the crate works, and an exception your callable raises
-        # comes out before any sink is written to.
+        # empty, as the crate's `write_str` may be given no text.
         #
         # ### When a sink fails
         #
         # An exception a sink's `write` raises is raised as
         # ProcessingError::SinkError, with the exception as its `cause`, as the
         # crate's sink returns a `fmt::Error` (Rust's error for a failed write)
-        # that the crate reports as `SinkError`; the later pieces and the other
-        # sink are never written, and the failure takes the place of
-        # ValidityError. What the sink took before stays taken. An exception
-        # that is not a StandardError, a `throw` among them, leaves the call as
-        # it is.
+        # that the crate reports as `SinkError`; the crate stops there, and
+        # the failure takes the place of ValidityError. What the sinks took
+        # before stays taken. An exception that is not a StandardError, a
+        # `throw` among them, stops the crate the same way and leaves the call
+        # as it is.
         #
-        # The refusal of a String sink comes after the crate has run, and
-        # before the method answers or raises ValidityError, so
-        # Encoding::CompatibilityError takes the place of either. A sink Ruby
-        # cannot append to keeps what it held. When that sink is `sink`,
-        # `ascii_sink` is left as it was; when it is `ascii_sink`, `sink` has
-        # already received its output.
+        # A failed write among the Punycode letters of a label (the `bcher-kva`
+        # of `xn--bcher-kva`) makes the crate panic, where a failed write
+        # anywhere else is its `SinkError`: the crate converts that failure
+        # with a conversion it marks unreachable
+        # ([src/uts46.rs:441-447](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#441-447)).
+        # The gem raises for it what it raises for any other failed write,
+        # and prints nothing, where a Rust caller gets the panic.
+        #
+        # A String sink Ruby refuses an append to raises Ruby's exception for
+        # it, such as Encoding::CompatibilityError, which stops the crate as a
+        # failed write does and takes the place of the answer or of
+        # ValidityError. The sink keeps the pieces before the one Ruby refused.
+        # When that sink is `sink`, `ascii_sink` is left as it was; when it is
+        # `ascii_sink`, `sink` has already received its output.
         #
         # ### Exceptions
         #
@@ -407,6 +421,12 @@ module Ferro
         # inputs as being in error. These limits are well higher than the DNS
         # length limits and are not more restrictive than the limits imposed by
         # ICU4C ([the Cost section of Ferro::Idna](rdoc-ref:Ferro::Idna@Cost)).
+        #
+        # Each piece the crate writes to a sink is a call into Ruby, as each
+        # label it asks `output_as_unicode` about is. Measured with Ruby 4.1 on
+        # arm64 macOS, `Bücher.example` written to one String sink takes about
+        # six times as long as #to_unicode of the same name, and to two
+        # sinks about ten times.
         #
         # ### Arguments
         #
@@ -492,7 +512,17 @@ module Ferro
         #       uts46::ErrorPolicy::FailFast, ->(*) { true }, both, both)
         #     both # => "bücher.examplexn--bcher-kva.example"
         #
-        # An object that answers `write` gets each piece the crate wrote, and
+        # Your callable sees what the crate has written before each label it
+        # asks about:
+        #
+        #     shown = +""
+        #     seen = []
+        #     converter.process("☕.bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+        #       uts46::ErrorPolicy::FailFast, ->(*) { seen << shown.dup }, shown, nil)
+        #     seen # => ["", "☕."]
+        #     shown # => "☕.bücher.example"
+        #
+        # An object that answers `write` gets each piece the crate writes, and
         # one whose `write` raises makes the call raise SinkError, with the
         # exception as its `cause`:
         #
@@ -513,13 +543,14 @@ module Ferro
         #     end
         #
         # A binary sink that already holds a high byte cannot take Unicode
-        # output:
+        # output, and keeps the ASCII before it:
         #
         #     # Wrong: the sink's bytes are not UTF-8, and Ruby will not join them.
         #     binary = "\xFF".b
         #     converter.process("Bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
         #       uts46::ErrorPolicy::FailFast, ->(*) { true }, binary, nil)
         #     # raises Encoding::CompatibilityError: incompatible character encodings: BINARY (ASCII-8BIT) and UTF-8
+        #     binary # => "\xFFb"
         #
         # Ruby appends no output, not even ASCII, to a non-empty `ascii_sink`
         # in UTF-16LE, and the call raises after `sink` has received its

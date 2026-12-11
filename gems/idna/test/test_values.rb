@@ -365,7 +365,7 @@ class TestValues < Minitest::Test
 
   # An object that answers write stands for idna's `W: fmt::Write`, as one
   # that answers write stands for time's `io::Write`; each call gives it the
-  # piece idna wrote, and idna's processing is over before the first call
+  # piece idna is writing, while idna works
   # (gems/idna/docs/contributors/design.md, "Sinks").
   class Recorder
     attr_reader :calls
@@ -404,6 +404,86 @@ class TestValues < Minitest::Test
       assert_instance_of String, piece
       assert_equal Encoding::UTF_8, piece.encoding
     end
+  end
+
+  # idna writes each label before it asks the callback about the next
+  # (src/uts46.rs:817-928, the callback at :873), so the callback sees each
+  # sink as idna has filled it so far.
+  def test_the_callback_sees_what_idna_wrote_before_each_label
+    display = Recorder.new
+    string = +""
+    seen = []
+
+    process_into("☕.bücher.example", display, decide: -> (*) { seen << display.calls.join })
+    process_into("☕.bücher.example", string, decide: -> (*) { seen << string.dup })
+
+    assert_equal ["", "☕.", "", "☕."], seen
+  end
+
+  # idna stops at the first write that fails (`?` on each write,
+  # src/uts46.rs:817-928), so it asks the callback about no later label and
+  # gives the sink nothing more.
+  def test_idna_stops_at_the_first_write_that_raises
+    asked = []
+    display = Recorder.new(fail_at: 1)
+
+    assert_raises(Uts46::ProcessingError::SinkError) do
+      process_into("☕.bücher.example", display, decide: -> (label, *) { asked << label.join })
+    end
+
+    assert_equal ["☕"], asked
+    assert_equal [""], display.calls
+  end
+
+  # An exception from the callback stops idna at its next write, so the
+  # sink keeps what idna wrote before and takes nothing after.
+  def test_an_exception_from_the_callback_stops_the_writes_after_it
+    display = Recorder.new
+
+    error = assert_raises(RuntimeError) do
+      process_into("☕.bücher.example", display, decide: -> (label, *) { (label.join == "bücher") ? raise("boom") : true })
+    end
+
+    assert_equal "boom", error.message
+    assert_equal "☕.", display.calls.join
+  end
+
+  # A write that fails among a label's Punycode digits panics in idna 1.1.0,
+  # which converts the failure with a `From` impl it marks unreachable
+  # (src/uts46.rs:441-447); a write that fails anywhere else is idna's
+  # SinkError. The gem raises SinkError for both. The third write of
+  # "bücher.example" as ToASCII is the "b" of "xn--bcher-kva".
+  def test_a_write_that_raises_inside_a_labels_punycode_is_a_sink_error
+    cause = IOError.new("closed")
+    display = Recorder.new(fail_at: 3, error: cause)
+
+    error = assert_raises(Uts46::ProcessingError::SinkError) do
+      process_into("bücher.example", display, decide: -> (*) { false })
+    end
+
+    assert_same cause, error.cause
+    assert_equal ["", "xn--", "b"], display.calls
+  end
+
+  # Rust's panic hook prints the panic it caught to standard error, so the
+  # child's own standard error is read.
+  def test_a_write_that_raises_inside_a_labels_punycode_prints_nothing
+    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: <<~RUBY)
+      require "ferro/idna"
+      uts46 = Ferro::Idna::Uts46
+      sink = Object.new
+      def sink.write(piece) = (piece == "b") ? raise(IOError, "closed") : piece.bytesize
+      begin
+        uts46::Uts46.new.process("bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+          uts46::ErrorPolicy::FailFast, ->(*) { false }, sink, nil)
+      rescue uts46::ProcessingError::SinkError => error
+        print error.class, " ", error.cause.message
+      end
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal "Ferro::Idna::Uts46::ProcessingError::SinkError closed", output
+    assert_empty errors
   end
 
   def test_a_string_and_an_object_may_be_the_two_sinks
@@ -582,10 +662,10 @@ class TestValues < Minitest::Test
     assert_empty sink
   end
 
-  # The gem appends idna's output with <<, sink first, once idna returns
-  # (gems/idna/docs/contributors/design.md, "Sinks"), so a sink Ruby cannot
-  # append to raises after idna ran, and sink has its output by the time
-  # ascii_sink refuses.
+  # The gem appends each piece with << as idna writes it, and idna writes
+  # to ascii_sink after it has written all of sink's output
+  # (src/uts46.rs:934-1043), so sink has its output by the time ascii_sink
+  # refuses.
   def test_an_ascii_sink_ruby_cannot_append_to_raises_after_sink_took_its_output
     sink = +""
     ascii_sink = "lookup: ".encode("UTF-16LE")
@@ -611,8 +691,8 @@ class TestValues < Minitest::Test
     assert_empty ascii_sink
   end
 
-  # The append comes before the outcome is settled, so the encoding error
-  # takes the place of ValidityError.
+  # The append stops idna before it settles the outcome, so the encoding
+  # error takes the place of ValidityError.
   def test_a_refused_append_raises_in_place_of_a_validity_error
     sink = "\xFF".b
 
@@ -621,6 +701,19 @@ class TestValues < Minitest::Test
         -> (*) { true }, sink, nil)
     end
     assert_equal "\xFF".b, sink
+  end
+
+  # A String sink takes each piece as idna writes it, so it keeps the ones
+  # before the piece Ruby refuses: here the ASCII "b" joins the binary
+  # sink, and the "ü" after it cannot.
+  def test_a_string_sink_keeps_the_pieces_before_the_one_ruby_refuses
+    sink = "\xFF".b
+
+    assert_raises(Encoding::CompatibilityError) do
+      Uts46::Uts46.new.process("Bücher.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, sink, nil)
+    end
+    assert_equal "\xFFb".b, sink
   end
 
   # Ruby appends an empty String to any String, and an empty String takes

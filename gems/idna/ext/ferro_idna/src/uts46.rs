@@ -9,8 +9,8 @@ use idna::uts46::{
 };
 use magnus::{Error, RString, Ruby, Symbol, Value};
 
-use crate::callback::OutputAsUnicode;
-use crate::{debug_text, equal, errors, guarded};
+use crate::callback::{Failure, OutputAsUnicode, Sink};
+use crate::{debug_text, equal, errors, guarded, quietly};
 
 /// The Ruby `Ferro::Idna::Native::AsciiDenyList`, which
 /// `Ferro::Idna::Uts46::AsciiDenyList` holds. idna's `AsciiDenyList` keeps
@@ -276,45 +276,46 @@ pub fn uts46_to_user_interface(
     let list = list.0;
     let hyphens = hyphens(ruby, hyphens_name)?;
     guarded(ruby, move || {
-        let mut callback = OutputAsUnicode::new(ruby, callable);
+        let failure = Failure::default();
+        let callback = OutputAsUnicode::new(ruby, callable, &failure);
         let (text, result) =
             Uts46::new().to_user_interface(&domain_name, list, hyphens, |label, tld, is_bidi| {
                 callback.decide(label, tld, is_bidi)
             });
         let text = text.into_owned();
-        callback.finish()?;
-        Ok((text, result.is_ok()))
+        failure
+            .take()
+            .map_or_else(|| Ok((text, result.is_ok())), Err)
     })
 }
 
-/// What idna wrote to a sink, one entry for each `write_str` call (and
-/// each `write_char`, which `fmt::Write` makes a `write_str` of the
-/// character), so Ruby can give its sink the same calls
-/// (`gems/idna/docs/contributors/design.md`, "Sinks"). A `write_str` of no
-/// text is a call too, as a Rust writer would see it.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Pieces(pub Vec<String>);
+// SPDX-SnippetBegin
+// SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-SnippetComment: the message of the panic in idna 1.1.0's
+//   From<PunycodeEncodeError> for ProcessingError (src/uts46.rs:441-447)
 
-impl std::fmt::Write for Pieces {
-    fn write_str(&mut self, piece: &str) -> std::fmt::Result {
-        self.0.push(piece.to_owned());
-        Ok(())
-    }
-}
+/// What idna 1.1.0 panics with when a write fails among a label's Punycode
+/// digits: `write_punycode_label` converts the failure with a `From` impl
+/// that is `unreachable!` (`src/uts46.rs:108-115`, `:441-447`), where any
+/// other failed write is `SinkError` (`:435-439`).
+pub const FAILED_PUNYCODE_WRITE: &str = "internal error: entered unreachable code: \
+    Punycode overflows should not be possible due to PUNYCODE_ENCODE_MAX_INPUT_LENGTH";
 
-/// What `process` hands Ruby: the outcome's variant name, under
-/// `ProcessingSuccess` or `ProcessingError`, and the pieces each sink
-/// received. The second sink's are `None` unless it was asked for.
-type Processed = (String, Vec<String>, Option<Vec<String>>);
+// SPDX-SnippetEnd
 
 /// `Uts46::process(domain_name, ascii_deny_list, hyphens, error_policy,
 /// output_as_unicode, sink, ascii_sink)` (`src/uts46.rs:693-1045`), with a
-/// Ruby callable as the closure and a recording writer for each sink
+/// Ruby callable as the closure and a Ruby callable for each sink's
+/// writes, `writers`, the second `None` for no `ascii_sink`
 /// (`gems/idna/docs/contributors/design.md`, "Sinks"): the outcome's
-/// variant name, under `ProcessingSuccess` or `ProcessingError`, and the
-/// pieces each sink received, unwritten, so Ruby gives them to its sinks
-/// once idna has returned. `ascii_sink` is `None` unless
-/// `with_ascii_sink`.
+/// variant name, under `ProcessingSuccess` or `ProcessingError`.
+///
+/// The first exception the callable or a sink raised is raised instead,
+/// whatever idna answered after it, and so is the panic idna makes of a
+/// failed write inside a label's Punycode (`FAILED_PUNYCODE_WRITE`), as the
+/// error rule in `docs/contributors/design/translation.md` has a panic
+/// known by its whole message raise the crate's variant.
 pub fn uts46_process(
     ruby: &Ruby,
     domain_name: RString,
@@ -322,31 +323,35 @@ pub fn uts46_process(
     hyphens_name: Symbol,
     error_policy_name: Symbol,
     callable: Value,
-    with_ascii_sink: bool,
-) -> Result<Processed, Error> {
+    writers: (Value, Option<Value>),
+) -> Result<&'static str, Error> {
+    let (write, write_ascii) = writers;
     let domain_name = bytes(domain_name);
     let list = list.0;
     let hyphens = hyphens(ruby, hyphens_name)?;
     let error_policy = error_policy(ruby, error_policy_name)?;
     guarded(ruby, move || {
-        let mut callback = OutputAsUnicode::new(ruby, callable);
-        let mut sink = Pieces::default();
-        let mut ascii_sink = with_ascii_sink.then(Pieces::default);
-        let outcome = Uts46::new().process(
-            &domain_name,
-            list,
-            hyphens,
-            error_policy,
-            |label, tld, is_bidi| callback.decide(label, tld, is_bidi),
-            &mut sink,
-            ascii_sink.as_mut(),
-        );
-        callback.finish()?;
-        Ok((
-            outcome_name(outcome).to_owned(),
-            sink.0,
-            ascii_sink.map(|pieces| pieces.0),
-        ))
+        let failure = Failure::default();
+        let callback = OutputAsUnicode::new(ruby, callable, &failure);
+        let mut sink = Sink::new(ruby, write, &failure);
+        let mut ascii_sink = write_ascii.map(|write| Sink::new(ruby, write, &failure));
+        let outcome = quietly(|| {
+            Uts46::new().process(
+                &domain_name,
+                list,
+                hyphens,
+                error_policy,
+                |label, tld, is_bidi| callback.decide(label, tld, is_bidi),
+                &mut sink,
+                ascii_sink.as_mut(),
+            )
+        });
+        match (failure.take(), outcome) {
+            (Some(error), Ok(_)) => Err(error),
+            (Some(error), Err(panic)) if panic.0 == FAILED_PUNYCODE_WRITE => Err(error),
+            (_, Err(panic)) => Err(panic.into_error(ruby)),
+            (None, Ok(outcome)) => Ok(outcome_name(outcome)),
+        }
     })
 }
 
@@ -424,7 +429,7 @@ const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'
 
 #[cfg(test)]
 mod tests {
-    use super::{from_fmt_error, outcome_name, refusal, Pieces};
+    use super::{from_fmt_error, outcome_name, refusal};
     use crate::debug_text;
     use idna::uts46::{
         AsciiDenyList, DnsLength, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
@@ -470,7 +475,7 @@ mod tests {
         }
     }
 
-    /// A sink that refuses every write, as no Ruby sink can.
+    /// A sink that refuses every write.
     struct FailingSink;
 
     impl std::fmt::Write for FailingSink {
@@ -479,9 +484,9 @@ mod tests {
         }
     }
 
-    // A String sink never fails, so only a sink of Rust's own drives idna
-    // to SinkError (src/uts46.rs:428-433); its name is still the one
-    // Ruby's Uts46#process would raise.
+    // A failed write is idna's SinkError (src/uts46.rs:428-439), which the
+    // gem raises as the exception the Ruby sink raised, and its name is the
+    // class that exception is for an object sink.
     #[test]
     fn a_failing_sink_is_idnas_sink_error() {
         let outcome = Uts46::new().process(
@@ -515,27 +520,66 @@ mod tests {
         assert_eq!(ProcessingError::SinkError as isize, 1);
     }
 
-    /// A recording writer receives what a `String` does, in the calls
-    /// idna made, so Ruby's sink gets idna's own pieces.
-    #[test]
-    fn pieces_are_what_idna_wrote_to_a_sink() {
-        let run = |sink: &mut dyn std::fmt::Write| {
+    /// A sink that fails its `fail_at`th write, counted from 1, as a Ruby
+    /// sink does whose `write` raises there.
+    struct FailingAt {
+        writes: Vec<String>,
+        fail_at: usize,
+    }
+
+    impl std::fmt::Write for FailingAt {
+        fn write_str(&mut self, piece: &str) -> std::fmt::Result {
+            self.writes.push(piece.to_owned());
+            if self.writes.len() == self.fail_at {
+                Err(std::fmt::Error)
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    /// `bücher.example` converted to ASCII, into a sink that fails its
+    /// `fail_at`th write: what idna answered or the panic it made, and the
+    /// writes.
+    fn to_ascii_failing_at(
+        fail_at: usize,
+    ) -> (
+        Result<Result<ProcessingSuccess, ProcessingError>, crate::Panic>,
+        Vec<String>,
+    ) {
+        let mut sink = FailingAt {
+            writes: Vec::new(),
+            fail_at,
+        };
+        let outcome = crate::capture(|| {
             Uts46::new().process(
-                "Bücher.example".as_bytes(),
+                "bücher.example".as_bytes(),
                 AsciiDenyList::URL,
                 Hyphens::Allow,
-                ErrorPolicy::MarkErrors,
-                |_, _, _| true,
-                sink,
+                ErrorPolicy::FailFast,
+                |_, _, _| false,
+                &mut sink,
                 None,
             )
-        };
-        let (mut pieces, mut string) = (Pieces::default(), String::new());
-        assert_eq!(run(&mut pieces), Ok(ProcessingSuccess::WroteToSink));
-        assert_eq!(run(&mut string), Ok(ProcessingSuccess::WroteToSink));
-        assert_eq!(pieces.0.concat(), string);
-        assert_eq!(string, "bücher.example");
-        assert!(pieces.0.len() > 1, "{:?}", pieces.0);
+        });
+        (outcome, sink.writes)
+    }
+
+    // idna writes "xn--" itself and then its Punycode encoder writes the
+    // label's letters, so a failure of the second write is SinkError and a
+    // failure of the third, the "b", panics with the message the gem knows.
+    #[test]
+    fn a_failed_write_inside_punycode_panics_with_the_known_message() {
+        let (outcome, writes) = to_ascii_failing_at(2);
+        assert_eq!(outcome, Ok(Err(ProcessingError::SinkError)));
+        assert_eq!(writes, ["", "xn--"]);
+
+        let (outcome, writes) = to_ascii_failing_at(3);
+        assert_eq!(
+            outcome,
+            Err(crate::Panic(super::FAILED_PUNYCODE_WRITE.to_owned()))
+        );
+        assert_eq!(writes, ["", "xn--", "b"]);
     }
 
     // `From<fmt::Error> for ProcessingError` (src/uts46.rs:435-439) is what

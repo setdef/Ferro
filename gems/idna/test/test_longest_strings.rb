@@ -129,13 +129,14 @@ class TestLongestStrings < Minitest::Test
   # A domain of lowercase letters whose last label, "aA", idna rewrites to
   # "aa", so that the output is a new String that the sink is not a copy of,
   # and 64 bytes shorter than the longest String, so that the sink of 64
-  # bytes makes it exactly that long. (Array#join, which the gem calls first,
-  # raises its own ArgumentError for output that is 2**31 - 1 bytes itself,
-  # before it appends anything.) The letters before the last label pass
+  # bytes makes it exactly that long. The letters before the last label pass
   # through, which costs no more than their length: rewriting one label of
-  # 2**31 - 1 bytes held about 35 GB on Windows. The child holds the domain,
-  # the pieces of output, the String they are joined into, and the sink that
-  # grows to a copy of it: four at most.
+  # 2**31 - 1 bytes held about 35 GB on Windows. idna writes all of the
+  # output but its last "a" in one piece, and the "a" in another, so the
+  # sink takes the first piece, and where lengths are 32 bits the gem
+  # refuses the second. The child holds the domain, the native layer's copy
+  # of it, the first piece, and the sink that grows to a copy of it: four at
+  # most.
   def test_uts46_process_with_a_domain_rewritten_to_fill_the_longest_sink_writes_the_output
     size = longest_string_size
     answer = in_long_child(<<~RUBY)
@@ -150,7 +151,7 @@ class TestLongestStrings < Minitest::Test
       end
     RUBY
 
-    assert_equal written_or_refused(size, before: 64), answer
+    assert_equal written_or_refused(size, before: size - 1), answer
   end
 
   # A String made from another shares its bytes with it, and Ruby 4.0 on

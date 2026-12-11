@@ -49,26 +49,62 @@ pass a String's bytes on untouched for that reason.
 
 ## Sinks
 
-`Uts46::process` writes to a `W: fmt::Write`. The native layer hands
-idna a writer that records each `write_str` (`Pieces` in `uts46.rs`),
-and Ruby gives the recorded pieces to the caller's sinks once idna has
-returned (`Arguments.write_into`), `sink` first and then `ascii_sink`,
-the order idna writes them in (`src/uts46.rs:935`). So the gem calls no
-Ruby sink beneath idna's frames, as ferro-time's `format_into` calls
-none beneath time's, while idna calls the `output_as_unicode` callback
-in the middle of its work.
+`Uts46::process` writes to a `W: fmt::Write` in the middle of its work:
+it asks the `output_as_unicode` closure about a label after it has
+written the labels before it (`src/uts46.rs:817-928`), and returns at the
+first write that fails. The native layer hands idna a writer (`Sink` in
+`callback.rs`) that calls Ruby for each `write_str`, so a Ruby sink sees
+the calls a Rust writer would, in the same order. Ruby makes the callable
+for each sink (`Arguments.writer`). Ruby, not Rust, turns a sink's
+StandardError into `SinkError`, since only a `raise` inside a `rescue`
+sets `cause`, and an exception that already has a `cause` keeps it when
+magnus raises it again (`exc_setup_message`, Ruby v4.0.9 `eval.c`).
 
-Recording costs what the RDoc of `process` states: a sink hears nothing
-until idna has finished, so the callback runs for every label even when
-the sink would have failed at an early one, and an exception from the
-callback comes out before any sink is written to.
+The callback and both sinks share one `Failure`. After the first
+exception any of them raises, no Ruby code runs: the callback answers
+`false` and every write fails, so idna stops at its next write, and
+`uts46_process` raises the exception whatever idna answered. An exception
+from the callback has no Rust counterpart, since idna's closure answers a
+`bool`; ending the call at idna's next write keeps a sink from taking
+output after the code that raised. A `throw` or a `break` is held the same
+way, and nothing else touches Ruby's error state before magnus resumes it.
+
+A failed write among a label's Punycode letters panics in idna 1.1.0
+(`FAILED_PUNYCODE_WRITE` in `uts46.rs`), where any other failed write is
+`SinkError`. No Ruby frame lies between idna and `catch_unwind`, since
+each call into Ruby has returned through `rb_protect` before idna sees
+the failure, so the panic unwinds only Rust frames. The gem raises the
+sink's exception for it, the `SinkError` of any other failed write, as the
+error rule has a caught panic known by its whole message raise the crate's
+variant. A sink calls `hush` as
+it fails a write, so the hook prints nothing for that panic, and no Ruby
+code runs after it that could panic quietly in its place.
+
+Ruby code may run beneath idna's frames because none of them holds a
+Ruby object, on the heap or anywhere else: idna keeps the domain's bytes
+and characters. Every Ruby object the extension holds while idna works is
+on the stack, where Ruby's collector finds it: the callables are
+arguments of the Ruby frame that calls the native function and locals of
+`uts46_process`, each piece is in its call's argument list, and the kept
+exception is in `Failure`, a local of the same frame
+([`gate.md`](../../../../docs/contributors/design/gate.md), "Ruby objects
+on the heap").
+
+ferro-time's `format_into` records time's writes and replays them once
+time returns, because time's frames hold values on the heap. Recording
+here would call no Ruby beneath idna's frames, but the callback would run
+for every label before a sink took anything, and no failed write could
+stop idna, though Ruby forces neither
+([ADR 006](../../../../docs/contributors/adr/006.md)). Calling Ruby for
+each piece costs what the RDoc of `process` measures.
 
 ## The GVL
 
 Every call keeps the GVL. A call with a domain DNS can look up takes
 about a microsecond, too short for releasing and retaking the lock to
 pay off, and `to_user_interface` and `process` run Ruby code in the
-middle of idna's work, which needs the lock anyway. Only input far past
+middle of idna's work, the callback and `process`'s sinks, which needs
+the lock anyway. Only input far past
 DNS's limits keeps other threads waiting long, as the RDoc's Cost
 section measures.
 

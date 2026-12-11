@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Uts46::ProcessingError.from`, the crate's `From<fmt::Error> for ProcessingError`: it takes any `StandardError`, which stands for `fmt::Error`, and answers a new `Uts46::ProcessingError::SinkError`, whichever class receives it. Anything but a `StandardError` raises `TypeError`.
 
+### Changed
+
+- **Breaking:** `Uts46::Uts46#process` gives each sink each piece of output as idna writes it, in the middle of idna's work, as idna gives a Rust writer, where it gave the sinks the output once idna had returned. The `output_as_unicode` callable sees each sink as idna has filled it so far. A sink whose `write` raises stops idna at that write, so the callable is asked about no later label. An exception from the callable stops idna at its next write, and the sinks keep what idna wrote before it. A String sink that Ruby refuses an append to keeps the pieces before the refused one, where it kept what it held.
+
 ### Fixed
 
 - On Windows with Ruby 4.0, where String lengths are 32 bits, `Uts46::Uts46#process` with a String sink, and `Idna#to_ascii` and `Idna#to_unicode` with an `out`, raise `ArgumentError`, "string sizes too big", for output that would make the String `2**31 - 1` bytes or more, as Ruby does for a longer String that shares nothing. Each ended the process, an empty `out` given a domain of `2**31 - 1` bytes included.

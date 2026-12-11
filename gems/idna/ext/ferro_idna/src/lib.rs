@@ -11,14 +11,16 @@
 //! No panic reaches magnus, which would turn it into Ruby's uncatchable
 //! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
-//! the inputs idna is known to panic on are refused first
-//! (`docs/contributors/design/translation.md`, the error rule).
+//! the inputs idna is known to panic on are refused first, but for the
+//! panic a sink's failed write can cause, which raises what the write
+//! raised (`docs/contributors/design/translation.md`, the error rule).
 
 mod callback;
 mod deprecated;
 mod uts46;
 
 use std::any::Any;
+use std::cell::Cell;
 use std::fmt::Debug;
 use std::panic::{self, AssertUnwindSafe};
 
@@ -39,6 +41,42 @@ impl Panic {
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+thread_local! {
+    /// Whether a sink has failed a write of idna's on this thread since
+    /// `quietly` began, so the panic idna may make of it is expected and
+    /// caught, and the hook stays silent (`callback::Sink`).
+    static QUIET: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Keeps the hook silent until `quietly` returns. A sink calls it as it
+/// fails a write, and runs no Ruby code after it, so nothing else on this
+/// thread can panic before idna returns but idna, with
+/// `uts46::FAILED_PUNYCODE_WRITE`.
+pub(crate) fn hush() {
+    QUIET.with(|quiet| quiet.set(true));
+}
+
+/// Runs `operation`, catching a panic, which the hook `init` installs
+/// prints as Rust's default hook would unless `hush` came first. Each
+/// extension links its own copy of std, so the hook governs this gem's
+/// panics only.
+pub(crate) fn quietly<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
+    let result = capture(operation);
+    QUIET.with(|quiet| quiet.set(false));
+    result
+}
+
+/// Installs a panic hook that defers to the previous one unless `hush`
+/// came first in a call `quietly` runs.
+fn install_quiet_hook() {
+    let previous = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        if !QUIET.with(Cell::get) {
+            previous(info);
+        }
+    }));
 }
 
 /// `value`'s `Debug` text, formatted under `catch_unwind`.
@@ -193,6 +231,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     unsafe {
         rb_sys::rb_ext_ractor_safe(true);
     }
+
+    install_quiet_hook();
 
     let idna = ruby.define_module("Ferro")?.define_module("Idna")?;
     let native = idna.define_module("Native")?;

@@ -118,8 +118,9 @@ module Ferro
   #     takes such an object as an argument, since its two sinks follow it.
   # *   A sink, the `fmt::Write` the crate writes its output to: a String
   #     that is not frozen, which the call appends to, or any object that
-  #     answers `write`, which the call gives each piece the crate wrote.
-  #     An exception its `write` raises is the crate's `SinkError`.
+  #     answers `write`, which the call gives each piece as the crate
+  #     writes it. An exception its `write` raises is the crate's
+  #     `SinkError`.
   # *   An enum: each variant is a frozen constant, such as
   #     Uts46::Hyphens::Allow, and its class has no public `new`. A copy
   #     made with `Marshal` loads as the same constant. `to_i` answers the
@@ -149,9 +150,11 @@ module Ferro
   # *   A panic, Rust's crash: an input the crate is known to panic on
   #     raises `ArgumentError` with the crate's message before the crate
   #     runs, as `Uts46::AsciiDenyList.new(false, "a")` does
-  #     (`ASCII deny list must not contain letters.`), and any other panic
-  #     raises Error (`idna panicked: ...`). Either is an exception you can
-  #     rescue, and the process goes on.
+  #     (`ASCII deny list must not contain letters.`). A sink that fails
+  #     among a label's Punycode letters, where the crate panics, raises
+  #     what any failed write raises in Uts46::Uts46#process. Any other
+  #     panic raises Error (`idna panicked: ...`). Each is an exception you
+  #     can rescue, and the process goes on.
   # *   `Send` and `Sync`, a type's safety across threads: every value you
   #     configure the gem with is frozen and shareable between Ractors ([the
   #     Threads and Ractors section](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
@@ -307,9 +310,11 @@ module Ferro
   # Error
   # :   The crate panicked (Rust's crash on a broken assumption), which would
   #     otherwise end the Ruby process. The message is `idna panicked: ` and
-  #     the crate's text. The gem refuses first every input the crate is known
-  #     to panic on, so this is for a panic nobody foresaw. It is not an
-  #     Errors, and `rescue Ferro::Idna::Error` covers it alone.
+  #     the crate's text. The gem refuses first every input the crate is
+  #     known to panic on, and raises what a failed write raises for the
+  #     panic a failed write can cause, so this is for a panic nobody
+  #     foresaw. It is not an Errors, and `rescue Ferro::Idna::Error` covers
+  #     it alone.
   #
   # TypeError
   # :   An argument of a class the method does not take: `nil` or a Symbol
@@ -346,8 +351,10 @@ module Ferro
   #     4.0). That is a difference Ruby forces: Ruby 4.0 on Windows ends the
   #     process in String#<< when the result is exactly 2**31 - 1 bytes, so
   #     the gem refuses that length as it refuses a longer one, where Rust
-  #     appends it. The crate has run by then, and the String keeps what it
-  #     held.
+  #     appends it. Uts46::Uts46#process appends each piece as the crate
+  #     writes it, so the refusal stops the crate, and the sink keeps the
+  #     pieces before the one refused. Ferro::Idna::Idna's methods append
+  #     once the crate has run, and `out` keeps what it held.
   #
   # EncodingError
   # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds an
@@ -359,10 +366,13 @@ module Ferro
   #     and #to_unicode, when it cannot append to `out`: a non-empty String in
   #     an encoding that is not ASCII-compatible, such as UTF-16LE, or one that
   #     holds non-ASCII text in an encoding other than UTF-8 while the output is
-  #     not ASCII. The crate has run by then, the error takes the place of the
-  #     answer or of ValidityError, and the String Ruby could not append to
-  #     keeps what it held. Ruby appends to `ascii_sink` after `sink`, so when
-  #     the append to `ascii_sink` fails, `sink` already has its output.
+  #     not ASCII. The error takes the place of the answer or of
+  #     ValidityError. Uts46::Uts46#process appends each piece as the crate
+  #     writes it, so the refusal stops the crate, and the sink keeps the
+  #     pieces before the one refused; the crate writes to `ascii_sink` after
+  #     all of `sink`'s output, so when an append to `ascii_sink` fails,
+  #     `sink` already has its output. Ferro::Idna::Idna's methods append
+  #     once the crate has run, and `out` keeps what it held.
   #
   # FrozenError
   # :   A frozen String `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
@@ -410,7 +420,8 @@ module Ferro
   # long.
   #
   # Uts46::Uts46#to_user_interface and Uts46::Uts46#process call your block
-  # or callable in the middle of the crate's work, on your thread. It runs as
+  # or callable in the middle of the crate's work, on your thread, and
+  # Uts46::Uts46#process writes to your sinks there too. That code runs as
   # any Ruby code does: Ruby lets other threads take turns while it computes,
   # and run while it sleeps or waits for I/O. Only the crate's work
   # keeps them waiting.

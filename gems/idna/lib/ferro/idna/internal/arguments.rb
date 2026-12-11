@@ -45,23 +45,18 @@ module Ferro
         raise TypeError, "wrong argument type #{named(error)} (expected StandardError)"
       end
 
-      def self.sink(sink)
+      def self.writer(sink)
         case sink
         when String
           raise FrozenError.new("can't modify frozen String: #{sink.inspect}", receiver: sink) if sink.frozen?
+
+          -> (piece) { append_text(sink, piece) }
         else
           unless (_ = sink).respond_to?(:write)
             raise TypeError, "wrong argument type #{named(_ = sink)} (expected String or an object that answers write)"
           end
-        end
-      end
 
-      def self.write_into(sink, pieces)
-        case sink
-        when String
-          append_text(sink, pieces.join)
-        else
-          pieces.each { |piece| write_piece(sink, piece) }
+          -> (piece) { write_piece(_ = sink, piece) }
         end
       end
 

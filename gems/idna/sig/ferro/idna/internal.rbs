@@ -52,13 +52,15 @@ module Ferro
       # Refuses `error`, which stands for idna's `fmt::Error`, unless it is a
       # StandardError, raising `TypeError` as Ruby words a wrong argument type.
       def self.standard_error: (Object? error) -> void
-      # Refuses a sink that is a frozen String, or neither a String nor an
-      # object that answers `write`, before idna runs.
-      def self.sink: (String | _Writer sink) -> void
-      # Gives `sink` what idna wrote to it, `pieces`: a String takes them
-      # joined, with `<<`, and any other sink gets a `write` call for each
-      # (gems/idna/docs/contributors/design.md, "Sinks").
-      def self.write_into: (String | _Writer sink, Array[String] pieces) -> void
+      # What the native layer calls with each piece idna writes to a sink.
+      type writer = ^(String piece) -> void
+
+      # The writer for `sink` (gems/idna/docs/contributors/design.md,
+      # "Sinks"): it appends each piece to a String with #append_text, and
+      # gives any other sink each piece with #write_piece. Refuses, before
+      # idna runs, a sink that is a frozen String, or neither a String nor
+      # an object that answers `write`.
+      def self.writer: (String | _Writer sink) -> writer
       # `sink.write(piece)`, with a StandardError it raises raised as
       # Uts46::ProcessingError::SinkError, whose `cause` it is.
       def self.write_piece: (_Writer sink, String piece) -> void

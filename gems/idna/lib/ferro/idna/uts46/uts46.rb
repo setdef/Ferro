@@ -46,14 +46,11 @@ module Ferro
         end
 
         def process(domain_name, ascii_deny_list, hyphens, error_policy, output_as_unicode, sink, ascii_sink)
-          Arguments.sink(sink)
-          Arguments.sink(ascii_sink) if ascii_sink
-          outcome, written, ascii_written = Native.uts46_process(Arguments.bytes(domain_name),
-            Arguments.deny_list(ascii_deny_list), Arguments.variant(hyphens, Hyphens),
-            Arguments.variant(error_policy, ErrorPolicy), callback(output_as_unicode, nil), ascii_sink ? true : false)
-          Arguments.write_into(sink, written)
-          Arguments.write_into(ascii_sink, ascii_written) if ascii_sink && ascii_written
-          settle(outcome)
+          write = Arguments.writer(sink)
+          write_ascii = Arguments.writer(ascii_sink) if ascii_sink
+          settle(Native.uts46_process(Arguments.bytes(domain_name), Arguments.deny_list(ascii_deny_list),
+            Arguments.variant(hyphens, Hyphens), Arguments.variant(error_policy, ErrorPolicy),
+            callback(output_as_unicode, nil), [write, write_ascii]))
         end
 
         private def callback(output_as_unicode, block)

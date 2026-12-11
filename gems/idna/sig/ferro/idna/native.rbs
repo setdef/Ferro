@@ -33,7 +33,7 @@ module Ferro
       def self.uts46_to_ascii: (String domain_name, AsciiDenyList list, Symbol hyphens, Symbol dns_length) -> String
       def self.uts46_to_unicode: (String domain_name, AsciiDenyList list, Symbol hyphens) -> [String, bool]
       def self.uts46_to_user_interface: (String domain_name, AsciiDenyList list, Symbol hyphens, Uts46::Uts46::callable decide) -> [String, bool]
-      def self.uts46_process: (String domain_name, AsciiDenyList list, Symbol hyphens, Symbol error_policy, Uts46::Uts46::callable decide, bool with_ascii_sink) -> [String, Array[String], Array[String]?]
+      def self.uts46_process: (String domain_name, AsciiDenyList list, Symbol hyphens, Symbol error_policy, Uts46::Uts46::callable decide, [Arguments::writer, Arguments::writer?] writers) -> String
       def self.variant_to_i: (Symbol enumeration, Symbol name) -> Integer
 
       class AsciiDenyList
