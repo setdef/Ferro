@@ -15,22 +15,23 @@ relies on is in `sig/`. Citations are `file:line` in urlpattern 0.6.0.
 ## How the halves divide the work
 
 Ruby holds the public API, and the extension a private `Native` module
-with three functions, `parse`, `pattern_from`, and
-`parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, the
-`parser` module's, and three wrapped classes: `Native::Pattern`, which holds
-a compiled `UrlPattern<regex::Regex>` or `UrlPattern<EcmaRegexp>`,
-`Native::CallerPattern`, which holds a `UrlPattern<Held>` of a caller's own
-class, and the public `Quirks::EcmaRegexp`. Each of the three takes the regular expression type
-by name, `"Regex"` or `"EcmaRegexp"`, and runs the crate's generic code
-with that type. `quirks.rs` holds the `quirks_` functions, which reach the
-rest of the crate's `quirks` module the same way: `parse_pattern` and
-`parse_pattern_as_lib` take the type as the three do, and the `From`
-conversions take the name Ruby gives the type a value's regular
-expressions hold (`Arguments.regexp_kind`). Values cross as plain Ruby
-values: an init as the Array of its nine fields, a component as an Array
-of its parts, a `quirks` value as the Array of its fields, and an error as
-the name of its variant with its payload, from which `Error.from_native`
-builds the exception.
+with three functions that take the regular expression type, `parse`,
+`pattern_from`, and `parse_constructor_string`, four more that reach
+`quirks::EcmaRegexp`, the `parser` module's, and three wrapped classes:
+`Native::Pattern`, which holds a compiled `UrlPattern<regex::Regex>` or
+`UrlPattern<EcmaRegexp>`, `Native::CallerPattern`, which holds a
+`UrlPattern<Held>` of a caller's own class, and the public
+`Quirks::EcmaRegexp`. Each of those three functions takes the regular
+expression type by name, `"Regex"` or `"EcmaRegexp"`, and runs the
+crate's generic code with that type. `quirks.rs` holds the `quirks_`
+functions, which reach the rest of the crate's `quirks` module the same
+way: `parse_pattern` and `parse_pattern_as_lib` take the type as those
+three functions do, and the `From` conversions take the name Ruby gives
+the type a value's regular expressions hold (`Arguments.regexp_kind`).
+Values cross as plain Ruby values: an init as the Array of its nine
+fields, a component as an Array of its parts, a `quirks` value as the
+Array of its fields, and an error as the name of its variant with its
+payload, from which `Error.from_native` builds the exception.
 
 `UrlPattern` is a `Data` class of eight `Component`s, as the table's
 public-fields row has it (`src/lib.rs:290-300`). A match compiles no
