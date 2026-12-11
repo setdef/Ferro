@@ -5,7 +5,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "rbconfig"
 require "shellwords"
 require_relative "memory_tmpdir"
 
@@ -26,9 +25,12 @@ module TestCommand
   end
 
   # The command that starts +test_task+'s tests through MemoryTmpdir, as a
-  # list. The tooling's tests start this way, whether rake runs them or the
-  # pre-push hook starts them in shards beside its other checks.
-  def self.in_memory(test_task)
-    MemoryTmpdir.command([RbConfig.ruby, *argv(test_task)])
+  # list, with +ruby+ starting both the launcher and the tests. The tooling's
+  # tests start this way, whether rake runs them or the pre-push hook starts
+  # them in shards beside its other checks. The caller passes the Ruby that
+  # Rake's FileUtils::RUBY names, which CI sets with the RUBY variable and
+  # which differs from RbConfig.ruby there on Windows with Ruby 4.1.
+  def self.in_memory(test_task, ruby:)
+    MemoryTmpdir.command([ruby, *argv(test_task)], ruby:)
   end
 end

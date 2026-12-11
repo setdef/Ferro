@@ -55,7 +55,7 @@ namespace :test do
   # Started as an argument list, as each gem's tests are (tasks/test_command.rb).
   Rake::Task["test:tooling"].clear_actions
   task :tooling do
-    sh(*TestCommand.in_memory(tooling_tests), verbose: tooling_tests.verbose)
+    sh(*TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY), verbose: tooling_tests.verbose)
   end
 
   # The pre-push hook's runs start the tooling's tests in separate
@@ -66,7 +66,7 @@ namespace :test do
   # ways start the tests through the launcher that puts their temporary
   # folder in memory ("Tests under the hook's load").
   tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
-    log: "tmp/test-tooling.log", command: TestCommand.in_memory(tooling_tests))
+    log: "tmp/test-tooling.log", command: TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY))
   task "tooling:beside" => "package:fetch" do
     tooling.each(&:start)
   end

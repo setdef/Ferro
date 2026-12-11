@@ -59,6 +59,15 @@ class TestTestCommand < Minitest::Test
   def test_the_tooling_s_command_is_the_launcher_over_the_same_ruby_arguments
     expected = MemoryTmpdir.command([RbConfig.ruby, *TestCommand.argv(task("/x/"))])
 
-    assert_equal expected, TestCommand.in_memory(task("/x/"))
+    assert_equal expected, TestCommand.in_memory(task("/x/"), ruby: RbConfig.ruby)
+  end
+
+  # CI's RUBY variable names a Ruby by a path that RbConfig.ruby does not
+  # have on Windows with Ruby 4.1, and the rake that starts the tests starts
+  # them with the former.
+  def test_the_given_ruby_starts_both_the_launcher_and_the_tests
+    command = TestCommand.in_memory(task("/x/"), ruby: "named/ruby")
+
+    assert_equal ["named/ruby", MemoryTmpdir::SCRIPT, "named/ruby"], command.first(3)
   end
 end

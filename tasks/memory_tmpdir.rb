@@ -25,9 +25,10 @@ module MemoryTmpdir
   # This file, which runs a command when Ruby starts it.
   SCRIPT = __FILE__
 
-  # The arguments that start +argv+, a command, through this program.
-  def self.command(argv)
-    [RbConfig.ruby, SCRIPT, *argv]
+  # The arguments that start +argv+, a command, through this program, which
+  # +ruby+ starts.
+  def self.command(argv, ruby: RbConfig.ruby)
+    [ruby, SCRIPT, *argv]
   end
 
   # Runs +argv+ to its end with TMPDIR set to a new folder in +memory+,
