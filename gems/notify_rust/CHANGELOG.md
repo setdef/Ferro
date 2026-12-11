@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Linux, `max` and `min` on `Version`, which answer the greater or the lesser of the receiver and the argument as notify-rust's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. An argument that is not a `Version` raises `TypeError`.
+
 ## [0.11.3] - 2026-12-06
 
 ### Added

@@ -500,6 +500,42 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { NotifyRust::Version[1, 2] }
   end
 
+  # miniver's Version implements Ord (src/miniver.rs:45): max and min answer
+  # one of the two objects, and on a tie max answers the argument and min the
+  # receiver, where [a, b].max and [a, b].min answer the first.
+  def test_a_spec_version_answers_the_greater_or_lesser_object
+    skip_unless_platform(:linux)
+    version = -> (major, minor) { NotifyRust::Version.__send__(:new, major, minor) }
+    older = version[1, 2]
+    newer = version[1, 3]
+
+    assert_same newer, older.max(newer)
+    assert_same newer, newer.max(older)
+    assert_same older, older.min(newer)
+    assert_same older, newer.min(older)
+  end
+
+  def test_a_spec_version_answers_max_to_the_argument_and_min_to_the_receiver_on_a_tie
+    skip_unless_platform(:linux)
+    first = NotifyRust::Version.__send__(:new, 1, 2)
+    second = NotifyRust::Version.__send__(:new, 1, 2)
+
+    assert_equal first, second
+    refute_same first, second
+    assert_same second, first.max(second)
+    assert_same first, first.min(second)
+    assert_same first, [first, second].max
+  end
+
+  def test_a_spec_version_refuses_another_class_for_max_and_min
+    skip_unless_platform(:linux)
+    version = NotifyRust::Version.__send__(:new, 1, 2)
+
+    error = assert_raises(TypeError) { version.max("1.3") }
+    assert_equal "wrong argument type String (expected Ferro::NotifyRust::Version)", error.message
+    assert_raises(TypeError) { version.min(nil) }
+  end
+
   # notify-rust derives Debug for its DbusStack and miniver's Version
   # (src/xdg/mod.rs:402, src/miniver.rs:4). Without a server
   # SPEC_VERSION, which a Version's text is built on, falls back to 1.1.

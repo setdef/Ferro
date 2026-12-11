@@ -172,6 +172,48 @@ module Ferro
       #
       #     Ferro::NotifyRust::SPEC_VERSION <=> Ferro::NotifyRust::SPEC_VERSION # => 0
       def <=>: (Object other) -> Integer?
+      # The greater of the receiver and `other` by #<=>, as `Ord::max` answers it:
+      # one of the two objects, not a copy. On a tie it answers `other`, where
+      # Ruby's `[a, b].max` answers `a`. Raises `TypeError` unless `other` is
+      # a Version. Ruby code cannot make a Version, so the example makes them
+      # with `__send__`. Mirrors notify-rust's `Ord` for `miniver::Version`
+      # ([src/miniver.rs:45](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#45)).
+      #
+      # other
+      # :   A Version.
+      #
+      #
+      # ### Example
+      #
+      #     version = Ferro::NotifyRust::Version
+      #     older = version.__send__(:new, 1, 2)
+      #     newer = version.__send__(:new, 1, 3)
+      #     twin = version.__send__(:new, 1, 2)
+      #     older.max(newer).equal?(newer) # => true
+      #     older.max(twin).equal?(twin) # => true
+      #     older.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::NotifyRust::Version)
+      def max: (self other) -> self
+      # The lesser of the receiver and `other` by #<=>, as `Ord::min` answers it:
+      # one of the two objects, not a copy. On a tie it answers the receiver, where
+      # Ruby's `[a, b].min` answers `a`. Raises `TypeError` unless `other` is
+      # a Version. Ruby code cannot make a Version, so the example makes them
+      # with `__send__`. Mirrors notify-rust's `Ord` for `miniver::Version`
+      # ([src/miniver.rs:45](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#45)).
+      #
+      # other
+      # :   A Version.
+      #
+      #
+      # ### Example
+      #
+      #     version = Ferro::NotifyRust::Version
+      #     older = version.__send__(:new, 1, 2)
+      #     newer = version.__send__(:new, 1, 3)
+      #     twin = version.__send__(:new, 1, 2)
+      #     older.min(newer).equal?(older) # => true
+      #     older.min(twin).equal?(older) # => true
+      #     older.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::NotifyRust::Version)
+      def min: (self other) -> self
       # miniver's derived `Debug` text ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4)),
       # formatted by Rust from a copy of SPEC_VERSION, the one way to the
       # type, given these fields. Reading SPEC_VERSION the first time asks the

@@ -222,6 +222,14 @@ module Ferro
         [major, minor] <=> [other.major, other.minor]
       end
 
+      def max(other)
+        Ordering.greater?(self, other) ? self : other
+      end
+
+      def min(other)
+        Ordering.greater?(self, other) ? other : self
+      end
+
       def debug
         Native.version_debug(major, minor)
       end
