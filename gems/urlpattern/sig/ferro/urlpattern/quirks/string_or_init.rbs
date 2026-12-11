@@ -64,6 +64,17 @@ module Ferro
         #       Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a") # => true
         def ==: (Object other) -> bool
 
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # It names the variant, then the field.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::StringOrInit`
+        # ([src/quirks.rs:38](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#38)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("/users/:id").debug # => "String(\"/users/:id\")"
+        def debug: () -> ::String
+
         # The variant that holds a pattern string or a URL as text. Mirrors
         # `StringOrInit::String`, whose field is a `Cow<str>`.
         #

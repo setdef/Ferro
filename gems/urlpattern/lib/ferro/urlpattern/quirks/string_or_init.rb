@@ -59,6 +59,10 @@ module Ferro
           end
         end
 
+        def debug
+          Native.quirks_string_or_init_debug((_ = self).__send__(:to_native))
+        end
+
         def self.from_native(parts)
           # Inside StringOrInit, String is the crate's variant, which
           # hides Ruby's class.

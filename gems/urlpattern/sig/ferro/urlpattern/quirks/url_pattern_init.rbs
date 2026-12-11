@@ -135,6 +135,18 @@ module Ferro
         #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(base_url: "https://example.com/").base_url
         #     # => "https://example.com/"
         attr_reader base_url: ::String?
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::UrlPatternInit`
+        # ([src/quirks.rs:15](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#15)).
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(pathname: "/a")
+        #     init.debug
+        #     # => "UrlPatternInit { protocol: None, username: None, password: None, hostname: None, port: None, pathname: Some(\"/a\"), search: None, hash: None, base_url: None }"
+        def debug: () -> ::String
       end
 
       #--

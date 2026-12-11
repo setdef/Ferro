@@ -29,6 +29,9 @@ module Ferro
       # `has_regexp_groups`.
       type quirks_pattern_parts = [quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, bool]
 
+      def self.quirks_init_debug: (quirks_init_parts init) -> String
+      def self.quirks_string_or_init_debug: (string_or_init_parts input) -> String
+      def self.quirks_match_input_debug: (match_fields input) -> String
       def self.quirks_process_construct_pattern_input: (string_or_init_parts input, String? base_url) -> init_parts
       def self.quirks_process_match_input: (string_or_init_parts input, String? base_url_str) -> [match_input_parts, [string_or_init_parts, String?]]?
       def self.quirks_parse_match_input: (match_input_parts input) -> match_fields?

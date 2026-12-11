@@ -17,9 +17,9 @@ use urlpattern::quirks::{
 use urlpattern::UrlPatternMatchInput;
 
 use super::{
-    argument_error, caller, collect_array, component_of, crate_call, guarded, init_of, init_value,
-    inner_matcher_of, kind_named, kind_of, match_input_of, matcher_of, options_of, parse_as, raise,
-    Compiled, Ecma, Held, Kind,
+    argument_error, caller, collect_array, component_of, crate_call, debugged, guarded, init_of,
+    init_value, inner_matcher_of, kind_named, kind_of, match_input_of, matcher_of, options_of,
+    parse_as, raise, Compiled, Ecma, Held, Kind,
 };
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
@@ -58,6 +58,12 @@ fn quirks_init_value(ruby: &Ruby, init: &UrlPatternInit) -> Value {
     .as_value()
 }
 
+/// The crate's `Debug` text of a `quirks::UrlPatternInit`, from the Array
+/// of its nine fields: `Native.quirks_init_debug(init)` (`src/quirks.rs:15`).
+fn quirks_init_debug(ruby: &Ruby, init: RArray) -> Result<String, Error> {
+    debugged(ruby, quirks_init_of(init))
+}
+
 /// A `StringOrInit` from `[variant, value]`: `"String"` with the text, or
 /// `"Init"` with a `quirks::UrlPatternInit`'s nine fields.
 fn string_or_init_of(ruby: &Ruby, parts: RArray) -> Result<StringOrInit<'static>, Error> {
@@ -67,6 +73,13 @@ fn string_or_init_of(ruby: &Ruby, parts: RArray) -> Result<StringOrInit<'static>
         "Init" => Ok(StringOrInit::Init(quirks_init_of(parts.entry(1)?)?)),
         other => Err(argument_error(ruby, format!("unknown input {other}"))),
     }
+}
+
+/// The crate's `Debug` text of a `StringOrInit`, from the Array
+/// `string_or_init_of` reads: `Native.quirks_string_or_init_debug(input)`
+/// (`src/quirks.rs:38`).
+fn quirks_string_or_init_debug(ruby: &Ruby, input: RArray) -> Result<String, Error> {
+    debugged(ruby, string_or_init_of(ruby, input))
 }
 
 /// The `[variant, value]` of a `StringOrInit`, as `string_or_init_of`
@@ -149,6 +162,27 @@ fn parse_match_input(ruby: &Ruby, input: RArray) -> Result<Value, Error> {
         || ruby.qnil().as_value(),
         |parsed| match_fields_value(ruby, parsed),
     ))
+}
+
+/// A `MatchInput` from the Array of its eight fields.
+fn match_fields_of(parts: RArray) -> Result<MatchInput, Error> {
+    Ok(MatchInput {
+        protocol: parts.entry(0)?,
+        username: parts.entry(1)?,
+        password: parts.entry(2)?,
+        hostname: parts.entry(3)?,
+        port: parts.entry(4)?,
+        pathname: parts.entry(5)?,
+        search: parts.entry(6)?,
+        hash: parts.entry(7)?,
+    })
+}
+
+/// The crate's `Debug` text of a `MatchInput`, from the Array
+/// `match_fields_of` reads: `Native.quirks_match_input_debug(input)`
+/// (`src/quirks.rs:287`).
+fn quirks_match_input_debug(ruby: &Ruby, input: RArray) -> Result<String, Error> {
+    debugged(ruby, match_fields_of(input))
 }
 
 /// The Array of a `MatchInput`'s eight fields.
@@ -351,6 +385,15 @@ fn parse_pattern_as_lib(
 
 /// Defines the `quirks` functions on `native`.
 pub fn define(native: RModule) -> Result<(), Error> {
+    native.define_singleton_method("quirks_init_debug", function!(quirks_init_debug, 1))?;
+    native.define_singleton_method(
+        "quirks_string_or_init_debug",
+        function!(quirks_string_or_init_debug, 1),
+    )?;
+    native.define_singleton_method(
+        "quirks_match_input_debug",
+        function!(quirks_match_input_debug, 1),
+    )?;
     native.define_singleton_method(
         "quirks_process_construct_pattern_input",
         function!(process_construct_pattern_input, 2),

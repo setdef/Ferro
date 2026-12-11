@@ -10,6 +10,7 @@ module Ferro
       end
 
       class MatchInput < Data
+        private def to_native: () -> Native::match_fields
         private def self.from_native: (Native::match_fields parts) -> MatchInput
       end
 

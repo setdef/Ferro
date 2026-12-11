@@ -165,7 +165,7 @@ an issue:
 
 | Item | Citation |
 |---|---|
-| `debug`, the crate's `Debug` text, for the `quirks` types | `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
+| `debug`, the crate's `Debug` text, for `Quirks::UrlPattern`, `Quirks::UrlPatternComponent`, `Quirks::Matcher`, and `Quirks::InnerMatcher` | `src/quirks.rs:83`, `:97`, `:121`, `:130` |
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public

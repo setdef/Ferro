@@ -49,6 +49,10 @@ module Ferro
           super(**fields)
         end
 
+        def debug
+          Native.quirks_init_debug(to_native)
+        end
+
         private def to_native
           values = to_h
           [

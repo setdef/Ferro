@@ -116,6 +116,17 @@ module Ferro
         #
         #     Ferro::Urlpattern::Quirks::MatchInput.default.with(hash: "top").to_h.fetch(:hash) # => "top"
         def hash: () -> Integer
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::MatchInput`
+        # ([src/quirks.rs:287](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#287)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(pathname: "/a").debug
+        #     # => "MatchInput { protocol: \"\", username: \"\", password: \"\", hostname: \"\", port: \"\", pathname: \"/a\", search: \"\", hash: \"\" }"
+        def debug: () -> ::String
       end
 
       #--

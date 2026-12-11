@@ -257,4 +257,33 @@ class TestDebug < Minitest::Test
       end
     end
   end
+
+  Quirks = Ferro::Urlpattern::Quirks
+  QUIRKS_NONE = "protocol: None, username: None, password: None, hostname: None, port: None, pathname: None, search: None, hash: None, base_url: None"
+
+  def test_a_quirks_init_shows_each_field_as_rust_shows_an_option_of_a_string
+    given = Quirks::UrlPatternInit.default.with(pathname: '/a"b', base_url: "https://a.example/")
+    expected = "UrlPatternInit { #{QUIRKS_NONE.sub('pathname: None', 'pathname: Some("/a\\"b")').sub('base_url: None', 'base_url: Some("https://a.example/")')} }"
+
+    assert_equal "UrlPatternInit { #{QUIRKS_NONE} }", Quirks::UrlPatternInit.default.debug
+    assert_equal expected, given.debug
+  end
+
+  def test_a_string_or_init_names_its_variant_and_shows_its_field
+    assert_equal 'String("a\\"b")', Quirks::StringOrInit::String.new('a"b').debug
+    assert_equal "Init(UrlPatternInit { #{QUIRKS_NONE} })", Quirks::StringOrInit::Init.new(Quirks::UrlPatternInit.default).debug
+  end
+
+  def test_a_quirks_match_input_shows_its_eight_texts
+    blank = 'protocol: "", username: "", password: "", hostname: "", port: "", pathname: "", search: "", hash: ""'
+
+    assert_equal "MatchInput { #{blank} }", Quirks::MatchInput.default.debug
+    assert_equal "MatchInput { #{blank.sub('pathname: ""', 'pathname: "/a\\"b"')} }", Quirks::MatchInput.default.with(pathname: '/a"b').debug
+  end
+
+  def test_a_match_input_the_crate_parsed_shows_as_the_crate_prints_it
+    parsed = Quirks.parse_match_input(url_input("https://a.example/b?c#d"))
+
+    assert_equal 'MatchInput { protocol: "https", username: "", password: "", hostname: "a.example", port: "", pathname: "/b", search: "c", hash: "d" }', parsed.debug
+  end
 end

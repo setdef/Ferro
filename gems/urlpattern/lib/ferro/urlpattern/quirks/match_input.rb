@@ -47,6 +47,24 @@ module Ferro
           }
           super(**fields)
         end
+
+        def debug
+          Native.quirks_match_input_debug(to_native)
+        end
+
+        private def to_native
+          values = to_h
+          [
+            values.fetch(:protocol),
+            values.fetch(:username),
+            values.fetch(:password),
+            values.fetch(:hostname),
+            values.fetch(:port),
+            values.fetch(:pathname),
+            values.fetch(:search),
+            values.fetch(:hash),
+          ]
+        end
       end
 
       #--
