@@ -154,8 +154,9 @@ loaded.
 
 == Installation
 
-Install ferro-kdl in one of two ways: from source with Bundler, or as a
-precompiled gem from its release on GitHub.
+ferro-kdl is not on RubyGems.org, so <tt>gem install ferro-kdl</tt> does
+not find it. Install it in one of two ways: from source with Bundler, or
+as a precompiled gem from its release on GitHub.
 
 === From source, with Bundler
 
