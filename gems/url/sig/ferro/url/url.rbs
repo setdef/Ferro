@@ -1442,6 +1442,10 @@ module Ferro
       #     first = Ferro::Url::Url.parse("http://a")
       #     second = Ferro::Url::Url.parse("http://a/")
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::Url::Url.parse("http://a/b")
+      #     later = Ferro::Url::Url.parse("http://a/c")
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Url::Url)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -1458,6 +1462,10 @@ module Ferro
       #     first = Ferro::Url::Url.parse("http://a")
       #     second = Ferro::Url::Url.parse("http://a/")
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::Url::Url.parse("http://a/b")
+      #     later = Ferro::Url::Url.parse("http://a/c")
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Url::Url)
       def min: (self other) -> self
       # Hashes by the serialization, as the crate's `Hash` (what a Rust hash
       # map uses) does

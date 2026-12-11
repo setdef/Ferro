@@ -232,6 +232,10 @@ module Ferro
       #     first = Ferro::Url::Host.parse("example.com")
       #     second = Ferro::Url::Host.parse("example.com")
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::Url::Host.parse("a.example")
+      #     later = Ferro::Url::Host.parse("b.example")
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Url::Host)
       def max: (Host other) -> Host
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -248,6 +252,10 @@ module Ferro
       #     first = Ferro::Url::Host.parse("example.com")
       #     second = Ferro::Url::Host.parse("example.com")
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::Url::Host.parse("a.example")
+      #     later = Ferro::Url::Host.parse("b.example")
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Url::Host)
       def min: (Host other) -> Host
       # The variant and its value, as the crate's `Debug` text has them: what
       # Rust's `{:?}` formatting prints, formatted by Rust.
