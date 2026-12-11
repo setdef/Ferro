@@ -21,6 +21,8 @@ class TestFeatures < Minitest::Test
   BUILT = {
     "no-default-features" => [],
     "cli-help" => %w[cli-help],
+    "markdown" => %w[markdown cli-help],
+    "manpage" => %w[manpage cli-help],
   }.fetch(CHOSEN.first) { %w[docs markdown manpage roff cli-help] + CHOSEN }.freeze
 
   def test_features_name_the_build

@@ -472,7 +472,10 @@ module Ferro
     # defined, and a parse answers `--help` with the word `help` in place
     # of the help page. One with `--no-default-features --features=cli-help`
     # keeps the help pages and Docs::Cli, and leaves out the Markdown and man
-    # page renderers, whose classes are then not defined.
+    # page renderers, whose classes are then not defined. One with
+    # `--no-default-features --features=markdown` or `--features=manpage`
+    # keeps the help pages and that renderer, `["markdown", "cli-help"]` or
+    # `["manpage", "cli-help"]`, and leaves out the other.
     #
     # A compiled extension cannot change, so choose them when the gem
     # compiles; the README's "Choose optional parts of usage-lib" section gives
