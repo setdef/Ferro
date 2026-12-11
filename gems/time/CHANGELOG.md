@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, and `UtcOffset`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. The difference shows for an `OffsetDateTime`, which compares instants: 12:00 at +00:00 and 13:00 at +01:00 are equal, and `max` answers the second. An argument of another class raises `TypeError`, even one that `<=>` compares with.
+- `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, `UtcOffset`, the units (`Unit::Second`, `Unit::Second[60]`, and the rest), and the variants of `Unit::Unit`, which answer the greater or the lesser of the receiver and the argument as the crate's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. The difference shows for an `OffsetDateTime`, which compares instants: 12:00 at +00:00 and 13:00 at +01:00 are equal, and `max` answers the second. An argument of another class raises `TypeError`, even one that `<=>` compares with. Two units of one kind and `N` are equal, so `max` answers the argument and `min` the receiver; a different unit, a different `N`, or a `Unit::Unit` variant beside a unit is another type, as it is in Rust, and raises `TypeError` though `<=>` compares some of them.
 
 ### Fixed
 

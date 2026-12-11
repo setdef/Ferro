@@ -888,6 +888,10 @@ module Ferro
       #     first = Ferro::Time::Timestamp.new(1, 5)
       #     second = Ferro::Time::Timestamp.new(1, 5)
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::Time::Timestamp.new(1, 5)
+      #     later = Ferro::Time::Timestamp.new(1, 6)
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Timestamp)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -904,6 +908,10 @@ module Ferro
       #     first = Ferro::Time::Timestamp.new(1, 5)
       #     second = Ferro::Time::Timestamp.new(1, 5)
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::Time::Timestamp.new(1, 5)
+      #     later = Ferro::Time::Timestamp.new(1, 6)
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Timestamp)
       def min: (self other) -> self
       # The same instant as Ruby's ::Time, in UTC, as time's
       # `From<Timestamp> for SystemTime` does. Where std panics

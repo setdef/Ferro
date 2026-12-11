@@ -94,4 +94,60 @@ class TestOrd < Minitest::Test
     assert_raises(TypeError) { Duration.seconds(1).max(2) }
     assert_raises(TypeError) { Duration.seconds(1).min(::Time.at(0)) }
   end
+
+  # time-core 0.1.9 derives Ord on each unit (src/unit.rs:25), whose one value
+  # for each N makes every pair of the same type a tie, and on Unit
+  # (src/unit.rs:291), whose variants differ.
+  UNITS = Ferro::Time::Unit
+  UNIT_NAMES = %i[Nanosecond Microsecond Millisecond Second Minute Hour Day Week].freeze
+
+  UNIT_NAMES.each do |name|
+    define_method(:"test_unit_#{name.downcase}_answers_max_to_the_argument_and_min_to_the_receiver_on_a_tie") do
+      first = UNITS.const_get(name)[60]
+      second = UNITS.const_get(name)[60]
+
+      assert_equal first, second
+      refute_same first, second
+      assert_same second, first.max(second)
+      assert_same first, first.min(second)
+      assert_same UNITS.const_get(name), UNITS.const_get(name).max(UNITS.const_get(name))
+    end
+  end
+
+  def test_unit_variants_answer_the_greater_or_lesser_one
+    second = UNITS::Unit::Second
+    minute = UNITS::Unit::Minute
+
+    assert_same minute, second.max(minute)
+    assert_same minute, minute.max(second)
+    assert_same second, second.min(minute)
+    assert_same second, minute.min(second)
+  end
+
+  def test_unit_variants_of_one_n_answer_max_to_the_argument_and_min_to_the_receiver_on_a_tie
+    first = UNITS::Unit::Day[7]
+    second = UNITS::Unit::Day[7]
+
+    refute_same first, second
+    assert_same second, first.max(second)
+    assert_same first, first.min(second)
+  end
+
+  def test_units_of_other_types_are_refused_as_rust_names_them_different_types
+    error = assert_raises(TypeError) { UNITS::Second.max(UNITS::Minute) }
+    assert_equal "wrong argument type Minute (expected Second)", error.message
+    assert_equal "wrong argument type Second<60> (expected Second)", assert_raises(TypeError) { UNITS::Second.min(UNITS::Second[60]) }.message
+    assert_equal "wrong argument type Second (expected Second<60>)", assert_raises(TypeError) { UNITS::Second[60].max(UNITS::Second) }.message
+    assert_equal "wrong argument type Minute<60> (expected Second<60>)", assert_raises(TypeError) { UNITS::Second[60].min(UNITS::Minute[60]) }.message
+    assert_equal "wrong argument type Integer (expected Second)", assert_raises(TypeError) { UNITS::Second.max(1) }.message
+  end
+
+  def test_a_variant_refuses_other_ns_and_the_unit_it_equals
+    assert_equal "wrong argument type Unit<2> (expected Unit)", assert_raises(TypeError) { UNITS::Unit::Second.max(UNITS::Unit::Minute[2]) }.message
+    assert_equal "wrong argument type Unit (expected Unit<2>)", assert_raises(TypeError) { UNITS::Unit::Second[2].min(UNITS::Unit::Minute) }.message
+    assert_equal UNITS::Unit::Second, UNITS::Second
+    assert_equal "wrong argument type Second (expected Unit)", assert_raises(TypeError) { UNITS::Unit::Second.max(UNITS::Second) }.message
+    assert_equal "wrong argument type Unit (expected Second)", assert_raises(TypeError) { UNITS::Second.min(UNITS::Unit::Second) }.message
+    assert_equal "wrong argument type NilClass (expected Unit)", assert_raises(TypeError) { UNITS::Unit::Second.min(nil) }.message
+  end
 end

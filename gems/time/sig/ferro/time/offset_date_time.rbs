@@ -1027,6 +1027,10 @@ module Ferro
       #     first = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
       #     second = first.to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0))
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
+      #     later = Ferro::Time::OffsetDateTime.from_unix_timestamp(1)
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::OffsetDateTime)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -1043,6 +1047,10 @@ module Ferro
       #     first = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
       #     second = first.to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0))
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::Time::OffsetDateTime.from_unix_timestamp(0)
+      #     later = Ferro::Time::OffsetDateTime.from_unix_timestamp(1)
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::OffsetDateTime)
       def min: (self other) -> self
       # This instant as Ruby's ::Time, in UTC: time's
       # `From<OffsetDateTime> for SystemTime`, with Ruby's ::Time

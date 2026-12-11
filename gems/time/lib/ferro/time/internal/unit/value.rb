@@ -36,6 +36,16 @@ module Ferro
           Ferro::Time::Unit.__send__(:compare, [false, @place, @n], other)
         end
 
+        def max(other)
+          Ferro::Time::Unit.__send__(:same_type!, self, other)
+          other
+        end
+
+        def min(other)
+          Ferro::Time::Unit.__send__(:same_type!, self, other)
+          self
+        end
+
         def eql?(other)
           other.is_a?(Value) && other.__send__(:place) == @place && other.__send__(:n) == @n
         end

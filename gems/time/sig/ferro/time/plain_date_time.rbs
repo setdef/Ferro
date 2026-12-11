@@ -834,6 +834,10 @@ module Ferro
       #     first = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
       #     second = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
       #     first.max(second).equal?(second) # => true
+      #     earlier = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
+      #     later = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time.from_hms(0, 0, 1))
+      #     earlier.max(later).equal?(later) # => true
+      #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::PlainDateTime)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -851,6 +855,10 @@ module Ferro
       #     first = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
       #     second = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
       #     first.min(second).equal?(first) # => true
+      #     earlier = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time::MIDNIGHT)
+      #     later = Ferro::Time::PlainDateTime.new(date, Ferro::Time::Time.from_hms(0, 0, 1))
+      #     earlier.min(later).equal?(earlier) # => true
+      #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::PlainDateTime)
       def min: (self other) -> self
       # The value as Rust's `{}` prints it, the crate's `Display`.
       #

@@ -56,6 +56,16 @@ module Ferro
           Ferro::Time::Unit.__send__(:compare, [true, @place, @n], other)
         end
 
+        def max(other)
+          Ferro::Time::Unit.__send__(:same_type!, self, other)
+          Ordering.greater?(self, other) ? self : other
+        end
+
+        def min(other)
+          Ferro::Time::Unit.__send__(:same_type!, self, other)
+          Ordering.greater?(self, other) ? other : self
+        end
+
         def eql?(other)
           other.is_a?(Unit) && other.__send__(:place) == @place && other.__send__(:n) == @n
         end
@@ -112,6 +122,28 @@ module Ferro
           return unless right && right[2] == side[2]
 
           Native.unit_cmp(side[0], side[1], right[0], right[1])
+        end
+
+        private def same_type!(receiver, other)
+          return if type_of(receiver) == type_of(other)
+
+          raise TypeError, "wrong argument type #{type_name(other)} (expected #{type_name(receiver)})"
+        end
+
+        private def type_of(value)
+          case value
+          when Value then [Value, value.__send__(:place), value.__send__(:n)]
+          when Ferro::Time::Unit::Unit then [Ferro::Time::Unit::Unit, value.__send__(:n)]
+          end
+        end
+
+        private def type_name(value)
+          base, n = case value
+            when Value then [value.__send__(:name), value.__send__(:n)]
+            when Ferro::Time::Unit::Unit then ["Unit", value.__send__(:n)]
+            else return value.class.name
+          end
+          (n == 1) ? base.to_s : "#{base}<#{n}>"
         end
 
         private def const_n(n)

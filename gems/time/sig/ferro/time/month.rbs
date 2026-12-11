@@ -209,6 +209,8 @@ module Ferro
       #     march = Ferro::Time::Month::March
       #     april = Ferro::Time::Month::April
       #     march.max(april).equal?(april) # => true
+      #     march.max(march).equal?(march) # => true
+      #     march.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Month)
       def max: (self other) -> self
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
@@ -225,6 +227,8 @@ module Ferro
       #     march = Ferro::Time::Month::March
       #     april = Ferro::Time::Month::April
       #     march.min(april).equal?(march) # => true
+      #     march.min(march).equal?(march) # => true
+      #     march.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Month)
       def min: (self other) -> self
       # The month's English name, as Rust's `{}` prints it, the crate's
       # `Display`

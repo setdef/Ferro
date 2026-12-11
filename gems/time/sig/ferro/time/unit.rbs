@@ -176,6 +176,49 @@ module Ferro
         #
         #     Ferro::Time::Unit::Unit::Week <=> Ferro::Time::Unit::Day # => 1
         def <=>: (Value | Unit other) -> Integer? | (Object other) -> Integer?
+        # The greater of the receiver and `other` by #<=>, as `Ord::max` answers it:
+        # one of the two objects, not a copy. The variants order from Nanosecond to
+        # Week, so `max` answers the later; on a tie it answers `other`, where Ruby's
+        # `[a, b].max` answers `a`. Raises `TypeError` unless `other` is a variant
+        # with the same `N`, even for the unit a variant equals, because `Ord::max`
+        # takes only `Self`. Mirrors the crate's `Ord` (`#[derive(PartialOrd, Ord)]`
+        # on `Unit`, [time-core src/unit.rs:291](https://docs.rs/crate/time-
+        # core/0.1.9/source/src/unit.rs#291)).
+        #
+        # other
+        # :   A variant with the same `N`.
+        #
+        #
+        # ### Example
+        #
+        #     second = Ferro::Time::Unit::Unit::Second
+        #     minute = Ferro::Time::Unit::Unit::Minute
+        #     second.max(minute).equal?(minute) # => true
+        #     second.max(Ferro::Time::Unit::Unit::Second[1]).equal?(second) # => true
+        #     second.max(Ferro::Time::Unit::Second) # raises TypeError: wrong argument type Second (expected Unit)
+        def max: (self other) -> self
+        # The lesser of the receiver and `other` by #<=>, as `Ord::min` answers it:
+        # one of the two objects, not a copy. The variants order from Nanosecond to
+        # Week, so `min` answers the earlier; on a tie it answers the receiver, where
+        # Ruby's `[a, b].min` answers `a` too. Raises `TypeError` unless `other` is a
+        # variant with the same `N`, even for the unit a variant equals, because
+        # `Ord::min` takes only `Self`. Mirrors the crate's `Ord`
+        # (`#[derive(PartialOrd, Ord)]` on `Unit`, [time-core
+        # src/unit.rs:291](https://docs.rs/crate/time-
+        # core/0.1.9/source/src/unit.rs#291)).
+        #
+        # other
+        # :   A variant with the same `N`.
+        #
+        #
+        # ### Example
+        #
+        #     second = Ferro::Time::Unit::Unit::Second
+        #     minute = Ferro::Time::Unit::Unit::Minute
+        #     minute.min(second).equal?(second) # => true
+        #     second.min(second).equal?(second) # => true
+        #     second.min(Ferro::Time::Unit::Unit::Minute[2]) # raises TypeError: wrong argument type Unit<2> (expected Unit)
+        def min: (self other) -> self
         # Whether `other` is the same variant with the same `N`, as time-core's
         # `Eq` and `Hash` (Rust's equality and hashing, generated from the
         # variant and `N`) say for one type; a unit is another type, and never
@@ -242,6 +285,16 @@ module Ferro
       private def self.compare: (side side, Object other) -> Integer?
       # `n` as Rust's `u128` holds it, refusing anything else as magnus
       # refuses it.
+      # Refuses `other` with `TypeError` unless it is of the receiver's Rust
+      # type, as `Ord::max` and `Ord::min` take `Self` alone: each unit is a
+      # type for each `N`, and the variants of Unit are one type for each `N`.
+      private def self.same_type!: (Object receiver, Object other) -> void
+      # What makes two units one Rust type, or `nil` for anything that is
+      # not a unit.
+      private def self.type_of: (Object value) -> Array[Module | Integer]?
+      # The Rust type's name for the message of `same_type!`: `Second`, or
+      # `Second<60>` where `N` is not 1.
+      private def self.type_name: (Object value) -> String
       private def self.const_n: (Object n) -> Integer
 
       #--

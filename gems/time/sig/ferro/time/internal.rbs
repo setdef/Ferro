@@ -117,6 +117,49 @@ module Ferro
         #     unit::Day == unit::Unit::Day # => true
         #     unit::Day[7] <=> unit::Hour # => nil
         def <=>: (Value | Unit other) -> Integer? | (Object other) -> Integer?
+        # The greater of the receiver and `other` by #<=>, as `Ord::max` answers it:
+        # one of the two objects, not a copy. A unit has one value for each `N`, so
+        # two units of one type are equal, and `max` answers `other`, where Ruby's
+        # `[a, b].max` answers `a`. Raises `TypeError` unless `other` is a unit of the
+        # same unit and `N`, even for a larger unit or a Unit::Unit variant that `<=>`
+        # compares with, because each unit is a type for each `N` and `Ord::max` takes
+        # only `Self`. Mirrors the crate's `Ord` (`#[derive(PartialOrd, Ord)]` on each
+        # unit, [time-core src/unit.rs:25](https://docs.rs/crate/time-
+        # core/0.1.9/source/src/unit.rs#25)).
+        #
+        # other
+        # :   A unit of the same `N`.
+        #
+        #
+        # ### Example
+        #
+        #     first = Ferro::Time::Unit::Second[60]
+        #     second = Ferro::Time::Unit::Second[60]
+        #     first.max(second).equal?(second) # => true
+        #     first.max(Ferro::Time::Unit::Second) # raises TypeError: wrong argument type Second (expected Second<60>)
+        def max: (self other) -> self
+        # The lesser of the receiver and `other` by #<=>, as `Ord::min` answers it:
+        # one of the two objects, not a copy. A unit has one value for each `N`, so
+        # two units of one type are equal, and `min` answers the receiver, where
+        # Ruby's `[a, b].min` answers `a` too. Raises `TypeError` unless `other` is a
+        # unit of the same unit and `N`, even for a larger unit or a Unit::Unit
+        # variant that `<=>` compares with, because each unit is a type for each `N`
+        # and `Ord::min` takes only `Self`. Mirrors the crate's `Ord`
+        # (`#[derive(PartialOrd, Ord)]` on each unit, [time-core
+        # src/unit.rs:25](https://docs.rs/crate/time-
+        # core/0.1.9/source/src/unit.rs#25)).
+        #
+        # other
+        # :   A unit of the same `N`.
+        #
+        #
+        # ### Example
+        #
+        #     first = Ferro::Time::Unit::Second[60]
+        #     second = Ferro::Time::Unit::Second[60]
+        #     first.min(second).equal?(first) # => true
+        #     first.min(Ferro::Time::Unit::Minute[60]) # raises TypeError: wrong argument type Minute<60> (expected Second<60>)
+        def min: (self other) -> self
         # Whether `other` is the same unit with the same `N`, as time-core's
         # derived `Eq` and `Hash` say for one type; a Unit::Unit variant is
         # another type, and never `eql?`.
