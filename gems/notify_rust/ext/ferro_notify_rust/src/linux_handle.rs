@@ -78,13 +78,6 @@ pub struct Handle {
 const BORROWED: &str =
     "already borrowed: this thread's own wait or close is using this NotificationHandle";
 
-/// `value`, which the compiler checks is `Send`: a future polled across
-/// `gvl::wait`'s tries may be polled on another native thread, as a Ruby
-/// thread can move under the M:N scheduler.
-const fn sendable<T: Send>(value: T) -> T {
-    value
-}
-
 /// The current Ruby thread, as the lock records who holds a turn.
 fn owner(ruby: &Ruby) -> Result<Owner, Error> {
     let thread = ruby.thread_current();
@@ -205,12 +198,12 @@ impl Handle {
         let handle = by.map_or_else(|| self.shared(ruby), |by| self.consuming_turn(ruby, by))?;
         let mut seen = None;
         let outcome = {
-            let mut future = pin!(sendable(handle.wait_for_action_async(
-                |response: &NotificationResponse| {
+            let future = pin!(
+                handle.wait_for_action_async(|response: &NotificationResponse| {
                     seen = Some(response.clone());
-                }
-            )));
-            gvl::wait(ruby, |context| future.as_mut().poll(context))?
+                })
+            );
+            gvl::wait(ruby, future)?
         };
         outcome.map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
         Ok(seen)
@@ -292,10 +285,7 @@ impl Handle {
     /// Polls `close_async` on `handle`, which a shared turn holds, until
     /// the server has the call, ignoring its error as `close` does.
     fn closed(ruby: &Ruby, handle: &notify_rust::NotificationHandle) -> Result<(), Error> {
-        let outcome = {
-            let mut future = pin!(sendable(handle.close_async()));
-            gvl::wait(ruby, |context| future.as_mut().poll(context))?
-        };
+        let outcome = gvl::wait(ruby, pin!(handle.close_async()))?;
         outcome.map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
     }
 
@@ -375,8 +365,7 @@ where
 {
     let mut retried = false;
     loop {
-        let mut future = pin!(sendable(make()));
-        match gvl::wait(ruby, |context| future.as_mut().poll(context))? {
+        match gvl::wait(ruby, pin!(make()))? {
             Ok(Ok(handle)) => return Ok(ruby.obj_wrap(Handle::new(handle))),
             Ok(Err(failure)) => {
                 if !descriptors::run_again(ruby, &failure, &mut retried) {

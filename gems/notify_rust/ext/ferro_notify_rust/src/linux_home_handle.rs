@@ -23,10 +23,8 @@
 //! when the notification closes. Its async methods panic
 //! (`src/xdg/mod.rs:182-195`, `:228-238`), so the gem refuses them first.
 
-use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Mutex, PoisonError};
-use std::task::Poll;
 
 use futures_channel::oneshot;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
@@ -104,12 +102,10 @@ fn owner(ruby: &Ruby) -> Result<Owner, Error> {
 
 /// Waits for `answer` with the GVL released, which an interrupt ends by
 /// dropping it. A thread that dropped its sender answers `None`.
-fn answered<T>(ruby: &Ruby, mut answer: oneshot::Receiver<T>) -> Result<Option<T>, Error> {
-    gvl::wait(ruby, |context| match Pin::new(&mut answer).poll(context) {
-        Poll::Ready(value) => Poll::Ready(value.ok()),
-        Poll::Pending => Poll::Pending,
-    })?
-    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
+fn answered<T: Send>(ruby: &Ruby, mut answer: oneshot::Receiver<T>) -> Result<Option<T>, Error> {
+    let answer = gvl::wait(ruby, Pin::new(&mut answer))?
+        .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
+    Ok(answer.ok())
 }
 
 /// The `IOError` of a handle whose thread no longer holds it, which only

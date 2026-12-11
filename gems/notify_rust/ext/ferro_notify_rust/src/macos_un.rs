@@ -239,10 +239,7 @@ impl Handle {
         let mut guard = rb_self.lock(ruby)?;
         let handle = guard.get_mut().map_err(|by| error::consumed(ruby, by))?;
         let held = rb_self.hold(ruby)?;
-        let outcome = {
-            let mut future = pin!(handle.update_async());
-            gvl::wait(ruby, |context| future.as_mut().poll(context))
-        };
+        let outcome = gvl::wait(ruby, pin!(handle.update_async()));
         drop(held);
         drop(guard);
         outcome?
@@ -263,10 +260,7 @@ impl Handle {
         let mut guard = rb_self.lock(ruby)?;
         let handle = guard.get_mut().map_err(|by| error::consumed(ruby, by))?;
         let held = rb_self.hold(ruby)?;
-        let outcome = {
-            let mut future = pin!(handle.close_async());
-            gvl::wait(ruby, |context| future.as_mut().poll(context))
-        };
+        let outcome = gvl::wait(ruby, pin!(handle.close_async()));
         drop(held);
         drop(guard);
         outcome?.map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
@@ -373,8 +367,8 @@ pub fn show_async<T: Holds + TypedData>(
 ) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
-    let mut future = pin!(copy.show_async());
-    match gvl::wait(ruby, |context| future.as_mut().poll(context))? {
+    let future = pin!(copy.show_async());
+    match gvl::wait(ruby, future)? {
         Ok(Ok(handle)) => Ok(ruby.obj_wrap(Handle::new(handle))),
         Ok(Err(failure)) => Err(error::notify_error(ruby, &failure)),
         Err(payload) => Err(error::panicked(ruby, &panic_of(&payload))),
@@ -665,11 +659,10 @@ fn blocking<T>(ruby: &Ruby, work: impl FnOnce() -> Result<T, MacOsError>) -> Res
 /// it returned.
 fn awaited<T>(
     ruby: &Ruby,
-    future: impl Future<Output = Result<T, MacOsError>>,
+    future: impl Future<Output = Result<T, MacOsError>> + Send,
 ) -> Result<T, Error> {
     refusal().map_err(|failure| mac_os_error(ruby, &failure))?;
-    let mut future = pin!(future);
-    gvl::wait(ruby, |context| future.as_mut().poll(context))?
+    gvl::wait(ruby, pin!(future))?
         .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
         .map_err(|failure| mac_os_error(ruby, &failure))
 }

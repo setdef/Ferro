@@ -19,10 +19,10 @@
 //!   [`wait_until`], with the waiter's [`Unblock`], and then the work the
 //!   wait allows: a wait for the Linux handle's lock (`lock.rs`), and a wait
 //!   for a thread of the gem's that waits for the person (`wait_thread.rs`).
-//! - Polling one of notify-rust's futures on Linux, through [`wait`], with
-//!   an unblocking function. Waiting is only parking the thread until the
-//!   future's waker unparks it, so an interrupt can unpark it too: the wait
-//!   ends, and the caller drops the future.
+//! - Polling a future on Linux, or with `preview-macos-un`, through
+//!   [`wait`], with an unblocking function. Waiting is only parking the
+//!   thread until the future's waker unparks it, so an interrupt can unpark
+//!   it too: the wait ends, and the caller drops the future.
 //!
 //! The work never runs with the GVL held. It goes through
 //! `rb_thread_call_without_gvl`, which always runs it, and which runs
@@ -62,7 +62,11 @@
 //! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
 
 use std::ffi::c_void;
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
+use std::future::Future;
 use std::panic::{self, AssertUnwindSafe};
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
+use std::pin::Pin;
 use std::ptr;
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::sync::atomic::AtomicBool;
@@ -383,24 +387,27 @@ pub fn poll_until<T>(
 }
 
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
-/// Waits for `poll` to be ready with the GVL released, letting Ruby interrupt
-/// the wait.
+/// Waits for `future` to be ready with the GVL released, letting Ruby
+/// interrupt the wait.
 ///
-/// Returns the ready value, or the payload of a panic in `poll`, or the
-/// exception an interrupt raised; then the caller still holds whatever
-/// `poll` polls, unfinished, and may wait on it again. An interrupt that
-/// raises nothing (a trap that returns) waits again. An interrupt that
-/// raises just after `poll` was ready discards the value, as
-/// [`without_gvl`] says.
-pub fn wait<T>(
+/// Returns the ready value, or the payload of a panic in a poll, or the
+/// exception an interrupt raised; then the caller still holds `future`,
+/// unfinished, and may wait on it again. An interrupt that raises nothing
+/// (a trap that returns) waits again. An interrupt that raises just after
+/// `future` was ready discards the value, as [`without_gvl`] says.
+///
+/// `future` is `Send` because a Ruby thread may resume on another native
+/// thread between tries, as it can under the M:N scheduler, so one wait
+/// can poll it from several.
+pub fn wait<F: Future + Send>(
     ruby: &Ruby,
-    mut poll: impl FnMut(&mut Context<'_>) -> Poll<T>,
-) -> Result<std::thread::Result<T>, Error> {
+    mut future: Pin<&mut F>,
+) -> Result<std::thread::Result<F::Output>, Error> {
     let waiter = Waiter::new();
     wait_until(
         ruby,
         &*waiter,
-        || match poll_until(&waiter, &mut poll) {
+        || match poll_until(&waiter, |context| future.as_mut().poll(context)) {
             Poll::Ready(value) => Some(value),
             Poll::Pending => None,
         },
