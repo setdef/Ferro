@@ -24,6 +24,10 @@ module Ferro
           super(literal: Arguments.text!(literal)) # steep:ignore UnexpectedKeywordArgument
         end
 
+        def debug
+          Native.inner_matcher_debug(to_native)
+        end
+
         private def to_native
           ["Literal", literal, nil]
         end
@@ -37,6 +41,10 @@ module Ferro
           super(filter: Arguments.char(filter), allow_empty: Arguments.boolean(allow_empty)) # steep:ignore UnexpectedKeywordArgument
         end
 
+        def debug
+          Native.inner_matcher_debug(to_native)
+        end
+
         private def to_native
           ["SingleCapture", filter, allow_empty]
         end
@@ -45,6 +53,7 @@ module Ferro
       class RegExp < Data.define(:regexp)
         include ByIdentity
         include InnerMatcher
+        include DebugOnRegex
 
         def initialize(regexp:) # steep:ignore MethodParameterMismatch
           super(regexp: Arguments.regexp(regexp)) # steep:ignore UnexpectedKeywordArgument
@@ -52,6 +61,14 @@ module Ferro
 
         def regexp
           super || raise(Error::RegExp.new(nil))
+        end
+
+        def debug
+          debug_when_regex { Native.inner_matcher_debug(to_native) }
+        end
+
+        private def regexps
+          [to_h.fetch(:regexp)]
         end
 
         private def to_native
@@ -71,6 +88,7 @@ module Ferro
 
     class Matcher < Data.define(:prefix, :suffix, :inner, :ignore_case)
       include ByIdentity
+      include DebugOnRegex
 
       def initialize(prefix:, suffix:, inner:, ignore_case:) # steep:ignore MethodParameterMismatch
         raise TypeError, "wrong argument type #{inner.class} (expected #{InnerMatcher})" unless inner.is_a?(InnerMatcher)
@@ -88,8 +106,16 @@ module Ferro
         Native.matcher_matches(regexp_kind, to_native, Arguments.text!(input))
       end
 
+      def debug
+        debug_when_regex { Native.matcher_debug(to_native) }
+      end
+
       private def regexp_kind
-        Arguments.regexp_kind(Arguments.inner_regexps(inner))
+        Arguments.regexp_kind(regexps)
+      end
+
+      private def regexps
+        Arguments.inner_regexps(inner)
       end
 
       private def to_native

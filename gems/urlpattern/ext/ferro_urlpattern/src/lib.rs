@@ -1219,6 +1219,28 @@ fn part_debug(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
     guarded(ruby, || format!("{part:?}"))
 }
 
+/// The crate's `Debug` text of `value`, the crate's own value read from the
+/// Arrays it crossed as. A panic raises as `guarded` has it.
+fn debugged<T: std::fmt::Debug>(ruby: &Ruby, value: Result<T, Error>) -> Result<String, Error> {
+    let value = value?;
+    guarded(ruby, || format!("{value:?}"))
+}
+
+/// The crate's `Debug` text of an `InnerMatcher<Regex>`, from the Array
+/// `inner_matcher_value` writes: `Native.inner_matcher_debug(inner)`. The
+/// crate derives `Debug` for `InnerMatcher<R>` only where `R: Debug`
+/// (`src/matcher.rs:14`), which `regex::Regex` implements.
+fn inner_matcher_debug(ruby: &Ruby, inner: RArray) -> Result<String, Error> {
+    debugged(ruby, inner_matcher_of::<Regex>(ruby, inner))
+}
+
+/// The crate's `Debug` text of a `Matcher<Regex>`, from the Array
+/// `matcher_value` writes: `Native.matcher_debug(matcher)`
+/// (`src/matcher.rs:4`).
+fn matcher_debug(ruby: &Ruby, matcher: RArray) -> Result<String, Error> {
+    debugged(ruby, matcher_of::<Regex>(ruby, matcher))
+}
+
 /// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
 fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
     let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
@@ -1353,6 +1375,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("result_debug", function!(result_debug, 1))?;
     native.define_singleton_method("parser_options_debug", function!(parser_options_debug, 1))?;
     native.define_singleton_method("part_debug", function!(part_debug, 1))?;
+    native.define_singleton_method("inner_matcher_debug", function!(inner_matcher_debug, 1))?;
+    native.define_singleton_method("matcher_debug", function!(matcher_debug, 1))?;
     native.define_singleton_method("debug_string", function!(debug_string, 1))?;
     native.define_singleton_method("ecma_syntax", function!(ecma_syntax, 0))?;
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;

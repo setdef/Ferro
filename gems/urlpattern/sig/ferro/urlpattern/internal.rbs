@@ -24,6 +24,27 @@ module Ferro
       def ==: (Object other) -> bool
     end
 
+    # What a class includes whose urlpattern type derives `Debug` only where
+    # its regular expression type has it, as `regex::Regex` does and
+    # Quirks::EcmaRegexp and a caller's own class do not: the class has
+    # `debug`, and answers `respond_to?(:debug)` and calls it by the type of
+    # the regular expressions it holds. The class defines a private `regexps`
+    # that answers them. Private to the gem.
+    module DebugOnRegex : Object
+      # Whether the value responds to `name`, as Object#respond_to? answers,
+      # except that `debug` is there only for a value that holds no
+      # regular expression but a String, the stand-in for the regex crate's
+      # `Regex`.
+      def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+      # The block's text where the value has `debug`, and otherwise the
+      # `NoMethodError` Ruby raises for a method an object lacks.
+      private def debug_when_regex: () { () -> String } -> String
+
+      # Whether the value has `debug`.
+      private def regex?: () -> bool
+    end
+
     # The methods of an error class whose Rust variant is a tuple. Private
     # to the gem. `F` is the tuple of the variant's fields.
     module TupleVariant[F] : Exception

@@ -58,6 +58,19 @@ module Ferro
         #     Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/foo").literal # => "/foo"
         attr_reader literal: String
 
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `InnerMatcher`
+        # ([src/matcher.rs:14](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#14)),
+        # which the crate writes for the regular expression types that
+        # have `Debug`, `regex::Regex` among them.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/foo").debug
+        #     # => "Literal { literal: \"/foo\" }"
+        def debug: () -> String
+
         private def to_native: () -> ["Literal", String, nil]
       end
 
@@ -99,6 +112,19 @@ module Ferro
         #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false).allow_empty # => false
         attr_reader allow_empty: bool
 
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `InnerMatcher`
+        # ([src/matcher.rs:14](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#14)),
+        # which the crate writes for the regular expression types that
+        # have `Debug`, `regex::Regex` among them.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false).debug
+        #     # => "SingleCapture { filter: Some('/'), allow_empty: false }"
+        def debug: () -> String
+
         private def to_native: () -> ["SingleCapture", String?, bool]
       end
 
@@ -111,6 +137,7 @@ module Ferro
       class RegExp < Data
         include ByIdentity
         include InnerMatcher
+        include DebugOnRegex
 
         # A new matcher from a regular expression, or `nil` for one that
         # failed to compile.
@@ -138,6 +165,39 @@ module Ferro
         #     # raises Ferro::Urlpattern::Error::RegExp: regexp error
         def regexp: () -> Native::regexp
 
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `InnerMatcher`
+        # ([src/matcher.rs:14](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#14)).
+        #
+        # The crate derives `Debug` for `InnerMatcher<R>` only where the
+        # regular expression type `R` has it, and `regex::Regex`, which a
+        # String stands for, does. For a Quirks::EcmaRegexp or a regular
+        # expression of a class of your own, which have no `Debug` in Rust,
+        # `respond_to?(:debug)` answers `false` and `debug` raises
+        # `NoMethodError`, as Ruby does for a method an object lacks. This is
+        # a difference Ruby forces: Rust has the method for some types of
+        # `R` and not others, and a Ruby class has one set of methods for all
+        # its values.
+        #
+        # ### Examples
+        #
+        #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: "^a$").debug
+        #     # => "RegExp { regexp: Ok(Regex(\"^a$\")) }"
+        #     Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: nil).debug
+        #     # => "RegExp { regexp: Err(RegExp(())) }"
+        #
+        # A regular expression that has no `Debug` in Rust has no `debug`
+        # here:
+        #
+        #     ecma = Ferro::Urlpattern::Quirks::EcmaRegexp.parse("^a$", "u", false)
+        #     inner = Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: ecma)
+        #     inner.respond_to?(:debug) # => false
+        #     inner.debug # raises NoMethodError
+        def debug: () -> String
+
+        private def regexps: () -> Array[Object?]
+
         private def to_native: () -> ["RegExp", Native::regexp?, nil]
       end
 
@@ -163,6 +223,7 @@ module Ferro
     #     [matcher.prefix, matcher.suffix] # => ["/users/", ""]
     class Matcher < Data
       include ByIdentity
+      include DebugOnRegex
 
       # A new matcher; an `inner` that is no InnerMatcher raises `TypeError`.
       #
@@ -267,6 +328,38 @@ module Ferro
       #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner:, ignore_case: false)
       #     matcher.matches("b") # => [nil, "b"]
       def matches: (String input) -> Array[String?]?
+
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `Matcher`
+      # ([src/matcher.rs:4](https://docs.rs/crate/urlpattern/0.6.0/source/src/matcher.rs#4)).
+      #
+      # The crate derives `Debug` for `Matcher<R>` only where the regular
+      # expression type `R` has it, and `regex::Regex`, which a String
+      # stands for, does. A matcher whose inner matcher holds no regular
+      # expression is a `Matcher<Regex>`. For a Quirks::EcmaRegexp or a
+      # regular expression of a class of your own, which have no `Debug` in
+      # Rust, `respond_to?(:debug)` answers `false` and `debug` raises
+      # `NoMethodError`, as Ruby does for a method an object lacks. This is
+      # a difference Ruby forces: Rust has the method for some types of `R`
+      # and not others, and a Ruby class has one set of methods for all its
+      # values.
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.debug
+      #     # => "Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false }, ignore_case: false }"
+      #
+      # A matcher of a pattern parsed with `Quirks::EcmaRegexp` has no
+      # `debug`:
+      #
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner: Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: ecma.pathname.regexp), ignore_case: false)
+      #     matcher.respond_to?(:debug) # => false
+      def debug: () -> String
+
+      private def regexps: () -> Array[Object?]
 
       private def regexp_kind: () -> Native::regexp_kind
 

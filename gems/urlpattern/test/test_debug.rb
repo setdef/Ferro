@@ -131,4 +131,79 @@ class TestDebug < Minitest::Test
       'Part { kind: Regexp, value: "\\\\d+", modifier: Optional, name: "id", prefix: "/", suffix: "" }',
     ], parts.map(&:debug)
   end
+
+  Inner = Ferro::Urlpattern::InnerMatcher
+  Ecma = Ferro::Urlpattern::Quirks::EcmaRegexp
+
+  # A regular expression of the caller's own class, which Rust has no
+  # `Debug` for.
+  class Callers
+    def self.syntax = Ferro::Urlpattern::RegexSyntax::Rust
+
+    def self.parse(pattern, _flags, _force_eval) = new(pattern)
+
+    attr_reader :pattern_string
+
+    def initialize(pattern)
+      @pattern_string = pattern
+    end
+
+    def matches(text) = Regexp.new(pattern_string).match(text)&.captures
+  end
+
+  def inner_matcher_of(pathname)
+    pattern(pathname:).pathname.matcher.inner
+  end
+
+  def test_each_inner_matcher_shows_its_variant_and_its_fields
+    assert_equal 'Literal { literal: "/a" }', inner_matcher_of("/a").debug
+    assert_equal "SingleCapture { filter: Some('/'), allow_empty: false }", inner_matcher_of("/users/:id").debug
+    assert_equal 'RegExp { regexp: Ok(Regex("^(?:/(\\\\d+))$")) }', inner_matcher_of("/(\\d+)").debug
+  end
+
+  def test_an_inner_matcher_built_by_hand_shows_as_the_crate_prints_it
+    assert_equal "SingleCapture { filter: None, allow_empty: true }", Inner::SingleCapture.new(filter: nil, allow_empty: true).debug
+    assert_equal "RegExp { regexp: Err(RegExp(())) }", Inner::RegExp.new(regexp: nil).debug
+  end
+
+  def test_a_matcher_shows_its_fields
+    expected = "Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false }, ignore_case: false }"
+
+    assert_equal expected, pattern(pathname: "/users/:id").pathname.matcher.debug
+  end
+
+  def test_a_matcher_that_holds_no_regular_expression_is_the_default_types
+    ecma = Pattern.parse(init(pathname: "/a"), regexp: Ecma)
+
+    assert_equal 'Literal { literal: "/a" }', ecma.pathname.matcher.inner.debug
+    assert_equal 'Matcher { prefix: "", suffix: "", inner: Literal { literal: "/a" }, ignore_case: false }', ecma.pathname.matcher.debug
+  end
+
+  def test_an_inner_matcher_and_a_matcher_of_ecma_regexp_or_a_callers_class_have_no_debug
+    regex = pattern(pathname: "/(\\d+)").pathname.matcher
+    assert_respond_to regex, :debug
+    assert_respond_to regex.inner, :debug
+    [Ecma, Callers].each do |regexp|
+      parsed = Pattern.parse(init(pathname: "/(\\d+)"), regexp:).pathname.matcher
+      [parsed, parsed.inner].each do |value|
+        refute_respond_to value, :debug
+        refute value.respond_to?("debug")
+        error = assert_raises(NoMethodError) { value.debug }
+        assert_equal :debug, error.name
+        assert_same value, error.receiver
+        assert_equal "undefined method 'debug' for an instance of #{value.class}", error.message
+      end
+    end
+  end
+
+  def test_respond_to_answers_for_everything_but_debug_as_ruby_does
+    matcher = pattern(pathname: "/(\\d+)").pathname.matcher
+
+    assert_respond_to matcher, :prefix
+    assert_respond_to matcher, :debug
+    assert matcher.respond_to?("debug")
+    refute_respond_to matcher, :no_such_method
+    refute_respond_to matcher, :initialize
+    assert matcher.respond_to?(:initialize, true)
+  end
 end
