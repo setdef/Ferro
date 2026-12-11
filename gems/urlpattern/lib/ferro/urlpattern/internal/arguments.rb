@@ -40,6 +40,34 @@ module Ferro
         raise TypeError, "wrong argument #{value.inspect} (expected String, #{Quirks::EcmaRegexp}, or a class that answers syntax and parse)"
       end
 
+      def self.regexps_of(component)
+        inner = component.matcher.inner
+        [component.to_h.fetch(:regexp), *inner_regexps(inner)]
+      end
+
+      def self.inner_regexps(inner)
+        inner.is_a?(InnerMatcher::RegExp) ? [inner.to_h.fetch(:regexp)] : []
+      end
+
+      def self.regexp_kind(regexps)
+        # A Rust struct literal infers R from its fields, so the regular
+        # expressions it holds give it; one of another type raises TypeError
+        # in the native layer, as Rust refuses it when it compiles.
+        classes = regexps.compact.map(&:class).uniq
+        if classes.empty? || classes == [String] then "Regex"
+        elsif classes.all? { |klass| klass <= Quirks::EcmaRegexp } then "EcmaRegexp"
+        elsif classes.one? && !classes.include?(String) then "Caller"
+        else raise TypeError, "regular expressions of more than one type: #{classes.join(', ')}"
+        end
+      end
+
+      def self.parse_input(init, options)
+        raise TypeError, "wrong argument type #{init.class} (expected #{UrlPatternInit})" unless init.is_a?(UrlPatternInit)
+        raise TypeError, "wrong argument type #{options.class} (expected #{UrlPatternOptions})" unless options.is_a?(UrlPatternOptions)
+
+        [init.__send__(:to_native), (_ = options.regex_syntax).__send__(:to_native), options.ignore_case]
+      end
+
       def self.url(value)
         return if value.nil?
 

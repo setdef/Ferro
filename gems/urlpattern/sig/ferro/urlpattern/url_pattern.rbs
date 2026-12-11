@@ -377,6 +377,8 @@ module Ferro
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(other)) # => nil
       def exec: (UrlPatternMatchInput input) -> UrlPatternResult?
 
+      private def self.from_native: (Native::Pattern native, Array[Native::component_parts] components) -> UrlPattern
+
       private def self.pattern_string_of: (Symbol name, UrlPattern pattern, ?Integer given) -> String
 
       private def regexp_kind: (Array[Component] parts) -> Native::regexp_kind

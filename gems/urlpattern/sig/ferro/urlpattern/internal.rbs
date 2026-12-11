@@ -54,6 +54,21 @@ module Ferro
       # `value`, if it is `String`, Quirks::EcmaRegexp, or a class that
       # answers `syntax` and `parse`.
       def self.regexp_class: (Object value) -> UrlPattern::regexp_class
+      # The regular expressions `component` holds, its own and its inner
+      # matcher's, each `nil` for one that failed to compile.
+      def self.regexps_of: (Component component) -> Array[Object?]
+      # The regular expression an inner matcher holds, in an Array of one,
+      # or an empty Array for a matcher that holds none.
+      def self.inner_regexps: (InnerMatcher inner) -> Array[Object?]
+      # The name of the one regular expression type of `regexps`, as the
+      # native layer names it; regular expressions of two types raise
+      # `TypeError`.
+      def self.regexp_kind: (Array[Object?] regexps) -> Native::regexp_kind
+      # The native forms of `init` and `options`: the init's fields, the
+      # syntax's name, and whether to ignore case. An `init` that is no
+      # UrlPatternInit, or `options` that are no UrlPatternOptions, raise
+      # `TypeError`.
+      def self.parse_input: (Object init, Object options) -> [Native::init_parts, String, bool]
       # `nil`, or a frozen copy of `value`, a Ferro::Url::Url.
       def self.url: (Object? value) -> ::Ferro::Url::Url?
       # `value`, which must be `true` or `false`.

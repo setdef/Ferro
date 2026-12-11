@@ -68,14 +68,17 @@ module Ferro
       end
 
       def self.parse(init, options = UrlPatternOptions.default, regexp: String)
-        raise TypeError, "wrong argument type #{init.class} (expected #{UrlPatternInit})" unless init.is_a?(UrlPatternInit)
-        raise TypeError, "wrong argument type #{options.class} (expected #{UrlPatternOptions})" unless options.is_a?(UrlPatternOptions)
+        init_parts, syntax, ignore_case = Arguments.parse_input(init, options)
+        native, components = Native.parse(Arguments.regexp_class(_ = regexp), init_parts, syntax, ignore_case)
+        from_native(native, components)
+      end
 
-        native, components = Native.parse(Arguments.regexp_class(_ = regexp), init.__send__(:to_native), (_ = options.regex_syntax).__send__(:to_native), options.ignore_case)
+      def self.from_native(native, components)
         found = components.map { |parts| Component.__send__(:from_native, parts) }
         new(native:, protocol: found.fetch(0), username: found.fetch(1), password: found.fetch(2), hostname: found.fetch(3), # steep:ignore UnexpectedKeywordArgument
           port: found.fetch(4), pathname: found.fetch(5), search: found.fetch(6), hash: found.fetch(7))
       end
+      private_class_method :from_native
 
       def initialize(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:, native: nil) # steep:ignore MethodParameterMismatch
         parts = [protocol, username, password, hostname, port, pathname, search, hash]
@@ -100,19 +103,7 @@ module Ferro
       end
 
       private def regexp_kind(parts)
-        # A Rust struct literal infers R from its fields, so the components'
-        # regular expressions give it; one of another type raises TypeError
-        # in the native layer, as Rust refuses it when it compiles.
-        held = parts.flat_map do |part|
-          inner = part.matcher.inner
-          [part.to_h.fetch(:regexp), (inner.to_h.fetch(:regexp) if inner.is_a?(InnerMatcher::RegExp))]
-        end
-        classes = held.compact.map(&:class).uniq
-        if classes.empty? || classes == [String] then "Regex"
-        elsif classes.all? { |klass| klass <= Quirks::EcmaRegexp } then "EcmaRegexp"
-        elsif classes.one? && !classes.include?(String) then "Caller"
-        else raise TypeError, "components of more than one regular expression type: #{classes.join(', ')}"
-        end
+        Arguments.regexp_kind(parts.flat_map { |part| Arguments.regexps_of(part) })
       end
 
       private def checked(input)
