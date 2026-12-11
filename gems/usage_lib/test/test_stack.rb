@@ -17,31 +17,50 @@ class TestStack < Minitest::Test
 
   LIMIT = 25
 
-  private def probe(script)
+  # Runs +script+ in a child Ruby with the gem loaded, and answers its
+  # exit status, its standard output, and its standard error. A child still
+  # running after +limit+ seconds is killed and the test fails, whatever the
+  # child had printed: a status is no judge of a child that was killed, on
+  # Windows least of all, where a kill reports exit status 0.
+  private def probe(script, limit: LIMIT)
     child = %(require "ferro/usage_lib"\n#{script})
     Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       out = Thread.new { stdout.read }
       err = Thread.new { stderr.read }
-      unless thread.join(LIMIT)
-        Process.kill(:KILL, thread.pid)
-        return ["HUNG after #{LIMIT} s", out.value, err.value]
-      end
-      [thread.value.to_s, out.value, err.value]
+      timed_out = !thread.join(limit)
+      Process.kill(:KILL, thread.pid) if timed_out
+      # Both readers end at the end of the child's pipes, which the child's
+      # exit or kill closes. popen3 closes the pipes when this block ends,
+      # under a reader that has not read to the end, and Ruby reports that
+      # reader's IOError, so each is joined on every way out.
+      printed = out.value
+      messages = err.value
+      flunk "the child Ruby ran past #{limit} s and was killed: #{messages.lines.first(2).join.strip[0, 160]}; #{printed.lines.grep(/ seconds: /).map(&:strip).join(', ')}" if timed_out
+
+      [thread.value.to_s, printed, messages]
     end
   end
 
   # Each line of the child's output is "name: ok" or "name: " and the
   # error it raised. A call the child never reached has no line.
-  private def assert_all_finish(script, names)
-    status, out, err = probe(script)
+  private def assert_all_finish(script, names, limit: LIMIT)
+    status, out, err = probe(script, limit:)
     lines = out.lines.grep(/: /).to_h { |line| line.chomp.split(": ", 2) }
     failed = names.reject { |name| lines[name] == "ok" }.map { |name| "#{name} (#{lines.fetch(name, 'no line')})" }
 
     seconds = out.lines.grep(/ seconds: /).map(&:strip).join(", ")
 
     assert_empty failed, "#{status}; err=#{err.lines.first(2).join.strip[0, 160]}; #{seconds}"
+  end
+
+  def test_a_child_that_prints_every_line_and_then_hangs_fails
+    failure = assert_raises(Minitest::Assertion) do
+      assert_all_finish(%($stdout.sync = true\nputs "call: ok"\nat_exit { sleep }), %w[call], limit: 1)
+    end
+
+    assert_includes failure.message, "ran past 1 s and was killed"
   end
 
   PRELUDE = <<~RUBY
