@@ -22,6 +22,14 @@ module Ferro
         hash = groups.to_hash.to_h { |name, value| [Arguments.text!(name), Arguments.text(value)] }.freeze
         super(input: Arguments.text!(input), groups: hash) # steep:ignore UnexpectedKeywordArgument
       end
+
+      def debug
+        Native.component_result_debug(to_native)
+      end
+
+      private def to_native
+        [input, groups.to_a]
+      end
     end
 
     class UrlPatternResult < Data.define(:protocol, :username, :password, :hostname, :port, :pathname, :search, :hash)
@@ -37,6 +45,10 @@ module Ferro
           raise TypeError, "wrong argument type #{value.class} (expected #{UrlPatternComponentResult})" unless value.is_a?(UrlPatternComponentResult)
         end
         super
+      end
+
+      def debug
+        Native.result_debug(to_h.values.map { |component| (_ = component).__send__(:to_native) })
       end
 
       def self.from_native(parts)

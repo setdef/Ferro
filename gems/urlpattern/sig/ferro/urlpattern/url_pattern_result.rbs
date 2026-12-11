@@ -64,6 +64,22 @@ module Ferro
       #     Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/a", groups: { "x" => nil }).groups # => {"x" => nil}
       attr_reader groups: Hash[String, String?]
 
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # The crate keeps the groups in a `HashMap`, which has no order, so
+      # with more than one group their order in the text is Rust's choice and
+      # can differ from one call to the next.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPatternComponentResult`
+      # ([src/lib.rs:634](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#634)).
+      #
+      # ### Example
+      #
+      #     result = Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/users/7", groups: { "id" => "7" })
+      #     result.debug # => "UrlPatternComponentResult { input: \"/users/7\", groups: {\"id\": Some(\"7\")} }"
+      def debug: () -> String
+
+      private def to_native: () -> Native::component_result_parts
+
     end
 
     # A result of a URL pattern match: the UrlPatternComponentResult of each
@@ -176,6 +192,22 @@ module Ferro
       #     )
       #     result.to_h.fetch(:hash).input # => "top"
       def hash: () -> Integer
+
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # It holds each component's result as
+      # UrlPatternComponentResult#debug shows it, so a component with more
+      # than one group has the order that method describes.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPatternResult`
+      # ([src/lib.rs:620](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#620)).
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:id")
+      #     input = Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init.with(pathname: "/7"))
+      #     debug = Ferro::Urlpattern::UrlPattern.parse(init).exec(input).debug
+      #     debug.start_with?("UrlPatternResult { protocol: UrlPatternComponentResult { input: \"\"") # => true
+      def debug: () -> String
 
 
       private def self.from_native: (Array[Native::component_result_parts] parts) -> UrlPatternResult

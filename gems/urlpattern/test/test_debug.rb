@@ -37,4 +37,32 @@ class TestDebug < Minitest::Test
     assert_equal "Init(UrlPatternInit { #{NONE_INIT} })", Input::Init.new(Init.default).debug
     assert_equal "Url(#{URL})", Input::Url.new(Ferro::Url::Url.parse("https://a.example/b?c#d")).debug
   end
+
+  def test_a_component_result_shows_its_input_and_its_groups
+    result = Ferro::Urlpattern::UrlPatternComponentResult
+
+    assert_equal 'UrlPatternComponentResult { input: "/users/7", groups: {"id": Some("7")} }', result.new(input: "/users/7", groups: { "id" => "7" }).debug
+    assert_equal 'UrlPatternComponentResult { input: "", groups: {} }', result.new(input: "", groups: {}).debug
+    assert_equal 'UrlPatternComponentResult { input: "a\\"b", groups: {"x": None} }', result.new(input: 'a"b', groups: { "x" => nil }).debug
+  end
+
+  # Rust's HashMap has no order, so the crate's text shows the groups in
+  # whichever order that map yields.
+  def test_the_groups_of_a_component_result_appear_in_the_order_rust_gives_them
+    result = Ferro::Urlpattern::UrlPatternComponentResult.new(input: "/x/y", groups: { "a" => "x", "b" => "y" })
+
+    assert_includes [
+      'UrlPatternComponentResult { input: "/x/y", groups: {"a": Some("x"), "b": Some("y")} }',
+      'UrlPatternComponentResult { input: "/x/y", groups: {"b": Some("y"), "a": Some("x")} }',
+    ], result.debug
+  end
+
+  def test_a_result_shows_each_component_in_the_order_of_the_crates_fields
+    none = 'UrlPatternComponentResult { input: "", groups: {"0": Some("")} }'
+    result = pattern(pathname: "/:a").exec(init_input(pathname: "/x"))
+    expected = [none, none, none, none, none, 'UrlPatternComponentResult { input: "/x", groups: {"a": Some("x")} }', none, none]
+    fields = %w[protocol username password hostname port pathname search hash]
+
+    assert_equal "UrlPatternResult { #{fields.zip(expected).map { |name, text| "#{name}: #{text}" }.join(', ')} }", result.debug
+  end
 end

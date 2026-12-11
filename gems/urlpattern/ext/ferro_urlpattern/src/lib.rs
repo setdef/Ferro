@@ -1140,6 +1140,47 @@ fn match_input_debug(ruby: &Ruby, input: RArray) -> Result<String, Error> {
     guarded(ruby, || format!("{input:?}"))
 }
 
+/// A `UrlPatternComponentResult` from `[input, [[name, value], ...]]`, the
+/// Array `exec_on` writes for a component.
+fn component_result_of(parts: RArray) -> Result<UrlPatternComponentResult, Error> {
+    Ok(UrlPatternComponentResult {
+        input: parts.entry(0)?,
+        groups: parts
+            .entry::<Vec<(String, Option<String>)>>(1)?
+            .into_iter()
+            .collect(),
+    })
+}
+
+/// The crate's `Debug` text of a `UrlPatternComponentResult`, from the
+/// Array `component_result_of` reads: `Native.component_result_debug`.
+fn component_result_debug(ruby: &Ruby, result: RArray) -> Result<String, Error> {
+    let result = component_result_of(result)?;
+    guarded(ruby, || format!("{result:?}"))
+}
+
+/// The crate's `Debug` text of a `UrlPatternResult`, from the Arrays of its
+/// eight components in the order of the crate's fields:
+/// `Native.result_debug`.
+fn result_debug(ruby: &Ruby, results: RArray) -> Result<String, Error> {
+    let mut index = 0;
+    let mut next = || {
+        index += 1;
+        component_result_of(results.entry::<RArray>(index - 1)?)
+    };
+    let result = UrlPatternResult {
+        protocol: next()?,
+        username: next()?,
+        password: next()?,
+        hostname: next()?,
+        port: next()?,
+        pathname: next()?,
+        search: next()?,
+        hash: next()?,
+    };
+    guarded(ruby, || format!("{result:?}"))
+}
+
 /// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
 fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
     let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
@@ -1267,6 +1308,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
     native.define_singleton_method("init_debug", function!(init_debug, 1))?;
     native.define_singleton_method("match_input_debug", function!(match_input_debug, 1))?;
+    native.define_singleton_method(
+        "component_result_debug",
+        function!(component_result_debug, 1),
+    )?;
+    native.define_singleton_method("result_debug", function!(result_debug, 1))?;
     native.define_singleton_method("ecma_syntax", function!(ecma_syntax, 0))?;
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;
     native.define_singleton_method("ecma_matches", function!(ecma_matches, 2))?;
