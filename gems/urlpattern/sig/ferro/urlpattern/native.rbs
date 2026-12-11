@@ -41,11 +41,20 @@ module Ferro
       # url's `ParseError` variant for `Url`, and `nil` for `RegExp`.
       type error_payload = [] | [Error::tokenizer_error, Integer] | [Error::parser_error] | [Symbol] | [nil]
 
-      # A compiled pattern.
+      # A pattern compiled with `String` or `Quirks::EcmaRegexp`.
       class Pattern
         def test: (match_input_parts input) -> bool
         def exec: (match_input_parts input) -> Array[component_result_parts]?
       end
+
+      # A pattern compiled with a class of the caller's.
+      class CallerPattern
+        def test: (match_input_parts input) -> bool
+        def exec: (match_input_parts input) -> Array[component_result_parts]?
+      end
+
+      # A compiled pattern of either kind.
+      type compiled = Pattern | CallerPattern
 
       def self.full_wildcard_regexp_value: () -> String
       def self.part_modifier_display: (String name) -> String
@@ -66,8 +75,8 @@ module Ferro
       def self.debug_string: (String text) -> String
       def self.parser_options_debug: (options_parts options) -> String
       def self.part_debug: (part_parts part) -> String
-      def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
-      def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> Pattern
+      def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [compiled, Array[component_parts]]
+      def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> compiled
       def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, String? base_url) -> init_parts
       def self.ecma_syntax: () -> ("Rust" | "EcmaScript")
       def self.ecma_parse: (singleton(Quirks::EcmaRegexp) klass, String pattern, String flags, bool force_eval) -> Quirks::EcmaRegexp?

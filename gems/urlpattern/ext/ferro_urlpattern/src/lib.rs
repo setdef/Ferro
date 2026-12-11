@@ -510,39 +510,62 @@ fn held_in(pattern: &UrlPattern<Held>) -> Vec<&Held> {
         .collect()
 }
 
-/// A compiled pattern, which a Ruby `UrlPattern` holds so that a match
-/// compiles nothing the crate would not, and the number of crate calls
-/// running on it.
+/// A pattern compiled with `regex::Regex` or with `Ecma`.
+enum Shared {
+    Regex(UrlPattern<Regex>),
+    EcmaRegexp(UrlPattern<Ecma>),
+}
+
+/// A pattern compiled with `regex::Regex` or with `Ecma`, which a Ruby
+/// `UrlPattern` holds so that a match compiles nothing the crate would not.
+/// It holds no Ruby object, so the collector has nothing to find in it.
+#[magnus::wrap(class = "Ferro::Urlpattern::Native::Pattern", free_immediately, size)]
+struct NativePattern {
+    compiled: Shared,
+}
+
+/// A pattern compiled with a caller's class, which holds the caller's
+/// objects, and the number of crate calls running on it.
 #[derive(TypedData)]
 #[magnus(
-    class = "Ferro::Urlpattern::Native::Pattern",
+    class = "Ferro::Urlpattern::Native::CallerPattern",
     free_immediately,
     size,
     mark
 )]
-struct NativePattern {
-    compiled: Compiled,
+struct CallerPattern {
+    pattern: UrlPattern<Held>,
     active: Cell<usize>,
 }
 
-/// A pattern compiled with a caller's class holds the caller's objects,
-/// which the collector finds through it.
-impl DataTypeFunctions for NativePattern {
+/// The collector finds the caller's objects through the pattern.
+impl DataTypeFunctions for CallerPattern {
     fn mark(&self, marker: &magnus::gc::Marker) {
-        if let Compiled::Caller(pattern) = &self.compiled {
-            for held in held_in(pattern) {
-                held.mark(marker);
-            }
+        for held in held_in(&self.pattern) {
+            held.mark(marker);
         }
     }
 }
 
-impl NativePattern {
-    /// A pattern with no crate call running on it.
-    const fn new(compiled: Compiled) -> Self {
-        Self {
-            compiled,
-            active: Cell::new(0),
+impl Compiled {
+    /// The Ruby object that holds the pattern: a `Native::Pattern`, or for a
+    /// caller's class a `Native::CallerPattern`, with no crate call running
+    /// on it.
+    fn into_ruby(self, ruby: &Ruby) -> Value {
+        match self {
+            Self::Regex(pattern) => NativePattern {
+                compiled: Shared::Regex(pattern),
+            }
+            .into_value_with(ruby),
+            Self::EcmaRegexp(pattern) => NativePattern {
+                compiled: Shared::EcmaRegexp(pattern),
+            }
+            .into_value_with(ruby),
+            Self::Caller(pattern) => CallerPattern {
+                pattern,
+                active: Cell::new(0),
+            }
+            .into_value_with(ruby),
         }
     }
 }
@@ -901,7 +924,7 @@ fn matcher_matches(
         Kind::Caller(_) => {
             // The matcher stays on this frame, where the collector finds
             // the caller's object and does not move it, as it does for a
-            // pattern's, which `NativePattern` marks.
+            // pattern's, which `CallerPattern` marks.
             let matcher = matcher_of::<Held>(ruby, matcher)?;
             let running = Cell::new(0);
             let _active = Active::start(&running, matcher_held(&matcher).into_iter().collect());
@@ -959,22 +982,22 @@ fn parse_as<R: Crossing>(
             .into_iter()
             .map(|component| component_value(ruby, component)),
     );
-    let pattern = NativePattern::new(compiled(pattern));
-    Ok(ary![ruby; pattern.into_value_with(ruby), values.as_value()])
+    Ok(ary![ruby; compiled(pattern).into_ruby(ruby), values.as_value()])
 }
 
 /// `Native.pattern_from(regexp, components)`: a pattern made of eight
 /// components, as a Rust caller builds a `UrlPattern` from its public
 /// fields, with the regular expression type `regexp` names.
-fn pattern_from(ruby: &Ruby, regexp: RString, parts: RArray) -> Result<NativePattern, Error> {
+fn pattern_from(ruby: &Ruby, regexp: RString, parts: RArray) -> Result<Value, Error> {
     if parts.len() != 8 {
         return Err(argument_error(ruby, "expected eight components".to_owned()));
     }
-    Ok(NativePattern::new(match kind_named(ruby, regexp)? {
+    Ok(match kind_named(ruby, regexp)? {
         Kind::Regex => Compiled::Regex(pattern_of(ruby, parts)?),
         Kind::EcmaRegexp => Compiled::EcmaRegexp(pattern_of(ruby, parts)?),
         Kind::Caller(_) => Compiled::Caller(pattern_of(ruby, parts)?),
-    }))
+    }
+    .into_ruby(ruby))
 }
 
 /// A `UrlPattern<R>` of eight components' Arrays.
@@ -1071,12 +1094,8 @@ impl NativePattern {
     fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
         let input = match_input_of(ruby, input)?;
         match &rb_self.compiled {
-            Compiled::Regex(pattern) => test_on(ruby, pattern, input),
-            Compiled::EcmaRegexp(pattern) => test_on(ruby, pattern, input),
-            Compiled::Caller(pattern) => {
-                let _active = Active::start(&rb_self.active, held_in(pattern));
-                test_on(ruby, pattern, input)
-            }
+            Shared::Regex(pattern) => test_on(ruby, pattern, input),
+            Shared::EcmaRegexp(pattern) => test_on(ruby, pattern, input),
         }
     }
 
@@ -1084,13 +1103,25 @@ impl NativePattern {
     fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
         let input = match_input_of(ruby, input)?;
         match &rb_self.compiled {
-            Compiled::Regex(pattern) => exec_on(ruby, pattern, input),
-            Compiled::EcmaRegexp(pattern) => exec_on(ruby, pattern, input),
-            Compiled::Caller(pattern) => {
-                let _active = Active::start(&rb_self.active, held_in(pattern));
-                exec_on(ruby, pattern, input)
-            }
+            Shared::Regex(pattern) => exec_on(ruby, pattern, input),
+            Shared::EcmaRegexp(pattern) => exec_on(ruby, pattern, input),
         }
+    }
+}
+
+impl CallerPattern {
+    /// `UrlPattern::test`.
+    fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
+        let input = match_input_of(ruby, input)?;
+        let _active = Active::start(&rb_self.active, held_in(&rb_self.pattern));
+        test_on(ruby, &rb_self.pattern, input)
+    }
+
+    /// `UrlPattern::exec`.
+    fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
+        let input = match_input_of(ruby, input)?;
+        let _active = Active::start(&rb_self.active, held_in(&rb_self.pattern));
+        exec_on(ruby, &rb_self.pattern, input)
     }
 }
 
@@ -1355,6 +1386,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_class("Pattern", ruby.class_object())?
         .undef_default_alloc_func();
     native
+        .define_class("CallerPattern", ruby.class_object())?
+        .undef_default_alloc_func();
+    native
         .define_class("Call", ruby.class_object())?
         .undef_default_alloc_func();
     native.define_singleton_method(
@@ -1402,10 +1436,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
     pattern.define_method("test", method!(NativePattern::test, 1))?;
     pattern.define_method("exec", method!(NativePattern::exec, 1))?;
+    let caller_pattern = native.const_get::<_, magnus::RClass>("CallerPattern")?;
+    caller_pattern.define_method("test", method!(CallerPattern::test, 1))?;
+    caller_pattern.define_method("exec", method!(CallerPattern::exec, 1))?;
 
     // Resolve magnus's lazy class lookup for the wrapped type now, on the
     // main Ractor (docs/contributors/design/translation.md, "Ractors").
     let _ = <NativePattern as TypedData>::class(ruby);
+    let _ = <CallerPattern as TypedData>::class(ruby);
     let _ = <Ecma as TypedData>::class(ruby);
     let _ = <caller::Call as TypedData>::class(ruby);
     Ok(())

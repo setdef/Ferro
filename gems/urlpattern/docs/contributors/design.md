@@ -17,10 +17,10 @@ relies on is in `sig/`. Citations are `file:line` in urlpattern 0.6.0.
 Ruby holds the public API, and the extension a private `Native` module
 with three functions, `parse`, `pattern_from`, and
 `parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, the
-`parser` module's, and two wrapped classes: `Native::Pattern`, which holds
-a compiled `UrlPattern<regex::Regex>`, `UrlPattern<EcmaRegexp>`, or a
-`UrlPattern<Held>` of a caller's own class, and the public
-`Quirks::EcmaRegexp`. Each of the three takes the regular expression type
+`parser` module's, and three wrapped classes: `Native::Pattern`, which holds
+a compiled `UrlPattern<regex::Regex>` or `UrlPattern<EcmaRegexp>`,
+`Native::CallerPattern`, which holds a `UrlPattern<Held>` of a caller's own
+class, and the public `Quirks::EcmaRegexp`. Each of the three takes the regular expression type
 by name, `"Regex"` or `"EcmaRegexp"`, and runs the crate's generic code
 with that type. `quirks.rs` holds the `quirks_` functions, which reach the
 rest of the crate's `quirks` module the same way: `parse_pattern` and
@@ -35,7 +35,7 @@ builds the exception.
 `UrlPattern` is a `Data` class of eight `Component`s, as the table's
 public-fields row has it (`src/lib.rs:290-300`). A match compiles no
 regular expression because each `UrlPattern` holds, in an instance variable
-it sets before `Data` freezes it, the `Native::Pattern` it was parsed
+it sets before `Data` freezes it, the `Native::Pattern` or `Native::CallerPattern` it was parsed
 into, or one that `Native.pattern_from` builds from its eight components
 when a caller made the value by hand or with `with`. The native value is
 a cache: it changes nothing a caller can observe, since `exec` runs the
@@ -103,7 +103,7 @@ the sources for each step; what follows is why it is shaped this way.
   counts the calls running on a pattern, and drops the copies when the
   count returns to zero; a slice of the text would not do either, since a
   capture of the caller's need not be part of it.
-- **The pattern marks what it holds.** `Native::Pattern` marks each
+- **The pattern marks what it holds.** `Native::CallerPattern` marks each
   caller's object, pinned, since the copies the Ruby components hold are not
   the ones the pattern calls once compaction moves them; a test compacts
   the heap and matches. While the crate parses, the `Call` holds every
@@ -111,7 +111,7 @@ the sources for each step; what follows is why it is shaped this way.
 - **A matcher made for one call stays on the stack.** `Matcher#matches` builds
   the crate's `Matcher` with the caller's object in it, and the frame that
   calls the crate keeps it, where the collector finds the object and does not
-  move it, since no `NativePattern` marks this one.
+  move it, since no `CallerPattern` marks this one.
 - **The GVL stays held.** Ruby methods need it, and translation.md says why
   releasing it around the crate and taking it back for each callback is not
   sound. Another thread may match the same pattern while a callback has
