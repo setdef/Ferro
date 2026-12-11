@@ -9,7 +9,7 @@ module Ferro
     # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
     # SPDX-SnippetComment: the quirks module, its functions, and their
     #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 9-11, 45-82,
-    #   236-341
+    #   207-341
     #++
 
     # The crate's `quirks` module: the steps of the URLPattern standard that
@@ -97,6 +97,75 @@ module Ferro
       #     Ferro::Urlpattern::Quirks.process_construct_pattern_input(dictionary, "https://example.com/")
       #     # raises Ferro::Urlpattern::Error::BaseUrlWithInit: specifying both an init object, and a separate base URL is not valid
       def self.process_construct_pattern_input: (StringOrInit input, ::String? base_url) -> ::Ferro::Urlpattern::UrlPatternInit
+
+      # Parses an init into a Quirks::UrlPattern: each component compiled,
+      # and given back as text, with whether the pattern has a regexp group.
+      #
+      # The crate's documentation says: "Parse a pattern into its
+      # components." A JavaScript `URLPattern` exposes each component's
+      # pattern string, and compiles each regular expression with its own
+      # engine, so a browser needs the text of each, not the crate's
+      # compiled values. The crate parses the init as UrlPattern.parse
+      # does, with `regexp` as the regular expression type, then converts
+      # each component as Quirks::UrlPatternComponent.from does. It raises
+      # what UrlPattern.parse raises. Mirrors the crate's
+      # `quirks::parse_pattern::<R>`, whose type parameter is the leading
+      # argument, as it has no default
+      # ([src/quirks.rs:207-226](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#207-226)).
+      #
+      # regexp
+      # :   The regular expression type, the crate's `R`: `String`, for the
+      #     regex crate's `Regex`; Quirks::EcmaRegexp; or a class of your
+      #     own, as UrlPattern.parse takes one. Any other value raises
+      #     `TypeError`.
+      #
+      # init
+      # :   Ferro::Urlpattern::UrlPatternInit; anything else, a
+      #     Quirks::UrlPatternInit included, raises `TypeError`.
+      #
+      # options
+      # :   UrlPatternOptions; anything else raises `TypeError`.
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     pattern = Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default)
+      #     pattern.pathname.regexp_string # => "^/users(?:/([^/]+?))$"
+      #     pattern.has_regexp_groups # => false
+      #
+      #     Ferro::Urlpattern::Quirks.parse_pattern(String, init.with(pathname: "/:a/:a"), Ferro::Urlpattern::UrlPatternOptions.default)
+      #     # raises Ferro::Urlpattern::Error::Parser: parser error: pattern contains duplicate name a
+      def self.parse_pattern: (::Ferro::Urlpattern::UrlPattern::regexp_class regexp, ::Ferro::Urlpattern::UrlPatternInit init, UrlPatternOptions options) -> UrlPattern
+
+      # Parses an init into a Ferro::Urlpattern::UrlPattern, as
+      # UrlPattern.parse does.
+      #
+      # A browser that matches with the crate, rather than with its own
+      # engine, needs the compiled pattern, with the same parsing and the
+      # same errors as Quirks.parse_pattern. The crate parses the init as
+      # UrlPattern.parse does; the difference is in the arguments, since
+      # this function has no default for its type parameter. Mirrors the
+      # crate's `quirks::parse_pattern_as_lib::<R>`, whose type parameter
+      # is the leading argument
+      # ([src/quirks.rs:228-234](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#228-234)).
+      #
+      # regexp
+      # :   The regular expression type, as Quirks.parse_pattern takes it.
+      #
+      # init
+      # :   Ferro::Urlpattern::UrlPatternInit; anything else raises
+      #     `TypeError`.
+      #
+      # options
+      # :   UrlPatternOptions; anything else raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     pattern = Ferro::Urlpattern::Quirks.parse_pattern_as_lib(String, init, Ferro::Urlpattern::UrlPatternOptions.default)
+      #     url = Ferro::Url::Url.parse("https://example.com/users/1")
+      #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.groups # => {"id" => "1"}
+      def self.parse_pattern_as_lib: (::Ferro::Urlpattern::UrlPattern::regexp_class regexp, ::Ferro::Urlpattern::UrlPatternInit init, UrlPatternOptions options) -> ::Ferro::Urlpattern::UrlPattern
 
       # The input and the base URL as JavaScript gave them, which
       # Quirks.process_match_input answers beside the match input, so that

@@ -16,14 +16,19 @@ relies on is in `sig/`. Citations are `file:line` in urlpattern 0.6.0.
 
 Ruby holds the public API, and the extension a private `Native` module
 with three functions, `parse`, `pattern_from`, and
-`parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, and
-two wrapped classes: `Native::Pattern`, which holds a compiled
-`UrlPattern<regex::Regex>`, `UrlPattern<EcmaRegexp>`, or a
+`parse_constructor_string`, four more that reach `quirks::EcmaRegexp`, the
+`parser` module's, and two wrapped classes: `Native::Pattern`, which holds
+a compiled `UrlPattern<regex::Regex>`, `UrlPattern<EcmaRegexp>`, or a
 `UrlPattern<Held>` of a caller's own class, and the public
 `Quirks::EcmaRegexp`. Each of the three takes the regular expression type
 by name, `"Regex"` or `"EcmaRegexp"`, and runs the crate's generic code
-with that type. Values cross as plain Ruby values: an init as the Array
-of its nine fields, a component as an Array of its parts, and an error as
+with that type. `quirks.rs` holds the `quirks_` functions, which reach the
+rest of the crate's `quirks` module the same way: `parse_pattern` and
+`parse_pattern_as_lib` take the type as the three do, and the `From`
+conversions take the name Ruby gives the type a value's regular
+expressions hold (`Arguments.regexp_kind`). Values cross as plain Ruby
+values: an init as the Array of its nine fields, a component as an Array
+of its parts, a `quirks` value as the Array of its fields, and an error as
 the name of its variant with its payload, from which `Error.from_native`
 builds the exception.
 
@@ -150,13 +155,14 @@ and `InnerMatcher` from the public modules `component`, `matcher`, and
 `EcmaRegexp`, `UrlPatternInit`, `StringOrInit`,
 `process_construct_pattern_input`, `Inputs`, `process_match_input`,
 `MatchInput`, `parse_match_input`, `UrlPatternComponent`, `Matcher`,
-`InnerMatcher`, and the re-exports `Error` and `Component` from `quirks`, with `regex::Regex`,
-`EcmaRegexp`, or a caller's own class as `R`. These public items of urlpattern 0.6.0 remain unbound, as
-unfinished work, and each has an issue:
+`InnerMatcher`, `UrlPattern`, `parse_pattern`, `parse_pattern_as_lib`,
+and the re-exports `Error` and `Component` from `quirks`, with
+`regex::Regex`, `EcmaRegexp`, or a caller's own class as `R`. These public
+items of urlpattern 0.6.0 remain unbound, as unfinished work, and each has
+an issue:
 
 | Item | Citation |
 |---|---|
-| the rest of the `quirks` module: `UrlPattern`, and `parse_pattern` and `parse_pattern_as_lib` with their leading class argument | `src/quirks.rs:83-95`, `:207-234` |
 | `debug`, the crate's `Debug` text, for `Error`, `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/error.rs:6`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
 
 The public functions of the private modules `canonicalize_and_process`,

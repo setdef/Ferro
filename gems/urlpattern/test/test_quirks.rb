@@ -273,6 +273,59 @@ class TestQuirks < Minitest::Test
     assert_instance_of matcher_class, matcher_class.from(pattern(pathname: "/a").pathname.matcher)
   end
 
+  def test_parse_pattern_answers_each_component_as_text
+    root = pattern(pathname: "/users/:id/(\\d+)")
+    parsed = Quirks.parse_pattern(String, init(pathname: "/users/:id/(\\d+)"), Options.default)
+
+    assert_instance_of Quirks::UrlPattern, parsed
+    FIELDS.each { |field| assert_equal QComponent.from(root.to_h.fetch(field)), parsed.to_h.fetch(field), field }
+    assert parsed.has_regexp_groups
+    refute Quirks.parse_pattern(String, init(pathname: "/a"), Options.default).has_regexp_groups
+    assert_equal parsed, Quirks::UrlPattern.new(**parsed.to_h)
+    refute parsed.eql?(Quirks::UrlPattern.new(**parsed.to_h))
+  end
+
+  def test_parse_pattern_takes_every_regular_expression_type
+    init = init(pathname: "/(\\d+)")
+    ecma = Quirks.parse_pattern(Quirks::EcmaRegexp, init, Options.default.with(regex_syntax: Ferro::Urlpattern::RegexSyntax::EcmaScript))
+    caller = Quirks.parse_pattern(OnRegexp, init, Options.default)
+
+    assert_equal "^(?:\\/(\\d+))$", ecma.pathname.regexp_string
+    assert_equal "^(?:/(\\d+))$", caller.pathname.regexp_string
+    assert_raises(TypeError) { Quirks.parse_pattern(Object, init, Options.default) }
+  end
+
+  def test_parse_pattern_raises_the_crates_errors
+    assert_raises(Error::Parser) { Quirks.parse_pattern(String, init(pathname: "/:a/:a"), Options.default) }
+    failing = Class.new(OnRegexp) { define_singleton_method(:parse) { |*| raise Ferro::Urlpattern::Error, "no" } }
+    assert_raises(Error::RegExp) { Quirks.parse_pattern(failing, init(pathname: "/(\\d+)"), Options.default) }
+    assert_raises(TypeError) { Quirks.parse_pattern(String, quirks_init(pathname: "/a"), Options.default) }
+    assert_raises(TypeError) { Quirks.parse_pattern(String, init(pathname: "/a"), nil) }
+  end
+
+  def test_the_quirks_pattern_checks_its_fields
+    parsed = Quirks.parse_pattern(String, init(pathname: "/a"), Options.default)
+
+    assert_raises(TypeError) { parsed.with(pathname: pattern(pathname: "/a").pathname) }
+    assert_raises(TypeError) { parsed.with(has_regexp_groups: nil) }
+    assert_equal "/a", parsed.to_h.fetch(:pathname).pattern_string
+  end
+
+  def test_parse_pattern_as_lib_answers_the_roots_pattern_of_its_type
+    init = init(pathname: "/users/(\\d+)")
+    lib = Quirks.parse_pattern_as_lib(String, init, Options.default)
+    caller = Quirks.parse_pattern_as_lib(OnRegexp, init, Options.default)
+    ecma = Quirks.parse_pattern_as_lib(Quirks::EcmaRegexp, init, Options.default)
+
+    assert_instance_of Pattern, lib
+    assert_equal({ "0" => "7" }, lib.exec(init_input(pathname: "/users/7")).pathname.groups)
+    assert_instance_of OnRegexp, caller.pathname.regexp
+    assert caller.test(init_input(pathname: "/users/7"))
+    assert_instance_of Quirks::EcmaRegexp, ecma.pathname.regexp
+    assert_raises(Error::Parser) { Quirks.parse_pattern_as_lib(String, init(pathname: "/:a/:a"), Options.default) }
+    assert_raises(TypeError) { Quirks.parse_pattern_as_lib(Object, init, Options.default) }
+  end
+
   def test_the_re_exports_name_the_roots_classes
     assert_same Ferro::Urlpattern::Error, Quirks::Error
     assert_same Ferro::Urlpattern::Component, Quirks::Component

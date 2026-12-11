@@ -25,6 +25,10 @@ module Ferro
         private def self.from_native: (Native::quirks_component_parts parts) -> UrlPatternComponent
       end
 
+      class UrlPattern < Data
+        private def self.from_native: (Native::quirks_pattern_parts parts) -> UrlPattern
+      end
+
       module StringOrInit
         @fields: [::String] | [UrlPatternInit]
 

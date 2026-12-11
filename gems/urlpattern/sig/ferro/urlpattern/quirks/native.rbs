@@ -25,12 +25,18 @@ module Ferro
       # matcher, group_name_list]`.
       type quirks_component_parts = [String, String, quirks_matcher_parts, Array[String]]
 
+      # A `quirks::UrlPattern` as its eight components and
+      # `has_regexp_groups`.
+      type quirks_pattern_parts = [quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, quirks_component_parts, bool]
+
       def self.quirks_process_construct_pattern_input: (string_or_init_parts input, String? base_url) -> init_parts
       def self.quirks_process_match_input: (string_or_init_parts input, String? base_url_str) -> [match_input_parts, [string_or_init_parts, String?]]?
       def self.quirks_parse_match_input: (match_input_parts input) -> match_fields?
       def self.quirks_inner_matcher_from: (regexp_kind kind, inner_parts inner) -> quirks_inner_parts
       def self.quirks_matcher_from: (regexp_kind kind, matcher_parts matcher) -> quirks_matcher_parts
       def self.quirks_component_from: (regexp_kind kind, component_parts component) -> quirks_component_parts
+      def self.quirks_parse_pattern: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> quirks_pattern_parts
+      def self.quirks_parse_pattern_as_lib: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
     end
   end
 end

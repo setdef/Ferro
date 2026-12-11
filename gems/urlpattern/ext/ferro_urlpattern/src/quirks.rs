@@ -17,8 +17,9 @@ use urlpattern::quirks::{
 use urlpattern::UrlPatternMatchInput;
 
 use super::{
-    argument_error, collect_array, component_of, crate_call, guarded, init_value, inner_matcher_of,
-    kind_named, match_input_of, matcher_of, raise, Ecma, Held, Kind,
+    argument_error, caller, collect_array, component_of, crate_call, guarded, init_of, init_value,
+    inner_matcher_of, kind_named, kind_of, match_input_of, matcher_of, options_of, parse_as, raise,
+    Compiled, Ecma, Held, Kind,
 };
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
@@ -273,6 +274,81 @@ fn component_from(ruby: &Ruby, kind: RString, parts: RArray) -> Result<Value, Er
     }
 }
 
+/// A `quirks::UrlPattern` as the Array of its eight components, as
+/// `quirks_component_value` writes each, and `has_regexp_groups`.
+fn quirks_pattern_value(ruby: &Ruby, pattern: &quirks::UrlPattern) -> Value {
+    let values = collect_array(
+        ruby,
+        [
+            &pattern.protocol,
+            &pattern.username,
+            &pattern.password,
+            &pattern.hostname,
+            &pattern.port,
+            &pattern.pathname,
+            &pattern.search,
+            &pattern.hash,
+        ]
+        .into_iter()
+        .map(|component| quirks_component_value(ruby, component)),
+    );
+    // `push` fails only for a frozen Array, which this one is not.
+    let _ = values.push(pattern.has_regexp_groups);
+    values.as_value()
+}
+
+/// `Native.quirks_parse_pattern(regexp, init, syntax, ignore_case)`:
+/// `quirks::parse_pattern::<R>` for the regular expression type `regexp`
+/// names, answering the pattern as `quirks_pattern_value` writes it.
+fn parse_pattern(
+    ruby: &Ruby,
+    regexp: Value,
+    init: RArray,
+    syntax: RString,
+    ignore_case: bool,
+) -> Result<Value, Error> {
+    let init = init_of(ruby, init)?;
+    let options = options_of(ruby, &syntax.to_string()?, ignore_case)?;
+    let pattern = match kind_of(ruby, regexp)? {
+        Kind::Regex => crate_call(ruby, || quirks::parse_pattern::<Regex>(init, options)),
+        Kind::EcmaRegexp => crate_call(ruby, || quirks::parse_pattern::<Ecma>(init, options)),
+        Kind::Caller(class) => caller::in_call(ruby, class, || {
+            crate_call(ruby, || quirks::parse_pattern::<Held>(init, options))
+        }),
+    }?
+    .map_err(|error| raise(ruby, &error))?;
+    Ok(quirks_pattern_value(ruby, &pattern))
+}
+
+/// `Native.quirks_parse_pattern_as_lib(regexp, init, syntax, ignore_case)`:
+/// `quirks::parse_pattern_as_lib::<R>` for the regular expression type
+/// `regexp` names, answering `[pattern, components]` as `Native.parse`
+/// does.
+fn parse_pattern_as_lib(
+    ruby: &Ruby,
+    regexp: Value,
+    init: RArray,
+    syntax: RString,
+    ignore_case: bool,
+) -> Result<RArray, Error> {
+    let input = (
+        init_of(ruby, init)?,
+        options_of(ruby, &syntax.to_string()?, ignore_case)?,
+    );
+    match kind_of(ruby, regexp)? {
+        Kind::Regex => parse_as(ruby, input, quirks::parse_pattern_as_lib, Compiled::Regex),
+        Kind::EcmaRegexp => parse_as(
+            ruby,
+            input,
+            quirks::parse_pattern_as_lib,
+            Compiled::EcmaRegexp,
+        ),
+        Kind::Caller(class) => caller::in_call(ruby, class, || {
+            parse_as(ruby, input, quirks::parse_pattern_as_lib, Compiled::Caller)
+        }),
+    }
+}
+
 /// Defines the `quirks` functions on `native`.
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
@@ -290,5 +366,10 @@ pub fn define(native: RModule) -> Result<(), Error> {
     )?;
     native.define_singleton_method("quirks_matcher_from", function!(matcher_from, 2))?;
     native.define_singleton_method("quirks_component_from", function!(component_from, 2))?;
+    native.define_singleton_method("quirks_parse_pattern", function!(parse_pattern, 4))?;
+    native.define_singleton_method(
+        "quirks_parse_pattern_as_lib",
+        function!(parse_pattern_as_lib, 4),
+    )?;
     Ok(())
 }

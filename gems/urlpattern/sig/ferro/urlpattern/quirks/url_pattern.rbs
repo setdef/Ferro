@@ -1,0 +1,150 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+      # SPDX-SnippetComment: quirks::UrlPattern from urlpattern 0.6.0
+      #   src/quirks.rs:83-95
+      #++
+
+      # A parsed pattern with each component's regular expression as text,
+      # as Quirks.parse_pattern answers it.
+      #
+      # A browser's `URLPattern` compiles and runs the regular expressions
+      # with its own engine, and reports whether the pattern has a regexp
+      # group, so it needs from the crate each component as text and that
+      # one flag, not a compiled Ferro::Urlpattern::UrlPattern. The value is
+      # frozen with nine fields: #protocol, #username, #password,
+      # #hostname, #port, #pathname, #search, and #hash, each a
+      # Quirks::UrlPatternComponent, and #has_regexp_groups. The field
+      # `hash` is a member, but its reader is Ruby's `hash`, which Hash and
+      # Set call, so read it with `to_h.fetch(:hash)`. Two patterns are `==`
+      # when their fields are, and `eql?` and `hash` are Ruby's identity, as
+      # the crate derives no `Hash`. Mirrors the crate's
+      # `quirks::UrlPattern`
+      # ([src/quirks.rs:83-95](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#83-95)).
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/(\\d+)")
+      #     pattern = Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default)
+      #     pattern.has_regexp_groups # => true
+      #     pattern.to_h.fetch(:hash).pattern_string # => "*"
+      class UrlPattern < Data
+        include HashByIdentity
+
+        # A new pattern. A component that is no Quirks::UrlPatternComponent
+        # raises `TypeError`, a Ferro::Urlpattern::Component included, and
+        # so does a `has_regexp_groups` that is neither `true` nor `false`.
+        #
+        # protocol, username, password, hostname, port, pathname, search, hash
+        # :   Quirks::UrlPatternComponent.
+        #
+        # has_regexp_groups
+        # :   `true` or `false`.
+        #
+        # ### Example
+        #
+        #     source = Ferro::Urlpattern::Quirks.parse_pattern(String, Ferro::Urlpattern::UrlPatternInit.default,
+        #       Ferro::Urlpattern::UrlPatternOptions.default)
+        #     Ferro::Urlpattern::Quirks::UrlPattern.new(**source.to_h) == source # => true
+        def self.new: (protocol: UrlPatternComponent, username: UrlPatternComponent, password: UrlPatternComponent, hostname: UrlPatternComponent, port: UrlPatternComponent, pathname: UrlPatternComponent, search: UrlPatternComponent, hash: UrlPatternComponent, has_regexp_groups: bool) -> UrlPattern
+
+        # The protocol's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(protocol: "https")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).protocol.pattern_string
+        #     # => "https"
+        attr_reader protocol: UrlPatternComponent
+
+        # The username's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(username: "ann")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).username.pattern_string
+        #     # => "ann"
+        attr_reader username: UrlPatternComponent
+
+        # The password's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(password: "pw")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).password.pattern_string
+        #     # => "pw"
+        attr_reader password: UrlPatternComponent
+
+        # The hostname's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(hostname: "example.com")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).hostname.pattern_string
+        #     # => "example.com"
+        attr_reader hostname: UrlPatternComponent
+
+        # The port's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(port: "8080")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).port.pattern_string
+        #     # => "8080"
+        attr_reader port: UrlPatternComponent
+
+        # The pathname's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.pattern_string
+        #     # => "/a"
+        attr_reader pathname: UrlPatternComponent
+
+        # The search string's component. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(search: "q=*")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).search.pattern_string
+        #     # => "q=*"
+        attr_reader search: UrlPatternComponent
+
+        # Ruby's `hash`, which Hash and Set call. The crate's `hash` field,
+        # the fragment's component, is a member: `new`, `with`, `to_h`, and
+        # pattern matching name it, and `to_h.fetch(:hash)` reads it. `eql?`
+        # and `hash` are Ruby's identity.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(hash: "top")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).to_h.fetch(:hash).pattern_string
+        #     # => "top"
+        def hash: () -> Integer
+
+        # Whether a component of the pattern has a group written as a
+        # regular expression. Mirrors the crate's field, which
+        # UrlPattern#has_regexp_groups computes for a compiled pattern.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(\\d+)")
+        #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).has_regexp_groups
+        #     # => true
+        attr_reader has_regexp_groups: bool
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
