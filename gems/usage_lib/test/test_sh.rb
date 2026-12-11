@@ -9,7 +9,7 @@ require "test_helper"
 require "fileutils"
 require "tmpdir"
 
-# Running a run= script (usage-lib 7.5.0 src/sh.rs).
+# Running a run= script (usage-lib 7.6.0 src/sh.rs).
 class TestSh < Minitest::Test
   include UsageSuite
 
@@ -18,7 +18,7 @@ class TestSh < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.5.0's sh, src/sh.rs:216-269
+  # SPDX-SnippetComment: tests of usage-lib 7.6.0's sh, src/sh.rs:216-269
 
   def test_sh_reports_non_utf8_output_instead_of_panicking
     error = assert_raises(U::Error::UsageErr::ShellError) { S.sh(ruby("STDOUT.binmode.write(255.chr)")) }
@@ -44,7 +44,7 @@ class TestSh < Minitest::Test
   end
 
   def test_sh_exposes_the_usage_version
-    assert_equal "7.5.0", S.sh(ruby(%(print ENV.fetch("__USAGE"))))
+    assert_equal "7.6.0", S.sh(ruby(%(print ENV.fetch("__USAGE"))))
   end
 
   # SPDX-SnippetEnd

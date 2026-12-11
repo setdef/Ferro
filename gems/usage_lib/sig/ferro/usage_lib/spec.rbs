@@ -188,7 +188,7 @@ module Ferro
       attr_accessor disable_help: bool?
       # The oldest release of usage-lib the spec says it needs, from
       # `min_usage_version`, or `nil`. Reading a spec that asks for a release
-      # newer than 7.5.0 still succeeds: usage-lib writes a warning to its log,
+      # newer than 7.6.0 still succeeds: usage-lib writes a warning to its log,
       # which a Ruby program does not see. Mirrors the field
       # `Spec::min_usage_version`
       # ([src/spec/mod.rs:142](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#142)).

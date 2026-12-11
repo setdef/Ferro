@@ -42,14 +42,14 @@ module Ferro
   #
   # In this documentation, "usage" is the project and its spec format, "the
   # usage CLI" is its command-line program, and "usage-lib" is the Rust
-  # library this gem binds: usage-lib 7.5.0, the library behind the usage
+  # library this gem binds: usage-lib 7.6.0, the library behind the usage
   # CLI, which Rust code imports as `usage`. A Rust crate is a library, as a
   # gem is. This release of the gem builds with exactly that version.
   #
   # *   The crate's documentation:
-  #     [docs.rs/usage-lib/7.5.0/usage](https://docs.rs/usage-lib/7.5.0/usage/)
+  #     [docs.rs/usage-lib/7.6.0/usage](https://docs.rs/usage-lib/7.6.0/usage/)
   # *   Its source:
-  #     [docs.rs/crate/usage-lib/7.5.0/source](https://docs.rs/crate/usage-lib/7.5.0/source/)
+  #     [docs.rs/crate/usage-lib/7.6.0/source](https://docs.rs/crate/usage-lib/7.6.0/source/)
   # *   The spec format, which usage's site describes:
   #     [usage.jdx.dev/spec](https://usage.jdx.dev/spec/)
   #
@@ -64,8 +64,8 @@ module Ferro
   # and the class Error those of `usage::error`.
   #
   # An entry that mirrors an item of usage-lib links to that item's file and
-  # lines at usage-lib 7.5.0, such as
-  # [src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#781-797)
+  # lines at usage-lib 7.6.0, such as
+  # [src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#781-797)
   # for Parser#parse, and then says what a Ruby caller sees that a Rust
   # caller would not.
   #

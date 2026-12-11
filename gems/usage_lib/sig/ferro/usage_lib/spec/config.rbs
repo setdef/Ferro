@@ -266,7 +266,7 @@ module Ferro
           # ([src/spec/config.rs:239](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/config.rs#239)).
           attr_accessor scope: SpecConfigFileScope
           # The format, when the extension does not say: "toml", "json",
-          # "yaml": a String, or `nil`. Mirrors the field
+          # "yaml", "kdl": a String, or `nil`. Mirrors the field
           # `SpecConfigFile::format`
           # ([src/spec/config.rs:241](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/config.rs#241)).
           attr_accessor format: String?

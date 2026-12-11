@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Shell completion scripts (usage-lib 7.5.0 src/complete/).
+# Shell completion scripts (usage-lib 7.6.0 src/complete/).
 class TestComplete < Minitest::Test
   include UsageSuite
 
@@ -22,8 +22,8 @@ class TestComplete < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.5.0's complete, src/complete/mod.rs:92-107,
-  #   bash.rs:268-307, fish.rs:165-232, zsh.rs:271-310, nu.rs:109-140, and
+  # SPDX-SnippetComment: tests of usage-lib 7.6.0's complete, src/complete/mod.rs:92-107,
+  #   bash.rs:268-307, fish.rs:165-232, zsh.rs:49 and :271-310, nu.rs:109-140, and
   #   powershell.rs:92-123, whose snapshot files the crate's package leaves out,
   #   so these check what each script must hold
 
@@ -50,6 +50,18 @@ class TestComplete < Minitest::Test
       assert_includes embedded, "plugin-1", shell
       refute_equal by_command, embedded, shell
     end
+  end
+
+  # A zsh completion script skips inserting the values' longest common prefix
+  # when any insert text holds a quote, not only when one starts with a quote.
+  def test_zsh_skips_the_common_prefix_when_an_insert_holds_a_quote_anywhere
+    menu_test = %([[ "${parts[3]}" == *"'"* ]] && needs_menu=1)
+    init = C.complete_init("zsh", "usage")
+    by_command = C.complete(options("zsh", usage_cmd: "mycli complete --usage"))
+    embedded = C.complete(options("zsh", spec: spec(KITCHEN_SINK)))
+
+    [init, by_command, embedded].each { |script| assert_includes script, menu_test }
+    [init, by_command, embedded].each { |script| refute_includes script, %([[ "${parts[3]}" == "'"* ]]) }
   end
 
   def test_complete_fish_spec_escapes_backslashes

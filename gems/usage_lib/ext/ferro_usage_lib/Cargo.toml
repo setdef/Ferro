@@ -44,7 +44,7 @@ unstable_choices_env = ["usage-lib/unstable_choices_env"]
 # the dependency line, so no option leaves it out: it implements miette's
 # Diagnostic for UsageErr, which the gem binds. Its clap feature reads clap's
 # Command, which only Rust reaches (cargo-features.md).
-usage-lib = { version = "=7.5.0", default-features = false, features = ["miette"] }
+usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
 # miette's traits and types, to call the Diagnostic methods that usage-lib's
 # miette feature implements. usage-lib re-exports none of them, and the
 # version and features are the ones usage-lib's feature already builds, so
