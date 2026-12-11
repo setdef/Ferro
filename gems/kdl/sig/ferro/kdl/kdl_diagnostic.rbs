@@ -68,7 +68,7 @@ module Ferro
       # starts at byte 12, and at character 9:
       #
       #     "Best🎊est 1asdf 2".byteslice(12...17) # => "1asdf"
-      #     "Best🎊est 1asdf 2"[12...17]           # => "1asdf 2"
+      #     "Best🎊est 1asdf 2"[12...17]           # => "df 2"
       attr_reader span: Range[Integer]
 
       # The message for the error itself, or `nil`. A diagnostic with no

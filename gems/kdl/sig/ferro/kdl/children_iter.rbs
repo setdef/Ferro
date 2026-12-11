@@ -27,7 +27,7 @@ module Ferro
     # ### Example
     #
     #     items = Ferro::Kdl::KdlNode.parse("a { b; c; }").iter_children
-    #     items.next.to_s # => "b;"
+    #     items.next.to_s # => " b;"
     #     items.debug.start_with?("ChildrenIter(") # => true
     class ChildrenIter < Enumerator[KdlNode, void]
       @native: Native::Node
@@ -49,7 +49,7 @@ module Ferro
       # ### Example
       #
       #     items = Ferro::Kdl::KdlNode.parse("a { b; c; }").iter_children
-      #     items.next.to_s # => "b;"
+      #     items.next.to_s # => " b;"
       def next: () -> KdlNode
 
       # The item #next would return, which stays to come, or

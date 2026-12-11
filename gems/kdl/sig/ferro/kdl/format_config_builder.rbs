@@ -101,8 +101,9 @@ module Ferro
       #
       # indent
       # :   A String, read as UTF-8 text
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)), or `nil`.
-      #     Raises TypeError for another class.
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)), or `nil`. Raises
+      #     TypeError for another class.
       #
       # Mirrors `FormatConfigBuilder::maybe_indent`
       # ([src/fmt.rs:72-84](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#72-84)).
@@ -118,8 +119,9 @@ module Ferro
       #
       # indent
       # :   A String, read as UTF-8 text
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises
-      #     TypeError for another class.
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises TypeError
+      #     for another class.
       #
       # Mirrors `FormatConfigBuilder::indent`
       # ([src/fmt.rs:86-90](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#86-90)).

@@ -21,10 +21,10 @@ module Ferro
     # A reader answers
     # a frozen copy of the node, as Rust's `&KdlNode` can be read and not
     # changed through, and every reader of a node answers a frozen copy in
-    # turn ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed node is your
-    # own and not frozen, and the methods named `set_*`, `clear*`,
-    # `autoformat*`, and #ensure_v2 change it in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
+    # turn ([the Readers section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Readers)). A
+    # parsed node is your own and not frozen, and the methods named `set_*`,
+    # `clear*`, `autoformat*`, and #ensure_v2 change it in place ([the Changes
+    # section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Changes)).
     #
     # Mirrors the crate's `KdlNode`
     # ([src/node.rs:18-30](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#18-30)).
@@ -45,7 +45,8 @@ module Ferro
       # name
       # :   What KdlIdentifier.from takes: a String, or a KdlIdentifier.
       #     Raises TypeError for another class
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
       #
       # Mirrors `KdlNode::new`
       # ([src/node.rs:56](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#56)).
@@ -62,12 +63,13 @@ module Ferro
       # The crate's `parse` reads KDL version 2.0.0, so this is the same as
       # KdlNode.from_str, unless the gem was built with the crate's
       # `v1-fallback` feature
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads
-      # KDL version 2.0.0 and, where that fails, KDL version 1.0.0, as
-      # KdlNode.parse_v1 does, which costs the memory that call does
-      # ([v1](rdoc-ref:Ferro::Kdl@v1)); where neither version reads the text,
-      # the error is KDL 2's, whatever the text looks like. The text is one
-      # node, with the spaces and comments around it.
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads KDL
+      # version 2.0.0 and, where that fails, KDL version 1.0.0, as
+      # KdlNode.parse_v1 does, which costs the memory that call does ([the v1
+      # section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@v1)); where neither version
+      # reads the text, the error is KDL 2's, whatever the text looks like. The
+      # text is one node, with the spaces and comments around it.
       #
       # Raises KdlError for text that is not one KDL node, with a
       # KdlDiagnostic for each fault. Called on a subclass, it answers an
@@ -75,7 +77,8 @@ module Ferro
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call runs with Ruby's global VM lock released, as
       # KdlDocument.parse does.
@@ -122,8 +125,9 @@ module Ferro
       #
       # name
       # :   String or KdlIdentifier, as KdlIdentifier.from takes them
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
-      #     TypeError for another class.
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)). Raises TypeError for
+      #     another class.
       #
       # Raises FrozenError on a frozen node, such as one a reader answered.
       #
@@ -219,7 +223,8 @@ module Ferro
       #
       # Raises FrozenError on a frozen node. The children it replaces are
       # freed as the crate frees them, recursively, on a large stack when the
-      # node nests deeply ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      # node nests deeply ([the Limits section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)).
       #
       # Mirrors `KdlNode::set_children`
       # ([src/node.rs:231](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#231)).
@@ -401,8 +406,9 @@ module Ferro
       # key
       # :   String, Integer, or NodeKey: the values the crate's `From` impls
       #     for `NodeKey` take, converted as NodeKey.from converts them
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). A negative
-      #     Integer raises RangeError, and any other class TypeError.
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)). A negative Integer
+      #     raises RangeError, and any other class TypeError.
       #
       # Mirrors `KdlNode::entry`
       # ([src/node.rs:154](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#154)).
@@ -435,8 +441,8 @@ module Ferro
       # does.
       #
       # While the block runs, a change to the node raises RuntimeError
-      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
-      # FrozenError on a frozen node.
+      # ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)). With
+      # a block, raises FrozenError on a frozen node.
       #
       # Mirrors `KdlNode::name_mut`
       # ([src/node.rs:77](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#77)).
@@ -753,8 +759,8 @@ module Ferro
       #     object that does not answer `call` TypeError.
       #
       # While the block runs, a change to the node raises RuntimeError
-      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). A block that raises
-      # removes nothing. Raises FrozenError on a frozen node.
+      # ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)). A
+      # block that raises removes nothing. Raises FrozenError on a frozen node.
       #
       # Mirrors `KdlNode::retain`
       # ([src/node.rs:727](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#727)).
@@ -951,9 +957,10 @@ module Ferro
       # Ruby's global VM lock released, as KdlDocument#to_s does. Raises
       # RangeError, with the text `Formatting argument out of range`, where
       # kdl would panic: for a node without format 16,385 levels below this
-      # one, as [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
-      # describes, which also gives the memory a deep node without format
-      # takes to print.
+      # one, as [the Printing section of
+      # Ferro::Kdl::KdlDocument](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
+      # describes, which also gives the memory a deep node without format takes
+      # to print.
       #
       # Mirrors the crate's `Display` for `KdlNode`
       # ([src/node.rs:820-824](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#820-824)).

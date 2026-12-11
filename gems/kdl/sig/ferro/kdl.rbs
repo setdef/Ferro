@@ -24,7 +24,8 @@ module Ferro
   # the spacing, and the way each number was written. The kdl crate does
   # that: it parses a document into a tree that remembers its formatting, so
   # printing the tree gives the text back byte for byte. This module binds
-  # the crate one to one ([The kdl crate](rdoc-ref:Ferro::Kdl@The+kdl+crate)).
+  # the crate one to one ([the kdl crate section of
+  # Ferro::Kdl](rdoc-ref:Ferro::Kdl@The+kdl+crate)).
   #
   # This release reads and prints a document, raises KdlError, with each
   # fault's position, for text that is not one, reads a document's nodes
@@ -35,8 +36,9 @@ module Ferro
   # crate's identifier type, KdlIdentifier, reads a document as Ruby's
   # data, Hashes, Arrays, and scalars, or as a type described in serde's
   # data model (De), and writes either as KDL (Se). It makes a document, a node, or an entry from nothing with the
-  # crate's constructors, and formats a document by a FormatConfig. [What
-  # the gem binds](rdoc-ref:Ferro::Kdl@What+the+gem+binds) lists each item.
+  # crate's constructors, and formats a document by a FormatConfig. [The "What
+  # the gem binds" section of
+  # Ferro::Kdl](rdoc-ref:Ferro::Kdl@What+the+gem+binds) lists each item.
   #
   # ### Example
   #
@@ -87,23 +89,22 @@ module Ferro
   # `keep_format`, `ensure_v2`, KdlNode#clear_children, and KdlNode#clear;
   # the `&mut` accessors of a document, a node, and an entry, such as
   # KdlDocument#nodes_mut, KdlNode#entries_mut, and KdlEntry#value_mut
-  # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)); KdlNode#push, KdlNode#insert,
-  # KdlNode#remove, KdlNode#retain, KdlNode#sort_by, KdlNode#sort_by_key,
-  # and KdlNode#[]=; KdlNode#iter_mut and KdlNode#iter_children_mut, with
-  # EntryIterMut and ChildrenIterMut;
+  # ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows));
+  # KdlNode#push, KdlNode#insert, KdlNode#remove, KdlNode#retain,
+  # KdlNode#sort_by, KdlNode#sort_by_key, and KdlNode#[]=; KdlNode#iter_mut and
+  # KdlNode#iter_children_mut, with EntryIterMut and ChildrenIterMut;
   # KdlEntry.from; the constructors KdlDocument.new, KdlDocument.default,
-  # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop;
-  # KdlDocumentFormat, KdlNodeFormat, and KdlEntryFormat; FormatConfig and
-  # FormatConfigBuilder; KdlValue, with its five variants; KdlIdentifier;
-  # NodeKey; the crate's `de` module, which reads a document as Ruby's
-  # data or as a type described in serde's data model (De.from_str and
-  # De::Error, with De::Error.from, De::Error.new, and the constructors that
-  # serde's `de::Error` trait provides); and its `se` module, which writes
-  # either as KDL (Se.to_string, Se.to_document, and Se::Error, with
-  # Se::Error.new). The crate's `Debug` text is `debug` on each type that
-  # has one. The methods of miette's `Diagnostic` trait, which kdl
-  # implements for KdlError, KdlDiagnostic, and De::Error, are `code`,
-  # `severity`, `help`, `url`, `source_code`, `labels`, `related`, and
+  # KdlNode.new, KdlEntry.new, and KdlEntry.new_prop; KdlDocumentFormat,
+  # KdlNodeFormat, and KdlEntryFormat; FormatConfig and FormatConfigBuilder;
+  # KdlValue, with its five variants; KdlIdentifier; NodeKey; the crate's `de`
+  # module, which reads a document as Ruby's data or as a type described in
+  # serde's data model (De.from_str and De::Error, with De::Error.from,
+  # De::Error.new, and the constructors that serde's `de::Error` trait
+  # provides); and its `se` module, which writes either as KDL (Se.to_string,
+  # Se.to_document, and Se::Error, with Se::Error.new). The crate's `Debug` text
+  # is `debug` on each type that has one. The methods of miette's `Diagnostic`
+  # trait, which kdl implements for KdlError, KdlDiagnostic, and De::Error, are
+  # `code`, `severity`, `help`, `url`, `source_code`, `labels`, `related`, and
   # `diagnostic_source` on each of the three. std's `Error` trait, which kdl
   # implements for KdlError, KdlDiagnostic, De::Error, and Se::Error, is
   # `source`, and the deprecated `description`, on each, and the deprecated
@@ -115,7 +116,8 @@ module Ferro
   # document between the versions with `v1_to_v2`, `v2_to_v1`, and
   # `ensure_v1`, and built with `v1-fallback`, every `parse` falls back to
   # KDL version 1.0.0 where KDL version 2.0.0 fails
-  # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+  # ([the Cargo features section of
+  # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)).
   #
   # Not bound: the six `From` impls that a build with `v1` has from kdl
   # 4.7.1's types, such as the one for its `KdlDocument`. kdl does not
@@ -135,7 +137,8 @@ module Ferro
   #     `KdlError` is the exception class KdlError, since the crate returns
   #     it as an error.
   # *   `&str` and `String`: a String, read as UTF-8 text
-  #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+  #     ([the Text arguments section of
+  #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
   # *   `Display`, Rust's trait for a value's text: `to_s`. `Debug`, the text
   #     Rust's `{:?}` prints: `debug` answers it exactly, formatted by Rust,
   #     and `inspect` stays Ruby's.
@@ -165,41 +168,45 @@ module Ferro
   #     `Exception#cause`, which the gem does not override.
   # *   An enum with data in its variants, such as the crate's `KdlValue`:
   #     a module that a class per variant includes, with a field by position
-  #     ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and a frozen
-  #     constant for a variant without one (KdlValue::Null).
+  #     ([the Tuple variants section of
+  #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants)), and a frozen constant
+  #     for a variant without one (KdlValue::Null).
   # *   `PartialOrd` without `Ord`, an ordering that two values may not have:
   #     `<=>`, which answers `nil` for such a pair, and `<`, `<=`, `>`, and
   #     `>=`, which answer `false` for it, with no Comparable.
   # *   A parameter of the type `impl Into<T>`, where `T` is one of the crate's
   #     types: the Ruby values that `T`'s `From` impls stand for
-  #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+  #     ([the Conversions section of
+  #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
   # *   A public-field struct, such as the crate's `KdlDiagnostic`: a `Data`
   #     class, which gives each field a reader.
   # *   A `&` reference into a document, which Rust code reads and cannot
   #     change through, as `nodes()` and `children()` answer: a frozen copy
-  #     ([Readers](rdoc-ref:Ferro::Kdl@Readers)).
+  #     ([the Readers section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Readers)).
   # *   A builder whose methods take `mut self` and answer `Self`, such as
   #     the crate's `FormatConfigBuilder`: an object whose methods change it
   #     and answer it, so a chain reads as Rust's does, and whose last
   #     method, `build`, uses it up.
   # *   A method that takes `&mut self` and answers `()`, such as
   #     `set_name` or `autoformat`: a method that changes the receiver in
-  #     place and answers `nil` ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
+  #     place and answers `nil` ([the Changes section of
+  #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Changes)).
   # *   A method that answers a `&mut` reference into a value, such as
   #     `entries_mut()`: a method that takes a block, lends it the place,
   #     and stores what the block changed or answered
-  #     ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)).
+  #     ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)).
   # *   `Index`, Rust's `node[0]` and `node["key"]`: KdlNode#[], which
   #     raises IndexError or KeyError where the crate panics.
   # *   Cargo features, options chosen when the crate compiles: the crate's
   #     `span` and `serde` are built in, and `v1` and `v1-fallback` are
   #     offered at install
-  #     ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+  #     ([the Cargo features section of
+  #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)).
   # *   A panic, Rust's crash: the gem catches it and raises Error
   #     (`kdl panicked: ...`), which you can rescue, and the process goes on.
   # *   `Send` and `Sync`, a type's safety across threads: a KdlDocument or
-  #     a KdlNode can be shared with another Ractor ([Threads and
-  #     Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+  #     a KdlNode can be shared with another Ractor ([the Threads and Ractors
+  #     section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
   #
   # ## Readers
   #
@@ -215,8 +222,8 @@ module Ferro
   #
   # A copy reads the document as it was when the reader ran. What a parse
   # answers is your own and not frozen. A frozen copy can be shared with
-  # another Ractor ([Threads and
-  # Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+  # another Ractor ([the Threads and Ractors section of
+  # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
   #
   # A reader answers the crate's type, such as KdlNode or KdlDocument, even
   # on an instance of a subclass, while KdlNode.parse and KdlEntry.parse
@@ -252,7 +259,7 @@ module Ferro
   # A change keeps Ruby's global VM lock. One that recurses over the levels
   # of a document, such as KdlDocument#autoformat, runs on a thread with a
   # large stack when the document nests deeply, as printing does
-  # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+  # ([the Limits section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)).
   #
   # ## Borrows
   #
@@ -460,8 +467,8 @@ module Ferro
   # :   A change to a document, a node, or an entry while it lends a place
   #     to the block of one of its `&mut` accessors, such as
   #     KdlNode#entries_mut
-  #     ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)), from any thread. The
-  #     message names the accessor.
+  #     ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)), from
+  #     any thread. The message names the accessor.
   #
   # IndexError
   # :   KdlNode#[] and KdlNode#[]= with an Integer the node has no argument
@@ -515,12 +522,13 @@ module Ferro
   # Arrays without recursion, so a Ruby thread holds data nested as deeply.
   # A read that would go round a type without end stops where that stack
   # runs short and raises ArgumentError
-  # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
-  # Se walks Ruby's data without recursion and writes it on that stack too,
-  # which holds about 225,000 levels of nested Hashes on macOS; data nested
-  # more deeply raises ArgumentError, `kdl writes the value deeper than the
-  # stack holds`. Se.to_string raises RangeError for data more than 16,384
-  # levels deep, which the crate cannot print.
+  # ([the Reading into a type section of
+  # Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)). Se walks
+  # Ruby's data without recursion and writes it on that stack too, which holds
+  # about 225,000 levels of nested Hashes on macOS; data nested more deeply
+  # raises ArgumentError, `kdl writes the value deeper than the stack holds`.
+  # Se.to_string raises RangeError for data more than 16,384 levels deep, which
+  # the crate cannot print.
   #
   # A large FormatConfig#indent_level makes a formatting call write the
   # indent that many times for each line, so it uses memory in proportion
@@ -606,9 +614,10 @@ module Ferro
   #
   # Text in KDL 1 that `parse` or De.from_str reads this way costs what `parse_v1` costs,
   # memory in proportion to the square of its nesting depth, so size text
-  # you do not trust by that ([v1](rdoc-ref:Ferro::Kdl@v1)); a text KDL 2
-  # reads costs what it did, and text that both versions read is read as
-  # KDL 2. A precompiled gem carries the defaults, and does not have it.
+  # you do not trust by that ([the v1 section of
+  # Ferro::Kdl](rdoc-ref:Ferro::Kdl@v1)); a text KDL 2 reads costs what it did,
+  # and text that both versions read is read as KDL 2. A precompiled gem carries
+  # the defaults, and does not have it.
   #
   # ## Licenses
   #
@@ -628,8 +637,9 @@ module Ferro
     # the extension was compiled with, a frozen Array of frozen Strings
     # named as the crate names them: `[]`, `["v1"]`, or
     # `["v1", "v1-fallback"]`, since `v1-fallback` implies `v1`
-    # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). The crate's
-    # `span` and `serde` are built into every copy and are not listed.
+    # ([the Cargo features section of
+    # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)). The crate's `span` and
+    # `serde` are built into every copy and are not listed.
     #
     # A process loads one build of the gem, so the choice is the app's, made
     # when it installs. Code that needs KDL 1 checks this when it loads.

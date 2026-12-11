@@ -84,9 +84,10 @@ module Ferro
       # each line it formats, so the call uses memory in proportion to the
       # level times the indent's length, and with an empty #indent it
       # repeats nothing that many times, which runs a long time for a
-      # large level ([Limits](rdoc-ref:Ferro::Kdl@Limits)). A level that kdl
-      # cannot add one to for the children of a node is refused with
-      # RangeError, since the crate panics there.
+      # large level ([the Limits section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)). A level that kdl cannot add
+      # one to for the children of a node is refused with RangeError, since the
+      # crate panics there.
       #
       # Mirrors the crate's field `indent_level`
       # ([src/fmt.rs:8-11](https://docs.rs/crate/kdl/6.7.1/source/src/fmt.rs#8-11)).
@@ -120,9 +121,10 @@ module Ferro
       def indent: () -> String
 
       # Sets #indent to a String, read as UTF-8 text
-      # ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises
-      # TypeError for another class, and changes nothing. Raises FrozenError
-      # on a frozen config.
+      # ([the Text arguments section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)). Raises TypeError for
+      # another class, and changes nothing. Raises FrozenError on a frozen
+      # config.
       #
       # ### Example
       #

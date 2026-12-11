@@ -23,7 +23,8 @@ module Ferro
     # the crate reads the shape of each part from the document itself, and
     # the answer is Ruby's data. Called with a type first, it fits the
     # document to that type, as the crate does for a Rust caller
-    # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
+    # ([the Reading into a type section of
+    # Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
     #
     # KDL tells arguments, properties, and children apart, and Ruby's data
     # does not, so the mapping to Ruby's data is the crate's best effort:
@@ -75,9 +76,9 @@ module Ferro
     # Rust types, so you describe the type in serde's data model, the kinds
     # through which serde reads and writes every Rust type: a struct is a
     # Data class with a type for each member, a sequence an Array, and so on
-    # ([Types](rdoc-ref:Ferro::Kdl::De@Types)). The crate then fits each
-    # node to the kind the type asks for, and raises Error, with the
-    # position of the node or the value, where one does not fit.
+    # ([the Types section of Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Types)).
+    # The crate then fits each node to the kind the type asks for, and raises
+    # Error, with the position of the node or the value, where one does not fit.
     #
     #     Config = Data.define(:name, :port)
     #     Ferro::Kdl::De.from_str([:struct, Config, {name: :string, port: :u16}], "name my-app\nport 8080")
@@ -196,7 +197,7 @@ module Ferro
     # raises ArgumentError, naming the cycle the read went round. A document
     # the crate reads to an end reads in full, as deep as the crate's parse
     # reaches, since the parse takes more stack a level than the read
-    # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+    # ([the Limits section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)).
     #
     # serde takes a struct's, an enum's, and each field's and variant's name
     # as text that lives as long as the program, so the gem keeps each
@@ -214,7 +215,7 @@ module Ferro
       type value = Hash[String, value] | Array[value] | String | Integer | Float | bool | nil
 
       # A type in serde's data model, as De.from_str and Se take it
-      # ([Types](rdoc-ref:Ferro::Kdl::De@Types)).
+      # ([the Types section of Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Types)).
       type serde_type = Symbol | Array[serde_type | String | singleton(::Data) | Hash[Symbol, serde_type]]
 
       # A value of a type in serde's data model, as De.from_str answers it
@@ -222,13 +223,15 @@ module Ferro
       type datum = Hash[datum, datum] | Array[datum] | String | Integer | Float | bool | Symbol | ::Data | nil
 
       # serde's `Unexpected`, as Error.invalid_type and Error.invalid_value
-      # take it ([What serde received](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
+      # take it ([the What serde received section of
+      # Ferro::Kdl::De::Error](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
       type unexpected = Symbol | Hash[Symbol, bool | Integer | Float | String]
 
       # Reads a KDL document as Ruby's data, by the mapping this module
       # describes ([De](rdoc-ref:Ferro::Kdl::De)), or, given a type first,
       # as a value of that type
-      # ([Reading into a type](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
+      # ([the Reading into a type section of
+      # Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Reading+into+a+type)).
       #
       # Without a type, the answer is always a Hash, which is empty for a
       # document with no nodes. Every Hash, Array, and String in it is new and yours to
@@ -250,23 +253,27 @@ module Ferro
       # raises Error in every other build. Reading KDL 1 costs memory in
       # proportion to the square of the nesting depth, about 0.5 KB times
       # the depth squared, so size text you do not trust by memory
-      # ([v1-fallback](rdoc-ref:Ferro::Kdl@v1-fallback)).
+      # ([the v1-fallback section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@v1-fallback)).
       #
       # type
       # :   The type to read, in serde's data model
-      #     ([Types](rdoc-ref:Ferro::Kdl::De@Types)). `:any` reads Ruby's
+      #     ([the Types section of
+      #     Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Types)). `:any` reads Ruby's
       #     data, as no type does. A description serde lacks raises
       #     ArgumentError or TypeError before the text is read.
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call parses and reads the document with Ruby's global VM lock
       # released, so other threads run while a long document is read, and
       # on a thread with a large stack, so it reads a document as deep as a
-      # parse can ([Limits](rdoc-ref:Ferro::Kdl@Limits)). It builds the Ruby
-      # values after that, with the lock held.
+      # parse can ([the Limits section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)). It builds the Ruby values
+      # after that, with the lock held.
       #
       # Mirrors the crate's `de::from_str`
       # ([src/de.rs:395-406](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#395-406)),
@@ -544,7 +551,8 @@ module Ferro
       # :   What was received, as serde's `Unexpected` enum, which kdl does
       #     not re-export: the Symbol of a variant that holds nothing, or a
       #     Hash of one pair from the Symbol of a variant to what it holds
-      #     ([unexpected](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
+      #     ([the What serde received section of
+      #     Ferro::Kdl::De::Error](rdoc-ref:Ferro::Kdl::De::Error@What+serde+received)).
       #
       # exp
       # :   String, what was expected, as Error.invalid_length takes it.

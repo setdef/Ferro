@@ -22,8 +22,9 @@ module Ferro
     # sequence, `nil` serde's `None`, and a String, an Integer, a Float,
     # `true`, and `false` the scalars. Given a type first, it hands the
     # crate the kinds the type names
-    # ([Writing a type](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). What each
-    # kind of Ruby's data becomes is the crate's choice:
+    # ([the Writing a type section of
+    # Ferro::Kdl::Se](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). What each kind
+    # of Ruby's data becomes is the crate's choice:
     #
     # *   At the top, a Hash is a node for each key, in the Hash's order, an
     #     Array a node named `-` for each item, and a scalar one `-` node.
@@ -75,11 +76,11 @@ module Ferro
     # which kind each part is, a struct, an enum's variant, a tuple, a
     # number of some width. Give Se a type first, described in serde's data
     # model as De.from_str takes one
-    # ([Types](rdoc-ref:Ferro::Kdl::De@Types)), and the value of that type,
-    # and Se hands the crate those kinds. The value is what De.from_str
-    # answers for the type: an instance of the Data class for a struct, the
-    # Symbol of a unit variant, a Hash of one pair for a variant that holds
-    # a value, an Array for a tuple.
+    # ([the Types section of Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Types)),
+    # and the value of that type, and Se hands the crate those kinds. The value
+    # is what De.from_str answers for the type: an instance of the Data class
+    # for a struct, the Symbol of a unit variant, a Hash of one pair for a
+    # variant that holds a value, an Array for a tuple.
     #
     #     Config = Data.define(:name, :port)
     #     Ferro::Kdl::Se.to_string([:struct, Config, {name: :string, port: :u16}], Config.new(name: "my-app", port: 8080))
@@ -137,25 +138,27 @@ module Ferro
       # Writes Ruby's data as KDL text, by the mapping this module describes
       # ([Se](rdoc-ref:Ferro::Kdl::Se)), or, given a type first, a value of
       # that type
-      # ([Writing a type](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). The
-      # answer is a new String.
+      # ([the Writing a type section of
+      # Ferro::Kdl::Se](rdoc-ref:Ferro::Kdl::Se@Writing+a+type)). The answer is
+      # a new String.
       #
       # Raises Error where the crate cannot write the data, with the
       # crate's message; ArgumentError for a Hash, an Array, or a struct
       # that holds itself, for a value Se would hand round its type without
       # end, such as any value but `nil` for a newtype struct that holds an
       # option of itself, naming the cycle, and for data nested deeper than
-      # the large stack holds ([Limits](rdoc-ref:Ferro::Kdl@Limits));
-      # TypeError for a value of another class than Se takes, or than its
-      # type; RangeError for an Integer past 128 bits; and RangeError,
-      # `Formatting argument out of range`, for data that nests more than
-      # 16,384 levels, whose closing braces the crate cannot indent
-      # (KdlDocument#to_s).
+      # the large stack holds ([the Limits section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)); TypeError for a value of
+      # another class than Se takes, or than its type; RangeError for an Integer
+      # past 128 bits; and RangeError, `Formatting argument out of range`, for
+      # data that nests more than 16,384 levels, whose closing braces the crate
+      # cannot indent (KdlDocument#to_s).
       #
       # type
       # :   The type of `value`, in serde's data model
-      #     ([Types](rdoc-ref:Ferro::Kdl::De@Types)). `:any` writes Ruby's
-      #     data, as no type does. A description serde lacks raises
+      #     ([the Types section of
+      #     Ferro::Kdl::De](rdoc-ref:Ferro::Kdl::De@Types)). `:any` writes
+      #     Ruby's data, as no type does. A description serde lacks raises
       #     ArgumentError or TypeError before the value is read.
       #
       # value
@@ -168,7 +171,7 @@ module Ferro
       # The call walks the data with Ruby's global VM lock held, then writes
       # it with the lock released, so other threads run while a large value
       # is written, and on a thread with a large stack where the data is
-      # deep ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      # deep ([the Limits section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)).
       #
       # Mirrors the crate's `se::to_string`
       # ([src/se.rs:64-84](https://docs.rs/crate/kdl/6.7.1/source/src/se.rs#64-84)),

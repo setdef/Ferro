@@ -21,10 +21,10 @@ module Ferro
     # KdlEntry.new and KdlEntry.new_prop, or from KdlEntry.parse and
     # KdlEntry.from_str. A reader answers a frozen copy,
     # as Rust's `&KdlEntry` can be read and not changed through
-    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). A parsed entry is your own
-    # and not frozen, and the methods named `set_*`, #clear_format,
-    # #keep_format, #autoformat, and #ensure_v2 change it in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
+    # ([the Readers section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Readers)). A
+    # parsed entry is your own and not frozen, and the methods named `set_*`,
+    # #clear_format, #keep_format, #autoformat, and #ensure_v2 change it in
+    # place ([the Changes section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Changes)).
     #
     # Mirrors the crate's `KdlEntry`
     # ([src/entry.rs:9-19](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#9-19)).
@@ -43,7 +43,8 @@ module Ferro
       #
       # value
       # :   What KdlValue.from takes. Raises TypeError for another class
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
       #
       # Mirrors `KdlEntry::new`
       # ([src/entry.rs:43](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#43)).
@@ -62,7 +63,8 @@ module Ferro
       #
       # value
       # :   What KdlValue.from takes. Either raises TypeError for another
-      #     class ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #     class ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
       #
       # Mirrors `KdlEntry::new_prop`
       # ([src/entry.rs:131](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#131)).
@@ -88,7 +90,8 @@ module Ferro
       #     an instance of the subclass, a copy that changes apart from
       #     the entry. Raises TypeError for another class,
       #     and ArgumentError for an Array of another length
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
       #
       # Mirrors `From<T: Into<KdlValue>>` and `From<(K, V)>` for `KdlEntry`
       # ([src/entry.rs:450-467](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#450-467)).
@@ -104,17 +107,20 @@ module Ferro
       #
       # The crate's `parse` reads KDL version 2.0.0, unless the gem was built
       # with the crate's `v1-fallback` feature
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads
-      # KDL version 2.0.0 and, where that fails, KDL version 1.0.0, as
-      # KdlEntry.parse_v1 does, which costs the memory that call does
-      # ([v1](rdoc-ref:Ferro::Kdl@v1)); where neither version reads the text,
-      # the error is KDL 2's, whatever the text looks like. Raises KdlError
-      # for text that is not one KDL entry, with a KdlDiagnostic for each
-      # fault. Called on a subclass, it answers an instance of the subclass.
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads KDL
+      # version 2.0.0 and, where that fails, KDL version 1.0.0, as
+      # KdlEntry.parse_v1 does, which costs the memory that call does ([the v1
+      # section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@v1)); where neither version
+      # reads the text, the error is KDL 2's, whatever the text looks like.
+      # Raises KdlError for text that is not one KDL entry, with a KdlDiagnostic
+      # for each fault. Called on a subclass, it answers an instance of the
+      # subclass.
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call runs with Ruby's global VM lock released, as
       # KdlDocument.parse does.
@@ -162,7 +168,8 @@ module Ferro
       #
       # name
       # :   String or KdlIdentifier, as KdlIdentifier.from takes them
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)), or `nil`, Rust's
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)), or `nil`, Rust's
       #     `None`. Raises TypeError for another class.
       #
       # Raises FrozenError on a frozen entry, such as one a reader answered.
@@ -197,9 +204,9 @@ module Ferro
       # value
       # :   KdlValue, String, Integer, Float, `true`, `false`, or `nil`, as
       #     KdlValue.from takes them
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
-      #     TypeError for another class, and RangeError for an Integer
-      #     outside 128 bits.
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)). Raises TypeError for
+      #     another class, and RangeError for an Integer outside 128 bits.
       #
       # Raises FrozenError on a frozen entry.
       #
@@ -331,7 +338,8 @@ module Ferro
       # In a build with the crate's `v1` feature, #autoformat still rewrites
       # a kept entry as KDL version 2.0.0, as #ensure_v2 does, so a String
       # that a bare identifier can write loses its quotes
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)).
       #
       # Raises FrozenError on a frozen entry.
       #
@@ -395,8 +403,8 @@ module Ferro
       # copy, as #name does.
       #
       # While the block runs, a change to the entry raises RuntimeError
-      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
-      # FrozenError on a frozen entry.
+      # ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)). With
+      # a block, raises FrozenError on a frozen entry.
       #
       # Mirrors `KdlEntry::name_mut`
       # ([src/entry.rs:60](https://docs.rs/crate/kdl/6.7.1/source/src/entry.rs#60)).

@@ -11,7 +11,7 @@ module Ferro
     # text. Rust also prints the panic on standard error. KdlError, which the
     # gem raises for what the crate returns, is not a subclass of this class,
     # so rescue the two separately
-    # ([Exceptions](rdoc-ref:Ferro::Kdl@Exceptions)).
+    # ([the Exceptions section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Exceptions)).
     #
     # The gem refuses the inputs it knows make kdl panic before the call,
     # and raises the error Ruby raises for the failure: IndexError or

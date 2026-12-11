@@ -16,22 +16,24 @@ module Ferro
     #
     # The crate keeps each document's comments, spacing, and the way each
     # value was written, so a parsed document prints back as it was read,
-    # with the exceptions [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
-    # lists. A document is made empty, by KdlDocument.new or
-    # KdlDocument.default, or by parsing: KdlDocument.parse,
-    # KdlDocument.parse_v2, and KdlDocument.from_str. The children of a node
-    # are a document too, which KdlNode#children answers.
+    # with the exceptions [the Printing section of
+    # Ferro::Kdl::KdlDocument](rdoc-ref:Ferro::Kdl::KdlDocument@Printing) lists.
+    # A document is made empty, by KdlDocument.new or KdlDocument.default, or by
+    # parsing: KdlDocument.parse, KdlDocument.parse_v2, and
+    # KdlDocument.from_str. The children of a node are a document too, which
+    # KdlNode#children answers.
     #
     # #nodes and #get read the document's nodes, and the other readers its
     # span, format, and length. Each reader answers a frozen copy, as Rust's
     # `&` reference can be read and not changed through
-    # ([Readers](rdoc-ref:Ferro::Kdl@Readers)). The methods named `set_*`,
-    # `clear_*`, `autoformat*`, and #ensure_v2 change the document in place
-    # ([Changes](rdoc-ref:Ferro::Kdl@Changes)).
+    # ([the Readers section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Readers)). The
+    # methods named `set_*`, `clear_*`, `autoformat*`, and #ensure_v2 change the
+    # document in place ([the Changes section of
+    # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Changes)).
     #
     # A made or parsed document is your own, not frozen, and changes in place.
-    # `Ractor.make_shareable(document)` makes one shareable ([Threads and
-    # Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+    # `Ractor.make_shareable(document)` makes one shareable ([the Threads and
+    # Ractors section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
     #
     # Mirrors the crate's `KdlDocument`
     # ([src/document.rs:22-29](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#22-29)).
@@ -103,21 +105,23 @@ module Ferro
       # The crate's `parse` reads KDL version 2.0.0, so this is the same as
       # KdlDocument.parse_v2, unless the gem was built with the crate's
       # `v1-fallback` feature
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads
-      # KDL version 2.0.0 and, where that fails, KDL version 1.0.0, as
-      # KdlDocument.parse_v1 does, which costs the memory that call does
-      # ([v1](rdoc-ref:Ferro::Kdl@v1)). Where neither version reads the text,
-      # the error is KDL 1's if the text looks like KDL 1 to the crate's
-      # guess (a first line that says `kdl-version 1`, or ` true`, ` false`,
-      # ` null`, `r#"`, or a space and a quote that end a line anywhere in
-      # it), and KDL 2's otherwise.
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)). Then it reads KDL
+      # version 2.0.0 and, where that fails, KDL version 1.0.0, as
+      # KdlDocument.parse_v1 does, which costs the memory that call does ([the
+      # v1 section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@v1)). Where neither
+      # version reads the text, the error is KDL 1's if the text looks like KDL
+      # 1 to the crate's guess (a first line that says `kdl-version 1`, or
+      # ` true`, ` false`, ` null`, `r#"`, or a space and a quote that end a
+      # line anywhere in it), and KDL 2's otherwise.
       #
       # Raises KdlError for text that is not a KDL document, with a
       # KdlDiagnostic for each fault.
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call runs with Ruby's global VM lock released, so other threads
       # run while a long document is read.
@@ -295,10 +299,10 @@ module Ferro
       # :   An Integer offset, which makes an empty span there; an Array of an
       #     offset and a length; or a Range of byte offsets, such as `2...5`
       #     or `2..4`. These are what miette's `SourceSpan` converts from
-      #     ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)). Raises
-      #     TypeError for another class, and RangeError for a negative
-      #     number, one above `2**64 - 1`, and `0..(2**64 - 1)`, whose length
-      #     does not fit.
+      #     ([the Conversions section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)). Raises TypeError for
+      #     another class, and RangeError for a negative number, one above
+      #     `2**64 - 1`, and `0..(2**64 - 1)`, whose length does not fit.
       #
       # Raises FrozenError on a frozen document, such as one a reader
       # answered.
@@ -370,7 +374,7 @@ module Ferro
       #
       # Raises FrozenError on a frozen document. The call recurses over the
       # document's levels, on a large stack when it nests deeply
-      # ([Limits](rdoc-ref:Ferro::Kdl@Limits)).
+      # ([the Limits section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)).
       #
       # Mirrors `KdlDocument::clear_format_recursive`
       # ([src/document.rs:231](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#231)).
@@ -441,8 +445,8 @@ module Ferro
       # in proportion to the level times the indent's length, and with an
       # empty indent it repeats nothing that many times, which runs a long
       # time for a large level
-      # ([Limits](rdoc-ref:Ferro::Kdl@Limits)). The call recurses as
-      # #autoformat does.
+      # ([the Limits section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Limits)). The
+      # call recurses as #autoformat does.
       #
       # Mirrors `KdlDocument::autoformat_config`
       # ([src/document.rs:253](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#253)).
@@ -484,9 +488,10 @@ module Ferro
       # :   String, the node's name.
       #
       # While the block runs, a change to the document raises RuntimeError
-      # ([Borrows](rdoc-ref:Ferro::Kdl@Borrows)). With a block, raises
-      # FrozenError on a frozen document. Copying the node and storing it
-      # recurse over its levels, on a large stack when it nests deeply.
+      # ([the Borrows section of Ferro::Kdl](rdoc-ref:Ferro::Kdl@Borrows)). With
+      # a block, raises FrozenError on a frozen document. Copying the node and
+      # storing it recurse over its levels, on a large stack when it nests
+      # deeply.
       #
       # Mirrors `KdlDocument::get_mut`
       # ([src/document.rs:85](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#85)).
@@ -598,11 +603,14 @@ module Ferro
       def is_empty: () -> bool
 
       # Writes the document as KDL text, with the formatting it was read with
-      # ([Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)).
+      # ([the Printing section of
+      # Ferro::Kdl::KdlDocument](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)).
       #
       # Answers a new, unfrozen String in UTF-8 each time. The call runs with
       # Ruby's global VM lock released. Raises RangeError for the nesting
-      # that [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing) describes.
+      # that [the Printing section of
+      # Ferro::Kdl::KdlDocument](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
+      # describes.
       #
       # Mirrors the crate's `Display` for `KdlDocument`
       # ([src/document.rs:529-533](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#529-533)).

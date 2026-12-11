@@ -57,9 +57,9 @@ Compared with other Ruby choices:
   with its errors is what the gem does.
 [The kdl crate, from Rust]
   ferro-kdl keeps the crate's type and method names and its behavior.
-  The "Coming from Rust" section of the reference's Ferro::Kdl page lists
-  where Ruby differs
-  ({Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust]).
+  {The Coming from Rust section of
+  Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] lists where Ruby
+  differs.
 
 == Example
 
@@ -109,17 +109,17 @@ offsets that +byteslice+ reads.
 == Compatibility
 
 ferro-kdl needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
-precompiled gem works on one Ruby only. This is what each way of
-installing needs:
+precompiled gem holds an extension for Ruby 4.0 and one for a build of
+Ruby 4.1. This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.95 or newer, libclang
-  Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
                                                      or with musl, as on Alpine; macOS on arm64
-  Precompiled gem  Fledge's build of Ruby's master   Windows on x64 or arm64                              nothing
-                   of 2026-12-08 (commit
-                   fa7fcd4952)
+  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
+                   Ruby's master of 2026-12-08
+                   (commit fa7fcd4952)
 
 To install from source, on Windows use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby and get Rust and Cargo
@@ -129,11 +129,11 @@ libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
 Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain, which
 "Installation" installs.
 
-RubyGems offers each precompiled gem to every prerelease of Ruby 4.1.0.
-On another prerelease, on macOS or Linux, <tt>require "ferro/kdl"</tt>
-raises +LoadError+ (<tt>incompatible ABI version of binary</tt>); Ruby
-on Windows loads the extension without that check, so use it there only
-on the Ruby it was built for. Every other Ruby installs from source.
+RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
+of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
+of Ruby's master that the gem holds no extension for, <tt>require
+"ferro/kdl"</tt> raises +LoadError+, which says to install the source
+gem. Every other Ruby installs from source.
 
 Running ferro-kdl needs no system library.
 
@@ -154,9 +154,8 @@ loaded.
 
 == Installation
 
-ferro-kdl is not on RubyGems.org, so <tt>gem install ferro-kdl</tt> does
-not find it. Install it in one of two ways: from source with Bundler, or
-as a precompiled gem from its release on GitHub.
+Install ferro-kdl in one of two ways: from source with Bundler, or as a
+precompiled gem from its release on GitHub.
 
 === From source, with Bundler
 
@@ -191,9 +190,8 @@ points it at this gem's folder.
 
 === A precompiled gem
 
-A precompiled gem works on one Ruby. The Compatibility section of this
-README says which, and what happens on another. Download the file for
-your system from the
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. Download the file for your system from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.5.0]
 on GitHub, and check its SHA-256 against the one the release notes list.
 On Linux on x86_64:
@@ -234,10 +232,11 @@ without asking RubyGems.org:
 SPDX-SnippetEnd
 ++
 
-On Ruby 4.0, no precompiled gem applies. The release also has the
-source gem, which <tt>gem install</tt> compiles as Bundler does. Install
-it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
-<tt>gem install</tt> builds the reference; "Read the reference" in the
+The release also has the source gem, which
+<tt>gem install</tt> compiles as Bundler does, for a Ruby or a system that
+has no precompiled gem. On Ruby 4.0, install either file with
+<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while <tt>gem
+install</tt> builds the reference; "Read the reference" in the
 Documentation section says how to read it:
 
   gem install --no-document ./ferro-kdl-0.5.0.gem
@@ -319,8 +318,8 @@ does not fall back, so it reads KDL 2 only, and a node's +parse+ and
 +from_str+ differ in this build.
 
   document = Ferro::Kdl::KdlDocument.parse("node true null\n")
-  document.get("node")[0] # => Ferro::Kdl::KdlValue::Bool[true]
-  Ferro::Kdl::KdlNode.parse("node true").to_s    # => "node true"
+  document.get("node")[0] == Ferro::Kdl::KdlValue::Bool.new(true) # => true
+  Ferro::Kdl::KdlNode.parse("node true").to_s    # => "node true\n"
   Ferro::Kdl::KdlNode.from_str("node true")
   # raises Ferro::Kdl::KdlError: Failed to parse KDL document
 
@@ -414,9 +413,10 @@ they are outside its public API and the gem has no counterpart for them.
 Ferro::Kdl::KdlDocument.parse takes a String and answers a
 Ferro::Kdl::KdlDocument. Printing it with +to_s+ gives the text back,
 comments, blank lines, spacing, and each number's spelling included, with
-a few exceptions the Ferro::Kdl::KdlDocument reference lists
-({Printing}[rdoc-ref:Ferro::Kdl::KdlDocument@Printing]). The crate reads
-KDL version 2.0.0: <tt>#true</tt>, not <tt>true</tt>.
+a few exceptions the Ferro::Kdl::KdlDocument reference lists ({the
+Printing section of
+Ferro::Kdl::KdlDocument}[rdoc-ref:Ferro::Kdl::KdlDocument@Printing]).
+The crate reads KDL version 2.0.0: <tt>#true</tt>, not <tt>true</tt>.
 
 --
 SPDX-SnippetBegin
@@ -579,8 +579,8 @@ SPDX-SnippetEnd
 
 Each reader answers a frozen copy, as the crate's readers answer
 references that Rust code cannot change through, so a change that would
-be lost raises +FrozenError+
-({Readers}[rdoc-ref:Ferro::Kdl@Readers]). Where Rust's <tt>node[1]</tt>
+be lost raises +FrozenError+ ({the Readers section of
+Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Readers]). Where Rust's <tt>node[1]</tt>
 panics, <tt>authors[3]</tt> raises +IndexError+ and
 <tt>authors["other"]</tt> raises +KeyError+; Ferro::Kdl::KdlNode#get answers
 +nil+ instead.
@@ -629,11 +629,11 @@ are how to change a part of a document. Each takes a block, lends it the
 part it names, and stores what the block changed; a node's +iter_mut+ and
 +iter_children_mut+ yield the crate's mutable iterator, which lends each
 entry or child in turn until the block ends; while the block runs, any
-other change to the lender raises +RuntimeError+
-({Borrows}[rdoc-ref:Ferro::Kdl@Borrows]). A parsed
-entry prints the text its value was read as, so after +set_value+ call
-+clear_format+ or +autoformat+ to print the new value
-({Changes}[rdoc-ref:Ferro::Kdl@Changes]).
+other change to the lender raises +RuntimeError+ ({the Borrows section of
+Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Borrows]). A parsed entry prints the text
+its value was read as, so after +set_value+ call +clear_format+ or
++autoformat+ to print the new value ({the Changes section of
+Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Changes]).
 
 === Make and compare a value
 
@@ -665,9 +665,10 @@ An integer holds up to 128 bits, as the crate's does. Two values equal,
 hash, and order as the crate says, which differs from Ruby's for floats:
 NaN equals NaN, and a value with no order, such as NaN beside 1.0,
 answers +nil+ to <tt><=></tt> and +false+ to <tt><</tt>. The
-Ferro::Kdl::KdlValue reference lists each rule
-({Equality}[rdoc-ref:Ferro::Kdl::KdlValue@Equality] and
-{Ordering}[rdoc-ref:Ferro::Kdl::KdlValue@Ordering]).
+Ferro::Kdl::KdlValue reference lists each rule ({the Equality section of
+Ferro::Kdl::KdlValue}[rdoc-ref:Ferro::Kdl::KdlValue@Equality] and {the
+Ordering section of
+Ferro::Kdl::KdlValue}[rdoc-ref:Ferro::Kdl::KdlValue@Ordering]).
 
 === Make and change an identifier
 
@@ -735,9 +736,9 @@ them. The error and each diagnostic also answer the methods of miette's
 renders a report reads a KdlError, a KdlDiagnostic, and a
 Ferro::Kdl::De::Error alike.
 Ferro::Kdl::KdlError is not a subclass of Ferro::Kdl::Error, which
-the gem raises for a crash inside the crate. {Exceptions}[rdoc-ref:Ferro::Kdl@Exceptions],
-on the Ferro::Kdl page, lists every exception the gem raises, when, and
-the +rescue+ clause that covers it.
+the gem raises for a crash inside the crate. {The Exceptions section of
+Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Exceptions] lists every exception the gem
+raises, when, and the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
@@ -746,18 +747,18 @@ Ferro::Kdl::De.from_str, and writing one with Ferro::Kdl::Se, run with
 Ruby's global VM lock released. A parsed document can be sent to another Ractor, which gets a
 copy that changes apart from yours, or shared when you freeze it with
 <tt>Ractor.make_shareable</tt>.
-What a reader answers is frozen, and shared as it is. The
-{Threads and Ractors}[rdoc-ref:Ferro::Kdl@Threads+and+Ractors] section of
-the reference's Ferro::Kdl page says more.
+What a reader answers is frozen, and shared as it is. {The Threads and
+Ractors section of
+Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Threads+and+Ractors] says more.
 
 === Coming from Rust
 
 The gem keeps the crate's names and translates what Ruby lacks the same
 way everywhere: a +Result+ becomes the value or an exception, a span is a
 Range of byte offsets, a severity is a Symbol, miette's labeled span is a
-Hash, and an enum's variants are classes. The
-{Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] section of the
-reference's Ferro::Kdl page lists each translation.
+Hash, and an enum's variants are classes. {The Coming from Rust section
+of Ferro::Kdl}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] lists each
+translation.
 
 === Upgrading
 

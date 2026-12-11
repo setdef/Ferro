@@ -28,8 +28,8 @@ module Ferro
     # A value is frozen, and so is its String, so another Ractor can share
     # it and a Hash key stays as it was put in. Each variant that holds a
     # field has it by position, as Rust code reads a tuple variant
-    # ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)), and Null has
-    # none.
+    # ([the Tuple variants section of
+    # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants)), and Null has none.
     #
     # ## Equality
     #
@@ -90,7 +90,8 @@ module Ferro
       #
       # This is also the conversion a parameter of the crate's that takes an
       # `impl Into<KdlValue>` makes, in the releases that bind such methods
-      # ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+      # ([the Conversions section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
       #
       # Mirrors the crate's `From` impls for `KdlValue`
       # ([src/value.rs:203-243](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#203-243)).
@@ -190,7 +191,8 @@ module Ferro
       # ([src/value.rs:36-46](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#36-46)):
       # a Float equals another when they are equal after NaN becomes `0.0`
       # and an infinity becomes `Float::MAX` of its sign. See
-      # [Equality](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
+      # [the Equality section of
+      # Ferro::Kdl::KdlValue](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
       #
       # other
       # :   Object.
@@ -218,7 +220,8 @@ module Ferro
       # ([src/value.rs:4](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#4)):
       # `-1`, `0`, or `1`, or `nil` where the crate answers `None`, for a pair
       # of Floats of which one is NaN, and for `other` that is not a
-      # KdlValue. See [Ordering](rdoc-ref:Ferro::Kdl::KdlValue@Ordering).
+      # KdlValue. See [the Ordering section of
+      # Ferro::Kdl::KdlValue](rdoc-ref:Ferro::Kdl::KdlValue@Ordering).
       #
       # other
       # :   Object.
@@ -262,8 +265,8 @@ module Ferro
       #
       # Its one field is the text, a frozen String in UTF-8, converted from
       # another encoding as KdlDocument.parse converts its text. Its fields
-      # and how it compares are in [Tuple
-      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      # and how it compares are in [the Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants).
       #
       # Mirrors the crate's `KdlValue::String`
       # ([src/value.rs:6-7](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#6-7)).
@@ -289,8 +292,9 @@ module Ferro
       # Rust `i128`.
       #
       # Its one field is an Integer from `-2**127` to `2**127 - 1`; one
-      # outside raises RangeError. Its fields and how it compares are in [Tuple
-      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      # outside raises RangeError. Its fields and how it compares are in [the
+      # Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants).
       #
       # Mirrors the crate's `KdlValue::Integer`
       # ([src/value.rs:9-11](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#9-11)).
@@ -318,10 +322,10 @@ module Ferro
       # Its one field is a Float, which may be NaN or an infinity, as `#nan`,
       # `#inf`, and `#-inf` are in KDL. An Integer is not a Float here, as it
       # is not an `f64` in Rust, so KdlValue::Float.new(1) raises TypeError.
-      # Its fields and how it compares are in [Tuple
-      # variants](rdoc-ref:Ferro::Kdl@Tuple+variants); how it equals and orders
-      # NaN and the infinities is in
-      # [Equality](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
+      # Its fields and how it compares are in [the Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants); how it equals and
+      # orders NaN and the infinities is in [the Equality section of
+      # Ferro::Kdl::KdlValue](rdoc-ref:Ferro::Kdl::KdlValue@Equality).
       #
       # Mirrors the crate's `KdlValue::Float`
       # ([src/value.rs:13-15](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#13-15)).
@@ -346,7 +350,8 @@ module Ferro
       # A boolean: the crate's `KdlValue::Bool`.
       #
       # Its one field is `true` or `false`. Its fields and how it compares are
-      # in [Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      # in [the Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants).
       #
       # Mirrors the crate's `KdlValue::Bool`
       # ([src/value.rs:17-18](https://docs.rs/crate/kdl/6.7.1/source/src/value.rs#17-18)).

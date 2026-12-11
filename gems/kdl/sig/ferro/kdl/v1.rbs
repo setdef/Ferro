@@ -22,13 +22,15 @@ module Ferro
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call runs with Ruby's global VM lock released, on a thread with
       # a large stack. Its memory grows with the square of the nesting
       # depth, about 0.5 KB times the depth squared, so size KDL 1 text you
       # do not trust by memory, and not by the stack
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)).
       #
       # Mirrors `KdlDocument::parse_v1`
       # ([src/document.rs:377](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#377)),
@@ -80,13 +82,15 @@ module Ferro
       #
       # text
       # :   String, the KDL text, read as UTF-8
-      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #     ([the Text arguments section of
+      #     Ferro::Kdl](rdoc-ref:Ferro::Kdl@Text+arguments)).
       #
       # The call runs with Ruby's global VM lock released, on a thread with
       # a large stack, and costs the memory of KdlDocument.parse_v1: it
       # grows with the square of the nesting depth, about 0.5 KB times the
       # depth squared
-      # ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+      # ([the Cargo features section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Cargo+features)).
       #
       # Mirrors `KdlDocument::v1_to_v2`
       # ([src/document.rs:386](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#386)),

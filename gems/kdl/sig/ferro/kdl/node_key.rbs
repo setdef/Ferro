@@ -19,12 +19,14 @@ module Ferro
     # position, counted from 0 among the arguments alone. NodeKey.from makes
     # one from a String or an Integer, as the crate's `From` impls do, and
     # a parameter of the crate's that takes an `impl Into<NodeKey>` takes the
-    # same Ruby values ([Conversions](rdoc-ref:Ferro::Kdl@Conversions)).
+    # same Ruby values ([the Conversions section of
+    # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Conversions)).
     #
     # A key is frozen. NodeKey::Key holds a frozen copy of the identifier it
     # is given, since Rust's move leaves no other holder to change it. Its
     # field is read by position, as Rust code reads a tuple variant
-    # ([Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants)).
+    # ([the Tuple variants section of
+    # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants)).
     #
     # The crate derives `PartialEq` and `Eq` for NodeKey and no `Hash`, so
     # #== compares two keys by variant and field, and #eql? and #hash are
@@ -90,7 +92,8 @@ module Ferro
       # The key of a property: the name, as a KdlIdentifier.
       #
       # Its one field is a frozen copy of the identifier. Its fields and how
-      # it compares are in [Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      # it compares are in [the Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants).
       #
       # Mirrors the crate's `NodeKey::Key`
       # ([src/node.rs:757-758](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#757-758)).
@@ -116,7 +119,8 @@ module Ferro
       #
       # Its one field is an Integer from 0 to `2**64 - 1`, the range of a Rust
       # `usize`; one outside raises RangeError. Its fields and how it
-      # compares are in [Tuple variants](rdoc-ref:Ferro::Kdl@Tuple+variants).
+      # compares are in [the Tuple variants section of
+      # Ferro::Kdl](rdoc-ref:Ferro::Kdl@Tuple+variants).
       #
       # Mirrors the crate's `NodeKey::Index`
       # ([src/node.rs:759-760](https://docs.rs/crate/kdl/6.7.1/source/src/node.rs#759-760)).
