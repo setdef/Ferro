@@ -203,7 +203,7 @@ which reads as Rust's turbofish.
 |---|---|
 | a type's `==` | follows the crate's `PartialEq`, by variant and fields, with no hidden state, message, or backtrace; where the crate has none, Ruby's identity |
 | a type's `eql?` and `hash` | follow the crate only where it derives `Hash` as well as `Eq`, and stay Ruby's identity otherwise |
-| a type with `PartialOrd` and `Ord` | `include Comparable`, with `<=>` following the crate's order and answering `nil` for another class; a type whose `==` is not its order's equality defines `==` itself; and `max(other)` and `min(other)`, which answer the receiver or `other` itself, as `Ord::max` and `Ord::min` do, so that on a tie `max` answers `other` and `min` the receiver (where `[a, b].max` and `[a, b].min` answer `a`), and which raise `TypeError` for an `other` that is not of the receiver's type (all the variants of an enum are one type) |
+| a type with `PartialOrd` and `Ord` | `include Comparable`, with `<=>` following the crate's order and answering `nil` for another class; a type whose `==` is not its order's equality defines `==` itself; and `max(other)` and `min(other)`, which answer the receiver or `other` itself, as `Ord::max` and `Ord::min` do, so that on a tie `max` answers `other` and `min` the receiver (where `[a, b].max` and `[a, b].min` answer `a`), and which raise `TypeError` for an `other` that is not of the receiver's type (all the variants of an enum are one type, and the values of different const parameters are different types) |
 | a type with `PartialOrd` and not `Ord` | `<=>` answering what `partial_cmp` answers, and `<`, `<=`, `>`, `>=` answering what Rust's `lt`, `le`, `gt`, `ge` answer, with no `Comparable`; another class raises `ArgumentError` from the four operators |
 | an error type that derives `PartialEq` | `==` compares as the derive does, not as `Exception#==`, which also compares messages and backtraces |
 | a `Copy` type's value | `dup` and `clone` answer the value itself, as for an `Integer`; `clone(freeze: false)` raises `ArgumentError` |
@@ -214,6 +214,16 @@ A gem adds no equality the crate lacks, so where the crate has no
 differ. Ruby requires `eql?` objects to hash alike, and a type with no
 derived `Hash` has no crate hash to follow, so a `Data` class drops
 `Data`'s value equality wherever the crate lacks the derive it follows.
+
+`Comparable` has no `max` or `min`, and Ruby's `[a, b].max` answers `a`
+on a tie, where `Ord::max` answers `b`. A type's own `max` and `min` are
+bound so that a caller who reads the crate's documentation gets the
+crate's answer, and the difference shows only when two values compare
+equal without being the same object. `Ord::max` takes `Self`, so a type
+that `<=>` compares with other types, by `PartialOrd<Other>`, still
+refuses them there: a unit of time with another const parameter, and
+`Unit::Second` beside the variant it equals, are other types, as the
+const-generic row says, and raise `TypeError`.
 
 `Comparable` cannot say that a pair has no order: its `<` raises where
 Rust's `lt` answers `false`. So a `PartialOrd` without `Ord` keeps the
