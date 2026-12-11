@@ -17,6 +17,7 @@ module Ferro
 
     class UrlPattern < Data.define(:protocol, :username, :password, :hostname, :port, :pathname, :search, :hash)
       include ByIdentity
+      include DebugOnRegex
 
       def hash
         # The crate's `hash` field is a member; Ruby's `hash` stays Ruby's.
@@ -93,6 +94,10 @@ module Ferro
         to_h.each_value.any?(&:has_regexp_group)
       end
 
+      def debug
+        debug_when_regex { Native.pattern_debug(to_h.each_value.map { |part| part.__send__(:to_native) }) }
+      end
+
       def test(input)
         @native.test((_ = checked(input)).__send__(:to_native))
       end
@@ -100,6 +105,10 @@ module Ferro
       def exec(input)
         parts = @native.exec((_ = checked(input)).__send__(:to_native))
         parts && UrlPatternResult.__send__(:from_native, parts)
+      end
+
+      private def regexps
+        to_h.each_value.flat_map { |part| Arguments.regexps_of(part) }
       end
 
       private def regexp_kind(parts)

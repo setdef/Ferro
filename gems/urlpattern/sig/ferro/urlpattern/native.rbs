@@ -59,6 +59,8 @@ module Ferro
       def self.match_input_debug: (match_input_parts input) -> String
       def self.component_result_debug: (component_result_parts result) -> String
       def self.result_debug: (Array[component_result_parts] results) -> String
+      def self.component_debug: (component_parts component) -> String
+      def self.pattern_debug: (Array[component_parts] components) -> String
       def self.inner_matcher_debug: (inner_parts inner) -> String
       def self.matcher_debug: (matcher_parts matcher) -> String
       def self.debug_string: (String text) -> String

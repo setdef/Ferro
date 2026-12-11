@@ -206,4 +206,55 @@ class TestDebug < Minitest::Test
     refute_respond_to matcher, :initialize
     assert matcher.respond_to?(:initialize, true)
   end
+
+  WILDCARD = 'Component { pattern_string: "*", regexp: Ok(Regex("^(.*)$")), group_name_list: ["0"], matcher: Matcher { prefix: "", suffix: "", inner: SingleCapture { filter: None, allow_empty: true }, ignore_case: false }, has_regexp_group: false }'
+  USER = "Component { pattern_string: \"/users/:id\", regexp: Ok(Regex(\"^/users(?:/([^/]+?))$\")), group_name_list: [\"id\"], matcher: Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false }, ignore_case: false }, has_regexp_group: false }"
+
+  def test_a_component_shows_its_fields_and_its_matcher
+    parsed = pattern(pathname: "/users/:id")
+
+    assert_equal USER, parsed.pathname.debug
+    assert_equal WILDCARD, parsed.protocol.debug
+  end
+
+  def test_a_component_with_a_regexp_group_shows_it_inside_its_matcher
+    expected = 'Component { pattern_string: "/(\\\\d+)", regexp: Ok(Regex("^(?:/(\\\\d+))$")), group_name_list: ["0"], matcher: Matcher { prefix: "", suffix: "", inner: RegExp { regexp: Ok(Regex("^(?:/(\\\\d+))$")) }, ignore_case: false }, has_regexp_group: true }'
+
+    assert_equal expected, pattern(pathname: "/(\\d+)").pathname.debug
+  end
+
+  def test_a_component_built_by_hand_shows_a_regexp_that_failed_to_compile_as_an_error
+    inner = Inner::SingleCapture.new(filter: nil, allow_empty: true)
+    matcher = Ferro::Urlpattern::Matcher.new(prefix: "p", suffix: "s", inner:, ignore_case: true)
+    component = Ferro::Urlpattern::Component.new(pattern_string: "/a", regexp: nil, group_name_list: ["x"], matcher:, has_regexp_group: true)
+    expected = 'Component { pattern_string: "/a", regexp: Err(RegExp(())), group_name_list: ["x"], matcher: Matcher { prefix: "p", suffix: "s", inner: SingleCapture { filter: None, allow_empty: true }, ignore_case: true }, has_regexp_group: true }'
+
+    assert_equal expected, component.debug
+  end
+
+  def test_a_pattern_shows_each_component_in_the_order_of_the_crates_fields
+    fields = Array.new(5, WILDCARD) + [USER] + Array.new(2, WILDCARD)
+    names = %w[protocol username password hostname port pathname search hash]
+
+    assert_equal "UrlPattern { #{names.zip(fields).map { |name, text| "#{name}: #{text}" }.join(', ')} }", pattern(pathname: "/users/:id").debug
+  end
+
+  def test_a_pattern_made_from_components_shows_what_a_parsed_one_does
+    parsed = pattern(pathname: "/users/:id")
+
+    assert_equal parsed.debug, Pattern.new(**parsed.to_h).debug
+  end
+
+  def test_a_component_and_a_pattern_of_ecma_regexp_or_a_callers_class_have_no_debug
+    assert_respond_to pattern(pathname: "/a").pathname, :debug
+    assert_respond_to pattern(pathname: "/a"), :debug
+    [Ecma, Callers].each do |regexp|
+      parsed = Pattern.parse(init(pathname: "/a"), regexp:)
+      [parsed, parsed.pathname].each do |value|
+        refute_respond_to value, :debug
+        error = assert_raises(NoMethodError) { value.debug }
+        assert_equal "undefined method 'debug' for an instance of #{value.class}", error.message
+      end
+    end
+  end
 end

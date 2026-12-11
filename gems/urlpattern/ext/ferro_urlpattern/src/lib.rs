@@ -1226,6 +1226,20 @@ fn debugged<T: std::fmt::Debug>(ruby: &Ruby, value: Result<T, Error>) -> Result<
     guarded(ruby, || format!("{value:?}"))
 }
 
+/// The crate's `Debug` text of a `Component<Regex>`, from the Array
+/// `component_value` writes: `Native.component_debug(component)`
+/// (`src/component.rs:18`).
+fn component_debug(ruby: &Ruby, component: RArray) -> Result<String, Error> {
+    debugged(ruby, component_of::<Regex>(ruby, component))
+}
+
+/// The crate's `Debug` text of a `UrlPattern<Regex>`, from the Arrays of
+/// its eight components that `pattern_from` reads:
+/// `Native.pattern_debug(components)` (`src/lib.rs:289`).
+fn pattern_debug(ruby: &Ruby, components: RArray) -> Result<String, Error> {
+    debugged(ruby, pattern_of::<Regex>(ruby, components))
+}
+
 /// The crate's `Debug` text of an `InnerMatcher<Regex>`, from the Array
 /// `inner_matcher_value` writes: `Native.inner_matcher_debug(inner)`. The
 /// crate derives `Debug` for `InnerMatcher<R>` only where `R: Debug`
@@ -1375,6 +1389,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("result_debug", function!(result_debug, 1))?;
     native.define_singleton_method("parser_options_debug", function!(parser_options_debug, 1))?;
     native.define_singleton_method("part_debug", function!(part_debug, 1))?;
+    native.define_singleton_method("component_debug", function!(component_debug, 1))?;
+    native.define_singleton_method("pattern_debug", function!(pattern_debug, 1))?;
     native.define_singleton_method("inner_matcher_debug", function!(inner_matcher_debug, 1))?;
     native.define_singleton_method("matcher_debug", function!(matcher_debug, 1))?;
     native.define_singleton_method("debug_string", function!(debug_string, 1))?;

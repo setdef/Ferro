@@ -64,6 +64,7 @@ module Ferro
     #     Ferro::Urlpattern::UrlPattern.pathname(pattern) # => "/users/:id"
     class UrlPattern < Data
       include ByIdentity
+      include DebugOnRegex
 
       @native: Native::Pattern
 
@@ -376,6 +377,35 @@ module Ferro
       #     other = Ferro::Url::Url.parse("https://example.com/b/x")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(other)) # => nil
       def exec: (UrlPatternMatchInput input) -> UrlPatternResult?
+
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPattern`
+      # ([src/lib.rs:289](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#289)).
+      #
+      # The crate derives `Debug` for `UrlPattern<R>` only where the regular
+      # expression type `R` has it, and `regex::Regex`, which a String stands
+      # for, does.
+      # For a Quirks::EcmaRegexp or a regular expression of a class of your own,
+      # which have no `Debug` in Rust, `respond_to?(:debug)` answers `false`
+      # and `debug` raises `NoMethodError`, as Ruby does for a method an object
+      # lacks. This is a difference Ruby forces: Rust has the method for some
+      # types of `R` and not others, and a Ruby class has one set of methods for
+      # all its values.
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).debug.start_with?("UrlPattern { protocol: Component { pattern_string: \"*\"") # => true
+      #
+      # A pattern parsed with `Quirks::EcmaRegexp` has no `debug`:
+      #
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     ecma.respond_to?(:debug) # => false
+      #     ecma.debug # raises NoMethodError
+      def debug: () -> String
+
+      private def regexps: () -> Array[Object?]
 
       private def self.from_native: (Native::Pattern native, Array[Native::component_parts] components) -> UrlPattern
 

@@ -17,6 +17,7 @@ module Ferro
 
     class Component < Data.define(:pattern_string, :regexp, :group_name_list, :matcher, :has_regexp_group)
       include ByIdentity
+      include DebugOnRegex
 
       def initialize(pattern_string:, regexp:, group_name_list:, matcher:, has_regexp_group:) # steep:ignore MethodParameterMismatch
         raise TypeError, "wrong argument type #{matcher.class} (expected #{Matcher})" unless matcher.is_a?(Matcher)
@@ -36,11 +37,19 @@ has_regexp_group: Arguments.boolean(has_regexp_group),
         super || raise(Error::RegExp.new(nil))
       end
 
+      def debug
+        debug_when_regex { Native.component_debug(to_native) }
+      end
+
       def self.from_native(parts)
         pattern_string, regexp, group_name_list, matcher, has_regexp_group = parts
         new(pattern_string:, regexp:, group_name_list:, matcher: Matcher.__send__(:from_native, matcher), has_regexp_group:)
       end
       private_class_method :from_native
+
+      private def regexps
+        Arguments.regexps_of(self)
+      end
 
       private def to_native
         [pattern_string, to_h.fetch(:regexp), group_name_list, matcher.__send__(:to_native), has_regexp_group]

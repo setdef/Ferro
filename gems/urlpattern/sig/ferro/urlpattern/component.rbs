@@ -31,6 +31,7 @@ module Ferro
     #     component.group_name_list # => ["id"]
     class Component < Data
       include ByIdentity
+      include DebugOnRegex
 
       # A new component; a `matcher` that is no Matcher raises `TypeError`.
       #
@@ -111,6 +112,36 @@ module Ferro
       #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.has_regexp_group # => true
       attr_reader has_regexp_group: bool
 
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `Component`
+      # ([src/component.rs:18](https://docs.rs/crate/urlpattern/0.6.0/source/src/component.rs#18)).
+      #
+      # The crate derives `Debug` for `Component<R>` only where the regular
+      # expression type `R` has it, and `regex::Regex`, which a String stands
+      # for, does. A component whose regular expressions failed to compile
+      # holds none, and is a `Component<Regex>`. For a Quirks::EcmaRegexp or
+      # a regular expression of a class of your own, which have no `Debug` in
+      # Rust, `respond_to?(:debug)` answers `false` and `debug` raises
+      # `NoMethodError`, as Ruby does for a method an object lacks. This is a
+      # difference Ruby forces: Rust has the method for some types of `R` and
+      # not others, and a Ruby class has one set of methods for all its
+      # values.
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.debug
+      #     # => "Component { pattern_string: \"/users/:id\", regexp: Ok(Regex(\"^/users(?:/([^/]+?))$\")), group_name_list: [\"id\"], matcher: Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false }, ignore_case: false }, has_regexp_group: false }"
+      #
+      # A component of a pattern parsed with `Quirks::EcmaRegexp` has no `debug`:
+      #
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     ecma.pathname.respond_to?(:debug) # => false
+      #     ecma.pathname.debug # raises NoMethodError
+      def debug: () -> String
+
+      private def regexps: () -> Array[Object?]
 
       private def self.from_native: (Native::component_parts parts) -> Component
 
