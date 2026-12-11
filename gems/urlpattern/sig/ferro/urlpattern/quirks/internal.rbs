@@ -9,6 +9,10 @@ module Ferro
         private def self.from_native: (Native::quirks_init_parts parts) -> UrlPatternInit
       end
 
+      class MatchInput < Data
+        private def self.from_native: (Native::match_fields parts) -> MatchInput
+      end
+
       module StringOrInit
         @fields: [::String] | [UrlPatternInit]
 

@@ -30,6 +30,16 @@ module Ferro
         other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
       end
 
+      def self.from_native(parts)
+        # Inside UrlPatternMatchInput, Url is the crate's variant, which
+        # hides ferro-url's class.
+        case parts
+        in ["Init", init] then Init.new(UrlPatternInit.__send__(:from_native, init))
+        in ["Url", text] then self::Url.new(::Ferro::Url::Url.parse(text))
+        end
+      end
+      private_class_method :from_native
+
       class Init
         include UrlPatternMatchInput
 

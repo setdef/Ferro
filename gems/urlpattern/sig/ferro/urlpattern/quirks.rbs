@@ -8,7 +8,8 @@ module Ferro
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
     # SPDX-SnippetComment: the quirks module, its functions, and their
-    #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 45-82
+    #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 45-82,
+    #   236-341
     #++
 
     # The crate's `quirks` module: the steps of the URLPattern standard that
@@ -77,6 +78,83 @@ module Ferro
       #     Ferro::Urlpattern::Quirks.process_construct_pattern_input(dictionary, "https://example.com/")
       #     # raises Ferro::Urlpattern::Error::BaseUrlWithInit: specifying both an init object, and a separate base URL is not valid
       def self.process_construct_pattern_input: (StringOrInit input, ::String? base_url) -> ::Ferro::Urlpattern::UrlPatternInit
+
+      # The input and the base URL as JavaScript gave them, which
+      # Quirks.process_match_input answers beside the match input, so that
+      # a `URLPatternResult` can report its `inputs`: an Array of a
+      # StringOrInit and a String or `nil`. Mirrors the crate's type alias
+      # `quirks::Inputs`, a tuple
+      # ([src/quirks.rs:236](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#236)),
+      # which Ruby has no name for: this alias names it in the signatures
+      # alone.
+      type inputs = [StringOrInit, ::String?]
+
+      # Turns what a JavaScript `URLPattern#exec` or `#test` takes, a string
+      # or a dictionary and an optional base URL, into the
+      # UrlPatternMatchInput that UrlPattern#exec and UrlPattern#test take,
+      # and the inputs as given.
+      #
+      # A StringOrInit::String is a URL, which the crate parses against
+      # `base_url_str` into UrlPatternMatchInput::Url. A StringOrInit::Init
+      # is a dictionary, whose `base_url` the crate parses, into
+      # UrlPatternMatchInput::Init. Where a URL or a base URL is no URL,
+      # nothing can match, and the answer is `nil`. A dictionary given with
+      # a separate
+      # `base_url_str` raises Error::BaseUrlWithInit. Otherwise the answer
+      # is a new Array of two: the match input, and an Array of the input
+      # and `base_url_str` (`nil` for a dictionary), the crate's `Inputs`,
+      # as the tuple row of the gem's translation makes a Rust tuple.
+      # Mirrors the crate's `quirks::process_match_input`
+      # ([src/quirks.rs:238-285](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#238-285)).
+      #
+      # input
+      # :   StringOrInit; anything else raises `TypeError`.
+      #
+      # base_url_str
+      # :   String, the base URL's text, or `nil` for none; anything else
+      #     raises `TypeError`.
+      #
+      # ### Examples
+      #
+      #     url = Ferro::Urlpattern::Quirks::StringOrInit::String.new("/users/1")
+      #     input, inputs = Ferro::Urlpattern::Quirks.process_match_input(url, "https://example.com/")
+      #     input.to_a.first.to_s # => "https://example.com/users/1"
+      #     inputs.last # => "https://example.com/"
+      #
+      #     Ferro::Urlpattern::Quirks.process_match_input(url, nil) # => nil
+      #
+      #     dictionary = Ferro::Urlpattern::Quirks::StringOrInit::Init.new(
+      #       Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(pathname: "/users/1")
+      #     )
+      #     Ferro::Urlpattern::Quirks.process_match_input(dictionary, "https://example.com/")
+      #     # raises Ferro::Urlpattern::Error::BaseUrlWithInit: specifying both an init object, and a separate base URL is not valid
+      def self.process_match_input: (StringOrInit input, ::String? base_url_str) -> [::Ferro::Urlpattern::UrlPatternMatchInput, inputs]?
+
+      # The eight texts a pattern matches its components against, from a
+      # match input.
+      #
+      # A URL is cut into its parts as the standard's `URLPattern` reads
+      # them: a URL's port is empty where it is its scheme's default, and
+      # its search and hash carry no `?` or `#`. An init's fields are
+      # processed as a URL's would be, so `HTTPS` becomes `https` and a
+      # space in a path `%20`; a field the crate cannot process, such as a
+      # port that is no number, makes the answer `nil`. UrlPattern#exec
+      # reads its input through this function. Mirrors the crate's
+      # `quirks::parse_match_input`
+      # ([src/quirks.rs:299-341](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#299-341)).
+      #
+      # input
+      # :   UrlPatternMatchInput; anything else raises `TypeError`.
+      #
+      # ### Examples
+      #
+      #     url = Ferro::Url::Url.parse("https://example.com:443/a?q=1")
+      #     input = Ferro::Urlpattern::Quirks.parse_match_input(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
+      #     [input.port, input.pathname, input.search] # => ["", "/a", "q=1"]
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(protocol: "https", port: "x")
+      #     Ferro::Urlpattern::Quirks.parse_match_input(Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init)) # => nil
+      def self.parse_match_input: (::Ferro::Urlpattern::UrlPatternMatchInput input) -> MatchInput?
     end
 
     #--

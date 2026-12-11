@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+      # SPDX-SnippetComment: quirks::MatchInput from urlpattern 0.6.0
+      #   src/quirks.rs:287-297
+      #++
+
+      # The eight texts of a URL that a pattern matches its components
+      # against, as Quirks.parse_match_input answers them.
+      #
+      # A browser that runs a pattern's regular expressions itself, as one
+      # compiled with Quirks::EcmaRegexp, needs the text each component's
+      # regular expression runs on: not the URL, but its protocol without
+      # `:`, its search without `?`, and its port empty where it is the
+      # default. A MatchInput holds those texts, one per component.
+      #
+      # The value is frozen, with eight fields, #protocol, #username,
+      # #password, #hostname, #port, #pathname, #search, and #hash, each a
+      # String. The field `hash` is a member, but its reader is Ruby's
+      # `hash`, which Hash and Set call, so read it with
+      # `to_h.fetch(:hash)`. Two match inputs are `==` when their fields
+      # are, and `eql?` and `hash` are Ruby's identity, as the crate derives
+      # no `Hash`. Mirrors the crate's `quirks::MatchInput`
+      # ([src/quirks.rs:287-297](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#287-297)).
+      #
+      # ### Example
+      #
+      #     url = Ferro::Url::Url.parse("https://example.com/users/1#top")
+      #     input = Ferro::Urlpattern::Quirks.parse_match_input(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
+      #     [input.protocol, input.pathname, input.to_h.fetch(:hash)] # => ["https", "/users/1", "top"]
+      class MatchInput < Data
+        include HashByIdentity
+
+        # A match input with every field empty. Mirrors the crate's
+        # `Default`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.pathname # => ""
+        def self.default: () -> MatchInput
+
+        # A new match input with all eight fields. A field that is not a
+        # String raises `TypeError`.
+        #
+        # protocol, username, password, hostname, port, pathname, search, hash
+        # :   String.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(pathname: "/a").pathname # => "/a"
+        def self.new: (protocol: ::String, username: ::String, password: ::String, hostname: ::String, port: ::String, pathname: ::String, search: ::String, hash: ::String) -> MatchInput
+
+        # The protocol, without its `:`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(protocol: "https").protocol # => "https"
+        attr_reader protocol: ::String
+
+        # The username. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(username: "ann").username # => "ann"
+        attr_reader username: ::String
+
+        # The password. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(password: "pw").password # => "pw"
+        attr_reader password: ::String
+
+        # The hostname. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(hostname: "example.com").hostname # => "example.com"
+        attr_reader hostname: ::String
+
+        # The port, empty where it is the scheme's default. Mirrors the
+        # crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(port: "8080").port # => "8080"
+        attr_reader port: ::String
+
+        # The pathname. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(pathname: "/a").pathname # => "/a"
+        attr_reader pathname: ::String
+
+        # The search string, without its `?`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(search: "q=1").search # => "q=1"
+        attr_reader search: ::String
+
+        # Ruby's `hash`, which Hash and Set call. The crate's `hash` field,
+        # the fragment without its `#`, is a member: `new`, `with`, `to_h`,
+        # and pattern matching name it, and `to_h.fetch(:hash)` reads it.
+        # `eql?` and `hash` are Ruby's identity.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::MatchInput.default.with(hash: "top").to_h.fetch(:hash) # => "top"
+        def hash: () -> Integer
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

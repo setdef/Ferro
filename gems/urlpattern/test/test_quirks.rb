@@ -15,6 +15,7 @@ class TestQuirks < Minitest::Test
   Quirks = Ferro::Urlpattern::Quirks
   QuirksInit = Quirks::UrlPatternInit
   StringOrInit = Quirks::StringOrInit
+  FIELDS = %i[protocol username password hostname port pathname search hash].freeze
 
   private def quirks_init(**fields)
     QuirksInit.default.with(**fields)
@@ -100,6 +101,65 @@ class TestQuirks < Minitest::Test
 
     error = assert_raises(Error::BaseUrlWithInit) { construct(input, "https://example.com/") }
     assert_equal "specifying both an init object, and a separate base URL is not valid", error.message
+  end
+
+  def test_a_match_input_defaults_to_empty_text
+    assert_equal [""], Quirks::MatchInput.default.to_h.values.uniq
+    assert_equal FIELDS, Quirks::MatchInput.members
+    assert_raises(TypeError) { Quirks::MatchInput.default.with(port: nil) }
+  end
+
+  def test_match_inputs_are_equal_by_value_and_hash_by_identity
+    one = Quirks::MatchInput.default.with(hash: "top")
+
+    assert_equal one, Quirks::MatchInput.default.with(hash: "top")
+    refute one.eql?(Quirks::MatchInput.default.with(hash: "top"))
+    assert_equal "top", one.to_h.fetch(:hash)
+  end
+
+  def test_a_url_parses_into_the_eight_texts_the_crate_matches
+    input = Quirks.parse_match_input(url_input("https://ann:pw@example.com:8080/a/b?q=1#top"))
+
+    assert_equal ["https", "ann", "pw", "example.com", "8080", "/a/b", "q=1", "top"], input.to_h.values_at(*FIELDS)
+    assert_equal "", Quirks.parse_match_input(url_input("https://example.com:443/")).port
+  end
+
+  def test_an_init_parses_into_its_canonical_texts
+    input = Quirks.parse_match_input(init_input(protocol: "HTTPS", hostname: "Example.COM", pathname: "/a b"))
+
+    assert_equal %w[https example.com /a%20b], input.to_h.values_at(:protocol, :hostname, :pathname)
+    assert_equal "", input.search
+  end
+
+  def test_an_init_the_crate_cannot_process_parses_into_nil
+    assert_nil Quirks.parse_match_input(init_input(protocol: "https", port: "x"))
+    assert_raises(TypeError) { Quirks.parse_match_input(init(pathname: "/a")) }
+  end
+
+  def test_a_string_is_matched_as_a_url_against_its_base
+    input, inputs = Quirks.process_match_input(StringOrInit::String.new("/a"), "https://example.com/b/")
+
+    assert_equal url_input("https://example.com/a"), input
+    assert_equal [StringOrInit::String.new("/a"), "https://example.com/b/"], inputs
+    refute_predicate inputs, :frozen?
+    assert_equal [url_input("https://example.com/a"), [StringOrInit::String.new("https://example.com/a"), nil]],
+      Quirks.process_match_input(StringOrInit::String.new("https://example.com/a"), nil)
+  end
+
+  def test_a_string_or_base_that_is_no_url_cannot_match
+    assert_nil Quirks.process_match_input(StringOrInit::String.new("/a"), nil)
+    assert_nil Quirks.process_match_input(StringOrInit::String.new("/a"), "not a url")
+  end
+
+  def test_a_dictionary_is_matched_as_an_init_with_its_base_url_parsed
+    dictionary = StringOrInit::Init.new(quirks_init(pathname: "/a", base_url: "https://example.com/"))
+    input, inputs = Quirks.process_match_input(dictionary, nil)
+
+    assert_equal init_input(pathname: "/a", base_url: Ferro::Url::Url.parse("https://example.com/")), input
+    assert_equal [dictionary, nil], inputs
+    assert_nil Quirks.process_match_input(StringOrInit::Init.new(quirks_init(base_url: "nope")), nil)
+    assert_raises(Error::BaseUrlWithInit) { Quirks.process_match_input(dictionary, "https://example.com/") }
+    assert_raises(TypeError) { Quirks.process_match_input("/a", nil) }
   end
 
   def test_construct_checks_its_arguments

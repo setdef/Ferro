@@ -11,7 +11,13 @@ module Ferro
       # A `quirks::StringOrInit` as its variant's name and its value.
       type string_or_init_parts = ["String", String] | ["Init", quirks_init_parts]
 
+      # A `quirks::MatchInput` as its eight fields: `protocol`, `username`,
+      # `password`, `hostname`, `port`, `pathname`, `search`, and `hash`.
+      type match_fields = [String, String, String, String, String, String, String, String]
+
       def self.quirks_process_construct_pattern_input: (string_or_init_parts input, String? base_url) -> init_parts
+      def self.quirks_process_match_input: (string_or_init_parts input, String? base_url_str) -> [match_input_parts, [string_or_init_parts, String?]]?
+      def self.quirks_parse_match_input: (match_input_parts input) -> match_fields?
     end
   end
 end

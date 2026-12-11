@@ -12,9 +12,8 @@ require "test_helper"
 # <tt>src/testdata/urlpatterntestdata.json</tt>, read from the crate's
 # source in Cargo's registry, as the crate's <tt>test_cases</tt>
 # (<tt>src/lib.rs:872-1033</tt>) reads it. Each case runs as that test
-# does: the crate's <tt>quirks::process_construct_pattern_input</tt> turns
-# its pattern into an init, and Ruby's counterpart of
-# <tt>quirks::process_match_input</tt> its input into a match input.
+# does, with the crate's <tt>quirks</tt> functions that turn its pattern into
+# an init and its input into a match input.
 class TestConformance < Minitest::Test
   include UrlpatternSuite
 
@@ -33,12 +32,6 @@ class TestConformance < Minitest::Test
 
   DATA.each_with_index do |data, index|
     define_method(:"test_case_#{index}") { run_case(data) } unless data["skip"]
-  end
-
-  private def init_of(hash)
-    keys = hash.transform_keys { |key| (key == "baseURL") ? :base_url : key.to_sym }
-    keys[:base_url] &&= Ferro::Url::Url.parse(keys[:base_url])
-    init(**keys)
   end
 
   private def run_case(data)
@@ -144,43 +137,37 @@ hash: %w[protocol hostname port pathname search],
     end
   end
 
+  # The crate's matching steps, from <tt>quirks::process_match_input</tt>
+  # to the comparison of its <tt>Inputs</tt>.
   private def check_matching(pattern, data)
     inputs = data.fetch("inputs", [])
+    given = [string_or_init(inputs.fetch(0, {})), inputs[1]]
     expected = data["expected_match"]
-    match_input = refused_input(inputs.first, inputs[1])
-    return assert_equal("error", expected) if match_input == :refused
-    if expected == "error"
-      assert_raises(Error) { pattern.test(match_input) }
-      assert_raises(Error) { pattern.exec(match_input) }
-    elsif match_input.nil?
-      assert_nil expected
-    else
-      check_result(pattern, match_input, expected, data.fetch("exactly_empty_components", []))
-    end
+    processed = processed_input(*given)
+    return assert_equal("error", expected, "the input should have failed") if processed == :refused
+
+    refute_equal "error", expected, "the input should have failed"
+    return assert_nil(expected, "the input cannot match") if processed.nil?
+
+    match_input, actual_inputs = processed
+    check_result(pattern, match_input, expected, data.fetch("exactly_empty_components", []))
+    check_inputs(expected, given, actual_inputs) if expected
   end
 
-  # The input, or :refused where the crate answers an error for it.
-  private def refused_input(input, base)
-    match_input_of(input, base)
+  # What <tt>quirks::process_match_input</tt> answers, or :refused where it
+  # answers an error.
+  private def processed_input(input, base)
+    Quirks.process_match_input(input, base)
   rescue Error
     :refused
   end
 
-  # The crate's <tt>process_match_input</tt>: nil where the input cannot
-  # match, and an error for an init with a base URL.
-  private def match_input_of(input, base)
-    case input
-    when nil then Input::Init.new(Init.default)
-    when String
-      base_url = base && Ferro::Url::Url.parse(base)
-      Input::Url.new(base_url ? base_url.join(input) : Ferro::Url::Url.parse(input))
-    else
-      raise Error::BaseUrlWithInit if base
-
-      Input::Init.new(init_of(input))
-    end
-  rescue Ferro::Url::ParseError
-    nil
+  # The crate's comparison of the inputs it was given with those the case
+  # expects, or with those the case gave where it expects none.
+  private def check_inputs(expected, given, actual)
+    wanted = expected["inputs"]
+    wanted = wanted ? [string_or_init(wanted.fetch(0)), wanted[1]] : given
+    assert_equal wanted, actual, "expected inputs to be identical"
   end
 
   private def check_result(pattern, match_input, expected, empty)

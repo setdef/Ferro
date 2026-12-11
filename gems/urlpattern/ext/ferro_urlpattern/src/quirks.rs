@@ -9,10 +9,11 @@
 
 use std::borrow::Cow;
 
-use magnus::{function, prelude::*, Error, RArray, RModule, RString, Ruby, Value};
-use urlpattern::quirks::{self, StringOrInit, UrlPatternInit};
+use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, RString, Ruby, Value};
+use urlpattern::quirks::{self, MatchInput, StringOrInit, UrlPatternInit};
+use urlpattern::UrlPatternMatchInput;
 
-use super::{argument_error, guarded, init_value, raise};
+use super::{argument_error, collect_array, guarded, init_value, match_input_of, raise};
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
 fn quirks_init_of(parts: RArray) -> Result<UrlPatternInit, Error> {
@@ -29,6 +30,27 @@ fn quirks_init_of(parts: RArray) -> Result<UrlPatternInit, Error> {
     })
 }
 
+/// The Array of nine fields for a `quirks::UrlPatternInit`.
+fn quirks_init_value(ruby: &Ruby, init: &UrlPatternInit) -> Value {
+    collect_array(
+        ruby,
+        [
+            &init.protocol,
+            &init.username,
+            &init.password,
+            &init.hostname,
+            &init.port,
+            &init.pathname,
+            &init.search,
+            &init.hash,
+            &init.base_url,
+        ]
+        .into_iter()
+        .map(|field| field.clone().into_value_with(ruby)),
+    )
+    .as_value()
+}
+
 /// A `StringOrInit` from `[variant, value]`: `"String"` with the text, or
 /// `"Init"` with a `quirks::UrlPatternInit`'s nine fields.
 fn string_or_init_of(ruby: &Ruby, parts: RArray) -> Result<StringOrInit<'static>, Error> {
@@ -38,6 +60,34 @@ fn string_or_init_of(ruby: &Ruby, parts: RArray) -> Result<StringOrInit<'static>
         "Init" => Ok(StringOrInit::Init(quirks_init_of(parts.entry(1)?)?)),
         other => Err(argument_error(ruby, format!("unknown input {other}"))),
     }
+}
+
+/// The `[variant, value]` of a `StringOrInit`, as `string_or_init_of`
+/// reads it.
+fn string_or_init_value(ruby: &Ruby, input: &StringOrInit) -> Value {
+    match input {
+        StringOrInit::String(text) => {
+            ary![ruby; "String".into_value_with(ruby), text.as_ref().into_value_with(ruby)]
+        }
+        StringOrInit::Init(init) => {
+            ary![ruby; "Init".into_value_with(ruby), quirks_init_value(ruby, init)]
+        }
+    }
+    .as_value()
+}
+
+/// The `[variant, value]` of a `UrlPatternMatchInput`, as `match_input_of`
+/// reads it: an init's nine fields, or a URL's text.
+fn match_input_value(ruby: &Ruby, input: &UrlPatternMatchInput) -> Value {
+    match input {
+        UrlPatternMatchInput::Init(init) => {
+            ary![ruby; "Init".into_value_with(ruby), init_value(ruby, init)]
+        }
+        UrlPatternMatchInput::Url(url) => {
+            ary![ruby; "Url".into_value_with(ruby), url.as_str().into_value_with(ruby)]
+        }
+    }
+    .as_value()
 }
 
 /// `Native.quirks_process_construct_pattern_input(input, base_url)`:
@@ -57,11 +107,73 @@ fn process_construct_pattern_input(
     Ok(init_value(ruby, &init))
 }
 
+/// `Native.quirks_process_match_input(input, base_url_str)`:
+/// `quirks::process_match_input`, answering `nil`, or the match input as
+/// `match_input_value` writes it with the crate's `Inputs`, the input and
+/// the base URL's text.
+fn process_match_input(
+    ruby: &Ruby,
+    input: RArray,
+    base_url_str: Option<RString>,
+) -> Result<Value, Error> {
+    let input = string_or_init_of(ruby, input)?;
+    let base_url_str = base_url_str.map(RString::to_string).transpose()?;
+    let processed = guarded(ruby, || {
+        quirks::process_match_input(input, base_url_str.as_deref())
+    })?
+    .map_err(|error| raise(ruby, &error))?;
+    let Some((match_input, (given, base))) = processed else {
+        return Ok(ruby.qnil().as_value());
+    };
+    Ok(ary![
+        ruby;
+        match_input_value(ruby, &match_input),
+        ary![ruby; string_or_init_value(ruby, &given), base.into_value_with(ruby)].as_value()
+    ]
+    .as_value())
+}
+
+/// `Native.quirks_parse_match_input(input)`: `quirks::parse_match_input`,
+/// answering `nil` or the eight fields of the `MatchInput`.
+fn parse_match_input(ruby: &Ruby, input: RArray) -> Result<Value, Error> {
+    let input = match_input_of(ruby, input)?;
+    let parsed = guarded(ruby, || quirks::parse_match_input(input))?;
+    Ok(parsed.map_or_else(
+        || ruby.qnil().as_value(),
+        |parsed| match_fields_value(ruby, parsed),
+    ))
+}
+
+/// The Array of a `MatchInput`'s eight fields.
+fn match_fields_value(ruby: &Ruby, input: MatchInput) -> Value {
+    collect_array(
+        ruby,
+        [
+            input.protocol,
+            input.username,
+            input.password,
+            input.hostname,
+            input.port,
+            input.pathname,
+            input.search,
+            input.hash,
+        ]
+        .into_iter()
+        .map(|field| field.into_value_with(ruby)),
+    )
+    .as_value()
+}
+
 /// Defines the `quirks` functions on `native`.
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
         "quirks_process_construct_pattern_input",
         function!(process_construct_pattern_input, 2),
     )?;
+    native.define_singleton_method(
+        "quirks_process_match_input",
+        function!(process_match_input, 2),
+    )?;
+    native.define_singleton_method("quirks_parse_match_input", function!(parse_match_input, 1))?;
     Ok(())
 }

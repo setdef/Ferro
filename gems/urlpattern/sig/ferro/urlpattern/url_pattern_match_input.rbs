@@ -65,6 +65,8 @@ module Ferro
       #       Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init) # => true
       def ==: (Object other) -> bool
 
+      private def self.from_native: (Native::match_input_parts parts) -> UrlPatternMatchInput
+
       # The variant that holds a UrlPatternInit. Mirrors
       # `UrlPatternMatchInput::Init`.
       #

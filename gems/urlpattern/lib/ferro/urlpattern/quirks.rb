@@ -13,12 +13,29 @@ module Ferro
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
       # SPDX-SnippetComment: the functions of urlpattern 0.6.0's quirks module,
-      #   src/quirks.rs:45-82
+      #   src/quirks.rs:45-82, 236-341
       #++
 
       def self.process_construct_pattern_input(input, base_url)
         parts = Native.quirks_process_construct_pattern_input(StringOrInit.__send__(:checked, input).__send__(:to_native), Arguments.text(base_url))
         Urlpattern::UrlPatternInit.__send__(:from_native, parts)
+      end
+
+      def self.process_match_input(input, base_url_str)
+        found = Native.quirks_process_match_input(StringOrInit.__send__(:checked, input).__send__(:to_native), Arguments.text(base_url_str))
+        return if found.nil?
+
+        match_input, (given, base) = found
+        [Urlpattern::UrlPatternMatchInput.__send__(:from_native, match_input), [StringOrInit.__send__(:from_native, given), base]]
+      end
+
+      def self.parse_match_input(input)
+        unless input.is_a?(Urlpattern::UrlPatternMatchInput)
+          raise TypeError, "wrong argument type #{input.class} (expected #{Urlpattern::UrlPatternMatchInput})"
+        end
+
+        parts = Native.quirks_parse_match_input((_ = input).__send__(:to_native))
+        parts && MatchInput.__send__(:from_native, parts)
       end
 
       #--
