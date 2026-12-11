@@ -1,0 +1,170 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: Options and its documentation from urlpattern
+    #   0.6.0 src/parser.rs:30-122
+    #++
+
+    # How one component of a URL pattern is parsed: which character splits
+    # it into segments, which character a group may take as its prefix,
+    # which syntax its regular expressions are in, and whether they ignore
+    # case.
+    #
+    # The parts of a URL differ in how their patterns read. In a pathname,
+    # `/` splits segments and a `/` before a group belongs to the group; in
+    # a hostname, `.` splits them. To parse a pattern string yourself, with
+    # Ferro::Urlpattern.parse_pattern_string, or to write the regular
+    # expression for one piece of it, give the Options of the component the
+    # string belongs to: Options.pathname, Options.hostname, or
+    # Options.default for the rest, then change a field with `with`. The
+    # value is frozen and has four fields. The crate derives no
+    # `PartialEq` or `Hash` for it, so two values are `==` only when they
+    # are the same object, and `eql?` and `hash` are Ruby's identity.
+    # Mirrors the crate's `Options`
+    # ([src/parser.rs:30-122](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#30-122)),
+    # which the standard's
+    # [options](https://wicg.github.io/urlpattern/#options-header) defines.
+    #
+    # ### Example
+    #
+    #     options = Ferro::Urlpattern::Options.pathname
+    #     options.delimiter_code_point # => "/"
+    #     options.with(ignore_case: true).ignore_case # => true
+    class Options < Data
+      include ByIdentity
+
+      # The options a component has when the standard gives it none:
+      # no delimiter, no prefix, RegexSyntax::Rust, and case respected.
+      # Mirrors the crate's `Default` impl.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.default.to_h
+      #     # => {delimiter_code_point: nil, prefix_code_point: "",
+      #     #     regex_syntax: Ferro::Urlpattern::RegexSyntax::Rust, ignore_case: false}
+      def self.default: () -> Options
+
+      # The options of a hostname: `.` as the delimiter, and no prefix.
+      # Mirrors the crate's `hostname`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.hostname.delimiter_code_point # => "."
+      def self.hostname: () -> Options
+
+      # The options of a pathname: `/` as the delimiter and as the prefix.
+      # Mirrors the crate's `pathname`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.pathname.prefix_code_point # => "/"
+      def self.pathname: () -> Options
+
+      # New options with all four fields, as a Rust struct literal has
+      # them.
+      #
+      # delimiter_code_point
+      # :   A one-character String, or `nil` for none. Any other String
+      #     raises `ArgumentError`, and any other class `TypeError`.
+      #
+      # prefix_code_point
+      # :   A String. The crate wants one ASCII character or none, and does
+      #     not check it.
+      #
+      # regex_syntax
+      # :   RegexSyntax.
+      #
+      # ignore_case
+      # :   `true` or `false`.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.new(
+      #       delimiter_code_point: "-", prefix_code_point: "",
+      #       regex_syntax: Ferro::Urlpattern::RegexSyntax::Rust, ignore_case: false
+      #     ).delimiter_code_point # => "-"
+      def self.new: (delimiter_code_point: String?, prefix_code_point: String, regex_syntax: RegexSyntax, ignore_case: bool) -> Options
+
+      # The character that splits the component into segments, or `nil`.
+      # Mirrors the crate's `delimiter_code_point` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.hostname.delimiter_code_point # => "."
+      attr_reader delimiter_code_point: String?
+
+      # The prefix a group may take from the text before it, `/` for a
+      # pathname, or an empty String. Mirrors the crate's
+      # `prefix_code_point` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.pathname.prefix_code_point # => "/"
+      attr_reader prefix_code_point: String
+
+      # The syntax of the regular expressions. Mirrors the crate's
+      # `regex_syntax` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.default.regex_syntax # => Ferro::Urlpattern::RegexSyntax::Rust
+      attr_reader regex_syntax: RegexSyntax
+
+      # Whether the regular expressions ignore case. Mirrors the crate's
+      # `ignore_case` field.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Options.default.ignore_case # => false
+      attr_reader ignore_case: bool
+
+      # The text with each character that is special in a regular
+      # expression escaped by a backslash: `. + * ? ^ $ { } ( ) [ ] |` and
+      # the backslash. The crate leaves `/` alone, since the regex crate
+      # takes `\/` for no escape, unless #regex_syntax is
+      # RegexSyntax::EcmaScript.
+      #
+      # The crate asserts that the text is ASCII and panics on any other,
+      # which would end the process, so this method raises `ArgumentError`
+      # first, with the assertion's text, `assertion failed:
+      # input.is_ascii()`. A String that is not UTF-8 is converted first, as
+      # every String the gem takes is. Mirrors the crate's
+      # `escape_regexp_string`.
+      #
+      # input
+      # :   A String of ASCII characters.
+      #
+      # ### Examples
+      #
+      #     Ferro::Urlpattern::Options.pathname.escape_regexp_string("a.b/c") # => "a\\.b/c"
+      #     Ferro::Urlpattern::Options.pathname.escape_regexp_string("é")
+      #     # raises ArgumentError: assertion failed: input.is_ascii()
+      def escape_regexp_string: (String input) -> String
+
+      # The regular expression a group without one of its own, such as
+      # `:id`, matches: any characters up to the next delimiter, as few as
+      # possible. With no delimiter it is `.+?`.
+      #
+      # The crate escapes the delimiter with the method above, and panics
+      # on one that is not ASCII, so this method raises `ArgumentError`
+      # first, as that one does. Mirrors the crate's
+      # `generate_segment_wildcard_regexp`.
+      #
+      # ### Examples
+      #
+      #     Ferro::Urlpattern::Options.pathname.generate_segment_wildcard_regexp # => "[^/]+?"
+      #     Ferro::Urlpattern::Options.default.generate_segment_wildcard_regexp # => ".+?"
+      def generate_segment_wildcard_regexp: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

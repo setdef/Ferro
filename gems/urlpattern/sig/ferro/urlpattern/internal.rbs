@@ -103,6 +103,11 @@ module Ferro
       def initialize: (Symbol name) -> void
     end
 
+    class Options < Data
+      private def to_native: () -> Native::options_parts
+      private def self.from_native: (Native::options_parts parts) -> Options
+    end
+
     class UrlPatternInit < Data
       private def to_native: () -> Native::init_parts
       private def self.from_native: (Native::init_parts parts) -> UrlPatternInit

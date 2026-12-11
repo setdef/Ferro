@@ -29,7 +29,7 @@ use magnus::{
 use regex::Regex;
 use urlpattern::component::Component;
 use urlpattern::matcher::{InnerMatcher, Matcher};
-use urlpattern::parser::{PartModifier, FULL_WILDCARD_REGEXP_VALUE};
+use urlpattern::parser::{Options as ParserOptions, PartModifier, FULL_WILDCARD_REGEXP_VALUE};
 use urlpattern::quirks::EcmaRegexp;
 use urlpattern::regexp::RegExp;
 use urlpattern::{
@@ -552,6 +552,91 @@ fn part_modifier_display(ruby: &Ruby, name: RString) -> Result<String, Error> {
     guarded(ruby, || modifier.to_string())
 }
 
+/// The panic of `Options::escape_regexp_string` on text that is not ASCII
+/// (urlpattern 0.6.0 `src/parser.rs:77`), which `Options::
+/// generate_segment_wildcard_regexp` and `parse_pattern_string` reach
+/// through a delimiter that is not ASCII (`src/parser.rs:112`). Ruby gets
+/// it as an `ArgumentError`, so that the call never panics
+/// (`docs/contributors/design/translation.md`, the error rule).
+const NOT_ASCII: &str = "assertion failed: input.is_ascii()";
+
+/// The refusal for `text`, which the crate would panic on.
+fn non_ascii_refusal(text: &str) -> Option<&'static str> {
+    (!text.is_ascii()).then_some(NOT_ASCII)
+}
+
+/// The refusal for `options`, whose delimiter the crate escapes.
+fn delimiter_refusal(options: &ParserOptions) -> Option<&'static str> {
+    options
+        .delimiter_code_point
+        .and_then(|delimiter| non_ascii_refusal(delimiter.encode_utf8(&mut [0; 4])))
+}
+
+/// `ParserOptions` as the Array `[delimiter_code_point, prefix_code_point,
+/// regex_syntax, ignore_case]`, the syntax as its name.
+fn parser_options_value(ruby: &Ruby, options: &ParserOptions) -> Value {
+    let syntax = match options.regex_syntax {
+        RegexSyntax::Rust => "Rust",
+        RegexSyntax::EcmaScript => "EcmaScript",
+    };
+    ary![
+        ruby;
+        options.delimiter_code_point.map(String::from).into_value_with(ruby),
+        options.prefix_code_point.as_str().into_value_with(ruby),
+        syntax.into_value_with(ruby),
+        options.ignore_case.into_value_with(ruby)
+    ]
+    .as_value()
+}
+
+/// The `ParserOptions` of the Array `parser_options_value` writes.
+fn parser_options_of(ruby: &Ruby, parts: RArray) -> Result<ParserOptions, Error> {
+    Ok(ParserOptions {
+        delimiter_code_point: parts
+            .entry::<Option<String>>(0)?
+            .map(|text| single_char(ruby, &text))
+            .transpose()?,
+        prefix_code_point: parts.entry(1)?,
+        regex_syntax: regex_syntax_of(ruby, &parts.entry::<String>(2)?)?,
+        ignore_case: parts.entry(3)?,
+    })
+}
+
+/// `Native.options(kind)`: `Options::default`, `hostname`, or `pathname`,
+/// as `parser_options_value` writes them.
+fn options(ruby: &Ruby, kind: RString) -> Result<Value, Error> {
+    let kind = kind.to_string()?;
+    let options = guarded(ruby, || match kind.as_str() {
+        "default" => Some(ParserOptions::default()),
+        "hostname" => Some(ParserOptions::hostname()),
+        "pathname" => Some(ParserOptions::pathname()),
+        _ => None,
+    })?
+    .ok_or_else(|| argument_error(ruby, format!("unknown options {kind}")))?;
+    Ok(parser_options_value(ruby, &options))
+}
+
+/// `Native.escape_regexp_string(options, input)`:
+/// `Options::escape_regexp_string`.
+fn escape_regexp_string(ruby: &Ruby, options: RArray, input: RString) -> Result<String, Error> {
+    let options = parser_options_of(ruby, options)?;
+    let input = input.to_string()?;
+    if let Some(refusal) = non_ascii_refusal(&input) {
+        return Err(argument_error(ruby, refusal.to_owned()));
+    }
+    guarded(ruby, || options.escape_regexp_string(&input))
+}
+
+/// `Native.generate_segment_wildcard_regexp(options)`:
+/// `Options::generate_segment_wildcard_regexp`.
+fn generate_segment_wildcard_regexp(ruby: &Ruby, options: RArray) -> Result<String, Error> {
+    let options = parser_options_of(ruby, options)?;
+    if let Some(refusal) = delimiter_refusal(&options) {
+        return Err(argument_error(ruby, refusal.to_owned()));
+    }
+    guarded(ruby, || options.generate_segment_wildcard_regexp())
+}
+
 /// `Native.parse(regexp, init, syntax, ignore_case)`: `UrlPattern::parse`
 /// with the regular expression type `regexp` names, answering
 /// `[pattern, components]`.
@@ -841,6 +926,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(full_wildcard_regexp_value, 0),
     )?;
     native.define_singleton_method("part_modifier_display", function!(part_modifier_display, 1))?;
+    native.define_singleton_method("options", function!(options, 1))?;
+    native.define_singleton_method("escape_regexp_string", function!(escape_regexp_string, 2))?;
+    native.define_singleton_method(
+        "generate_segment_wildcard_regexp",
+        function!(generate_segment_wildcard_regexp, 1),
+    )?;
     native.define_singleton_method("parse", function!(parse, 4))?;
     native.define_singleton_method("pattern_from", function!(pattern_from, 2))?;
     native.define_singleton_method(
@@ -864,7 +955,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{capture, panicked, Panic};
+    use super::{
+        capture, delimiter_refusal, non_ascii_refusal, panicked, Panic, ParserOptions, NOT_ASCII,
+    };
 
     #[test]
     fn capture_passes_values_through() {
@@ -939,5 +1032,46 @@ mod tests {
             urlpattern::Error::BaseUrlWithInit.to_string(),
             "specifying both an init object, and a separate base URL is not valid"
         );
+    }
+
+    /// Texts on both sides of what `char::is_ascii` decides.
+    const TEXTS: [&str; 7] = ["", "a", "/", "\0", "\u{7f}", "\u{80}", "\u{e9}"];
+
+    // `Options::escape_regexp_string` asserts that its input is ASCII
+    // (src/parser.rs:77), and the gem refuses text for which that fails,
+    // with the assertion's own message.
+    #[test]
+    fn escape_regexp_string_panics_on_exactly_the_text_the_gem_refuses() {
+        for text in TEXTS.into_iter().chain(["a\u{1f642}", "\u{65e5}\u{672c}"]) {
+            let escaped = capture(|| ParserOptions::default().escape_regexp_string(text));
+            match non_ascii_refusal(text) {
+                Some(refusal) => {
+                    assert_eq!(refusal, NOT_ASCII);
+                    assert_eq!(escaped, Err(Panic(NOT_ASCII.to_owned())), "{text:?}");
+                }
+                None => assert!(escaped.is_ok(), "{text:?}"),
+            }
+        }
+    }
+
+    // `Options::generate_segment_wildcard_regexp` escapes the delimiter
+    // (src/parser.rs:108-117), so a delimiter that is not ASCII reaches
+    // the same assertion.
+    #[test]
+    fn generate_segment_wildcard_regexp_panics_on_exactly_the_delimiter_the_gem_refuses() {
+        for delimiter in TEXTS.into_iter().filter_map(|text| text.chars().next()) {
+            let options = ParserOptions {
+                delimiter_code_point: Some(delimiter),
+                ..ParserOptions::default()
+            };
+            let generated = capture(|| options.generate_segment_wildcard_regexp());
+            match delimiter_refusal(&options) {
+                Some(refusal) => {
+                    assert_eq!(generated, Err(Panic(refusal.to_owned())), "{delimiter:?}");
+                }
+                None => assert!(generated.is_ok(), "{delimiter:?}"),
+            }
+        }
+        assert_eq!(delimiter_refusal(&ParserOptions::default()), None);
     }
 }
