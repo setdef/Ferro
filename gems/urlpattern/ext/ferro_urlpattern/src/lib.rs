@@ -518,11 +518,29 @@ enum Shared {
 
 /// A pattern compiled with `regex::Regex` or with `Ecma`, which a Ruby
 /// `UrlPattern` holds so that a match compiles nothing the crate would not.
-/// It holds no Ruby object, so the collector has nothing to find in it.
-#[magnus::wrap(class = "Ferro::Urlpattern::Native::Pattern", free_immediately, size)]
+/// It holds no Ruby object, so the collector has nothing to find in it, and
+/// no method changes it, so a frozen one is shared between Ractors as it
+/// stands, as the translation table's Ractor row has it for a value that is
+/// `Send` and `Sync` and not `Clone` (`UrlPattern` derives only `Debug`,
+/// urlpattern 0.6.0 `src/lib.rs:289`).
+#[magnus::wrap(
+    class = "Ferro::Urlpattern::Native::Pattern",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
 struct NativePattern {
     compiled: Shared,
 }
+
+/// Fails the build for a type that is not `Send` and `Sync`.
+const fn assert_send_sync<T: Send + Sync>() {}
+
+// A release of urlpattern or regex that took `Send` or `Sync` from what a
+// shareable value holds fails here, where a Ractor would otherwise share a
+// value that is unsound to share.
+const _: () = assert_send_sync::<NativePattern>();
+const _: () = assert_send_sync::<Ecma>();
 
 /// A pattern compiled with a caller's class, which holds the caller's
 /// objects, and the number of crate calls running on it.
@@ -1366,10 +1384,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // keeps no Ruby value in a static. A `Native::Pattern` holds a
     // `UrlPattern<regex::Regex>` or a `UrlPattern<Ecma>`, and a
     // `Quirks::EcmaRegexp` an `Arc<EcmaRegexp>`; each is `Send` and `Sync`
-    // and no method changes it, so sharing one frozen is sound. A pattern of
-    // a caller's class holds the caller's objects, and neither it nor a
-    // `Native::Call` is `frozen_shareable`, so Ruby refuses to share either
-    // with another Ractor. `rb_ext_ractor_safe`
+    // (asserted where `NativePattern` is declared) and no method changes it,
+    // so sharing one frozen is sound. A `Native::CallerPattern` holds the
+    // caller's objects, and neither it nor a `Native::Call` is
+    // `frozen_shareable`, so Ruby refuses to share either with another
+    // Ractor. `rb_ext_ractor_safe`
     // takes a plain flag, called from `Init_` as extension.rdoc:2218-2220
     // asks.
     #[allow(unsafe_code)]

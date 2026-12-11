@@ -9,6 +9,7 @@ require "ferro/urlpattern"
 require "minitest/autorun"
 require "json"
 require "open3"
+require "rbconfig"
 require "tasks/class_lookups"
 require "tasks/data_members"
 
@@ -26,6 +27,19 @@ DataMembers.watch("Ferro::Urlpattern")
 module UrlpatternSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
+
+  # The gem's lib directory, and ferro-url's, for child processes, which
+  # load both from where this process did.
+  LIB = File.join(ROOT, "lib")
+  URL_LIB = File.expand_path("../..", $LOADED_FEATURES.find { |feature| feature.end_with?("/ferro/url.rb") })
+
+  # A child runs outside Bundler: it needs only the two lib directories.
+  UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
+    .to_h { |name| [name, nil] }.freeze
+
+  # How long a child may run before it is killed, in seconds: well under
+  # the watchdog's limit.
+  CHILD_LIMIT = 40
 
   Pattern = Ferro::Urlpattern::UrlPattern
   Init = Ferro::Urlpattern::UrlPatternInit
@@ -51,5 +65,41 @@ module UrlpatternSuite
   # A match input for an init with only the fields of +fields+ set.
   private def init_input(**fields)
     Input::Init.new(init(**fields))
+  end
+
+  # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
+  # value its last expression writes as JSON to standard output. A child
+  # still running after CHILD_LIMIT seconds is killed and the test fails,
+  # so a deadlock fails rather than hangs.
+  #
+  # The child reads its program from standard input, not from <tt>-e</tt>.
+  # Ruby on Windows expands the wildcards and braces in its command-line
+  # arguments as a shell would (Ruby v4.0.10 <tt>win32/win32.c:1597-1615</tt>,
+  # <tt>dir.c:3194-3250</tt>), so a script that holds comma-separated braces
+  # would expand into patterns before it ran a line.
+  private def in_child(script)
+    child = <<~RUBY
+      require "ferro/urlpattern"
+      require "json"
+      Warning[:experimental] = false
+      value = eval(#{script.dump}, TOPLEVEL_BINDING)
+      $stdout.binmode.write(JSON.generate(value))
+    RUBY
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-I", URL_LIB, "-") do |stdin, stdout, stderr, thread|
+      stdin.binmode.write(child)
+      stdin.close
+      output = Thread.new { stdout.binmode.read }
+      errors = Thread.new { stderr.read }
+      timed_out = !thread.join(CHILD_LIMIT)
+      Process.kill(:KILL, thread.pid) if timed_out
+      # Both readers end at the end of the child's pipes, which the child's
+      # exit or kill closes, so each is joined on every way out.
+      answer = output.value
+      messages = errors.value
+      flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{messages}" if timed_out
+      raise "the child Ruby failed: #{messages}" unless thread.value.success?
+
+      JSON.parse(answer)
+    end
   end
 end

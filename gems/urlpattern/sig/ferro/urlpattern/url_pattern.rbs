@@ -51,6 +51,14 @@ module Ferro
     # another regular expression type than the others raises `TypeError`
     # from either, as Rust refuses one.
     #
+    # Another Ractor shares a pattern that `String` or Quirks::EcmaRegexp
+    # compiled, as Rust shares a value that is `Send` and `Sync` and not
+    # `Clone`: `Ractor.make_shareable(pattern)` freezes what it holds, and
+    # `Ractor.new(pattern)` then gives the other Ractor the pattern itself,
+    # not a copy. A pattern of a class of your own holds your objects,
+    # which no Rust value stands for in another Ractor, so Ruby refuses
+    # both calls with `Ractor::Error`.
+    #
     # ### Examples
     #
     # A route that reads the user id out of the path:

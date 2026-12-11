@@ -121,6 +121,26 @@ What it does not do: a fiber that is collected while it waits inside a
 callback never ends its call, so the pattern it was matching keeps the
 copies it lent until the pattern is collected.
 
+## Ractors
+
+Ruby decides whether a wrapped value may be shared between Ractors by its
+type, not by each instance, so a pattern compiled with a caller's class has a
+class of its own, `Native::CallerPattern`. It holds the caller's Ruby
+objects, which no other Ractor may reach, and a `Cell` that counts the calls
+running on it, so it is neither `Send` nor `Sync`, and it is not
+`frozen_shareable`. `Native::Pattern` holds a `UrlPattern<regex::Regex>` or a
+`UrlPattern<Ecma>`, which are `Send` and `Sync` and not `Clone`, so it is
+`frozen_shareable`, as the translation table's Ractor row has it. The build
+asserts `Send` and `Sync` for it and for `Ecma`, so a release of urlpattern or
+regex that took either away fails the build.
+
+A `UrlPattern` is frozen, and its native value is not, until
+`Ractor.make_shareable` freezes it with the rest: the gem adds no hook that
+copies one, since a copy would be a pattern the crate has no way to make
+(`UrlPattern` derives only `Debug`). So `Ractor.new(pattern)` with no
+`make_shareable` first is refused, as the row has it for a value that is not
+frozen. `test_ractor.rb` pins each of the three kinds of pattern.
+
 ## Inputs urlpattern panics on
 
 Every call into the crate runs under `catch_unwind`, and a panic raises
