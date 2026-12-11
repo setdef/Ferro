@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-11
+
 ### Added
 
 - On Linux, `max` and `min` on `Version`, which answer the greater or the lesser of the receiver and the argument as notify-rust's `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. An argument that is not a `Version` raises `TypeError`.
@@ -240,7 +242,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.4...HEAD
+[0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.3
 [0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.1
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.0
