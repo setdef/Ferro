@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-11
+
 ### Added
 
 - std's `Error` on the four error types of other crates that global-hotkey hands out: `GlobalHotKeyEventReceiver::RecvError`, `GlobalHotKeyEventReceiver::TryRecvError`, `GlobalHotKeyEventReceiver::RecvTimeoutError`, and `Hotkey::UnrecognizedCodeError`. `source` answers `nil`, and `description` answers std's default text and warns as deprecated, as on `Error`. `cause` stays Ruby's `Exception#cause`.
@@ -237,7 +239,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.11.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.11.4...HEAD
+[0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.3
 [0.11.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.2
 [0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.1
