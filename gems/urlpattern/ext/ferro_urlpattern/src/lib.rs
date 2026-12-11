@@ -409,13 +409,11 @@ fn regexp_value<R: Crossing>(ruby: &Ruby, regexp: &Result<R, urlpattern::Error>)
         .map_or_else(|_| ruby.qnil().as_value(), |regexp| regexp.to_ruby(ruby))
 }
 
-/// A component as an Array of `pattern_string`, `regexp`,
-/// `group_name_list`, the matcher, and `has_regexp_group`; the matcher is
-/// `[prefix, suffix, inner, ignore_case]`, and its inner matcher
-/// `[kind, a, b]`.
-fn component_value<R: Crossing>(ruby: &Ruby, component: &Component<R>) -> Value {
-    let matcher = &component.matcher;
-    let (kind, first, second): (&str, Value, Value) = match &matcher.inner {
+/// An inner matcher as the Array `[kind, a, b]`: `["Literal", literal,
+/// nil]`, `["SingleCapture", filter, allow_empty]`, or `["RegExp", regexp,
+/// nil]`.
+fn inner_matcher_value<R: Crossing>(ruby: &Ruby, inner: &InnerMatcher<R>) -> Value {
+    let (kind, first, second): (&str, Value, Value) = match inner {
         InnerMatcher::Literal { literal } => (
             "Literal",
             literal.as_str().into_value_with(ruby),
@@ -433,19 +431,32 @@ fn component_value<R: Crossing>(ruby: &Ruby, component: &Component<R>) -> Value 
             ("RegExp", regexp_value(ruby, regexp), ruby.qnil().as_value())
         }
     };
+    ary![ruby; kind.into_value_with(ruby), first, second].as_value()
+}
+
+/// A matcher as the Array `[prefix, suffix, inner, ignore_case]`, its
+/// inner matcher as `inner_matcher_value` writes it.
+fn matcher_value<R: Crossing>(ruby: &Ruby, matcher: &Matcher<R>) -> Value {
+    ary![
+        ruby;
+        matcher.prefix.as_str().into_value_with(ruby),
+        matcher.suffix.as_str().into_value_with(ruby),
+        inner_matcher_value(ruby, &matcher.inner),
+        matcher.ignore_case.into_value_with(ruby)
+    ]
+    .as_value()
+}
+
+/// A component as an Array of `pattern_string`, `regexp`,
+/// `group_name_list`, the matcher, as `matcher_value` writes it, and
+/// `has_regexp_group`.
+fn component_value<R: Crossing>(ruby: &Ruby, component: &Component<R>) -> Value {
     ary![
         ruby;
         component.pattern_string.as_str().into_value_with(ruby),
         regexp_value(ruby, &component.regexp),
         component.group_name_list.clone().into_value_with(ruby),
-        ary![
-            ruby;
-            matcher.prefix.as_str().into_value_with(ruby),
-            matcher.suffix.as_str().into_value_with(ruby),
-            ary![ruby; kind.into_value_with(ruby), first, second].as_value(),
-            matcher.ignore_case.into_value_with(ruby)
-        ]
-        .as_value(),
+        matcher_value(ruby, &component.matcher),
         component.has_regexp_group.into_value_with(ruby)
     ]
     .as_value()
@@ -573,37 +584,44 @@ fn regexp_of<R: Crossing>(
     }
 }
 
-/// A `Component` from the Array `component_value` writes.
-fn component_of<R: Crossing>(ruby: &Ruby, parts: RArray) -> Result<Component<R>, Error> {
-    let matcher: RArray = parts.entry(3)?;
-    let inner_parts: RArray = matcher.entry(2)?;
-    let kind: String = inner_parts.entry(0)?;
-    let inner = match kind.as_str() {
-        "Literal" => InnerMatcher::Literal {
-            literal: inner_parts.entry(1)?,
-        },
-        "SingleCapture" => InnerMatcher::SingleCapture {
-            filter: inner_parts
+/// An `InnerMatcher` from the Array `inner_matcher_value` writes.
+fn inner_matcher_of<R: Crossing>(ruby: &Ruby, parts: RArray) -> Result<InnerMatcher<R>, Error> {
+    let kind: String = parts.entry(0)?;
+    match kind.as_str() {
+        "Literal" => Ok(InnerMatcher::Literal {
+            literal: parts.entry(1)?,
+        }),
+        "SingleCapture" => Ok(InnerMatcher::SingleCapture {
+            filter: parts
                 .entry::<Option<String>>(1)?
                 .map(|text| single_char(ruby, &text))
                 .transpose()?,
-            allow_empty: inner_parts.entry(2)?,
-        },
-        "RegExp" => InnerMatcher::RegExp {
-            regexp: regexp_of(ruby, inner_parts.entry(1)?)?,
-        },
-        other => return Err(argument_error(ruby, format!("unknown matcher {other}"))),
-    };
+            allow_empty: parts.entry(2)?,
+        }),
+        "RegExp" => Ok(InnerMatcher::RegExp {
+            regexp: regexp_of(ruby, parts.entry(1)?)?,
+        }),
+        other => Err(argument_error(ruby, format!("unknown matcher {other}"))),
+    }
+}
+
+/// A `Matcher` from the Array `matcher_value` writes.
+fn matcher_of<R: Crossing>(ruby: &Ruby, parts: RArray) -> Result<Matcher<R>, Error> {
+    Ok(Matcher {
+        prefix: parts.entry(0)?,
+        suffix: parts.entry(1)?,
+        inner: inner_matcher_of(ruby, parts.entry(2)?)?,
+        ignore_case: parts.entry(3)?,
+    })
+}
+
+/// A `Component` from the Array `component_value` writes.
+fn component_of<R: Crossing>(ruby: &Ruby, parts: RArray) -> Result<Component<R>, Error> {
     Ok(Component {
         pattern_string: parts.entry(0)?,
         regexp: regexp_of(ruby, parts.entry(1)?)?,
         group_name_list: parts.entry(2)?,
-        matcher: Matcher {
-            prefix: matcher.entry(0)?,
-            suffix: matcher.entry(1)?,
-            inner,
-            ignore_case: matcher.entry(3)?,
-        },
+        matcher: matcher_of(ruby, parts.entry(3)?)?,
         has_regexp_group: parts.entry(4)?,
     })
 }
@@ -842,23 +860,34 @@ fn parse(
     let init = init_of(ruby, init)?;
     let options = options_of(ruby, &syntax.to_string()?, ignore_case)?;
     match kind_of(ruby, regexp)? {
-        Kind::Regex => parse_as(ruby, init, options, Compiled::Regex),
-        Kind::EcmaRegexp => parse_as(ruby, init, options, Compiled::EcmaRegexp),
+        Kind::Regex => parse_as(ruby, (init, options), UrlPattern::parse, Compiled::Regex),
+        Kind::EcmaRegexp => parse_as(
+            ruby,
+            (init, options),
+            UrlPattern::parse,
+            Compiled::EcmaRegexp,
+        ),
         Kind::Caller(class) => caller::in_call(ruby, class, || {
-            parse_as(ruby, init, options, Compiled::Caller)
+            parse_as(ruby, (init, options), UrlPattern::parse, Compiled::Caller)
         }),
     }
 }
 
-/// `UrlPattern::<R>::parse`, answering `[pattern, components]`.
+/// A function of the crate's that parses an init into a `UrlPattern<R>`:
+/// `UrlPattern::<R>::parse`, or `quirks::parse_pattern_as_lib::<R>`.
+type Parser<R> = fn(UrlPatternInit, UrlPatternOptions) -> Result<UrlPattern<R>, urlpattern::Error>;
+
+/// `parser` on `input`, an init and its options, answering `[pattern,
+/// components]`.
 fn parse_as<R: Crossing>(
     ruby: &Ruby,
-    init: UrlPatternInit,
-    options: UrlPatternOptions,
+    input: (UrlPatternInit, UrlPatternOptions),
+    parser: Parser<R>,
     compiled: fn(UrlPattern<R>) -> Compiled,
 ) -> Result<RArray, Error> {
-    let pattern = crate_call(ruby, || UrlPattern::<R>::parse(init, options))?
-        .map_err(|error| raise(ruby, &error))?;
+    let (init, options) = input;
+    let pattern =
+        crate_call(ruby, || parser(init, options))?.map_err(|error| raise(ruby, &error))?;
     let values = collect_array(
         ruby,
         components(&pattern)
