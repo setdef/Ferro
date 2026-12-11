@@ -299,9 +299,13 @@ module Ferro
   #     `clone(freeze: false)` on a value that cannot be unfrozen. Also
   #     `string sizes too big`, the message of String#<<, from
   #     Uts46::Uts46#process and from Ferro::Idna::Idna#to_ascii and
-  #     #to_unicode, when the output would make a String sink or `out` longer
-  #     than this Ruby's Strings (2**31 - 1 bytes on Windows with Ruby 4.0).
-  #     The crate has run by then, and the String keeps what it held.
+  #     #to_unicode, when the output would make a String sink or `out` 2**31 -
+  #     1 bytes or more where String lengths are 32 bits (Windows with Ruby
+  #     4.0). That is a difference Ruby forces: Ruby 4.0 on Windows ends the
+  #     process in String#<< when the result is exactly 2**31 - 1 bytes, so
+  #     the gem refuses that length as it refuses a longer one, where Rust
+  #     appends it. The crate has run by then, and the String keeps what it
+  #     held.
   #
   # EncodingError
   # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds an
