@@ -117,6 +117,19 @@ module Ferro
       end
 
       class TryRecvError < StandardError
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          std_answers[1]
+        end
+
+        private def std_answers
+          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+        end
+
         class << self
           def from(error)
             unless error.is_a?(RecvError)
@@ -161,6 +174,19 @@ module Ferro
       end
 
       class RecvError < StandardError
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          std_answers[1]
+        end
+
+        private def std_answers
+          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+        end
+
         def initialize(message = nil)
           super(message || Native.receive_error_text("RecvError"))
         end
@@ -175,6 +201,19 @@ module Ferro
       end
 
       class RecvTimeoutError < StandardError
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          std_answers[1]
+        end
+
+        private def std_answers
+          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+        end
+
         class << self
           def from(error)
             unless error.is_a?(RecvError)

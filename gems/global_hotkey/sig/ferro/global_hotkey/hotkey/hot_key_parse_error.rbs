@@ -208,6 +208,41 @@ module Ferro
       #     Hotkey::Code.from_str("A")
       #     # raises Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError: Unrecognized code
       class UnrecognizedCodeError < StandardError
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for the error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong. It is
+        # the same for every instance.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and the empty `impl Error` of
+        # keyboard-types' `UnrecognizedCodeError` leaves the trait's default
+        # ([src/code.rs:954](https://docs.rs/crate/keyboard-types/0.8.3/source/src/code.rs#954)). The native layer asks the crate's
+        # value for the text. Calling it warns
+        # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError.new
+        #     error.description # => "description() is deprecated; use Display"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. keyboard-types' `UnrecognizedCodeError` holds
+        # none, and its empty `impl Error` leaves the trait's default, which
+        # answers `nil`.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+        # `Exception#cause`, which Ruby sets to the error that was being handled
+        # when this one was raised, and which the gem leaves as it is: Rust's
+        # deprecated `cause` on an exception is that method.
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError.new
+        #     error.source # => nil
+        def source: () -> nil
+
         # Creates the error. Without a `message`, or with `nil`, the message
         # is keyboard-types': `Unrecognized code`. The Rust type holds
         # nothing, so the message is the only thing that can differ.

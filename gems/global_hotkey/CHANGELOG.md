@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- std's `Error` on the four error types of other crates that global-hotkey hands out: `GlobalHotKeyEventReceiver::RecvError`, `GlobalHotKeyEventReceiver::TryRecvError`, `GlobalHotKeyEventReceiver::RecvTimeoutError`, and `Hotkey::UnrecognizedCodeError`. `source` answers `nil`, and `description` answers std's default text and warns as deprecated, as on `Error`. `cause` stays Ruby's `Exception#cause`.
 - `max` and `min` on `HotKeyState`, `GlobalHotKeyEvent`, `Hotkey::Code`, and `Hotkey::Modifiers`, which answer the greater or the lesser of the receiver and the argument as the crates' `Ord::max` and `Ord::min` do: one of the two objects, and on a tie the argument for `max` and the receiver for `min`, where `[a, b].max` answers `a`. An argument of another class raises `TypeError`.
 
 ## [0.11.3] - 2026-12-06

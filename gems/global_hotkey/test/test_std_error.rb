@@ -11,8 +11,13 @@ require "test_helper"
 # (src/error.rs:11) and `hotkey::HotKeyParseError` (src/hotkey.rs:38), which
 # thiserror derives. It derives only `source`, so `description` is std's text
 # and `cause` is `source()`; no variant holds a source (an `OsError` is
-# transparent to an `io::Error`, which has none here). The translation table's
-# row for std's `Error` gives each a counterpart.
+# transparent to an `io::Error`, which has none here). The same holds for the
+# four error types of other crates that global-hotkey's API hands out:
+# crossbeam-channel 0.5.17's `RecvError`, `TryRecvError`, and
+# `RecvTimeoutError` (src/err.rs:288, 299, 336, each an empty `impl Error`),
+# and keyboard-types 0.8.3's
+# `UnrecognizedCodeError` (src/code.rs:954). The translation table's row for
+# std's `Error` gives each a counterpart.
 class TestStdError < Minitest::Test
   include HotkeySuite
 
@@ -20,6 +25,7 @@ class TestStdError < Minitest::Test
 
   Error = Ferro::GlobalHotkey::Error
   Parse = Ferro::GlobalHotkey::Hotkey::HotKeyParseError
+  Receiver = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
 
   private def hotkey
     Ferro::GlobalHotkey::Hotkey::HotKey.new(Ferro::GlobalHotkey::Hotkey::Modifiers::SHIFT,
@@ -38,7 +44,23 @@ class TestStdError < Minitest::Test
       "Parse::UnsupportedKey" => Parse::UnsupportedKey.new("Nope"),
       "Parse::EmptyToken" => Parse::EmptyToken.new("a++b"),
       "Parse::InvalidFormat" => Parse::InvalidFormat.new("a b"),
+      **foreign_errors,
     }
+  end
+
+  private def foreign_errors
+    {
+      "RecvError" => Receiver::RecvError.new,
+      "TryRecvError::Empty" => Receiver::TryRecvError::Empty.new,
+      "TryRecvError::Disconnected" => Receiver::TryRecvError::Disconnected.new,
+      "RecvTimeoutError::Timeout" => Receiver::RecvTimeoutError::Timeout.new,
+      "RecvTimeoutError::Disconnected" => Receiver::RecvTimeoutError::Disconnected.new,
+      "UnrecognizedCodeError" => Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError.new,
+    }
+  end
+
+  private def bases
+    [Error, Parse, Receiver::TryRecvError, Receiver::RecvTimeoutError]
   end
 
   # Asserts that the block warns, as a deprecated method does when Ruby's
@@ -75,8 +97,7 @@ class TestStdError < Minitest::Test
   end
 
   def test_description_is_the_same_for_an_error_made_by_hand
-    assert_equal DESCRIPTION, quietly { Error.new("by hand").description }
-    assert_equal DESCRIPTION, quietly { Parse.new("by hand").description }
+    bases.each { |klass| assert_equal DESCRIPTION, quietly { klass.new("by hand").description }, klass }
   end
 
   def test_description_answers_a_new_string_that_is_the_callers_own
@@ -93,8 +114,7 @@ class TestStdError < Minitest::Test
 
   def test_source_answers_nil_where_the_impl_keeps_the_default
     errors.each { |name, error| assert_nil error.source, name }
-    assert_nil Error.new("by hand").source
-    assert_nil Parse.new("by hand").source
+    bases.each { |klass| assert_nil klass.new("by hand").source, klass }
   end
 
   def test_source_is_no_deprecated_method
@@ -108,7 +128,9 @@ class TestStdError < Minitest::Test
   # On an exception class Rust's `cause` is Ruby's own `Exception#cause`,
   # which the gem does not override.
   def test_cause_is_rubys_own
-    [Error, Parse].each { |klass| assert_equal Exception, klass.instance_method(:cause).owner }
+    [*bases, Receiver::RecvError, Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError].each do |klass|
+      assert_equal Exception, klass.instance_method(:cause).owner
+    end
     errors.each_value { |error| assert_equal Exception, error.method(:cause).owner }
   end
 

@@ -58,6 +58,19 @@ module Ferro
       #++
 
       class UnrecognizedCodeError < StandardError
+        def description
+          warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+          std_answers.first
+        end
+
+        def source
+          std_answers[1]
+        end
+
+        private def std_answers
+          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+        end
+
         def initialize(message = nil)
           super(message || "Unrecognized code")
         end

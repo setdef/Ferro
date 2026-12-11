@@ -132,6 +132,12 @@ module Ferro
         private def std_answers: () -> [String, nil, nil]
       end
 
+      class UnrecognizedCodeError
+        # What std's `Error` answers for the error, as the native layer reads
+        # it from keyboard-types' value, which has no field.
+        private def std_answers: () -> [String, nil, nil]
+      end
+
       class Modifiers
         #--
         # SPDX-SnippetBegin
@@ -324,6 +330,30 @@ module Ferro
       # Reads the members of each subclass of `root`, and of theirs, whose
       # name starts with NAMESPACE, as `Data.new` would.
       def self.resolve: (?Class root) -> void
+    end
+  end
+end
+
+module Ferro
+  module GlobalHotkey
+    class GlobalHotKeyEventReceiver
+      class TryRecvError
+        # What std's `Error` answers for the error, as the native layer reads
+        # it from crossbeam-channel's value, which has no field.
+        private def std_answers: () -> [String, nil, nil]
+      end
+
+      class RecvError
+        # What std's `Error` answers for the error, as the native layer reads
+        # it from crossbeam-channel's value, which has no field.
+        private def std_answers: () -> [String, nil, nil]
+      end
+
+      class RecvTimeoutError
+        # What std's `Error` answers for the error, as the native layer reads
+        # it from crossbeam-channel's value, which has no field.
+        private def std_answers: () -> [String, nil, nil]
+      end
     end
   end
 end

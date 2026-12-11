@@ -283,23 +283,23 @@ fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option
 
 /// What std's `Error` answers for the error class at `path` under
 /// `Ferro::GlobalHotkey`, rebuilt from `value` as `error_display` does:
-/// `description`, then `source` and `cause`. `Error` and
-/// `Hotkey::HotKeyParseError` themselves stand for no variant, and thiserror
-/// derives only `source` for every variant, so they answer as a variant
-/// does. A `source` or `cause` that is an error is raised as the gem's base
-/// `Error`, since the gem has no Ruby value for one; none of the two types'
-/// variants has a source (`src/error.rs:10-25`, `src/hotkey.rs:38-46`: no
-/// field is `source`, nor `#[source]` or `#[from]` but `OsError`'s, which
-/// is transparent to an `io::Error` with none). Raises `TypeError` as
-/// `error_debug` does.
+/// `description`, then `source` and `cause`. The classes that stand for no
+/// variant (`base_error`) answer as a variant does. A `source` or `cause`
+/// that is an error is raised as the gem's base `Error`, since the gem has
+/// no Ruby value for one; none of global-hotkey's two types' variants has a
+/// source (`src/error.rs:10-25`, `src/hotkey.rs:38-46`: no field is
+/// `source`, nor `#[source]` or `#[from]` but `OsError`'s, which is
+/// transparent to an `io::Error` with none), and the four types of other
+/// crates that `unit_error` builds have an empty `impl Error`
+/// (crossbeam-channel 0.5.17 `src/err.rs`, keyboard-types 0.8.3
+/// `src/code.rs:954`). Raises `TypeError` as `error_debug` does.
 pub fn error_std(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<RArray, Error> {
     let value = value.unwrap_or_else(|| ruby.qnil().into_value_with(ruby));
     let path = path.to_string()?;
     shielded(ruby, || {
-        let rebuilt: Rebuilt = match path.as_str() {
-            "Error" => Box::new(global_hotkey::Error::FailedToWatchMediaKeyEvent),
-            "Hotkey::HotKeyParseError" => Box::new(HotKeyParseError::EmptyToken(String::new())),
-            _ => rebuild(ruby, &path, value)?.ok_or_else(|| {
+        let rebuilt: Rebuilt = match base_error(&path).or_else(|| unit_error(&path)) {
+            Some(rebuilt) => rebuilt,
+            None => rebuild(ruby, &path, value)?.ok_or_else(|| {
                 Error::new(
                     ruby.exception_type_error(),
                     format!("{path} is no variant of global-hotkey's errors"),
@@ -318,6 +318,21 @@ pub fn error_std(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<RAr
             ruby.qnil().into_value_with(ruby),
             ruby.qnil().into_value_with(ruby),
         ]))
+    })
+}
+
+/// The value a class stands for that is no variant but the base of some:
+/// global-hotkey's `Error` and `hotkey::HotKeyParseError`, and crossbeam's
+/// `TryRecvError` and `RecvTimeoutError`, whose subclasses are the variants.
+/// A value of any of them answers std's `Error` as every variant does, so
+/// one variant stands in.
+fn base_error(path: &str) -> Option<Rebuilt> {
+    Some(match path {
+        "Error" => Box::new(global_hotkey::Error::FailedToWatchMediaKeyEvent),
+        "Hotkey::HotKeyParseError" => Box::new(HotKeyParseError::EmptyToken(String::new())),
+        "GlobalHotKeyEventReceiver::TryRecvError" => Box::new(TryRecvError::Empty),
+        "GlobalHotKeyEventReceiver::RecvTimeoutError" => Box::new(RecvTimeoutError::Timeout),
+        _ => return None,
     })
 }
 
@@ -356,8 +371,8 @@ fn unit_debug(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        classify, classify_parse, io_error, panicked, parse_error, parse_parts, std_answers,
-        unit_debug, Failure, Field,
+        base_error, classify, classify_parse, io_error, panicked, parse_error, parse_parts,
+        std_answers, unit_debug, unit_error, Failure, Field,
     };
     use crate::Panic;
     use global_hotkey::hotkey::{Code, HotKey, HotKeyParseError, Modifiers};
@@ -404,6 +419,41 @@ mod tests {
         ] {
             assert_eq!(std_answers(&error), defaults, "{error:?}");
         }
+    }
+
+    /// The four error types of other crates that global-hotkey hands out
+    /// each have an empty `impl Error` (crossbeam-channel 0.5.17
+    /// `src/err.rs:288`, `:299`, `:336`; keyboard-types 0.8.3
+    /// `src/code.rs:954`), so each answers std's defaults too, and so does
+    /// the class that stands for the base of each family.
+    #[test]
+    fn every_error_of_another_crate_answers_the_defaults_of_stds_error() {
+        let defaults = (
+            "description() is deprecated; use Display".to_owned(),
+            None,
+            None,
+        );
+        for path in [
+            "Hotkey::UnrecognizedCodeError",
+            "GlobalHotKeyEventReceiver::RecvError",
+            "GlobalHotKeyEventReceiver::TryRecvError::Empty",
+            "GlobalHotKeyEventReceiver::TryRecvError::Disconnected",
+            "GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout",
+            "GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected",
+        ] {
+            let error = unit_error(path).expect(path);
+            assert_eq!(std_answers(&*error), defaults, "{path}");
+        }
+        for path in [
+            "Error",
+            "Hotkey::HotKeyParseError",
+            "GlobalHotKeyEventReceiver::TryRecvError",
+            "GlobalHotKeyEventReceiver::RecvTimeoutError",
+        ] {
+            let error = base_error(path).expect(path);
+            assert_eq!(std_answers(&*error), defaults, "{path}");
+        }
+        assert!(base_error("GlobalHotKeyEventReceiver::RecvError").is_none());
     }
 
     /// An error that holds another answers it from `source`, and `cause`

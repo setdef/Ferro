@@ -95,6 +95,41 @@ module Ferro
       #       e.message # => "receiving on an empty channel"
       #     end
       class TryRecvError < StandardError
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for the error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong. It is
+        # the same for every variant.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and the empty `impl Error` of
+        # crossbeam-channel's `TryRecvError` leaves the trait's default
+        # ([src/err.rs:299](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#299)). The native layer asks the crate's
+        # value for the text. Calling it warns
+        # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty.new
+        #     error.description # => "description() is deprecated; use Display"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. crossbeam-channel's `TryRecvError` holds
+        # none, and its empty `impl Error` leaves the trait's default, which
+        # answers `nil`.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+        # `Exception#cause`, which Ruby sets to the error that was being handled
+        # when this one was raised, and which the gem leaves as it is: Rust's
+        # deprecated `cause` on an exception is that method.
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty.new
+        #     error.source # => nil
+        def source: () -> nil
+
         # Converts a RecvError into the TryRecvError that stands for it:
         # answers, and does not raise, a new TryRecvError::Disconnected with
         # crossbeam-channel's message, whatever class you call it on.
@@ -228,6 +263,41 @@ module Ferro
       #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new.message
       #     # => "receiving on an empty and disconnected channel"
       class RecvError < StandardError
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for the error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong. It is
+        # the same for every instance.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and the empty `impl Error` of
+        # crossbeam-channel's `RecvError` leaves the trait's default
+        # ([src/err.rs:288](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#288)). The native layer asks the crate's
+        # value for the text. Calling it warns
+        # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new
+        #     error.description # => "description() is deprecated; use Display"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. crossbeam-channel's `RecvError` holds
+        # none, and its empty `impl Error` leaves the trait's default, which
+        # answers `nil`.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+        # `Exception#cause`, which Ruby sets to the error that was being handled
+        # when this one was raised, and which the gem leaves as it is: Rust's
+        # deprecated `cause` on an exception is that method.
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new
+        #     error.source # => nil
+        def source: () -> nil
+
         # Creates the error. Without a `message`, or with `nil`, the message
         # is crossbeam-channel's: "receiving on an empty and disconnected channel".
         #
@@ -284,6 +354,41 @@ module Ferro
       #       e.message # => "timed out waiting on receive operation"
       #     end
       class RecvTimeoutError < StandardError
+        # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+        # std's `Error::description` answers for the error, `"description() is
+        # deprecated; use Display"`, which says nothing of what went wrong. It is
+        # the same for every variant.
+        #
+        # Rust deprecated `description` in 1.42.0, with the note "use the Display
+        # impl or to_string()", and the empty `impl Error` of
+        # crossbeam-channel's `RecvTimeoutError` leaves the trait's default
+        # ([src/err.rs:336](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#336)). The native layer asks the crate's
+        # value for the text. Calling it warns
+        # when `Warning[:deprecated]` is on, as Ruby words a deprecated method.
+        #
+        # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new
+        #     error.description # => "description() is deprecated; use Display"
+        def description: () -> String
+
+        # The error that caused this one, or `nil`. crossbeam-channel's `RecvTimeoutError` holds
+        # none, and its empty `impl Error` leaves the trait's default, which
+        # answers `nil`.
+        #
+        # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+        # `Exception#cause`, which Ruby sets to the error that was being handled
+        # when this one was raised, and which the gem leaves as it is: Rust's
+        # deprecated `cause` on an exception is that method.
+        #
+        # ### Example
+        #
+        #     error = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new
+        #     error.source # => nil
+        def source: () -> nil
+
         # Converts a RecvError into the RecvTimeoutError that stands for it:
         # answers, and does not raise, a new RecvTimeoutError::Disconnected
         # with crossbeam-channel's message, whatever class you call it on.
