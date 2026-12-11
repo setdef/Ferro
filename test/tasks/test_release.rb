@@ -14,9 +14,6 @@ require_relative "../../tasks/release"
 # A recorder stands in for the commands, so nothing is built, tagged, or
 # pushed.
 class TestRelease < Minitest::Test
-  # An annotated tag needs a tagger; a CI runner has no git identity.
-  IDENTITY = { "GIT_COMMITTER_NAME" => "Test", "GIT_COMMITTER_EMAIL" => "test@example.com" }.freeze
-
   # The demo gem's version.rb, relative to the repository.
   VERSION_FILE = "gems/demo/lib/ferro/demo/version.rb"
 
@@ -59,7 +56,7 @@ class TestRelease < Minitest::Test
       @ran << [command, chdir]
       succeed == true || (succeed && succeed != command[1])
     end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
+    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version:,
       runner:)
   end
 
@@ -128,7 +125,7 @@ class TestRelease < Minitest::Test
     assert_equal "gems/demo/CHANGELOG.md has no section for 0.2.0", error.message
   end
 
-  # The tag-only path runs real git against a bare origin.
+  # Pushing a gem runs real git against a bare origin.
   private def with_origin
     @origin = Dir.mktmpdir("origin")
     git("init", "--quiet", "--bare", chdir: @origin)
@@ -139,153 +136,11 @@ class TestRelease < Minitest::Test
     FileUtils.remove_entry(@origin)
   end
 
-  private def tagging_release(version: "0.1.0")
-    runner = lambda do |command, chdir:|
-      @ran << command
-      system(IDENTITY, *command, chdir:, out: File::NULL, err: File::NULL)
-    end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
-      runner:)
-  end
-
   private def commit_release(version = "0.1.0")
     write("gems/demo/VERSION", version)
     git("add", ".")
     git("commit", "--quiet", "--message", "chore(demo): release #{version}")
     output("rev-parse", "HEAD").strip
-  end
-
-  # A fix with its CHANGELOG entry, on top of a released 0.1.0 whose tag
-  # origin has.
-  private def commit_fix
-    git("tag", "--annotate", "ferro-demo/v0.1.0", "--message", "ferro-demo 0.1.0")
-    write("gems/demo/CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A fix.\n\n" \
-      "## [0.1.0] - 2026-10-24\n\n- First.\n")
-    git("add", ".")
-    git("commit", "--quiet", "--message", "fix(demo): a fix")
-    output("rev-parse", "HEAD").strip
-  end
-
-  # Cutter's version commit: the gem's version files raised to +version+.
-  private def commit_version(version)
-    write(VERSION_FILE, version_rb(version))
-    git("add", ".")
-    git("commit", "--quiet", "--message", "chore: write ferro-demo/v#{version} into the version files")
-    output("rev-parse", "HEAD").strip
-  end
-
-  private def later_commit
-    write("gems/demo/notes.md", "after the fix\n")
-    git("add", ".")
-    git("commit", "--quiet", "--message", "docs: a later commit")
-  end
-
-  # The tag goes on the commit given, wherever trunk is, and the commit
-  # needs no subject of its own: Cutter records the release afterwards.
-  def test_a_trunk_commit_is_tagged_for_cutter_and_only_the_tag_is_pushed
-    with_origin do
-      commit_fix
-      written = commit_version("0.1.1")
-      later_commit
-      git("push", "--quiet", "origin", "trunk", "refs/tags/ferro-demo/v0.1.0")
-      trunk = output("rev-parse", "HEAD").strip
-
-      tagging_release(version: "0.1.1").tag_commit!(written[0, 10])
-
-      assert_equal [
-        ["git", "tag", "--annotate", "ferro-demo/v0.1.1", written, "--message", "ferro-demo 0.1.1"],
-        ["git", "push", "origin", "refs/tags/ferro-demo/v0.1.1"],
-      ], @ran
-      assert_equal written, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.1^{commit}", chdir: @origin], &:read).strip
-      assert_equal trunk, IO.popen(["git", "rev-parse", "trunk", chdir: @origin], &:read).strip
-    end
-  end
-
-  # Cutter stops a tag whose tree doesn't state its version in each version
-  # file, and the tag would use the version up. Cutter writes the version
-  # into them in a commit after the one whose run previewed it.
-  def test_tagging_for_cutter_refuses_a_commit_whose_version_file_states_another_version
-    with_origin do
-      fix = commit_fix
-      commit_version("0.1.1")
-      git("push", "--quiet", "origin", "trunk")
-
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(fix) }
-
-      assert_equal "#{VERSION_FILE} at #{fix[0, 7]} states 0.1.0, and Cutter releases a tag only where the gem's " \
-        "version files state its version: tag the commit at which Cutter wrote 0.1.1 into them, or one after it", error.message
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_for_cutter_refuses_a_version_cutter_does_not_release
-    error = assert_raises(Release::Failure) { tagging_release(version: "0.2.0-beta.1").tag_commit!("HEAD") }
-
-    assert_equal "Cutter releases a version of three numbers, such as 0.2.0, not 0.2.0-beta.1", error.message
-    assert_empty @ran
-  end
-
-  def test_tagging_for_cutter_refuses_a_commit_origins_trunk_lacks
-    with_origin do
-      fix = commit_fix
-
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(fix) }
-
-      assert_equal "#{fix} is not on origin's trunk, where Cutter releases from", error.message
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_for_cutter_refuses_a_name_of_no_commit
-    with_origin do
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!("no-such-commit") }
-
-      assert_equal "no-such-commit names no commit here; fetch it first", error.message
-    end
-  end
-
-  # A tag origin has counts though this clone lacks it, since the tag task
-  # fetches origin's tags first.
-  def test_tagging_for_cutter_refuses_a_version_below_a_tag_of_the_gem_here_or_on_origin
-    with_origin do
-      fix = commit_fix
-      git("tag", "--annotate", "ferro-demo/v0.2.0", "--message", "ferro-demo 0.2.0")
-      git("push", "--quiet", "origin", "trunk", "refs/tags/ferro-demo/v0.2.0")
-      git("tag", "--delete", "ferro-demo/v0.2.0")
-
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(fix) }
-
-      assert_equal "ferro-demo has a tag of 0.2.0, so 0.1.1 cannot follow it", error.message
-      assert_empty @ran
-    end
-  end
-
-  def test_tagging_for_cutter_refuses_a_tag_origin_already_has
-    with_origin do
-      fix = commit_fix
-      git("tag", "--annotate", "ferro-demo/v0.1.1", "--message", "ferro-demo 0.1.1")
-      git("push", "--quiet", "origin", "trunk", "refs/tags/ferro-demo/v0.1.1")
-
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(fix) }
-
-      assert_equal "origin already has ferro-demo/v0.1.1", error.message
-    end
-  end
-
-  # Cutter stops at a commit whose CHANGELOG lists nothing new, and the
-  # tag would use the version up.
-  def test_tagging_for_cutter_refuses_a_commit_whose_changelog_lists_nothing
-    with_origin do
-      first = output("rev-parse", "HEAD").strip
-      commit_fix
-      git("push", "--quiet", "origin", "trunk")
-
-      error = assert_raises(Release::Failure) { tagging_release(version: "0.1.1").tag_commit!(first) }
-
-      assert_equal "gems/demo/CHANGELOG.md at #{first[0, 7]} lists nothing under Unreleased, and Cutter releases only " \
-        "what it lists", error.message
-      assert_empty @ran
-    end
   end
 
   def test_a_semver_version_names_the_tag_as_written_and_the_package_as_rubygems_stores_it
@@ -324,7 +179,7 @@ class TestRelease < Minitest::Test
       @asked << name
       published
     end
-    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb", version:, scope: "demo",
+    Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version:,
       runner:, published_versions: lookup, stamp:)
   end
 
@@ -385,7 +240,7 @@ class TestRelease < Minitest::Test
 
       error = assert_raises(Release::Failure) { pushing_release.push! }
 
-      assert_equal "origin does not have ferro-demo/v0.1.0-pre.1; tag it with rake release:demo:tag[0.1.0-pre.1,COMMIT] first", error.message
+      assert_equal "origin does not have ferro-demo/v0.1.0-pre.1", error.message
       assert_empty @ran
       assert_empty @asked
     end
@@ -430,8 +285,8 @@ class TestRelease < Minitest::Test
       FileUtils.mkdir_p(File.dirname(package))
       File.write(package, "a stale package")
       silent = -> (command, chdir:) { @ran << [command, chdir]; true }
-      release = Release.new(root: @root, name: "ferro-demo", dir: "gems/demo", version_file: "lib/ferro/demo/version.rb",
-        version: "0.1.0-pre.1", scope: "demo", runner: silent, published_versions: -> (_) { [] })
+      release = Release.new(root: @root, name: "ferro-demo", dir: "gems/demo",
+        version: "0.1.0-pre.1", runner: silent, published_versions: -> (_) { [] })
 
       error = assert_raises(Release::Failure) { release.push! }
 
