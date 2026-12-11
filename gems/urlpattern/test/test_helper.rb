@@ -47,6 +47,24 @@ module UrlpatternSuite
   Options = Ferro::Urlpattern::UrlPatternOptions
   Error = Ferro::Urlpattern::Error
 
+  # The directory of the urlpattern crate Cargo unpacked to build this gem,
+  # at the version its Cargo.lock pins, so the tests read the crate's own
+  # test data at the version the gem binds. Cargo unpacks every crate it
+  # builds under its home's <tt>registry/src</tt>; this reads it there,
+  # offline, rather than through cargo metadata, which wants every
+  # platform's crates.
+  def self.crate_dir
+    @crate_dir ||= begin
+      version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "urlpattern"\nversion = "([^"]+)"$/, 1]
+      home = ENV.fetch("CARGO_HOME", File.join(Dir.home, ".cargo"))
+      # A pattern treats backslashes as escapes, and a Windows CARGO_HOME
+      # has them, so the home is the glob's base rather than its pattern.
+      found = Dir.glob(File.join("registry", "src", "*", "urlpattern-#{version}"), base: home).first
+      (found && File.join(home, found)) ||
+        raise("urlpattern #{version} is not unpacked under #{home}; compile the gem first")
+    end
+  end
+
   # An init with only the fields of +fields+ set.
   private def init(**fields)
     Init.default.with(**fields)

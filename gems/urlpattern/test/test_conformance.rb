@@ -19,12 +19,7 @@ class TestConformance < Minitest::Test
 
   Quirks = Ferro::Urlpattern::Quirks
   FIELDS = %i[protocol username password hostname port pathname search hash].freeze
-  DATA = begin
-    metadata, = Open3.capture2("cargo", "metadata", "--format-version", "1", "--locked", "--offline",
-      "--manifest-path", File.join(ROOT, "Cargo.toml"))
-    manifest = JSON.parse(metadata).fetch("packages").find { |package| package["name"] == "urlpattern" }.fetch("manifest_path")
-    JSON.parse(File.read(File.join(File.dirname(manifest), "src", "testdata", "urlpatterntestdata.json")))
-  end
+  DATA = JSON.parse(File.read(File.join(UrlpatternSuite.crate_dir, "src", "testdata", "urlpatterntestdata.json")))
 
   def test_the_crate_has_its_cases
     assert_operator DATA.size, :>, 300
