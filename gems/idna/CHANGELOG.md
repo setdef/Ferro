@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - `Uts46::ProcessingError.from`, the crate's `From<fmt::Error> for ProcessingError`: it takes any `StandardError`, which stands for `fmt::Error`, and answers a new `Uts46::ProcessingError::SinkError`, whichever class receives it. Anything but a `StandardError` raises `TypeError`.
@@ -125,7 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.4.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.5.0
 [0.4.4]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.4
 [0.4.3]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.3
 [0.4.2]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.2
