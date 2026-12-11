@@ -98,6 +98,7 @@ class Impact
     "tasks/doc_placement.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_visibility.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/docs.rake" => %w[docs:placement docs:visibility docs:pages],
+    "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gem_version.rb" => [],
     "tasks/keyboard_types_codes.rb" => [],
     "tasks/lint.rake" => %w[rubocop rdoc:check],

@@ -8,6 +8,7 @@
 require "json"
 require "open3"
 require "rbconfig"
+require_relative "gem_rdoc"
 
 # Finds each method and attribute a gem's RDoc lists that a caller outside
 # its class cannot call (docs/contributors/design/gate.md, "Doc comments in
@@ -44,32 +45,13 @@ module DocVisibility
     puts JSON.generate(listed(dir).filter_map { |item| verdict(item) })
   end
 
-  # Each method and attribute RDoc 8.1 lists for the gem in +dir+, from
-  # the files its gemspec lists: its +require_paths+ and
-  # +extra_rdoc_files+, with its +rdoc_options+. Each is a Hash of the
+  # Each method and attribute RDoc 8.1 lists for the gem in +dir+
+  # (GemRDoc.store). Each is a Hash of the
   # class or module's name, whether it is a method of the module itself (a
   # singleton), its name, the visibility RDoc gives it, and the file RDoc
   # read it from.
   def self.listed(dir)
-    require "rdoc"
-    raise "RDoc #{RDoc::VERSION} cannot read signatures; the check needs RDoc 8.1 or later" if Gem::Version.new(RDoc::VERSION) < Gem::Version.new("8.1")
-
-    Dir.chdir(dir) do
-      spec = Gem::Specification.load(Dir.glob("*.gemspec").first)
-      options = RDoc::Options.new
-      options.parse([*spec.rdoc_options, "--quiet", *spec.require_paths, *spec.extra_rdoc_files])
-      options.finish
-      store = RDoc::Store.new(options)
-      rdoc = RDoc::RDoc.new
-      rdoc.options = options
-      rdoc.store = store
-      # parse_files counts each file in the statistics RDoc#document sets
-      # up, and RDoc offers no other way to give it them.
-      rdoc.instance_variable_set(:@stats, RDoc::Stats.new(store, 0, options.verbosity))
-      rdoc.parse_files(options.files)
-      store.complete(options.visibility)
-      store.all_classes_and_modules.sort_by(&:full_name).flat_map { |mod| members(mod) }
-    end
+    GemRDoc.store(dir).all_classes_and_modules.sort_by(&:full_name).flat_map { |mod| members(mod) }
   end
 
   # The methods and attribute accessors RDoc lists on +mod+.
