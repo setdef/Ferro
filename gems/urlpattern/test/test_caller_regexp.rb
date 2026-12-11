@@ -167,10 +167,15 @@ class TestCallerRegExp < Minitest::Test
   end
 
   def test_the_callers_objects_survive_garbage_collection
+    # Only the parse runs under stress: it is the call that hands the crate
+    # the caller's objects, and under stress every allocation is a full
+    # collection, so building the init inside would double the test's cost
+    # (setdef/Ferro#430).
+    source = init(pathname: "/users/:id/(\\d+)")
     pattern = nil
     GC.stress = true
     begin
-      pattern = onig_pattern(pathname: "/users/:id/(\\d+)")
+      pattern = Pattern.parse(source, Options.default, regexp: Onig)
     ensure
       GC.stress = false
     end
