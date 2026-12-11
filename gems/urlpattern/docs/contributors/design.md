@@ -153,7 +153,7 @@ unfinished work, and each has an issue:
 | Item | Citation |
 |---|---|
 | the rest of the `quirks` module: `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument | `src/quirks.rs:83-176`, `:207-234` |
-| `debug`, the crate's `Debug` text, for each type that derives it | the derives of each type |
+| `debug`, the crate's `Debug` text, for `UrlPatternResult`, `UrlPatternComponentResult`, `Error`, `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`, `:620`, `:634`; `src/error.rs:6`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public

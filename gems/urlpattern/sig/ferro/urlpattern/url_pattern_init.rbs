@@ -166,6 +166,18 @@ module Ferro
       #     Ferro::Urlpattern::UrlPatternInit.default.with(base_url: base).base_url.to_s # => "https://example.com/a/"
       attr_reader base_url: ::Ferro::Url::Url?
 
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # A `base_url` is the `Debug` text of the url crate's `Url`.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPatternInit`
+      # ([src/lib.rs:42](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#42)).
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     init.debug # => "UrlPatternInit { protocol: None, username: None, password: None, hostname: None, port: None, pathname: Some(\"/users/:id\"), search: None, hash: None, base_url: None }"
+      def debug: () -> String
+
     end
 
     #--

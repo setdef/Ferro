@@ -53,6 +53,10 @@ base_url: Arguments.url(base_url),
         super(**fields)
       end
 
+      def debug
+        Native.init_debug(to_native)
+      end
+
       private def to_native
         values = to_h
         [

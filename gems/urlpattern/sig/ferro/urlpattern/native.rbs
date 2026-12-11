@@ -54,6 +54,9 @@ module Ferro
       def self.generate_segment_wildcard_regexp: (options_parts options) -> String
       def self.parse_pattern_string: (String input, options_parts options, ^(String) -> String encode) -> Array[part_parts]
       def self.matcher_matches: (regexp_kind regexp, matcher_parts matcher, String input) -> Array[String?]?
+      def self.url_pattern_options_debug: (String syntax, bool ignore_case) -> String
+      def self.init_debug: (init_parts init) -> String
+      def self.match_input_debug: (match_input_parts input) -> String
       def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [Pattern, Array[component_parts]]
       def self.pattern_from: (regexp_kind regexp, Array[component_parts] components) -> Pattern
       def self.parse_constructor_string: (UrlPattern::regexp_class regexp, String pattern, String? base_url) -> init_parts

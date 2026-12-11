@@ -1115,6 +1115,31 @@ fn parse_constructor_string(
     Ok(init_value(ruby, &init))
 }
 
+/// The crate's `Debug` text of `UrlPatternOptions`: `Native.
+/// url_pattern_options_debug(syntax, ignore_case)`.
+fn url_pattern_options_debug(
+    ruby: &Ruby,
+    syntax: RString,
+    ignore_case: bool,
+) -> Result<String, Error> {
+    let options = options_of(ruby, &syntax.to_string()?, ignore_case)?;
+    guarded(ruby, || format!("{options:?}"))
+}
+
+/// The crate's `Debug` text of a `UrlPatternInit`, from the Array of its
+/// nine fields: `Native.init_debug(init)`.
+fn init_debug(ruby: &Ruby, init: RArray) -> Result<String, Error> {
+    let init = init_of(ruby, init)?;
+    guarded(ruby, || format!("{init:?}"))
+}
+
+/// The crate's `Debug` text of a `UrlPatternMatchInput`, from the Array
+/// `match_input_of` reads: `Native.match_input_debug(input)`.
+fn match_input_debug(ruby: &Ruby, input: RArray) -> Result<String, Error> {
+    let input = match_input_of(ruby, input)?;
+    guarded(ruby, || format!("{input:?}"))
+}
+
 /// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
 fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
     let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
@@ -1236,6 +1261,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "parse_constructor_string",
         function!(parse_constructor_string, 3),
     )?;
+    native.define_singleton_method(
+        "url_pattern_options_debug",
+        function!(url_pattern_options_debug, 2),
+    )?;
+    native.define_singleton_method("init_debug", function!(init_debug, 1))?;
+    native.define_singleton_method("match_input_debug", function!(match_input_debug, 1))?;
     native.define_singleton_method("ecma_syntax", function!(ecma_syntax, 0))?;
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;
     native.define_singleton_method("ecma_matches", function!(ecma_matches, 2))?;
@@ -1397,6 +1428,17 @@ mod tests {
         ] {
             assert_eq!(part_modifier_name(&modifier), format!("{modifier:?}"));
         }
+    }
+
+    // `RegexSyntax#debug` answers the variant's name, which the crate's
+    // `Debug` text is.
+    #[test]
+    fn the_regex_syntax_names_are_the_crates_debug_text() {
+        assert_eq!(format!("{:?}", urlpattern::RegexSyntax::Rust), "Rust");
+        assert_eq!(
+            format!("{:?}", urlpattern::RegexSyntax::EcmaScript),
+            "EcmaScript"
+        );
     }
 
     // `parse_pattern_string` builds its segment wildcard from the

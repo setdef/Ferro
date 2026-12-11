@@ -72,6 +72,17 @@ module Ferro
       #     Ferro::Urlpattern::UrlPatternOptions.default.ignore_case # => false
       attr_reader ignore_case: bool
 
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPatternOptions`
+      # ([src/lib.rs:33](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#33)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::UrlPatternOptions.default.debug
+      #     # => "UrlPatternOptions { regex_syntax: Rust, ignore_case: false }"
+      def debug: () -> String
+
     end
 
     #--

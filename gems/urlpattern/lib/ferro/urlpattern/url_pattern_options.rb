@@ -22,6 +22,10 @@ module Ferro
         new(regex_syntax: RegexSyntax.default, ignore_case: false)
       end
 
+      def debug
+        Native.url_pattern_options_debug((_ = regex_syntax).__send__(:to_native), ignore_case)
+      end
+
       def initialize(regex_syntax:, ignore_case:) # steep:ignore MethodParameterMismatch
         raise TypeError, "wrong argument type #{regex_syntax.class} (expected #{RegexSyntax})" unless regex_syntax.is_a?(RegexSyntax)
 

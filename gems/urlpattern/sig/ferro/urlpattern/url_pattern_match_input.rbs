@@ -65,6 +65,19 @@ module Ferro
       #       Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init) # => true
       def ==: (Object other) -> bool
 
+      # The crate's `Debug` text for the value: what Rust's `{:?}`
+      # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+      # It names the variant, then the field.
+      # Mirrors the crate's `#[derive(Debug)]` on `UrlPatternMatchInput`
+      # ([src/lib.rs:301](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#301)).
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+      #     Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init).debug
+      #     # => "Init(UrlPatternInit { protocol: None, username: None, password: None, hostname: None, port: None, pathname: Some(\"/a\"), search: None, hash: None, base_url: None })"
+      def debug: () -> String
+
       private def self.from_native: (Native::match_input_parts parts) -> UrlPatternMatchInput
 
       # The variant that holds a UrlPatternInit. Mirrors

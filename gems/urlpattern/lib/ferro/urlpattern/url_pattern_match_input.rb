@@ -40,6 +40,10 @@ module Ferro
       end
       private_class_method :from_native
 
+      def debug
+        Native.match_input_debug((_ = self).__send__(:to_native))
+      end
+
       class Init
         include UrlPatternMatchInput
 
