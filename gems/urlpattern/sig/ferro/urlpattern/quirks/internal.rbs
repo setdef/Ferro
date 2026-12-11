@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      class UrlPatternInit < Data
+        private def to_native: () -> Native::quirks_init_parts
+        private def self.from_native: (Native::quirks_init_parts parts) -> UrlPatternInit
+      end
+
+      module StringOrInit
+        @fields: [::String] | [UrlPatternInit]
+
+        private def self.from_native: (Native::string_or_init_parts parts) -> StringOrInit
+        private def self.checked: (Object input) -> StringOrInit
+
+        class String
+          private def to_native: () -> ["String", ::String]
+        end
+
+        class Init
+          private def to_native: () -> ["Init", Native::quirks_init_parts]
+        end
+      end
+    end
+  end
+end

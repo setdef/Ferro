@@ -26,6 +26,9 @@ require_relative "urlpattern/component"
 require_relative "urlpattern/url_pattern_match_input"
 require_relative "urlpattern/url_pattern_result"
 require_relative "urlpattern/url_pattern"
+require_relative "urlpattern/quirks/url_pattern_init"
+require_relative "urlpattern/quirks/string_or_init"
+require_relative "urlpattern/quirks"
 
 module Ferro
   module Urlpattern

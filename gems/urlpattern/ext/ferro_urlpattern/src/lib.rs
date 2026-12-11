@@ -112,6 +112,8 @@ macro_rules! ary {
     }};
 }
 
+mod quirks;
+
 /// `Ferro::Urlpattern`.
 fn gem(ruby: &Ruby) -> Result<RModule, Error> {
     let ferro: RModule = ruby.class_object().const_get("Ferro")?;
@@ -1238,6 +1240,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;
     native.define_singleton_method("ecma_matches", function!(ecma_matches, 2))?;
     native.define_singleton_method("ecma_pattern_string", function!(ecma_pattern_string, 1))?;
+    quirks::define(native)?;
     let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
     pattern.define_method("test", method!(NativePattern::test, 1))?;
     pattern.define_method("exec", method!(NativePattern::exec, 1))?;

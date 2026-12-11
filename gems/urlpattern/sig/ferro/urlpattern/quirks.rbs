@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: the quirks module, its functions, and their
+    #   documentation from urlpattern 0.6.0 src/quirks.rs:1-2, 45-82
+    #++
+
+    # The crate's `quirks` module: the steps of the URLPattern standard that
+    # a browser or a JavaScript runtime takes around the crate, as Deno
+    # does.
+    #
+    # The crate's documentation says: "This module contains functions
+    # required to integrate this library into browsers. If you are not
+    # building a browser, you can ignore this module." A JavaScript
+    # `URLPattern` takes a string or a dictionary, and an optional base URL
+    # as a string, where UrlPattern.parse takes a UrlPatternInit whose base
+    # URL is already parsed. Quirks turns the first into the second
+    # (Quirks.process_construct_pattern_input), with the errors JavaScript
+    # gives, such as Error::BaseUrlWithInit for a dictionary and a separate
+    # base URL. Its values hold text where the rest of the gem holds a
+    # Ferro::Url::Url, so they map one to one onto JavaScript's. Its names
+    # repeat the crate's root names, so they live in this module:
+    # Quirks::UrlPatternInit is not Ferro::Urlpattern::UrlPatternInit.
+    # Quirks::EcmaRegexp is the regular expression type for an ECMAScript
+    # engine. Mirrors the crate's `quirks` module
+    # ([src/quirks.rs](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs)).
+    #
+    # ### Example
+    #
+    #     input = Ferro::Urlpattern::Quirks::StringOrInit::String.new("/users/:id")
+    #     init = Ferro::Urlpattern::Quirks.process_construct_pattern_input(input, "https://example.com/")
+    #     init.base_url.to_s # => "https://example.com/"
+    #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string # => "/users/:id"
+    module Quirks
+      # Turns what a JavaScript `URLPattern` constructor takes, a string or
+      # a dictionary and an optional base URL, into the
+      # Ferro::Urlpattern::UrlPatternInit that UrlPattern.parse takes.
+      #
+      # The crate's documentation says: "This function constructs a
+      # UrlPattern given a string or UrlPatternInit and optionally a base
+      # url." A StringOrInit::String is a constructor string, which the
+      # crate reads as UrlPatternInit.parse_constructor_string does with
+      # `String` (the regex crate's `Regex`) as the regular expression
+      # type, resolving it against `base_url`. A StringOrInit::Init is a
+      # dictionary, whose fields the crate copies and whose `base_url` it
+      # parses. Either way, a base URL that is no URL raises Error::Url, and
+      # a dictionary given with a separate `base_url` raises
+      # Error::BaseUrlWithInit. A constructor string the crate cannot read
+      # raises the same errors as UrlPatternInit.parse_constructor_string.
+      # Mirrors the crate's `quirks::process_construct_pattern_input`
+      # ([src/quirks.rs:45-82](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#45-82)).
+      #
+      # input
+      # :   StringOrInit; anything else raises `TypeError`.
+      #
+      # base_url
+      # :   String, the base URL's text, or `nil` for none; anything else
+      #     raises `TypeError`.
+      #
+      # ### Examples
+      #
+      #     string = Ferro::Urlpattern::Quirks::StringOrInit::String.new("https://example.com/users/:id")
+      #     Ferro::Urlpattern::Quirks.process_construct_pattern_input(string, nil).pathname # => "/users/:id"
+      #
+      #     dictionary = Ferro::Urlpattern::Quirks::StringOrInit::Init.new(
+      #       Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(pathname: "b", base_url: "https://example.com/a/")
+      #     )
+      #     init = Ferro::Urlpattern::Quirks.process_construct_pattern_input(dictionary, nil)
+      #     init.base_url.to_s # => "https://example.com/a/"
+      #
+      #     Ferro::Urlpattern::Quirks.process_construct_pattern_input(dictionary, "https://example.com/")
+      #     # raises Ferro::Urlpattern::Error::BaseUrlWithInit: specifying both an init object, and a separate base URL is not valid
+      def self.process_construct_pattern_input: (StringOrInit input, ::String? base_url) -> ::Ferro::Urlpattern::UrlPatternInit
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

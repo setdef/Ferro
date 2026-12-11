@@ -1,0 +1,109 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+#++
+
+require "test_helper"
+
+# The crate's quirks module (urlpattern 0.6.0 src/quirks.rs), but
+# EcmaRegexp, which test_regexp.rb covers.
+class TestQuirks < Minitest::Test
+  include UrlpatternSuite
+
+  Quirks = Ferro::Urlpattern::Quirks
+  QuirksInit = Quirks::UrlPatternInit
+  StringOrInit = Quirks::StringOrInit
+
+  private def quirks_init(**fields)
+    QuirksInit.default.with(**fields)
+  end
+
+  private def construct(input, base_url = nil)
+    Quirks.process_construct_pattern_input(input, base_url)
+  end
+
+  def test_the_quirks_init_defaults_to_all_nil
+    assert_equal [nil], QuirksInit.default.to_h.values.uniq
+    assert_equal %i[protocol username password hostname port pathname search hash base_url], QuirksInit.members
+  end
+
+  def test_the_quirks_init_holds_text_and_its_base_url_as_text
+    init = quirks_init(pathname: String.new("/a"), base_url: "https://example.com/")
+
+    assert_equal "/a", init.pathname
+    assert_predicate init.pathname, :frozen?
+    assert_equal "https://example.com/", init.base_url
+    assert_raises(TypeError) { quirks_init(base_url: Ferro::Url::Url.parse("https://example.com/")) }
+    assert_raises(TypeError) { quirks_init(port: 80) }
+  end
+
+  def test_quirks_inits_are_equal_by_value_and_hash_by_identity
+    one = quirks_init(hash: "top")
+
+    assert_equal one, quirks_init(hash: "top")
+    refute_equal one, quirks_init(hash: "end")
+    refute one.eql?(quirks_init(hash: "top"))
+    assert_equal "top", one.to_h.fetch(:hash)
+    assert_kind_of Integer, one.hash
+  end
+
+  def test_a_string_or_init_is_one_of_two_variants_read_by_position
+    text = StringOrInit::String.new(String.new("https://example.com/"))
+    init = StringOrInit::Init.new(quirks_init(pathname: "/a"))
+
+    assert_equal ["https://example.com/"], text.to_a
+    assert_predicate text.to_a.first, :frozen?
+    assert_equal [quirks_init(pathname: "/a")], init.deconstruct
+    assert_predicate init, :frozen?
+    assert_equal StringOrInit::String.new("https://example.com/"), text
+    refute_equal StringOrInit::String.new("/a"), init
+    refute text.eql?(StringOrInit::String.new("https://example.com/"))
+    case init
+    in StringOrInit::Init[Quirks::UrlPatternInit => held] then assert_equal "/a", held.pathname
+    end
+    assert_raises(TypeError) { StringOrInit::String.new(:a) }
+    assert_raises(TypeError) { StringOrInit::Init.new(init(pathname: "/a")) }
+  end
+
+  def test_a_constructor_string_becomes_the_crates_init
+    init = construct(StringOrInit::String.new("https://example.com/users/:id"))
+
+    assert_instance_of Init, init
+    assert_equal Init.parse_constructor_string(String, "https://example.com/users/:id", nil), init
+  end
+
+  def test_a_relative_constructor_string_takes_the_base_url_as_text
+    init = construct(StringOrInit::String.new("/users/:id"), "https://example.com/app/")
+
+    assert_equal "/users/:id", init.pathname
+    assert_equal "https://example.com/app/", init.base_url.to_s
+    assert_raises(Error::BaseUrlRequired) { construct(StringOrInit::String.new("/users/:id")) }
+  end
+
+  def test_a_base_url_that_is_no_url_raises_the_crates_url_error
+    error = assert_raises(Error::Url) { construct(StringOrInit::String.new("/a"), "not a url") }
+
+    assert_instance_of Ferro::Url::ParseError::RelativeUrlWithoutBase, error.to_a.first
+    assert_raises(Error::Url) { construct(StringOrInit::Init.new(quirks_init(base_url: "not a url"))) }
+  end
+
+  def test_an_init_becomes_the_crates_init_with_its_base_url_parsed
+    init = construct(StringOrInit::Init.new(quirks_init(pathname: "b", base_url: "https://example.com/a/")))
+
+    assert_equal init(pathname: "b", base_url: Ferro::Url::Url.parse("https://example.com/a/")), init
+  end
+
+  def test_an_init_with_a_separate_base_url_raises_base_url_with_init
+    input = StringOrInit::Init.new(quirks_init(pathname: "/a"))
+
+    error = assert_raises(Error::BaseUrlWithInit) { construct(input, "https://example.com/") }
+    assert_equal "specifying both an init object, and a separate base URL is not valid", error.message
+  end
+
+  def test_construct_checks_its_arguments
+    assert_raises(TypeError) { construct("https://example.com/") }
+    assert_raises(TypeError) { construct(StringOrInit::String.new("/a"), Ferro::Url::Url.parse("https://example.com/")) }
+  end
+end

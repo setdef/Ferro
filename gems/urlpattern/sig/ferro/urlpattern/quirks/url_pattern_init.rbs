@@ -1,0 +1,145 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+      # SPDX-SnippetComment: quirks::UrlPatternInit from urlpattern 0.6.0
+      #   src/quirks.rs:15-35
+      #++
+
+      # A JavaScript `URLPatternInit` dictionary: one pattern string for
+      # each part of a URL, and the base URL as text.
+      #
+      # A browser hands the crate the dictionary a script wrote, whose base
+      # URL nobody has parsed yet, and the crate's root UrlPatternInit holds
+      # a parsed Ferro::Url::Url. This one holds the text, so a dictionary
+      # crosses unchanged, and Quirks.process_construct_pattern_input parses
+      # it, raising Error::Url if it is no URL. Wrap it in StringOrInit::Init
+      # to pass it.
+      #
+      # The value is frozen, with nine fields: #protocol, #username,
+      # #password, #hostname, #port, #pathname, #search, #hash, and
+      # #base_url, each a String or `nil`. Start from UrlPatternInit.default
+      # and change fields with #with, as Rust's `..Default::default()`
+      # does. The field `hash` is a member, but its reader is Ruby's `hash`,
+      # which Hash and Set call, so read it with `to_h.fetch(:hash)`. Two
+      # inits are `==` when their fields are, and `eql?` and `hash` are
+      # Ruby's identity, as the crate derives no `Hash`. Mirrors the crate's
+      # `quirks::UrlPatternInit`
+      # ([src/quirks.rs:15-35](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#15-35)).
+      #
+      # ### Examples
+      #
+      #     init = Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(
+      #       pathname: "/users/:id", base_url: "https://example.com/"
+      #     )
+      #     init.base_url # => "https://example.com/"
+      #     init.to_h.fetch(:hash) # => nil
+      class UrlPatternInit < Data
+        include HashByIdentity
+
+        # An init with every field `nil`. Mirrors the crate's `Default`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.to_h.values.compact # => []
+        def self.default: () -> UrlPatternInit
+
+        # A new init with all nine fields. A field that is neither `nil` nor
+        # a String raises `TypeError`.
+        #
+        # protocol, username, password, hostname, port, pathname, search, hash
+        # :   String, or `nil`.
+        #
+        # base_url
+        # :   String, the base URL's text, or `nil`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(base_url: "https://example.com/").base_url
+        #     # => "https://example.com/"
+        def self.new: (protocol: ::String?, username: ::String?, password: ::String?, hostname: ::String?, port: ::String?, pathname: ::String?, search: ::String?, hash: ::String?, base_url: ::String?) -> UrlPatternInit
+
+        # The pattern for the protocol, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(protocol: "https").protocol # => "https"
+        attr_reader protocol: ::String?
+
+        # The pattern for the username, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(username: "alice").username # => "alice"
+        attr_reader username: ::String?
+
+        # The pattern for the password, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(password: "x").password # => "x"
+        attr_reader password: ::String?
+
+        # The pattern for the hostname, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(hostname: "example.com").hostname # => "example.com"
+        attr_reader hostname: ::String?
+
+        # The pattern for the port, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(port: "8080").port # => "8080"
+        attr_reader port: ::String?
+
+        # The pattern for the pathname, or `nil`. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(pathname: "/a").pathname # => "/a"
+        attr_reader pathname: ::String?
+
+        # The pattern for the search string, or `nil`. Mirrors the crate's
+        # field.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(search: "q=*").search # => "q=*"
+        attr_reader search: ::String?
+
+        # Ruby's `hash`, which Hash and Set call. The crate's `hash` field
+        # is a member: `new`, `with`, `to_h`, and pattern matching name it,
+        # and `to_h.fetch(:hash)` reads it. `eql?` and `hash` are Ruby's
+        # identity.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(hash: "top")
+        #     init.to_h.fetch(:hash) # => "top"
+        def hash: () -> Integer
+
+        # The text of the URL that fills in the parts the init leaves out,
+        # or `nil`. Quirks.process_construct_pattern_input parses it.
+        # Mirrors the crate's field, which serde names `baseURL`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(base_url: "https://example.com/").base_url
+        #     # => "https://example.com/"
+        attr_reader base_url: ::String?
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

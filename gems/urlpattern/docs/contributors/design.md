@@ -55,6 +55,8 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | the constant and the presets, `FULL_WILDCARD_REGEXP_VALUE`, `Options.default`, `.hostname`, `.pathname`, and `PartModifier#to_s` | read from the crate when the gem loads or when called, never written out in Ruby | a crate release that changes one changes the gem, and a second copy has nothing to drift from |
 | `PartType` and `PartModifier`, fieldless enums that derive neither `Clone` nor `Copy` | classes whose four values are frozen constants, as `RegexSyntax`'s two are; `dup`, `clone`, and `Marshal.dump` raise `TypeError` ("can't copy ...: urlpattern's PartType is not Clone") | the no-`Clone` row asks for `dup` and `clone` to raise; `Marshal.dump` raises as it does for ferro-url's values with no `Clone`, since a Marshal copy would be a copy Rust cannot make; the derived `PartialEq` is the identity of a constant |
 | the `Fn(&str) -> Result<String, Error>` closure of `parse_pattern_string` | a block or a callable, not both, answering a String; an exception it raises, of any class, a `throw`, or a `break` reaches the caller unchanged once the crate returns | the closure row and the `Result` row. The crate's `Error` cannot hold a Ruby exception, so the first one is kept on the stack and the closure answers the crate an `Err` for it, which stops the crate at its next call; no frame of the crate is unwound |
+| the items of the `quirks` module | in `Ferro::Urlpattern::Quirks`, unlike those of `component`, `matcher`, and `parser` | `quirks` repeats the root's names (`UrlPatternInit`, `UrlPattern`, `Matcher`, `InnerMatcher`) for other types, and a Ruby module holds one constant per name |
+| `quirks::StringOrInit::String`, a variant named as Ruby's `String` | the class `Quirks::StringOrInit::String`; inside `StringOrInit`, the gem's code and signatures write Ruby's class as `::String` | the names row keeps the crate's names, and the variant's constant hides Ruby's only inside its module |
 | a delimiter that is not ASCII, in an `Options` | accepted by `new`; refused with `ArgumentError` by the three calls that reach the crate's assertion (see below) | a Rust caller builds such an `Options` without a panic, and the crate asserts only when it escapes the delimiter |
 | `Matcher::matches` on a Ruby `Matcher` | each call makes the crate's `Matcher<R>` from the Ruby matcher's fields, with the `R` its regular expression gives (`String` when it holds none), and a `String` regular expression is compiled again by each call | a Ruby `Matcher` holds the regular expression's text, or the caller's object, where Rust's holds a compiled `Regex`, and a `Matcher` made by hand has no compiled one to reuse |
 
@@ -141,15 +143,15 @@ and `UrlPatternComponentResult`, and `RegexSyntax`, `Component`, `Matcher`,
 and `InnerMatcher` from the public modules `component`, `matcher`, and
 `parser`, and `Options`, `PartType`, `PartModifier`, `Part`,
 `parse_pattern_string`, and `FULL_WILDCARD_REGEXP_VALUE` from `parser`, and
-`EcmaRegexp` from `quirks`, with `regex::Regex`,
+`EcmaRegexp`, `UrlPatternInit`, `StringOrInit`, and
+`process_construct_pattern_input` from `quirks`, with `regex::Regex`,
 `EcmaRegexp`, or a caller's own class as `R`. These public items of urlpattern 0.6.0 remain unbound, as
 unfinished work, and each has an issue:
 
 | Item | Citation |
 |---|---|
-| the rest of the `quirks` module: `UrlPatternInit`, `StringOrInit`, `process_construct_pattern_input`, `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:9-176`, `:207-310` |
+| the rest of the `quirks` module: `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument, `Inputs`, `process_match_input`, `MatchInput`, `parse_match_input` | `src/quirks.rs:83-176`, `:207-341` |
 | `debug`, the crate's `Debug` text, for each type that derives it | the derives of each type |
-| `Error::BaseUrlWithInit`, which only the `quirks` functions raise | `src/quirks.rs:50-55` |
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public
@@ -166,6 +168,7 @@ urlpattern has no features (`Cargo.toml`, no `[features]` table).
 standard's web platform tests, as the crate's `test_cases` does
 (`src/lib.rs:872-1033`). It reads the file from the crate's source in
 Cargo's registry, found with `cargo metadata`, so the gem carries no copy
-of a file whose license the crate's does not state. Its Ruby counterparts
-of the `quirks` steps that turn a String into an init or a match input stand
-in the test, since `quirks` is unbound.
+of a file whose license the crate's does not state. It turns each case's
+pattern into an init with `Quirks.process_construct_pattern_input`, as the
+crate's test does, and a Ruby counterpart of `quirks::process_match_input`
+turns its input into a match input, since that function is unbound.

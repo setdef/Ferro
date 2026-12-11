@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Native
+      # A `quirks::UrlPatternInit` as its nine fields: `protocol`,
+      # `username`, `password`, `hostname`, `port`, `pathname`, `search`,
+      # `hash`, and `base_url`, each text or `nil`.
+      type quirks_init_parts = [String?, String?, String?, String?, String?, String?, String?, String?, String?]
+      # A `quirks::StringOrInit` as its variant's name and its value.
+      type string_or_init_parts = ["String", String] | ["Init", quirks_init_parts]
+
+      def self.quirks_process_construct_pattern_input: (string_or_init_parts input, String? base_url) -> init_parts
+    end
+  end
+end

@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+      # SPDX-SnippetComment: quirks::StringOrInit from urlpattern 0.6.0
+      #   src/quirks.rs:37-43
+      #++
+
+      # What a JavaScript `URLPattern` takes as its pattern, or `exec` as
+      # its input: a string, or a dictionary.
+      #
+      # JavaScript lets a script pass `"https://example.com/users/:id"` or
+      # `{pathname: "/users/:id"}` in the same place, and the standard
+      # treats the two differently. A StringOrInit is one or the other, and
+      # the Quirks functions take it. Each variant is a class that includes
+      # this module: StringOrInit::String holds the text, and
+      # StringOrInit::Init holds a Quirks::UrlPatternInit. The crate names
+      # the first variant `String`, so inside this module `String` is the
+      # variant, and Ruby's class is `::String`. A value is frozen and has
+      # no field names: its one field is read by position, as in Rust's
+      # `StringOrInit::String(text)`, with #to_a or the pattern
+      # `in StringOrInit::String[text]`. Two are `==` when they are of one
+      # variant and their fields are `==`, and `eql?` and `hash` are Ruby's
+      # identity. Mirrors the crate's `quirks::StringOrInit`
+      # ([src/quirks.rs:37-43](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#37-43)).
+      #
+      # ### Example
+      #
+      #     case Ferro::Urlpattern::Quirks::StringOrInit::String.new("/users/:id")
+      #     in Ferro::Urlpattern::Quirks::StringOrInit::String[text] then text
+      #     end # => "/users/:id"
+      module StringOrInit : Object
+        include HashByIdentity
+
+        # The variant's field, in an Array of one, so that
+        # `in StringOrInit::String[text]` reads as Rust's pattern does.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a").deconstruct # => ["/a"]
+        def deconstruct: () -> ([::String] | [UrlPatternInit])
+
+        # The same as #deconstruct.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a").to_a # => ["/a"]
+        def to_a: () -> ([::String] | [UrlPatternInit])
+
+        # Whether `other` is of the same variant with an equal field.
+        #
+        # other
+        # :   Object.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a") ==
+        #       Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a") # => true
+        def ==: (Object other) -> bool
+
+        # The variant that holds a pattern string or a URL as text. Mirrors
+        # `StringOrInit::String`, whose field is a `Cow<str>`.
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("/a").to_a.first # => "/a"
+        class String
+          include StringOrInit
+
+          # A new input from text; anything that is not a String raises
+          # `TypeError`. The input holds a frozen copy.
+          #
+          # text
+          # :   String.
+          #
+          # ### Example
+          #
+          #     Ferro::Urlpattern::Quirks::StringOrInit::String.new("https://example.com/users/:id")
+          def initialize: (::String text) -> void
+        end
+
+        # The variant that holds a dictionary. Mirrors `StringOrInit::Init`.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::Quirks::UrlPatternInit.default.with(pathname: "/a")
+        #     Ferro::Urlpattern::Quirks::StringOrInit::Init.new(init).to_a.first.pathname # => "/a"
+        class Init
+          include StringOrInit
+
+          # A new input from a Quirks::UrlPatternInit; anything else,
+          # Ferro::Urlpattern::UrlPatternInit included, raises `TypeError`.
+          #
+          # init
+          # :   Quirks::UrlPatternInit.
+          #
+          # ### Example
+          #
+          #     Ferro::Urlpattern::Quirks::StringOrInit::Init.new(Ferro::Urlpattern::Quirks::UrlPatternInit.default)
+          def initialize: (UrlPatternInit init) -> void
+        end
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

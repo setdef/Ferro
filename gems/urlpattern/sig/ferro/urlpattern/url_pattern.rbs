@@ -345,8 +345,8 @@ module Ferro
       #     Ferro::Urlpattern::UrlPattern.parse(init).has_regexp_groups # => true
       def has_regexp_groups: () -> bool
 
-      # Tests whether an input matches the pattern. An init and a base URL
-      # together raise Error::BaseUrlWithInit. Mirrors the crate's `test`
+      # Tests whether an input matches the pattern. Mirrors the crate's
+      # `test`
       # ([src/lib.rs:524-526](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#524-526)).
       #
       # input

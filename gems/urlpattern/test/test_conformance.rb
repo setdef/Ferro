@@ -12,11 +12,13 @@ require "test_helper"
 # <tt>src/testdata/urlpatterntestdata.json</tt>, read from the crate's
 # source in Cargo's registry, as the crate's <tt>test_cases</tt>
 # (<tt>src/lib.rs:872-1033</tt>) reads it. Each case runs as that test
-# does, with Ruby's counterparts of the crate's <tt>quirks</tt> steps that
-# turn a String into an init or a match input.
+# does: the crate's <tt>quirks::process_construct_pattern_input</tt> turns
+# its pattern into an init, and Ruby's counterpart of
+# <tt>quirks::process_match_input</tt> its input into a match input.
 class TestConformance < Minitest::Test
   include UrlpatternSuite
 
+  Quirks = Ferro::Urlpattern::Quirks
   FIELDS = %i[protocol username password hostname port pathname search hash].freeze
   DATA = begin
     metadata, = Open3.capture2("cargo", "metadata", "--format-version", "1", "--locked", "--offline",
@@ -81,18 +83,18 @@ class TestConformance < Minitest::Test
   end
 
   private def build(input, base, options)
-    # The crate's <tt>process_construct_pattern_input</tt> parses a base
-    # URL itself, and answers its failure as <tt>Error::Url</tt>.
-    init = if input.is_a?(String)
-      Init.parse_constructor_string(String, input, base && Ferro::Url::Url.parse(base))
-    else
-      raise Error::BaseUrlWithInit if base
+    Pattern.parse(Quirks.process_construct_pattern_input(string_or_init(input), base), options)
+  end
 
-      init_of(input)
-    end
-    Pattern.parse(init, options)
-  rescue Ferro::Url::ParseError => e
-    raise Error::Url.new(e)
+  # A case's pattern or input, a string or a dictionary, as the crate's
+  # test reads it into a <tt>quirks::StringOrInit</tt>. serde skips a key
+  # that <tt>quirks::UrlPatternInit</tt> has no field for, and so does
+  # this.
+  private def string_or_init(value)
+    return Quirks::StringOrInit::String.new(value) if value.is_a?(String)
+
+    fields = Quirks::UrlPatternInit.members.to_h { |name| [name, value[(name == :base_url) ? "baseURL" : name.to_s]] }
+    Quirks::StringOrInit::Init.new(Quirks::UrlPatternInit.new(**fields))
   end
 
   # The crate's field assertions (<tt>assert_field!</tt>).
