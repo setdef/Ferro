@@ -8,7 +8,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: usage-lib 7.5.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
+      # SPDX-SnippetComment: usage-lib 7.6.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
       #   and src/docs/markdown/{spec,cmd,arg,flag,config}.rs
       #++
 
@@ -33,7 +33,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: usage-lib 7.5.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
+        # SPDX-SnippetComment: usage-lib 7.6.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
         #   and src/docs/markdown/{spec,cmd,arg,flag,config}.rs
         #++
 
@@ -44,7 +44,7 @@ module Ferro
         # the details beneath one argument or flag; and Config, the
         # configuration reference. MarkdownRenderer#with_template replaces
         # one. Mirrors usage-lib's `MarkdownTemplate`
-        # ([src/docs/markdown/renderer.rs:8-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#8-28)).
+        # ([src/docs/markdown/renderer.rs:8-28](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#8-28)).
         #
         # Each template is a constant; the class has no `new`.
         #
@@ -66,33 +66,33 @@ module Ferro
           # A single-file document containing the root and every subcommand.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Spec`
-          # ([src/docs/markdown/renderer.rs:17](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#17)).
+          # ([src/docs/markdown/renderer.rs:17](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#17)).
           Spec: MarkdownTemplate
           # The landing page generated in multi-file mode.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Index`
-          # ([src/docs/markdown/renderer.rs:19](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#19)).
+          # ([src/docs/markdown/renderer.rs:19](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#19)).
           Index: MarkdownTemplate
           # A command and its arguments, flags, outputs, exits, and examples.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Command`
-          # ([src/docs/markdown/renderer.rs:21](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#21)).
+          # ([src/docs/markdown/renderer.rs:21](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#21)).
           Command: MarkdownTemplate
           # The details beneath one positional argument.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Argument`
-          # ([src/docs/markdown/renderer.rs:23](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#23)).
+          # ([src/docs/markdown/renderer.rs:23](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#23)).
           Argument: MarkdownTemplate
           # The details beneath one flag.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Flag`
-          # ([src/docs/markdown/renderer.rs:25](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#25)).
+          # ([src/docs/markdown/renderer.rs:25](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#25)).
           Flag: MarkdownTemplate
           # The configuration reference appended to a spec or written in
           # multi-file mode.
           #
           # Mirrors usage-lib's `MarkdownTemplate::Config`
-          # ([src/docs/markdown/renderer.rs:27](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#27)).
+          # ([src/docs/markdown/renderer.rs:27](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#27)).
           Config: MarkdownTemplate
           # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
           # derived `Debug`).
@@ -107,7 +107,7 @@ module Ferro
         # the default, dense grouped lists for scanning a large reference, or
         # Detailed, which gives each argument and flag a heading. Mirrors
         # usage-lib's `MarkdownTheme`
-        # ([src/docs/markdown/renderer.rs:30-38](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#30-38)).
+        # ([src/docs/markdown/renderer.rs:30-38](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#30-38)).
         #
         # Each theme is a constant, compared by identity; the class has no
         # `new`.
@@ -133,18 +133,18 @@ module Ferro
           # reference.
           #
           # Mirrors usage-lib's `MarkdownTheme::Compact`
-          # ([src/docs/markdown/renderer.rs:35](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#35)).
+          # ([src/docs/markdown/renderer.rs:35](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#35)).
           Compact: MarkdownTheme
           # Give every argument and flag a heading that a link can point to,
           # and a block of details.
           #
           # Mirrors usage-lib's `MarkdownTheme::Detailed`
-          # ([src/docs/markdown/renderer.rs:37](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#37)).
+          # ([src/docs/markdown/renderer.rs:37](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#37)).
           Detailed: MarkdownTheme
           # The default theme, Compact, the one a MarkdownRenderer starts with.
           # Mirrors usage-lib's `Default`, the value Rust gives when none is
           # chosen
-          # ([src/docs/markdown/renderer.rs:31-36](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#31-36)).
+          # ([src/docs/markdown/renderer.rs:31-36](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#31-36)).
           #
           # ### Example
           #
@@ -195,9 +195,9 @@ module Ferro
         #     `{{ spec.cmd | escape_md }}`, or to its `source_code_link`
         #     function in a `cmd`'s `full_cmd`, makes usage-lib panic, and the
         #     render raises Ferro::UsageLib::Error
-        #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#319) and
-        #     [:330](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/tera.rs#21) and
-        #     [:141](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/tera.rs#141)).
+        #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#319) and
+        #     [:330](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/tera.rs#21) and
+        #     [:141](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/tera.rs#141)).
         #     No check can refuse such a template before the render, since
         #     only Tera's evaluation finds what reaches the filter.
         # *   **Warning:** a template that asks for more memory than the
@@ -210,7 +210,7 @@ module Ferro
         #     templates and specs from a source you trust.
         #
         # Mirrors usage-lib's `MarkdownRenderer`
-        # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#114-403)).
+        # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#114-403)).
         #
         # A writer raises `TypeError` for a value of the wrong class,
         # `RangeError` for an Integer out of range, and `FrozenError` on a
@@ -234,7 +234,7 @@ module Ferro
           # prefix, links ending in `.md`, HTML encoding on,
           # indented blocks left indented, the Compact theme, and the built-in
           # templates. Mirrors `MarkdownRenderer::new`
-          # ([src/docs/markdown/renderer.rs:143-156](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#143-156)).
+          # ([src/docs/markdown/renderer.rs:143-156](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#143-156)).
           #
           # spec
           # :   Spec.
@@ -263,7 +263,7 @@ module Ferro
           # rendered at level 2 starts with `##`, to sit under a heading of
           # yours. Answers the renderer. Mirrors
           # `MarkdownRenderer::with_header_level`
-          # ([src/docs/markdown/renderer.rs:214-216](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#214-216)).
+          # ([src/docs/markdown/renderer.rs:214-216](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#214-216)).
           #
           # Raises `RangeError` for an Integer below zero
           # (`can't convert negative integer to unsigned`), `TypeError` for
@@ -294,7 +294,7 @@ module Ferro
           # index, when `index` is `true`: each command's page then starts
           # with a heading that names the command. Answers the renderer. Mirrors
           # `MarkdownRenderer::with_multi`
-          # ([src/docs/markdown/renderer.rs:218-220](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#218-220)).
+          # ([src/docs/markdown/renderer.rs:218-220](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#218-220)).
           #
           # index
           # :   `true` or `false`.
@@ -310,7 +310,7 @@ module Ferro
           # Puts `url_prefix` before every page link, whose path starts with
           # `/` whether or not you give a prefix. Answers the renderer. Mirrors
           # `MarkdownRenderer::with_url_prefix`
-          # ([src/docs/markdown/renderer.rs:222-224](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#222-224)).
+          # ([src/docs/markdown/renderer.rs:222-224](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#222-224)).
           #
           # url_prefix
           # :   String.
@@ -327,7 +327,7 @@ module Ferro
           # fenced blocks, and four-space indented blocks, `true` by default, so a page
           # turned into HTML shows the `<`. Answers the renderer. Mirrors
           # `MarkdownRenderer::with_html_encode`
-          # ([src/docs/markdown/renderer.rs:226-228](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#226-228)).
+          # ([src/docs/markdown/renderer.rs:226-228](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#226-228)).
           #
           # html_encode
           # :   `true` or `false`.
@@ -344,7 +344,7 @@ module Ferro
           # default, `.html` for a rendered site, or `""` for links with none.
           # You choose the names of the files you write. Mirrors
           # `MarkdownRenderer::with_link_extension`
-          # ([src/docs/markdown/renderer.rs:230-235](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#230-235)).
+          # ([src/docs/markdown/renderer.rs:230-235](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#230-235)).
           #
           # extension
           # :   String.
@@ -360,7 +360,7 @@ module Ferro
           # Turns four-space indented blocks in help text into fenced code
           # blocks when `true`. Mirrors
           # `MarkdownRenderer::with_indented_blocks_to_code_fences`
-          # ([src/docs/markdown/renderer.rs:237-240](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#237-240)).
+          # ([src/docs/markdown/renderer.rs:237-240](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#237-240)).
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
@@ -377,7 +377,7 @@ module Ferro
           # usage-lib keeps public so existing callers keep working; prefer that
           # one. Mirrors
           # `MarkdownRenderer::with_replace_pre_with_code_fences`
-          # ([src/docs/markdown/renderer.rs:242-250](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#242-250)).
+          # ([src/docs/markdown/renderer.rs:242-250](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#242-250)).
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
@@ -394,7 +394,7 @@ module Ferro
           # Renders with `theme`, Compact by default. Answers the renderer.
           # Raises `TypeError` for anything but a MarkdownTheme. Mirrors
           # `MarkdownRenderer::with_theme`
-          # ([src/docs/markdown/renderer.rs:252-255](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#252-255)).
+          # ([src/docs/markdown/renderer.rs:252-255](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#252-255)).
           #
           # theme
           # :   MarkdownTheme.
@@ -417,7 +417,7 @@ module Ferro
           # again keeps the last `source`. A template that does not parse
           # raises its Error::UsageErr::TeraError when the renderer renders.
           # Mirrors `MarkdownRenderer::with_template`
-          # ([src/docs/markdown/renderer.rs:257-276](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#257-276)).
+          # ([src/docs/markdown/renderer.rs:257-276](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#257-276)).
           #
           # template
           # :   MarkdownTemplate.
@@ -453,7 +453,7 @@ module Ferro
           # The file name multi-file mode gives the configuration page, always
           # `configuration.md`. Mirrors
           # `MarkdownRenderer::config_page`
-          # ([src/docs/markdown/renderer.rs:184-198](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#184-198)).
+          # ([src/docs/markdown/renderer.rs:184-198](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#184-198)).
           #
           # ### Example
           #
@@ -467,7 +467,7 @@ module Ferro
           # The name of a visible top-level command whose page would be
           # written to #config_page, or `nil`. Mirrors
           # `MarkdownRenderer::config_page_collision`
-          # ([src/docs/markdown/renderer.rs:200-212](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#200-212)).
+          # ([src/docs/markdown/renderer.rs:200-212](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#200-212)).
           # A hidden command has no page, so it collides with nothing.
           #
           # ### Example
@@ -486,7 +486,7 @@ module Ferro
           # subcommand, and the configuration. Raises
           # Error::UsageErr::TeraError for a template that fails. Mirrors
           # `MarkdownRenderer::render_spec`
-          # ([src/docs/markdown/spec.rs:13-22](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/spec.rs#13-22)).
+          # ([src/docs/markdown/spec.rs:13-22](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/spec.rs#13-22)).
           #
           # ### Example
           #
@@ -497,7 +497,7 @@ module Ferro
           # Multi-file mode's landing page, linking each command's page and
           # the configuration page. Mirrors
           # `MarkdownRenderer::render_index`
-          # ([src/docs/markdown/spec.rs:24-41](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/spec.rs#24-41)).
+          # ([src/docs/markdown/spec.rs:24-41](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/spec.rs#24-41)).
           # It links the configuration page only for a spec with a `config`.
           # Raises Error::UsageErr::TeraError for a template that fails.
           #
@@ -510,7 +510,7 @@ module Ferro
           def render_index: () -> String
           # The page of `cmd`, a command of the spec. Mirrors
           # `MarkdownRenderer::render_cmd`
-          # ([src/docs/markdown/cmd.rs:6-28](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/cmd.rs#6-28)).
+          # ([src/docs/markdown/cmd.rs:6-28](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/cmd.rs#6-28)).
           #
           # cmd
           # :   SpecCommand.
@@ -523,7 +523,7 @@ module Ferro
           def render_cmd: (SpecCommand cmd) -> String
           # The entry of `arg`, an argument. Mirrors
           # `MarkdownRenderer::render_arg`
-          # ([src/docs/markdown/arg.rs:6-10](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/arg.rs#6-10)).
+          # ([src/docs/markdown/arg.rs:6-10](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/arg.rs#6-10)).
           #
           # arg
           # :   SpecArg.
@@ -537,7 +537,7 @@ module Ferro
           def render_arg: (SpecArg arg) -> String
           # The entry of `flag`, a flag. Mirrors
           # `MarkdownRenderer::render_flag`
-          # ([src/docs/markdown/flag.rs:6-10](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/flag.rs#6-10)).
+          # ([src/docs/markdown/flag.rs:6-10](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/flag.rs#6-10)).
           #
           # flag
           # :   SpecFlag.
@@ -550,7 +550,7 @@ module Ferro
           def render_flag: (SpecFlag flag) -> String
           # The configuration reference, or `""` for a spec with no
           # `config`. Mirrors `MarkdownRenderer::render_config`
-          # ([src/docs/markdown/config.rs:4-18](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/config.rs#4-18)).
+          # ([src/docs/markdown/config.rs:4-18](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/config.rs#4-18)).
           # Add the answer to a page without checking it first: a spec without
           # settings adds nothing.
           #

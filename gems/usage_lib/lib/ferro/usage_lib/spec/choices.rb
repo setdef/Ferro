@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.5.0 src/spec/choices.rs:10-270
+    # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.6.0 src/spec/choices.rs:10-270
     #++
 
     class SpecChoices

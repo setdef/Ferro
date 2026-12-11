@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! The native half of ferro-usage_lib: Ruby bindings for usage-lib 7.5.0,
+//! The native half of ferro-usage_lib: Ruby bindings for usage-lib 7.6.0,
 //! which Rust code imports as `usage`.
 //!
 //! Ruby owns the public API (`lib/ferro/usage_lib`). The functions here live on

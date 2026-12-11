@@ -113,7 +113,7 @@ class TestChange < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the constructors of usage-lib 7.5.0 src/spec/
+  # SPDX-SnippetComment: the constructors of usage-lib 7.6.0 src/spec/
 
   def test_the_constructors_are_usages
     assert_equal "ls", U::Spec::Cmd::SpecExample.new("ls").code

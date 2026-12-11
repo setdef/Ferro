@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's docs::cli, src/docs/cli/mod.rs:1-40
+    # SPDX-SnippetComment: usage-lib 7.6.0's docs::cli, src/docs/cli/mod.rs:1-40
     #   and src/docs/cli/style.rs:1-47
     #++
 
@@ -60,7 +60,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: usage-lib 7.5.0's docs::cli, src/docs/cli/mod.rs:1-40
+        # SPDX-SnippetComment: usage-lib 7.6.0's docs::cli, src/docs/cli/mod.rs:1-40
         #   and src/docs/cli/style.rs:1-47
         #++
 
@@ -68,7 +68,7 @@ module Ferro
         # frozen value: `dup` and `clone` answer the style itself, as usage-lib's
         # type is `Copy` (Rust copies it bit for bit). Styles compare by
         # value. Mirrors usage-lib's `Style`
-        # ([src/docs/cli/style.rs:3-47](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/style.rs#3-47)).
+        # ([src/docs/cli/style.rs:3-47](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/cli/style.rs#3-47)).
         #
         # There are only the two styles, so a style comes from a constant or
         # from Style.auto, never from `new`.
@@ -97,7 +97,7 @@ module Ferro
           # is) is a terminal; otherwise PLAIN. It reads the process
           # environment, not `ENV`'s copy in another Ractor. Mirrors
           # `Style::auto`
-          # ([src/docs/cli/style.rs:17-34](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/style.rs#17-34)).
+          # ([src/docs/cli/style.rs:17-34](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/cli/style.rs#17-34)).
           #
           # ### Example
           #
@@ -137,7 +137,7 @@ module Ferro
         # described, not run. The page calls the program by `spec`'s `bin`,
         # and lists `spec`'s global flags, so a `cmd` from another spec
         # renders with them. Mirrors `docs::cli::render_help`
-        # ([src/docs/cli/mod.rs:9-11](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#9-11)).
+        # ([src/docs/cli/mod.rs:9-11](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/cli/mod.rs#9-11)).
         #
         # Raises `TypeError` for a `spec` that is not a Spec, a `cmd` that is
         # not a SpecCommand, or a `long` that is not `true` or `false` ([the
@@ -168,7 +168,7 @@ module Ferro
         # Style::PLAIN, the page holds none, and escape codes in the spec's
         # help text are removed too. Runs nothing. Mirrors
         # `docs::cli::render_help_styled`
-        # ([src/docs/cli/mod.rs:13-20](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#13-20)).
+        # ([src/docs/cli/mod.rs:13-20](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/cli/mod.rs#13-20)).
         #
         # Raises `TypeError` for a `style` that is not a Style, or a `long` that
         # is not `true` or `false` ([the Exceptions section of
@@ -205,7 +205,7 @@ module Ferro
         # described as Cli.render_help describes it, and what it wrote to
         # standard error reaches the process's standard error. Each command
         # runs once per page. Mirrors `docs::cli::render_runtime_help`
-        # ([src/docs/cli/mod.rs:22-40](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/cli/mod.rs#22-40)).
+        # ([src/docs/cli/mod.rs:22-40](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/cli/mod.rs#22-40)).
         #
         # **Warning:** the commands run as the user running your program ([the
         # Specs that run commands section of

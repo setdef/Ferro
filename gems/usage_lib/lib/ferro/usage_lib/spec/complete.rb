@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecComplete, usage-lib 7.5.0 src/spec/complete.rs:9-56
+    # SPDX-SnippetComment: SpecComplete, usage-lib 7.6.0 src/spec/complete.rs:9-56
     #++
 
     class SpecComplete

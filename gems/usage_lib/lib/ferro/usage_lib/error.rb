@@ -15,7 +15,7 @@ module Ferro
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
       # SPDX-SnippetComment: EnumParseError, UsageErr, and their Display texts,
-      #   from usage-lib 7.5.0 src/error.rs:6-169
+      #   from usage-lib 7.6.0 src/error.rs:6-169
       #++
 
       class EnumParseError < StandardError

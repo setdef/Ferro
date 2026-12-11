@@ -8,14 +8,14 @@
 require "test_helper"
 
 # usage's seven macros, as module functions, with
-# the tests of usage-lib 7.5.0's src/macros.rs.
+# the tests of usage-lib 7.6.0's src/macros.rs.
 class TestMacros < Minitest::Test
   include UsageSuite
 
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/macros.rs
+  # SPDX-SnippetComment: the tests of usage-lib 7.6.0 src/macros.rs
 
   def test_spec_flag_simple
     flag = U.spec_flag("-v", "--verbose")
@@ -248,7 +248,7 @@ class TestMacros < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: usage-lib 7.5.0's bail_parse! macro,
+  # SPDX-SnippetComment: usage-lib 7.6.0's bail_parse! macro,
   #   src/error.rs:248-262
 
   # A context of the caller's own, as the macro takes any expression with a

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! miette's `Diagnostic` trait (miette 7.6.0 `src/protocol.rs:20-70`), as
-//! usage-lib 7.5.0 implements it for `UsageErr` (`src/error.rs:208-244`).
+//! usage-lib 7.6.0 implements it for `UsageErr` (`src/error.rs:208-244`).
 //!
 //! A `Report` holds what the eight trait methods answer for one value, and
 //! each answer comes from the crate's impl, or the trait's default where
@@ -32,7 +32,7 @@ use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 use crate::failure::{fields_from, usage_err_of, Field};
 
 /// What a `&dyn SourceCode` reads: the whole text, and the name its spans
-/// report where it has one (`NamedSource`'s, usage-lib 7.5.0
+/// report where it has one (`NamedSource`'s, usage-lib 7.6.0
 /// `src/miette.rs:79-98`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
@@ -75,7 +75,7 @@ pub struct Report {
 impl Report {
     /// Calls every method of the trait on `diagnostic`, and std's `Error`
     /// methods it is built on. `Err` names an answer the gem has no Ruby
-    /// value for, which usage-lib 7.5.0 never gives.
+    /// value for, which usage-lib 7.6.0 never gives.
     #[allow(deprecated)]
     pub fn of(diagnostic: &dyn Diagnostic) -> Result<Self, String> {
         Ok(Self {
@@ -261,7 +261,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: usage-lib 7.5.0's own test of the impl
+    // SPDX-SnippetComment: usage-lib 7.6.0's own test of the impl
     //   (src/error.rs:282-288), which reads the code through the trait
 
     #[test]
@@ -424,7 +424,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: usage-lib 7.5.0's test that a KDL syntax error
+    // SPDX-SnippetComment: usage-lib 7.6.0's test that a KDL syntax error
     //   works with a miette reporter (src/miette.rs:436-465), which reads
     //   the same answers a report holds
 

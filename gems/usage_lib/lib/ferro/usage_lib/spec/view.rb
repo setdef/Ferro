@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecView, usage-lib 7.5.0 src/spec/view.rs:15-90
+    # SPDX-SnippetComment: SpecView, usage-lib 7.6.0 src/spec/view.rs:15-90
     #++
 
     class SpecView

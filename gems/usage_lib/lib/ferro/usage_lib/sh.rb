@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's sh, src/sh.rs:1-158
+    # SPDX-SnippetComment: usage-lib 7.6.0's sh, src/sh.rs:1-158
     #++
 
     module Sh

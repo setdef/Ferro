@@ -13,7 +13,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: UsageErr::TeraError, from usage-lib 7.5.0
+        # SPDX-SnippetComment: UsageErr::TeraError, from usage-lib 7.6.0
         #   src/error.rs:88-90
         #++
 

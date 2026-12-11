@@ -5,7 +5,7 @@
 //!
 //! Reading a spec reads its file and the files it includes. A parse runs a
 //! `mount`'s command once the line reaches a word the mounting command does
-//! not know (usage-lib 7.5.0 `src/spec/cmd.rs:1172-1215`), and a
+//! not know (usage-lib 7.6.0 `src/spec/cmd.rs:1172-1215`), and a
 //! `choices run=` command to check a value (`src/spec/choices.rs:217-255`),
 //! through `sh -c` (`src/sh.rs:95-130`). A Markdown render runs templates
 //! that can loop for as long as they like. Holding the GVL through those

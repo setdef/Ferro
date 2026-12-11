@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's macros, src/macros.rs:23-376,
+    # SPDX-SnippetComment: usage-lib 7.6.0's macros, src/macros.rs:23-376,
     #   their doc comments
     #++
 
@@ -91,7 +91,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's bail_parse! macro,
+    # SPDX-SnippetComment: usage-lib 7.6.0's bail_parse! macro,
     #   src/error.rs:248-262
     #++
 

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's docs::cli, src/docs/cli/mod.rs:1-40
+    # SPDX-SnippetComment: usage-lib 7.6.0's docs::cli, src/docs/cli/mod.rs:1-40
     #   and src/docs/cli/style.rs:1-47
     #++
 

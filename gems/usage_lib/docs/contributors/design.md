@@ -90,7 +90,7 @@ These are `#[doc(hidden)]` or cannot be used outside usage-lib, so the
 translation table's hidden-item row leaves them unbound. None is a
 deferral.
 
-| usage-lib 7.5.0 | Citation | Why |
+| usage-lib 7.6.0 | Citation | Why |
 |---|---|---|
 | the `kdl` module | `src/lib.rs:34-35` | `#[doc(hidden)]` |
 | the `shell_words` module | `src/lib.rs:52-53` | `#[doc(hidden)]` |
@@ -104,7 +104,7 @@ deferral.
 
 These have no meaning in Ruby, so nothing in Ruby stands for them:
 
-| usage-lib 7.5.0 | Citation | Why |
+| usage-lib 7.6.0 | Citation | Why |
 |---|---|---|
 | `Serialize` on the spec types, and `Deserialize` on `SpecChoices`, `SpecChoice`, `SpecChoiceAlias`, and `SpecComplete` | `src/spec/mod.rs:49`, `src/spec/choices.rs:10`, `:57`, `:68`, `src/spec/complete.rs:9` | serde's traits, which only Rust code that holds a serializer reaches |
 | `usage::Result`, `usage::error::Result`, `miette::Result` | `src/error.rs:170`, `src/lib.rs:43`, `src/miette.rs:123` | type aliases; `Report`, also an alias, is the same class as `Miette::Error` |
@@ -114,6 +114,6 @@ These have no meaning in Ruby, so nothing in Ruby stands for them:
 
 ### Impossible
 
-| usage-lib 7.5.0 | Citation | Why |
+| usage-lib 7.6.0 | Citation | Why |
 |---|---|---|
 | `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers a place inside an enum variant's payload, which the translation table's row for such a method calls impossible; Ruby code writes a new `ParseValue` into the output instead |

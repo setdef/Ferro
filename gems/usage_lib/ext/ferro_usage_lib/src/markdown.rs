@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::markdown` (usage-lib 7.5.0 `src/docs/markdown/`): a spec's
+//! `usage::docs::markdown` (usage-lib 7.6.0 `src/docs/markdown/`): a spec's
 //! reference in Markdown.
 //!
 //! `MarkdownRenderer` owns its spec, and each `with_` method takes the

@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# std's `Error` on usage-lib 7.5.0's four public error types: `UsageErr` and
+# std's `Error` on usage-lib 7.6.0's four public error types: `UsageErr` and
 # `EnumParseError`, which thiserror derives (src/error.rs:5-18), and the
 # `miette` module's `MietteError` and `Error` (src/miette.rs:119, :166).
 # thiserror writes only `source`, so `description` is std's text and `cause`

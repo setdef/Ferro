@@ -8,7 +8,7 @@
 require "test_helper"
 require "tmpdir"
 
-# Reading a spec, and writing it back as KDL (usage-lib 7.5.0
+# Reading a spec, and writing it back as KDL (usage-lib 7.6.0
 # src/spec/mod.rs).
 class TestSpec < Minitest::Test
   include UsageSuite
@@ -17,7 +17,7 @@ class TestSpec < Minitest::Test
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
   # SPDX-SnippetComment: test_display and test_repository_round_trips from
-  #   usage-lib 7.5.0 src/spec/mod.rs:1747-1802
+  #   usage-lib 7.6.0 src/spec/mod.rs:1747-1802
 
   def test_display
     spec = spec(<<~KDL)
@@ -86,7 +86,7 @@ class TestSpec < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/spec/env.rs:155-256,
+  # SPDX-SnippetComment: the tests of usage-lib 7.6.0 src/spec/env.rs:155-256,
   #   through what a Spec writes as KDL
 
   def test_an_env_node_is_written_back_as_kdl
@@ -211,7 +211,7 @@ class TestSpec < Minitest::Test
     assert_equal Encoding.find("filesystem"), given.encoding
   end
 
-  # `UsageErr::FileError`'s path is a `PathBuf` (usage-lib 7.5.0
+  # `UsageErr::FileError`'s path is a `PathBuf` (usage-lib 7.6.0
   # src/error.rs:100), whose bytes the error keeps, in the String `Dir` gives
   # for the same name.
   def test_a_file_error_keeps_the_bytes_of_a_path_that_is_not_utf8

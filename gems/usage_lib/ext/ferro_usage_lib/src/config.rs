@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's config model (usage-lib 7.5.0 `src/spec/config.rs`,
+//! usage's config model (usage-lib 7.6.0 `src/spec/config.rs`,
 //! `src/spec/config_type.rs`): the structs as the rest of the spec model holds them
 //! (`model.rs`), and the three enums with data, `SpecConfigValue`, `Base`, and
 //! `SpecConfigType`, as Ruby values built from their variants' parts.

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecDataTypes, usage-lib 7.5.0 src/spec/data_types.rs:1-26
+    # SPDX-SnippetComment: SpecDataTypes, usage-lib 7.6.0 src/spec/data_types.rs:1-26
     #++
 
     class Spec

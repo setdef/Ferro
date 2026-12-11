@@ -9,7 +9,7 @@ require "test_helper"
 require "tmpdir"
 
 # SpecEnv, an environment variable a command reads that is no flag's or
-# argument's (usage-lib 7.5.0 src/spec/env.rs), and SpecCommand#envs, the list
+# argument's (usage-lib 7.6.0 src/spec/env.rs), and SpecCommand#envs, the list
 # of them.
 class TestSpecEnv < Minitest::Test
   include UsageSuite
@@ -17,7 +17,7 @@ class TestSpecEnv < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/spec/env.rs:155-259
+  # SPDX-SnippetComment: the tests of usage-lib 7.6.0 src/spec/env.rs:155-259
 
   def test_declared_on_a_command_and_at_the_root
     spec = spec(<<~KDL)

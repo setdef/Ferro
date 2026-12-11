@@ -7,12 +7,12 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecGroup, usage-lib 7.5.0 src/spec/group.rs:29-160
+    # SPDX-SnippetComment: SpecGroup, usage-lib 7.6.0 src/spec/group.rs:29-160
     #++
 
     # A group of flags and arguments, of which one, or several when
     # `multiple`, must be given when `required`. Mirrors usage-lib's `SpecGroup`
-    # ([src/spec/group.rs:29-45](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#29-45)).
+    # ([src/spec/group.rs:29-45](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#29-45)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
     # for an Integer out of range, and `FrozenError` on a frozen object ([the
@@ -57,7 +57,7 @@ module Ferro
       def self.default: () -> instance
       # A group named `name` of the flags `members`, which may not be given
       # together and need not be given at all, as usage-lib's `SpecGroup::new`
-      # ([src/spec/group.rs:50-60](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#50-60))
+      # ([src/spec/group.rs:50-60](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#50-60))
       # makes it. It is not frozen. It takes any number of members, though a
       # spec refuses a group of fewer than two.
       #
@@ -74,21 +74,21 @@ module Ferro
       def self.new: (String name, Array[String] members) -> instance
       # What this group is called: a String. Mirrors the field
       # `SpecGroup::name`
-      # ([src/spec/group.rs:34](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#34)).
+      # ([src/spec/group.rs:34](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#34)).
       attr_accessor name: String
       # The arguments in the group, as selectors: an Array of Strings. Mirrors
       # the field `SpecGroup::members`
-      # ([src/spec/group.rs:38](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#38)).
+      # ([src/spec/group.rs:38](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#38)).
       attr_accessor members: Array[String]
       # Whether at least one member has to be given: `true` or `false`.
       # Mirrors the field `SpecGroup::required`
-      # ([src/spec/group.rs:41](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#41)).
+      # ([src/spec/group.rs:41](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#41)).
       # usage-lib's builder method `SpecGroup::required`, which takes no
       # argument, sets it to `true`; here that is `group.required = true`.
       attr_accessor required: bool
       # Whether more than one member may be given: `true` or `false`. Mirrors
       # the field `SpecGroup::multiple`
-      # ([src/spec/group.rs:44](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#44)).
+      # ([src/spec/group.rs:44](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#44)).
       # usage-lib's builder method `SpecGroup::multiple`, which takes no
       # argument, sets it to `true`; here that is `group.multiple = true`.
       attr_accessor multiple: bool
@@ -102,7 +102,7 @@ module Ferro
       def debug: () -> String
       # The group's usage text: `group:` and its name. It names no member.
       # Mirrors `SpecGroup::usage`
-      # ([src/spec/group.rs:129-131](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#129-131)).
+      # ([src/spec/group.rs:129-131](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#129-131)).
       #
       # ### Example
       #
@@ -111,7 +111,7 @@ module Ferro
       def usage: () -> String
       # The group's usage text, as #usage computes it, not the KDL that
       # declares it. Mirrors `impl Display for SpecGroup`
-      # ([src/spec/group.rs:151-155](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/group.rs#151-155)),
+      # ([src/spec/group.rs:151-155](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/group.rs#151-155)),
       # the text Rust's `{}` formatting prints.
       #
       # ### Example
@@ -130,7 +130,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: SpecGroup, usage-lib 7.5.0 src/spec/group.rs:29-160
+      # SPDX-SnippetComment: SpecGroup, usage-lib 7.6.0 src/spec/group.rs:29-160
       #++
 
       # Rust's module `usage::spec::group`, which holds SpecGroup.

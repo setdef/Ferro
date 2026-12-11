@@ -8,7 +8,7 @@
 require "test_helper"
 require "timeout"
 
-# Building a Miette::Error (usage-lib 7.5.0 src/miette.rs:121-176).
+# Building a Miette::Error (usage-lib 7.6.0 src/miette.rs:121-176).
 class TestMiette < Minitest::Test
   include UsageSuite
 
@@ -17,7 +17,7 @@ class TestMiette < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.5.0's miette module,
+  # SPDX-SnippetComment: tests of usage-lib 7.6.0's miette module,
   #   src/miette.rs:414-435
 
   def test_reports_include_error_source_chains
@@ -117,7 +117,7 @@ class TestMiette < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: usage-lib 7.5.0's miette! and bail! macros,
+  # SPDX-SnippetComment: usage-lib 7.6.0's miette! and bail! macros,
   #   src/miette.rs:285-303
 
   def test_the_miette_macro_builds_what_it_expands_to

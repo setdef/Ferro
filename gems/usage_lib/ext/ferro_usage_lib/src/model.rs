@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's spec model as Ruby reads it (usage-lib 7.5.0 `src/spec/`).
+//! usage's spec model as Ruby reads it (usage-lib 7.6.0 `src/spec/`).
 //!
 //! Each `#[non_exhaustive]` struct is a Ruby class whose object owns its Rust
 //! value (`held.rs`), with a reader and a writer for each public field defined

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecExitCode and effective_exit_codes, usage-lib 7.5.0 src/spec/exit_code.rs:29-115
+    # SPDX-SnippetComment: SpecExitCode and effective_exit_codes, usage-lib 7.6.0 src/spec/exit_code.rs:29-115
     #++
 
     class SpecExitCode

@@ -635,7 +635,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: the Display texts of usage-lib 7.5.0's UsageErr
+    // SPDX-SnippetComment: the Display texts of usage-lib 7.6.0's UsageErr
     //   (src/error.rs:20-169), which the Ruby classes take as messages
 
     #[test]

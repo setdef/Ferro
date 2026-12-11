@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: the parse module of usage-lib 7.5.0, src/parse.rs:217-1317
+    # SPDX-SnippetComment: the parse module of usage-lib 7.6.0, src/parse.rs:217-1317
     #   and :5663-5817
     #++
 
@@ -22,7 +22,7 @@ module Ferro
     # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
     #
     # Mirrors usage-lib's `parse` module
-    # ([src/parse.rs](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs)).
+    # ([src/parse.rs](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs)).
     #
     # ### Examples
     #
@@ -46,7 +46,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: the parse module of usage-lib 7.5.0, src/parse.rs:217-1317
+      # SPDX-SnippetComment: the parse module of usage-lib 7.6.0, src/parse.rs:217-1317
       #   and :5663-5817
       #++
 
@@ -67,7 +67,7 @@ module Ferro
       # no copy (no `Clone`), so `dup` and `clone` raise `TypeError`, and
       # another Ractor takes one only frozen.
       #
-      # Mirrors usage-lib's `ParseOutput` ([src/parse.rs:389-523](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#389-523)).
+      # Mirrors usage-lib's `ParseOutput` ([src/parse.rs:389-523](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#389-523)).
       #
       # ### Example
       #
@@ -130,7 +130,7 @@ module Ferro
         # only the flags of the mounted program are offered, since the
         # mounting program's flags are not taken there. Mirrors
         # `ParseOutput::completion_flags`
-        # ([src/parse.rs:495-523](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#495-523)).
+        # ([src/parse.rs:495-523](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#495-523)).
         #
         # ### Example
         #
@@ -157,7 +157,7 @@ module Ferro
         # one line of shell words. `usage_cmd` is unset at the root, and where
         # a flag or an argument on the path is itself named `cmd`. Mirrors
         # `ParseOutput::as_env`
-        # ([src/parse.rs:5663-5703](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5663-5703)).
+        # ([src/parse.rs:5663-5703](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#5663-5703)).
         #
         # ### Examples
         #
@@ -183,7 +183,7 @@ module Ferro
         # The text Rust's `{:?}` formatting prints for the output (usage-lib's
         # `Debug`): the commands, values, tokens, and origins, on one line.
         # `inspect` stays Ruby's. Mirrors `impl Debug for ParseOutput`
-        # ([src/parse.rs:5762-5817](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5762-5817)).
+        # ([src/parse.rs:5762-5817](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#5762-5817)).
         #
         # ### Example
         #
@@ -205,7 +205,7 @@ module Ferro
         def errors: () -> Array[Error::UsageErr]
         # Replaces the mistakes, an Array of Error::UsageErr exceptions, each
         # rebuilt as the Rust value it stands for. Writes the field
-        # `ParseOutput::errors` ([src/parse.rs:435](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#435)).
+        # `ParseOutput::errors` ([src/parse.rs:435](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#435)).
         #
         # ### Example
         #
@@ -222,7 +222,7 @@ module Ferro
         # `Arc`, a pointer several owners hold): an equal flag read from a
         # SpecCommand is never one. Mirrors
         # `ParseOutput::is_mounted_flag`
-        # ([src/parse.rs:461-473](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#461-473)).
+        # ([src/parse.rs:461-473](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#461-473)).
         #
         # flag
         # :   SpecFlag.
@@ -253,7 +253,7 @@ module Ferro
 
       # What one word of a command line became.
       #
-      # Mirrors usage-lib's `TokenBinding` ([src/parse.rs:375-388](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#375-388)).
+      # Mirrors usage-lib's `TokenBinding` ([src/parse.rs:375-388](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#375-388)).
       #
       # A writer raises `TypeError` for a value of the wrong class, `RangeError`
       # for an Integer out of range, and `FrozenError` on a frozen object ([the
@@ -296,7 +296,7 @@ module Ferro
       # role with nothing more to say, and a frozen `Data` value, such as a
       # TokenRole::Command with the command's name, for the rest.
       #
-      # Mirrors usage-lib's `TokenRole` enumeration ([src/parse.rs:310-374](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#310-374)),
+      # Mirrors usage-lib's `TokenRole` enumeration ([src/parse.rs:310-374](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#310-374)),
       # whose variants without fields are the constants and whose variants
       # with named fields are the `Data` classes, under usage-lib's field names.
       # usage-lib marks the enumeration `#[non_exhaustive]`, so a later usage-lib can
@@ -355,7 +355,7 @@ module Ferro
         Unread: TokenRole
 
         # Chose the subcommand `name`. Mirrors `TokenRole::Command`
-        # ([src/parse.rs:319-321](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#319-321)).
+        # ([src/parse.rs:319-321](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#319-321)).
         #
         # ### Example
         #
@@ -365,7 +365,7 @@ module Ferro
         class Command < Data
           include TokenRole
           # The name of the subcommand the word selected, a String. Mirrors the
-          # field of `TokenRole::Command` ([src/parse.rs:320-321](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#320-321)).
+          # field of `TokenRole::Command` ([src/parse.rs:320-321](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#320-321)).
           attr_reader name: String
           # Returns a new Command, a frozen value whose member is `name`.
           #
@@ -380,7 +380,7 @@ module Ferro
 
         # Named `flag`, a SpecFlag, spelled `spelling`, `negated` for its
         # `negate` form. Mirrors `TokenRole::Flag`
-        # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#322-327)).
+        # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#322-327)).
         #
         # ### Example
         #
@@ -398,13 +398,13 @@ module Ferro
         class Flag < Data
           include TokenRole
           # The SpecFlag the word named. Mirrors the field of `TokenRole::Flag`
-          # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#322-327)).
+          # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#322-327)).
           attr_reader flag: SpecFlag
           # The spelling the word named the flag in, a String. Mirrors the field
-          # of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#322-327)).
+          # of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#322-327)).
           attr_reader spelling: String
           # Whether the word was the flag's `negate` form, `true` or `false`.
-          # Mirrors the field of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#322-327)).
+          # Mirrors the field of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#322-327)).
           attr_reader negated: bool
           # Returns a new Flag, a frozen value whose members are `flag`,
           # `spelling`, and `negated`, in that order.
@@ -421,7 +421,7 @@ module Ferro
 
         # Gave `flag` its `values`, `attached` when the value rode on the
         # flag's word (`--env=prod`, `-j8`). Mirrors `TokenRole::Value`
-        # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#328-335)).
+        # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#328-335)).
         #
         # ### Example
         #
@@ -437,15 +437,15 @@ module Ferro
         class Value < Data
           include TokenRole
           # The SpecFlag the word gave a value. Mirrors the field of
-          # `TokenRole::Value` ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#328-335)).
+          # `TokenRole::Value` ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#328-335)).
           attr_reader flag: SpecFlag
           # The values the word supplied, an Array of Strings: several where a
           # `delimiter` split it. Mirrors the field of `TokenRole::Value`
-          # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#328-335)).
+          # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#328-335)).
           attr_reader values: Array[String]
           # Whether the value rode on the flag's word (`--env=prod`, `-j8`)
           # rather than following it as a separate word, `true` or `false`.
-          # Mirrors the field of `TokenRole::Value` ([src/parse.rs:332-334](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#332-334)).
+          # Mirrors the field of `TokenRole::Value` ([src/parse.rs:332-334](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#332-334)).
           attr_reader attached: bool
           # Returns a new Value, a frozen value whose members are `flag`,
           # `values`, and `attached`, in that order.
@@ -461,7 +461,7 @@ module Ferro
         end
 
         # Filled `arg`, a SpecArg, with `values`. Mirrors `TokenRole::Arg`
-        # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#336-340)).
+        # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#336-340)).
         #
         # ### Example
         #
@@ -471,11 +471,11 @@ module Ferro
         class Arg < Data
           include TokenRole
           # The SpecArg the word filled. Mirrors the field of `TokenRole::Arg`
-          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#336-340)).
+          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#336-340)).
           attr_reader arg: SpecArg
           # The values the word supplied, an Array of Strings: several where a
           # `delimiter` split it. Mirrors the field of `TokenRole::Arg`
-          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#336-340)).
+          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#336-340)).
           attr_reader values: Array[String]
           # Returns a new Arg, a frozen value whose members are `arg` and
           # `values`, in that order.
@@ -491,7 +491,7 @@ module Ferro
 
         # A word usage-lib answers itself, as `--help`, spelled
         # `spelling`. Mirrors `TokenRole::Builtin`
-        # ([src/parse.rs:342-347](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#342-347)).
+        # ([src/parse.rs:342-347](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#342-347)).
         #
         # ### Example
         #
@@ -505,7 +505,7 @@ module Ferro
           include TokenRole
           # The word the parser answered itself, a String, such as `"--help"` or
           # `"-V"`. Mirrors the field of `TokenRole::Builtin`
-          # ([src/parse.rs:343-347](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#343-347)).
+          # ([src/parse.rs:343-347](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#343-347)).
           attr_reader spelling: String
           # Returns a new Builtin, a frozen value whose member is `spelling`.
           #
@@ -518,7 +518,7 @@ module Ferro
 
         # A `value_terminator` that ended the run of values of the declaration
         # `ends`. Mirrors `TokenRole::ValueTerminator`
-        # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#348-351)).
+        # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#348-351)).
         #
         # ### Example
         #
@@ -536,7 +536,7 @@ module Ferro
           include TokenRole
           # The name of the declaration whose run of values the word closed, a
           # String. Mirrors the field of `TokenRole::ValueTerminator`
-          # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#348-351)).
+          # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#348-351)).
           attr_reader ends: String
           # Returns a new ValueTerminator, a frozen value whose member is
           # `ends`.
@@ -551,7 +551,7 @@ module Ferro
         # A flag-like word no declaration matched; `bound_as` is the argument
         # that took it, or `nil` when it was refused. Mirrors
         # `TokenRole::UnknownFlag`
-        # ([src/parse.rs:354-358](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#354-358)).
+        # ([src/parse.rs:354-358](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#354-358)).
         #
         # ### Example
         #
@@ -569,7 +569,7 @@ module Ferro
           include TokenRole
           # The SpecArg that took the word under `unknown_flags="value"`, or `nil`
           # where the word was refused. Mirrors the field of
-          # `TokenRole::UnknownFlag` ([src/parse.rs:356-358](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#356-358)).
+          # `TokenRole::UnknownFlag` ([src/parse.rs:356-358](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#356-358)).
           attr_reader bound_as: SpecArg?
           # Returns a new UnknownFlag, a frozen value whose member is
           # `bound_as`.
@@ -584,7 +584,7 @@ module Ferro
         # The word reached a declaration that would not take it, and was
         # dropped, for `reason`, such as a flag the spec does not declare.
         # Mirrors `TokenRole::Refused`
-        # ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#359-361)).
+        # ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#359-361)).
         #
         # ### Example
         #
@@ -600,7 +600,7 @@ module Ferro
         class Refused < Data
           include TokenRole
           # Why the declaration the word reached would not take it, a String.
-          # Mirrors the field of `TokenRole::Refused` ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#359-361)).
+          # Mirrors the field of `TokenRole::Refused` ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#359-361)).
           attr_reader reason: String
           # Returns a new Refused, a frozen value whose member is `reason`.
           #
@@ -614,7 +614,7 @@ module Ferro
 
         # Filled `arg` after removing its `sigil`, with `values`. Mirrors
         # `TokenRole::Sigil`
-        # ([src/parse.rs:365-371](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#365-371)).
+        # ([src/parse.rs:365-371](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#365-371)).
         #
         # ### Example
         #
@@ -629,14 +629,14 @@ module Ferro
         class Sigil < Data
           include TokenRole
           # The sigil-classified SpecArg the word filled. Mirrors the field of
-          # `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#366-371)).
+          # `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#366-371)).
           attr_reader arg: SpecArg
           # The declared prefix removed from the word, a String. Mirrors the field
-          # of `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#366-371)).
+          # of `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#366-371)).
           attr_reader sigil: String
           # The values the word supplied once its prefix was removed, an Array of
           # Strings. Mirrors the field of `TokenRole::Sigil`
-          # ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#366-371)).
+          # ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#366-371)).
           attr_reader values: Array[String]
           # Returns a new Sigil, a frozen value whose members are `arg`,
           # `sigil`, and `values`, in that order.
@@ -652,7 +652,7 @@ module Ferro
 
         # Ended one instance of the repeatable clause `name`. Mirrors
         # `TokenRole::ClauseSeparator`
-        # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#372-373)).
+        # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#372-373)).
         #
         # ### Example
         #
@@ -672,7 +672,7 @@ module Ferro
           include TokenRole
           # The name of the repeatable clause whose instance the word ended, a
           # String. Mirrors the field of `TokenRole::ClauseSeparator`
-          # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#372-373)).
+          # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#372-373)).
           attr_reader name: String
           # Returns a new ClauseSeparator, a frozen value whose member is
           # `name`.
@@ -686,7 +686,7 @@ module Ferro
       end
 
       # Where a value came from when argv did not give it. Mirrors usage-lib's
-      # `ValueOrigin` ([src/parse.rs:276-309](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#276-309)).
+      # `ValueOrigin` ([src/parse.rs:276-309](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#276-309)).
       # usage-lib marks the enumeration `#[non_exhaustive]`, so a later
       # usage-lib can add variants. For one this gem does not bind, a value's
       # origin is a ValueOrigin that is none of DefaultMissing, Default, Env, or
@@ -726,7 +726,7 @@ module Ferro
 
         # The environment variable whose name it holds. Mirrors
         # `ValueOrigin::Env`
-        # ([src/parse.rs:290-295](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#290-295)).
+        # ([src/parse.rs:290-295](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#290-295)).
         #
         # ### Example
         #
@@ -786,7 +786,7 @@ module Ferro
 
         # A `default_if` whose condition matched: its `selector` and `when`
         # value. Mirrors `ValueOrigin::DefaultIf`
-        # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#302-308)).
+        # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#302-308)).
         #
         # ### Example
         #
@@ -808,11 +808,11 @@ module Ferro
 
           # The flag selector of the `default_if` whose condition matched, a
           # String. Mirrors the field of `ValueOrigin::DefaultIf`
-          # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#302-308)).
+          # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#302-308)).
           attr_reader selector: String
           # The value the condition required of the selector, a String, or `nil`
           # where the selector only had to be present. Mirrors the field of
-          # `ValueOrigin::DefaultIf` ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#302-308)).
+          # `ValueOrigin::DefaultIf` ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#302-308)).
           attr_reader when: String?
           # Returns a new DefaultIf, a frozen value whose members are
           # `selector` and `when`, in that order.
@@ -837,7 +837,7 @@ module Ferro
       # position, which #deconstruct and #to_a give back, for Ruby's `in`
       # patterns. #to_s writes it as usage-lib does.
       #
-      # Mirrors usage-lib's `ParseValue` enumeration ([src/parse.rs:524-616](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#524-616)), whose four
+      # Mirrors usage-lib's `ParseValue` enumeration ([src/parse.rs:524-616](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#524-616)), whose four
       # variants each hold one value by position. usage-lib's `try_as_bool` and
       # the other readers use the value up (they take `self`, in Rust's
       # words); here they leave it as it was, since it is frozen.
@@ -881,7 +881,7 @@ module Ferro
         # for reading the value without using it up.
         #
         # `try_as_bool_mut`
-        # ([src/parse.rs:548](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#548))
+        # ([src/parse.rs:548](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#548))
         # is impossible to bind: it answers a reference through which Rust
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
@@ -904,7 +904,7 @@ module Ferro
         # `try_as_string_ref`.
         #
         # `try_as_string_mut`
-        # ([src/parse.rs:569](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#569))
+        # ([src/parse.rs:569](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#569))
         # is impossible to bind: it answers a reference through which Rust
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
@@ -927,7 +927,7 @@ module Ferro
         # and `try_as_multi_bool_ref`.
         #
         # `try_as_multi_bool_mut`
-        # ([src/parse.rs:590](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#590))
+        # ([src/parse.rs:590](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#590))
         # is impossible to bind: it answers a reference through which Rust
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
@@ -952,7 +952,7 @@ module Ferro
         # `try_as_multi_string` and `try_as_multi_string_ref`.
         #
         # `try_as_multi_string_mut`
-        # ([src/parse.rs:611](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#611))
+        # ([src/parse.rs:611](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#611))
         # is impossible to bind: it answers a reference through which Rust
         # code changes the value in place, and Ruby holds every variant as a
         # frozen value, so there is nothing for such a reference to change.
@@ -977,7 +977,7 @@ module Ferro
         # several booleans separated by spaces, and several Strings as one
         # line of shell words, quoted where a shell needs it. Mirrors `impl
         # Display for ParseValue`
-        # ([src/parse.rs:5705-5714](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#5705-5714)),
+        # ([src/parse.rs:5705-5714](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#5705-5714)),
         # the text Rust's `{}` formatting prints.
         #
         # ### Example
@@ -1001,7 +1001,7 @@ module Ferro
         private def hold: (bool | ::String | Array[bool] | Array[::String] value) -> void
 
         # A flag that takes no value: given or not. Mirrors `ParseValue::Bool`
-        # ([src/parse.rs:527](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#527)).
+        # ([src/parse.rs:527](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#527)).
         #
         # ### Example
         #
@@ -1027,7 +1027,7 @@ module Ferro
         end
 
         # One value. Mirrors `ParseValue::String`
-        # ([src/parse.rs:528](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#528)).
+        # ([src/parse.rs:528](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#528)).
         #
         # ### Example
         #
@@ -1051,7 +1051,7 @@ module Ferro
 
         # A repeated flag that takes no value, one boolean per occurrence, as
         # a `count` flag gives. Mirrors `ParseValue::MultiBool`
-        # ([src/parse.rs:529](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#529)).
+        # ([src/parse.rs:529](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#529)).
         #
         # ### Example
         #
@@ -1076,7 +1076,7 @@ module Ferro
 
         # Several values: a `var` flag or argument. Mirrors
         # `ParseValue::MultiString`
-        # ([src/parse.rs:530](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#530)).
+        # ([src/parse.rs:530](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#530)).
         #
         # ### Example
         #
@@ -1177,7 +1177,7 @@ module Ferro
       # has finished. Without #with_env, usage-lib reads the process environment,
       # which a thread that changes `ENV` meanwhile would race with.
       #
-      # Mirrors usage-lib's `Parser` ([src/parse.rs:712-845](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#712-845)).
+      # Mirrors usage-lib's `Parser` ([src/parse.rs:712-845](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#712-845)).
       #
       # ### Examples
       #
@@ -1211,7 +1211,7 @@ module Ferro
         # the spec, so Rust's cannot change before the parse: the parser holds
         # a frozen copy, and a later change to `spec` leaves the parse as it
         # was. Mirrors `Parser::new`
-        # ([src/parse.rs:740-748](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#740-748)).
+        # ([src/parse.rs:740-748](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#740-748)).
         #
         # spec
         # :   Spec.
@@ -1333,12 +1333,12 @@ module Ferro
         # with a global flag before a command whose `mount` has a `run` that is
         # not valid shell words, such as one with an unclosed quote: usage-lib
         # splits the `run` to put the flag in, and panics where it cannot
-        # ([src/spec/cmd.rs:1184-1185](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1184-1185)).
+        # ([src/spec/cmd.rs:1184-1185](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#1184-1185)).
         # The gem cannot refuse such a line before the parse, since the `run`
         # can come from a mounted program's spec, so the commands of mounts the
         # parse reached first may already have run, as in a Rust program that
         # panics there. Mirrors `Parser::parse`
-        # ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#781-797)).
+        # ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#781-797)).
         #
         # input
         # :   Array of Strings.
@@ -1372,7 +1372,7 @@ module Ferro
         # mistake that stops the parse, such as a word no declaration takes,
         # a flag left without its value, or a value outside its choices.
         # Takes `input`, and raises `ArgumentError` for a mount, as #parse
-        # does. Mirrors `Parser::explain` ([src/parse.rs:799-811](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#799-811)).
+        # does. Mirrors `Parser::explain` ([src/parse.rs:799-811](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#799-811)).
         #
         # **Warning:** it can run the commands a spec's `mount` and
         # `choices run=` declarations give, as the user running your program,
@@ -1406,7 +1406,7 @@ module Ferro
         # missing argument, is in ParseOutput#errors instead. Takes `input`,
         # and raises `ArgumentError` for a mount, as #parse does. Mirrors
         # `Parser::explain_refused`
-        # ([src/parse.rs:813-845](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#813-845)).
+        # ([src/parse.rs:813-845](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#813-845)).
         #
         # **Warning:** it can run the commands a spec's `mount` and
         # `choices run=` declarations give, as the user running your program,
@@ -1467,7 +1467,7 @@ module Ferro
 
       # Parses `input` by `spec` with usage-lib's defaults: Parser.new(spec).parse(input),
       # which reads the process environment. Mirrors `usage::parse`
-      # ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1244-1254)).
+      # ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#1244-1254)).
       # Answers a ParseOutput, or raises Miette::Error as Parser#parse does.
       #
       # **Warning:** it can run the commands a spec's `mount` and `choices run=`
@@ -1492,7 +1492,7 @@ module Ferro
       # output holds what the words gave and nothing else. usage-lib suggests it
       # for help text and for the raw values. Mirrors
       # `usage::parse::parse_partial`
-      # ([src/parse.rs:1275-1281](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1275-1281)).
+      # ([src/parse.rs:1275-1281](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#1275-1281)).
       # Raises Miette::Error for a mistake that stops the parse.
       #
       # **Warning:** it can run the commands a spec's `mount` and `choices run=`
@@ -1521,7 +1521,7 @@ module Ferro
       # is not applied, so a program completing the word under the cursor sees
       # every subcommand and flag that can still come next. Mirrors
       # `parse_partial_for_completion`
-      # ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1256-1273)).
+      # ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#1256-1273)).
       # Raises Miette::Error for a mistake that stops the parse.
       #
       # **Warning:** it runs commands as Parse.parse_partial does ([the Specs
@@ -1556,7 +1556,7 @@ module Ferro
       # several, by the name it is run under, as BusyBox does: `ls` is a link
       # to `busybox`, and the program reads `argv0` to learn which applet to
       # run. Mirrors `multicall_basename`
-      # ([src/parse.rs:1283-1291](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1283-1291)).
+      # ([src/parse.rs:1283-1291](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#1283-1291)).
       #
       # argv0
       # :   String, the name the program was run under, `$0` in a Ruby program.
@@ -1570,7 +1570,7 @@ module Ferro
       # or `nil` when `argv0` is the program itself. The applet's name is the
       # first word to parse, in place of the program's. Mirrors
       # `multicall_applet`
-      # ([src/parse.rs:1293-1317](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#1293-1317)).
+      # ([src/parse.rs:1293-1317](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#1293-1317)).
       #
       # argv0
       # :   String, the name the program was run under.
@@ -1592,7 +1592,7 @@ module Ferro
       # from the root down: the command's flags and the global flags above it,
       # merged as a parse merges them, each flag once. An empty `chain` has
       # none. Mirrors `available_flags`
-      # ([src/parse.rs:217-264](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#217-264)).
+      # ([src/parse.rs:217-264](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#217-264)).
       #
       # chain
       # :   Array of SpecCommand, the root command first and the command in
@@ -1613,7 +1613,7 @@ module Ferro
     # The same class as Parse::Parser, as the crate root re-exports it.
     Parser: singleton(Parse::Parser)
     # The same as Parse.parse, as the crate root re-exports it
-    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.5.0/source/src/lib.rs#5)).
+    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.6.0/source/src/lib.rs#5)).
     #
     # **Warning:** it can run the commands a spec's `mount` and `choices run=`
     # declarations give, as Parser#parse does ([the Specs that run commands
@@ -1628,7 +1628,7 @@ module Ferro
     #     # raises Ferro::UsageLib::Miette::Error: Missing required arg: <version>
     def self.parse: (Spec spec, Array[String] input) -> Parse::ParseOutput
     # The same as Parse.available_flags, as the crate root re-exports it
-    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.5.0/source/src/lib.rs#5)).
+    # ([src/lib.rs:5](https://docs.rs/crate/usage-lib/7.6.0/source/src/lib.rs#5)).
     #
     # ### Example
     #

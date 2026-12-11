@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! The two expressions of usage-lib 7.5.0's `spec_flag!` that can panic
+//! The two expressions of usage-lib 7.6.0's `spec_flag!` that can panic
 //! (`src/macros.rs:57-58`). The rest of each macro is the builder calls
 //! Ruby makes. An input on which either panics is refused first, as the
 //! error rule of `translation.md` has it, with `ArgumentError` and the

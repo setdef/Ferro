@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.5.0 src/spec/cmd.rs:42-1156
+    # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.6.0 src/spec/cmd.rs:42-1156
     #++
 
     class SpecCommand

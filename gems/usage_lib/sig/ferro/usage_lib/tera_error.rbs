@@ -9,7 +9,7 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: UsageErr::TeraError, from usage-lib 7.5.0
+        # SPDX-SnippetComment: UsageErr::TeraError, from usage-lib 7.6.0
         #   src/error.rs:88-90
         #++
 
@@ -21,7 +21,7 @@ module Ferro
         # not define the class (Ferro::UsageLib::FEATURES).
         #
         # Mirrors usage-lib's `UsageErr::TeraError`
-        # ([src/error.rs:88-90](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#88-90)).
+        # ([src/error.rs:88-90](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#88-90)).
         #
         # ### Example
         #

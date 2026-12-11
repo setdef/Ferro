@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: UnknownFlags, usage-lib 7.5.0 src/spec/unknown_flags.rs:1-50
+    # SPDX-SnippetComment: UnknownFlags, usage-lib 7.6.0 src/spec/unknown_flags.rs:1-50
     #++
 
     class UnknownFlags

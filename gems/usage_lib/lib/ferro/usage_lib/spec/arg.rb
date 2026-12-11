@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecArg and its companions, usage-lib 7.5.0 src/spec/arg.rs:16-1183
+    # SPDX-SnippetComment: SpecArg and its companions, usage-lib 7.6.0 src/spec/arg.rs:16-1183
     #++
 
     class SpecArg

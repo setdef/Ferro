@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::help_template` (usage-lib 7.5.0 `src/help_template.rs:26-300`): the
+//! `usage::help_template` (usage-lib 7.6.0 `src/help_template.rs:26-300`): the
 //! sections a spec's `help_template` may place, and how one is filled in.
 //!
 //! `substitute` calls a Ruby callable for each section, on the calling

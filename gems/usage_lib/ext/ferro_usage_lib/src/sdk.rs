@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::sdk` (usage-lib 7.5.0 `src/sdk/mod.rs:15-44`,
+//! `usage::sdk` (usage-lib 7.6.0 `src/sdk/mod.rs:15-44`,
 //! `src/sdk/python/mod.rs:23`, `src/sdk/typescript/mod.rs:10`): client
 //! libraries for a spec's program, in TypeScript and Python.
 //! They are text usage writes; nothing runs, so the GVL stays held.

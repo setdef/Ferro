@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::go` (usage-lib 7.5.0 `src/go/mod.rs:49-100`, `:1786-1796`,
+//! `usage::go` (usage-lib 7.6.0 `src/go/mod.rs:49-100`, `:1786-1796`,
 //! `src/go/types.rs:9-45`): a spec's parse tables as Go source. It is
 //! text usage writes; nothing runs, so the GVL stays held.
 

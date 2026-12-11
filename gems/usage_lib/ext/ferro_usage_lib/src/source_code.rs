@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! miette's `SourceCode` for usage-lib 7.5.0's `NamedSource<String>`
+//! miette's `SourceCode` for usage-lib 7.6.0's `NamedSource<String>`
 //! (`src/miette.rs:79-98`), which reads a span of the text through miette's
 //! impl for `String` (miette 7.6.0 `src/source_impls.rs:8-93`) and reports
 //! the source's name in what it reads.
@@ -231,7 +231,7 @@ mod tests {
     }
 
     /// The impl reads what miette's reads for the `String`, and adds the
-    /// name (usage-lib 7.5.0 `src/miette.rs:79-98`).
+    /// name (usage-lib 7.6.0 `src/miette.rs:79-98`).
     #[test]
     fn a_read_answers_what_miette_reads_with_the_name() {
         assert_eq!(

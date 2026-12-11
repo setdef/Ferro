@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::sh` (usage-lib 7.5.0 `src/sh.rs:85-158`): running a `run=` script. A
+//! `usage::sh` (usage-lib 7.6.0 `src/sh.rs:85-158`): running a `run=` script. A
 //! script may run for as long as it likes, so the call releases the GVL
 //! (`gvl.rs`).
 

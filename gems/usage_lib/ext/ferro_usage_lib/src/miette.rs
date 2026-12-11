@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `miette::Error::new`, `msg`, and `From<UsageErr>` (usage-lib 7.5.0
+//! `miette::Error::new`, `msg`, and `From<UsageErr>` (usage-lib 7.6.0
 //! `src/miette.rs:125-133`, `:172-176`): the texts of an error built in Ruby
 //! around another.
 //!
@@ -161,7 +161,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: usage-lib 7.5.0's reports_include_error_source_chains,
+    // SPDX-SnippetComment: usage-lib 7.6.0's reports_include_error_source_chains,
     //   src/miette.rs:414-426
 
     #[test]

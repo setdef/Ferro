@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::complete` (usage-lib 7.5.0 `src/complete/mod.rs:9-90`): shell
+//! `usage::complete` (usage-lib 7.6.0 `src/complete/mod.rs:9-90`): shell
 //! completion scripts. They are text usage writes from the options it
 //! is given; nothing runs, so the GVL stays held.
 

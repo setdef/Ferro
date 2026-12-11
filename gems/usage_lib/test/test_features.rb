@@ -44,7 +44,7 @@ class TestFeatures < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/parse.rs:3660-3676
+  # SPDX-SnippetComment: the tests of usage-lib 7.6.0 src/parse.rs:3660-3676
   #   and :10805-10835
 
   def test_a_validation_expression_needs_its_feature

@@ -257,7 +257,7 @@ fn includes_of(
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
 // SPDX-License-Identifier: MIT
-// SPDX-SnippetComment: usage-lib 7.5.0 src/spec/mod.rs:1601-1648, with the
+// SPDX-SnippetComment: usage-lib 7.6.0 src/spec/mod.rs:1601-1648, with the
 //   error's message dropped, since the walk only needs to know it failed
 
 /// `expand_include_env`: `$NAME`, `${NAME}`, and `$$` in an include path,
@@ -377,7 +377,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2025 Jeff Dickey
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: usage-lib 7.5.0 src/spec/mod.rs:2188-2198
+    // SPDX-SnippetComment: usage-lib 7.6.0 src/spec/mod.rs:2188-2198
 
     #[test]
     fn include_environment_expansion_supports_braces_and_literal_dollars() {

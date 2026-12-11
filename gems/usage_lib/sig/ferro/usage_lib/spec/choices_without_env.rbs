@@ -7,7 +7,7 @@ module Ferro
       # `nil`, always, in a build without `unstable_choices_env` (FEATURES),
       # where usage-lib has no `env` field and its method `SpecChoices::env`
       # answers `None`
-      # ([src/spec/choices.rs:92-96](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/choices.rs#92-96)).
+      # ([src/spec/choices.rs:92-96](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#92-96)).
       # Such a build has no `env=` or `set_env`, and Spec.from_str refuses
       # `env=` in a `choices` node.
       #

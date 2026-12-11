@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: the parse module of usage-lib 7.5.0, src/parse.rs:217-1317
+    # SPDX-SnippetComment: the parse module of usage-lib 7.6.0, src/parse.rs:217-1317
     #   and :5663-5817
     #++
 

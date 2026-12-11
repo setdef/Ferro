@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's help_template, src/help_template.rs:1-305
+    # SPDX-SnippetComment: usage-lib 7.6.0's help_template, src/help_template.rs:1-305
     #++
 
     # The named sections a spec's `help_template` may place, and how one is
@@ -35,17 +35,17 @@ module Ferro
       # `commands`, `args`, `flags`, `grouped_args`, `ungrouped_args`,
       # `grouped_flags`, `ungrouped_flags`, and `after_help`. A frozen Array
       # of frozen Strings. Mirrors `help_template::SECTIONS`
-      # ([src/help_template.rs:12-37](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#12-37)).
+      # ([src/help_template.rs:12-37](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#12-37)).
       SECTIONS: Array[String]
       # The styles a template may apply to its literal text or to a rendered
       # section, such as `heading`, `cyan`, and `bold`, combined with `+`. A
       # frozen Array of frozen Strings. Mirrors `help_template::STYLES`
-      # ([src/help_template.rs:39-65](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#39-65)).
+      # ([src/help_template.rs:39-65](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#39-65)).
       STYLES: Array[String]
       # Whether `template` is one an author wrote, rather than an empty or
       # whitespace-only String, which renders as the default page. Mirrors
       # `help_template::is_set`
-      # ([src/help_template.rs:170-178](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#170-178)).
+      # ([src/help_template.rs:170-178](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#170-178)).
       #
       # template
       # :   String.
@@ -60,7 +60,7 @@ module Ferro
       # tag a style; else raises `RuntimeError` with usage-lib's message, which
       # names the sections. usage-lib holds a spec's template to this check when
       # it reads the spec. Mirrors `help_template::check`
-      # ([src/help_template.rs:180-209](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#180-209)).
+      # ([src/help_template.rs:180-209](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#180-209)).
       #
       # template
       # :   String.
@@ -87,7 +87,7 @@ module Ferro
       # run of blank lines left behind by an empty section becomes one, so one
       # template serves commands that lack a section. Mirrors
       # `help_template::substitute`
-      # ([src/help_template.rs:211-221](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#211-221)).
+      # ([src/help_template.rs:211-221](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#211-221)).
       #
       # `section` is a block, or any object that answers `call` given in its
       # place, not both, where Rust takes a closure (a function value). It
@@ -121,7 +121,7 @@ module Ferro
       # checks every style a spec names this way, such as
       # `logo "..." style="cyan+bold"`. Mirrors
       # `help_template::check_style`
-      # ([src/help_template.rs:286-305](https://docs.rs/crate/usage-lib/7.5.0/source/src/help_template.rs#286-305)).
+      # ([src/help_template.rs:286-305](https://docs.rs/crate/usage-lib/7.6.0/source/src/help_template.rs#286-305)).
       #
       # specification
       # :   String.

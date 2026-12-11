@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecUnknownEnv, usage-lib 7.5.0 src/spec/unknown_env.rs:35-212
+    # SPDX-SnippetComment: SpecUnknownEnv, usage-lib 7.6.0 src/spec/unknown_env.rs:35-212
     #++
 
     class SpecUnknownEnv

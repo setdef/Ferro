@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# Spec's own changes, ported from usage-lib 7.5.0's
+# Spec's own changes, ported from usage-lib 7.6.0's
 # tests in src/spec/mod.rs.
 class TestSpecChanges < Minitest::Test
   include UsageSuite
@@ -15,7 +15,7 @@ class TestSpecChanges < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: tests of usage-lib 7.5.0 src/spec/mod.rs:1805-1819,
+  # SPDX-SnippetComment: tests of usage-lib 7.6.0 src/spec/mod.rs:1805-1819,
   #   :2661-2677, and :2817-2881
 
   def test_repository_merges_like_the_other_optionals

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecEnv, usage-lib 7.5.0 src/spec/env.rs:26-81
+    # SPDX-SnippetComment: SpecEnv, usage-lib 7.6.0 src/spec/env.rs:26-81
     #++
 
     class SpecEnv

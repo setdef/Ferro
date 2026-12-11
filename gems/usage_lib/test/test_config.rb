@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# The config model, with the tests of usage-lib 7.5.0's src/spec/config_type.rs and specs
+# The config model, with the tests of usage-lib 7.6.0's src/spec/config_type.rs and specs
 # that declare a config block.
 class TestConfig < Minitest::Test
   include UsageSuite
@@ -93,7 +93,7 @@ class TestConfig < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/spec/config_type.rs:254-361
+  # SPDX-SnippetComment: the tests of usage-lib 7.6.0 src/spec/config_type.rs:254-361
 
   def test_every_shape_round_trips_through_its_own_spelling
     [

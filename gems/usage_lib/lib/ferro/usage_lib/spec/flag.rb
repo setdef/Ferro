@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecFlag and its companions, usage-lib 7.5.0 src/spec/flag.rs:23-1660
+    # SPDX-SnippetComment: SpecFlag and its companions, usage-lib 7.6.0 src/spec/flag.rs:23-1660
     #++
 
     class SpecFlag

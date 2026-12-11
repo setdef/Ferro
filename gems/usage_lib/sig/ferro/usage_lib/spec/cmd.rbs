@@ -7,7 +7,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.5.0 src/spec/cmd.rs:42-1156
+    # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.6.0 src/spec/cmd.rs:42-1156
     #++
 
     # A command of a spec: the root, or one of its subcommands, with its
@@ -21,7 +21,7 @@ module Ferro
     # change the copy, and write it back. SpecCommand.default and
     # SpecCommand.builder make a command that is yours to change, not frozen.
     #
-    # Mirrors usage-lib's `SpecCommand` ([src/spec/cmd.rs:42-254](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#42-254)).
+    # Mirrors usage-lib's `SpecCommand` ([src/spec/cmd.rs:42-254](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#42-254)).
     # Rust's `usage` is both a field and a method of the command; Ruby's #usage
     # reads the field, which usage-lib writes from the method when it reads a
     # spec, and SpecCommand.usage is the method.
@@ -67,17 +67,17 @@ module Ferro
       def self.default: () -> instance
       # Full command path from root (e.g., "git", "remote", "add"): an Array
       # of Strings. Mirrors the field `SpecCommand::full_cmd`
-      # ([src/spec/cmd.rs:46](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#46)).
+      # ([src/spec/cmd.rs:46](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#46)).
       attr_accessor full_cmd: Array[String]
       # Generated usage string, as usage-lib stored it: a String. Mirrors the
       # field `SpecCommand::usage`
-      # ([src/spec/cmd.rs:48](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#48)).
+      # ([src/spec/cmd.rs:48](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#48)).
       # SpecCommand.usage computes the string from the command as it is.
       attr_accessor usage: String
       # The usage string of `command`, computed from its other fields as
       # usage-lib's `SpecCommand::usage` does
-      # ([src/spec/cmd.rs:825-827](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#825-827), which answers
-      # [src/spec/cmd.rs:836-899](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#836-899)). The instance method #usage reads the field of
+      # ([src/spec/cmd.rs:825-827](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#825-827), which answers
+      # [src/spec/cmd.rs:836-899](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#836-899)). The instance method #usage reads the field of
       # the same name, which holds what usage-lib stored when it read the value
       # and does not follow a later change through a writer; this answers for
       # the value as it is now.
@@ -112,238 +112,238 @@ module Ferro
       def self.usage: (SpecCommand command) -> String
       # Nested subcommands indexed by name: a Hash of String names to
       # SpecCommand values. Mirrors the field `SpecCommand::subcommands`
-      # ([src/spec/cmd.rs:50](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#50)).
+      # ([src/spec/cmd.rs:50](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#50)).
       attr_accessor subcommands: Hash[String, SpecCommand]
       # Positional arguments for this command: an Array of SpecArg values.
       # Mirrors the field `SpecCommand::args`
-      # ([src/spec/cmd.rs:52](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#52)).
+      # ([src/spec/cmd.rs:52](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#52)).
       attr_accessor args: Array[SpecArg]
       # A repeatable separator-delimited positional group: a SpecClause, or
       # `nil`. Mirrors the field `SpecCommand::clause`
-      # ([src/spec/cmd.rs:55](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#55)).
+      # ([src/spec/cmd.rs:55](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#55)).
       attr_accessor clause: SpecClause?
       # Flags/options for this command: an Array of SpecFlag values. Mirrors
       # the field `SpecCommand::flags`
-      # ([src/spec/cmd.rs:57](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#57)).
+      # ([src/spec/cmd.rs:57](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#57)).
       attr_accessor flags: Array[SpecFlag]
       # Mounted external specs: an Array of SpecMount values. Mirrors the
       # field `SpecCommand::mounts`
-      # ([src/spec/cmd.rs:67](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#67)).
+      # ([src/spec/cmd.rs:67](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#67)).
       attr_accessor mounts: Array[SpecMount]
       # Sets of flags that relate to one another as a set: an Array of
       # SpecGroup values. Mirrors the field `SpecCommand::groups`
-      # ([src/spec/cmd.rs:73](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#73)).
+      # ([src/spec/cmd.rs:73](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#73)).
       attr_accessor groups: Array[SpecGroup]
       # Deprecation message if this command is deprecated: a String, or `nil`.
       # Mirrors the field `SpecCommand::deprecated`
-      # ([src/spec/cmd.rs:76](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#76)).
+      # ([src/spec/cmd.rs:76](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#76)).
       attr_accessor deprecated: String?
       # Version at which consumers should begin warning about this command: a
       # String, or `nil`. Mirrors the field `SpecCommand::deprecated_warn_at`
-      # ([src/spec/cmd.rs:79](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#79)).
+      # ([src/spec/cmd.rs:79](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#79)).
       attr_accessor deprecated_warn_at: String?
       # Version at which consumers expect this command to be removed: a
       # String, or `nil`. Mirrors the field
       # `SpecCommand::deprecated_remove_at`
-      # ([src/spec/cmd.rs:82](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#82)).
+      # ([src/spec/cmd.rs:82](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#82)).
       attr_accessor deprecated_remove_at: String?
       # What running this command does to the world: read, write or
       # destructive: a SpecCommandEffect, or `nil`. Mirrors the field
       # `SpecCommand::effect`
-      # ([src/spec/cmd.rs:86](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#86)).
+      # ([src/spec/cmd.rs:86](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#86)).
       attr_accessor effect: SpecCommandEffect?
       # What to do here with a flag-like token that names no declared flag: an
       # UnknownFlags, or `nil`. Mirrors the field `SpecCommand::unknown_flags`
-      # ([src/spec/cmd.rs:94](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#94)).
+      # ([src/spec/cmd.rs:94](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#94)).
       attr_accessor unknown_flags: UnknownFlags?
       # Whether to hide this command from help output: `true` or `false`.
       # Mirrors the field `SpecCommand::hide`
-      # ([src/spec/cmd.rs:96](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#96)).
+      # ([src/spec/cmd.rs:96](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#96)).
       attr_accessor hide: bool
       # Help section this command appears under in its parent's command list:
       # a String, or `nil`. Mirrors the field `SpecCommand::help_heading`
-      # ([src/spec/cmd.rs:99](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#99)).
+      # ([src/spec/cmd.rs:99](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#99)).
       attr_accessor help_heading: String?
       # Named audience or contract surface this command is for: a String, or
       # `nil`. Mirrors the field `SpecCommand::surface`
-      # ([src/spec/cmd.rs:102](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#102)).
+      # ([src/spec/cmd.rs:102](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#102)).
       attr_accessor surface: String?
       # Descriptive conditions under which this command is available: an Array
       # of Strings. Mirrors the field `SpecCommand::available_if`
-      # ([src/spec/cmd.rs:105](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#105)).
+      # ([src/spec/cmd.rs:105](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#105)).
       attr_accessor available_if: Array[String]
       # Explicit placement within its parent's command section: an Integer, or
       # `nil`. Mirrors the field `SpecCommand::display_order`
-      # ([src/spec/cmd.rs:108](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#108)).
+      # ([src/spec/cmd.rs:108](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#108)).
       attr_accessor display_order: Integer?
       # True when this command came from a `SpecMount`: `true` or
       # `false`. Mirrors the field `SpecCommand::mounted`
-      # ([src/spec/cmd.rs:119](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#119)).
+      # ([src/spec/cmd.rs:119](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#119)).
       attr_accessor mounted: bool
       # True when a `SpecMount` brought its flags onto this command: `true` or
       # `false`. Mirrors the field `SpecCommand::flags_from_mount`
-      # ([src/spec/cmd.rs:127](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#127)).
+      # ([src/spec/cmd.rs:127](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#127)).
       attr_accessor flags_from_mount: bool
       # Whether a subcommand must be provided: `true` or `false`. Mirrors the
       # field `SpecCommand::subcommand_required`
-      # ([src/spec/cmd.rs:130](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#130)).
+      # ([src/spec/cmd.rs:130](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#130)).
       attr_accessor subcommand_required: bool
       # Heading used for this command's subcommand section: a String, or
       # `nil`. Mirrors the field `SpecCommand::subcommand_help_heading`
-      # ([src/spec/cmd.rs:133](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#133)).
+      # ([src/spec/cmd.rs:133](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#133)).
       attr_accessor subcommand_help_heading: String?
       # Placeholder used for subcommands in the synopsis: a String, or `nil`.
       # Mirrors the field `SpecCommand::subcommand_value_name`
-      # ([src/spec/cmd.rs:136](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#136)).
+      # ([src/spec/cmd.rs:136](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#136)).
       attr_accessor subcommand_value_name: String?
       # Put each argument, flag, and subcommand description on the following
       # line: `true` or `false`. Mirrors the field
       # `SpecCommand::next_line_help`
-      # ([src/spec/cmd.rs:139](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#139)).
+      # ([src/spec/cmd.rs:139](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#139)).
       attr_accessor next_line_help: bool
       # Expand each visible subcommand's summary and arguments into this
       # command's help page: `true` or `false`. Mirrors the field
       # `SpecCommand::flatten_help`
-      # ([src/spec/cmd.rs:142](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#142)).
+      # ([src/spec/cmd.rs:142](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#142)).
       attr_accessor flatten_help: bool
       # Fixed help width: an Integer, or `nil`. Mirrors the field
       # `SpecCommand::term_width`
-      # ([src/spec/cmd.rs:145](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#145)).
+      # ([src/spec/cmd.rs:145](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#145)).
       attr_accessor term_width: Integer?
       # Maximum detected terminal width when `term_width` is unset: an
       # Integer, or `nil`. Mirrors the field `SpecCommand::max_term_width`
-      # ([src/spec/cmd.rs:148](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#148)).
+      # ([src/spec/cmd.rs:148](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#148)).
       attr_accessor max_term_width: Integer?
       # Whether an unmatched word is forwarded as an external command plus the
       # rest of argv: `true` or `false`. Mirrors the field
       # `SpecCommand::external_subcommand`
-      # ([src/spec/cmd.rs:156](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#156)).
+      # ([src/spec/cmd.rs:156](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#156)).
       attr_accessor external_subcommand: bool
       # Whether a bare invocation of this command shows its help: `true` or
       # `false`. Mirrors the field `SpecCommand::arg_required_else_help`
-      # ([src/spec/cmd.rs:159](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#159)).
+      # ([src/spec/cmd.rs:159](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#159)).
       attr_accessor arg_required_else_help: bool
       # Whether the command takes no `-h`, `--help`, or `-?` flag, from
       # `disable_help_flag`: with `true`, the parser takes those as ordinary
       # words, and the help page lists no help flag; `false` by default.
       # Mirrors the field `SpecCommand::disable_help_flag`
-      # ([src/spec/cmd.rs:161](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#161)).
+      # ([src/spec/cmd.rs:161](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#161)).
       attr_accessor disable_help_flag: bool
       # Whether the command takes no `help` subcommand, from
       # `disable_help_subcommand`: with `true`, the word `help` is an ordinary
       # word where a subcommand could go; `false` by default. Mirrors the
       # field `SpecCommand::disable_help_subcommand`
-      # ([src/spec/cmd.rs:163](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#163)).
+      # ([src/spec/cmd.rs:163](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#163)).
       attr_accessor disable_help_subcommand: bool
       # Whether the root command takes no `-V` or `--version` flag, from
       # `disable_version_flag`, though the spec gives a version; `false` by
       # default. Mirrors the field `SpecCommand::disable_version_flag`
-      # ([src/spec/cmd.rs:165](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#165)).
+      # ([src/spec/cmd.rs:165](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#165)).
       attr_accessor disable_version_flag: bool
       # Whether delimiter splitting is disabled after `--` or for an automatic
       # trailing arg: `true` or `false`. Mirrors the field
       # `SpecCommand::dont_delimit_trailing_values`
-      # ([src/spec/cmd.rs:168](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#168)).
+      # ([src/spec/cmd.rs:168](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#168)).
       attr_accessor dont_delimit_trailing_values: bool
       # Whether a later occurrence of a single-valued argument replaces the
       # earlier one: `true` or `false`. Mirrors the field
       # `SpecCommand::args_override_self`
-      # ([src/spec/cmd.rs:171](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#171)).
+      # ([src/spec/cmd.rs:171](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#171)).
       attr_accessor args_override_self: bool
       # Whether selecting a subcommand satisfies this command's required
       # arguments: `true` or `false`. Mirrors the field
       # `SpecCommand::subcommand_negates_reqs`
-      # ([src/spec/cmd.rs:174](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#174)).
+      # ([src/spec/cmd.rs:174](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#174)).
       attr_accessor subcommand_negates_reqs: bool
       # Whether binding an argument prevents selecting a later subcommand:
       # `true` or `false`. Mirrors the field
       # `SpecCommand::args_conflicts_with_subcommands`
-      # ([src/spec/cmd.rs:177](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#177)).
+      # ([src/spec/cmd.rs:177](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#177)).
       attr_accessor args_conflicts_with_subcommands: bool
       # Whether a word that names a subcommand selects it even where a
       # variadic argument or flag could take it as a value, from
       # `subcommand_precedence_over_arg`; `false` by default. Mirrors the
       # field `SpecCommand::subcommand_precedence_over_arg`
-      # ([src/spec/cmd.rs:179](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#179)).
+      # ([src/spec/cmd.rs:179](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#179)).
       attr_accessor subcommand_precedence_over_arg: bool
       # Allow required positionals after optional positionals to claim the
       # remaining words: `true` or `false`. Mirrors the field
       # `SpecCommand::allow_missing_positional`
-      # ([src/spec/cmd.rs:182](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#182)).
+      # ([src/spec/cmd.rs:182](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#182)).
       attr_accessor allow_missing_positional: bool
       # Token that resets argument parsing, allowing multiple command
       # invocations: a String, or `nil`. Mirrors the field
       # `SpecCommand::restart_token`
-      # ([src/spec/cmd.rs:186](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#186)).
+      # ([src/spec/cmd.rs:186](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#186)).
       attr_accessor restart_token: String?
       # Short help text shown in command listings: a String, or `nil`. Mirrors
       # the field `SpecCommand::help`
-      # ([src/spec/cmd.rs:189](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#189)).
+      # ([src/spec/cmd.rs:189](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#189)).
       attr_accessor help: String?
       # Extended help text shown with --help: a String, or `nil`. Mirrors the
       # field `SpecCommand::help_long`
-      # ([src/spec/cmd.rs:192](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#192)).
+      # ([src/spec/cmd.rs:192](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#192)).
       attr_accessor help_long: String?
       # Markdown-formatted help text: a String, or `nil`. Mirrors the field
       # `SpecCommand::help_md`
-      # ([src/spec/cmd.rs:195](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#195)).
+      # ([src/spec/cmd.rs:195](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#195)).
       attr_accessor help_md: String?
       # Command name (e.g., "install"): a String. Mirrors the field
       # `SpecCommand::name`
-      # ([src/spec/cmd.rs:197](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#197)).
+      # ([src/spec/cmd.rs:197](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#197)).
       attr_accessor name: String
       # Alternative names for this command: an Array of Strings. Mirrors the
       # field `SpecCommand::aliases`
-      # ([src/spec/cmd.rs:199](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#199)).
+      # ([src/spec/cmd.rs:199](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#199)).
       attr_accessor aliases: Array[String]
       # Hidden alternative names (not shown in help): an Array of Strings.
       # Mirrors the field `SpecCommand::hidden_aliases`
-      # ([src/spec/cmd.rs:201](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#201)).
+      # ([src/spec/cmd.rs:201](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#201)).
       attr_accessor hidden_aliases: Array[String]
       # Text displayed before the help content: a String, or `nil`. Mirrors
       # the field `SpecCommand::before_help`
-      # ([src/spec/cmd.rs:204](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#204)).
+      # ([src/spec/cmd.rs:204](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#204)).
       attr_accessor before_help: String?
       # Extended text displayed before help content: a String, or `nil`.
       # Mirrors the field `SpecCommand::before_help_long`
-      # ([src/spec/cmd.rs:207](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#207)).
+      # ([src/spec/cmd.rs:207](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#207)).
       attr_accessor before_help_long: String?
       # Markdown text displayed before help content: a String, or `nil`.
       # Mirrors the field `SpecCommand::before_help_md`
-      # ([src/spec/cmd.rs:210](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#210)).
+      # ([src/spec/cmd.rs:210](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#210)).
       attr_accessor before_help_md: String?
       # Text displayed after the help content: a String, or `nil`. Mirrors the
       # field `SpecCommand::after_help`
-      # ([src/spec/cmd.rs:213](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#213)).
+      # ([src/spec/cmd.rs:213](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#213)).
       attr_accessor after_help: String?
       # Extended text displayed after help content: a String, or `nil`.
       # Mirrors the field `SpecCommand::after_help_long`
-      # ([src/spec/cmd.rs:216](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#216)).
+      # ([src/spec/cmd.rs:216](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#216)).
       attr_accessor after_help_long: String?
       # Markdown text displayed after help content: a String, or `nil`.
       # Mirrors the field `SpecCommand::after_help_md`
-      # ([src/spec/cmd.rs:219](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#219)).
+      # ([src/spec/cmd.rs:219](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#219)).
       attr_accessor after_help_md: String?
       # Usage examples for this command: an Array of Spec::Cmd::SpecExample
       # values. Mirrors the field `SpecCommand::examples`
-      # ([src/spec/cmd.rs:221](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#221)).
+      # ([src/spec/cmd.rs:221](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#221)).
       attr_accessor examples: Array[Spec::Cmd::SpecExample]
       # Prose introducing this command's help sections, by heading title: an
       # Array of Spec::Cmd::SpecHeading values. Mirrors the field
       # `SpecCommand::headings`
-      # ([src/spec/cmd.rs:223](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#223)).
+      # ([src/spec/cmd.rs:223](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#223)).
       attr_accessor headings: Array[Spec::Cmd::SpecHeading]
       # What this command writes, and how a consumer should read it: an Array
       # of SpecOutput values. Mirrors the field `SpecCommand::outputs`
-      # ([src/spec/cmd.rs:229](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#229)).
+      # ([src/spec/cmd.rs:229](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#229)).
       attr_accessor outputs: Array[SpecOutput]
       # The flag whose **value** picks among the `outputs` field: a String,
       # or `nil`. Mirrors the field `SpecCommand::select`
-      # ([src/spec/cmd.rs:235](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#235)).
+      # ([src/spec/cmd.rs:235](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#235)).
       attr_accessor select: String?
       # What this command's exit statuses mean: an Array of SpecExitCode
       # values. Mirrors the field `SpecCommand::exit_codes`
-      # ([src/spec/cmd.rs:238](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#238)).
+      # ([src/spec/cmd.rs:238](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#238)).
       attr_accessor exit_codes: Array[SpecExitCode]
       # The environment variables this command reads directly, apart from any
       # flag's or argument's `env`: an Array of SpecEnv values. They document
@@ -352,11 +352,11 @@ module Ferro
       # each command's, and a SpecUnknownEnv counts them as declared. A spec's
       # own `env` nodes, at its root, are in `spec.cmd.envs`. Mirrors the field
       # `SpecCommand::envs`
-      # ([src/spec/cmd.rs:239-242](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#239-242)).
+      # ([src/spec/cmd.rs:239-242](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#239-242)).
       attr_accessor envs: Array[SpecEnv]
       # Custom completers for arguments: a Hash of String names to
       # SpecComplete values. Mirrors the field `SpecCommand::complete`
-      # ([src/spec/cmd.rs:245](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#245)).
+      # ([src/spec/cmd.rs:245](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#245)).
       attr_accessor complete: Hash[String, SpecComplete]
       # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields), every field of the
@@ -373,7 +373,7 @@ module Ferro
       # each subcommand, followed by the commands under it. A command with
       # no subcommands answers an empty Array. Mirrors
       # `SpecCommand::all_subcommands`
-      # ([src/spec/cmd.rs:1139-1146](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1139-1146)).
+      # ([src/spec/cmd.rs:1139-1146](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#1139-1146)).
       #
       # ### Example
       #
@@ -392,7 +392,7 @@ module Ferro
       # and every flag's and argument's: a SpecCommandEffect, or `nil` when
       # none declares one. Use it when you have a spec but no parsed command
       # line. Mirrors `SpecCommand::max_effect`
-      # ([src/spec/effect.rs:99-106](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#99-106)).
+      # ([src/spec/effect.rs:99-106](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/effect.rs#99-106)).
       #
       # ### Example
       #
@@ -409,7 +409,7 @@ module Ferro
       # matches exactly, case included, and hidden aliases count. A
       # subcommand's name wins over another subcommand's alias. Mirrors
       # `SpecCommand::find_subcommand`
-      # ([src/spec/cmd.rs:1148-1176](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#1148-1176)).
+      # ([src/spec/cmd.rs:1148-1176](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#1148-1176)).
       #
       # name
       # :   String.
@@ -434,7 +434,7 @@ module Ferro
       # raise the answer. `nil` means no one declared an effect, which is
       # unknown, not safe: ask before running. Mirrors
       # `SpecCommand::effect_of`
-      # ([src/spec/effect.rs:72-97](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/effect.rs#72-97)).
+      # ([src/spec/effect.rs:72-97](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/effect.rs#72-97)).
       #
       # flags
       # :   Array of SpecFlag.
@@ -470,7 +470,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-      # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.5.0 src/spec/cmd.rs:42-1156
+      # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.6.0 src/spec/cmd.rs:42-1156
       #++
 
       # Rust's module `usage::spec::cmd`, which holds SpecExample
@@ -485,14 +485,14 @@ module Ferro
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT
         # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-        # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.5.0 src/spec/cmd.rs:42-1156
+        # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.6.0 src/spec/cmd.rs:42-1156
         #++
 
         # The same class as Ferro::UsageLib::SpecCommand.
         SpecCommand: singleton(SpecCommand)
         # A spec's `example`: a command line, with an optional header and
         # help. Mirrors usage-lib's `SpecExample`
-        # ([src/spec/cmd.rs:322-363](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#322-363)).
+        # ([src/spec/cmd.rs:322-363](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#322-363)).
         #
         # A writer raises `TypeError` for a value of the wrong class,
         # `RangeError` for an Integer out of range, and `FrozenError` on a
@@ -530,7 +530,7 @@ module Ferro
           def self.default: () -> instance
           # An example that runs `code`, with no header or help and an empty
           # language, as usage-lib's `SpecExample::new`
-          # ([src/spec/cmd.rs:333-338](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#333-338))
+          # ([src/spec/cmd.rs:333-338](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#333-338))
           # makes it. It is not frozen; set the rest with #header, #help, and
           # #lang.
           #
@@ -547,11 +547,11 @@ module Ferro
           def self.new: (String code) -> instance
           # The command line the example runs, as help pages and the Markdown
           # reference show it. Mirrors the field `SpecExample::code`
-          # ([src/spec/cmd.rs:325](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#325)).
+          # ([src/spec/cmd.rs:325](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#325)).
           attr_accessor code: String
           # With no argument, the field `header`, which #header= sets. With
           # one, usage-lib's builder method `SpecExample::header`
-          # ([src/spec/cmd.rs:341-344](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#341-344)),
+          # ([src/spec/cmd.rs:341-344](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#341-344)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
@@ -572,7 +572,7 @@ module Ferro
           def header: () -> String? | (String header) -> self
           # Sets the heading shown above the example, or `nil` for none.
           # Mirrors the field `SpecExample::header`
-          # ([src/spec/cmd.rs:326](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#326)).
+          # ([src/spec/cmd.rs:326](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#326)).
           #
           # ### Example
           #
@@ -583,7 +583,7 @@ module Ferro
           def header=: (String? value) -> String?
           # With no argument, the field `help`, which #help= sets. With one,
           # usage-lib's builder method `SpecExample::help`
-          # ([src/spec/cmd.rs:347-350](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#347-350)),
+          # ([src/spec/cmd.rs:347-350](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#347-350)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
@@ -595,7 +595,7 @@ module Ferro
           def help: () -> String? | (String help) -> self
           # Sets the prose shown with the example, or `nil` for none. Mirrors
           # the field `SpecExample::help`
-          # ([src/spec/cmd.rs:327](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#327)).
+          # ([src/spec/cmd.rs:327](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#327)).
           #
           # ### Example
           #
@@ -605,7 +605,7 @@ module Ferro
           def help=: (String? value) -> String?
           # With no argument, the field `lang`, which #lang= sets. With one,
           # usage-lib's builder method `SpecExample::lang`
-          # ([src/spec/cmd.rs:353-356](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#353-356)),
+          # ([src/spec/cmd.rs:353-356](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#353-356)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
           # of arguments does.
@@ -621,7 +621,7 @@ module Ferro
           # Sets the language the Markdown reference marks the example's code
           # block with, for syntax highlighting, such as `"sh"`; an empty
           # String for none. Mirrors the field `SpecExample::lang`
-          # ([src/spec/cmd.rs:328](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#328)).
+          # ([src/spec/cmd.rs:328](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#328)).
           #
           # ### Example
           #
@@ -644,7 +644,7 @@ module Ferro
           def debug: () -> String
         end
         # A spec's help heading, with its help. Mirrors usage-lib's `SpecHeading`
-        # ([src/spec/cmd.rs:364-378](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#364-378)).
+        # ([src/spec/cmd.rs:364-378](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#364-378)).
         #
         # A spec declares one with a `heading` child of a command, its title
         # and a `help` property, and SpecCommand#headings holds them. A flag or
@@ -675,7 +675,7 @@ module Ferro
           def self.default: () -> instance
           # A heading titled `title` whose help is `help`, as usage-lib's
           # `SpecHeading::new`
-          # ([src/spec/cmd.rs:372-377](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#372-377))
+          # ([src/spec/cmd.rs:372-377](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#372-377))
           # makes it. It is not frozen.
           #
           # title
@@ -693,11 +693,11 @@ module Ferro
           # The heading's title, as flags and arguments name it in their
           # `help_heading` to be listed under it. Mirrors the field
           # `SpecHeading::title`
-          # ([src/spec/cmd.rs:366](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#366)).
+          # ([src/spec/cmd.rs:366](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#366)).
           attr_accessor title: String
           # The prose a help page shows between the heading and its entries.
           # Mirrors the field `SpecHeading::help`
-          # ([src/spec/cmd.rs:367](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#367)).
+          # ([src/spec/cmd.rs:367](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/cmd.rs#367)).
           attr_accessor help: String
           # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays

@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# miette's `SourceCode` on usage-lib's `NamedSource<String>` (usage-lib 7.5.0
+# miette's `SourceCode` on usage-lib's `NamedSource<String>` (usage-lib 7.6.0
 # src/miette.rs:79-98), which reads what miette's impl for `String` reads
 # (miette 7.6.0 src/source_impls.rs:8-93) and reports the source's name.
 class TestReadSpan < Minitest::Test

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::parse` (usage-lib 7.5.0 `src/parse.rs`): `Parser`, its
+//! `usage::parse` (usage-lib 7.6.0 `src/parse.rs`): `Parser`, its
 //! `ParseOutput`, the values and roles that output holds, and the free
 //! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
 //!

@@ -15,9 +15,9 @@ module Ferro
     #     to usage-lib's `escape_md`, `escape_md_indented`, or `repeat` filter,
     #     or a `cmd` whose `full_cmd` holds one to its `source_code_link`
     #     function. usage-lib takes the value as text without checking it
-    #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#319) and
-    #     [:330](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/tera.rs#21) and
-    #     [:141](https://docs.rs/crate/usage-lib/7.5.0/source/src/docs/markdown/tera.rs#141)).
+    #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#319) and
+    #     [:330](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/tera.rs#21) and
+    #     [:141](https://docs.rs/crate/usage-lib/7.6.0/source/src/docs/markdown/tera.rs#141)).
     #     The Docs::Markdown::MarkdownRenderer method that renders the page
     #     raises this class. The gem cannot refuse such a template before
     #     the render: only Tera's evaluation finds what reaches the filter,
@@ -66,7 +66,7 @@ module Ferro
       # SPDX-License-Identifier: MIT
       # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
       # SPDX-SnippetComment: EnumParseError, UsageErr, and their Display texts,
-      #   from usage-lib 7.5.0 src/error.rs:6-169
+      #   from usage-lib 7.6.0 src/error.rs:6-169
       #++
 
       # A word that is none of an enumeration's values, such as `"maybe"`
@@ -83,7 +83,7 @@ module Ferro
       # text. Rust's `cause` on an exception is Ruby's own `Exception#cause`,
       # which the gem leaves as it is.
       #
-      # Mirrors usage-lib's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#6-8)).
+      # Mirrors usage-lib's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#6-8)).
       #
       # ### Example
       #
@@ -151,8 +151,8 @@ module Ferro
       # text. Rust's `cause` on an exception is Ruby's own `Exception#cause`,
       # which the gem leaves as it is.
       #
-      # Mirrors usage-lib's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#10-169))
-      # and its `Diagnostic` impl ([src/error.rs:208-244](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#208-244)).
+      # Mirrors usage-lib's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#10-169))
+      # and its `Diagnostic` impl ([src/error.rs:208-244](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#208-244)).
       #
       # ### Example
       #
@@ -193,7 +193,7 @@ module Ferro
         # other variant. The String is frozen.
         #
         # Mirrors `Diagnostic::code`
-        # ([src/error.rs:209-213](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#209-213);
+        # ([src/error.rs:209-213](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#209-213);
         # miette 7.6.0 [src/protocol.rs:26-28](https://docs.rs/crate/miette/7.6.0/source/src/protocol.rs#26-28)).
         #
         # ### Example
@@ -260,7 +260,7 @@ module Ferro
         # the text with the lines around it; a String has `byteslice` and `lines`.
         #
         # Mirrors `Diagnostic::source_code`
-        # ([src/error.rs:215-220](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#215-220)).
+        # ([src/error.rs:215-220](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#215-220)).
         #
         # ### Example
         #
@@ -286,7 +286,7 @@ module Ferro
         # caller's own.
         #
         # Mirrors `Diagnostic::labels`
-        # ([src/error.rs:223-232](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#223-232)).
+        # ([src/error.rs:223-232](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#223-232)).
         #
         # ### Example
         #
@@ -312,7 +312,7 @@ module Ferro
         # own: `labels` is an Enumerator, and `source_code` a String.
         #
         # Mirrors `Diagnostic::related`
-        # ([src/error.rs:234-244](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#234-244)).
+        # ([src/error.rs:234-244](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#234-244)).
         #
         # ### Example
         #
@@ -345,7 +345,7 @@ module Ferro
         # that takes one. The message is `` Invalid flag `TOKEN`: REASON ``.
         #
         # Mirrors `UsageErr::InvalidFlag`
-        # ([src/error.rs:21-27](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#21-27)).
+        # ([src/error.rs:21-27](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#21-27)).
         #
         # ### Example
         #
@@ -400,7 +400,7 @@ module Ferro
         # name for the value too, whatever name the spec gives the value.
         #
         # Mirrors `UsageErr::MissingFlag`
-        # ([src/error.rs:29-30](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#29-30)).
+        # ([src/error.rs:29-30](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#29-30)).
         #
         # ### Example
         #
@@ -430,13 +430,13 @@ module Ferro
         # A flag that cannot repeat was given twice, in a command whose
         # `args_override_self` is `#false`; by default the later value
         # replaces the earlier one, and nothing is wrong
-        # ([src/parse.rs:4931-4961](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#4931-4961)).
+        # ([src/parse.rs:4931-4961](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#4931-4961)).
         # Its field is the flag's name; the message is
         # `Flag --NAME cannot be used multiple times`, whichever spelling
         # the command line used.
         #
         # Mirrors `UsageErr::DuplicateFlag`
-        # ([src/error.rs:32-33](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#32-33)).
+        # ([src/error.rs:32-33](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#32-33)).
         #
         # ### Example
         #
@@ -470,7 +470,7 @@ module Ferro
         # `Missing one of the required flags in group GROUP: MEMBERS`.
         #
         # Mirrors `UsageErr::MissingGroup`
-        # ([src/error.rs:35-41](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#35-41)).
+        # ([src/error.rs:35-41](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#35-41)).
         #
         # ### Example
         #
@@ -506,7 +506,7 @@ module Ferro
         # into; the error's message is `Invalid usage config`.
         #
         # Mirrors `UsageErr::InvalidInput`
-        # ([src/error.rs:43-44](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#43-44)).
+        # ([src/error.rs:43-44](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#43-44)).
         #
         # ### Example
         #
@@ -540,10 +540,10 @@ module Ferro
         # `Invalid usage spec: ...`. usage-lib raises it where it brings in a
         # mounted spec, in Spec#resolve_mount_outputs or a parse, and finds a
         # repeatable clause's flag spelled as another flag of its command
-        # ([src/spec/mod.rs:249-253](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/mod.rs#249-253)).
+        # ([src/spec/mod.rs:249-253](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/mod.rs#249-253)).
         #
         # Mirrors `UsageErr::InvalidSpec`
-        # ([src/error.rs:46-47](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#46-47)).
+        # ([src/error.rs:46-47](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#46-47)).
         #
         # ### Example
         #
@@ -571,7 +571,7 @@ module Ferro
         # the message is `Missing required arg: <NAME>`.
         #
         # Mirrors `UsageErr::MissingArg`
-        # ([src/error.rs:49-50](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#49-50)).
+        # ([src/error.rs:49-50](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#49-50)).
         #
         # ### Example
         #
@@ -599,7 +599,7 @@ module Ferro
         # `Missing required arg <ARG> in clause CLAUSE instance INSTANCE`.
         #
         # Mirrors `UsageErr::MissingClauseArg`
-        # ([src/error.rs:52-57](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#52-57)).
+        # ([src/error.rs:52-57](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#52-57)).
         #
         # ### Example
         #
@@ -635,7 +635,7 @@ module Ferro
         # `` `COMMAND` needs a subcommand: one of ... ``.
         #
         # Mirrors `UsageErr::MissingSubcommand`
-        # ([src/error.rs:59-65](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#59-65)).
+        # ([src/error.rs:59-65](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#59-65)).
         #
         # ### Example
         #
@@ -666,7 +666,7 @@ module Ferro
         # `` Argument <NAME> can only be set after a `--` separator ``.
         #
         # Mirrors `UsageErr::ArgRequiresDoubleDash`
-        # ([src/error.rs:67-68](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#67-68)).
+        # ([src/error.rs:67-68](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#67-68)).
         #
         # ### Example
         #
@@ -696,10 +696,10 @@ module Ferro
         # Parser#explain answers it in Parse::ParseOutput#errors. Parser#parse
         # raises a Miette::Error with the page as its message, which holds a
         # Miette::MietteError, not this error
-        # ([src/parse.rs:784-797](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#784-797)).
+        # ([src/parse.rs:784-797](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#784-797)).
         #
         # Mirrors `UsageErr::Help`
-        # ([src/error.rs:70-71](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#70-71)).
+        # ([src/error.rs:70-71](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#70-71)).
         #
         # ### Example
         #
@@ -733,7 +733,7 @@ module Ferro
         # raises a Miette::Error with its text.
         #
         # Mirrors `UsageErr::Version`
-        # ([src/error.rs:73-74](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#73-74)).
+        # ([src/error.rs:73-74](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#73-74)).
         #
         # ### Example
         #
@@ -755,7 +755,7 @@ module Ferro
         # Miette::MietteError; the message is `Invalid usage config: ...`.
         #
         # Mirrors `UsageErr::Miette`
-        # ([src/error.rs:76-77](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#76-77)).
+        # ([src/error.rs:76-77](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#76-77)).
         #
         # ### Example
         #
@@ -787,7 +787,7 @@ module Ferro
         # with Rust's text. The message is that error's text.
         #
         # Mirrors `UsageErr::IO`
-        # ([src/error.rs:79-80](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#79-80)).
+        # ([src/error.rs:79-80](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#79-80)).
         #
         # ### Example
         #
@@ -816,7 +816,7 @@ module Ferro
         # Error::EnumParseError, whose message this error has.
         #
         # Mirrors `UsageErr::Strum`
-        # ([src/error.rs:82-83](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#82-83)).
+        # ([src/error.rs:82-83](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#82-83)).
         #
         # ### Example
         #
@@ -841,7 +841,7 @@ module Ferro
         # Rust's, which says where the bytes stop being UTF-8.
         #
         # Mirrors `UsageErr::FromUtf8Error`
-        # ([src/error.rs:85-86](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#85-86)).
+        # ([src/error.rs:85-86](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#85-86)).
         #
         # ### Example
         #
@@ -870,7 +870,7 @@ module Ferro
         # found. Only usage-lib makes one: `new` raises `TypeError`.
         #
         # Mirrors `UsageErr::KdlError`
-        # ([src/error.rs:92-93](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#92-93)).
+        # ([src/error.rs:92-93](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#92-93)).
         #
         # ### Example
         #
@@ -904,7 +904,7 @@ module Ferro
         # usage-lib's text for them.
         #
         # Mirrors `UsageErr::FileError`
-        # ([src/error.rs:95-100](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#95-100)).
+        # ([src/error.rs:95-100](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#95-100)).
         #
         # ### Example
         #
@@ -934,7 +934,7 @@ module Ferro
         # holds the shell and the script.
         #
         # Mirrors `UsageErr::ShellError`
-        # ([src/error.rs:102-105](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#102-105)).
+        # ([src/error.rs:102-105](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#102-105)).
         #
         # ### Example
         #
@@ -957,7 +957,7 @@ module Ferro
         # `Variadic argument <NAME> requires at least MIN value(s), got GOT`.
         #
         # Mirrors `UsageErr::VarArgTooFew`
-        # ([src/error.rs:107-112](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#107-112)).
+        # ([src/error.rs:107-112](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#107-112)).
         #
         # ### Example
         #
@@ -989,12 +989,12 @@ module Ferro
         # A variadic argument got more values than its `var_max`, from its
         # environment variable or its default. On the command line, a word
         # past `var_max` stops the parse with a Miette::Error instead
-        # ([src/parse.rs:3765-3783](https://docs.rs/crate/usage-lib/7.5.0/source/src/parse.rs#3765-3783)).
+        # ([src/parse.rs:3765-3783](https://docs.rs/crate/usage-lib/7.6.0/source/src/parse.rs#3765-3783)).
         # The message is
         # `Variadic argument <NAME> accepts at most MAX value(s), got GOT`.
         #
         # Mirrors `UsageErr::VarArgTooMany`
-        # ([src/error.rs:114-119](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#114-119)).
+        # ([src/error.rs:114-119](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#114-119)).
         #
         # ### Example
         #
@@ -1032,7 +1032,7 @@ module Ferro
         # `Variadic flag --NAME requires at least MIN value(s), got GOT`.
         #
         # Mirrors `UsageErr::VarFlagTooFew`
-        # ([src/error.rs:121-126](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#121-126)).
+        # ([src/error.rs:121-126](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#121-126)).
         #
         # ### Example
         #
@@ -1064,7 +1064,7 @@ module Ferro
         # `Variadic flag --NAME accepts at most MAX value(s), got GOT`.
         #
         # Mirrors `UsageErr::VarFlagTooMany`
-        # ([src/error.rs:128-133](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#128-133)).
+        # ([src/error.rs:128-133](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#128-133)).
         #
         # ### Example
         #
@@ -1098,7 +1098,7 @@ module Ferro
         # and that name is not UTF-8.
         #
         # Mirrors `UsageErr::InvalidPath`
-        # ([src/error.rs:135-136](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#135-136)).
+        # ([src/error.rs:135-136](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#135-136)).
         #
         # ### Example
         #
@@ -1119,7 +1119,7 @@ module Ferro
         # says how; the message is `Invalid spec view: ...`.
         #
         # Mirrors `UsageErr::InvalidView`
-        # ([src/error.rs:138-139](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#138-139)).
+        # ([src/error.rs:138-139](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#138-139)).
         #
         # ### Example
         #
@@ -1145,7 +1145,7 @@ module Ferro
         # message is `Invalid output declaration: ...`.
         #
         # Mirrors `UsageErr::InvalidOutput`
-        # ([src/error.rs:141-146](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#141-146)).
+        # ([src/error.rs:141-146](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#141-146)).
         #
         # ### Example
         #
@@ -1166,7 +1166,7 @@ module Ferro
         # `Invalid value for NAME: VALUE: REASON`.
         #
         # Mirrors `UsageErr::InvalidValue`
-        # ([src/error.rs:148-153](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#148-153)).
+        # ([src/error.rs:148-153](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#148-153)).
         #
         # ### Example
         #
@@ -1201,7 +1201,7 @@ module Ferro
         # name; the message is `Unsupported shell: NAME`.
         #
         # Mirrors `UsageErr::UnsupportedShell`
-        # ([src/error.rs:155-156](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#155-156)).
+        # ([src/error.rs:155-156](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#155-156)).
         #
         # ### Example
         #
@@ -1223,7 +1223,7 @@ module Ferro
         # `No injected output was provided for mount command: COMMAND`.
         #
         # Mirrors `UsageErr::MissingMountOutput`
-        # ([src/error.rs:158-159](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#158-159)).
+        # ([src/error.rs:158-159](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#158-159)).
         #
         # ### Example
         #
@@ -1257,7 +1257,7 @@ module Ferro
         # `variables` and every name, comma-separated, for several.
         #
         # Mirrors `UsageErr::UnknownEnv`
-        # ([src/error.rs:161-168](https://docs.rs/crate/usage-lib/7.5.0/source/src/error.rs#161-168)).
+        # ([src/error.rs:161-168](https://docs.rs/crate/usage-lib/7.6.0/source/src/error.rs#161-168)).
         #
         # ### Example
         #

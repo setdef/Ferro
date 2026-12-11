@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! std's `Error` trait, as usage-lib 7.5.0 implements it for the four
+//! std's `Error` trait, as usage-lib 7.6.0 implements it for the four
 //! public types the gem binds: `EnumParseError` and `UsageErr`
 //! (`src/error.rs:5-8`, `:17-18`), and the `miette` module's `MietteError`
 //! and `Error` (`src/miette.rs:119`, `:166`).

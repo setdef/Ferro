@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
-    # SPDX-SnippetComment: usage-lib 7.5.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
+    # SPDX-SnippetComment: usage-lib 7.6.0's docs::markdown, src/docs/markdown/renderer.rs:1-403
     #   and src/docs/markdown/{spec,cmd,arg,flag,config}.rs
     #++
 

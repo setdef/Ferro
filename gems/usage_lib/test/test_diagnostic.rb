@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# miette's `Diagnostic` on UsageErr (usage-lib 7.5.0 src/error.rs:208-244):
+# miette's `Diagnostic` on UsageErr (usage-lib 7.6.0 src/error.rs:208-244):
 # each trait method answers what the crate's impl answers, or the trait's
 # default (miette 7.6.0 src/protocol.rs:20-70).
 class TestDiagnostic < Minitest::Test
@@ -34,7 +34,7 @@ class TestDiagnostic < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: usage-lib 7.5.0's test of the impl,
+  # SPDX-SnippetComment: usage-lib 7.6.0's test of the impl,
   #   src/error.rs:282-288
 
   def test_the_crates_test_of_the_code
@@ -163,7 +163,7 @@ class TestDiagnostic < Minitest::Test
     assert_predicate related[:message], :frozen?
   end
 
-  # usage-lib 7.5.0 never lends a diagnostic that has a source of its own or
+  # usage-lib 7.6.0 never lends a diagnostic that has a source of its own or
   # related ones, a primary label, or a named source, so the answers of one
   # that does are read from what the native layer would send for it, as the
   # trait allows (miette 7.6.0 src/protocol.rs:20-70).
