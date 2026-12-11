@@ -1181,6 +1181,12 @@ fn result_debug(ruby: &Ruby, results: RArray) -> Result<String, Error> {
     guarded(ruby, || format!("{result:?}"))
 }
 
+/// `Native.debug_string(text)`: the `Debug` text of a Rust `String`, which
+/// the crate's derived `Debug` prints for each field of that type.
+fn debug_string(text: RString) -> Result<String, Error> {
+    Ok(format!("{:?}", text.to_string()?))
+}
+
 /// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
 fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
     let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
@@ -1313,6 +1319,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(component_result_debug, 1),
     )?;
     native.define_singleton_method("result_debug", function!(result_debug, 1))?;
+    native.define_singleton_method("debug_string", function!(debug_string, 1))?;
     native.define_singleton_method("ecma_syntax", function!(ecma_syntax, 0))?;
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;
     native.define_singleton_method("ecma_matches", function!(ecma_matches, 2))?;
@@ -1367,15 +1374,23 @@ mod tests {
         );
     }
 
-    /// The text of the crate's error for a pathname it refuses.
-    fn refusal(pathname: &str) -> String {
-        let init = urlpattern::UrlPatternInit {
-            pathname: Some(pathname.to_owned()),
-            ..Default::default()
-        };
+    /// The crate's error for an init it refuses.
+    fn refused(init: urlpattern::UrlPatternInit) -> urlpattern::Error {
         super::UrlPattern::<super::Regex>::parse(init, super::UrlPatternOptions::default())
             .expect_err("the crate should refuse the pattern")
-            .to_string()
+    }
+
+    /// The crate's error for a pathname it refuses.
+    fn refused_pathname(pathname: &str) -> urlpattern::Error {
+        refused(urlpattern::UrlPatternInit {
+            pathname: Some(pathname.to_owned()),
+            ..Default::default()
+        })
+    }
+
+    /// The text of the crate's error for a pathname it refuses.
+    fn refusal(pathname: &str) -> String {
+        refused_pathname(pathname).to_string()
     }
 
     // The `Display` texts that `lib/ferro/urlpattern/error.rb` copies, so
@@ -1411,6 +1426,53 @@ mod tests {
             urlpattern::Error::BaseUrlWithInit.to_string(),
             "specifying both an init object, and a separate base URL is not valid"
         );
+    }
+
+    // The `Debug` texts that `lib/ferro/urlpattern/error.rb` writes the
+    // layout of, with Rust's quoting of each String, so that a crate
+    // release that changes one fails here.
+    #[test]
+    fn the_debug_texts_the_ruby_side_writes_are_the_crates() {
+        assert_eq!(
+            format!("{:?}", refused_pathname("/:")),
+            "Tokenizer(InvalidName, 1)"
+        );
+        assert_eq!(
+            format!("{:?}", refused_pathname("/\\")),
+            "Tokenizer(IncompleteEscapeCode, 1)"
+        );
+        assert_eq!(
+            format!("{:?}", refused_pathname("/(?:a)")),
+            "Tokenizer(InvalidRegex(\"must not start with ?, and may only contain ascii\"), 1)"
+        );
+        assert_eq!(
+            format!("{:?}", refused_pathname("/:a/:a")),
+            "Parser(DuplicateName(\"a\"))"
+        );
+        assert_eq!(
+            format!("{:?}", refused_pathname("/{")),
+            "Parser(ExpectedToken(Close, End, \"\"))"
+        );
+        assert_eq!(format!("{:?}", refused_pathname("/(\\1)")), "RegExp(())");
+        assert_eq!(
+            format!(
+                "{:?}",
+                refused(urlpattern::UrlPatternInit {
+                    hostname: Some("a b".to_owned()),
+                    ..Default::default()
+                })
+            ),
+            "Url(InvalidDomainCharacter)"
+        );
+        assert_eq!(
+            format!("{:?}", urlpattern::Error::BaseUrlRequired),
+            "BaseUrlRequired"
+        );
+        assert_eq!(
+            format!("{:?}", urlpattern::Error::BaseUrlWithInit),
+            "BaseUrlWithInit"
+        );
+        assert_eq!(format!("{:?}", "a\"b#{"), "\"a\\\"b#{\"");
     }
 
     /// Texts on both sides of what `char::is_ascii` decides.

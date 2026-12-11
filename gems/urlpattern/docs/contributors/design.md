@@ -49,6 +49,7 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `Component#regexp`, a `Result<Regex, Error>` | the reader answers the pattern's text, or raises `Error::RegExp`; `to_h` shows `nil` for the error | the `Result` row, applied to a field; a `regex::Regex` is its pattern, as `Regex::as_str` and `Regex::new` round-trip it, where a Ruby `Regexp` would claim Onigmo's syntax |
 | `UrlPatternComponentResult#groups`, a `HashMap` | a `Hash` in the order of the component's `group_name_list` | Rust's `HashMap` has no order, and the pattern's names are the order a reader expects |
 | `debug` of a `UrlPatternComponentResult`, whose `groups` the crate prints from a `HashMap` | the groups go into a Rust `HashMap` and the crate prints it, so with more than one group the text's order is Rust's and can differ between calls | the translation table's `Debug` row asks for the crate's text exactly; sorting the groups would print text the crate never prints |
+| `debug` of each `Error` variant | written in Ruby as the derive prints it, `Tokenizer(InvalidName, 1)`, with Rust formatting each String (`Native.debug_string`); a Rust test pins the layout against the crate's own errors | `TokenizerError`, `ParserError`, and `TokenType` are public in private modules, so no code outside the crate can name a variant to build the value and format it, as the other `debug` methods do |
 | `UrlPatternInit#base_url` and `UrlPatternMatchInput::Url`, which hold a `url::Url` | a `Ferro::Url::Url`, recognized by its class's name and crossing as its text; the gem depends on ferro-url, and a test fails when the two lock different versions of url | the crate's own API names url's type, so a Rust caller always has url; ferro-url binds it |
 | `Error::Url(url::ParseError)` | the payload is the matching `Ferro::Url::ParseError` | the same reason |
 | the payloads of `Error::Tokenizer` and `Error::Parser`, public types in the private modules `error` and `tokenizer` | serde's default form: `:InvalidName`, `{InvalidRegex: "..."}`, `{DuplicateName: "a"}`, `{ExpectedToken: [:Close, :End, ""]}`, with `TokenType` as Symbols | the hidden-item row says a value the API hands out is bound by what the gem answers for it; the Rust `Debug` text is the one fact reachable, and `native/lib.rs` parses it |
@@ -163,7 +164,7 @@ an issue:
 
 | Item | Citation |
 |---|---|
-| `debug`, the crate's `Debug` text, for `Error`, `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/error.rs:6`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
+| `debug`, the crate's `Debug` text, for `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public

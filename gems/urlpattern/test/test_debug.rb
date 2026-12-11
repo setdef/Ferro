@@ -65,4 +65,37 @@ class TestDebug < Minitest::Test
 
     assert_equal "UrlPatternResult { #{fields.zip(expected).map { |name, text| "#{name}: #{text}" }.join(', ')} }", result.debug
   end
+
+  # The crate's own errors, from the inputs it refuses.
+  def test_each_error_variant_shows_as_the_crate_prints_it
+    {
+      { pathname: "/:" } => "Tokenizer(InvalidName, 1)",
+      { pathname: "/\\" } => "Tokenizer(IncompleteEscapeCode, 1)",
+      { pathname: "/(?:a)" } => 'Tokenizer(InvalidRegex("must not start with ?, and may only contain ascii"), 1)',
+      { pathname: "/:a/:a" } => 'Parser(DuplicateName("a"))',
+      { pathname: "/{" } => 'Parser(ExpectedToken(Close, End, ""))',
+      { pathname: "/(\\1)" } => "RegExp(())",
+      { hostname: "a b" } => "Url(InvalidDomainCharacter)",
+    }.each do |fields, expected|
+      assert_equal expected, assert_raises(Error) { pattern(**fields) }.debug
+    end
+    assert_equal "BaseUrlRequired", assert_raises(Error) { Init.parse_constructor_string(String, "/users", nil) }.debug
+  end
+
+  def test_a_variant_built_by_hand_shows_as_the_crate_prints_it
+    assert_equal "BaseUrlWithInit", Error::BaseUrlWithInit.new.debug
+    assert_equal "Tokenizer(InvalidName, 3)", Error::Tokenizer.new(:InvalidName, 3).debug
+    assert_equal "RegExp(())", Error::RegExp.new(nil).debug
+    assert_equal "Url(EmptyHost)", Error::Url.new(Ferro::Url::ParseError::EmptyHost.new).debug
+  end
+
+  def test_a_string_in_an_error_is_quoted_as_rust_quotes_it
+    assert_equal 'Tokenizer(InvalidRegex("a\\"b#{\\n"), 0)', Error::Tokenizer.new({ InvalidRegex: "a\"b\#{\n" }, 0).debug
+    assert_equal 'Parser(DuplicateName("\\u{301}\\\\"))', Error::Parser.new({ DuplicateName: "\u0301\\" }).debug
+    assert_equal 'Parser(ExpectedToken(Open, Char, "é"))', Error::Parser.new({ ExpectedToken: [:Open, :Char, "\u00e9"] }).debug
+  end
+
+  def test_an_url_error_of_a_parse_error_with_no_debug_has_none
+    assert_nil Error::Url.new(Ferro::Url::ParseError.new("made by hand")).debug
+  end
 end

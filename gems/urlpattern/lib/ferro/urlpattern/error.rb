@@ -31,11 +31,19 @@ module Ferro
         def initialize(message = "a relative input without a base URL is not valid")
           super
         end
+
+        def debug
+          "BaseUrlRequired"
+        end
       end
 
       class BaseUrlWithInit < Error
         def initialize(message = "specifying both an init object, and a separate base URL is not valid")
           super
+        end
+
+        def debug
+          "BaseUrlWithInit"
         end
       end
 
@@ -52,6 +60,15 @@ module Ferro
           in :IncompleteEscapeCode | :InvalidName | { InvalidRegex: String, **nil } then [error.dup.freeze, position]
           else raise TypeError, "wrong argument #{error.inspect} (expected a TokenizerError)"
           end
+        end
+
+        def debug
+          error, position = deconstruct
+          reason = case error
+          in { InvalidRegex: String => text } then "InvalidRegex(#{Native.debug_string(text)})"
+          else error.to_s
+          end
+          "Tokenizer(#{reason}, #{position})"
         end
 
         private def crate_message(fields)
@@ -75,6 +92,14 @@ module Ferro
           in { DuplicateName: String, **nil } | { ExpectedToken: [Symbol, Symbol, String], **nil } => error then [error.dup.freeze]
           else raise TypeError, "wrong argument #{fields.first.inspect} (expected a ParserError)"
           end
+        end
+
+        def debug
+          inner = case deconstruct.first
+          in { DuplicateName: name } then "DuplicateName(#{Native.debug_string(name)})"
+          in { ExpectedToken: [expected, found, value] } then "ExpectedToken(#{expected}, #{found}, #{Native.debug_string(value)})"
+          end
+          "Parser(#{inner})"
         end
 
         private def crate_message(fields)
@@ -101,6 +126,11 @@ module Ferro
           [parse_error]
         end
 
+        def debug
+          inner = deconstruct.first.debug
+          "Url(#{inner})" if inner
+        end
+
         private def crate_message(fields)
           fields.first.message
         end
@@ -114,6 +144,10 @@ module Ferro
           raise TypeError, "wrong argument type #{fields.first.class} (expected nil)" unless fields.first.nil?
 
           [nil]
+        end
+
+        def debug
+          "RegExp(())"
         end
 
         private def crate_message(_fields)

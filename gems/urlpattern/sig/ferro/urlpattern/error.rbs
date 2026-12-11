@@ -75,6 +75,16 @@ module Ferro
         #     Ferro::Urlpattern::Error::BaseUrlRequired.new.message
         #     # => "a relative input without a base URL is not valid"
         def initialize: (?String message) -> void
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::BaseUrlRequired.new.debug # => "BaseUrlRequired"
+        def debug: () -> String
       end
 
       # Raised for an init and a separate base URL together. Mirrors
@@ -95,6 +105,16 @@ module Ferro
         #     Ferro::Urlpattern::Error::BaseUrlWithInit.new.message
         #     # => "specifying both an init object, and a separate base URL is not valid"
         def initialize: (?String message) -> void
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::BaseUrlWithInit.new.debug # => "BaseUrlWithInit"
+        def debug: () -> String
       end
 
       # Raised for a pattern string the tokenizer cannot read. Mirrors
@@ -116,6 +136,20 @@ module Ferro
         private def check: (Array[Object?] fields) -> [tokenizer_error, Integer]
 
         private def crate_message: ([tokenizer_error, Integer] fields) -> String
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # The reason is shown as the crate's `TokenizerError` is, with
+        # Rust's quoting of a String.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::Tokenizer.new(:InvalidName, 1).debug # => "Tokenizer(InvalidName, 1)"
+        #     Ferro::Urlpattern::Error::Tokenizer.new({ InvalidRegex: "missing closing )" }, 1).debug
+        #     # => "Tokenizer(InvalidRegex(\"missing closing )\"), 1)"
+        def debug: () -> String
       end
 
       # Raised for a pattern string whose tokens make no pattern. Mirrors
@@ -136,6 +170,18 @@ module Ferro
         private def check: (Array[Object?] fields) -> [parser_error]
 
         private def crate_message: ([parser_error] fields) -> String
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # The value is shown as the crate's `ParserError` is, with Rust's
+        # quoting of each String.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::Parser.new({ DuplicateName: "a" }).debug # => "Parser(DuplicateName(\"a\"))"
+        def debug: () -> String
       end
 
       # Raised when the url crate refuses a part of a URL the pattern
@@ -158,6 +204,18 @@ module Ferro
         private def check: (Array[Object?] fields) -> [::Ferro::Url::ParseError]
 
         private def crate_message: ([::Ferro::Url::ParseError] fields) -> String
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # The value is shown as ferro-url's `ParseError#debug` shows it, so a
+        # `ParseError` of no variant, which has no `debug`, makes this `nil`.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::Url.new(Ferro::Url::ParseError::EmptyHost.new).debug # => "Url(EmptyHost)"
+        def debug: () -> String?
       end
 
       # Raised when a regular expression of a pattern fails to compile.
@@ -173,6 +231,17 @@ module Ferro
         private def check: (Array[Object?] fields) -> [nil]
 
         private def crate_message: ([nil] fields) -> String
+
+        # The crate's `Debug` text for the error: what Rust's `{:?}`
+        # formatting prints for it. `inspect` stays Ruby's.
+        # Rust's `()` is shown as `()`.
+        # Mirrors the crate's `#[derive(Debug)]` on `Error`
+        # ([src/error.rs:6](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#6)).
+        #
+        # ### Example
+        #
+        #     Ferro::Urlpattern::Error::RegExp.new(nil).debug # => "RegExp(())"
+        def debug: () -> String
       end
     end
 
