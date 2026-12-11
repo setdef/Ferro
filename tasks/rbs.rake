@@ -26,13 +26,28 @@ namespace :steep do
 
   desc "Forbid 'untyped' in RBS files except approved exceptions"
   task :no_untyped do
-    Lint.load(File.expand_path("../rbs_exceptions.rb", __dir__)).enforce!(
-      glob: "gems/*/sig/**/*.rbs",
-      pattern: /\buntyped\b/,
-      reject_pattern: /^\s*#/,
-      violation_name: "'untyped' in RBS files"
-    )
+    forbid_untyped("gems/*/sig/**/*.rbs")
   end
+
+  namespace :no_untyped do
+    FERRO_GEMS.each do |gem|
+      desc "Forbid 'untyped' in #{gem.name}'s RBS files except approved exceptions"
+      task gem.short_name do
+        forbid_untyped("#{gem.dir}/sig/**/*.rbs")
+      end
+    end
+  end
+end
+
+# Aborts on an +untyped+ in the signature files +glob+ matches that
+# rbs_exceptions.rb does not approve.
+def forbid_untyped(glob)
+  Lint.load(File.expand_path("../rbs_exceptions.rb", __dir__)).enforce!(
+    glob:,
+    pattern: /\buntyped\b/,
+    reject_pattern: /^\s*#/,
+    violation_name: "'untyped' in RBS files"
+  )
 end
 
 namespace :rbs do

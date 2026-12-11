@@ -136,6 +136,10 @@ class TestGateAffected < Minitest::Test
     end.reject { |_, features| features.empty? }
 
     answers["gate_reaches"] = FERRO_GEMS.to_h { |gem| [gem.short_name, reached.call(["gate:#{gem.short_name}"]).to_a] }
+    answers["per_gem_forms"] = FERRO_GEMS.to_h do |gem|
+      whole_checks = Impact::CHECKS.values.flatten.grep_v(/%s/).uniq
+      [gem.short_name, whole_checks.map { |name| "#{name}:#{gem.short_name}" }.select { |name| Rake::Task.task_defined?(name) }]
+    end
 
     whole = reached.call(["default"])
     answers["unreached"] = FERRO_GEMS.to_h do |gem|
@@ -258,6 +262,20 @@ class TestGateAffected < Minitest::Test
 
     answers.fetch("gate_reaches").each do |gem, reached|
       assert_empty each_gem.map { |name| format(name, gem) } - reached, "rake gate:#{gem} leaves these tasks out"
+    end
+  end
+
+  # A check that reads the whole repository can have a task for one gem,
+  # named for the whole one's with the gem's short name after it. rake
+  # gate:<name> runs each such task, and the two checks that slipped past
+  # it have one.
+  def test_a_gem_s_own_gate_reaches_the_one_gem_form_of_each_whole_check_that_has_one
+    answers.fetch("gate_reaches").each do |gem, reached|
+      forms = answers.fetch("per_gem_forms").fetch(gem)
+
+      assert_includes forms, "steep:no_untyped:#{gem}"
+      assert_includes forms, "rdoc:check:#{gem}"
+      assert_empty forms - reached, "rake gate:#{gem} leaves these tasks out"
     end
   end
 

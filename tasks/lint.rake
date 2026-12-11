@@ -28,6 +28,15 @@ namespace :rdoc do
   task :check do
     sh "bundle exec rake rdoc:coverage"
   end
+
+  namespace :check do
+    FERRO_GEMS.each do |gem|
+      desc "Fail unless every public class, module, method, and constant of #{gem.name} is documented"
+      task gem.short_name do
+        sh "bundle", "exec", "rdoc", "-C", "-o", "tmp/rdoc-#{gem.short_name}", *Dir.glob(gem.rdoc_files)
+      end
+    end
+  end
 end
 
 # RuboCop judges each file alone, so the pre-push gate inspects only the
