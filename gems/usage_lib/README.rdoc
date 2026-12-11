@@ -226,9 +226,7 @@ file, give them after <tt>--</tt>:
 usage-lib's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out
 with <tt>--no-default-features</tt>, or keep the help pages alone with
-<tt>--no-default-features --features=cli-help</tt>. To keep one renderer
-with the help pages, give <tt>--no-default-features --features=markdown</tt>
-or <tt>--no-default-features --features=manpage</tt>:
+<tt>--no-default-features --features=cli-help</tt>:
 
   bundle config set --local build.ferro-usage_lib "--no-default-features --features=cli-help"
 

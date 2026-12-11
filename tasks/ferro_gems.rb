@@ -715,26 +715,21 @@ FERRO_GEMS = [
     platform_probe: %(require "ferro/usage_lib"; print "any"),
     test_hooks: true,
     # usage-lib's features that change what a parse accepts, and its
-    # default renderers left out, all of them, or all but cli-help, the
-    # Markdown renderer, or the man page renderer, since the two renderers
-    # each need cli-help
+    # default renderers left out, all of them or all but cli-help, which
+    # the Markdown and man page renderers need
     # (gems/usage_lib/docs/contributors/design.md, "Cargo features").
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],
       "no-default-features" => %w[--no-default-features],
       "cli-help" => %w[--no-default-features --features=cli-help],
-      "markdown" => %w[--no-default-features --features=markdown],
-      "manpage" => %w[--no-default-features --features=manpage],
     },
-    option_platforms: %w[validation unstable_choices_env no-default-features cli-help markdown manpage].to_h { |set| [set, FerroGem::PLATFORMS] },
+    option_platforms: %w[validation unstable_choices_env no-default-features cli-help].to_h { |set| [set, FerroGem::PLATFORMS] },
     # SpecChoices#env answers +nil+ in the default build and a String or
     # +nil+ in this one, which also defines #env=, #set_env, and
     # SpecArgBuilder#choices_env. A build without usage-lib's defaults has
     # no renderers, and one with cli-help alone has Docs::Cli and
-    # UsageErr::TeraError but neither the Markdown nor the man page one. A
-    # build with markdown or manpage alone has cli-help's too, and its own
-    # renderer, but not the other.
+    # UsageErr::TeraError but neither the Markdown nor the man page one.
     feature_sigs: {
       "unstable_choices_env" => {
         with: "sig/ferro/usage_lib/spec/choices_with_env.rbs",
@@ -760,18 +755,6 @@ FERRO_GEMS = [
           sig/ferro/usage_lib/native_manpage.rbs
         ],
       },
-      "markdown" => {
-        without: %w[
-          sig/ferro/usage_lib/docs/manpage.rbs
-          sig/ferro/usage_lib/native_manpage.rbs
-        ],
-      },
-      "manpage" => {
-        without: %w[
-          sig/ferro/usage_lib/docs/markdown.rbs
-          sig/ferro/usage_lib/native_markdown.rbs
-        ],
-      },
     },
     smoke: <<~RUBY),
       require "ferro/usage_lib"
@@ -787,8 +770,6 @@ FERRO_GEMS = [
         "unstable_choices_env" => %w[docs markdown manpage roff cli-help unstable_choices_env],
         "no-default-features" => [],
         "cli-help" => %w[cli-help],
-        "markdown" => %w[markdown cli-help],
-        "manpage" => %w[manpage cli-help],
       }.fetch(set)
       abort "built with \#{Ferro::UsageLib::FEATURES}, not \#{chosen}" unless Ferro::UsageLib::FEATURES == chosen
       # The package is built without the hooks the repository's tests

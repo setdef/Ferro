@@ -64,12 +64,10 @@ sorts them:
   `docs`, with `markdown`, `manpage`, `roff`, and `cli-help` under it.
   Each changes what a parse accepts or answers, or which renderers exist.
 
-The defaults are offered as four option sets: `--no-default-features`,
-and `--no-default-features` with `--features=cli-help`,
-`--features=markdown`, or `--features=manpage`. `markdown` and `manpage`
-each turn on `cli-help`, so a build can drop both renderers and keep the
-help pages, or keep one renderer with them, and no build has a renderer
-without them.
+The defaults are offered as two option sets, `--no-default-features` and
+`--no-default-features --features=cli-help`, because `markdown` and
+`manpage` each need `cli-help`, so a build can drop the two renderers and
+keep the help pages, but not the reverse.
 
 ## Dependencies
 
