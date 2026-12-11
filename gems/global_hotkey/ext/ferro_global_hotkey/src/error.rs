@@ -321,25 +321,30 @@ pub fn error_std(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<RAr
     })
 }
 
-/// The `Debug` text of a fieldless error type at `path`: keyboard-types'
+/// The value of a fieldless error type at `path`: keyboard-types'
 /// `UnrecognizedCodeError`, which global-hotkey does not re-export, so it
 /// comes from a failed `Code::from_str`, and crossbeam's receive errors.
-fn unit_debug(path: &str) -> Option<String> {
+fn unit_error(path: &str) -> Option<Rebuilt> {
     Some(match path {
-        "Hotkey::UnrecognizedCodeError" => format!("{:?}", Code::from_str("").err()?),
-        "GlobalHotKeyEventReceiver::RecvError" => format!("{RecvError:?}"),
-        "GlobalHotKeyEventReceiver::TryRecvError::Empty" => format!("{:?}", TryRecvError::Empty),
+        "Hotkey::UnrecognizedCodeError" => Box::new(Code::from_str("").err()?),
+        "GlobalHotKeyEventReceiver::RecvError" => Box::new(RecvError),
+        "GlobalHotKeyEventReceiver::TryRecvError::Empty" => Box::new(TryRecvError::Empty),
         "GlobalHotKeyEventReceiver::TryRecvError::Disconnected" => {
-            format!("{:?}", TryRecvError::Disconnected)
+            Box::new(TryRecvError::Disconnected)
         }
         "GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout" => {
-            format!("{:?}", RecvTimeoutError::Timeout)
+            Box::new(RecvTimeoutError::Timeout)
         }
         "GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected" => {
-            format!("{:?}", RecvTimeoutError::Disconnected)
+            Box::new(RecvTimeoutError::Disconnected)
         }
         _ => return None,
     })
+}
+
+/// The `Debug` text of a fieldless error type at `path`.
+fn unit_debug(path: &str) -> Option<String> {
+    unit_error(path).map(|error| format!("{error:?}"))
 }
 
 // SPDX-SnippetBegin
