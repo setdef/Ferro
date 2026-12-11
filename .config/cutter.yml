@@ -245,31 +245,6 @@ packages:
       - path: gems/rfd/README.rdoc
         before: 'gem install ferro-rfd-'
         after: '.gem -- --no-default-features --features=gtk3'
-  - prefix: ferro-tao/
-    changelog: gems/tao/CHANGELOG.md
-    version-files:
-      - path: gems/tao/lib/ferro/tao/version.rb
-        kind: version.rb
-      - path: gems/tao/ext/ferro_tao/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/tao/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_tao
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-tao
-      - path: gems/tao/README.rdoc
-        before: 'gem "ferro-tao", git: "https://github.com/setdef/Ferro", tag: "ferro-tao/v'
-        after: '",'
-      - path: gems/tao/README.rdoc
-        before: 'shasum -a 256 ferro-tao-'
-        after: '.gem'
-      - path: gems/tao/README.rdoc
-        before: 'Get-FileHash ferro-tao-'
-        after: '.gem'
-      - path: gems/tao/README.rdoc
-        before: 'gem install ./ferro-tao-'
-        after: '.gem'
   - prefix: ferro-time/
     changelog: gems/time/CHANGELOG.md
     version-files:
