@@ -194,6 +194,12 @@ class TestGateAffected < Minitest::Test
       Rake::Task["gate:option_sets"].invoke(*[bases].reject(&:empty?))
       answers["option_sets[#{bases}]"] = started
     end
+    %w[0/2 1/2].each do |part|
+      started = []
+      Rake::Task.tasks.each(&:reenable)
+      Rake::Task["gate:option_sets"].invoke("", part)
+      answers["option_sets[,#{part}]"] = started
+    end
 
     ran = []
     Rake::Task.tasks.each do |task|
@@ -404,6 +410,15 @@ class TestGateAffected < Minitest::Test
     refute_empty sets
     assert_equal sets.sort, answers.fetch("option_sets[]").sort
     assert_empty answers.fetch("option_sets[HEAD]")
+  end
+
+  # Two jobs that take a system's sets between them check each set once.
+  def test_gate_option_sets_parts_check_each_set_once
+    whole = answers.fetch("option_sets[]")
+    parts = %w[0/2 1/2].map { |part| answers.fetch("option_sets[,#{part}]") }
+
+    refute_empty parts.first
+    assert_equal whole.sort, parts.flatten.sort
   end
 
   # A set's checks are the gem's tests, test:<gem> as its parts, and its

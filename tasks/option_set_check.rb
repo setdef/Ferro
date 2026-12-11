@@ -60,6 +60,23 @@ class OptionSetCheck
     raise Beside::Failure, failures.join("; ") unless failures.empty?
   end
 
+  # The share of +checks+ that the part +part+ names, as INDEX/COUNT with
+  # INDEX from 0, takes when COUNT jobs check them between them: every
+  # COUNT-th, from the INDEX-th, so that one gem's sets go to every part.
+  # Every check when +part+ is empty. Raises ArgumentError for any other
+  # text, or for a part that does not exist.
+  def self.part(checks, part)
+    return checks if part.to_s.empty?
+
+    match = %r{\A(\d+)/(\d+)\z}.match(part)
+    raise ArgumentError, "the option sets' part is #{part.inspect}, not INDEX/COUNT" unless match
+
+    index, count = match.captures.map { |number| Integer(number, 10) }
+    raise ArgumentError, "part #{index} of #{count} does not exist" unless (0...count).cover?(index)
+
+    checks.select.with_index { |_, place| place % count == index }
+  end
+
   # The FerroGem.
   attr_reader :gem
 

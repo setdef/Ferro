@@ -92,6 +92,36 @@ class TestOptionSetCheck < Minitest::Test
     assert_equal ["start a:x at abc123", "start a:y at abc123", "finish a:y"], @log
   end
 
+  # Two jobs that check a system's sets between them each take every
+  # second one, so a gem's sets, which take about as long as each other,
+  # go to both.
+  def test_each_part_takes_every_count_th_set_from_its_index
+    sets = %w[a:x a:y a:z b:x b:y]
+
+    assert_equal %w[a:x a:z b:y], OptionSetCheck.part(sets, "0/2")
+    assert_equal %w[a:y b:x], OptionSetCheck.part(sets, "1/2")
+    assert_equal sets, OptionSetCheck.part(sets, "0/1")
+  end
+
+  def test_no_part_takes_every_set
+    sets = %w[a:x b:x]
+
+    assert_equal sets, OptionSetCheck.part(sets, nil)
+    assert_equal sets, OptionSetCheck.part(sets, "")
+  end
+
+  def test_a_part_that_names_nothing_real_raises
+    {
+      "1" => 'the option sets\' part is "1", not INDEX/COUNT',
+      "-1/2" => 'the option sets\' part is "-1/2", not INDEX/COUNT',
+      "2/2" => "part 2 of 2 does not exist",
+      "0/0" => "part 0 of 0 does not exist",
+    }.each do |part, message|
+      error = assert_raises(ArgumentError, part) { OptionSetCheck.part(%w[a:x], part) }
+      assert_equal message, error.message, part
+    end
+  end
+
   # A file of tasks/ is loaded by the tests alone, with no Rakefile, so it
   # loads what it uses: another test file's require of rake can't be there.
   def test_it_loads_the_rake_it_uses

@@ -590,7 +590,8 @@ jobs:
   # each system takes the sets that change the code there of each gem whose
   # sets what changed since the gem's base can affect
   # (rake gate:option_sets, which runs the OptionSetCheck the pre-push hook
-  # runs for the gems a push changes), one set after another
+  # runs for the gems a push changes), one set after another, and on
+  # Windows two jobs take every second set each, the part PART names
   # (docs/contributors/design/gate.md, "Option sets in CI", "What a trunk
   # run checks"). The gate's
   # Clippy already lints every set on every system. Linux and macOS take the
@@ -603,7 +604,7 @@ jobs:
   # whether or not Cutter's version job before it ran (the version job says
   # why that takes an if).
   options:
-    name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}
+    name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
@@ -618,6 +619,10 @@ jobs:
             ruby: "4.1"
           - os: windows-latest
             ruby: "4.0"
+            part: 0/2
+          - os: windows-latest
+            ruby: "4.0"
+            part: 1/2
     defaults:
       run:
         shell: bash
@@ -683,11 +688,12 @@ jobs:
         env:
           A: --verbose
           BASES: ${{ needs.choose_gems.outputs.bases }}
+          PART: ${{ matrix.part }}
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run --auto-servernum bundle exec rake "gate:option_sets[$BASES]"
+            xvfb-run --auto-servernum bundle exec rake "gate:option_sets[$BASES,$PART]"
           else
-            bundle exec rake "gate:option_sets[$BASES]"
+            bundle exec rake "gate:option_sets[$BASES,$PART]"
           fi
 
   # The version each gem would release as, which Cutter's release job

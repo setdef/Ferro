@@ -90,21 +90,29 @@ class TestOptionSets < Minitest::Test
     assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, gem.package_target.option_sets)
   end
 
-  # CI checks the option sets in one options job for each system a set
-  # changes code on, which runs rake gate:option_sets there, as the
+  # CI checks the option sets in an options job for each system a set
+  # changes code on, or in the parts of one system's sets that its jobs
+  # take between them, each running rake gate:option_sets there, as the
   # pre-push hook checks a gem's sets (docs/contributors/design/gate.md,
   # "Option sets in CI"). A set has no job of its own.
-  def test_ci_checks_the_option_sets_in_one_job_for_each_system_a_set_changes_code_on
+  def test_ci_checks_the_option_sets_in_jobs_for_each_system_a_set_changes_code_on
     job = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "options")
     systems = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
     offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_platforms.values }.flatten.uniq
-    taking = job.dig("strategy", "matrix", "include").map { |entry| systems.fetch(entry.fetch("os")) }
+    taking = job.dig("strategy", "matrix", "include").group_by { |entry| systems.fetch(entry.fetch("os")) }
 
     refute_empty offered
-    assert_equal offered.sort, taking.sort
+    assert_equal offered.sort, taking.keys.sort
+    taking.each do |system, entries|
+      parts = entries.map { |entry| entry["part"] }
+      whole = parts == [nil] || parts.sort == Array.new(parts.size) { |index| "#{index}/#{parts.size}" }
+
+      assert whole, "the parts of #{system}'s option sets: #{parts.inspect}"
+    end
     step = job.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:option_sets") }
     assert_equal "${{ needs.choose_gems.outputs.bases }}", step.dig("env", "BASES")
-    assert_equal 2, step.fetch("run").scan(%q(rake "gate:option_sets[$BASES]")).size
+    assert_equal "${{ matrix.part }}", step.dig("env", "PART")
+    assert_equal 2, step.fetch("run").scan(%q(rake "gate:option_sets[$BASES,$PART]")).size
     assert_equal ["choose_gems"], Array(job.fetch("needs"))
   end
 

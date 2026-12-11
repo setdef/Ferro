@@ -443,39 +443,74 @@ gem and records nothing.
 
 ## Option sets in CI
 
-Every option set is checked in `options`, one job for each system, which
-runs `rake gate:option_sets[BASES]`: the `OptionSetCheck` of each set
-whose `option_platforms` lists that system, as the hook runs it for the
-gems a push changes, and no other check. The job checks the sets of each
-gem the run checks, and of every gem when what changed reaches a check a
-set's own check runs for its gem, its tests or its signature checks,
-since the hook leaves those to CI (`Impact#option_set_gems`). A set that
-changes the code everywhere is checked on all three systems.
+Every option set is checked in `options`, which runs `rake
+gate:option_sets[BASES,PART]` on each system: the `OptionSetCheck` of
+each set whose `option_platforms` lists that system, as the hook runs it
+for the gems a push changes, and no other check. The job checks the sets
+of each gem the run checks, and of every gem when what changed reaches a
+check a set's own check runs for its gem, its tests or its signature
+checks, since the hook leaves those to CI (`Impact#option_set_gems`). A
+set that changes the code everywhere is checked on all three systems.
 `test/tasks/test_option_sets.rb` fails when a system a set changes code
-on has no job.
+on has no job, or when its jobs' parts leave a set out.
 
-Three other layouts failed on GitHub's runners. A job for each set
-repeated the checkout, packages, and toolchains once per set, and the
-number of jobs in a run grew with each set a gem offered, while GitHub
-runs only so many of an organization's jobs at once. The sets beside the
-gate inside each gate job made that job take about twice as long:
-Windows Ruby 4.0's "Run the gate" step took 2244 to 2708 seconds against
-1122, passed its 45-minute limit, and a kdl test under the load passed
-the test watchdog's limit (setdef/Ferro#332). And one job for each
-system that built and tested as many sets at once as the runner has
-processors made tests that take under a second pass the watchdog's
-60 seconds on Windows, three times in three runs (setdef/Ferro#333,
-setdef/Ferro#335). So the sets get a separate job on each system, and
-never go back into a gate job, to a job for each set, or to sets that
-run together.
-
-The job runs the sets one after another (`OptionSetCheck.run_all`), so no
+A job runs its sets one after another (`OptionSetCheck.run_all`), so no
 set's tests run while anything else in the job compiles or tests. A set
-compiles the gem's crates in a checkout of its own, and a set's tests,
-its signature checks, and then its desktop tests run in turn. A set that
-fails does not stop the others, so one run reports every failed set. The
-job keeps no cache of the sets' builds: each set has a separate target
-folder, so a cache would hold the gem's dependencies once per set.
+compiles the gem's crates in a checkout and a target folder of its own,
+and a set's tests, its signature checks, and then its desktop tests run
+in turn. A set that fails does not stop the others, so one run reports
+every failed set.
+
+Linux and macOS each have one job. Windows has two, and each takes every
+second set (`OptionSetCheck.part`, the `part` of each matrix entry), so
+that one gem's sets, which take about as long as each other, go to both.
+In the scheduled run that checked every set
+([48701569887](https://github.com/setdef/Ferro/actions/runs/48701569887)),
+Windows' ten sets took 44.6 minutes of the step's 45 in one job: from 2.2
+minutes for rfd's set to 5.7 for one of ferro-usage_lib's six, against
+27.7 minutes for macOS's ten sets and 32.2 for Linux's seventeen. The
+next run that checked them all ran past the limit
+([#421](https://github.com/setdef/Ferro/issues/421)). By those times,
+the two parts take 21.5 and 23.1 minutes. The hook takes no part: it
+checks the sets of the gems a push changes, beside the gate.
+
+Five other layouts lost. Three failed on GitHub's runners:
+
+- **A job for each set** repeated the checkout, packages, and toolchains
+  once per set, and the number of jobs in a run grew with each set a gem
+  offered, while GitHub runs only so many of an organization's jobs at
+  once.
+- **The sets beside the gate inside each gate job** made that job take
+  about twice as long: Windows Ruby 4.0's "Run the gate" step took 2244
+  to 2708 seconds against 1122, passed its 45-minute limit, and a kdl
+  test under the load passed the test watchdog's limit
+  (setdef/Ferro#332).
+- **One job for each system that built and tested as many sets at once
+  as the runner has processors** made tests that take under a second
+  pass the watchdog's 60 seconds on Windows, three times in three runs
+  (setdef/Ferro#333, setdef/Ferro#335).
+
+So the sets never go back into a gate job, to a job for each set, or to
+sets that run together. Two more lost for making room on Windows:
+
+- **One target folder for all of a job's sets**, which Cargo can share,
+  since it tells a unit by package, features, and profile. On a Windows
+  machine with Cargo held to 4 jobs, ferro-usage_lib's later sets
+  compiled 6 crates each instead of about 110, and their release builds
+  took half as long, but the ten sets took 25.3 minutes against 26.0
+  with a folder each: a set's own crates, which no other set can share,
+  its tests, and its signature checks took nearly all of its time.
+- **A longer limit** would leave the job's time growing with each set a
+  gem offers, toward any limit, where two parts halve it.
+
+A second Windows job costs one more check run, of the 30 the README's
+badge can see ("The README's CI badge"), and one more of the
+organization's jobs at once in a run that checks Windows' sets. A third
+part comes only when the two pass their limit again; it does not grow
+with each set, as a job for each set did.
+
+The jobs keep no cache of the sets' builds: each set has a target folder
+of its own, so a cache would hold each gem's dependencies once per set.
 
 ## The Actions caches
 
