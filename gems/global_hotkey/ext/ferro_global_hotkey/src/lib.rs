@@ -236,6 +236,10 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
         function!(events::hooks::handler_forward, 2),
     )?;
     hooks.define_private_method(
+        "handler_panic_on",
+        function!(events::hooks::handler_panic_on, 1),
+    )?;
+    hooks.define_private_method(
         "handler_pending",
         function!(events::hooks::handler_pending, 0),
     )?;

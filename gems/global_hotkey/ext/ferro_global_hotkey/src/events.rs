@@ -324,6 +324,22 @@ pub mod hooks {
         Ok(())
     }
 
+    /// Installs, as global-hotkey's handler, a Rust closure that panics for
+    /// each event in state `name`, as a Rust caller's handler can
+    /// (`src/lib.rs:112-124`). It runs no `catch_unwind`, which the
+    /// forwarding handler does, so a test sees what the crate does with a
+    /// handler that panics.
+    pub fn handler_panic_on(ruby: &Ruby, name: Symbol) -> Result<(), Error> {
+        let panicking = super::state(ruby, name)?;
+        GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+            assert!(
+                event.state != panicking,
+                "a handler panicked on {panicking:?}"
+            );
+        }));
+        Ok(())
+    }
+
     /// How many forwarded events wait for the Ruby handler thread: none
     /// once it has ended, since `handler_close` stops forwarding.
     pub fn handler_pending() -> usize {

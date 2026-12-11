@@ -216,4 +216,45 @@ class TestWindowsEvents < Minitest::Test
     assert_equal [press_and_release(id).first], peeked
     assert_equal press_and_release(id), taken
   end
+
+  # A Rust handler that panics, which the handler_panic_on hook installs as
+  # global-hotkey's own (src/lib.rs:112-124; the hook exists only in the
+  # repository's build), runs inside the crate's window procedure, an
+  # `extern "system"` function (windows/mod.rs:161-227). A panic cannot
+  # unwind out of it, so the process aborts, for the release that
+  # WM_TIMER reports (windows/mod.rs:205-221) as for the press. The child
+  # posts the press, which the window procedure sends through the handler,
+  # then dispatches the timer's message, and never reaches its answer.
+  def test_a_rust_handler_that_panics_on_a_release_aborts_the_process
+    skip_unless_platform(:windows)
+
+    error = assert_raises(RuntimeError) do
+      in_child(POSTED + <<~RUBY)
+        G.const_get(:Native).__send__(:handler_panic_on, :Released)
+        press
+        wait_for(G::GlobalHotKeyEvent.receiver, 2)
+        "survived"
+      RUBY
+    end
+
+    assert_match(/a handler panicked on Released/, error.message)
+    assert_match(/panic in a function that cannot unwind/, error.message)
+    refute_match(/survived/, error.message)
+  end
+
+  def test_a_rust_handler_that_panics_on_a_press_aborts_the_process
+    skip_unless_platform(:windows)
+
+    error = assert_raises(RuntimeError) do
+      in_child(POSTED + <<~RUBY)
+        G.const_get(:Native).__send__(:handler_panic_on, :Pressed)
+        press
+        wait_for(G::GlobalHotKeyEvent.receiver, 1)
+        "survived"
+      RUBY
+    end
+
+    assert_match(/a handler panicked on Pressed/, error.message)
+    assert_match(/panic in a function that cannot unwind/, error.message)
+  end
 end

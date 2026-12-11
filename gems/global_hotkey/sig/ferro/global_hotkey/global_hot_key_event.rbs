@@ -227,8 +227,10 @@ module Ferro
       # panic ends the crate's X11 thread, which drops its connection, so the
       # X server releases every grab and later calls to `register` answer as
       # if they had worked; on macOS it aborts the process; on Windows a
-      # panic on a press aborts the process, and one on a release ends only
-      # the thread the crate starts for it. A Ruby exception never aborts the
+      # panic on a press or on a release aborts the process, since the crate
+      # calls the handler from its window procedure for both
+      # ([src/platform_impl/windows/mod.rs:161-227](https://docs.rs/crate/global-hotkey/0.11.0/source/src/platform_impl/windows/mod.rs#161-227)),
+      # and a panic cannot unwind out of one. A Ruby exception never aborts the
       # process, and the grabs stay.
       #
       # Mirrors the crate's `GlobalHotKeyEvent::set_event_handler`
