@@ -59,6 +59,7 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | the items of the `quirks` module | in `Ferro::Urlpattern::Quirks`, unlike those of `component`, `matcher`, and `parser` | `quirks` repeats the root's names (`UrlPatternInit`, `UrlPattern`, `Matcher`, `InnerMatcher`) for other types, and a Ruby module holds one constant per name |
 | `quirks::StringOrInit::String`, a variant named as Ruby's `String` | the class `Quirks::StringOrInit::String`; inside `StringOrInit`, the gem's code and signatures write Ruby's class as `::String` | the names row keeps the crate's names, and the variant's constant hides Ruby's only inside its module |
 | `quirks::Inputs`, a type alias of the tuple `(StringOrInit, Option<String>)` | no constant; `process_match_input` answers an Array of the two, and the signatures name the type `Quirks::inputs` | the tuple row makes a tuple an Array, and Ruby has no class for an Array of two things for a constant to name |
+| the `From` impls of `UrlPatternComponent`, `quirks::Matcher`, and `quirks::InnerMatcher`, from a value of any `R` | `from` on each, taking the Ruby `Component`, `Matcher`, or `InnerMatcher` of any regular expression type, whose `R` its regular expressions give; the native layer builds the crate's value of that `R` and runs the crate's impl | the From row; a Ruby value holds no `R` but its regular expressions' class, as `UrlPattern.new` takes it, and running the crate's impl keeps which text a failed regular expression becomes, and the call into a caller's `pattern_string`, the crate's |
 | a delimiter that is not ASCII, in an `Options` | accepted by `new`; refused with `ArgumentError` by the three calls that reach the crate's assertion (see below) | a Rust caller builds such an `Options` without a panic, and the crate asserts only when it escapes the delimiter |
 | `Matcher::matches` on a Ruby `Matcher` | each call makes the crate's `Matcher<R>` from the Ruby matcher's fields, with the `R` its regular expression gives (`String` when it holds none), and a `String` regular expression is compiled again by each call | a Ruby `Matcher` holds the regular expression's text, or the caller's object, where Rust's holds a compiled `Regex`, and a `Matcher` made by hand has no compiled one to reuse |
 
@@ -147,13 +148,14 @@ and `InnerMatcher` from the public modules `component`, `matcher`, and
 `parse_pattern_string`, and `FULL_WILDCARD_REGEXP_VALUE` from `parser`, and
 `EcmaRegexp`, `UrlPatternInit`, `StringOrInit`,
 `process_construct_pattern_input`, `Inputs`, `process_match_input`,
-`MatchInput`, and `parse_match_input` from `quirks`, with `regex::Regex`,
+`MatchInput`, `parse_match_input`, `UrlPatternComponent`, `Matcher`, and
+`InnerMatcher` from `quirks`, with `regex::Regex`,
 `EcmaRegexp`, or a caller's own class as `R`. These public items of urlpattern 0.6.0 remain unbound, as
 unfinished work, and each has an issue:
 
 | Item | Citation |
 |---|---|
-| the rest of the `quirks` module: `UrlPattern`, `UrlPatternComponent`, `Matcher`, `InnerMatcher`, `parse_pattern` and `parse_pattern_as_lib` with their leading class argument | `src/quirks.rs:83-176`, `:207-234` |
+| the rest of the `quirks` module: `UrlPattern`, and `parse_pattern` and `parse_pattern_as_lib` with their leading class argument | `src/quirks.rs:83-95`, `:207-234` |
 | `debug`, the crate's `Debug` text, for `Error`, `Options`, `PartType`, `PartModifier`, `Part`, `Component`, `Matcher`, `InnerMatcher`, `UrlPattern`, and the `quirks` types | `src/lib.rs:289`; `src/error.rs:6`; `src/parser.rs:31`, `:125`, `:134`, `:155`; `src/component.rs:18`; `src/matcher.rs:4`, `:14`; `src/quirks.rs:15`, `:38`, `:83`, `:97`, `:121`, `:130`, `:287` |
 
 The public functions of the private modules `canonicalize_and_process`,

@@ -1,0 +1,128 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    module Quirks
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+      # SPDX-SnippetComment: quirks::UrlPatternComponent and its From impl
+      #   from urlpattern 0.6.0 src/quirks.rs:97-119
+      #++
+
+      # One compiled part of a pattern, with its regular expression as
+      # text.
+      #
+      # A JavaScript `URLPattern` compiles each component's regular
+      # expression with the JavaScript engine, so a browser takes from the
+      # crate the text to compile, not a compiled expression. A
+      # UrlPatternComponent is the root Component with that text: its
+      # #pattern_string, its #regexp_string, its #matcher as a
+      # Quirks::Matcher, and its #group_name_list. The value is frozen; two
+      # components are `==` when their fields are, and `eql?` and `hash`
+      # are Ruby's identity, as the crate derives no `Hash`. Mirrors the
+      # crate's `quirks::UrlPatternComponent`
+      # ([src/quirks.rs:97-104](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#97-104)).
+      #
+      # ### Example
+      #
+      #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+      #     component = Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname)
+      #     component.regexp_string # => "^/users(?:/([^/]+?))$"
+      #     component.group_name_list # => ["id"]
+      class UrlPatternComponent < Data
+        include HashByIdentity
+
+        # The quirks counterpart of a Ferro::Urlpattern::Component of any
+        # regular expression type: its pattern string, its group names, its
+        # matcher as Quirks::Matcher.from converts it, and its regular
+        # expression's text, as its `pattern_string` answers it, or empty
+        # text where the regular expression failed to compile. A regular
+        # expression of your own class is asked for its `pattern_string`,
+        # and an exception from that reaches you unchanged. The component's
+        # `has_regexp_group` is dropped, as the crate drops it. Called on a
+        # subclass, it
+        # answers an instance of the subclass. Anything but a
+        # Ferro::Urlpattern::Component raises `TypeError`. Mirrors the
+        # crate's `From<Component<R>> for UrlPatternComponent`
+        # ([src/quirks.rs:106-119](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#106-119)).
+        #
+        # component
+        # :   Ferro::Urlpattern::Component.
+        #
+        # ### Examples
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+        #     component = Ferro::Urlpattern::UrlPattern.parse(init).pathname
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(component).regexp_string # => "^/a$"
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(component.with(regexp: nil)).regexp_string # => ""
+        def self.from: (Component component) -> instance
+
+        # A new component. A `matcher` that is no Quirks::Matcher raises
+        # `TypeError`, a Ferro::Urlpattern::Matcher included, and so does a
+        # field that is not of its type.
+        #
+        # pattern_string, regexp_string
+        # :   String.
+        #
+        # matcher
+        # :   Quirks::Matcher.
+        #
+        # group_name_list
+        # :   Array of String.
+        #
+        # ### Example
+        #
+        #     matcher = Ferro::Urlpattern::Quirks::Matcher.new(prefix: "", suffix: "",
+        #       inner: Ferro::Urlpattern::Quirks::InnerMatcher::Literal.new(literal: "/a"))
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.new(pattern_string: "/a", regexp_string: "^/a$",
+        #       matcher:, group_name_list: [])
+        def self.new: (pattern_string: ::String, regexp_string: ::String, matcher: Matcher, group_name_list: Array[::String]) -> UrlPatternComponent
+
+        # The normalized pattern string. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).pattern_string
+        #     # => "/users/:id"
+        attr_reader pattern_string: ::String
+
+        # The text of the component's regular expression, empty where it
+        # failed to compile. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).regexp_string
+        #     # => "^/a$"
+        attr_reader regexp_string: ::String
+
+        # How the component is matched. Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).matcher.inner
+        #     # => #<data Ferro::Urlpattern::Quirks::InnerMatcher::Literal literal="/a">
+        attr_reader matcher: Matcher
+
+        # The names of the component's groups, in order, in a frozen Array.
+        # Mirrors the crate's field.
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:b")
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).group_name_list
+        #     # => ["a", "b"]
+        attr_reader group_name_list: Array[::String]
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

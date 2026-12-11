@@ -15,9 +15,22 @@ module Ferro
       # `password`, `hostname`, `port`, `pathname`, `search`, and `hash`.
       type match_fields = [String, String, String, String, String, String, String, String]
 
+      # A `quirks::InnerMatcher` as `[kind, a, b]`: a literal's text, a
+      # single capture's filter and whether it allows an empty match, or a
+      # regular expression's text.
+      type quirks_inner_parts = ["Literal", String, nil] | ["SingleCapture", String?, bool] | ["RegExp", String, nil]
+      # A `quirks::Matcher` as `[prefix, suffix, inner]`.
+      type quirks_matcher_parts = [String, String, quirks_inner_parts]
+      # A `quirks::UrlPatternComponent` as `[pattern_string, regexp_string,
+      # matcher, group_name_list]`.
+      type quirks_component_parts = [String, String, quirks_matcher_parts, Array[String]]
+
       def self.quirks_process_construct_pattern_input: (string_or_init_parts input, String? base_url) -> init_parts
       def self.quirks_process_match_input: (string_or_init_parts input, String? base_url_str) -> [match_input_parts, [string_or_init_parts, String?]]?
       def self.quirks_parse_match_input: (match_input_parts input) -> match_fields?
+      def self.quirks_inner_matcher_from: (regexp_kind kind, inner_parts inner) -> quirks_inner_parts
+      def self.quirks_matcher_from: (regexp_kind kind, matcher_parts matcher) -> quirks_matcher_parts
+      def self.quirks_component_from: (regexp_kind kind, component_parts component) -> quirks_component_parts
     end
   end
 end

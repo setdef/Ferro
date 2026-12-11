@@ -10,10 +10,16 @@
 use std::borrow::Cow;
 
 use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, RString, Ruby, Value};
-use urlpattern::quirks::{self, MatchInput, StringOrInit, UrlPatternInit};
+use regex::Regex;
+use urlpattern::quirks::{
+    self, InnerMatcher, MatchInput, Matcher, StringOrInit, UrlPatternComponent, UrlPatternInit,
+};
 use urlpattern::UrlPatternMatchInput;
 
-use super::{argument_error, collect_array, guarded, init_value, match_input_of, raise};
+use super::{
+    argument_error, collect_array, component_of, crate_call, guarded, init_value, inner_matcher_of,
+    kind_named, match_input_of, matcher_of, raise, Ecma, Held, Kind,
+};
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
 fn quirks_init_of(parts: RArray) -> Result<UrlPatternInit, Error> {
@@ -164,6 +170,109 @@ fn match_fields_value(ruby: &Ruby, input: MatchInput) -> Value {
     .as_value()
 }
 
+/// A `quirks::InnerMatcher` as the Array `[kind, a, b]`: `["Literal",
+/// literal, nil]`, `["SingleCapture", filter, allow_empty]`, or `["RegExp",
+/// regexp, nil]`.
+fn quirks_inner_matcher_value(ruby: &Ruby, inner: &InnerMatcher) -> Value {
+    match inner {
+        InnerMatcher::Literal { literal } => ary![
+            ruby;
+            "Literal".into_value_with(ruby),
+            literal.as_str().into_value_with(ruby),
+            ruby.qnil().as_value()
+        ],
+        InnerMatcher::SingleCapture {
+            filter,
+            allow_empty,
+        } => ary![
+            ruby;
+            "SingleCapture".into_value_with(ruby),
+            filter.map(String::from).into_value_with(ruby),
+            allow_empty.into_value_with(ruby)
+        ],
+        InnerMatcher::RegExp { regexp } => ary![
+            ruby;
+            "RegExp".into_value_with(ruby),
+            regexp.as_str().into_value_with(ruby),
+            ruby.qnil().as_value()
+        ],
+    }
+    .as_value()
+}
+
+/// A `quirks::Matcher` as the Array `[prefix, suffix, inner]`.
+fn quirks_matcher_value(ruby: &Ruby, matcher: &Matcher) -> Value {
+    ary![
+        ruby;
+        matcher.prefix.as_str().into_value_with(ruby),
+        matcher.suffix.as_str().into_value_with(ruby),
+        quirks_inner_matcher_value(ruby, &matcher.inner)
+    ]
+    .as_value()
+}
+
+/// A `UrlPatternComponent` as the Array `[pattern_string, regexp_string,
+/// matcher, group_name_list]`.
+fn quirks_component_value(ruby: &Ruby, component: &UrlPatternComponent) -> Value {
+    ary![
+        ruby;
+        component.pattern_string.as_str().into_value_with(ruby),
+        component.regexp_string.as_str().into_value_with(ruby),
+        quirks_matcher_value(ruby, &component.matcher),
+        component.group_name_list.clone().into_value_with(ruby)
+    ]
+    .as_value()
+}
+
+/// The crate's `From` impl of `Q` for a value that `read` makes of
+/// `parts`, written as `write` writes it. A caller's regular expression
+/// answers `pattern_string` from Ruby, so what it raises leaves through
+/// `crate_call`.
+fn converted<T, Q: From<T>>(
+    ruby: &Ruby,
+    parts: RArray,
+    read: fn(&Ruby, RArray) -> Result<T, Error>,
+    write: fn(&Ruby, &Q) -> Value,
+) -> Result<Value, Error> {
+    let value = read(ruby, parts)?;
+    let converted = crate_call(ruby, || Q::from(value))?;
+    Ok(write(ruby, &converted))
+}
+
+/// `Native.quirks_inner_matcher_from(kind, inner)`: `quirks::InnerMatcher`'s
+/// `From<matcher::InnerMatcher<R>>`, for the `R` that `kind` names.
+fn inner_matcher_from(ruby: &Ruby, kind: RString, parts: RArray) -> Result<Value, Error> {
+    let write = quirks_inner_matcher_value;
+    match kind_named(ruby, kind)? {
+        Kind::Regex => converted(ruby, parts, inner_matcher_of::<Regex>, write),
+        Kind::EcmaRegexp => converted(ruby, parts, inner_matcher_of::<Ecma>, write),
+        Kind::Caller(_) => converted(ruby, parts, inner_matcher_of::<Held>, write),
+    }
+}
+
+/// `Native.quirks_matcher_from(kind, matcher)`: `quirks::Matcher`'s
+/// `From<matcher::Matcher<R>>`, for the `R` that `kind` names.
+fn matcher_from(ruby: &Ruby, kind: RString, parts: RArray) -> Result<Value, Error> {
+    let write = quirks_matcher_value;
+    match kind_named(ruby, kind)? {
+        Kind::Regex => converted(ruby, parts, matcher_of::<Regex>, write),
+        Kind::EcmaRegexp => converted(ruby, parts, matcher_of::<Ecma>, write),
+        Kind::Caller(_) => converted(ruby, parts, matcher_of::<Held>, write),
+    }
+}
+
+/// `Native.quirks_component_from(kind, component)`:
+/// `UrlPatternComponent`'s `From<Component<R>>`, for the `R` that `kind`
+/// names.
+fn component_from(ruby: &Ruby, kind: RString, parts: RArray) -> Result<Value, Error> {
+    let write = quirks_component_value;
+    match kind_named(ruby, kind)? {
+        Kind::Regex => converted(ruby, parts, component_of::<Regex>, write),
+        Kind::EcmaRegexp => converted(ruby, parts, component_of::<Ecma>, write),
+        Kind::Caller(_) => converted(ruby, parts, component_of::<Held>, write),
+    }
+}
+
 /// Defines the `quirks` functions on `native`.
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
@@ -175,5 +284,11 @@ pub fn define(native: RModule) -> Result<(), Error> {
         function!(process_match_input, 2),
     )?;
     native.define_singleton_method("quirks_parse_match_input", function!(parse_match_input, 1))?;
+    native.define_singleton_method(
+        "quirks_inner_matcher_from",
+        function!(inner_matcher_from, 2),
+    )?;
+    native.define_singleton_method("quirks_matcher_from", function!(matcher_from, 2))?;
+    native.define_singleton_method("quirks_component_from", function!(component_from, 2))?;
     Ok(())
 }

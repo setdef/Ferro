@@ -13,6 +13,18 @@ module Ferro
         private def self.from_native: (Native::match_fields parts) -> MatchInput
       end
 
+      module InnerMatcher
+        private def self.from_native: (Native::quirks_inner_parts parts) -> InnerMatcher
+      end
+
+      class Matcher < Data
+        private def self.from_native: (Native::quirks_matcher_parts parts) -> Matcher
+      end
+
+      class UrlPatternComponent < Data
+        private def self.from_native: (Native::quirks_component_parts parts) -> UrlPatternComponent
+      end
+
       module StringOrInit
         @fields: [::String] | [UrlPatternInit]
 

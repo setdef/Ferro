@@ -16,6 +16,32 @@ class TestQuirks < Minitest::Test
   QuirksInit = Quirks::UrlPatternInit
   StringOrInit = Quirks::StringOrInit
   FIELDS = %i[protocol username password hostname port pathname search hash].freeze
+  QInner = Quirks::InnerMatcher
+  QMatcher = Quirks::Matcher
+  QComponent = Quirks::UrlPatternComponent
+  Inner = Ferro::Urlpattern::InnerMatcher
+
+  # A caller's own regular expression class, on Ruby's Regexp.
+  class OnRegexp
+    def self.syntax
+      Ferro::Urlpattern::RegexSyntax::Rust
+    end
+
+    def self.parse(pattern, _flags, _force_eval)
+      new(pattern)
+    end
+
+    attr_reader :pattern_string
+
+    def initialize(pattern)
+      @pattern_string = pattern
+      @regexp = Regexp.new(pattern)
+    end
+
+    def matches(text)
+      @regexp.match(text)&.captures
+    end
+  end
 
   private def quirks_init(**fields)
     QuirksInit.default.with(**fields)
@@ -160,6 +186,91 @@ class TestQuirks < Minitest::Test
     assert_nil Quirks.process_match_input(StringOrInit::Init.new(quirks_init(base_url: "nope")), nil)
     assert_raises(Error::BaseUrlWithInit) { Quirks.process_match_input(dictionary, "https://example.com/") }
     assert_raises(TypeError) { Quirks.process_match_input("/a", nil) }
+  end
+
+  def test_the_quirks_matchers_are_values_with_named_fields
+    literal = QInner::Literal.new(literal: "/a")
+    single = QInner::SingleCapture.new(filter: "/", allow_empty: false)
+    matcher = QMatcher.new(prefix: "/x", suffix: "", inner: single)
+
+    assert_equal({ literal: "/a" }, literal.to_h)
+    assert_equal QInner::RegExp.new(regexp: "^a$"), QInner::RegExp.new(regexp: "^a$")
+    refute QInner::RegExp.new(regexp: "^a$").eql?(QInner::RegExp.new(regexp: "^a$"))
+    assert_equal QMatcher.new(prefix: "/x", suffix: "", inner: single), matcher
+    assert_predicate matcher, :frozen?
+    case matcher
+    in { inner: QInner::SingleCapture(filter:, allow_empty: false) } then assert_equal "/", filter
+    end
+    assert_raises(TypeError) { QInner::RegExp.new(regexp: nil) }
+    assert_raises(ArgumentError) { QInner::SingleCapture.new(filter: "ab", allow_empty: true) }
+    assert_raises(TypeError) { QMatcher.new(prefix: "", suffix: "", inner: Ferro::Urlpattern::InnerMatcher::Literal.new(literal: "/")) }
+  end
+
+  def test_a_quirks_component_holds_text_and_a_quirks_matcher
+    matcher = QMatcher.new(prefix: "", suffix: "", inner: QInner::Literal.new(literal: "/a"))
+    component = QComponent.new(pattern_string: "/a", regexp_string: "^/a$", matcher:, group_name_list: [String.new("x")])
+
+    assert_equal ["x"], component.group_name_list
+    assert_predicate component.group_name_list, :frozen?
+    assert_equal component, QComponent.new(**component.to_h)
+    assert_raises(TypeError) { component.with(matcher: pattern(pathname: "/a").pathname.matcher) }
+    assert_raises(TypeError) { component.with(group_name_list: [1]) }
+  end
+
+  def test_the_inner_matchers_convert_as_the_crate_converts_them
+    literal = pattern(pathname: "/foo").pathname.matcher.inner
+    single = pattern(pathname: "/foo/:id").pathname.matcher.inner
+
+    assert_equal QInner::Literal.new(literal: "/foo"), QInner.from(literal)
+    assert_equal QInner::SingleCapture.new(filter: "/", allow_empty: false), QInner.from(single)
+    assert_equal QInner::RegExp.new(regexp: "^a$"), QInner.from(Inner::RegExp.new(regexp: "^a$"))
+    assert_equal QInner::RegExp.new(regexp: ""), QInner.from(Inner::RegExp.new(regexp: nil))
+    assert_raises(TypeError) { QInner.from(QInner::Literal.new(literal: "/")) }
+  end
+
+  def test_a_matcher_converts_without_its_case_flag
+    matcher = pattern(Options.default.with(ignore_case: true), pathname: "/foo/:id").pathname.matcher
+
+    assert_equal QMatcher.new(prefix: "/foo/", suffix: "", inner: QInner::SingleCapture.new(filter: "/", allow_empty: false)), QMatcher.from(matcher)
+    assert_raises(TypeError) { QMatcher.from(QMatcher.from(matcher)) }
+  end
+
+  def test_a_component_converts_its_regexp_to_text_and_an_error_to_empty_text
+    component = pattern(pathname: "/users/:id").pathname
+    converted = QComponent.from(component)
+
+    assert_equal ["/users/:id", component.regexp, ["id"]], converted.to_h.values_at(:pattern_string, :regexp_string, :group_name_list)
+    assert_equal QMatcher.from(component.matcher), converted.matcher
+    assert_equal "", QComponent.from(component.with(regexp: nil)).regexp_string
+    assert_raises(TypeError) { QComponent.from(converted) }
+  end
+
+  def test_the_conversions_take_every_regular_expression_type
+    ecma = Pattern.parse(init(pathname: "/(\\d+)"), Options.default, regexp: Quirks::EcmaRegexp).pathname
+    caller = Pattern.parse(init(pathname: "/(\\d+)"), Options.default, regexp: OnRegexp).pathname
+
+    assert_equal ecma.regexp.pattern_string, QComponent.from(ecma).regexp_string
+    assert_equal QInner::RegExp.new(regexp: ecma.matcher.inner.regexp.pattern_string), QInner.from(ecma.matcher.inner)
+    assert_equal "^(?:/(\\d+))$", QComponent.from(caller).regexp_string
+    assert_equal "^(?:/(\\d+))$", QMatcher.from(caller.matcher).inner.regexp
+    assert_raises(TypeError) { QComponent.from(ecma.with(regexp: "^a$")) }
+  end
+
+  def test_an_exception_from_a_callers_pattern_string_propagates
+    component = Pattern.parse(init(pathname: "/(\\d+)"), Options.default, regexp: OnRegexp).pathname
+    raised = KeyError.new("from pattern_string")
+    component.regexp.define_singleton_method(:pattern_string) { raise raised }
+
+    assert_same raised, assert_raises(KeyError) { QComponent.from(component) }
+  end
+
+  def test_a_conversion_on_a_subclass_answers_the_subclass
+    subclass = Class.new(QComponent)
+
+    matcher_class = Class.new(QMatcher)
+
+    assert_instance_of subclass, subclass.from(pattern(pathname: "/a").pathname)
+    assert_instance_of matcher_class, matcher_class.from(pattern(pathname: "/a").pathname.matcher)
   end
 
   def test_construct_checks_its_arguments
