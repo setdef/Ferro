@@ -166,7 +166,7 @@ strings of pattern syntax and non-ASCII text, run on macOS against
 urlpattern 0.6.0 under the three presets, a non-ASCII prefix, and a prefix
 of two characters, found no other panic.
 
-## What the gem does not yet bind
+## What the gem does not bind
 
 The gem binds the root of the crate, `Error`, `UrlPatternOptions`,
 `UrlPatternInit`, `UrlPattern`, `UrlPatternMatchInput`, `UrlPatternResult`,
@@ -179,13 +179,8 @@ and `InnerMatcher` from the public modules `component`, `matcher`, and
 `MatchInput`, `parse_match_input`, `UrlPatternComponent`, `Matcher`,
 `InnerMatcher`, `UrlPattern`, `parse_pattern`, `parse_pattern_as_lib`,
 and the re-exports `Error` and `Component` from `quirks`, with
-`regex::Regex`, `EcmaRegexp`, or a caller's own class as `R`. These public
-items of urlpattern 0.6.0 remain unbound, as unfinished work, and each has
-an issue:
-
-| Item | Citation |
-|---|---|
-| `debug`, the crate's `Debug` text, for `Quirks::UrlPattern`, `Quirks::UrlPatternComponent`, `Quirks::Matcher`, and `Quirks::InnerMatcher` | `src/quirks.rs:83`, `:97`, `:121`, `:130` |
+`regex::Regex`, `EcmaRegexp`, or a caller's own class as `R`, and the
+`Debug` text of each type that derives it as `debug`. Serde's `Serialize` and `Deserialize` are dropped, as the table above says.
 
 The public functions of the private modules `canonicalize_and_process`,
 `constructor_parser`, and `tokenizer` are not part of the crate's public

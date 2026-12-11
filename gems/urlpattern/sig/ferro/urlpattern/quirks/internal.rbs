@@ -16,17 +16,32 @@ module Ferro
 
       module InnerMatcher
         private def self.from_native: (Native::quirks_inner_parts parts) -> InnerMatcher
+
+        class Literal
+          private def to_native: () -> ["Literal", ::String, nil]
+        end
+
+        class SingleCapture
+          private def to_native: () -> ["SingleCapture", ::String?, bool]
+        end
+
+        class RegExp
+          private def to_native: () -> ["RegExp", ::String, nil]
+        end
       end
 
       class Matcher < Data
+        private def to_native: () -> Native::quirks_matcher_parts
         private def self.from_native: (Native::quirks_matcher_parts parts) -> Matcher
       end
 
       class UrlPatternComponent < Data
+        private def to_native: () -> Native::quirks_component_parts
         private def self.from_native: (Native::quirks_component_parts parts) -> UrlPatternComponent
       end
 
       class UrlPattern < Data
+        private def to_native: () -> Native::quirks_pattern_parts
         private def self.from_native: (Native::quirks_pattern_parts parts) -> UrlPattern
       end
 

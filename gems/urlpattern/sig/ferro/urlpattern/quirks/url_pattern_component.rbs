@@ -118,6 +118,19 @@ module Ferro
         #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).group_name_list
         #     # => ["a", "b"]
         attr_reader group_name_list: Array[::String]
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::UrlPatternComponent`
+        # ([src/quirks.rs:97](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#97)).
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+        #     pattern = Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default)
+        #     pattern.pathname.debug
+        #     # => "UrlPatternComponent { pattern_string: \"/users/:id\", regexp_string: \"^/users(?:/([^/]+?))$\", matcher: Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false } }, group_name_list: [\"id\"] }"
+        def debug: () -> ::String
       end
 
       #--

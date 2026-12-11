@@ -37,6 +37,15 @@ module Ferro
           end
           super(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:, has_regexp_groups: Arguments.boolean(has_regexp_groups)) # steep:ignore UnexpectedKeywordArgument
         end
+
+        def debug
+          Native.quirks_pattern_debug(to_native)
+        end
+
+        private def to_native
+          components = to_h.each_value.take(8).map { |component| (_ = component).__send__(:to_native) }
+          (_ = [*components, has_regexp_groups])
+        end
       end
 
       #--

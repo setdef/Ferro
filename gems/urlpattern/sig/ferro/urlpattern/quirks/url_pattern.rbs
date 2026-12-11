@@ -140,6 +140,18 @@ module Ferro
         #     Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default).has_regexp_groups
         #     # => true
         attr_reader has_regexp_groups: bool
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::UrlPattern`
+        # ([src/quirks.rs:83](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#83)).
+        #
+        # ### Example
+        #
+        #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
+        #     pattern = Ferro::Urlpattern::Quirks.parse_pattern(String, init, Ferro::Urlpattern::UrlPatternOptions.default)
+        #     pattern.debug.end_with?("has_regexp_groups: false }") # => true
+        def debug: () -> ::String
       end
 
       #--

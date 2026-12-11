@@ -43,6 +43,14 @@ module Ferro
           }
           super(**fields)
         end
+
+        def debug
+          Native.quirks_component_debug(to_native)
+        end
+
+        private def to_native
+          [pattern_string, regexp_string, matcher.__send__(:to_native), group_name_list]
+        end
       end
 
       #--

@@ -19,7 +19,7 @@ use urlpattern::UrlPatternMatchInput;
 use super::{
     argument_error, caller, collect_array, component_of, crate_call, debugged, guarded, init_of,
     init_value, inner_matcher_of, kind_named, kind_of, match_input_of, matcher_of, options_of,
-    parse_as, raise, Compiled, Ecma, Held, Kind,
+    parse_as, raise, single_char, Compiled, Ecma, Held, Kind,
 };
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
@@ -246,6 +246,93 @@ fn quirks_matcher_value(ruby: &Ruby, matcher: &Matcher) -> Value {
     .as_value()
 }
 
+/// A `quirks::InnerMatcher` from the Array `quirks_inner_matcher_value`
+/// writes.
+fn quirks_inner_matcher_of(ruby: &Ruby, parts: RArray) -> Result<InnerMatcher, Error> {
+    let kind: String = parts.entry(0)?;
+    match kind.as_str() {
+        "Literal" => Ok(InnerMatcher::Literal {
+            literal: parts.entry(1)?,
+        }),
+        "SingleCapture" => Ok(InnerMatcher::SingleCapture {
+            filter: parts
+                .entry::<Option<String>>(1)?
+                .map(|text| single_char(ruby, &text))
+                .transpose()?,
+            allow_empty: parts.entry(2)?,
+        }),
+        "RegExp" => Ok(InnerMatcher::RegExp {
+            regexp: parts.entry(1)?,
+        }),
+        other => Err(argument_error(ruby, format!("unknown matcher {other}"))),
+    }
+}
+
+/// A `quirks::Matcher` from the Array `quirks_matcher_value` writes.
+fn quirks_matcher_of(ruby: &Ruby, parts: RArray) -> Result<Matcher, Error> {
+    Ok(Matcher {
+        prefix: parts.entry(0)?,
+        suffix: parts.entry(1)?,
+        inner: quirks_inner_matcher_of(ruby, parts.entry(2)?)?,
+    })
+}
+
+/// A `UrlPatternComponent` from the Array `quirks_component_value` writes.
+fn quirks_component_of(ruby: &Ruby, parts: RArray) -> Result<UrlPatternComponent, Error> {
+    Ok(UrlPatternComponent {
+        pattern_string: parts.entry(0)?,
+        regexp_string: parts.entry(1)?,
+        matcher: quirks_matcher_of(ruby, parts.entry(2)?)?,
+        group_name_list: parts.entry(3)?,
+    })
+}
+
+/// A `quirks::UrlPattern` from the Array `quirks_pattern_value` writes.
+fn quirks_pattern_of(ruby: &Ruby, parts: RArray) -> Result<quirks::UrlPattern, Error> {
+    let mut index = 0;
+    let mut next = || {
+        index += 1;
+        quirks_component_of(ruby, parts.entry::<RArray>(index - 1)?)
+    };
+    Ok(quirks::UrlPattern {
+        protocol: next()?,
+        username: next()?,
+        password: next()?,
+        hostname: next()?,
+        port: next()?,
+        pathname: next()?,
+        search: next()?,
+        hash: next()?,
+        has_regexp_groups: parts.entry(8)?,
+    })
+}
+
+/// The crate's `Debug` text of a `quirks::InnerMatcher`, from the Array
+/// `quirks_inner_matcher_of` reads: `Native.quirks_inner_matcher_debug`
+/// (`src/quirks.rs:130`).
+fn quirks_inner_matcher_debug(ruby: &Ruby, inner: RArray) -> Result<String, Error> {
+    debugged(ruby, quirks_inner_matcher_of(ruby, inner))
+}
+
+/// The crate's `Debug` text of a `quirks::Matcher`, from the Array
+/// `quirks_matcher_of` reads: `Native.quirks_matcher_debug` (`src/quirks.rs:121`).
+fn quirks_matcher_debug(ruby: &Ruby, matcher: RArray) -> Result<String, Error> {
+    debugged(ruby, quirks_matcher_of(ruby, matcher))
+}
+
+/// The crate's `Debug` text of a `UrlPatternComponent`, from the Array
+/// `quirks_component_of` reads: `Native.quirks_component_debug`
+/// (`src/quirks.rs:97`).
+fn quirks_component_debug(ruby: &Ruby, component: RArray) -> Result<String, Error> {
+    debugged(ruby, quirks_component_of(ruby, component))
+}
+
+/// The crate's `Debug` text of a `quirks::UrlPattern`, from the Array
+/// `quirks_pattern_of` reads: `Native.quirks_pattern_debug` (`src/quirks.rs:83`).
+fn quirks_pattern_debug(ruby: &Ruby, pattern: RArray) -> Result<String, Error> {
+    debugged(ruby, quirks_pattern_of(ruby, pattern))
+}
+
 /// A `UrlPatternComponent` as the Array `[pattern_string, regexp_string,
 /// matcher, group_name_list]`.
 fn quirks_component_value(ruby: &Ruby, component: &UrlPatternComponent) -> Value {
@@ -394,6 +481,16 @@ pub fn define(native: RModule) -> Result<(), Error> {
         "quirks_match_input_debug",
         function!(quirks_match_input_debug, 1),
     )?;
+    native.define_singleton_method(
+        "quirks_inner_matcher_debug",
+        function!(quirks_inner_matcher_debug, 1),
+    )?;
+    native.define_singleton_method("quirks_matcher_debug", function!(quirks_matcher_debug, 1))?;
+    native.define_singleton_method(
+        "quirks_component_debug",
+        function!(quirks_component_debug, 1),
+    )?;
+    native.define_singleton_method("quirks_pattern_debug", function!(quirks_pattern_debug, 1))?;
     native.define_singleton_method(
         "quirks_process_construct_pattern_input",
         function!(process_construct_pattern_input, 2),

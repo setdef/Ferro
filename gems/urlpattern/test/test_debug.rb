@@ -286,4 +286,47 @@ class TestDebug < Minitest::Test
 
     assert_equal 'MatchInput { protocol: "https", username: "", password: "", hostname: "a.example", port: "", pathname: "/b", search: "c", hash: "d" }', parsed.debug
   end
+
+  QUIRKS_WILDCARD = 'UrlPatternComponent { pattern_string: "*", regexp_string: "^(.*)$", matcher: Matcher { prefix: "", suffix: "", inner: SingleCapture { filter: None, allow_empty: true } }, group_name_list: ["0"] }'
+  QUIRKS_USER = "UrlPatternComponent { pattern_string: \"/users/:id\", regexp_string: \"^/users(?:/([^/]+?))$\", matcher: Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false } }, group_name_list: [\"id\"] }"
+
+  def quirks_pattern(pathname)
+    Quirks.parse_pattern(String, init(pathname:), Options.default)
+  end
+
+  def test_each_quirks_inner_matcher_shows_its_variant_and_its_fields
+    assert_equal 'Literal { literal: "/a" }', quirks_pattern("/a").pathname.matcher.inner.debug
+    assert_equal "SingleCapture { filter: Some('/'), allow_empty: false }", quirks_pattern("/users/:id").pathname.matcher.inner.debug
+    assert_equal 'RegExp { regexp: "^(?:/(\\\\d+))$" }', quirks_pattern("/(\\d+)").pathname.matcher.inner.debug
+    assert_equal "SingleCapture { filter: None, allow_empty: true }", Quirks::InnerMatcher::SingleCapture.new(filter: nil, allow_empty: true).debug
+  end
+
+  def test_a_quirks_matcher_shows_its_fields
+    expected = "Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false } }"
+
+    assert_equal expected, quirks_pattern("/users/:id").pathname.matcher.debug
+  end
+
+  def test_a_quirks_component_shows_its_fields_and_its_matcher
+    assert_equal QUIRKS_USER, quirks_pattern("/users/:id").pathname.debug
+    assert_equal QUIRKS_WILDCARD, quirks_pattern("/users/:id").protocol.debug
+  end
+
+  def test_a_quirks_pattern_shows_each_component_and_whether_it_has_a_regexp_group
+    fields = Array.new(5, QUIRKS_WILDCARD) + [QUIRKS_USER] + Array.new(2, QUIRKS_WILDCARD)
+    names = %w[protocol username password hostname port pathname search hash]
+    expected = "UrlPattern { #{names.zip(fields).map { |name, text| "#{name}: #{text}" }.join(', ')}, has_regexp_groups: false }"
+
+    assert_equal expected, quirks_pattern("/users/:id").debug
+    assert quirks_pattern("/(\\d+)").debug.end_with?("has_regexp_groups: true }")
+  end
+
+  def test_a_quirks_value_has_debug_whatever_regular_expression_type_made_it
+    [Ecma, Callers].each do |regexp|
+      parsed = Quirks.parse_pattern(regexp, init(pathname: "/users/:id"), Options.default)
+
+      assert_equal QUIRKS_USER, parsed.pathname.debug
+      assert_respond_to parsed, :debug
+    end
+  end
 end

@@ -156,6 +156,20 @@ module Ferro
         #     failed = Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: nil)
         #     Ferro::Urlpattern::Quirks::InnerMatcher.from(failed).regexp # => ""
         def self.from: (::Ferro::Urlpattern::InnerMatcher inner) -> InnerMatcher
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # It names the variant, then its fields.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::InnerMatcher`
+        # ([src/quirks.rs:130](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#130)).
+        #
+        # ### Examples
+        #
+        #     Ferro::Urlpattern::Quirks::InnerMatcher::Literal.new(literal: "/a").debug
+        #     # => "Literal { literal: \"/a\" }"
+        #     Ferro::Urlpattern::Quirks::InnerMatcher::RegExp.new(regexp: "^a$").debug
+        #     # => "RegExp { regexp: \"^a$\" }"
+        def debug: () -> ::String
       end
 
       # A structured representation of the matching of a component, with
@@ -237,6 +251,18 @@ module Ferro
         #     inner = Ferro::Urlpattern::Quirks::InnerMatcher::Literal.new(literal: "/")
         #     Ferro::Urlpattern::Quirks::Matcher.new(prefix: "", suffix: "", inner:).inner == inner # => true
         attr_reader inner: InnerMatcher
+
+        # The crate's `Debug` text for the value: what Rust's `{:?}`
+        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
+        # Mirrors the crate's `#[derive(Debug)]` on `quirks::Matcher`
+        # ([src/quirks.rs:121](https://docs.rs/crate/urlpattern/0.6.0/source/src/quirks.rs#121)).
+        #
+        # ### Example
+        #
+        #     inner = Ferro::Urlpattern::Quirks::InnerMatcher::SingleCapture.new(filter: "/", allow_empty: false)
+        #     Ferro::Urlpattern::Quirks::Matcher.new(prefix: "/users/", suffix: "", inner:).debug
+        #     # => "Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false } }"
+        def debug: () -> ::String
       end
 
       #--

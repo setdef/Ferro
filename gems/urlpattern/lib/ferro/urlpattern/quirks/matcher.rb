@@ -24,6 +24,10 @@ module Ferro
           def initialize(literal:) # steep:ignore MethodParameterMismatch
             super(literal: Arguments.text!(literal)) # steep:ignore UnexpectedKeywordArgument
           end
+
+          private def to_native
+            ["Literal", literal, nil]
+          end
         end
 
         class SingleCapture < Data.define(:filter, :allow_empty)
@@ -32,6 +36,10 @@ module Ferro
 
           def initialize(filter:, allow_empty:) # steep:ignore MethodParameterMismatch
             super(filter: Arguments.char(filter), allow_empty: Arguments.boolean(allow_empty)) # steep:ignore UnexpectedKeywordArgument
+          end
+
+          private def to_native
+            ["SingleCapture", filter, allow_empty]
           end
         end
 
@@ -42,6 +50,14 @@ module Ferro
           def initialize(regexp:) # steep:ignore MethodParameterMismatch
             super(regexp: Arguments.text!(regexp)) # steep:ignore UnexpectedKeywordArgument
           end
+
+          private def to_native
+            ["RegExp", regexp, nil]
+          end
+        end
+
+        def debug
+          Native.quirks_inner_matcher_debug((_ = self).__send__(:to_native))
         end
 
         def self.from(inner)
@@ -81,6 +97,14 @@ module Ferro
           raise TypeError, "wrong argument type #{inner.class} (expected #{InnerMatcher})" unless inner.is_a?(InnerMatcher)
 
           super(prefix: Arguments.text!(prefix), suffix: Arguments.text!(suffix), inner:) # steep:ignore UnexpectedKeywordArgument
+        end
+
+        def debug
+          Native.quirks_matcher_debug(to_native)
+        end
+
+        private def to_native
+          [prefix, suffix, (_ = inner).__send__(:to_native)]
         end
       end
 
