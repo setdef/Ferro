@@ -46,7 +46,7 @@ class TestSubclassEnums < Minitest::Test
 
     next unless klass.respond_to?(:from_str)
 
-    word = (klass == U::Go::ValueType) ? "int" : klass.variants_in_order.first.to_s
+    word = (klass == U::Go::ValueType) ? "int" : klass.__send__(:variants_in_order).first.to_s
 
     define_method(:"test_#{label}_from_str_answers_the_variant_whatever_the_receiver") do
       subclasses_of(klass).each { |sub| assert_same klass.from_str(word), sub.from_str(word), sub.inspect }

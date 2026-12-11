@@ -8,20 +8,20 @@
 module Ferro
   module UsageLib
     module ErrorVariant # :nodoc: all
-      def variant_class
+      private def variant_class
         return self if instance_variable_defined?(:@named_fields) || !superclass.is_a?(ErrorVariant)
 
-        (_ = superclass).variant_class
+        (_ = superclass).__send__(:variant_class)
       end
 
-      def field_kinds
-        return (_ = variant_class).field_kinds unless variant_class.equal?(self)
+      private def field_kinds
+        return (_ = variant_class).__send__(:field_kinds) unless variant_class.equal?(self)
 
         @field_kinds ||= {} #: Hash[Symbol, Symbol]
       end
 
-      def named_fields?
-        return (_ = variant_class).named_fields? unless variant_class.equal?(self)
+      private def named_fields?
+        return (_ = variant_class).__send__(:named_fields?) unless variant_class.equal?(self)
 
         @named_fields == true
       end
@@ -138,7 +138,7 @@ module Ferro
         when :span then [:span, value.offset, value.len]
         when :named then [:named, value.name, value.inner]
         when :io then encode_io(value)
-        when :miette, :enum_parse then [:error, Arguments.path_of((_ = value.class).variant_class), value.__send__(:native_fields)]
+        when :miette, :enum_parse then [:error, Arguments.path_of((_ = value.class).__send__(:variant_class)), value.__send__(:native_fields)]
         when :names then [kind, value]
         when :bytes, :path then [kind, value.bytes]
         else value
@@ -163,8 +163,8 @@ module Ferro
         end
 
         private def build(given)
-          klass = (_ = self.class).variant_class
-          kinds = klass.field_kinds
+          klass = (_ = self.class).__send__(:variant_class)
+          kinds = klass.__send__(:field_kinds)
           fields = kinds.to_h { |name, kind| [name, ErrorVariant.check(kind, given.fetch(name))] }
           native = kinds.map { |name, kind| ErrorVariant.encode(kind, fields.fetch(name)) }
           texts = Native.error_texts(Arguments.path_of(klass), native)
@@ -188,7 +188,7 @@ module Ferro
         end
 
         private def std_answers
-          return Native.error_std(Arguments.path_of((_ = self.class).variant_class), native_fields) unless @report
+          return Native.error_std(Arguments.path_of((_ = self.class).__send__(:variant_class)), native_fields) unless @report
 
           # An error the native layer cannot rebuild kept what std's `Error`
           # answered when it raised it.
@@ -197,7 +197,7 @@ module Ferro
         end
 
         private def native_fields
-          (_ = self.class).field_kinds.map { |name, kind| ErrorVariant.encode(kind, @fields.fetch(name)) }
+          (_ = self.class).__send__(:field_kinds).map { |name, kind| ErrorVariant.encode(kind, @fields.fetch(name)) }
         end
 
         private def hold(fields, debug, report = nil)

@@ -128,7 +128,7 @@ class TestFuzz < Minitest::Test
     return refute_includes U::FEATURES, "markdown" unless U::FEATURES.include?("markdown")
 
     random = Random.new(28)
-    themes = U::Docs::Markdown::MarkdownTheme.variants_in_order
+    themes = U::Docs::Markdown::MarkdownTheme.__send__(:variants_in_order)
     200.times do
       text = random_spec(random)
       spec = without_panic(text) { U::Spec.from_str(text) }
@@ -148,7 +148,7 @@ class TestFuzz < Minitest::Test
 
   def test_random_specs_generate_with_no_panic
     random = Random.new(29)
-    languages = U::Sdk::SdkLanguage.variants_in_order
+    languages = U::Sdk::SdkLanguage.__send__(:variants_in_order)
     200.times do
       text = random_spec(random)
       spec = without_panic(text) { U::Spec.from_str(text) }
@@ -225,7 +225,7 @@ class TestFuzz < Minitest::Test
         .default_value(random_word(random)).require(random_word(random)).negate(random_word(random))
       flag = flag.arg(U::SpecArg.from(random_word(random))) if random.rand(2).zero?
       arg = U::SpecArgBuilder.new.name(random_word(random)).var(random.rand(2).zero?).var_min(random.rand(3))
-        .choices([random_word(random), random_word(random)]).double_dash(U::SpecDoubleDashChoices.variants_in_order.sample(random:))
+        .choices([random_word(random), random_word(random)]).double_dash(U::SpecDoubleDashChoices.__send__(:variants_in_order).sample(random:))
       cmd = U::SpecCommandBuilder.new.name(random_word(random)).alias(random_word(random))
       cmd = cmd.subcommand(U::SpecCommandBuilder.new.name(random_word(random)).build) if random.rand(2).zero?
       built = without_panic(:build) { cmd.flag(flag.build).arg(arg.build).build }

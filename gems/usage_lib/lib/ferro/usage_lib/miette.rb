@@ -66,13 +66,13 @@ module Ferro
           inner = @inner
           return Native.miette_chain_std(Error.__send__(:messages_of, inner)) unless inner && inner.class.is_a?(ErrorVariant)
 
-          path = Arguments.path_of((_ = inner.class).variant_class)
+          path = Arguments.path_of((_ = inner.class).__send__(:variant_class))
           Native.miette_std(path, inner.__send__(:native_fields)) || inner.__send__(:std_answers)
         end
 
         private_class_method def self.texts_of(error)
           if error.class.is_a?(ErrorVariant)
-            texts = Native.miette_texts(Arguments.path_of((_ = error.class).variant_class), error.__send__(:native_fields))
+            texts = Native.miette_texts(Arguments.path_of((_ = error.class).__send__(:variant_class)), error.__send__(:native_fields))
             return texts || [error.message, nil]
           end
 

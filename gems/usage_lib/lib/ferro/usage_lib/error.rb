@@ -78,7 +78,7 @@ module Ferro
         end
 
         private def diagnosis
-          answers = @report || Native.error_report(Arguments.path_of((_ = self.class).variant_class), native_fields)
+          answers = @report || Native.error_report(Arguments.path_of((_ = self.class).__send__(:variant_class)), native_fields)
           raise TypeError, "#{self.class} has no Rust value to answer miette's Diagnostic methods" unless answers
 
           Diagnosis.read(answers)

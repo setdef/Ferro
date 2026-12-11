@@ -280,14 +280,14 @@ module Ferro
     module ErrorVariant
       # The class that declares the variant's fields: the receiver, or the
       # nearest superclass that does, since a subclass declares none.
-      def variant_class: () -> Class
+      private def variant_class: () -> Class
 
       # The kinds of the variant's fields, in Rust's order, by name; the names
       # of a tuple variant's fields are only for this table.
-      def field_kinds: () -> Hash[Symbol, Symbol]
+      private def field_kinds: () -> Hash[Symbol, Symbol]
 
       # Whether the fields have names, as a Rust struct variant's do.
-      def named_fields?: () -> bool
+      private def named_fields?: () -> bool
 
       # Defines `names` on the class from `source`'s methods, so that the class
       # owns them, as its public signature declares them.
@@ -537,7 +537,7 @@ module Ferro
       # its variants with #variants.
       module FieldlessEnum : Class
         # The variants, in Rust's order.
-        def variants_in_order: () -> Array[Object]
+        private def variants_in_order: () -> Array[Object]
         # The class that declared the variants: the receiver, or the nearest
         # superclass that did.
         private def enum_class: () -> Class

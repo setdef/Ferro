@@ -605,7 +605,7 @@ class TestMarkdown < Minitest::Test
     assert_equal D::MarkdownTheme::Compact, D::MarkdownTheme.default
     assert_equal "Detailed", D::MarkdownTheme::Detailed.debug
     assert_equal "Command", D::MarkdownTemplate::Command.debug
-    assert_equal %i[Spec Index Command Argument Flag Config], D::MarkdownTemplate.variants_in_order.map { |v| v.name.to_sym }
+    assert_equal %i[Spec Index Command Argument Flag Config], D::MarkdownTemplate.__send__(:variants_in_order).map { |v| v.name.to_sym }
     assert_same D::MarkdownTemplate::Flag, D::MarkdownTemplate::Flag.dup
     assert_raises(NoMethodError) { D::MarkdownTheme.new }
   end

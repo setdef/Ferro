@@ -83,9 +83,9 @@ module Ferro
       end
 
       module FieldlessEnum
-        def variants_in_order
+        private def variants_in_order
           root = enum_class
-          return (_ = root).variants_in_order unless root.equal?(self)
+          return (_ = root).__send__(:variants_in_order) unless root.equal?(self)
 
           @variants_in_order #: Array[Object]
         end
@@ -149,7 +149,7 @@ module Ferro
         def <=>(other)
           return nil unless other.instance_of?(self.class)
 
-          order = (_ = self.class).variants_in_order
+          order = (_ = self.class).__send__(:variants_in_order)
           order.index(self) <=> order.index(other)
         end
       end

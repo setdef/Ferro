@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `.field_kinds`, `.named_fields?`, and `.variant_class` on `Error::EnumParseError`, `Miette::MietteError`, `Error::UsageErr`, and each of its variants, and `.variants_in_order` on the fieldless enums (`SpecFlagAction`, `WarningKind`, `Go::ValueType`, and the rest), are private. They were the gem's own machinery, which usage-lib has no item for, so a call with an explicit receiver now raises `NoMethodError`.
 - **Breaking:** binds usage-lib 7.6.0, where it bound 7.5.0. The zsh script that `Complete.complete` and `Complete.complete_init` write skips inserting the completions' longest common prefix when any completion's insert text holds a quote, where it skipped it only when the text began with one. A script that `Sh.sh` or `Sh.sh_with_env` runs sees `__USAGE` as `7.6.0`.
 - **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952), the Ruby Fledge's Windows apps run on, where it held one for RubyInstaller's head build of 2026-11-10. On that head build, requiring the gem raises `LoadError`, where it loaded. There, install the source gem, which compiles its extension for the Ruby that installs it: `gem install ferro-usage_lib --platform ruby`, or in a Gemfile, `gem "ferro-usage_lib", force_ruby_platform: true`.
 
