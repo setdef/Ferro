@@ -17,12 +17,15 @@
 use std::time::{Duration, Instant};
 
 use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
-use tao::event::{DeviceEvent, DeviceId, ElementState, Event, StartCause, WindowEvent};
+use tao::event::{
+    DeviceEvent, DeviceId, ElementState, Event, RawKeyEvent, StartCause, WindowEvent,
+};
 use tao::event_loop::ControlFlow;
 use tao::window::WindowId;
 
 use crate::device::NativeDeviceId;
 use crate::event_loop::UserEvent;
+use crate::keyboard;
 use crate::window::NativeWindowId;
 
 /// std's panic text for an `Instant` past its range, which `Instant + Duration`
@@ -107,9 +110,9 @@ pub fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
                 debug,
             ],
         ),
-        StartCause::Poll => tagged(ruby, "Poll", &[zero, nil, debug]),
-        StartCause::Init => tagged(ruby, "Init", &[zero, nil, debug]),
-        _ => tagged(ruby, "Unknown", &[zero, nil, debug]),
+        StartCause::Poll => tagged(ruby, "Poll", &[zero, nil, nil, debug]),
+        StartCause::Init => tagged(ruby, "Init", &[zero, nil, nil, debug]),
+        _ => tagged(ruby, "Unknown", &[zero, nil, nil, debug]),
     }
 }
 
@@ -144,8 +147,9 @@ fn element_state(ruby: &Ruby, state: ElementState) -> Value {
 }
 
 /// A `DeviceEvent` (tao 0.38.0 `src/event.rs:718-770`): its name, two
-/// Floats, an Integer, an `ElementState`, a `char`, and tao's `Debug`
-/// text, or `NotImplementedError` for a variant the gem does not bind yet.
+/// Floats, an Integer, an `ElementState`, a `char`, a `RawKeyEvent` as its
+/// `KeyCode` and `ElementState`, and tao's `Debug` text, or
+/// `NotImplementedError` for a variant the gem does not bind yet.
 /// The struct variants are `#[non_exhaustive]`, so nothing outside tao can
 /// build one again to format it later.
 fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
@@ -155,14 +159,23 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
     let nil = ruby.qnil().as_value();
     let debug = ruby.str_new(&format!("{event:?}")).as_value();
     let (name, fields) = match event {
-        DeviceEvent::Added => ("Added", [zero, zero, none, nil, nil, debug]),
-        DeviceEvent::Removed => ("Removed", [zero, zero, none, nil, nil, debug]),
-        DeviceEvent::MouseMotion { delta: (x, y), .. } => {
-            ("MouseMotion", [float(*x), float(*y), none, nil, nil, debug])
-        }
+        DeviceEvent::Added => ("Added", [zero, zero, none, nil, nil, nil, debug]),
+        DeviceEvent::Removed => ("Removed", [zero, zero, none, nil, nil, nil, debug]),
+        DeviceEvent::MouseMotion { delta: (x, y), .. } => (
+            "MouseMotion",
+            [float(*x), float(*y), none, nil, nil, nil, debug],
+        ),
         DeviceEvent::Motion { axis, value, .. } => (
             "Motion",
-            [float(*value), zero, ruby.into_value(*axis), nil, nil, debug],
+            [
+                float(*value),
+                zero,
+                ruby.into_value(*axis),
+                nil,
+                nil,
+                nil,
+                debug,
+            ],
         ),
         DeviceEvent::Button { button, state, .. } => (
             "Button",
@@ -171,6 +184,7 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
                 zero,
                 ruby.into_value(*button),
                 element_state(ruby, *state),
+                nil,
                 nil,
                 debug,
             ],
@@ -183,11 +197,21 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
                 none,
                 nil,
                 ruby.str_new(&codepoint.to_string()).as_value(),
+                nil,
                 debug,
             ],
         ),
         DeviceEvent::MouseWheel { .. } => return Err(not_bound(ruby, "DeviceEvent::MouseWheel")),
-        DeviceEvent::Key(_) => return Err(not_bound(ruby, "DeviceEvent::Key")),
+        DeviceEvent::Key(RawKeyEvent {
+            physical_key,
+            state,
+        }) => {
+            let key = ruby.ary_new_capa(2);
+            // Pushing onto a new Array of our own cannot fail: it is not frozen.
+            let _ = key.push(keyboard::key_code(ruby, *physical_key)?);
+            let _ = key.push(element_state(ruby, *state));
+            ("Key", [zero, zero, none, nil, nil, key.as_value(), debug])
+        }
         _ => return Err(not_bound(ruby, "DeviceEvent variant")),
     };
     Ok(tagged(ruby, name, &fields))

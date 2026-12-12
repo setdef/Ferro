@@ -22,15 +22,16 @@ CHANGELOG entry until the parts make a release a user can build on
 (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 `build`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the
-device events ("Device events"), and the `dpi` module ("The dpi
-module"). Of the window it binds `WindowBuilder`'s `new`, `default`,
+device events ("Device events"), the `dpi` module ("The dpi module"),
+and of the keyboard `KeyCode`, `NativeKeyCode`, and `RawKeyEvent`
+("The keyboard"). Of the window it binds `WindowBuilder`'s `new`, `default`,
 `with_title`, `with_visible`, `with_inner_size`, and `build`; `Window`'s
 `new`, `id`, `scale_factor`, `request_redraw`, `inner_size`, `title`,
 `set_title`, `set_visible`, and `is_visible`; `WindowId`; `OsError`;
 `Event::WindowEvent` and `Event::RedrawRequested`; and the variants of
 `WindowEvent` that need no unbound type ("A window's life").
 `EventLoop#run_return` raises `NotImplementedError` when tao hands it
-`Opened`, `DeviceEvent`'s `MouseWheel` or `Key`, or a `WindowEvent`
+`Opened`, `DeviceEvent`'s `MouseWheel`, or a `WindowEvent`
 variant not bound yet, since no Ruby class stands for them yet; the
 exception ends the loop as any other from the block does.
 
@@ -59,9 +60,9 @@ got four `Added` in its first turn.
 
 So the event-loop slice binds `Event::DeviceEvent`, `DeviceId`,
 `ElementState`, and the variants of `DeviceEvent` that need no other
-type: `Added`, `Removed`, `MouseMotion`, `Motion`, `Button`, and `Text`.
-`MouseWheel` waits for `MouseScrollDelta` and the `dpi` module, and
-`Key` for `RawKeyEvent` and the keyboard. These lost:
+type: `Added`, `Removed`, `MouseMotion`, `Motion`, `Button`, and `Text`;
+`Key` came with the keyboard ("The keyboard"), and `MouseWheel` waits
+for `MouseScrollDelta`. These lost:
 
 - **`set_device_event_filter` with `DeviceEventFilter::Always`, called
   by a program, or by the tests, before `run_return`.** The filter is a
@@ -167,6 +168,80 @@ what a public class's signature declares, so `internal/dpi/record.rb` writes
 each shared method once and `Shared.define` defines it on every class
 that uses it, as `Data.define` defines readers on its class. Writing the
 methods into each class would have repeated about a hundred of them.
+
+## The keyboard
+
+tao defines its keyboard types itself, in `src/keyboard.rs`, adapted
+from winit's, and depends on no keyboard crate: its `Cargo.toml` has no
+keyboard-types. So `Ferro::Tao::KeyCode` is no relative of
+ferro-global_hotkey's `Hotkey::Code`, which binds keyboard-types'
+`Code`. The two enums name keys differently (`SuperLeft` against
+`MetaLeft`) and hold different keys, and neither gem converts between
+them, since neither crate does.
+
+### Enums are modules of constants
+
+`KeyCode` and `NativeKeyCode` follow `ElementState` and `DeviceEvent`:
+a module, a frozen constant for each unit variant, and a class for each
+variant with a field (`KeyCode::Unidentified`, `NativeKeyCode::Gtk`). A
+class of constants, as ferro-global_hotkey's `Code` is, suits
+keyboard-types' enum, whose variants are all units and which derives
+`Ord`. tao's `KeyCode` has a variant with a field and no order, so a
+class would need a subclass for `Unidentified` all the same, and its
+values would read differently from the gem's other enums.
+
+`==`, `eql?`, and `hash` compare the class and the `Debug` text. tao
+derives all three, and the derived `Debug` text names the variant and
+its field, so two values have the same text exactly when the derives
+call them equal, and one method serves the constants and the variants
+with fields.
+
+### The constants are generated
+
+`KeyCode` has 194 unit variants. `tasks/tao_keyboard.rb` (`rake
+codes:tao`) writes their constants and signatures from the tao that
+`Cargo.lock` pins, and a tooling test fails when the committed files
+differ, as `tasks/keyboard_types_codes.rb` does for
+ferro-global_hotkey. A hand-written list could miss a variant, or keep a
+removed one, at the next tao release, and nothing else would notice:
+outside tao, a `match` on a `#[non_exhaustive]` enum needs a wildcard,
+so the compiler cannot check one for completeness.
+
+The native layer keeps no table. A unit variant crosses as its name,
+which is its derived `Debug` text, and the Ruby side looks up the
+constant. Nothing yet hands a Ruby `KeyCode` back to tao; `to_scancode`,
+which will, needs a way from a name to the Rust value.
+
+The signatures link each variant's documentation on docs.rs instead of
+copying it. tao carries those docs under the W3C Software and Document
+License (tao 0.38.0 `src/keyboard.rs:7-74`), which asks for its full
+notice beside every copy, and no file in Ferro is under that license.
+The names are bound, since the crate's names are the gem's (ADR 006).
+The enums' docs are winit's and tao's, under Apache-2.0, and are
+quoted.
+
+### What Ruby builds
+
+`KeyCode::Unidentified`, the `NativeKeyCode` variants, `RawKeyEvent`,
+and `DeviceEvent::Key` have a public `new`: none is `#[non_exhaustive]`,
+so Rust code builds them too. A `NativeKeyCode` variant asks the native
+layer for its `Debug` text when it is built, which converts the number
+through magnus, so a number its field cannot hold raises magnus's
+`RangeError`, with no range written in Ruby. The other texts, and
+`KeyCode::Unidentified`'s quoted `Display`, are written in Ruby, and a
+Rust test in `keyboard.rs` pins them against tao's.
+
+### Where a key arrives as a device event
+
+tao's Linux loop hands over `DeviceEvent::Key` for every key pressed on
+the display, whichever program has focus: its X11 thread asks for every
+raw key event there (`src/platform_impl/linux/device.rs:13-65`). tao's
+Windows loop sends one for raw keyboard input
+(`src/platform_impl/windows/event_loop.rs:2591`), which Windows
+delivers only while the program is in the foreground under the default
+filter (`raw_input.rs:128-142`), and its macOS loop sends none. So a
+loop on a Linux desktop meets one at the first key press, and the
+desktop test presses a key with xdotool under the gate's X server.
 
 ## A window's life
 

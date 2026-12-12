@@ -226,6 +226,38 @@ module Ferro
       private def self.from_native: (Symbol name) -> ElementState
     end
 
+    module NativeKeyCode
+      class Value
+        include Variants::Unit
+        include NativeKeyCode
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      # How the native layer gives a NativeKeyCode: `:Unidentified`, or the
+      # variant's name and its number, as `[:Gtk, 38]`.
+      type raw = Symbol | [Symbol, Integer]
+
+      private def self.from_native: (raw raw) -> NativeKeyCode
+    end
+
+    module KeyCode
+      class Value
+        include Variants::Unit
+        include KeyCode
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      # How the native layer gives a KeyCode: a unit variant's name, or
+      # `[:Unidentified, native]` with a NativeKeyCode::raw.
+      type raw = Symbol | [:Unidentified, NativeKeyCode::raw]
+
+      private def self.from_native: (raw raw) -> KeyCode
+    end
+
     module DeviceEvent
       class Value
         include Variants::Unit
@@ -274,10 +306,12 @@ module Ferro
 
       # The tagged Array the native layer gives for a device event: its
       # name, two Floats, an Integer, an ElementState's name, a character,
-      # and tao's `Debug` text, as `[:Motion, value, 0.0, axis, nil, nil, text]`.
-      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, String]
+      # a RawKeyEvent's key code and state, and tao's `Debug` text, as
+      # `[:Motion, value, 0.0, axis, nil, nil, nil, text]`.
+      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, [KeyCode::raw, Symbol]?, String]
 
       private def self.from_native: (raw raw) -> DeviceEvent
+      private def self.raw_key_event: ([KeyCode::raw, Symbol] raw) -> RawKeyEvent
     end
 
     module Dpi

@@ -18,6 +18,7 @@
 mod device;
 mod dpi;
 mod event_loop;
+mod keyboard;
 mod panic;
 mod raw;
 mod thread_bound;
@@ -44,6 +45,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     device::define(ruby, native)?;
     dpi::define(native)?;
     event_loop::define(ruby, native)?;
+    keyboard::define(native)?;
     window::define(ruby, native)?;
     raw::define(native)
 }

@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: RawKeyEvent's docs from tao 0.38.0 src/event.rs:772-784
+    #++
+
+    # A key pressed or released, as the keyboard reports it, apart from any
+    # window: DeviceEvent::Key holds one.
+    #
+    # A window's KeyboardInput says what a key typed in that window, after
+    # the system's layout and input methods. A program that watches the
+    # keyboard itself, such as one with a global shortcut, wants the key and
+    # its state, whichever window has focus.
+    #
+    # Describes a keyboard input as a raw device event.
+    #
+    # Note that holding down a key may produce repeated `RawKeyEvent`s. The
+    # operating system doesn't provide information whether such an event
+    # is a repeat or the initial keypress. An application may emulate this
+    # by, for example keeping a Map/Set of pressed keys and determining
+    # whether a keypress corresponds to an already pressed key.
+    #
+    # On Linux under X11, tao reports every key pressed anywhere on the
+    # display this way, whichever program has focus.
+    #
+    # A frozen `Data` value, which compares with `==`, `eql?`, and `hash` by
+    # its fields, as tao derives `PartialEq`, `Eq`, and `Hash`.
+    #
+    # tao's [`RawKeyEvent`](https://docs.rs/tao/0.38.0/tao/event/struct.RawKeyEvent.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Example
+    #
+    #     event = Ferro::Tao::RawKeyEvent.new(Ferro::Tao::KeyCode::KeyA, Ferro::Tao::ElementState::Pressed)
+    #     event.debug # => "RawKeyEvent { physical_key: KeyA, state: Pressed }"
+    class RawKeyEvent < Data
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # The key, by where it is on the keyboard.
+      attr_reader physical_key: KeyCode
+
+      # Whether the key went down or came up.
+      attr_reader state: ElementState
+
+      # The event with `physical_key` and `state`, by position or by
+      # keyword, as Rust's struct literal names its fields.
+      #
+      # physical_key
+      # :   KeyCode; anything else raises `TypeError`.
+      #
+      # state
+      # :   ElementState; anything else raises `TypeError`.
+      def self.new: (KeyCode physical_key, ElementState state) -> instance
+                  | (physical_key: KeyCode, state: ElementState) -> instance
+
+      # A copy with the fields `changes` names changed, each checked as
+      # `new` checks it.
+      #
+      # ### Example
+      #
+      #     event.with(state: Ferro::Tao::ElementState::Released).state # => Ferro::Tao::ElementState::Released
+      def with: (?physical_key: KeyCode, ?state: ElementState) -> self
+
+      # tao's derived `Debug` text.
+      #
+      # ### Example
+      #
+      #     event.debug # => "RawKeyEvent { physical_key: KeyA, state: Pressed }"
+      def debug: () -> String
+
+      private def check_fields: () -> void
+    end
+  end
+end

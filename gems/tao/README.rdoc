@@ -18,8 +18,9 @@ crate that {Tauri}[https://tauri.app/] builds its windows on, under the
 names tao gives its items.
 
 ferro-tao binds tao a part at a time. It binds tao's event loop, the
-raw input it reports from devices, except a mouse wheel's and a key's,
-the positions and sizes of its +dpi+ module, and the start of its
+raw input it reports from devices, a key's included, except a mouse
+wheel's, the physical keys of its +keyboard+ module (KeyCode and
+NativeKeyCode), the positions and sizes of its +dpi+ module, and the start of its
 windows: a program can open a window with a title and a size, show,
 hide, and close it, and get the events tao delivers when the window
 moves, changes size, gains or loses focus, is asked to close, or
