@@ -102,7 +102,6 @@ class Impact
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gem_version.rb" => [],
     "tasks/keyboard_types_codes.rb" => [],
-    "tasks/tao_keyboard.rb" => [],
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/package.rake" => %w[package:check],

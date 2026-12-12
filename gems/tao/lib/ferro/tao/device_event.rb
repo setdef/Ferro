@@ -7,7 +7,6 @@
 
 require_relative "internal/variants"
 require_relative "element_state"
-require_relative "raw_key_event"
 
 module Ferro
   module Tao
@@ -60,41 +59,12 @@ module Ferro
         end
       end
 
-      class Key
-        include Variants::Fields
-        include DeviceEvent
-
-        def initialize(raw_key_event)
-          unless raw_key_event.is_a?(RawKeyEvent)
-            raise TypeError, "wrong argument type #{raw_key_event.class} (expected Ferro::Tao::RawKeyEvent)"
-          end
-
-          hold([raw_key_event])
-        end
-
-        def deconstruct
-          @fields
-        end
-
-        def to_a
-          @fields
-        end
-
-        def ==(other)
-          other.instance_of?(self.class) && other.deconstruct == @fields
-        end
-
-        def debug
-          "Key(#{@fields.first.debug})"
-        end
-      end
-
       def debug
         @debug || @name.to_s
       end
 
       def self.from_native(raw) # :nodoc:
-        name, first, second, number, state, text, key, debug = raw
+        name, first, second, number, state, text, debug = raw
         debug = debug.freeze
         case name
         when :Added then Added
@@ -103,16 +73,10 @@ module Ferro
         when :Motion then Motion.__send__(:new, { axis: number, value: first }, debug)
         when :Button then Button.__send__(:new, { button: number, state: ElementState.__send__(:from_native, state) }, debug)
         when :Text then Text.__send__(:new, { codepoint: text.to_s.freeze }, debug)
-        when :Key then Key.new(raw_key_event(key || raise(ArgumentError, "no key")))
         else raise ArgumentError, "no DeviceEvent variant #{name}"
         end
       end
-
-      def self.raw_key_event(raw) # :nodoc:
-        code, state = raw
-        RawKeyEvent.new(KeyCode.__send__(:from_native, code), ElementState.__send__(:from_native, state))
-      end
-      private_class_method :from_native, :raw_key_event
+      private_class_method :from_native
     end
   end
 end
