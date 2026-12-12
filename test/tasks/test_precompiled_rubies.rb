@@ -19,8 +19,6 @@ class TestPrecompiledRubies < Minitest::Test
     arm64-darwin
     x86_64-linux-gnu
     aarch64-linux-gnu
-    x86_64-linux-musl
-    aarch64-linux-musl
     x64-mingw-ucrt
     aarch64-mingw-ucrt
 ].freeze

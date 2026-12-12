@@ -523,20 +523,18 @@ class TestSetup < Minitest::Test
     assert_equal REUSE, Setup::REUSE
   end
 
-  # The containers that build the Linux precompiled gems cannot see the
-  # runner's Python, so their scripts install the tool inside, at the
-  # version tasks/setup.rb pins, which they read from it. Each script's
-  # own command, run in the repository, prints that pin.
-  def test_the_container_scripts_read_the_reuse_pin_from_this_file
-    %w[manylinux-gem.sh musl-gem.sh].each do |script|
-      line = File.readlines(File.join(ROOT, ".github/scripts", script)).find { |each| each.strip.start_with?("reuse=$(sed") }
+  # The container that builds the Linux precompiled gems cannot see the
+  # runner's Python, so its script installs the tool inside, at the
+  # version tasks/setup.rb pins, which it reads from it. The script's own
+  # command, run in the repository, prints that pin.
+  def test_the_container_script_reads_the_reuse_pin_from_this_file
+    line = File.readlines(File.join(ROOT, ".github/scripts/manylinux-gem.sh")).find { |each| each.strip.start_with?("reuse=$(sed") }
 
-      refute_nil line, "#{script} reads no REUSE pin"
-      out, status = Open3.capture2("sh", "-c", "#{line}\nprintf %s \"$reuse\"", chdir: ROOT)
+    refute_nil line, "manylinux-gem.sh reads no REUSE pin"
+    out, status = Open3.capture2("sh", "-c", "#{line}\nprintf %s \"$reuse\"", chdir: ROOT)
 
-      assert_predicate status, :success?
-      assert_equal REUSE, out
-    end
+    assert_predicate status, :success?
+    assert_equal REUSE, out
   end
 
   # What it writes is a stub that hands off to the hook of whichever

@@ -177,28 +177,26 @@ Windows the Ruby 4.1 the build runs on is built from source as well,
 from the files Fledge builds its Windows runtimes' Ruby from
 ([`setup.md`](setup.md), "Ruby 4.1 on Windows").
 
-The build of four platforms keeps Cargo's output between runs (the
-matrix's `cargo_cache`), so a run whose lockfiles are unchanged compiles
-none of the crates' dependencies again; the other three save too little
-for their size ([`gate.md`](gate.md), "The Actions caches"). RubyGems
-compiles in a folder of the build's own, so each build starts empty;
+The builds of two platforms, x64 and ARM64 Windows, keep Cargo's output
+between runs (the matrix's `cargo_cache`), so a run whose lockfiles are
+unchanged compiles none of the crates' dependencies again; the other
+three save too little for their size
+([`gate.md`](gate.md), "The Actions caches"). RubyGems compiles in a
+folder of the build's own, so each build starts empty;
 `FERRO_CARGO_TARGET` names a folder instead, and the build gives each
 gem and each Ruby a folder of its own below it
 (`PlatformGem#cargo_target_for`). A Ruby has one because rb-sys's build
 script binds the headers of the Ruby that compiles, so one Ruby's output
 is not another's, and a gem has one because each lockfile fixes its own
 crate versions. The job caches that folder under a key that holds what
-the output depends on beyond Cargo's own tracking: platform, container
-image, Rust, host Ruby, the list of other Rubies, the two container
-scripts, every gem's lockfile, and, on x64 Windows, the runner image,
-since bindgen reads libclang from the LLVM it ships. The Linux builds run
-in the container images the key lists, and ARM64 Windows' libclang is the
-one mise installs, so a runner image is no input to them, and a key that
-held it would leave a second copy of the cache behind each time GitHub
-updates the image. There is no fallback key, since the nearest cache would hold
-the output of other dependencies. The folder is below the checkout so the
-manylinux and Alpine containers see it, and their scripts give it back to
-the runner's user, which saves it. A tag's run asks for the same key as
+the output depends on beyond Cargo's own tracking: platform, Rust, host
+Ruby, the list of other Rubies, every gem's lockfile, and, on x64
+Windows, the runner image, since bindgen reads libclang from the LLVM it
+ships. ARM64 Windows' libclang is the one mise installs, so a runner
+image is no input to it, and a key that held it would leave a second
+copy of the cache behind each time GitHub updates the image. There is no
+fallback key, since the nearest cache would hold the output of other
+dependencies. A tag's run asks for the same key as
 the trunk run of its commit, so it builds from that cache, except on x64
 Windows once GitHub has updated the runner image since: that tag's run
 finds no cache and compiles every dependency. A platform with no cache

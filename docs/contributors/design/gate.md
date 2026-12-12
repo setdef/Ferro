@@ -526,17 +526,17 @@ unreliable too.
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
 | `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, lockfiles | 6 | 330 to 490 MB |
-| `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, container image, Rust, host Ruby, scripts, lockfiles, on x64 Windows the runner image | 4 | 420 to 470 MB |
-| `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 5 | 105 to 155 MB |
+| `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles, on x64 Windows the runner image | 2 | 420 to 460 MB |
+| `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
 | `windows-ruby` | Ruby 4.1 for Windows, built from source ([`setup.md`](setup.md), "Ruby 4.1 on Windows") | processor, `tasks/windows_ruby.rb`, `tasks/windows_ruby.yml` | 2 | 72 MB unpacked on x64 |
 | `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 6 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
-CI"), so none is in the table. Together the caches are about 5.1 GB,
-and about 5.25 GB with the two Rubies of `windows-ruby`, whose size each
+CI"), so none is in the table. Together the caches are about 3.9 GB,
+and about 4.1 GB with the two Rubies of `windows-ruby`, whose size each
 is a hit's unpacked folder, not the cache's compressed one.
-A lockfile change replaces the first two rows and the bundles, about 4.4
-GB, so a run that changes one brings the total to about 9.5 GB. A cache
+A lockfile change replaces the first two rows and the bundles, about 3.5
+GB, so a run that changes one brings the total to about 7.4 GB. A cache
 or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job
@@ -558,12 +558,11 @@ what the cache holds. The caches that were left out saved too little:
   they stay.
 - **Cargo's output on the Linux glibc builds and on arm64-darwin.** A hit
   saved 70 to 150 s of Cargo's time on aarch64 glibc, and 110 to 220 s of
-  the build on arm64-darwin, against 205 to 415 s on the musl builds and
-  205 to 240 s on aarch64 Windows, for caches of the same size. The x86_64
-  glibc build has had no hit, and a miss costs it 207 to 254 s of Cargo's
-  time. Only the platforms whose builds the matrices mark with
-  `cargo_cache` keep one, since a cache for the rest would not fit the
-  budget.
+  the build on arm64-darwin, against 205 to 240 s on aarch64 Windows, for
+  caches of the same size. The x86_64 glibc build has had no hit, and a
+  miss costs it 207 to 254 s of Cargo's time. Only the platforms whose
+  builds the matrices mark with `cargo_cache` keep one, since a cache for
+  the rest would not fit the budget.
 
 The runner image is in the Cargo cache's key on x64 Windows alone
 ([`repository.md`](repository.md), "Precompiled gems"): in the key of a

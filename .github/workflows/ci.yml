@@ -520,7 +520,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.precompiled }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.precompiled }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
 
       # On macOS the runner builds them from source; Windows unpacks
       # RubyInstaller's archives before Ruby 4.1 is on PATH, and the Linux
@@ -835,34 +835,21 @@ jobs:
         # on, so it is built in PyPA's manylinux_2_28 image (AlmaLinux 8,
         # glibc 2.28), the image and digest Fledge builds its glibc
         # runtimes in (its runtime/sources.yml, manylinux), so the gem runs
-        # wherever those do. The musl gems are built in the Alpine image
-        # Fledge builds its musl apps in (its runtime/sources.yml,
-        # images.alpine-ruby), which has the Ruby mise.toml pins, with
-        # docker run, since GitHub's JavaScript actions cannot run in an
-        # Alpine job container on an ARM runner. The Windows gems are built on
-        # the Ruby Fledge packages Windows apps with, Ruby's master built
-        # from source, set up as the gate's Windows job on Ruby 4.1 sets it
-        # up: x64 on windows-latest, and ARM64 on windows-11-arm, with an
-        # ARM64 Ruby and Rust (docs/contributors/design/repository.md,
-        # "Precompiled gems"). mise installs the tools mise.toml pins for
-        # its architecture: ARM64's MSYS2 is CLANGARM64. cargo_cache marks the platforms whose build keeps
-        # Cargo's output in a cache; the others save too little for their
-        # size (docs/contributors/design/gate.md, "The Actions caches").
+        # wherever those do. The Windows gems are built on the Ruby Fledge
+        # packages Windows apps with, Ruby's master built from source, set
+        # up as the gate's Windows job on Ruby 4.1 sets it up: x64 on
+        # windows-latest, and ARM64 on windows-11-arm, with an ARM64 Ruby
+        # and Rust (docs/contributors/design/repository.md, "Precompiled
+        # gems"). mise installs the tools mise.toml pins for its
+        # architecture: ARM64's MSYS2 is CLANGARM64. cargo_cache marks the
+        # platforms whose build keeps Cargo's output in a cache; the others
+        # save too little for their size
+        # (docs/contributors/design/gate.md, "The Actions caches").
         include:
           - runner: ubuntu-24.04-arm
             platform: aarch64-linux-gnu
             script: manylinux-gem.sh
             image: quay.io/pypa/manylinux_2_28_aarch64@sha256:126d9eea9d6b1717f3e17b2b3ac51da04ef159a5f935dac36fe92d621dc8f246
-          - runner: ubuntu-24.04
-            platform: x86_64-linux-musl
-            script: musl-gem.sh
-            image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
-            cargo_cache: true
-          - runner: ubuntu-24.04-arm
-            platform: aarch64-linux-musl
-            script: musl-gem.sh
-            image: docker.io/library/ruby:4.1.0-preview1-alpine3.24@sha256:95302085717d6a6fecba2c9e93e990167277b4b5ce4519b5fe7bd28436092fbb
-            cargo_cache: true
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
             cargo_cache: true
@@ -965,11 +952,10 @@ jobs:
       # have not changed compiles none of their dependencies again
       # (docs/contributors/design/repository.md, "Precompiled gems"). Each
       # gem and Ruby has a folder of its own in it, and the key holds
-      # everything else the output depends on: the platform, the container
-      # image, the runner image where it is an input (the pins step says
-      # where), the Rust and the host Ruby, the list of the other Rubies and
-      # the scripts that build them and the container's tools, and every
-      # gem's lockfile. No restore key stands in for a miss, since a cache
+      # everything else the output depends on: the platform, the runner
+      # image where it is an input (the pins step says where), the Rust and
+      # the host Ruby, the list of the other Rubies, and every gem's
+      # lockfile. No restore key stands in for a miss, since a cache
       # of another lockfile would be output of other dependencies. A cache
       # is saved only when its key missed and the job passed, so a failed
       # build leaves nothing behind.
@@ -977,7 +963,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.platform }}-${{ matrix.image }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', '.github/scripts/manylinux-gem.sh', '.github/scripts/musl-gem.sh', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.platform }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT
@@ -1085,14 +1071,6 @@ jobs:
           install_args: ruby rust
           cache: false
 
-      # The musl image has the Ruby and installs the Rust itself; the
-      # runner needs a Ruby only for the next step, which reads the
-      # standard library alone, as the package job's does.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: env.GEMS != '' && matrix.script == 'musl-gem.sh' && env.RELEASES != ''
-        with:
-          ruby-version: "4.0"
-
       # A gem's own files name the release before the one the run makes
       # until Cutter's version commit writes the new version into them, so
       # each gem the run releases is built with the version its release
@@ -1122,17 +1100,6 @@ jobs:
         run: |
           for gem in $GEMS; do
             .github/scripts/manylinux-gem.sh "$IMAGE" "$gem"
-          done
-
-      # The same in Alpine, then installed in the same image with no
-      # compiler, no Rust, and no git, where its files load.
-      - name: Build, install, and load the gems in Alpine
-        if: env.GEMS != '' && matrix.script == 'musl-gem.sh'
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          for gem in $GEMS; do
-            .github/scripts/musl-gem.sh "$IMAGE" "$gem"
           done
 
       - name: Keep the released gems' files
