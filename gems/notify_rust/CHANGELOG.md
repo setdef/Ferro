@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-12-12
+
 ### Added
 
 - On Linux, `Version.from_str`, which makes the `Version` notify-rust's `FromStr` makes from a String: `"1.3"` answers major 1 and minor 3, and later dot-separated parts are ignored. A String with no second part raises `Error::SpecVersion`, and a part that is not an integer raises `Error::Parse`, each with the crate's text.
@@ -250,7 +252,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.5...HEAD
+[0.11.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.5
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.3
 [0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.1
