@@ -308,12 +308,6 @@ packages:
         before: 'Linux on arm64, with glibc   ferro-url-'
         after: '-aarch64-linux-gnu.gem'
       - path: gems/url/README.rdoc
-        before: 'Linux on x86_64, with musl   ferro-url-'
-        after: '-x86_64-linux-musl.gem'
-      - path: gems/url/README.rdoc
-        before: 'Linux on arm64, with musl    ferro-url-'
-        after: '-aarch64-linux-musl.gem'
-      - path: gems/url/README.rdoc
         before: 'macOS on arm64               ferro-url-'
         after: '-arm64-darwin.gem'
       - path: gems/url/README.rdoc

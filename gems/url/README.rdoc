@@ -155,8 +155,8 @@ installing needs:
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.91 or newer, libclang
-  Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
-                                                     or with musl, as on Alpine; macOS on arm64
+  Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+                                                     macOS on arm64
   Precompiled gem  Fledge's build of Ruby's master   Windows on x64 or arm64                              nothing
                    of 2026-12-08 (commit
                    fa7fcd4952)
@@ -173,6 +173,9 @@ On another prerelease, on macOS or Linux, <tt>require "ferro/url"</tt>
 raises +LoadError+ (<tt>incompatible ABI version of binary</tt>); Ruby
 on Windows loads the extension without that check, so use it there only
 on the Ruby it was built for. Every other Ruby installs from source.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+the source gem, which needs what the table's "From source" row lists.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -221,8 +224,6 @@ file that lists the SHA-256 of each:
   System                       Gem file
   Linux on x86_64, with glibc  ferro-url-0.16.0-x86_64-linux-gnu.gem
   Linux on arm64, with glibc   ferro-url-0.16.0-aarch64-linux-gnu.gem
-  Linux on x86_64, with musl   ferro-url-0.16.0-x86_64-linux-musl.gem
-  Linux on arm64, with musl    ferro-url-0.16.0-aarch64-linux-musl.gem
   macOS on arm64               ferro-url-0.16.0-arm64-darwin.gem
   Windows on x64               ferro-url-0.16.0-x64-mingw-ucrt.gem
   Windows on arm64             ferro-url-0.16.0-aarch64-mingw-ucrt.gem
