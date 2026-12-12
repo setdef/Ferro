@@ -174,11 +174,10 @@ fn consumed(ruby: &Ruby) -> Error {
     )
 }
 
-/// One call of tao's callback: drop the windows the collector freed on
-/// this thread (`window.rs`), hand the event to Ruby and store the control
-/// flow Ruby answers, and at the end of each turn, hand the GVL to waiting
-/// threads. Once Ruby has raised, nothing more reaches Ruby: the loop only
-/// exits.
+/// One call of tao's callback: hand the event to Ruby and store the
+/// control flow Ruby answers, and at the end of each turn, hand the GVL
+/// to waiting threads. Once Ruby has raised, nothing more reaches Ruby:
+/// the loop only exits.
 fn turn(
     ruby: &Ruby,
     handler: Proc,
@@ -186,7 +185,6 @@ fn turn(
     control_flow: &mut ControlFlow,
     failure: &mut Option<Error>,
 ) {
-    crate::window::exhume();
     if failure.is_some() {
         *control_flow = ControlFlow::Exit;
         return;

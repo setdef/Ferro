@@ -20,13 +20,9 @@ names tao gives its items.
 ferro-tao binds tao a part at a time. It binds tao's event loop, the
 raw input it reports from devices, a key's included, except a mouse
 wheel's, the physical keys of its +keyboard+ module (KeyCode and
-NativeKeyCode), the positions and sizes of its +dpi+ module, and the start of its
-windows: a program can open a window with a title and a size, show,
-hide, and close it, and get the events tao delivers when the window
-moves, changes size, gains or loses focus, is asked to close, or
-closes. A key pressed in a window, and the mouse moving over it, end the
-loop with +NotImplementedError+ until the gem binds them.
-CHANGELOG.md lists each part as it is bound.
+NativeKeyCode), and the positions and sizes of its +dpi+ module, and not
+yet its windows, so a program can run the loop and stop it, and cannot
+open a window yet. CHANGELOG.md lists each part as it is bound.
 
 == Example
 

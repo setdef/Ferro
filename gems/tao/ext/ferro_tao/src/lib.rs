@@ -22,7 +22,6 @@ mod keyboard;
 mod panic;
 mod raw;
 mod thread_bound;
-mod window;
 
 use magnus::{prelude::*, Error, Ruby};
 
@@ -46,6 +45,5 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     dpi::define(native)?;
     event_loop::define(ruby, native)?;
     keyboard::define(native)?;
-    window::define(ruby, native)?;
     raw::define(native)
 }

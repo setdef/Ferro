@@ -309,7 +309,7 @@ fn dpi_debug(ruby: &Ruby, kind: Symbol, fields: RArray, integral: bool) -> Resul
 
 /// The `Size` (dpi 0.1.2 `src/lib.rs:687-692`) a variant's name and
 /// fields stand for.
-pub fn size(ruby: &Ruby, tagged: RArray) -> Result<Size, Error> {
+fn size(ruby: &Ruby, tagged: RArray) -> Result<Size, Error> {
     let variant: Symbol = tagged.entry(0)?;
     let fields: RArray = tagged.entry(1)?;
     let [width, height] = take(ruby, &fields.to_vec::<f64>()?)?;

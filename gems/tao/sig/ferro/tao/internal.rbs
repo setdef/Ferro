@@ -110,31 +110,18 @@ module Ferro
         def initialize: (DeviceId device_id, Tao::DeviceEvent event, String debug) -> void
       end
 
-      class WindowEvent
-        private def self.new: (WindowId window_id, Tao::WindowEvent event, String debug) -> instance
-        def initialize: (WindowId window_id, Tao::WindowEvent event, String debug) -> void
-      end
-
       # The tagged Array the native layer gives for an event:
-      # `[:LoopDestroyed, nil, false, nil, nil]`,
-      # `[:NewEvents, cause, false, nil, nil]`,
-      # `[:Reopen, nil, has_visible_windows, nil, nil]`,
-      # `[:DeviceEvent, nil, false, device, nil]`, or
-      # `[:WindowEvent, nil, false, nil, window]`, and `RedrawRequested` as
-      # `WindowEvent` with no window event.
-      type raw = [Symbol, StartCause::raw?, bool, device_raw?, window_raw?]
+      # `[:LoopDestroyed, nil, false, nil]`, `[:NewEvents, cause, false, nil]`,
+      # `[:Reopen, nil, has_visible_windows, nil]`, or
+      # `[:DeviceEvent, nil, false, device]`.
+      type raw = [Symbol, StartCause::raw?, bool, device_raw?]
 
       # An event's device: the native DeviceId, the DeviceEvent, and tao's
       # `Debug` text of the whole event.
       type device_raw = [Native::DeviceId, Tao::DeviceEvent::raw, String]
 
-      # An event's window: the native WindowId, the WindowEvent, or `nil`
-      # for `RedrawRequested`, and tao's `Debug` text of the whole event.
-      type window_raw = [Native::WindowId, Tao::WindowEvent::raw?, String]
-
       private def self.from_native: (raw raw) -> Event
       private def self.device_event: (device_raw raw) -> Event::DeviceEvent
-      private def self.window_event: (window_raw raw) -> Event::WindowEvent
     end
 
     class DeviceId
@@ -147,71 +134,6 @@ module Ferro
       # `other`, or `TypeError` where it is no DeviceId, as Ord::max and
       # Ord::min take only their own type.
       private def comparable: (Object other) -> DeviceId
-    end
-
-    class WindowId
-      private def self.new: (Native::WindowId native) -> instance
-      def initialize: (Native::WindowId native) -> void
-
-      # The wrapped tao value, which another WindowId compares with its own.
-      def native: () -> Native::WindowId
-
-      # `other`, or `TypeError` where it is no WindowId, as Ord::max and
-      # Ord::min take only their own type.
-      private def comparable: (Object other) -> WindowId
-    end
-
-    module WindowEvent
-      class Value
-        include Variants::Unit
-        include WindowEvent
-
-        private def self.new: (Symbol name) -> instance
-        def initialize: (Symbol name) -> void
-      end
-
-      # Each variant with no fields, by name.
-      UNITS: Hash[Symbol, WindowEvent]
-
-      # The tagged Array the native layer gives for a window event: its
-      # name, two Integers (a Resized's width and height, a Moved's x and
-      # y), a Focused's flag, a cursor's native DeviceId, and tao's `Debug`
-      # text.
-      type raw = [Symbol, Integer, Integer, bool, Native::DeviceId?, String]
-
-      private def self.from_native: (raw raw) -> WindowEvent
-    end
-
-    class WindowBuilder
-      # One recorded setter: its name and its argument.
-      type step = [Symbol, String | bool | [Symbol, Array[Float]]]
-
-      @steps: Array[step]
-
-      # Records one setter's call, to replay on tao's builder at #build.
-      private def record: (Symbol name, String | bool | [Symbol, Array[Float]] argument) -> self
-    end
-
-    class Window
-      @native: Native::Window
-
-      def initialize: (Native::Window native) -> void
-
-      # Refuses a copy, since tao's `Window` is not `Clone`.
-      private def initialize_copy: (Window original) -> bot
-
-      # The window from tao's answer to a build, or OsError for tao's
-      # error; given a block, the block's answer, with the window dropped
-      # when it ends.
-      private def self.built: (([:Ok, Native::Window] | [:Err, String, String]) answer) -> Window
-                            | [T] (([:Ok, Native::Window] | [:Err, String, String]) answer) { (Window window) -> T } -> T
-    end
-
-    class OsError
-      @debug: String
-
-      private def self.new: (String message, String debug) -> instance
-      def initialize: (String message, String debug) -> void
     end
 
     module ElementState
@@ -580,9 +502,6 @@ module Ferro
     class EventLoopWindowTarget
       private def self.new: (Native::EventLoopWindowTarget native_target) -> instance
       def initialize: (Native::EventLoopWindowTarget native_target) -> void
-
-      # The native target, which WindowBuilder#build hands tao.
-      private attr_reader native_target: Native::EventLoopWindowTarget
     end
 
     class EventLoop

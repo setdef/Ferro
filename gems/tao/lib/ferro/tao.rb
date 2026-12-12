@@ -23,13 +23,9 @@ require_relative "tao/native_key_code"
 require_relative "tao/key_code"
 require_relative "tao/raw_key_event"
 require_relative "tao/device_event"
-require_relative "tao/window_id"
-require_relative "tao/window_event"
 require_relative "tao/event"
 require_relative "tao/event_loop"
 require_relative "tao/dpi"
-require_relative "tao/os_error"
-require_relative "tao/window"
 require_relative "tao/internal/data_members"
 
 module Ferro

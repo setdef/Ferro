@@ -17,16 +17,12 @@
 use std::time::{Duration, Instant};
 
 use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
-use tao::event::{
-    DeviceEvent, DeviceId, ElementState, Event, RawKeyEvent, StartCause, WindowEvent,
-};
+use tao::event::{DeviceEvent, DeviceId, ElementState, Event, RawKeyEvent, StartCause};
 use tao::event_loop::ControlFlow;
-use tao::window::WindowId;
 
 use crate::device::NativeDeviceId;
 use crate::event_loop::UserEvent;
 use crate::keyboard;
-use crate::window::NativeWindowId;
 
 /// std's panic text for an `Instant` past its range, which `Instant + Duration`
 /// panics with (library/std/src/time.rs, `impl Add<Duration> for Instant`).
@@ -119,17 +115,11 @@ pub fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
 /// The name of an `Event` variant no Ruby class stands for yet.
 const fn unbound(event: &Event<'_, UserEvent>) -> &'static str {
     match event {
+        Event::WindowEvent { .. } => "WindowEvent",
+        Event::RedrawRequested(_) => "RedrawRequested",
         Event::Opened { .. } => "Opened",
         _ => "this",
     }
-}
-
-/// A variant's name, the start of its `Debug` text.
-fn variant_name(debug: &str) -> &str {
-    debug
-        .split(|character: char| !character.is_alphanumeric())
-        .next()
-        .unwrap_or(debug)
 }
 
 /// `NotImplementedError` for an item of tao's the gem does not bind yet.
@@ -217,76 +207,6 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
     Ok(tagged(ruby, name, &fields))
 }
 
-/// A `WindowEvent` (tao 0.38.0 `src/event.rs:310-511`): its name, two
-/// Integers, a flag, a device id, and tao's `Debug` text, or
-/// `NotImplementedError` for a variant the gem does not bind yet.
-fn window_event(ruby: &Ruby, event: &WindowEvent<'_>) -> Result<Value, Error> {
-    let debug = format!("{event:?}");
-    let zero = ruby.into_value(0);
-    let nil = ruby.qnil().as_value();
-    let no = ruby.qfalse().as_value();
-    let unit = [zero, zero, no, nil];
-    let fields = match event {
-        WindowEvent::Resized(size) => [
-            ruby.into_value(size.width),
-            ruby.into_value(size.height),
-            no,
-            nil,
-        ],
-        WindowEvent::Moved(position) => [
-            ruby.into_value(position.x),
-            ruby.into_value(position.y),
-            no,
-            nil,
-        ],
-        WindowEvent::Focused(focused) => [zero, zero, ruby.into_value(*focused), nil],
-        WindowEvent::CursorEntered { device_id } | WindowEvent::CursorLeft { device_id } => {
-            [zero, zero, no, ruby.into_value(NativeDeviceId(*device_id))]
-        }
-        WindowEvent::CloseRequested
-        | WindowEvent::Destroyed
-        | WindowEvent::Started
-        | WindowEvent::Suspended
-        | WindowEvent::Resumed
-        | WindowEvent::Stopped
-        | WindowEvent::HoveredFileCancelled
-        | WindowEvent::DecorationsClick => unit,
-        _ => {
-            return Err(not_bound(
-                ruby,
-                &format!("WindowEvent::{}", variant_name(&debug)),
-            ))
-        }
-    };
-    let array = ruby.ary_new_capa(fields.len() + 2);
-    // Pushing onto a new Array of our own cannot fail: it is not frozen.
-    let _ = array.push(ruby.to_symbol(variant_name(&debug)));
-    for field in fields {
-        let _ = array.push(field);
-    }
-    let _ = array.push(ruby.str_new(&debug));
-    Ok(array.as_value())
-}
-
-/// A window's part of an `Event`: the window id, its `WindowEvent` or
-/// `nil`, and tao's `Debug` text of the whole event.
-fn window(
-    ruby: &Ruby,
-    whole: &Event<'_, UserEvent>,
-    window_id: WindowId,
-    event: Option<&WindowEvent<'_>>,
-) -> Result<Value, Error> {
-    let array = ruby.ary_new_capa(3);
-    // Pushing onto a new Array of our own cannot fail: it is not frozen.
-    let _ = array.push(ruby.into_value(NativeWindowId(window_id)));
-    let _ = array.push(match event {
-        Some(event) => window_event(ruby, event)?,
-        None => ruby.qnil().as_value(),
-    });
-    let _ = array.push(ruby.str_new(&format!("{whole:?}")));
-    Ok(array.as_value())
-}
-
 /// An `Event::DeviceEvent`'s device id, event, and tao's `Debug` text of
 /// the whole event.
 fn device(
@@ -312,19 +232,19 @@ pub fn event(ruby: &Ruby, event: &Event<'_, UserEvent>, now: Instant) -> Result<
         Event::NewEvents(cause) => tagged(
             ruby,
             "NewEvents",
-            &[start_cause(ruby, *cause, now), no, nil, nil],
+            &[start_cause(ruby, *cause, now), no, nil],
         ),
-        Event::UserEvent(()) => tagged(ruby, "UserEvent", &[nil, no, nil, nil]),
-        Event::MainEventsCleared => tagged(ruby, "MainEventsCleared", &[nil, no, nil, nil]),
-        Event::RedrawEventsCleared => tagged(ruby, "RedrawEventsCleared", &[nil, no, nil, nil]),
-        Event::LoopDestroyed => tagged(ruby, "LoopDestroyed", &[nil, no, nil, nil]),
+        Event::UserEvent(()) => tagged(ruby, "UserEvent", &[nil, no, nil]),
+        Event::MainEventsCleared => tagged(ruby, "MainEventsCleared", &[nil, no, nil]),
+        Event::RedrawEventsCleared => tagged(ruby, "RedrawEventsCleared", &[nil, no, nil]),
+        Event::LoopDestroyed => tagged(ruby, "LoopDestroyed", &[nil, no, nil]),
         Event::Reopen {
             has_visible_windows,
             ..
         } => tagged(
             ruby,
             "Reopen",
-            &[nil, ruby.into_value(*has_visible_windows), nil, nil],
+            &[nil, ruby.into_value(*has_visible_windows), nil],
         ),
         Event::DeviceEvent {
             device_id,
@@ -333,26 +253,7 @@ pub fn event(ruby: &Ruby, event: &Event<'_, UserEvent>, now: Instant) -> Result<
         } => tagged(
             ruby,
             "DeviceEvent",
-            &[nil, no, device(ruby, event, *device_id, device_event)?, nil],
-        ),
-        Event::WindowEvent {
-            window_id,
-            event: window_event,
-            ..
-        } => tagged(
-            ruby,
-            "WindowEvent",
-            &[
-                nil,
-                no,
-                nil,
-                window(ruby, event, *window_id, Some(window_event))?,
-            ],
-        ),
-        Event::RedrawRequested(window_id) => tagged(
-            ruby,
-            "RedrawRequested",
-            &[nil, no, nil, window(ruby, event, *window_id, None)?],
+            &[nil, no, device(ruby, event, *device_id, device_event)?],
         ),
         other => return Err(not_bound(ruby, &format!("Event::{}", unbound(other)))),
     })
@@ -420,45 +321,6 @@ mod tests {
         let now = Instant::now();
         assert_eq!(offset(now + Duration::from_nanos(1_500), now), 1_500);
         assert_eq!(offset(now, now + Duration::from_millis(2)), -2_000_000);
-    }
-
-    /// The `Debug` texts that `lib/ferro/tao/window_event.rb` and
-    /// `event.rb` build in Ruby for the variants a caller can make.
-    #[test]
-    fn the_window_event_texts_the_ruby_side_copies_are_taos() {
-        use tao::dpi::{PhysicalPosition, PhysicalSize};
-        use tao::event::{DeviceId, Event, WindowEvent};
-        use tao::window::WindowId;
-        assert_eq!(
-            format!("{:?}", WindowEvent::Resized(PhysicalSize::new(800, 600))),
-            "Resized(PhysicalSize { width: 800, height: 600 })"
-        );
-        assert_eq!(
-            format!("{:?}", WindowEvent::Moved(PhysicalPosition::new(-8, 30))),
-            "Moved(PhysicalPosition { x: -8, y: 30 })"
-        );
-        assert_eq!(format!("{:?}", WindowEvent::Focused(true)), "Focused(true)");
-        assert_eq!(format!("{:?}", WindowEvent::Destroyed), "Destroyed");
-        // SAFETY: as `device_id_dummy` in device.rs: the dummy is only
-        // formatted, never passed to tao.
-        #[allow(unsafe_code)]
-        let device_id = unsafe { DeviceId::dummy() };
-        assert_eq!(
-            format!("{:?}", WindowEvent::CursorEntered { device_id }),
-            format!("CursorEntered {{ device_id: {device_id:?} }}")
-        );
-        assert_eq!(
-            format!("{:?}", WindowEvent::CursorLeft { device_id }),
-            format!("CursorLeft {{ device_id: {device_id:?} }}")
-        );
-        // SAFETY: as `window_id_dummy` in window.rs: the dummy is only
-        // formatted, never passed to tao.
-        #[allow(unsafe_code)]
-        let window_id = unsafe { WindowId::dummy() };
-        assert_eq!(
-            format!("{:?}", Event::<()>::RedrawRequested(window_id)),
-            format!("RedrawRequested({window_id:?})")
-        );
     }
 
     #[test]

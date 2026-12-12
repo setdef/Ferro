@@ -19,8 +19,7 @@ module Ferro
   # [Tauri](https://tauri.app/) builds its windows on, which gives all
   # three one API, under the names tao gives them.
   #
-  # The gem binds tao a part at a time. This release binds the event loop
-  # and the start of its windows:
+  # The gem binds tao a part at a time. This release binds the event loop:
   #
   # - EventLoop runs the loop on the main thread, and EventLoopBuilder
   #   builds one.
@@ -34,13 +33,9 @@ module Ferro
   #   or exit.
   # - Dpi holds positions and sizes in physical and logical pixels, and
   #   converts between them at a scale factor.
-  # - Window is a window on the screen, which WindowBuilder opens, and
-  #   WindowId tells windows apart. WindowEvent is what happened to one,
-  #   and OsError is the system's refusal to open one.
   #
-  # Most of a window's settings and methods, the window events for the
-  # keyboard and the mouse's motion and buttons, and the device events
-  # for a mouse wheel and a key are not bound yet.
+  # tao's windows, their events, and the device events for a mouse wheel
+  # and a key are not bound yet.
   #
   # ### Threads and the GVL
   #
@@ -51,8 +46,8 @@ module Ferro
   # ### Exceptions
   #
   # - `ThreadError`, with tao's text, from EventLoop.new on a thread other
-  #   than the main one, and from a loop or a window used on a thread
-  #   other than its own.
+  #   than the main one, and from a loop used on a thread other than its
+  #   own.
   # - Ferro::Tao::Error, as `tao panicked: ` and Rust's text, where tao
   #   panics, such as on Linux with no display.
   # - What the loop's block raises, from EventLoop#run_return, once the loop
@@ -60,9 +55,7 @@ module Ferro
   # - `NotImplementedError` from EventLoop#run_return, where tao hands the
   #   loop an event the gem does not bind yet.
   # - `RuntimeError` for a loop used while it runs, and `IOError` for one
-  #   EventLoop#run used up, and for a window Window#drop dropped.
-  # - Ferro::Tao::OsError from WindowBuilder#build and Window.new, where
-  #   the system refuses a window.
+  #   EventLoop#run used up.
   #
   # ### Coming from Rust
   #
@@ -73,8 +66,6 @@ module Ferro
   # | `*control_flow = ControlFlow::Wait;` | the block answers `ControlFlow::Wait` |
   # | `EventLoopExtRunReturn::run_return` | `EventLoop#run_return` |
   # | `Deref<Target = EventLoopWindowTarget>` | `EventLoop < EventLoopWindowTarget` |
-  # | `WindowBuilder::new().with_title("Inbox").build(&event_loop)?` | `WindowBuilder.new.with_title("Inbox").build(event_loop)` |
-  # | `drop(window)`, or the end of the window's scope | `window.drop`, or the end of `build`'s block |
   # | `Instant` | a Float of seconds on the monotonic clock |
   # | `std::process::exit` at the end of `run` | Ruby's `exit` |
   # | a panic | Ferro::Tao::Error, or `ThreadError` for the wrong thread |
