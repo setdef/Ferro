@@ -247,6 +247,27 @@ class TestRbsParity < Minitest::Test
     end
   end
 
+  # A module that refines a class and its singleton class, as one Rust
+  # trait impl gives a Ruby class both class and instance methods, holds
+  # each method in the refinements of one kind, and needs it in each
+  # refinement of that kind.
+  def test_a_refined_method_must_be_in_every_refinement_of_its_kind
+    source = "module RbsParityFixture::RefinedKinds\n  refine String.singleton_class do\n    def made\n      new\n    end\n  end\n\n" \
+      "  refine Symbol.singleton_class do\n    def made\n      :made\n    end\n  end\n\n" \
+      "  refine String do\n    def doubled\n      self * 2\n    end\n  end\n\n" \
+      "  refine Symbol do\n    def doubled\n      self\n    end\n\n    def tripled\n      self\n    end\n  end\nend\n"
+    with_fixture(:RefinedKinds, source) do
+      rbs = "#{FAITHFUL}\nmodule RbsParityFixture::RefinedKinds\n  def made: () -> untyped\n  def doubled: () -> untyped\nend\n"
+
+      assert_equal [
+        "RbsParityFixture::RefinedKinds#tripled: public in the refinement of Symbol in lib/ but has no signature",
+      ], violations(rbs)
+      assert_equal [
+        "RbsParityFixture::RefinedKinds#tripled: declared in sig/ but not defined in the refinement of String in lib/",
+      ], violations(rbs.sub("def doubled: () -> untyped", "def doubled: () -> untyped\n  def tripled: () -> untyped"))
+    end
+  end
+
   def test_a_private_refined_method_declared_public_is_flagged
     source = "module RbsParityFixture::RefinedPrivately\n  refine Integer do\n    private def doubled\n      self * 2\n    end\n  end\nend\n"
     with_fixture(:RefinedPrivately, source) do

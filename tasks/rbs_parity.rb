@@ -34,7 +34,9 @@ require "rbs"
 # holds them: each public method of each refinement needs a signature on
 # that module. RBS cannot say which refinement a method belongs to, so a
 # declared method must be defined in every refinement the module holds,
-# with the declared visibility and arguments.
+# with the declared visibility and arguments; in a module that refines
+# classes and singleton classes alike, in every refinement of the kind that
+# holds it.
 #
 # A module or class that only a native or internal signature file declares
 # is one a gem keeps to itself: the extension's Native module, a class
@@ -350,9 +352,13 @@ class RbsParity
   end
 
   # A method declared on a module of refinements must be defined in each
-  # one, since RBS cannot say which it belongs to.
+  # one, since RBS cannot say which it belongs to. A module that refines
+  # classes and singleton classes alike, as one Rust trait impl gives a Ruby
+  # class both class and instance methods, holds a method in the
+  # refinements of one kind, so it must be in each refinement of every kind
+  # that defines it.
   private def check_refined(target, label, name, declaration)
-    target.refinements.flat_map do |refinement|
+    refinements_of_kinds_holding(target, name).flat_map do |refinement|
       actual = refined_visibility(refinement, name)
       next [[label, "declared in sig/ but not defined in #{refinement_label(refinement)} in lib/"]] unless actual
 
@@ -363,6 +369,13 @@ class RbsParity
       end
       problems + arity_problems(label, Shape.from_parameters(refinement.instance_method(name).parameters), declaration)
     end
+  end
+
+  # The refinements of +target+ of each kind, a class's or a singleton
+  # class's, that has one defining +name+.
+  private def refinements_of_kinds_holding(target, name)
+    kinds = target.refinements.group_by { |refinement| refinement.target.singleton_class? }.values
+    kinds.select { |refinements| refinements.any? { |refinement| refined_visibility(refinement, name) } }.flatten
   end
 
   # The visibility of +name+ in +refinement+ itself, or +nil+.
