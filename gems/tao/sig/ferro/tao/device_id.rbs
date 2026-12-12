@@ -1,0 +1,149 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: DeviceId's docs from tao 0.38.0 src/event.rs:698-716
+    #++
+
+    # Which input device an event came from.
+    #
+    # A program that reads raw input, such as a game that turns mouse
+    # motion into a camera's turn, may have several mice or keyboards
+    # attached, and needs to tell their events apart. Each Event::DeviceEvent
+    # carries the DeviceId of the device it came from, so a program can
+    # keep state per device, in a Hash keyed by the DeviceId.
+    #
+    # Identifier of an input device.
+    #
+    # Whenever you receive an event arising from a particular input device,
+    # this event contains a `DeviceId` which identifies its origin. Note
+    # that devices may be virtual (representing an on-screen cursor and
+    # keyboard focus) or physical. Virtual devices typically aggregate
+    # inputs from multiple physical devices.
+    #
+    # tao gives each system's id: Windows' raw input handle of the device,
+    # and on Linux and macOS one id for every device, since tao 0.38.0
+    # reports no other there.
+    #
+    # A DeviceId is frozen, compares with `==`, `eql?`, `hash`, and `<=>` as
+    # tao's derived `PartialEq`, `Eq`, `Hash`, and `Ord` do, and `dup`
+    # answers the DeviceId itself, since tao's type is `Copy`. Only tao and
+    # DeviceId.dummy make one.
+    #
+    # tao's [`DeviceId`](https://docs.rs/tao/0.38.0/tao/event/struct.DeviceId.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Examples
+    #
+    #     counts = Hash.new(0)
+    #     event_loop.run_return do |event|
+    #       counts[event.device_id] += 1 if event in Ferro::Tao::Event::DeviceEvent
+    #       Ferro::Tao::ControlFlow::Exit
+    #     end
+    class DeviceId
+      include Comparable
+
+      # Returns a dummy `DeviceId`, useful for unit testing. The only
+      # guarantee made about the return value of this function is that it
+      # will always be equal to itself and to future values returned by
+      # this function. No other guarantees are made. This may be equal to a
+      # real `DeviceId`.
+      #
+      # tao marks `dummy` unsafe, since passing its value into a tao
+      # function is undefined behavior. No method of the gem passes a
+      # DeviceId to tao, so in Ruby it is an ordinary method.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceId.dummy == Ferro::Tao::DeviceId.dummy # => true
+      def self.dummy: () -> DeviceId
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # The order of tao's derived `Ord`: -1, 0, or 1, and `nil` for an
+      # `other` that is not a DeviceId.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceId.dummy <=> Ferro::Tao::DeviceId.dummy # => 0
+      def <=>: (Object other) -> Integer?
+
+      # Whether `other` is a DeviceId of the same device, as tao's derived
+      # `PartialEq` says.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceId.dummy == Ferro::Tao::DeviceId.dummy # => true
+      def ==: (Object other) -> bool
+
+      # The same as #==, since tao derives `Eq` and `Hash`, so a DeviceId
+      # works as a Hash key.
+      #
+      # ### Example
+      #
+      #     { Ferro::Tao::DeviceId.dummy => 1 }[Ferro::Tao::DeviceId.dummy] # => 1
+      def eql?: (Object other) -> bool
+
+      # A hash of tao's derived `Hash`, the same for equal ids.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceId.dummy.hash == Ferro::Tao::DeviceId.dummy.hash # => true
+      def hash: () -> Integer
+
+      # The greater of the receiver and `other`, as `Ord::max` answers it:
+      # `other` itself when the two are equal, where `[a, b].max` would
+      # answer `a`. Raises `TypeError` for an `other` that is not a
+      # DeviceId.
+      #
+      # ### Example
+      #
+      #     id = Ferro::Tao::DeviceId.dummy
+      #     other = Ferro::Tao::DeviceId.dummy
+      #     id.max(other).equal?(other) # => true
+      def max: (DeviceId other) -> DeviceId
+
+      # The lesser of the receiver and `other`, as `Ord::min` answers it:
+      # the receiver when the two are equal. Raises `TypeError` for an
+      # `other` that is not a DeviceId.
+      #
+      # ### Example
+      #
+      #     id = Ferro::Tao::DeviceId.dummy
+      #     id.min(Ferro::Tao::DeviceId.dummy).equal?(id) # => true
+      def min: (DeviceId other) -> DeviceId
+
+      # The receiver, since tao's `DeviceId` is `Copy`.
+      #
+      # ### Example
+      #
+      #     id = Ferro::Tao::DeviceId.dummy
+      #     id.dup.equal?(id) # => true
+      def dup: () -> self
+
+      # The receiver, since tao's `DeviceId` is `Copy`; `freeze: false`
+      # raises `ArgumentError`, as it does for an Integer.
+      #
+      # ### Example
+      #
+      #     id = Ferro::Tao::DeviceId.dummy
+      #     id.clone.equal?(id) # => true
+      def clone: (?freeze: bool?) -> self
+
+      # tao's `Debug` text.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceId.dummy.debug # => "DeviceId(DeviceId(0))" on Linux and Windows
+      def debug: () -> String
+    end
+  end
+end

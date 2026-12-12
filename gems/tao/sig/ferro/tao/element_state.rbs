@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: ElementState's docs from tao 0.38.0 src/event.rs:985-992
+    #++
+
+    # Whether a key or button went down or came up.
+    #
+    # An input event for a key or a mouse button tells a program which
+    # one changed, and the program also needs to know which way, to start
+    # an action on the press and end it on the release. DeviceEvent::Button
+    # carries an ElementState for that.
+    #
+    # Describes the input state of a key.
+    #
+    # Each variant is one frozen value, which `dup` answers itself, since
+    # tao's type is `Copy`, and `==`, `eql?`, and `hash` compare by
+    # variant, as tao's derived `PartialEq`, `Eq`, and `Hash` do.
+    #
+    # tao's [`ElementState`](https://docs.rs/tao/0.38.0/tao/event/enum.ElementState.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Example
+    #
+    #     case event
+    #     in Ferro::Tao::DeviceEvent::Button(state: Ferro::Tao::ElementState::Pressed) then "down"
+    #     in Ferro::Tao::DeviceEvent::Button(state: Ferro::Tao::ElementState::Released) then "up"
+    #     end
+    module ElementState
+      @name: Symbol
+
+      # The key or button went down.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::ElementState::Pressed.debug # => "Pressed"
+      Pressed: ElementState
+
+      # The key or button came up.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::ElementState::Released.debug # => "Released"
+      Released: ElementState
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::ElementState::Pressed.debug # => "Pressed"
+      def debug: () -> String
+
+      # The receiver, since tao's `ElementState` is `Copy`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::ElementState::Pressed.dup.equal?(Ferro::Tao::ElementState::Pressed) # => true
+      def dup: () -> self
+
+      # The receiver, since tao's `ElementState` is `Copy`; `freeze: false`
+      # raises `ArgumentError`, as it does for an Integer.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::ElementState::Pressed.clone.equal?(Ferro::Tao::ElementState::Pressed) # => true
+      def clone: (?freeze: bool?) -> self
+    end
+  end
+end

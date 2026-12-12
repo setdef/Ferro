@@ -73,6 +73,9 @@ install the gem, what it runs on, and how to use it.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.
+- [ferro-tao](gems/tao/README.rdoc) binds [tao](https://docs.rs/tao):
+  open windows on Linux, macOS, and Windows, and run the event loop that
+  delivers what happens to them.
 - [ferro-time](gems/time/README.rdoc) binds
   [time](https://docs.rs/time): parse, format, and compute dates, times
   of day, UTC offsets, and durations by the time crate's rules.

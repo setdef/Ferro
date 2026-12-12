@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    module Native
+      PLATFORM: :linux | :macos | :windows
+
+      def self.event_loop_new: () -> EventLoop
+      def self.control_flow_debug: (ControlFlow::raw raw) -> String
+      def self.device_id_dummy: () -> DeviceId
+
+      class DeviceId
+        def eql: (DeviceId other) -> bool
+        def cmp: (DeviceId other) -> Integer
+        def hash: () -> Integer
+        def debug: () -> String
+      end
+
+      class EventLoop
+        def window_target: () -> EventLoopWindowTarget
+        def run_return: (^(Event::raw event, ControlFlow::raw control_flow) -> ControlFlow::raw handler) -> Integer
+        def consume: () -> void
+        def debug: () -> String
+      end
+
+      class EventLoopWindowTarget
+        def debug: () -> String
+      end
+    end
+  end
+end

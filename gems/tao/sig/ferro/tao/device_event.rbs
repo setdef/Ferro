@@ -1,0 +1,197 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: DeviceEvent's docs from tao 0.38.0 src/event.rs:718-770
+    #++
+
+    # Raw input from a device, apart from any window: a mouse that moved, a
+    # button pressed, a device plugged in.
+    #
+    # A window's events say what happened to the window, such as where the
+    # cursor is over it, and the system shapes them: it accelerates the
+    # cursor and stops at the screen's edge. A program such as a game that
+    # turns mouse motion into a camera's turn needs the motion itself.
+    # Event::DeviceEvent hands the block a DeviceEvent, with the DeviceId it
+    # came from.
+    #
+    # Represents raw hardware events that are not associated with any
+    # particular window.
+    #
+    # Useful for interactions that diverge significantly from a
+    # conventional 2D GUI, such as 3D camera or first-person game controls.
+    # Many physical actions, such as mouse movement, can produce both
+    # device and window events. Because window events typically arise from
+    # virtual devices (corresponding to GUI cursors and keyboard focus) the
+    # device IDs may not match.
+    #
+    # Note that these events are delivered regardless of input focus.
+    #
+    # On Windows, tao asks the system for raw input when it builds an event
+    # loop, and the system answers with an `Added` for each mouse and
+    # keyboard attached, so a loop's first turn there has them.
+    #
+    # ferro-tao binds tao's device events a part at a time. The variants of
+    # this release are `Added`, `Removed`, `MouseMotion`, `Motion`,
+    # `Button`, and `Text`. tao's `MouseWheel` and `Key` are not bound yet:
+    # when tao hands the loop one, the loop ends, and EventLoop#run_return
+    # raises `NotImplementedError` naming it.
+    #
+    # Each value is frozen and compares with `==` by variant and fields, as
+    # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
+    # since tao derives no `Hash` for it. tao marks the struct variants
+    # `#[non_exhaustive]`, so only tao builds one, and their `new` is
+    # private.
+    #
+    # tao's [`DeviceEvent`](https://docs.rs/tao/0.38.0/tao/event/enum.DeviceEvent.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Example
+    #
+    #     include Ferro::Tao
+    #     event_loop.run_return do |event|
+    #       case event
+    #       in Event::DeviceEvent(event: DeviceEvent::MouseMotion => motion) then p motion.delta
+    #       in Event::DeviceEvent(event: DeviceEvent::Added, device_id:) then puts "#{device_id.debug} attached"
+    #       else
+    #       end
+    #       ControlFlow::Poll
+    #     end
+    module DeviceEvent
+      @name: Symbol
+      @debug: String?
+
+      # A device was attached.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceEvent::Added.debug # => "Added"
+      Added: DeviceEvent
+
+      # A device was detached.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceEvent::Removed.debug # => "Removed"
+      Removed: DeviceEvent
+
+      # Change in physical position of a pointing device.
+      #
+      # This represents raw, unfiltered physical motion. Not to be confused
+      # with `WindowEvent::CursorMoved`.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::DeviceEvent::MouseMotion(delta: [x, y]) then turn_camera(x, y)
+      #     end
+      class MouseMotion
+        include Record[{ delta: [Float, Float] }]
+
+        # (x, y) change in position in unspecified units.
+        #
+        # Different devices may use different units.
+        #
+        # tao's field is a tuple, so the reader answers a new Array of the
+        # two each time, which the caller may change.
+        #
+        # ### Example
+        #
+        #     x, y = motion.delta
+        def delta: () -> [Float, Float]
+      end
+
+      # Motion on some analog axis. This event will be reported for all
+      # arbitrary input devices that tao supports on this platform,
+      # including mouse devices. If the device is a mouse device then this
+      # will be reported alongside the MouseMotion event.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::DeviceEvent::Motion(axis: 0, value:) then value
+      #     end
+      class Motion
+        include Record[{ axis: Integer, value: Float }]
+
+        # Identifier for a specific analog axis on some device, an Integer
+        # in tao's `u32` range.
+        #
+        # ### Example
+        #
+        #     motion.axis # => 0
+        def axis: () -> Integer
+
+        # How far the axis moved.
+        #
+        # ### Example
+        #
+        #     motion.value # => -2.0
+        def value: () -> Float
+      end
+
+      # A button on a device went down or came up.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::DeviceEvent::Button(button: 1, state: Ferro::Tao::ElementState::Pressed) then "the first button"
+      #     end
+      class Button
+        include Record[{ button: Integer, state: ElementState }]
+
+        # Identifier for a specific button on some device, an Integer in
+        # tao's `u32` range.
+        #
+        # ### Example
+        #
+        #     button.button # => 1
+        def button: () -> Integer
+
+        # Whether the button went down or came up.
+        #
+        # ### Example
+        #
+        #     button.state # => Ferro::Tao::ElementState::Pressed
+        def state: () -> ElementState
+      end
+
+      # A character a device produced.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::DeviceEvent::Text(codepoint:) then print codepoint
+      #     end
+      class Text
+        include Record[{ codepoint: String }]
+
+        # The character, tao's `char`, as a String of one character.
+        #
+        # ### Example
+        #
+        #     text.codepoint # => "a"
+        def codepoint: () -> String
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text, taken when tao hands the event over, since
+      # nothing outside tao can build the struct variants again to format
+      # them.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::DeviceEvent::Added.debug # => "Added"
+      def debug: () -> String
+    end
+  end
+end
