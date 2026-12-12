@@ -18,8 +18,9 @@ Ruby holds the public API, and the extension a private `Native` module
 with three functions that take the regular expression type, `parse`,
 `pattern_from`, and `parse_constructor_string`, four more that reach
 `quirks::EcmaRegexp`, four that reach the `RegExp` impl for
-`regex::Regex`, the `parser` module's, and three wrapped classes:
-`Native::Pattern`, which holds a compiled `UrlPattern<regex::Regex>` or
+`regex::Regex`, the `parser` module's, `error_std`, which asks the
+crate's `Error` for what std's `Error` trait answers, and three wrapped
+classes: `Native::Pattern`, which holds a compiled `UrlPattern<regex::Regex>` or
 `UrlPattern<EcmaRegexp>`, `Native::CallerPattern`, which holds a
 `UrlPattern<Held>` of a caller's own class, and the public
 `Quirks::EcmaRegexp`. Each of those three functions takes the regular
@@ -55,6 +56,7 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `UrlPatternInit#base_url` and `UrlPatternMatchInput::Url`, which hold a `url::Url` | a `Ferro::Url::Url`, recognized by its class's name and crossing as its text; the gem depends on ferro-url, and a test fails when the two lock different versions of url | the crate's own API names url's type, so a Rust caller always has url; ferro-url binds it |
 | `Error::Url(url::ParseError)` | the payload is the matching `Ferro::Url::ParseError` | the same reason |
 | the payloads of `Error::Tokenizer` and `Error::Parser`, public types in the private modules `error` and `tokenizer` | serde's default form: `:InvalidName`, `{InvalidRegex: "..."}`, `{DuplicateName: "a"}`, `{ExpectedToken: [:Close, :End, ""]}`, with `TokenType` as Symbols | the hidden-item row says a value the API hands out is bound by what the gem answers for it; the Rust `Debug` text is the one fact reachable, and `native/lib.rs` parses it |
+| std's `Error` on `Error` (`src/error.rs:35`), an empty impl | `description` and `source` on `Error`, which every variant inherits, answered by `Native.error_std` from the crate's own `Error::BaseUrlRequired` | the impl is one for all six variants, and `Tokenizer` and `Parser` hold types that sit in private modules, so no code outside the crate can build one; a Rust test drives all six, the last two as the crate's own refusals, and fails if a release makes one answer differently. `cause` is Ruby's, as the std `Error` row has it |
 | serde's `Serialize` and `Deserialize` on `UrlPatternOptions`, `RegexSyntax`, and the `quirks` types | dropped | they reach only Rust's serde, as in ferro-url and ferro-usage_lib |
 | `regex::Regex` as a type argument, the default `R` | `String`, the class of the values that stand for a `Regex` | the type-parameter row gives the class whose instances implement the trait, and a `Regex` is its pattern String |
 | the `RegExp` impl for `regex::Regex` (`src/regexp.rs:23-47`) | `RegExp`, a module of refinements: `String.syntax` and `String.parse` refine String's singleton class, and `String#matches` and `#pattern_string` refine String, each compiling the text into the crate's `Regex` for each call; text that does not compile raises `ArgumentError`, as a component's does | see "The trait's methods on a String" |

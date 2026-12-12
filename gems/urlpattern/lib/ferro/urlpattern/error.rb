@@ -27,6 +27,19 @@ module Ferro
         const_get(variant, false).new(*fields)
       end
 
+      def description
+        warn("#{self.class}#description is deprecated: use the Display impl or to_string()", uplevel: 1, category: :deprecated)
+        std_answers.first
+      end
+
+      def source
+        std_answers[1]
+      end
+
+      private def std_answers
+        Native.error_std
+      end
+
       class BaseUrlRequired < Error
         def initialize(message = "a relative input without a base URL is not valid")
           super

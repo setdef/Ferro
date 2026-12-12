@@ -73,6 +73,7 @@ module Ferro
       def self.inner_matcher_debug: (inner_parts inner) -> String
       def self.matcher_debug: (matcher_parts matcher) -> String
       def self.debug_string: (String text) -> String
+      def self.error_std: () -> [String, nil]
       def self.parser_options_debug: (options_parts options) -> String
       def self.part_debug: (part_parts part) -> String
       def self.parse: (UrlPattern::regexp_class regexp, init_parts init, String syntax, bool ignore_case) -> [compiled, Array[component_parts]]

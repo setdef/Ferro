@@ -160,6 +160,12 @@ module Ferro
       def initialize: (Symbol name) -> void
     end
 
+    class Error
+      # What std's `Error` answers for the error, as the native layer reads
+      # it from the crate's value.
+      private def std_answers: () -> [String, nil]
+    end
+
     class Part < Data
       private def self.from_native: (Native::part_parts parts) -> Part
     end

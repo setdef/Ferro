@@ -113,6 +113,7 @@ macro_rules! ary {
 }
 
 mod quirks;
+mod std_error;
 
 /// `Ferro::Urlpattern`.
 fn gem(ruby: &Ruby) -> Result<RModule, Error> {
@@ -1508,6 +1509,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("regex_matches", function!(regex_matches, 2))?;
     native.define_singleton_method("regex_pattern_string", function!(regex_pattern_string, 1))?;
     quirks::define(native)?;
+    std_error::define(native)?;
     let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
     pattern.define_method("test", method!(NativePattern::test, 1))?;
     pattern.define_method("exec", method!(NativePattern::exec, 1))?;

@@ -57,6 +57,40 @@ module Ferro
       # The exception for a variant a native call reports.
       def self.from_native: (String variant, Native::error_payload payload) -> Error
 
+      # Deprecated: use #to_s, which is Rust's `Display` text. Answers the text
+      # std's `Error::description` answers for the error, `"description() is
+      # deprecated; use Display"`, which says nothing of what went wrong. It is
+      # the same for every variant, and for an Error you make with `new`.
+      #
+      # Rust deprecated `description` in 1.42.0, with the note "use the Display
+      # impl or to_string()", and urlpattern's impl keeps the trait's default
+      # ([src/error.rs:35](https://docs.rs/crate/urlpattern/0.6.0/source/src/error.rs#35)).
+      # The native layer asks the crate's value. Calling it warns, with the
+      # note, when `Warning[:deprecated]` is on.
+      #
+      # Mirrors std's [`Error::description`](https://doc.rust-lang.org/std/error/trait.Error.html#method.description).
+      #
+      # ### Example
+      #
+      #     error = Ferro::Urlpattern::Error::BaseUrlRequired.new
+      #     error.description # => "description() is deprecated; use Display"
+      #     error.message # => "a relative input without a base URL is not valid"
+      def description: () -> String
+
+      # The error that caused this one, or `nil`. urlpattern's impl keeps the
+      # trait's default, which answers `None`, even for Error::Url, which
+      # holds another crate's error, so this is `nil`.
+      #
+      # Mirrors std's [`Error::source`](https://doc.rust-lang.org/std/error/trait.Error.html#method.source). It is not
+      # `Exception#cause`, which Ruby sets to the error that was being handled
+      # when this one was raised, and which the gem leaves as it is: Rust's
+      # deprecated `cause` on an exception is that method.
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::Error::BaseUrlRequired.new.source # => nil
+      def source: () -> nil
+
       # Raised for a pattern string without a protocol or a base URL, which
       # cannot say what URL it stands for. Mirrors `Error::BaseUrlRequired`.
       #
