@@ -467,27 +467,38 @@ fn version_debug(ruby: &Ruby, major: u64, minor: u64) -> Result<String, Error> {
     .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
 }
 
-/// What `miniver::Version`'s `FromStr` answers for `text`
-/// (`src/miniver.rs:17-29`). The type sits in a private module, so no Rust
-/// code outside notify-rust can name it, but inference reaches the impl
+/// What `read` makes of the `T` that `T`'s `FromStr` answers for `text`, or
+/// notify-rust's error. `miniver::Version`'s `FromStr`
+/// (`src/miniver.rs:17-29`) sits in a private module, so no Rust code
+/// outside notify-rust can name the type, but inference reaches the impl
 /// through a closure that answers a value of the type. The caller passes
 /// `|| *notify_rust::SPEC_VERSION` and this never calls it, so nothing reads
-/// `SPEC_VERSION`, whose first read asks the notification server.
-fn parse_like<T: std::str::FromStr>(_type_of: impl FnOnce() -> T, text: &str) -> Result<T, T::Err> {
-    text.parse()
+/// `SPEC_VERSION`, whose first read asks the notification server. It only
+/// parses text and reads no D-Bus, so it keeps the GVL.
+fn parse_then<T, R>(
+    ruby: &Ruby,
+    _type_of: impl FnOnce() -> T,
+    text: &str,
+    read: impl FnOnce(T) -> R,
+) -> Result<R, Error>
+where
+    T: std::str::FromStr<Err = notify_rust::error::Error>,
+{
+    let parsed =
+        capture(|| text.parse::<T>().map(read)).map_err(|panic| error::panicked(ruby, &panic))?;
+    parsed.map_err(|failure| error::notify_error(ruby, &failure))
 }
 
 /// `Native.version_from_str`: `[major, minor]` from `miniver::Version`'s
-/// `FromStr`, or notify-rust's `SpecVersion` or `Parse` error. It only parses
-/// text and reads no D-Bus, so it keeps the GVL.
+/// `FromStr`, or notify-rust's `SpecVersion` or `Parse` error.
 fn version_from_str(ruby: &Ruby, text: RString) -> Result<(u64, u64), Error> {
     let text = text.to_string()?;
-    let parsed = capture(|| {
-        parse_like(|| *notify_rust::SPEC_VERSION, &text)
-            .map(|version| (version.major, version.minor))
-    })
-    .map_err(|panic| error::panicked(ruby, &panic))?;
-    parsed.map_err(|failure| error::notify_error(ruby, &failure))
+    parse_then(
+        ruby,
+        || *notify_rust::SPEC_VERSION,
+        &text,
+        |version| (version.major, version.minor),
+    )
 }
 
 /// Defines the Linux classes and functions.
