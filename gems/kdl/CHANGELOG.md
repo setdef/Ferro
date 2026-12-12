@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
 ### Removed
 
 - The precompiled gems for Linux with musl, `x86_64-linux-musl` and `aarch64-linux-musl`, are no longer built, so a release has no gem file for either. On Linux with musl, as on Alpine, install the source gem, which compiles the extension and needs Rust and libclang.
@@ -144,7 +146,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.5.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.3.0
