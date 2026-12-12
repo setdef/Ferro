@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
 ### Removed
 
 - The precompiled gems for Linux with musl, `x86_64-linux-musl` and `aarch64-linux-musl`, are no longer built, so a release has no gem file for either. On Linux with musl, as on Alpine, install the source gem, which compiles the extension and needs Rust and libclang.
@@ -259,7 +261,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.11.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.12.0...HEAD
+[0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.12.0
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.11.0
 [0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.4
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.3
