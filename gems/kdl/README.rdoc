@@ -115,8 +115,8 @@ Ruby 4.1. This is what each way of installing needs:
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.95 or newer, libclang
-  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer,   nothing
-                                                     or with musl, as on Alpine; macOS on arm64
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+                                                     macOS on arm64
   Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
                    Ruby's master of 2026-12-08
                    (commit fa7fcd4952)
@@ -134,6 +134,9 @@ of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
 of Ruby's master that the gem holds no extension for, <tt>require
 "ferro/kdl"</tt> raises +LoadError+, which says to install the source
 gem. Every other Ruby installs from source.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+the source gem, which needs what the table's "From source" row lists.
 
 Running ferro-kdl needs no system library.
 

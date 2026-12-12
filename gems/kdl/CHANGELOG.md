@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Removed
+
+- The precompiled gems for Linux with musl, `x86_64-linux-musl` and `aarch64-linux-musl`, are no longer built, so a release has no gem file for either. On Linux with musl, as on Alpine, install the source gem, which compiles the extension and needs Rust and libclang.
+
 ## [0.5.0] - 2026-12-11
 
 ### Changed
