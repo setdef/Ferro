@@ -48,7 +48,7 @@ module Ferro
     #     using Ferro::Urlpattern::RegExp
     #
     #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/(\\d+)")
-    #     regexp = Ferro::Urlpattern::UrlPattern.parse(init).pathname.regexp
+    #     regexp = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.regexp
     #     regexp.matches("/users/7") # => ["7"]
     #     regexp.matches("/users/x") # => nil
     #

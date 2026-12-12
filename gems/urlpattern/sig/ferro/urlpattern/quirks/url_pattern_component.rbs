@@ -29,7 +29,7 @@ module Ferro
       # ### Example
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      #     component = Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname)
+      #     component = Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname)
       #     component.regexp_string # => "^/users(?:/([^/]+?))$"
       #     component.group_name_list # => ["id"]
       class UrlPatternComponent < Data
@@ -55,7 +55,7 @@ module Ferro
         # ### Examples
         #
         #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
-        #     component = Ferro::Urlpattern::UrlPattern.parse(init).pathname
+        #     component = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname
         #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(component).regexp_string # => "^/a$"
         #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(component.with(regexp: nil)).regexp_string # => ""
         def self.from: (Component component) -> instance
@@ -86,7 +86,7 @@ module Ferro
         # ### Example
         #
         #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).pattern_string
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname).pattern_string
         #     # => "/users/:id"
         attr_reader pattern_string: ::String
 
@@ -96,7 +96,7 @@ module Ferro
         # ### Example
         #
         #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
-        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).regexp_string
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname).regexp_string
         #     # => "^/a$"
         attr_reader regexp_string: ::String
 
@@ -105,7 +105,7 @@ module Ferro
         # ### Example
         #
         #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/a")
-        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).matcher.inner
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname).matcher.inner
         #     # => #<data Ferro::Urlpattern::Quirks::InnerMatcher::Literal literal="/a">
         attr_reader matcher: Matcher
 
@@ -115,7 +115,7 @@ module Ferro
         # ### Example
         #
         #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:b")
-        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname).group_name_list
+        #     Ferro::Urlpattern::Quirks::UrlPatternComponent.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname).group_name_list
         #     # => ["a", "b"]
         attr_reader group_name_list: Array[::String]
 

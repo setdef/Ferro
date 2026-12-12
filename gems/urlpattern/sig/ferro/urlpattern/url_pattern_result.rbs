@@ -28,7 +28,8 @@ module Ferro
     # ### Example
     #
     #     pattern = Ferro::Urlpattern::UrlPattern.parse(
-    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id"),
+    #       Ferro::Urlpattern::UrlPatternOptions.default
     #     )
     #     url = Ferro::Url::Url.parse("https://example.com/users/7")
     #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.groups
@@ -97,7 +98,8 @@ module Ferro
     # ### Example
     #
     #     pattern = Ferro::Urlpattern::UrlPattern.parse(
-    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+    #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id"),
+    #       Ferro::Urlpattern::UrlPatternOptions.default
     #     )
     #     url = Ferro::Url::Url.parse("https://example.com/users/7")
     #     result = pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
@@ -122,7 +124,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://example.com/")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).protocol.input # => "https"
       attr_reader protocol: UrlPatternComponentResult
@@ -131,7 +133,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://alice@example.com/")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).username.input # => "alice"
       attr_reader username: UrlPatternComponentResult
@@ -140,7 +142,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://alice:pw@example.com/")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).password.input # => "pw"
       attr_reader password: UrlPatternComponentResult
@@ -149,7 +151,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://example.com/")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).hostname.input # => "example.com"
       attr_reader hostname: UrlPatternComponentResult
@@ -158,7 +160,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://example.com:8443/")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).port.input # => "8443"
       attr_reader port: UrlPatternComponentResult
@@ -167,7 +169,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://example.com/a")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).pathname.input # => "/a"
       attr_reader pathname: UrlPatternComponentResult
@@ -176,7 +178,7 @@ module Ferro
       #
       # ### Example
       #
-      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default)
+      #     pattern = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default)
       #     url = Ferro::Url::Url.parse("https://example.com/?q=1")
       #     pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url)).search.input # => "q=1"
       attr_reader search: UrlPatternComponentResult
@@ -187,7 +189,7 @@ module Ferro
       #
       # ### Example
       #
-      #     result = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default).exec(
+      #     result = Ferro::Urlpattern::UrlPattern.parse(Ferro::Urlpattern::UrlPatternInit.default, Ferro::Urlpattern::UrlPatternOptions.default).exec(
       #       Ferro::Urlpattern::UrlPatternMatchInput::Url.new(Ferro::Url::Url.parse("https://example.com/#top"))
       #     )
       #     result.to_h.fetch(:hash).input # => "top"
@@ -205,7 +207,7 @@ module Ferro
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:id")
       #     input = Ferro::Urlpattern::UrlPatternMatchInput::Init.new(init.with(pathname: "/7"))
-      #     debug = Ferro::Urlpattern::UrlPattern.parse(init).exec(input).debug
+      #     debug = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).exec(input).debug
       #     debug.start_with?("UrlPatternResult { protocol: UrlPatternComponentResult { input: \"\"") # => true
       def debug: () -> String
 

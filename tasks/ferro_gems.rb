@@ -900,7 +900,8 @@ FERRO_GEMS = [
     smoke: <<~RUBY),
       require "ferro/urlpattern"
       pattern = Ferro::Urlpattern::UrlPattern.parse(
-        Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+        Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id"),
+        Ferro::Urlpattern::UrlPatternOptions.default
       )
       input = Ferro::Urlpattern::UrlPatternMatchInput::Init.new(
         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/123")

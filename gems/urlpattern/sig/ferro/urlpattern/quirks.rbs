@@ -37,7 +37,7 @@ module Ferro
     #     input = Ferro::Urlpattern::Quirks::StringOrInit::String.new("/users/:id")
     #     init = Ferro::Urlpattern::Quirks.process_construct_pattern_input(input, "https://example.com/")
     #     init.base_url.to_s # => "https://example.com/"
-    #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string # => "/users/:id"
+    #     Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.pattern_string # => "/users/:id"
     module Quirks
       # Another name for Ferro::Urlpattern::Error, as the crate re-exports
       # its `Error` in `quirks`. Mirrors `pub use crate::Error`

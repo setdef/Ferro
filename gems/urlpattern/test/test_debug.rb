@@ -173,7 +173,7 @@ class TestDebug < Minitest::Test
   end
 
   def test_a_matcher_that_holds_no_regular_expression_is_the_default_types
-    ecma = Pattern.parse(init(pathname: "/a"), regexp: Ecma)
+    ecma = Pattern.parse(init(pathname: "/a"), Options.default, regexp: Ecma)
 
     assert_equal 'Literal { literal: "/a" }', ecma.pathname.matcher.inner.debug
     assert_equal 'Matcher { prefix: "", suffix: "", inner: Literal { literal: "/a" }, ignore_case: false }', ecma.pathname.matcher.debug
@@ -184,7 +184,7 @@ class TestDebug < Minitest::Test
     assert_respond_to regex, :debug
     assert_respond_to regex.inner, :debug
     [Ecma, Callers].each do |regexp|
-      parsed = Pattern.parse(init(pathname: "/(\\d+)"), regexp:).pathname.matcher
+      parsed = Pattern.parse(init(pathname: "/(\\d+)"), Options.default, regexp:).pathname.matcher
       [parsed, parsed.inner].each do |value|
         refute_respond_to value, :debug
         refute value.respond_to?("debug")
@@ -249,7 +249,7 @@ class TestDebug < Minitest::Test
     assert_respond_to pattern(pathname: "/a").pathname, :debug
     assert_respond_to pattern(pathname: "/a"), :debug
     [Ecma, Callers].each do |regexp|
-      parsed = Pattern.parse(init(pathname: "/a"), regexp:)
+      parsed = Pattern.parse(init(pathname: "/a"), Options.default, regexp:)
       [parsed, parsed.pathname].each do |value|
         refute_respond_to value, :debug
         error = assert_raises(NoMethodError) { value.debug }

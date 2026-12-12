@@ -82,7 +82,7 @@ class TestRactor < Minitest::Test
   def test_a_pattern_is_refused_to_another_ractor_until_it_is_made_shareable
     result = run_script(<<~RUBY)
       init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      pattern = Ferro::Urlpattern::UrlPattern.parse(init)
+      pattern = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default)
       begin
         Ractor.new(pattern) { |copy| copy.class.name }.value
       rescue Ractor::Error, TypeError => e
@@ -132,7 +132,7 @@ class TestRactor < Minitest::Test
   def test_a_child_runs_a_script_with_the_gem_and_ferro_url_loaded
     assert_equal ["/users/:id", "https://example.com/"], in_child(<<~RUBY)
       init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      [Ferro::Urlpattern::UrlPattern.parse(init).pathname.pattern_string, Ferro::Url::Url.parse("https://example.com").as_str]
+      [Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.pattern_string, Ferro::Url::Url.parse("https://example.com").as_str]
     RUBY
   end
 end

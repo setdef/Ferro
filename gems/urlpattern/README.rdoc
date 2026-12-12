@@ -50,7 +50,8 @@ SPDX-License-Identifier: MIT-0
   require "ferro/urlpattern"
 
   init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-  pattern = Ferro::Urlpattern::UrlPattern.parse(init)
+  options = Ferro::Urlpattern::UrlPatternOptions.default
+  pattern = Ferro::Urlpattern::UrlPattern.parse(init, options)
 
   url = Ferro::Url::Url.parse("https://example.com/users/123")
   result = pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))
@@ -66,7 +67,11 @@ SPDX-SnippetEnd
 
 <tt>UrlPatternInit.default</tt> has every part +nil+, which matches
 anything, as the crate's <tt>..Default::default()</tt> does; +with+
-changes the parts you name. A URL is a Ferro::Url::Url from
+changes the parts you name. <tt>UrlPattern.parse</tt> takes its options as
+a required argument, as the crate's <tt>UrlPattern::parse</tt> does, and
+<tt>UrlPatternOptions.default</tt> is the crate's default: the +Rust+
+regular expression syntax, and a match that respects case. A URL is a
+Ferro::Url::Url from
 {ferro-url}[https://github.com/setdef/Ferro/tree/trunk/gems/url], which
 this gem depends on, because the crate's own API takes a +Url+.
 
@@ -189,7 +194,7 @@ third argument, which is +nil+ for none.
 
 === Ignore case
 
-Pass options to Ferro::Urlpattern::UrlPattern.parse:
+Change the options you pass to Ferro::Urlpattern::UrlPattern.parse:
 
 --
 SPDX-SnippetBegin
@@ -218,7 +223,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   begin
-    Ferro::Urlpattern::UrlPattern.parse(init.with(pathname: "/:a/:a"))
+    Ferro::Urlpattern::UrlPattern.parse(init.with(pathname: "/:a/:a"), Ferro::Urlpattern::UrlPatternOptions.default)
   rescue Ferro::Urlpattern::Error::Parser => e
     e.message # => "parser error: pattern contains duplicate name a"
     e.to_a    # => [{DuplicateName: "a"}]

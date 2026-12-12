@@ -68,7 +68,7 @@ class TestValues < Minitest::Test
 
     assert_equal "b", init.pathname
     assert_equal base.to_s, init.base_url.to_s
-    assert_equal "/a/b", Pattern.pathname(Pattern.parse(init))
+    assert_equal "/a/b", Pattern.pathname(Pattern.parse(init, Options.default))
   end
 
   def test_a_match_input_reads_by_position_and_compares_by_value

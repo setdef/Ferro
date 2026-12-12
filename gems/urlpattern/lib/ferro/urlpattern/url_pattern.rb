@@ -68,7 +68,7 @@ module Ferro
         private :pattern_string_of
       end
 
-      def self.parse(init, options = UrlPatternOptions.default, regexp: String)
+      def self.parse(init, options, regexp: String)
         init_parts, syntax, ignore_case = Arguments.parse_input(init, options)
         native, components = Native.parse(Arguments.regexp_class(_ = regexp), init_parts, syntax, ignore_case)
         from_native(native, components)

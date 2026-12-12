@@ -17,6 +17,10 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 - `Ferro::Urlpattern::RegExp`, the crate's `RegExp` trait for regex's `Regex`, which a `String` stands for, as a refinement of `String`. After `using Ferro::Urlpattern::RegExp`, `String.syntax` answers `RegexSyntax::Rust`, `String.parse(pattern, flags, force_eval)` answers the pattern of the `Regex` it compiles, or raises `Ferro::Urlpattern::Error` where the regex crate refuses it, and a String, such as a component's `regexp`, answers `matches(text)` and `pattern_string`, which raise `ArgumentError` for a String the regex crate cannot compile. Outside the `using`, String is unchanged.
 - std's `Error` on `Error` and every variant: `source` answers `nil`, and `description` answers std's default text and warns as deprecated. `cause` stays Ruby's `Exception#cause`.
 
+### Changed
+
+- **Breaking:** `UrlPattern.parse` takes `options` as a required argument, as the crate's `UrlPattern::parse` does, and raises `ArgumentError` without it; it defaulted `options` to `UrlPatternOptions.default`. Pass `UrlPatternOptions.default` for the options it defaulted to.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

@@ -35,7 +35,8 @@ module Ferro
   # ### Examples
   #
   #     pattern = Ferro::Urlpattern::UrlPattern.parse(
-  #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
+  #       Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id"),
+  #       Ferro::Urlpattern::UrlPatternOptions.default
   #     )
   #     url = Ferro::Url::Url.parse("https://example.com/users/123")
   #     result = pattern.exec(Ferro::Urlpattern::UrlPatternMatchInput::Url.new(url))

@@ -29,7 +29,7 @@ module Ferro
     # ### Example
     #
     #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-    #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.inner.class
+    #     Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher.inner.class
     #     # => Ferro::Urlpattern::InnerMatcher::SingleCapture
     module InnerMatcher : Object
       # A matcher that matches the literal text, such as `/` or `/foo`.
@@ -219,7 +219,7 @@ module Ferro
     # ### Example
     #
     #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-    #     matcher = Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher
+    #     matcher = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher
     #     [matcher.prefix, matcher.suffix] # => ["/users/", ""]
     class Matcher < Data
       include ByIdentity
@@ -311,7 +311,7 @@ module Ferro
       # ### Examples
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      #     matcher = Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher
+      #     matcher = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher
       #     matcher.matches("/users/ann") # => ["ann"]
       #     matcher.matches("/users/") # => nil
       #     matcher.matches("/accounts/ann") # => nil
@@ -348,13 +348,13 @@ module Ferro
       # ### Examples
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      #     Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.debug
+      #     Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher.debug
       #     # => "Matcher { prefix: \"/users/\", suffix: \"\", inner: SingleCapture { filter: Some('/'), allow_empty: false }, ignore_case: false }"
       #
       # A matcher of a pattern parsed with `Quirks::EcmaRegexp` has no
       # `debug`:
       #
-      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
+      #     ecma = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default, regexp: Ferro::Urlpattern::Quirks::EcmaRegexp)
       #     matcher = Ferro::Urlpattern::Matcher.new(prefix: "", suffix: "", inner: Ferro::Urlpattern::InnerMatcher::RegExp.new(regexp: ecma.pathname.regexp), ignore_case: false)
       #     matcher.respond_to?(:debug) # => false
       def debug: () -> String

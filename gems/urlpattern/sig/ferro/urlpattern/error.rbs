@@ -40,7 +40,7 @@ module Ferro
     #
     #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(")
     #     begin
-    #       Ferro::Urlpattern::UrlPattern.parse(init)
+    #       Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default)
     #     rescue Ferro::Urlpattern::Error::Tokenizer => e
     #       e.message # => "tokenizer error: invalid regex: missing closing ) (at char 1)"
     #       e.to_a    # => [{InvalidRegex: "missing closing )"}, 1]
@@ -159,7 +159,8 @@ module Ferro
       #
       #     begin
       #       Ferro::Urlpattern::UrlPattern.parse(
-      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/(")
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/("),
+      #         Ferro::Urlpattern::UrlPatternOptions.default
       #       )
       #     rescue Ferro::Urlpattern::Error::Tokenizer => e
       #       e.deconstruct # => [{InvalidRegex: "missing closing )"}, 1]
@@ -193,7 +194,8 @@ module Ferro
       #
       #     begin
       #       Ferro::Urlpattern::UrlPattern.parse(
-      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:a")
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/:a/:a"),
+      #         Ferro::Urlpattern::UrlPatternOptions.default
       #       )
       #     rescue Ferro::Urlpattern::Error::Parser => e
       #       e.deconstruct # => [{DuplicateName: "a"}]
@@ -227,7 +229,8 @@ module Ferro
       #
       #     begin
       #       Ferro::Urlpattern::UrlPattern.parse(
-      #         Ferro::Urlpattern::UrlPatternInit.default.with(hostname: "a b")
+      #         Ferro::Urlpattern::UrlPatternInit.default.with(hostname: "a b"),
+      #         Ferro::Urlpattern::UrlPatternOptions.default
       #       )
       #     rescue Ferro::Urlpattern::Error::Url => e
       #       e.deconstruct.first.class # => Ferro::Url::ParseError::InvalidDomainCharacter

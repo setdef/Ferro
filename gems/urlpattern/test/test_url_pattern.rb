@@ -130,8 +130,17 @@ class TestUrlPattern < Minitest::Test
     assert_nil component.to_h.fetch(:regexp)
   end
 
+  # The crate's `UrlPattern::parse` takes `options` with no default
+  # (src/lib.rs:310-316), so a gem adds none.
+  def test_parse_requires_its_options
+    assert_raises(ArgumentError) { Pattern.parse(init) }
+    assert_raises(ArgumentError) { Pattern.parse(init, regexp: String) }
+    assert_instance_of Pattern, Pattern.parse(init, Options.default)
+    assert_instance_of Pattern, Pattern.parse(init, Options.default, regexp: String)
+  end
+
   def test_a_wrong_type_raises_type_error
-    assert_raises(TypeError) { Pattern.parse(nil) }
+    assert_raises(TypeError) { Pattern.parse(nil, Options.default) }
     assert_raises(TypeError) { Pattern.parse(init, nil) }
     assert_raises(TypeError) { pattern.test(init) }
     assert_raises(TypeError) { pattern.exec(nil) }
@@ -143,7 +152,7 @@ class TestUrlPattern < Minitest::Test
 
   def test_a_base_url_fills_in_the_missing_parts
     base = Ferro::Url::Url.parse("https://example.com/a/")
-    pattern = Pattern.parse(init(pathname: "b", base_url: base))
+    pattern = Pattern.parse(init(pathname: "b", base_url: base), Options.default)
 
     assert_equal "/a/b", Pattern.pathname(pattern)
     assert_equal "example.com", Pattern.hostname(pattern)
@@ -153,7 +162,7 @@ class TestUrlPattern < Minitest::Test
     GC.stress = true
     pattern = pattern(pathname: "/users/:id", hostname: "*.example.com")
     result = pattern.exec(url_input("https://www.example.com/users/9"))
-    error = assert_raises(Error::Parser) { Pattern.parse(init(pathname: "/:a/:a")) }
+    error = assert_raises(Error::Parser) { Pattern.parse(init(pathname: "/:a/:a"), Options.default) }
   ensure
     GC.stress = false
     assert_equal "9", result.pathname.groups["id"]

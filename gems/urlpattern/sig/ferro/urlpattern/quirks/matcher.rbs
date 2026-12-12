@@ -32,7 +32,7 @@ module Ferro
       # ### Example
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      #     inner = Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher.inner
+      #     inner = Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher.inner
       #     Ferro::Urlpattern::Quirks::InnerMatcher.from(inner)
       #     # => #<data Ferro::Urlpattern::Quirks::InnerMatcher::SingleCapture filter="/", allow_empty=false>
       module InnerMatcher : Object
@@ -189,7 +189,7 @@ module Ferro
       # ### Example
       #
       #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/:id")
-      #     matcher = Ferro::Urlpattern::Quirks::Matcher.from(Ferro::Urlpattern::UrlPattern.parse(init).pathname.matcher)
+      #     matcher = Ferro::Urlpattern::Quirks::Matcher.from(Ferro::Urlpattern::UrlPattern.parse(init, Ferro::Urlpattern::UrlPatternOptions.default).pathname.matcher)
       #     [matcher.prefix, matcher.suffix] # => ["/users/", ""]
       class Matcher < Data
         include HashByIdentity
