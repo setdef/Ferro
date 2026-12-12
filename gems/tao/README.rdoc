@@ -17,10 +17,11 @@ happens to it. It binds tao 0.38.0, the {Rust}[https://www.rust-lang.org/]
 crate that {Tauri}[https://tauri.app/] builds its windows on, under the
 names tao gives its items.
 
-ferro-tao binds tao a part at a time. It binds tao's event loop and
-the raw input it reports from devices, except a mouse wheel's and a
-key's, and not yet its windows, so a program can run the loop and stop
-it, and cannot open a window yet. CHANGELOG.md lists each part as it is bound.
+ferro-tao binds tao a part at a time. It binds tao's event loop, the
+raw input it reports from devices, except a mouse wheel's and a key's,
+and the positions and sizes of its +dpi+ module, and not yet its
+windows, so a program can run the loop and stop it, and cannot open a
+window yet. CHANGELOG.md lists each part as it is bound.
 
 == Example
 

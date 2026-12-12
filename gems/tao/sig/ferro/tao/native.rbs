@@ -9,6 +9,12 @@ module Ferro
       def self.event_loop_new: () -> EventLoop
       def self.control_flow_debug: (ControlFlow::raw raw) -> String
       def self.device_id_dummy: () -> DeviceId
+      def self.dpi_validate_scale_factor: (Float | Integer scale_factor) -> bool
+      def self.dpi_from_f64: (Dpi::pixel to, Float | Integer value) -> Dpi::number
+      def self.dpi_cast: (Symbol kind, Array[Float] fields, Dpi::pixel to) -> Array[Dpi::number]
+      def self.dpi_convert: (Symbol kind, Array[Float] fields, Dpi::pixel to, Float | Integer scale_factor) -> Array[Dpi::number]
+      def self.dpi_debug: (Symbol kind, Array[Dpi::number] fields, bool integral) -> String
+      def self.dpi_size_clamp: ([Symbol, Array[Float]] input, [Symbol, Array[Float]] min, [Symbol, Array[Float]] max, Float | Integer scale_factor) -> [Integer, Integer]
 
       class DeviceId
         def eql: (DeviceId other) -> bool

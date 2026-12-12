@@ -1,0 +1,1276 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    # Positions, sizes, and distances on screen, in physical or logical
+    # pixels.
+    #
+    # A 96-pixel square looks a quarter as large on a 4K screen as on a
+    # 1080p screen of the same size, so a program that sizes its window in
+    # the screen's pixels gets a smaller window on a denser screen. Each screen has a scale
+    # factor instead: a button 50 pixels across on a screen of factor 1.0
+    # is 100 across on one of factor 2.0. tao reports and takes positions
+    # and sizes either in *physical* pixels, the pixels of the screen, or
+    # in *logical* pixels, physical pixels divided by the scale factor, and
+    # this module holds the values for both and converts between them.
+    #
+    # tao re-exports the dpi crate, version 0.1.2, as `tao::dpi`. In Rust
+    # each struct is generic over its pixel type, `P`: `PhysicalSize<u32>`
+    # holds `u32` fields, `LogicalSize<f64>` holds `f64` ones. In Ruby a
+    # value holds Integers or Floats, all of one class, and the class of
+    # its fields stands for `P`: Integer for `u8`, `u16`, `u32`, `i8`,
+    # `i16`, and `i32`, Float for `f32` and `f64`. An Integer field is one
+    # that `i32` or `u32` holds. Every method of dpi reads a value as
+    # `f64` before it does anything else, so `P`'s exact type changes no
+    # result. Where a Rust call writes out a pixel type that no argument
+    # carries, as in `size.cast::<u32>()`, the Ruby method takes it first,
+    # as a Symbol: `size.cast(:u32)`. Rust can't compare a `PhysicalSize<u32>` with a
+    # `PhysicalSize<f64>`, and in Ruby a value with Integer fields doesn't
+    # equal one with Float fields.
+    #
+    # A scale factor dpi would panic on raises ArgumentError with dpi's
+    # text (Dpi.validate_scale_factor).
+    #
+    # The crate's [`dpi`](https://docs.rs/dpi/0.1.2/dpi/) module
+    # ([source](https://docs.rs/crate/dpi/0.1.2/source/src/lib.rs)), which
+    # tao 0.38.0 re-exports as
+    # [`tao::dpi`](https://docs.rs/tao/0.38.0/tao/dpi/index.html).
+    #
+    # ### Examples
+    #
+    #     include Ferro::Tao::Dpi
+    #     size = LogicalSize.new(400.0, 300.0)
+    #     size.to_physical(:u32, 2.0)  # => #<data Ferro::Tao::Dpi::PhysicalSize width=800, height=600>
+    #     PhysicalSize.new(800, 600).to_logical(:f64, 2.0).debug
+    #     # => "LogicalSize { width: 400.0, height: 300.0 }"
+    module Dpi
+      # A pixel type dpi implements Pixel for: `:u8`, `:u16`, `:u32`, `:i8`,
+      # `:i16`, `:i32`, `:f32`, or `:f64`.
+      type pixel = :u8 | :u16 | :u32 | :i8 | :i16 | :i32 | :f32 | :f64
+
+      # A field's value: an Integer for an integer pixel type, a Float for
+      # a floating-point one.
+      type number = Integer | Float
+
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: Apache-2.0
+      # SPDX-SnippetCopyrightText: The winit contributors
+      # SPDX-SnippetComment: validate_scale_factor's docs from dpi 0.1.2 src/lib.rs:137-145
+      #++
+
+      # Checks that the scale factor is a normal positive `f64`.
+      #
+      # All functions that take a scale factor assert that this will return
+      # `true`. If you're sourcing scale factors from anywhere other than
+      # winit, it's recommended to validate them using this function before
+      # passing them to winit; otherwise, you risk panics.
+      #
+      # In Ruby, a method that takes a scale factor this refuses raises
+      # ArgumentError with dpi's text, "assertion failed:
+      # validate_scale_factor(scale_factor)".
+      #
+      # ### Examples
+      #
+      #     Ferro::Tao::Dpi.validate_scale_factor(1.5) # => true
+      #     Ferro::Tao::Dpi.validate_scale_factor(0.0) # => false
+      def self.validate_scale_factor: (Float | Integer scale_factor) -> bool
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # dpi's `Pixel` trait, the conversions between `f64` and each pixel
+      # type.
+      #
+      # Each struct of the module converts its fields through these, so a
+      # program that converts a single number the way a size or position
+      # does calls them itself. A Rust call writes out the pixel type, as
+      # `<u8 as Pixel>::from_f64(f)` does; in Ruby it comes first, as a
+      # Symbol.
+      #
+      # dpi's [`Pixel`](https://docs.rs/dpi/0.1.2/dpi/trait.Pixel.html).
+      #
+      # ### Examples
+      #
+      #     Ferro::Tao::Dpi::Pixel.from_f64(:u8, 37.5)  # => 38
+      #     Ferro::Tao::Dpi::Pixel.from_f64(:u8, 300.0) # => 255
+      #     Ferro::Tao::Dpi::Pixel.cast(:i16, -2.5)     # => -3
+      module Pixel
+        # The value of the pixel type `pixel` nearest `value`: an integer
+        # type rounds half away from zero and then saturates at its range,
+        # with NaN as 0, as Rust's `as` does; `:f32` rounds to the nearest
+        # `f32`, and `:f64` keeps `value`.
+        #
+        # A Symbol that names no pixel type raises ArgumentError, and
+        # another class TypeError.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Dpi::Pixel.from_f64(:i32, Float::NAN) # => 0
+        def self.from_f64: (pixel pixel, Float | Integer value) -> number
+
+        # `value`, an Integer or Float, as the pixel type `pixel`, as
+        # `from_f64` gives it. dpi's `Pixel::cast`, with the pixel type
+        # first.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Dpi::Pixel.cast(:f64, 37) # => 37.0
+        def self.cast: (pixel pixel, number value) -> number
+      end
+
+      # A distance in logical pixels: physical pixels divided by the scale
+      # factor.
+      #
+      # dpi's `LogicalUnit<P>` is a tuple struct, so in Ruby its one value
+      # is positional: `deconstruct` and `to_a` answer it, and
+      # `in LogicalUnit[value]` matches as Rust's pattern does. A
+      # LogicalUnit is frozen, and `dup` answers itself, since dpi's type is
+      # `Copy`.
+      #
+      # dpi's [`LogicalUnit`](https://docs.rs/dpi/0.1.2/dpi/struct.LogicalUnit.html).
+      #
+      # ### Examples
+      #
+      #     unit = Ferro::Tao::Dpi::LogicalUnit.new(1.5)
+      #     unit.to_physical(:i32, 2.0).debug # => "PhysicalUnit(3)"
+      #     unit.to_f(:f64)             # => 1.5
+      class LogicalUnit
+        # The largest logical unit, of `f64::MAX`.
+        MAX: LogicalUnit
+
+        # The smallest logical unit, of `f64::MIN`, the negative of
+        # `f64::MAX`.
+        MIN: LogicalUnit
+
+        # A logical unit of `0.0`.
+        ZERO: LogicalUnit
+
+        # A unit of `value`, an Integer or a Float. dpi's `LogicalUnit::new`.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Dpi::LogicalUnit.new(2.0).debug # => "LogicalUnit(2.0)"
+        def self.new: (number value) -> instance
+
+        # A unit of `0`, or `0.0` for a floating-point `pixel`: `P::default()`
+        # for the pixel type `pixel`.
+        def self.default: (pixel pixel) -> LogicalUnit
+
+        # A unit of the pixel type `pixel` from the number `value`, as
+        # `From<X> for LogicalUnit<P>` makes it, rounding as Pixel.cast
+        # does.
+        def self.from: (pixel pixel, number value) -> LogicalUnit
+
+        # The logical unit of the pixel type `pixel` that `physical`, a
+        # PhysicalUnit or a number, is at `scale_factor`. dpi's
+        # `LogicalUnit::from_physical`.
+        def self.from_physical: (pixel pixel, PhysicalUnit | number physical, Float | Integer scale_factor) -> LogicalUnit
+
+        # The physical unit of the pixel type `pixel` that this is at
+        # `scale_factor`: the value times the factor, rounded as Pixel.cast
+        # does. dpi's `LogicalUnit::to_physical`.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Dpi::LogicalUnit.new(1.0).to_physical(:u32, 2.0).debug # => "PhysicalUnit(2)"
+        def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalUnit
+
+        # The unit as the pixel type `pixel`. dpi's `LogicalUnit::cast`.
+        def cast: (pixel pixel) -> LogicalUnit
+
+        # The value as the integer pixel type `pixel`, as
+        # `From<LogicalUnit<P>> for u8` and the other integer types convert
+        # it. A floating-point `pixel` raises ArgumentError.
+        def to_i: (pixel pixel) -> Integer
+
+        # The value as the floating-point pixel type `pixel`, as
+        # `From<LogicalUnit<P>> for f64` and `f32` convert it. An integer
+        # `pixel` raises ArgumentError.
+        def to_f: (pixel pixel) -> Float
+
+        # The value, alone in an Array, for pattern matching.
+        def deconstruct: () -> [number]
+
+        # The value, alone in an Array.
+        def to_a: () -> [number]
+
+        # Whether `other` is a LogicalUnit of the same pixel class with an
+        # equal value, as dpi's derived `PartialEq` compares.
+        def ==: (Object other) -> bool
+
+        # Whether `other` is equal and of an integer pixel type; a unit of
+        # Floats is `eql?` only to itself, since dpi derives `Eq` only where
+        # `P` has it.
+        def eql?: (Object other) -> bool
+
+        # A hash of the value for an integer pixel type, which dpi derives
+        # `Hash` for, and of the object for a Float one.
+        def hash: () -> Integer
+
+        # The order of dpi's derived `PartialOrd`, or `nil` for another
+        # class, another pixel class, or NaN.
+        def <=>: (Object other) -> Integer?
+
+        # Whether this is less than `other`, as `PartialOrd::lt` answers.
+        # Another class raises ArgumentError.
+        def <: (LogicalUnit other) -> bool
+
+        # Whether this is less than or equal to `other`, as `PartialOrd::le`
+        # answers.
+        def <=: (LogicalUnit other) -> bool
+
+        # Whether this is greater than `other`, as `PartialOrd::gt` answers.
+        def >: (LogicalUnit other) -> bool
+
+        # Whether this is greater than or equal to `other`, as
+        # `PartialOrd::ge` answers.
+        def >=: (LogicalUnit other) -> bool
+
+        # `Ord::max`: `other` unless this is greater, so a tie answers
+        # `other`. Only a unit of Integers has it, since dpi derives `Ord`
+        # only for an integer `P`: on a unit of Floats it raises
+        # NoMethodError, and `respond_to?(:max)` is false.
+        def max: (LogicalUnit other) -> LogicalUnit
+
+        # `Ord::min`: this unless it is greater than `other`. Only a unit of
+        # Integers has it.
+        def min: (LogicalUnit other) -> LogicalUnit
+
+        # `Ord::clamp`: `min` if this is less, `max` if greater, else this.
+        # A `min` greater than `max` raises ArgumentError with std's text,
+        # "assertion failed: min <= max". Only a unit of Integers has it.
+        def clamp: (LogicalUnit min, LogicalUnit max) -> LogicalUnit
+
+        # False for `max`, `min`, and `clamp` on a unit of Floats, which
+        # dpi gives no `Ord`; otherwise Ruby's answer.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+
+        # This unit, since dpi's type is `Copy`.
+        def dup: () -> self
+
+        # This unit; `freeze: false` raises ArgumentError.
+        def clone: (?freeze: bool?) -> self
+      end
+
+      # A distance in physical pixels, the pixels of the screen.
+      #
+      # dpi's `PhysicalUnit<P>`, a tuple struct, with the same shape in
+      # Ruby as LogicalUnit. dpi gives its `MAX`, `MIN`, and `ZERO` the type
+      # `LogicalUnit<f64>`, so they are LogicalUnit::MAX, LogicalUnit::MIN,
+      # and LogicalUnit::ZERO here too.
+      #
+      # dpi's [`PhysicalUnit`](https://docs.rs/dpi/0.1.2/dpi/struct.PhysicalUnit.html).
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Dpi::PhysicalUnit.new(3).to_logical(:f64, 2.0).debug # => "LogicalUnit(1.5)"
+      class PhysicalUnit
+        # LogicalUnit::MAX, as dpi gives it.
+        MAX: LogicalUnit
+
+        # LogicalUnit::MIN, as dpi gives it.
+        MIN: LogicalUnit
+
+        # LogicalUnit::ZERO, as dpi gives it.
+        ZERO: LogicalUnit
+
+        # A unit of `value`. dpi's `PhysicalUnit::new`.
+        def self.new: (number value) -> instance
+
+        # A unit of zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> PhysicalUnit
+
+        # A unit of the pixel type `pixel` from the number `value`, as
+        # `From<X> for PhysicalUnit<P>` makes it.
+        def self.from: (pixel pixel, number value) -> PhysicalUnit
+
+        # The physical unit of the pixel type `pixel` that `logical`, a
+        # LogicalUnit or a number, is at `scale_factor`. dpi's
+        # `PhysicalUnit::from_logical`.
+        def self.from_logical: (pixel pixel, LogicalUnit | number logical, Float | Integer scale_factor) -> PhysicalUnit
+
+        # The logical unit of the pixel type `pixel` that this is at
+        # `scale_factor`: the value divided by the factor. dpi's
+        # `PhysicalUnit::to_logical`.
+        def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalUnit
+
+        # The unit as the pixel type `pixel`. dpi's `PhysicalUnit::cast`.
+        def cast: (pixel pixel) -> PhysicalUnit
+
+        # The value as the integer pixel type `pixel`, as LogicalUnit#to_i.
+        def to_i: (pixel pixel) -> Integer
+
+        # The value as the floating-point pixel type `pixel`, as
+        # LogicalUnit#to_f.
+        def to_f: (pixel pixel) -> Float
+
+        # The value, alone in an Array, for pattern matching.
+        def deconstruct: () -> [number]
+
+        # The value, alone in an Array.
+        def to_a: () -> [number]
+
+        # As LogicalUnit#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalUnit#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalUnit#hash.
+        def hash: () -> Integer
+
+        # As LogicalUnit#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # As LogicalUnit#<.
+        def <: (PhysicalUnit other) -> bool
+
+        # As LogicalUnit#<=.
+        def <=: (PhysicalUnit other) -> bool
+
+        # As LogicalUnit#>.
+        def >: (PhysicalUnit other) -> bool
+
+        # As LogicalUnit#>=.
+        def >=: (PhysicalUnit other) -> bool
+
+        # As LogicalUnit#max, for a unit of Integers only.
+        def max: (PhysicalUnit other) -> PhysicalUnit
+
+        # As LogicalUnit#min, for a unit of Integers only.
+        def min: (PhysicalUnit other) -> PhysicalUnit
+
+        # As LogicalUnit#clamp, for a unit of Integers only.
+        def clamp: (PhysicalUnit min, PhysicalUnit max) -> PhysicalUnit
+
+        # As LogicalUnit#respond_to?.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+
+        # This unit, since dpi's type is `Copy`.
+        def dup: () -> self
+
+        # This unit; `freeze: false` raises ArgumentError.
+        def clone: (?freeze: bool?) -> self
+      end
+
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: Apache-2.0
+      # SPDX-SnippetCopyrightText: The winit contributors
+      # SPDX-SnippetComment: LogicalPosition's docs from dpi 0.1.2 src/lib.rs:381-385
+      #++
+
+      # A position represented in logical pixels.
+      #
+      # The position is stored as floats, so please be careful. Casting
+      # floats to integers truncates the fractional part, which can cause
+      # noticeable issues. To help with that, an `Into<(i32, i32)>`
+      # implementation is provided which does the rounding for you.
+      #
+      # In Ruby that conversion is `to_a(:i32)`, and `cast` rounds the same
+      # way.
+      #
+      # A LogicalPosition is a frozen Data value of `x` and `y`, compared
+      # as the module's introduction says. `max`, `min`, and `clamp` exist
+      # only for one of Integers, as dpi derives `Ord` only for an integer
+      # pixel type.
+      #
+      # dpi's [`LogicalPosition`](https://docs.rs/dpi/0.1.2/dpi/struct.LogicalPosition.html).
+      #
+      # ### Examples
+      #
+      #     position = Ferro::Tao::Dpi::LogicalPosition.new(10.4, 20.6)
+      #     position.to_a(:i32)              # => [10, 21]
+      #     position.to_physical(:i32, 1.5)  # => #<data Ferro::Tao::Dpi::PhysicalPosition x=16, y=31>
+      class LogicalPosition < Data
+        #--
+        # SPDX-SnippetEnd
+        #++
+
+        # The horizontal position.
+        attr_reader x: number
+
+        # The vertical position.
+        attr_reader y: number
+
+        # A position at `x` and `y`, Integers or Floats, both of one class.
+        # Another class raises TypeError, and an Integer no `i32` or `u32`
+        # holds RangeError. dpi's `LogicalPosition::new`.
+        def self.new: (number x, number y) -> instance
+                    | (x: number, y: number) -> instance
+
+        # A position at zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> LogicalPosition
+
+        # A position of the pixel type `pixel` from `value`, an Array of two
+        # numbers, as `From<(X, X)>` and `From<[X; 2]>` make one, rounding
+        # as Pixel.cast does. Another length raises ArgumentError.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Dpi::LogicalPosition.from(:f64, [2, 3]) # => #<data Ferro::Tao::Dpi::LogicalPosition x=2.0, y=3.0>
+        def self.from: (pixel pixel, [number, number] value) -> LogicalPosition
+
+        # The logical position of the pixel type `pixel` that `physical`, a
+        # PhysicalPosition or an Array of two numbers, is at `scale_factor`.
+        # dpi's `LogicalPosition::from_physical`.
+        def self.from_physical: (pixel pixel, PhysicalPosition | [number, number] physical, Float | Integer scale_factor) -> LogicalPosition
+
+        # The physical position of the pixel type `pixel` that this is at
+        # `scale_factor`: each field times the factor, rounded as
+        # Pixel.cast does. dpi's `LogicalPosition::to_physical`.
+        def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalPosition
+
+        # The position as the pixel type `pixel`. dpi's
+        # `LogicalPosition::cast`.
+        def cast: (pixel pixel) -> LogicalPosition
+
+        # `[x, y]` as the pixel type `pixel`, as `From<LogicalPosition<P>>`
+        # for `(X, X)` and `[X; 2]` converts it, or as they are without
+        # one, which is the conversion to the position's type, so a
+        # splat works.
+        def to_a: (?pixel? pixel) -> [number, number]
+
+        # Whether `other` is a LogicalPosition of the same pixel class with
+        # equal fields, as dpi's derived `PartialEq` compares; NaN equals
+        # nothing.
+        def ==: (Object other) -> bool
+
+        # Whether `other` is equal and of an integer pixel type; a value of
+        # Floats is `eql?` only to itself, since dpi derives `Eq` only where
+        # `P` has it.
+        def eql?: (Object other) -> bool
+
+        # A hash of the fields for an integer pixel type, which dpi derives
+        # `Hash` for, and of the object for a Float one.
+        def hash: () -> Integer
+
+        # The order of dpi's derived `PartialOrd`, field by field in
+        # declaration order, or `nil` for another class, another pixel
+        # class, or NaN.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`. Another class raises ArgumentError.
+        def <: (LogicalPosition other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (LogicalPosition other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (LogicalPosition other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (LogicalPosition other) -> bool
+
+        # `Ord::max`, for a position of Integers only, as LogicalUnit#max.
+        def max: (LogicalPosition other) -> LogicalPosition
+
+        # `Ord::min`, for a position of Integers only.
+        def min: (LogicalPosition other) -> LogicalPosition
+
+        # `Ord::clamp`, for a position of Integers only, as
+        # LogicalUnit#clamp.
+        def clamp: (LogicalPosition min, LogicalPosition max) -> LogicalPosition
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      # A position represented in physical pixels.
+      #
+      # A Data value of `x` and `y`, as LogicalPosition is. tao gives a
+      # window's position as one of `i32`, and the cursor's as one of `f64`.
+      #
+      # dpi's [`PhysicalPosition`](https://docs.rs/dpi/0.1.2/dpi/struct.PhysicalPosition.html).
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Dpi::PhysicalPosition.new(16, 31).to_logical(:f64, 2.0) # => #<data Ferro::Tao::Dpi::LogicalPosition x=8.0, y=15.5>
+      class PhysicalPosition < Data
+        # The horizontal position.
+        attr_reader x: number
+
+        # The vertical position.
+        attr_reader y: number
+
+        # A position at `x` and `y`, as LogicalPosition.new takes them.
+        # dpi's `PhysicalPosition::new`.
+        def self.new: (number x, number y) -> instance
+                    | (x: number, y: number) -> instance
+
+        # A position at zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> PhysicalPosition
+
+        # A position of the pixel type `pixel` from an Array of two numbers.
+        def self.from: (pixel pixel, [number, number] value) -> PhysicalPosition
+
+        # The physical position of the pixel type `pixel` that `logical`, a
+        # LogicalPosition or an Array of two numbers, is at `scale_factor`.
+        # dpi's `PhysicalPosition::from_logical`.
+        def self.from_logical: (pixel pixel, LogicalPosition | [number, number] logical, Float | Integer scale_factor) -> PhysicalPosition
+
+        # The logical position of the pixel type `pixel` that this is at
+        # `scale_factor`: each field divided by the factor. dpi's
+        # `PhysicalPosition::to_logical`.
+        def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalPosition
+
+        # The position as the pixel type `pixel`.
+        def cast: (pixel pixel) -> PhysicalPosition
+
+        # `[x, y]`, as LogicalPosition#to_a.
+        def to_a: (?pixel? pixel) -> [number, number]
+
+        # As LogicalPosition#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalPosition#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalPosition#hash.
+        def hash: () -> Integer
+
+        # As LogicalPosition#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`.
+        def <: (PhysicalPosition other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (PhysicalPosition other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (PhysicalPosition other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (PhysicalPosition other) -> bool
+
+        # `Ord::max`, for a position of Integers only.
+        def max: (PhysicalPosition other) -> PhysicalPosition
+
+        # `Ord::min`, for a position of Integers only.
+        def min: (PhysicalPosition other) -> PhysicalPosition
+
+        # `Ord::clamp`, for a position of Integers only.
+        def clamp: (PhysicalPosition min, PhysicalPosition max) -> PhysicalPosition
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      # A size represented in logical pixels.
+      #
+      # A Data value of `width` and `height`, with the methods
+      # LogicalPosition has.
+      #
+      # dpi's [`LogicalSize`](https://docs.rs/dpi/0.1.2/dpi/struct.LogicalSize.html).
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Dpi::LogicalSize.new(400.0, 300.0).to_physical(:u32, 1.25) # => #<data Ferro::Tao::Dpi::PhysicalSize width=500, height=375>
+      class LogicalSize < Data
+        # The width.
+        attr_reader width: number
+
+        # The height.
+        attr_reader height: number
+
+        # A size of `width` and `height`, as LogicalPosition.new takes its
+        # fields. dpi's `LogicalSize::new`.
+        def self.new: (number width, number height) -> instance
+                    | (width: number, height: number) -> instance
+
+        # A size of zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> LogicalSize
+
+        # A size of the pixel type `pixel` from an Array of two numbers.
+        def self.from: (pixel pixel, [number, number] value) -> LogicalSize
+
+        # The logical size of the pixel type `pixel` that `physical`, a
+        # PhysicalSize or an Array of two numbers, is at `scale_factor`.
+        # dpi's `LogicalSize::from_physical`.
+        def self.from_physical: (pixel pixel, PhysicalSize | [number, number] physical, Float | Integer scale_factor) -> LogicalSize
+
+        # The physical size of the pixel type `pixel` that this is at
+        # `scale_factor`. dpi's `LogicalSize::to_physical`.
+        def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalSize
+
+        # The size as the pixel type `pixel`.
+        def cast: (pixel pixel) -> LogicalSize
+
+        # `[width, height]`, as LogicalPosition#to_a.
+        def to_a: (?pixel? pixel) -> [number, number]
+
+        # As LogicalPosition#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalPosition#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalPosition#hash.
+        def hash: () -> Integer
+
+        # As LogicalPosition#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`.
+        def <: (LogicalSize other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (LogicalSize other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (LogicalSize other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (LogicalSize other) -> bool
+
+        # `Ord::max`, for a size of Integers only.
+        def max: (LogicalSize other) -> LogicalSize
+
+        # `Ord::min`, for a size of Integers only.
+        def min: (LogicalSize other) -> LogicalSize
+
+        # `Ord::clamp`, for a size of Integers only.
+        def clamp: (LogicalSize min, LogicalSize max) -> LogicalSize
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      # A size represented in physical pixels.
+      #
+      # A Data value of `width` and `height`. tao gives a window's size as
+      # one of `u32`.
+      #
+      # dpi's [`PhysicalSize`](https://docs.rs/dpi/0.1.2/dpi/struct.PhysicalSize.html).
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Dpi::PhysicalSize.new(800, 600).to_logical(:f64, 2.0) # => #<data Ferro::Tao::Dpi::LogicalSize width=400.0, height=300.0>
+      class PhysicalSize < Data
+        # The width.
+        attr_reader width: number
+
+        # The height.
+        attr_reader height: number
+
+        # A size of `width` and `height`. dpi's `PhysicalSize::new`.
+        def self.new: (number width, number height) -> instance
+                    | (width: number, height: number) -> instance
+
+        # A size of zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> PhysicalSize
+
+        # A size of the pixel type `pixel` from an Array of two numbers.
+        def self.from: (pixel pixel, [number, number] value) -> PhysicalSize
+
+        # The physical size of the pixel type `pixel` that `logical`, a
+        # LogicalSize or an Array of two numbers, is at `scale_factor`.
+        # dpi's `PhysicalSize::from_logical`.
+        def self.from_logical: (pixel pixel, LogicalSize | [number, number] logical, Float | Integer scale_factor) -> PhysicalSize
+
+        # The logical size of the pixel type `pixel` that this is at
+        # `scale_factor`. dpi's `PhysicalSize::to_logical`.
+        def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalSize
+
+        # The size as the pixel type `pixel`.
+        def cast: (pixel pixel) -> PhysicalSize
+
+        # `[width, height]`, as LogicalPosition#to_a.
+        def to_a: (?pixel? pixel) -> [number, number]
+
+        # As LogicalPosition#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalPosition#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalPosition#hash.
+        def hash: () -> Integer
+
+        # As LogicalPosition#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`.
+        def <: (PhysicalSize other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (PhysicalSize other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (PhysicalSize other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (PhysicalSize other) -> bool
+
+        # `Ord::max`, for a size of Integers only.
+        def max: (PhysicalSize other) -> PhysicalSize
+
+        # `Ord::min`, for a size of Integers only.
+        def min: (PhysicalSize other) -> PhysicalSize
+
+        # `Ord::clamp`, for a size of Integers only.
+        def clamp: (PhysicalSize min, PhysicalSize max) -> PhysicalSize
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: Apache-2.0
+      # SPDX-SnippetCopyrightText: The winit contributors
+      # SPDX-SnippetComment: the insets' docs from dpi 0.1.2 src/lib.rs:783-796
+      #++
+
+      # The logical distance between the edges of two rectangles.
+      #
+      # A Data value of `top`, `left`, `bottom`, and `right`, with the
+      # methods LogicalPosition has but `from` and `to_a`, since dpi has no
+      # conversion between insets and tuples.
+      #
+      # dpi's [`LogicalInsets`](https://docs.rs/dpi/0.1.2/dpi/struct.LogicalInsets.html).
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::Dpi::LogicalInsets.new(1.0, 2.0, 3.0, 4.0).to_physical(:u32, 2.0)
+      #     # => #<data Ferro::Tao::Dpi::PhysicalInsets top=2, left=4, bottom=6, right=8>
+      class LogicalInsets < Data
+        # The distance to the top edge.
+        attr_reader top: number
+
+        # The distance to the left edge.
+        attr_reader left: number
+
+        # The distance to the bottom edge.
+        attr_reader bottom: number
+
+        # The distance to the right edge.
+        attr_reader right: number
+
+        #--
+        # SPDX-SnippetEnd
+        #++
+
+        # Insets of the four distances, as LogicalPosition.new takes its
+        # fields. dpi's `LogicalInsets::new`.
+        def self.new: (number top, number left, number bottom, number right) -> instance
+                    | (top: number, left: number, bottom: number, right: number) -> instance
+
+        # Insets of zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> LogicalInsets
+
+        # The logical insets of the pixel type `pixel` that `physical`, a
+        # PhysicalInsets, is at `scale_factor`. dpi's
+        # `LogicalInsets::from_physical`.
+        def self.from_physical: (pixel pixel, PhysicalInsets physical, Float | Integer scale_factor) -> LogicalInsets
+
+        # The physical insets of the pixel type `pixel` that these are at
+        # `scale_factor`. dpi's `LogicalInsets::to_physical`.
+        def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalInsets
+
+        # The insets as the pixel type `pixel`.
+        def cast: (pixel pixel) -> LogicalInsets
+
+        # As LogicalPosition#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalPosition#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalPosition#hash.
+        def hash: () -> Integer
+
+        # As LogicalPosition#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`.
+        def <: (LogicalInsets other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (LogicalInsets other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (LogicalInsets other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (LogicalInsets other) -> bool
+
+        # `Ord::max`, for insets of Integers only.
+        def max: (LogicalInsets other) -> LogicalInsets
+
+        # `Ord::min`, for insets of Integers only.
+        def min: (LogicalInsets other) -> LogicalInsets
+
+        # `Ord::clamp`, for insets of Integers only.
+        def clamp: (LogicalInsets min, LogicalInsets max) -> LogicalInsets
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      # The physical distance between the edges of two rectangles.
+      #
+      # A Data value of `top`, `left`, `bottom`, and `right`, as
+      # LogicalInsets is.
+      #
+      # dpi's [`PhysicalInsets`](https://docs.rs/dpi/0.1.2/dpi/struct.PhysicalInsets.html).
+      class PhysicalInsets < Data
+        # The distance to the top edge.
+        attr_reader top: number
+
+        # The distance to the left edge.
+        attr_reader left: number
+
+        # The distance to the bottom edge.
+        attr_reader bottom: number
+
+        # The distance to the right edge.
+        attr_reader right: number
+
+        # Insets of the four distances. dpi's `PhysicalInsets::new`.
+        def self.new: (number top, number left, number bottom, number right) -> instance
+                    | (top: number, left: number, bottom: number, right: number) -> instance
+
+        # Insets of zero of the pixel type `pixel`.
+        def self.default: (pixel pixel) -> PhysicalInsets
+
+        # The physical insets of the pixel type `pixel` that `logical`, a
+        # LogicalInsets, is at `scale_factor`. dpi's
+        # `PhysicalInsets::from_logical`.
+        def self.from_logical: (pixel pixel, LogicalInsets logical, Float | Integer scale_factor) -> PhysicalInsets
+
+        # The logical insets of the pixel type `pixel` that these are at
+        # `scale_factor`. dpi's `PhysicalInsets::to_logical`.
+        def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalInsets
+
+        # The insets as the pixel type `pixel`.
+        def cast: (pixel pixel) -> PhysicalInsets
+
+        # As LogicalPosition#==.
+        def ==: (Object other) -> bool
+
+        # As LogicalPosition#eql?.
+        def eql?: (Object other) -> bool
+
+        # As LogicalPosition#hash.
+        def hash: () -> Integer
+
+        # As LogicalPosition#<=>.
+        def <=>: (Object other) -> Integer?
+
+        # `PartialOrd::lt`.
+        def <: (PhysicalInsets other) -> bool
+
+        # `PartialOrd::le`.
+        def <=: (PhysicalInsets other) -> bool
+
+        # `PartialOrd::gt`.
+        def >: (PhysicalInsets other) -> bool
+
+        # `PartialOrd::ge`.
+        def >=: (PhysicalInsets other) -> bool
+
+        # `Ord::max`, for insets of Integers only.
+        def max: (PhysicalInsets other) -> PhysicalInsets
+
+        # `Ord::min`, for insets of Integers only.
+        def min: (PhysicalInsets other) -> PhysicalInsets
+
+        # `Ord::clamp`, for insets of Integers only.
+        def clamp: (PhysicalInsets min, PhysicalInsets max) -> PhysicalInsets
+
+        # False for `max`, `min`, and `clamp` on a value of Floats.
+        def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+
+        # dpi's derived `Debug` text.
+        def debug: () -> String
+      end
+
+      # A pixel unit that's either physical or logical.
+      #
+      # dpi's `PixelUnit` enum, whose variants hold a `PhysicalUnit<i32>`
+      # and a `LogicalUnit<f64>`. Each variant is a subclass of
+      # PixelUnit and holds its unit positionally, as Rust's tuple
+      # variant does, so `in PixelUnit::Physical[unit]` matches. A variant
+      # is frozen and compares with `==` only, as dpi derives `PartialEq`
+      # alone.
+      #
+      # dpi's [`PixelUnit`](https://docs.rs/dpi/0.1.2/dpi/enum.PixelUnit.html).
+      class PixelUnit
+        # A unit in physical pixels, of `i32`.
+        class Physical < PixelUnit
+          # The variant holding `unit`, a PhysicalUnit of an Integer that
+          # `i32` holds; another raises TypeError.
+          def self.new: (PhysicalUnit unit) -> instance
+
+          # The unit, alone in an Array, for pattern matching.
+          def deconstruct: () -> [PhysicalUnit]
+
+          # The unit, alone in an Array.
+          def to_a: () -> [PhysicalUnit]
+
+          # Whether `other` is a Physical holding an equal unit.
+          def ==: (Object other) -> bool
+
+          # The unit as a LogicalUnit of the pixel type `pixel` at
+          # `scale_factor`. dpi's `PixelUnit::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalUnit
+
+          # The unit cast to the pixel type `pixel`; the scale factor goes
+          # unused. dpi's `PixelUnit::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalUnit
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # A unit in logical pixels, of `f64`.
+        class Logical < PixelUnit
+          # The variant holding `unit`, a LogicalUnit of a Float; another
+          # raises TypeError.
+          def self.new: (LogicalUnit unit) -> instance
+
+          # The unit, alone in an Array, for pattern matching.
+          def deconstruct: () -> [LogicalUnit]
+
+          # The unit, alone in an Array.
+          def to_a: () -> [LogicalUnit]
+
+          # Whether `other` is a Logical holding an equal unit.
+          def ==: (Object other) -> bool
+
+          # The unit cast to the pixel type `pixel`; the scale factor goes
+          # unused. dpi's `PixelUnit::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalUnit
+
+          # The unit as a PhysicalUnit of the pixel type `pixel` at
+          # `scale_factor`. dpi's `PixelUnit::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalUnit
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # A Logical holding LogicalUnit::MAX.
+        MAX: Logical
+
+        # A Logical holding LogicalUnit::MIN.
+        MIN: Logical
+
+        # A Logical holding LogicalUnit::ZERO.
+        ZERO: Logical
+
+        # The variant for `unit`: a PhysicalUnit cast to `i32` in a
+        # Physical, or a LogicalUnit cast to `f64` in a Logical, as
+        # `PixelUnit::new` and its `From` impls make it. Another class
+        # raises TypeError.
+        def self.new: (PhysicalUnit | LogicalUnit unit) -> (Physical | Logical)
+      end
+
+      # A position that's either physical or logical.
+      #
+      # dpi's `Position` enum, whose variants hold a `PhysicalPosition<i32>`
+      # and a `LogicalPosition<f64>`, with the shape in Ruby that
+      # PixelUnit has. tao takes a window's position as one.
+      #
+      # dpi's [`Position`](https://docs.rs/dpi/0.1.2/dpi/enum.Position.html).
+      #
+      # ### Example
+      #
+      #     include Ferro::Tao::Dpi
+      #     Position.new(LogicalPosition.new(10, 20)).debug
+      #     # => "Logical(LogicalPosition { x: 10.0, y: 20.0 })"
+      class Position
+        # A position in physical pixels, of `i32`.
+        class Physical < Position
+          # The variant holding `position`, a PhysicalPosition of Integers
+          # that `i32` holds; another raises TypeError.
+          def self.new: (PhysicalPosition position) -> instance
+
+          # The position, alone in an Array, for pattern matching.
+          def deconstruct: () -> [PhysicalPosition]
+
+          # The position, alone in an Array.
+          def to_a: () -> [PhysicalPosition]
+
+          # Whether `other` is a Physical holding an equal position.
+          def ==: (Object other) -> bool
+
+          # The position in logical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Position::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalPosition
+
+          # The position cast to the pixel type `pixel`. dpi's
+          # `Position::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalPosition
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # A position in logical pixels, of `f64`.
+        class Logical < Position
+          # The variant holding `position`, a LogicalPosition of Floats;
+          # another raises TypeError.
+          def self.new: (LogicalPosition position) -> instance
+
+          # The position, alone in an Array, for pattern matching.
+          def deconstruct: () -> [LogicalPosition]
+
+          # The position, alone in an Array.
+          def to_a: () -> [LogicalPosition]
+
+          # Whether `other` is a Logical holding an equal position.
+          def ==: (Object other) -> bool
+
+          # The position cast to the pixel type `pixel`. dpi's
+          # `Position::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalPosition
+
+          # The position in physical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Position::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalPosition
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # The variant for `position`: a PhysicalPosition cast to `i32`, or a
+        # LogicalPosition cast to `f64`, as `Position::new` makes it.
+        # Another class raises TypeError.
+        def self.new: (PhysicalPosition | LogicalPosition position) -> (Physical | Logical)
+      end
+
+      # A size that's either physical or logical.
+      #
+      # dpi's `Size` enum, whose variants hold a `PhysicalSize<u32>` and a
+      # `LogicalSize<f64>`, with the shape in Ruby that PixelUnit has. tao
+      # takes a window's sizes as one.
+      #
+      # dpi's [`Size`](https://docs.rs/dpi/0.1.2/dpi/enum.Size.html).
+      #
+      # ### Example
+      #
+      #     include Ferro::Tao::Dpi
+      #     Size.new(PhysicalSize.new(800, 600)).to_logical(:f64, 2.0)
+      #     # => #<data Ferro::Tao::Dpi::LogicalSize width=400.0, height=300.0>
+      class Size
+        # A size in physical pixels, of `u32`.
+        class Physical < Size
+          # The variant holding `size`, a PhysicalSize of Integers that
+          # `u32` holds; another raises TypeError.
+          def self.new: (PhysicalSize size) -> instance
+
+          # The size, alone in an Array, for pattern matching.
+          def deconstruct: () -> [PhysicalSize]
+
+          # The size, alone in an Array.
+          def to_a: () -> [PhysicalSize]
+
+          # Whether `other` is a Physical holding an equal size.
+          def ==: (Object other) -> bool
+
+          # The size in logical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Size::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalSize
+
+          # The size cast to the pixel type `pixel`. dpi's
+          # `Size::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalSize
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # A size in logical pixels, of `f64`.
+        class Logical < Size
+          # The variant holding `size`, a LogicalSize of Floats; another
+          # raises TypeError.
+          def self.new: (LogicalSize size) -> instance
+
+          # The size, alone in an Array, for pattern matching.
+          def deconstruct: () -> [LogicalSize]
+
+          # The size, alone in an Array.
+          def to_a: () -> [LogicalSize]
+
+          # Whether `other` is a Logical holding an equal size.
+          def ==: (Object other) -> bool
+
+          # The size cast to the pixel type `pixel`. dpi's
+          # `Size::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalSize
+
+          # The size in physical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Size::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalSize
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # The variant for `size`: a PhysicalSize cast to `u32`, or a
+        # LogicalSize cast to `f64`, as `Size::new` makes it. Another class
+        # raises TypeError.
+        def self.new: (PhysicalSize | LogicalSize size) -> (Physical | Logical)
+
+        # `input` held between `min` and `max`, width and height each, in
+        # physical pixels at `scale_factor`, as a Physical. Each of the
+        # three is a Size, a PhysicalSize, or a LogicalSize. dpi's
+        # `Size::clamp`.
+        #
+        # A `min` wider or taller than `max`, or NaN in either, raises
+        # ArgumentError with the text of std's `f64::clamp`, which dpi
+        # panics with: "min > max, or either was NaN. min = 9.0, max =
+        # 2.0".
+        #
+        # ### Example
+        #
+        #     include Ferro::Tao::Dpi
+        #     Size.clamp(PhysicalSize.new(50, 500), LogicalSize.new(10.0, 10.0), PhysicalSize.new(100, 100), 2.0).debug
+        #     # => "Physical(PhysicalSize { width: 50, height: 100 })"
+        def self.clamp: (Size | PhysicalSize | LogicalSize input, Size | PhysicalSize | LogicalSize min, Size | PhysicalSize | LogicalSize max, Float | Integer scale_factor) -> Physical
+      end
+
+      # Insets that are either physical or logical.
+      #
+      # dpi's `Insets` enum, whose variants hold a `PhysicalInsets<u32>` and
+      # a `LogicalInsets<f64>`, with the shape in Ruby that PixelUnit has.
+      #
+      # dpi's [`Insets`](https://docs.rs/dpi/0.1.2/dpi/enum.Insets.html).
+      class Insets
+        # Insets in physical pixels, of `u32`.
+        class Physical < Insets
+          # The variant holding `insets`, a PhysicalInsets of Integers that
+          # `u32` holds; another raises TypeError.
+          def self.new: (PhysicalInsets insets) -> instance
+
+          # The insets, alone in an Array, for pattern matching.
+          def deconstruct: () -> [PhysicalInsets]
+
+          # The insets, alone in an Array.
+          def to_a: () -> [PhysicalInsets]
+
+          # Whether `other` is a Physical holding equal insets.
+          def ==: (Object other) -> bool
+
+          # The insets in logical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Insets::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalInsets
+
+          # The insets cast to the pixel type `pixel`. dpi's
+          # `Insets::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalInsets
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # Insets in logical pixels, of `f64`.
+        class Logical < Insets
+          # The variant holding `insets`, a LogicalInsets of Floats; another
+          # raises TypeError.
+          def self.new: (LogicalInsets insets) -> instance
+
+          # The insets, alone in an Array, for pattern matching.
+          def deconstruct: () -> [LogicalInsets]
+
+          # The insets, alone in an Array.
+          def to_a: () -> [LogicalInsets]
+
+          # Whether `other` is a Logical holding equal insets.
+          def ==: (Object other) -> bool
+
+          # The insets cast to the pixel type `pixel`. dpi's
+          # `Insets::to_logical`.
+          def to_logical: (pixel pixel, Float | Integer scale_factor) -> LogicalInsets
+
+          # The insets in physical pixels of the pixel type `pixel` at
+          # `scale_factor`. dpi's `Insets::to_physical`.
+          def to_physical: (pixel pixel, Float | Integer scale_factor) -> PhysicalInsets
+
+          # dpi's derived `Debug` text.
+          def debug: () -> String
+
+          # This variant, since dpi's type is `Copy`.
+          def dup: () -> self
+
+          # This variant; `freeze: false` raises ArgumentError.
+          def clone: (?freeze: bool?) -> self
+        end
+
+        # The variant for `insets`: a PhysicalInsets cast to `u32`, or a
+        # LogicalInsets cast to `f64`, as `Insets::new` makes it. Another
+        # class raises TypeError.
+        def self.new: (PhysicalInsets | LogicalInsets insets) -> (Physical | Logical)
+      end
+    end
+  end
+end

@@ -202,6 +202,269 @@ module Ferro
       private def self.from_native: (raw raw) -> DeviceEvent
     end
 
+    module Dpi
+
+
+      class LogicalUnit
+        include Record
+        include Unit
+      end
+
+      class PhysicalUnit
+        include Record
+        include Unit
+      end
+
+      class LogicalPosition
+        include Record
+      end
+
+      class PhysicalPosition
+        include Record
+      end
+
+      class LogicalSize
+        include Record
+      end
+
+      class PhysicalSize
+        include Record
+      end
+
+      class LogicalInsets
+        include Record
+      end
+
+      class PhysicalInsets
+        include Record
+      end
+
+      class PixelUnit
+        include Either
+
+        class Physical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+
+        class Logical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+      end
+
+      class Position
+        include Either
+
+        class Physical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+
+        class Logical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+      end
+
+      class Size
+        include Either
+
+        class Physical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+
+        class Logical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+
+        # A size's variant name and its fields as Floats, for the native
+        # layer.
+        private def self.tagged: (Size | PhysicalSize | LogicalSize size) -> [Symbol, Array[Float]]
+      end
+
+      class Insets
+        include Either
+
+        class Physical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+
+        class Logical
+          include Either::Variant
+          extend Either::Variant::ClassMethods
+        end
+      end
+
+      # A value of one of dpi's structs.
+      type struct = LogicalUnit | PhysicalUnit | LogicalPosition | PhysicalPosition | LogicalSize | PhysicalSize
+                  | LogicalInsets | PhysicalInsets
+
+      # A variant of one of dpi's enums.
+      type variant = PixelUnit::Physical | PixelUnit::Logical | Position::Physical | Position::Logical
+                   | Size::Physical | Size::Logical | Insets::Physical | Insets::Logical
+
+      # Defines a module's public methods on a class itself, so that each
+      # public class of the dpi module owns every public method it has,
+      # and its signature documents it. Private to the gem.
+      module Shared
+        def self.define: (Module target, Module source) -> void
+      end
+
+      # What dpi's eight structs share: their fields' checks, the
+      # comparisons dpi derives, and the calls into the native layer.
+      # Private to the gem.
+      module Record
+        # The integers some integer pixel type holds: i32's and u32's.
+        INTEGERS: Range[Integer]
+
+        # The words std's Ord::clamp panics with for a min above its max,
+        # which ext/ferro_tao/src/dpi.rs's the_ord_clamp_refusal_is_stds_text
+        # pins.
+        CLAMP_REFUSAL: String
+
+        # The methods of Ord, which dpi derives only for an integer pixel
+        # type.
+        ORD: Array[Symbol]
+
+        def self.included: (Class struct) -> void
+        # The fields, if each is an Integer or a Float, of one class, and an
+        # Integer one that i32 or u32 holds.
+        def self.check: (Array[Object] values) -> Array[number]
+        # The two items of `value`, an Array of length 2.
+        def self.pair: (Object value) -> [number, number]
+        private def self.check_range: (Integer value) -> void
+        # The class of dpi's type that `struct` is or inherits from.
+        def self.base: (Module struct) -> Module
+        # The name of `struct`'s type in dpi, such as :LogicalSize.
+        def self.kind: (Module struct) -> Symbol
+
+        # The public methods each struct owns.
+        module Public : Record
+          def ==: (Object other) -> bool
+          def eql?: (Object other) -> bool
+          def hash: () -> Integer
+          def <=>: (Object other) -> Integer?
+          def <: (Object other) -> bool
+          def <=: (Object other) -> bool
+          def >: (Object other) -> bool
+          def >=: (Object other) -> bool
+          def max: (Object other) -> Object
+          def min: (Object other) -> Object
+          def clamp: (Object min, Object max) -> Object
+          def respond_to?: (Symbol | String name, ?bool include_all) -> bool
+          def cast: (pixel pixel) -> struct
+          def debug: () -> String
+        end
+
+        private def initialize: (**number fields) -> void
+        def pixels: () -> Array[number]
+        def integral?: () -> bool
+        private def same_type?: (Record other) -> bool
+        # The order of dpi's derived PartialOrd: field by field in the order
+        # the struct declares them, the first that differs deciding.
+        private def lexical_order: (Record other) -> Integer?
+        private def compared: (Object other) -> Integer?
+        private def ord: (Symbol method, Object other) -> void
+        private def floats: () -> Array[Float]
+        # The fields, converted to the counterpart's of the pixel type `pixel` at
+        # `scale_factor` by dpi's to_physical or to_logical.
+        private def scaled: (pixel pixel, Float | Integer scale_factor) -> Array[number]
+      end
+
+      # What the two unit structs, tuple structs of one field, add.
+      # Private to the gem.
+      module Unit : Record
+        @value: number
+
+        def self.included: (Class unit) -> void
+
+        # The public methods each unit owns, and its initialize.
+        module Public : Unit
+          def initialize: (number value) -> void
+          def deconstruct: () -> [number]
+          def to_a: () -> [number]
+          def to_i: (pixel pixel) -> Integer
+          def to_f: (pixel pixel) -> Float
+          def dup: () -> self
+          def clone: (?freeze: bool?) -> self
+        end
+
+        def pixels: () -> Array[number]
+      end
+
+      # What dpi's four enums share, each of a Physical and a Logical
+      # variant. Private to the gem.
+      module Either
+        def self.included: (Module enum) -> void
+
+        # The public class method each enum owns.
+        module Singleton : Module
+          def new: (Object value) -> variant
+        end
+
+        # What each variant shares: the struct it holds, of one pixel
+        # type.
+        module Variant
+          @value: struct
+
+          def self.included: (Class variant) -> void
+
+          # The private class methods of each variant.
+          module ClassMethods
+            @held: [Class, pixel]
+
+            private def holds: (Class struct, pixel pixel) -> void
+            private def held: () -> [Class, pixel]
+          end
+
+          # Class#new, which each variant owns, whose enum's own new picks a
+          # variant for a struct.
+          module Singleton : Class
+            def new: (Object value) -> Object
+          end
+
+          # The public methods each variant owns, and its initialize.
+          module Public : Variant
+            def initialize: (Object value) -> void
+            def deconstruct: () -> [struct]
+            def to_a: () -> [struct]
+            def ==: (Object other) -> bool
+            def to_logical: (pixel pixel, Float | Integer scale_factor) -> struct
+            def to_physical: (pixel pixel, Float | Integer scale_factor) -> struct
+            def debug: () -> String
+            def dup: () -> self
+            def clone: (?freeze: bool?) -> self
+          end
+
+          private def physical?: () -> bool
+        end
+      end
+    end
+
+    # Reads the members of every `Data` subclass the gem defines, on the main
+    # Ractor when the gem loads, as Ruby's `struct.c` does on a subclass's first
+    # use: `Data.members` copies `__members__` onto the subclass, and the
+    # first `Data#initialize` with keywords copies `__back_members__`
+    # (`struct_ivar_get`, `struct_member_pos`, lines 39-57 and 149-160 of
+    # Ruby 4.1.0-preview1's and 4.0.10's). Two Ractors that make the first
+    # instances of a subclass at once can read one half written, and
+    # `Data#initialize` raises `TypeError`, "corrupted struct"
+    # (https://github.com/setdef/Ferro/issues/262), so each gem makes the
+    # reads itself, before any Ractor can (docs/contributors/design/translation.md,
+    # "Ractors"). Private to the gem.
+    module DataMembers
+      # The start of the name of each class this reads.
+      NAMESPACE: String
+
+      # Reads the members of each subclass of `root`, and of theirs, whose
+      # name starts with NAMESPACE, as `Data.new` would.
+      def self.resolve: (?Class root) -> void
+    end
+
     class EventLoopWindowTarget
       private def self.new: (Native::EventLoopWindowTarget native_target) -> instance
       def initialize: (Native::EventLoopWindowTarget native_target) -> void

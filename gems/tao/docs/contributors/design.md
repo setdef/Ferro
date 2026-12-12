@@ -22,8 +22,8 @@ CHANGELOG entry until the parts make a release a user can build on
 (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 `build`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the
-variants of `Event` that need no window, and the device events
-("Device events"). `EventLoop#run_return` raises `NotImplementedError`
+variants of `Event` that need no window, the device events
+("Device events"), and the `dpi` module ("The dpi module"). `EventLoop#run_return` raises `NotImplementedError`
 when tao hands it `WindowEvent`, `RedrawRequested`, `Opened`, or
 `DeviceEvent`'s `MouseWheel` or `Key`, since no Ruby class stands for
 them yet; the exception ends the loop as any other from the block does.
@@ -77,6 +77,81 @@ tao's Cargo features are not yet sorted into built in, dropped, and
 offered ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)),
 so the extension builds tao's defaults: `rwh_06`, `x11`, and `dbus`
 (`Cargo.toml:59-77`).
+
+## The dpi module
+
+tao re-exports the dpi crate as `tao::dpi` (`src/lib.rs:170`), at the
+version tao locks, 0.1.2, so the gem binds it as `Ferro::Tao::Dpi`.
+Citations in this section are `file:line` in dpi 0.1.2.
+
+### The pixel type is the class of the fields
+
+dpi's structs are generic over a pixel type `P`, which dpi implements
+`Pixel` for on six integer types and two floating-point ones
+(`src/lib.rs:80-126`). A Ruby value holds Integers or Floats, all of one
+class, and that class stands for `P`. Every method of dpi reads a value
+through `Into<f64>` before it does anything else, as `to_physical`,
+`to_logical`, and `cast` do (`src/lib.rs:176-184`, `:410-421`), and every
+integer a pixel type holds, and every `f32`, is exact as an `f64`. So
+which integer type `P` is changes no result, and the native layer builds
+each value with `f64` fields. Where a Rust call writes out a pixel type that no
+argument carries, the target of `cast::<X>()` or the `Self` of
+`from_physical`, the Ruby method takes it first, as the const-generic
+row of `translation.md` has it, spelled as serde's data model spells the
+same types (`:u32`, `:f64`). tao's API uses only `u32`, `i32`, and
+`f64` pixels, so no value the gem receives has `f32` fields to tell
+apart.
+
+These lost:
+
+- **`P` as a value each object holds,** given at `new` or by a keyword.
+  Rust code compares `size == PhysicalSize::new(800, 600)`, and Rust
+  infers the literals' type from `size`'s; a Ruby value holding a
+  default type would answer `false` for the same comparison. The held
+  type would change only the range check and the `Debug` text, which
+  the class of the fields already gives.
+- **A class for each pixel type**, such as `PhysicalSizeU32`: a name dpi
+  doesn't have.
+- **Any Numeric, unchecked:** a Rational, or an Integer past `u32`, is a
+  value no `P` holds, and has no `Debug` text dpi would print.
+
+dpi derives `Eq`, `Hash`, and `Ord` for every `P` that has them
+(`src/lib.rs:148`), so the integer types have them and the floats have
+only `PartialEq` and `PartialOrd`. A value of Integers therefore has
+`eql?`, `hash`, `max`, `min`, and `clamp`, and a value of Floats has
+Ruby's identity for the first two and none of the rest: `respond_to?`
+answers `false` for them and a call raises `NoMethodError`, as
+ferro-urlpattern does for a method Rust gives only some parameters.
+`<=>` and the four operators follow `PartialOrd` for both, without
+`Comparable`, whose `<` raises where Rust's `lt` answers `false`.
+
+### What would panic
+
+dpi asserts `validate_scale_factor` in every scale conversion
+(`src/lib.rs:177`), `Size::clamp` panics where `f64::clamp` does
+(`src/lib.rs:713-724`), and the derived `Ord::clamp` panics for a `min`
+above its `max`. The gem refuses each first with `ArgumentError` and the
+panic's text, and a Rust test in `dpi.rs` drives each real panic to pin
+the text.
+
+### Enums are classes
+
+dpi's `PixelUnit`, `Position`, `Size`, and `Insets` each have a `new`
+that picks the variant for a struct (`src/lib.rs:348`, `:695`, `:750`,
+`:894`). So each is a class whose `new` answers a variant, and each
+variant a subclass with a `new` of its own. A module, as `Event` is,
+would do as well in Ruby, but RBS parity checks a `self.new` only on a
+class.
+
+### One copy of the shared methods
+
+The eight structs share their checks and comparisons, and the four enums
+their variants' methods. RBS parity fails a public method that the
+class whose signature documents it doesn't own, and RDoc publishes only
+what a public class's signature declares, so `internal/dpi/record.rb` writes
+each shared method once and `Shared.define` defines it on every class
+that uses it, as `Data.define` defines readers on its class. Writing the
+methods into each class would have repeated about a hundred of them.
 
 ## Threads
 

@@ -31,6 +31,8 @@ module Ferro
   #   from, and ElementState says whether a button went down or up.
   # - ControlFlow is what the block answers: poll, wait, wait until a time,
   #   or exit.
+  # - Dpi holds positions and sizes in physical and logical pixels, and
+  #   converts between them at a scale factor.
   #
   # tao's windows, their events, and the device events for a mouse wheel
   # and a key are not bound yet.
