@@ -236,9 +236,8 @@ module Ferro
       #     older.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::NotifyRust::Version)
       def min: (self other) -> self
       # miniver's derived `Debug` text ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4)),
-      # formatted by Rust from a copy of SPEC_VERSION, the one way to the
-      # type, given these fields. Reading SPEC_VERSION the first time asks the
-      # server, with Ruby's global VM lock released. `inspect` stays Data's.
+      # formatted by Rust from a `Version` with these fields. It reads no
+      # D-Bus and holds Ruby's global VM lock. `inspect` stays Data's.
       #
       # ### Example
       #

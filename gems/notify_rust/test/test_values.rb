@@ -605,6 +605,26 @@ class TestValues < Minitest::Test
     end
   end
 
+  # miniver's Debug text is built from a Version that notify-rust's from_str
+  # makes, which reads no D-Bus, and not from a copy of SPEC_VERSION, whose
+  # first read asks the notification server. The child's bus counts the
+  # connections that reach it, as in the test above.
+  def test_a_spec_version_debug_reads_no_bus
+    skip_unless_platform(:linux)
+    Dir.mktmpdir do |directory|
+      bus = File.join(directory, "bus")
+      debug = nil
+      connections = connections_to(bus) do
+        (debug,) = in_child(<<~RUBY, "DBUS_SESSION_BUS_ADDRESS" => "unix:path=#{bus}")
+          Ferro::NotifyRust::Version.from_str("1.3").debug
+        RUBY
+      end
+
+      assert_equal "Version { major: 1, minor: 3 }", debug
+      assert_equal 0, connections
+    end
+  end
+
   # Makes a bus at +path+ for the block, and answers how many connections
   # reached it.
   private def connections_to(path)

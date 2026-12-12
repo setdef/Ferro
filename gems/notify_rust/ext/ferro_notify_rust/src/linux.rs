@@ -452,19 +452,18 @@ fn dbus_stack_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
 }
 
 /// `Native.version_debug`: the derived `Debug` of `miniver::Version`
-/// (`src/miniver.rs:4`) with `major` and `minor`. The type sits in a
-/// private module, so the only way to one is a copy of `SPEC_VERSION`
-/// (`src/lib.rs:237-244`), whose public fields the copy then takes. A
-/// `Version` exists in Ruby only once `SPEC_VERSION` is read, but reading
-/// it the first time asks the server, so it runs with the GVL released.
+/// (`src/miniver.rs:4`) with `major` and `minor`, formatted from the
+/// `Version` that its `FromStr` makes of `"{major}.{minor}"`, which has
+/// exactly those fields (`src/miniver.rs:17-29`). It reads no D-Bus, so it
+/// keeps the GVL. A copy of `SPEC_VERSION` with the fields set would also
+/// reach the type, but its first read asks the notification server.
 fn version_debug(ruby: &Ruby, major: u64, minor: u64) -> Result<String, Error> {
-    gvl::without_gvl(ruby, move || {
-        let mut version = *notify_rust::SPEC_VERSION;
-        version.major = major;
-        version.minor = minor;
-        format!("{version:?}")
-    })?
-    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
+    parse_then(
+        ruby,
+        || *notify_rust::SPEC_VERSION,
+        &format!("{major}.{minor}"),
+        |version| format!("{version:?}"),
+    )
 }
 
 /// What `read` makes of the `T` that `T`'s `FromStr` answers for `text`, or

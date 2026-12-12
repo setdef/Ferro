@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Linux, `Version.from_str`, which makes the `Version` notify-rust's `FromStr` makes from a String: `"1.3"` answers major 1 and minor 3, and later dot-separated parts are ignored. A String with no second part raises `Error::SpecVersion`, and a part that is not an integer raises `Error::Parse`, each with the crate's text.
 
+### Fixed
+
+- On Linux, `Version#debug` asked the notification server the first time it ran in a process, which fixed `SPEC_VERSION` for the rest of the process and released Ruby's global VM lock for the round trip; it reads no D-Bus and holds the lock.
+
 ## [0.11.4] - 2026-12-11
 
 ### Added

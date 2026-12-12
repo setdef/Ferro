@@ -74,6 +74,21 @@ class TestGvl < Minitest::Test
     assert_equal [[1, 3], 0], outcome
   end
 
+  # Version#debug blocks on nothing either: miniver's Debug text is built
+  # from a Version that FromStr makes, so the call keeps the lock. In a child
+  # with no bus, so that a read of SPEC_VERSION would show as a release.
+  def test_formatting_a_spec_version_keeps_the_lock
+    skip_unless_platform(:linux)
+    outcome, = in_child(<<~RUBY, NO_BUS)
+      native = Ferro::NotifyRust.const_get(:Native)
+      version = Ferro::NotifyRust::Version.from_str("1.3")
+      before = native.__send__(:gvl_releases)
+      [version.debug, native.__send__(:gvl_releases) - before]
+    RUBY
+
+    assert_equal ["Version { major: 1, minor: 3 }", 0], outcome
+  end
+
   # Ruby asks an exception for its backtrace while raising it, with the
   # thread marked as raising (setup_exception, eval.c:542-543, and
   # rb_get_backtrace, error.c:1929, at v4.0.9). A thread so marked runs no
