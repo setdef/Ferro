@@ -20,6 +20,8 @@ module Ferro
       def debug
         @native_target.debug
       end
+
+      private attr_reader :native_target # :nodoc:
     end
 
     class EventLoop < EventLoopWindowTarget

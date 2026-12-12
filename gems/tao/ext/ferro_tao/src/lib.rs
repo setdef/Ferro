@@ -21,6 +21,7 @@ mod event_loop;
 mod panic;
 mod raw;
 mod thread_bound;
+mod window;
 
 use magnus::{prelude::*, Error, Ruby};
 
@@ -43,5 +44,6 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     device::define(ruby, native)?;
     dpi::define(native)?;
     event_loop::define(ruby, native)?;
+    window::define(ruby, native)?;
     raw::define(native)
 }

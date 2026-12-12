@@ -1,0 +1,311 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: WindowBuilder's docs from tao 0.38.0 src/window.rs:118-631
+    #++
+
+    # The settings for a window you are about to open.
+    #
+    # A window has many settings, most of which a program leaves at their
+    # defaults. A WindowBuilder starts from tao's defaults, each `with_`
+    # method changes one setting and answers the builder, and #build opens
+    # the window.
+    #
+    # Object that allows you to build windows.
+    #
+    # In Rust each `with_` method takes the builder by value and answers
+    # it; here each changes the builder and answers it, so a builder can
+    # build any number of windows, and `dup` copies it, as tao's `Clone`
+    # does.
+    #
+    # ferro-tao binds tao's builder a part at a time. This release binds
+    # `new`, `default`, `with_title`, `with_visible`, `with_inner_size`,
+    # and `build`; tao's other settings, and its public `window` field,
+    # are not bound yet.
+    #
+    # tao's [`WindowBuilder`](https://docs.rs/tao/0.38.0/tao/window/struct.WindowBuilder.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/window.rs)).
+    #
+    # ### Example
+    #
+    #     include Ferro::Tao
+    #     event_loop = EventLoop.new
+    #     window = WindowBuilder.new.with_title("Inbox").with_inner_size(Dpi::LogicalSize.new(640.0, 480.0)).build(event_loop)
+    class WindowBuilder
+      # A builder with tao's defaults, the same as WindowBuilder.new.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.default.build(event_loop)
+      def self.default: () -> WindowBuilder
+
+      # Initializes a new `WindowBuilder` with default values.
+      #
+      # ### Example
+      #
+      #     builder = Ferro::Tao::WindowBuilder.new
+      def initialize: () -> void
+
+      # Requests a specific title for the window, and answers the builder.
+      # tao's default is `"tao window"`. Raises `TypeError` for anything
+      # but a String.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.new.with_title("Inbox")
+      def with_title: (String title) -> self
+
+      # Sets whether the window will be initially visible or hidden, and
+      # answers the builder. tao's default is `true`. Raises `TypeError`
+      # for anything but `true` or `false`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.new.with_visible(false)
+      def with_visible: (bool visible) -> self
+
+      # Requests the window to be of specific dimensions, and answers the
+      # builder. `size` is a Dpi::Size, or a Dpi::PhysicalSize or
+      # Dpi::LogicalSize, which tao's `Into<Size>` takes; anything else
+      # raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.new.with_inner_size(Ferro::Tao::Dpi::LogicalSize.new(640.0, 480.0))
+      def with_inner_size: (Dpi::Size | Dpi::PhysicalSize | Dpi::LogicalSize size) -> self
+
+      # Builds the window, and answers it; given a block, yields the window
+      # and answers what the block answers.
+      #
+      # Possible causes of error include denied permission, incompatible
+      # system, and lack of memory: tao's error raises OsError.
+      #
+      # `window_target` is the EventLoop, or the EventLoopWindowTarget the
+      # loop's block gets, and the window is the loop's thread's: on macOS
+      # the main thread's (Window, "Threads").
+      #
+      # The block is the window's scope: Rust drops a window at the end of
+      # its scope, which closes it, so when the block ends, by an exception
+      # too, the window is dropped (Window#drop). Without a block, the
+      # window stays open until you call Window#drop, or until the garbage
+      # collector frees it (Window, "A window's life").
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.new.with_title("Inbox").build(event_loop) do |window|
+      #       event_loop.run_return { |event| ... }
+      #     end
+      def build: (EventLoopWindowTarget window_target) -> Window
+               | [T] (EventLoopWindowTarget window_target) { (Window window) -> T } -> T
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text of the builder, with every setting.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowBuilder.new.with_title("Inbox").debug
+      #     # => "WindowBuilder { window: WindowAttributes { inner_size: None, ..., title: \"Inbox\", ... } }"
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: Window's docs from tao 0.38.0 src/window.rs:40-91, :633-1006
+    #++
+
+    # A window on the screen, which the event loop delivers events for.
+    #
+    # Represents a window.
+    #
+    # Open one with Window.new or WindowBuilder#build. Its events reach the
+    # loop's block as Event::WindowEvent, with its WindowId, which #id
+    # answers.
+    #
+    # ferro-tao binds tao's window a part at a time. This release binds
+    # `new`, `id`, `scale_factor`, `request_redraw`, `inner_size`,
+    # `title`, `set_title`, `set_visible`, and `is_visible`; tao's other
+    # methods, and the window's raw handles, are not bound yet.
+    #
+    # ### A window's life
+    #
+    # In Rust a window closes when it is dropped, at the end of its scope
+    # or with `drop(window)`, and its loop then delivers
+    # WindowEvent::Destroyed. Ruby has no end of a scope, so:
+    #
+    # - #drop is Rust's `drop(window)`: it closes the window now, and any
+    #   later call on it raises `IOError`, as a closed IO does.
+    # - WindowBuilder#build and Window.new take a block, the window's
+    #   scope, and drop the window when it ends.
+    # - A window the garbage collector frees is dropped at the next turn of
+    #   an event loop on the thread that built it, never inside the
+    #   collector. Until then it stays open, and if no loop runs again, it
+    #   stays open until the process ends.
+    #
+    # If the window is in exclusive fullscreen, dropping it restores the
+    # desktop's video mode, as tao's `Drop` does.
+    #
+    # ### Threads
+    #
+    # A window is built on its loop's thread. tao lets Rust use a window
+    # from any thread, but ferro-tao does not bind that yet: a call from
+    # another thread raises `ThreadError`.
+    #
+    # tao's [`Window`](https://docs.rs/tao/0.38.0/tao/window/struct.Window.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/window.rs)).
+    #
+    # ### Example
+    #
+    #     include Ferro::Tao
+    #     event_loop = EventLoop.new
+    #     window = Window.new(event_loop)
+    #     event_loop.run do |event|
+    #       case event
+    #       in Event::WindowEvent(window_id: ^(window.id), event: WindowEvent::CloseRequested) then ControlFlow::Exit
+    #       else ControlFlow::Wait
+    #       end
+    #     end
+    class Window
+      # Creates a new Window for platforms where this is appropriate.
+      #
+      # This function is equivalent to
+      # `WindowBuilder.new.build(window_target)`, and takes the same block.
+      #
+      # Error should be very rare and only occur in case of permission
+      # denied, incompatible system, out of memory, etc.: it raises
+      # OsError.
+      #
+      # ### Example
+      #
+      #     window = Ferro::Tao::Window.new(event_loop)
+      def self.new: (EventLoopWindowTarget window_target) -> Window
+                  | [T] (EventLoopWindowTarget window_target) { (Window window) -> T } -> T
+
+      # Returns an identifier unique to the window.
+      #
+      # ### Example
+      #
+      #     window.id == window.id # => true
+      def id: () -> WindowId
+
+      # Returns the scale factor that can be used to map logical pixels to
+      # physical pixels, and vice versa.
+      #
+      # See the Dpi module for more information.
+      #
+      # Note that this value can change depending on user action (for
+      # example if the window is moved to another screen); as such,
+      # tracking `WindowEvent::ScaleFactorChanged` events is the most
+      # robust way to track the DPI you need to use to draw.
+      #
+      # ### Example
+      #
+      #     window.scale_factor # => 2.0 on a Retina display
+      def scale_factor: () -> Float
+
+      # Emits a `RedrawRequested` event in the associated event loop after
+      # all OS events have been processed by the event loop, and answers
+      # `nil`.
+      #
+      # This is the **strongly encouraged** method of redrawing windows,
+      # as it can integrate with OS-requested redraws (e.g. when a window
+      # gets resized).
+      #
+      # This function can cause `RedrawRequested` events to be emitted
+      # after `Event::MainEventsCleared` but before `Event::NewEvents` if
+      # called in the following circumstances:
+      #
+      # - While processing `MainEventsCleared`.
+      # - While processing a `RedrawRequested` event that was sent during
+      #   `MainEventsCleared` or any directly subsequent `RedrawRequested`
+      #   event.
+      #
+      # ### Example
+      #
+      #     window.request_redraw # => nil
+      def request_redraw: () -> nil
+
+      # Returns the physical size of the window's client area.
+      #
+      # The client area is the content of the window, excluding the title
+      # bar and borders.
+      #
+      # ### Example
+      #
+      #     window.inner_size # => #<Ferro::Tao::Dpi::PhysicalSize width=640, height=480>
+      def inner_size: () -> Dpi::PhysicalSize
+
+      # Gets the current title of the window.
+      #
+      # ### Example
+      #
+      #     window.title # => "tao window"
+      def title: () -> String
+
+      # Modifies the title of the window, and answers `nil`. Raises
+      # `TypeError` for anything but a String.
+      #
+      # On Linux tao hands the change to the event loop, so the window, and
+      # #title, change once the loop has run.
+      #
+      # ### Example
+      #
+      #     window.set_title("Inbox (3)")
+      def set_title: (String title) -> nil
+
+      # Modifies the window's visibility, and answers `nil`.
+      #
+      # If `false`, this will hide the window. If `true`, this will show the
+      # window. Raises `TypeError` for anything but `true` or `false`.
+      #
+      # On Linux tao hands the change to the event loop, so the window, and
+      # #is_visible, change once the loop has run.
+      #
+      # ### Example
+      #
+      #     window.set_visible(false)
+      def set_visible: (bool visible) -> nil
+
+      # Gets the window's current visibility state.
+      #
+      # ### Example
+      #
+      #     window.is_visible # => true
+      def is_visible: () -> bool
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # Rust's `drop(window)`: runs tao's `Drop`, which closes the window,
+      # and answers `nil`. The loop then delivers WindowEvent::Destroyed
+      # for it, and any later call on the window raises `IOError`. A second
+      # drop does nothing.
+      #
+      # ### Example
+      #
+      #     window.drop
+      #     window.title # raises IOError
+      def drop: () -> nil
+
+      # tao's `Debug` text, `"Window { .. }"`.
+      #
+      # ### Example
+      #
+      #     window.debug # => "Window { .. }"
+      def debug: () -> String
+    end
+  end
+end

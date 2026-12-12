@@ -24,11 +24,11 @@ module Ferro
     # Describes a generic event.
     #
     # ferro-tao binds tao's events a part at a time. The variants of this
-    # release are `NewEvents`, `UserEvent`, `MainEventsCleared`,
-    # `RedrawEventsCleared`, `LoopDestroyed`, `Reopen`, and `DeviceEvent`.
-    # tao's `WindowEvent`, `RedrawRequested`, and `Opened` are not bound
-    # yet: when tao hands the loop one, the loop ends, and
-    # EventLoop#run_return raises `NotImplementedError` naming it.
+    # release are `NewEvents`, `WindowEvent`, `DeviceEvent`, `UserEvent`,
+    # `MainEventsCleared`, `RedrawRequested`, `RedrawEventsCleared`,
+    # `LoopDestroyed`, and `Reopen`. tao's `Opened` is not bound yet: when
+    # tao hands the loop one, the loop ends, and EventLoop#run_return
+    # raises `NotImplementedError` naming it.
     #
     # Each value is frozen and compares with `==` by variant and fields, as
     # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
@@ -285,12 +285,118 @@ module Ferro
         def ==: (Object other) -> bool
       end
 
+      # Emitted when the OS sends an event to a window.
+      #
+      # It holds the window's WindowId and a WindowEvent, which says what
+      # happened. tao marks the variant `#[non_exhaustive]`, so only tao
+      # builds one, and its `new` is private.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::Event::WindowEvent(event: Ferro::Tao::WindowEvent::CloseRequested) then "asked to close"
+      #     end
+      class WindowEvent
+        include Variants::Fields[{ window_id: WindowId, event: Tao::WindowEvent }]
+        include Event
+
+        # The window the event is for.
+        #
+        # ### Example
+        #
+        #     event.window_id == window.id # => true for that window's events
+        def window_id: () -> WindowId
+
+        # What happened to the window.
+        #
+        # ### Example
+        #
+        #     event.event # => Ferro::Tao::WindowEvent::CloseRequested
+        def event: () -> Tao::WindowEvent
+
+        # The fields by name, for pattern matching; `keys` limits them.
+        #
+        # ### Example
+        #
+        #     event.deconstruct_keys([:event]) # => {event: Ferro::Tao::WindowEvent::CloseRequested}
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, WindowId | Tao::WindowEvent]
+
+        # Whether `other` is a `WindowEvent` with equal fields.
+        #
+        # ### Example
+        #
+        #     event == event.dup # => true
+        def ==: (Object other) -> bool
+      end
+
+      # Emitted when a window should be redrawn.
+      #
+      # This gets triggered in two scenarios:
+      #
+      # - The OS has performed an operation that's invalidated the window's
+      #   contents (such as resizing the window).
+      # - The application has explicitly requested a redraw via
+      #   Window#request_redraw.
+      #
+      # During each iteration of the event loop, tao will aggregate
+      # duplicate redraw requests into a single event, to help avoid
+      # duplicating rendering work.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::Event::RedrawRequested[window_id] then draw(window_id)
+      #     end
+      class RedrawRequested
+        include Variants::Fields[[WindowId]]
+        include Event
+
+        # The variant for the window of `window_id`; `TypeError` for
+        # anything but a WindowId.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Event::RedrawRequested.new(Ferro::Tao::WindowId.dummy)
+        def initialize: (WindowId window_id) -> void
+
+        # The window's id, for `in RedrawRequested[window_id]`.
+        #
+        # ### Example
+        #
+        #     window_id, = event.deconstruct
+        def deconstruct: () -> [WindowId]
+
+        # The window's id, as #deconstruct answers it.
+        #
+        # ### Example
+        #
+        #     window_id, = event.to_a
+        def to_a: () -> [WindowId]
+
+        # Whether `other` is a `RedrawRequested` for the same window.
+        #
+        # ### Example
+        #
+        #     id = Ferro::Tao::WindowId.dummy
+        #     Ferro::Tao::Event::RedrawRequested.new(id) == Ferro::Tao::Event::RedrawRequested.new(id) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::Event::RedrawRequested.new(Ferro::Tao::WindowId.dummy).debug
+        #     # => "RedrawRequested(WindowId(WindowId(0)))" on Windows
+        def debug: () -> String
+      end
+
       #--
       # SPDX-SnippetEnd
       #++
 
-      # tao's `Debug` text; a `DeviceEvent`'s is taken when tao hands it
-      # over, since nothing outside tao can build one again to format it.
+      # tao's `Debug` text; a `WindowEvent`'s and a `DeviceEvent`'s are
+      # taken when tao hands them over, since nothing outside tao can build
+      # one again to format it.
       #
       # ### Example
       #

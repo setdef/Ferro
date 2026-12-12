@@ -9,6 +9,9 @@ module Ferro
       def self.event_loop_new: () -> EventLoop
       def self.control_flow_debug: (ControlFlow::raw raw) -> String
       def self.device_id_dummy: () -> DeviceId
+      def self.window_id_dummy: () -> WindowId
+      def self.window_build: (EventLoopWindowTarget target, Array[WindowBuilder::step] steps) -> ([:Ok, Window] | [:Err, String, String])
+      def self.window_builder_debug: (Array[WindowBuilder::step] steps) -> String
       def self.dpi_validate_scale_factor: (Float | Integer scale_factor) -> bool
       def self.dpi_from_f64: (Dpi::pixel to, Float | Integer value) -> Dpi::number
       def self.dpi_cast: (Symbol kind, Array[Float] fields, Dpi::pixel to) -> Array[Dpi::number]
@@ -21,6 +24,27 @@ module Ferro
         def cmp: (DeviceId other) -> Integer
         def hash: () -> Integer
         def debug: () -> String
+      end
+
+      class WindowId
+        def eql: (WindowId other) -> bool
+        def cmp: (WindowId other) -> Integer
+        def hash: () -> Integer
+        def debug: () -> String
+      end
+
+      class Window
+        def id: () -> WindowId
+        def scale_factor: () -> Float
+        def request_redraw: () -> nil
+        def inner_size: () -> [Integer, Integer]
+        def title: () -> String
+        def set_title: (String title) -> nil
+        def set_visible: (bool visible) -> nil
+        def is_visible: () -> bool
+        def debug: () -> String
+        def drop: () -> nil
+        def dropped: () -> bool
       end
 
       class EventLoop

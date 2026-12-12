@@ -1,0 +1,387 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: WindowEvent's docs from tao 0.38.0 src/event.rs:308-511
+    #++
+
+    # What happened to a window: it moved, changed size, gained focus, was
+    # asked to close, or closed.
+    #
+    # Event::WindowEvent hands the block a WindowEvent, with the WindowId of
+    # the window it happened to.
+    #
+    # Describes an event from a `Window`.
+    #
+    # ferro-tao binds tao's window events a part at a time. The variants of
+    # this release are `Resized`, `Moved`, `CloseRequested`, `Destroyed`,
+    # `Started`, `Suspended`, `Resumed`, `Stopped`, `HoveredFileCancelled`,
+    # `Focused`, `CursorEntered`, `CursorLeft`, and `DecorationsClick`. The
+    # rest are not bound yet: when tao hands the loop one, such as a key
+    # press or the cursor's motion, the loop ends, and
+    # EventLoop#run_return raises `NotImplementedError` naming it.
+    #
+    # Each value is frozen and compares with `==` by variant and fields, as
+    # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
+    # since tao derives no `Hash` for it.
+    #
+    # tao's [`WindowEvent`](https://docs.rs/tao/0.38.0/tao/event/enum.WindowEvent.html)
+    # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
+    #
+    # ### Example
+    #
+    #     include Ferro::Tao
+    #     event_loop.run_return do |event|
+    #       case event
+    #       in Event::WindowEvent(event: WindowEvent::CloseRequested) then ControlFlow::Exit
+    #       in Event::WindowEvent(event: WindowEvent::Resized[size]) then redraw(size); ControlFlow::Wait
+    #       else ControlFlow::Wait
+    #       end
+    #     end
+    module WindowEvent
+      @name: Symbol
+
+      # The window has been requested to close.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::CloseRequested.debug # => "CloseRequested"
+      CloseRequested: WindowEvent
+
+      # The window has been destroyed.
+      #
+      # On Windows and Linux, tao fires it only once the Window is dropped;
+      # on macOS, also when the user picks the dock's Quit item.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::Destroyed.debug # => "Destroyed"
+      Destroyed: WindowEvent
+
+      # The window has been started. tao fires it only on Android, where
+      # Ruby does not run.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::Started.debug # => "Started"
+      Started: WindowEvent
+
+      # The window has been suspended. tao fires it only on Android and
+      # iOS, where Ruby does not run.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::Suspended.debug # => "Suspended"
+      Suspended: WindowEvent
+
+      # The window has been resumed. tao fires it only on Android and iOS,
+      # where Ruby does not run.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::Resumed.debug # => "Resumed"
+      Resumed: WindowEvent
+
+      # The window has been stopped. tao fires it only on Android, where
+      # Ruby does not run.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::Stopped.debug # => "Stopped"
+      Stopped: WindowEvent
+
+      # A file was hovered, but has exited the window.
+      #
+      # There will be a single `HoveredFileCancelled` event triggered even
+      # if multiple files were hovered.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::HoveredFileCancelled.debug # => "HoveredFileCancelled"
+      HoveredFileCancelled: WindowEvent
+
+      # The window decorations has been clicked. tao fires it only on
+      # Windows.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::DecorationsClick.debug # => "DecorationsClick"
+      DecorationsClick: WindowEvent
+
+      # The size of the window has changed. Contains the client area's new
+      # dimensions.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::WindowEvent::Resized[size] then size.width
+      #     end
+      class Resized
+        include Variants::Fields[[Dpi::PhysicalSize]]
+        include WindowEvent
+
+        # The variant holding `size`, a Dpi::PhysicalSize of Integers, as
+        # tao's `PhysicalSize<u32>` holds; `TypeError` for anything else.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Resized.new(Ferro::Tao::Dpi::PhysicalSize.new(800, 600))
+        def initialize: (Dpi::PhysicalSize size) -> void
+
+        # The size, for `in Resized[size]`.
+        #
+        # ### Example
+        #
+        #     size, = resized.deconstruct
+        def deconstruct: () -> [Dpi::PhysicalSize]
+
+        # The size, as #deconstruct answers it.
+        #
+        # ### Example
+        #
+        #     size, = resized.to_a
+        def to_a: () -> [Dpi::PhysicalSize]
+
+        # Whether `other` is a Resized of an equal size.
+        #
+        # ### Example
+        #
+        #     size = Ferro::Tao::Dpi::PhysicalSize.new(800, 600)
+        #     Ferro::Tao::WindowEvent::Resized.new(size) == Ferro::Tao::WindowEvent::Resized.new(size) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Resized.new(Ferro::Tao::Dpi::PhysicalSize.new(800, 600)).debug
+        #     # => "Resized(PhysicalSize { width: 800, height: 600 })"
+        def debug: () -> String
+      end
+
+      # The position of the window has changed. Contains the window's new
+      # position.
+      #
+      # On Linux under Wayland, the position is always (0, 0), since
+      # Wayland doesn't support a global coordinate system.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::WindowEvent::Moved[position] then position.x
+      #     end
+      class Moved
+        include Variants::Fields[[Dpi::PhysicalPosition]]
+        include WindowEvent
+
+        # The variant holding `position`, a Dpi::PhysicalPosition of
+        # Integers, as tao's `PhysicalPosition<i32>` holds; `TypeError` for
+        # anything else.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Moved.new(Ferro::Tao::Dpi::PhysicalPosition.new(10, 20))
+        def initialize: (Dpi::PhysicalPosition position) -> void
+
+        # The position, for `in Moved[position]`.
+        #
+        # ### Example
+        #
+        #     position, = moved.deconstruct
+        def deconstruct: () -> [Dpi::PhysicalPosition]
+
+        # The position, as #deconstruct answers it.
+        #
+        # ### Example
+        #
+        #     position, = moved.to_a
+        def to_a: () -> [Dpi::PhysicalPosition]
+
+        # Whether `other` is a Moved to an equal position.
+        #
+        # ### Example
+        #
+        #     position = Ferro::Tao::Dpi::PhysicalPosition.new(10, 20)
+        #     Ferro::Tao::WindowEvent::Moved.new(position) == Ferro::Tao::WindowEvent::Moved.new(position) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Moved.new(Ferro::Tao::Dpi::PhysicalPosition.new(10, 20)).debug
+        #     # => "Moved(PhysicalPosition { x: 10, y: 20 })"
+        def debug: () -> String
+      end
+
+      # The window gained or lost focus.
+      #
+      # The parameter is true if the window has gained focus, and false if
+      # it has lost focus.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::WindowEvent::Focused[true] then resume
+      #     end
+      class Focused
+        include Variants::Fields[[bool]]
+        include WindowEvent
+
+        # The variant holding `focused`, `true` or `false`; `TypeError` for
+        # anything else.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Focused.new(true)
+        def initialize: (bool focused) -> void
+
+        # Whether the window gained focus, for `in Focused[focused]`.
+        #
+        # ### Example
+        #
+        #     focused, = event.deconstruct
+        def deconstruct: () -> [bool]
+
+        # The flag, as #deconstruct answers it.
+        #
+        # ### Example
+        #
+        #     focused, = event.to_a
+        def to_a: () -> [bool]
+
+        # Whether `other` is a Focused with the same flag.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Focused.new(true) == Ferro::Tao::WindowEvent::Focused.new(true) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::Focused.new(true).debug # => "Focused(true)"
+        def debug: () -> String
+      end
+
+      # The cursor has entered the window.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::WindowEvent::CursorEntered(device_id:) then hover(device_id)
+      #     end
+      class CursorEntered
+        include Variants::Fields[{ device_id: DeviceId }]
+        include WindowEvent
+
+        # The variant for the cursor of `device_id`; `TypeError` for
+        # anything but a DeviceId.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::CursorEntered.new(device_id: Ferro::Tao::DeviceId.dummy)
+        def initialize: (device_id: DeviceId) -> void
+
+        # The device of the cursor.
+        #
+        # ### Example
+        #
+        #     entered.device_id # => #<Ferro::Tao::DeviceId ...>
+        def device_id: () -> DeviceId
+
+        # The field, by name, for `in CursorEntered(device_id:)`.
+        #
+        # ### Example
+        #
+        #     entered.deconstruct_keys([:device_id]).keys # => [:device_id]
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, DeviceId]
+
+        # Whether `other` is a CursorEntered for the same device.
+        #
+        # ### Example
+        #
+        #     id = Ferro::Tao::DeviceId.dummy
+        #     Ferro::Tao::WindowEvent::CursorEntered.new(device_id: id) == Ferro::Tao::WindowEvent::CursorEntered.new(device_id: id) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::CursorEntered.new(device_id: Ferro::Tao::DeviceId.dummy).debug
+        #     # => "CursorEntered { device_id: DeviceId(DeviceId(0)) }" on Linux and Windows
+        def debug: () -> String
+      end
+
+      # The cursor has left the window.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::WindowEvent::CursorLeft(device_id:) then unhover(device_id)
+      #     end
+      class CursorLeft
+        include Variants::Fields[{ device_id: DeviceId }]
+        include WindowEvent
+
+        # The variant for the cursor of `device_id`; `TypeError` for
+        # anything but a DeviceId.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::CursorLeft.new(device_id: Ferro::Tao::DeviceId.dummy)
+        def initialize: (device_id: DeviceId) -> void
+
+        # The device of the cursor.
+        #
+        # ### Example
+        #
+        #     left.device_id # => #<Ferro::Tao::DeviceId ...>
+        def device_id: () -> DeviceId
+
+        # The field, by name, for `in CursorLeft(device_id:)`.
+        #
+        # ### Example
+        #
+        #     left.deconstruct_keys([:device_id]).keys # => [:device_id]
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, DeviceId]
+
+        # Whether `other` is a CursorLeft for the same device.
+        #
+        # ### Example
+        #
+        #     id = Ferro::Tao::DeviceId.dummy
+        #     Ferro::Tao::WindowEvent::CursorLeft.new(device_id: id) == Ferro::Tao::WindowEvent::CursorLeft.new(device_id: id) # => true
+        def ==: (Object other) -> bool
+
+        # tao's `Debug` text.
+        #
+        # ### Example
+        #
+        #     Ferro::Tao::WindowEvent::CursorLeft.new(device_id: Ferro::Tao::DeviceId.dummy).debug
+        #     # => "CursorLeft { device_id: DeviceId(DeviceId(0)) }" on Linux and Windows
+        def debug: () -> String
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # The variant's name, which is tao's `Debug` text for a variant with
+      # no fields.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::WindowEvent::CloseRequested.debug # => "CloseRequested"
+      def debug: () -> String
+    end
+  end
+end

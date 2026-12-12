@@ -22,11 +22,26 @@ CHANGELOG entry until the parts make a release a user can build on
 (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 `build`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the
-variants of `Event` that need no window, the device events
-("Device events"), and the `dpi` module ("The dpi module"). `EventLoop#run_return` raises `NotImplementedError`
-when tao hands it `WindowEvent`, `RedrawRequested`, `Opened`, or
-`DeviceEvent`'s `MouseWheel` or `Key`, since no Ruby class stands for
-them yet; the exception ends the loop as any other from the block does.
+device events ("Device events"), and the `dpi` module ("The dpi
+module"). Of the window it binds `WindowBuilder`'s `new`, `default`,
+`with_title`, `with_visible`, `with_inner_size`, and `build`; `Window`'s
+`new`, `id`, `scale_factor`, `request_redraw`, `inner_size`, `title`,
+`set_title`, `set_visible`, and `is_visible`; `WindowId`; `OsError`;
+`Event::WindowEvent` and `Event::RedrawRequested`; and the variants of
+`WindowEvent` that need no unbound type ("A window's life").
+`EventLoop#run_return` raises `NotImplementedError` when tao hands it
+`Opened`, `DeviceEvent`'s `MouseWheel` or `Key`, or a `WindowEvent`
+variant not bound yet, since no Ruby class stands for them yet; the
+exception ends the loop as any other from the block does.
+
+A window works only on the thread that built it so far: any other
+thread's call raises `ThreadError`, where tao's `Window`, which is
+`Send` and `Sync`, answers it. Binding that is unfinished work: on macOS
+a call from another thread waits for the main thread to run it
+(dispatch2 0.3.1 `src/main_thread_bound.rs:29-46`), and on Windows some
+calls send a message the window's thread must answer, and the main
+thread cannot do either while it waits for the GVL that the calling
+thread holds. So such a call has to release the GVL while it waits.
 
 ## Device events
 
@@ -152,6 +167,109 @@ what a public class's signature declares, so `internal/dpi/record.rb` writes
 each shared method once and `Shared.define` defines it on every class
 that uses it, as `Data.define` defines readers on its class. Writing the
 methods into each class would have repeated about a hundred of them.
+
+## A window's life
+
+In Rust a window closes when it is dropped, at the end of its scope or
+with `drop(window)`, and only then does tao fire `WindowEvent::Destroyed`
+on Windows and Linux (`src/event.rs:326-332`). Ruby has no end of a
+scope, so the gem gives the drop three ways in:
+
+- `Window#drop` is `drop(window)`, on the thread that built the window,
+  and a dropped window raises `IOError`, as a closed IO does.
+- `WindowBuilder#build` and `Window.new` take a block, which is the
+  window's scope, as ferro-notify_rust's `Builder#show` takes one for a
+  handle, and drop the window when it ends.
+- A window the garbage collector frees goes to a graveyard
+  (`window.rs`), and the next turn of an event loop on the thread that
+  built it drops it, never inside the collector.
+
+tao's `Drop` reaches the system on the thread that drops: GTK's
+`destroy` on Linux (`src/platform_impl/linux/window.rs:1094-1100`), and
+on macOS AppKit's `close`, run at once on the main thread and through a
+synchronous hop to it from any other (`src/platform_impl/macos/window.rs:649-655`,
+dispatch2 0.3.1 `src/main_thread_bound.rs:29-46`); on Windows it posts
+`DESTROY_MSG` to the window's thread (`src/platform_impl/windows/window.rs:1082-1090`).
+Ruby's collector frees an object on whichever thread sweeps it, in the
+middle of whatever that thread was running, Ruby's own code included.
+GTK must not run off its thread, a hop to the main thread waits for a
+main thread that may itself wait for the GVL, and AppKit's `close`
+runs delegate methods. The thread that built the window is the loop's,
+since only the loop's target builds one, and a turn of its loop is a
+point where tao already expects a closure to drop a window, as tao's
+`multiwindow` example does (`examples/multiwindow.rs:17-35`): on macOS the `Destroyed` it causes is
+queued, not delivered inside the drop (`src/platform_impl/macos/window_delegate.rs:1627-1633`,
+`app_state.rs:378-383`).
+
+These lost:
+
+- **The collector's free as the only way to close a window.** The
+  collector frees an object when it likes, and Ruby scans the C stack
+  conservatively, so a program could not close a window at a point of
+  its choosing, and `Destroyed` would come at no time a test or a
+  program could wait for.
+- **The block alone, with no `drop`.** A block can close a window only
+  where the block ends, and a program that closes one of several
+  windows when it is asked to close, as tao's `multiwindow` example
+  does, keeps its windows in a Hash across many calls of the loop's
+  block, with no one block around each window's life.
+- **A method named `close`,** Ruby's word for IO. tao's `Window` has no
+  `close`, and ADR 006 keeps Rust's name, `drop`, where the gem has to
+  give one.
+- **Dropping in the collector on the thread that built the window,**
+  as ferro-global_hotkey's `Owned` does for a Windows manager
+  (`gems/global_hotkey/ext/ferro_global_hotkey/src/owned.rs`, `Binding::Thread`).
+  The sweep can run inside the loop's block or inside tao's
+  callback, and the drop would reach AppKit or GTK from there. So
+  `window.rs` keeps a separate graveyard, which always waits for the
+  owner's next turn, rather than a copy of `Owned`, which drops at once
+  on the owner thread.
+- **The extension's thread-bound table (`thread_bound.rs`),** which
+  drops a value only when its thread ends. The loop's thread is the
+  main thread, so a freed window would stay open until the process
+  ended.
+
+A window freed while no loop runs on its thread stays open until one
+does, or until the process ends, and the RDoc says so.
+
+## Windows and their events as values
+
+tao's `Window`, unlike its loop and target, is `Send`, so magnus wraps it
+directly (`window.rs`), with the thread that built it, which every call
+checks ("What the gem binds so far").
+
+`WindowBuilder` keeps the setters it was given and replays them on tao's
+builder at `build`, as ferro-rfd's builders do
+(`gems/rfd/docs/contributors/design.md`, "Replay"), so each setter's
+logic stays tao's and `debug` is tao's text of the builder. A wrapped
+tao builder would need a native method per setter, and Ruby's `dup`
+would have to copy the Rust value.
+
+`WindowId` holds the Rust value wrapped, as `DeviceId` does ("Device
+events"), and for the same reasons: tao's field is private, and its
+`Ord` is the platform's id. The two classes repeat each other's eight
+methods. Sharing them would move their documentation out of each class's
+signature, where RDoc publishes it, as `DeviceEvent`'s `Record` does for
+its variants, or define them from a module the way `Dpi`'s `Shared` does,
+which needs Steep to check each method against a self type it cannot
+name.
+
+`OsError` is a subclass of the gem's `Error`, like the classes a crate's
+error enum becomes, though tao's is a struct: its fields are private,
+so its message is tao's `Display` text, and `debug` is tao's `Debug`
+text, taken when tao answers it.
+
+The variants of `WindowEvent` a caller can build, such as `Resized`,
+have a public `new` and compute their `debug` text, which a Rust test
+in `raw.rs` pins against tao's; `Event::WindowEvent` is
+`#[non_exhaustive]`, so it keeps tao's text, as `Event::DeviceEvent`
+does. The variants bound so far are those whose fields are types the gem
+already has. `CursorMoved`, `MouseWheel`, and `MouseInput` carry a
+deprecated `ModifiersState` from the keyboard, `KeyboardInput` and
+`ModifiersChanged` the keyboard itself, `Touch` and `ThemeChanged` types
+of their own, `DroppedFile` and `HoveredFile` a path, and
+`ScaleFactorChanged` a `&mut` size the block may change, which each
+wait for their slice.
 
 ## Threads
 
