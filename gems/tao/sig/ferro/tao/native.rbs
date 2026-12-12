@@ -45,8 +45,6 @@ module Ferro
         def set_title: (String title) -> nil
         def set_visible: (bool visible) -> nil
         def is_visible: () -> bool
-        def window_handle: () -> ([:Ok, :Win32, Integer, Integer?] | [:Ok, :AppKit, Integer] | [:Err, String, String])
-        def display_handle: () -> ([:Ok, :Windows] | [:Ok, :AppKit] | [:Err, String, String])
         def debug: () -> String
         def drop: () -> nil
         def dropped: () -> bool

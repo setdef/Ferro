@@ -28,10 +28,8 @@ and of the keyboard `KeyCode`, `NativeKeyCode`, and `RawKeyEvent`
 `with_title`, `with_visible`, `with_inner_size`, and `build`; `Window`'s
 `new`, `id`, `scale_factor`, `request_redraw`, `inner_size`, `title`,
 `set_title`, `set_visible`, and `is_visible`; `WindowId`; `OsError`;
-`Event::WindowEvent` and `Event::RedrawRequested`; the variants of
-`WindowEvent` that need no unbound type ("A window's life"); and, on
-Windows and macOS, `Window`'s `window_handle` and `display_handle`
-("A window's raw handles").
+`Event::WindowEvent` and `Event::RedrawRequested`; and the variants of
+`WindowEvent` that need no unbound type ("A window's life").
 `EventLoop#run_return` raises `NotImplementedError` when tao hands it
 `Opened`, `DeviceEvent`'s `MouseWheel`, or a `WindowEvent`
 variant not bound yet, since no Ruby class stands for them yet; the
@@ -308,73 +306,6 @@ These lost:
 
 A window freed while no loop runs on its thread stays open until one
 does, or until the process ends, and the RDoc says so.
-
-## A window's raw handles
-
-tao implements raw-window-handle 0.6's `HasWindowHandle` and
-`HasDisplayHandle` for `Window` (`src/window.rs:1431-1447`, behind its
-default `rwh_06` feature), so that a dialog or a graphics library can
-take a window. A handle reaches another gem as a plain Ruby value that
-the other gem recognizes by the name of its class
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Window handles between gems"), and only as a value that a wrong Integer
-cannot turn into memory corruption. So `Window#window_handle` and
-`#display_handle` answer the struct inside Rust's `WindowHandle` and
-`DisplayHandle`, which borrow the window, as a frozen `Data` value of a
-class named for raw-window-handle's struct, and the classes
-(`window_handles.rb`) exist on every system, since raw-window-handle has
-every struct on every target (`src/lib.rs:100-110`).
-
-- **Windows** answers `Win32WindowHandle` with the `HWND` and the
-  `GWLP_HINSTANCE` tao reads (`src/platform_impl/windows/window.rs:394-405`),
-  and `WindowsDisplayHandle`. Windows checks an `HWND`, so a stale one
-  names no window. The `HINSTANCE` is the extension's DLL, not `ruby.exe`,
-  since tao takes it from the linker's `__ImageBase`
-  (`src/platform_impl/windows/util.rs:401-414`).
-- **macOS** answers `AppKitWindowHandle` with the window's number, and
-  `AppKitDisplayHandle`. tao's handle holds a pointer to the window's
-  content view (`src/platform_impl/macos/window_delegate.rs:1375-1383`),
-  which Ruby cannot keep valid, so the native layer sends the view
-  `window` and the window `windowNumber` (`handles.rs`), on the thread that
-  built the window, which is the main thread where tao hands the handle out
-  (`src/platform_impl/macos/window.rs:485-491`). A gem that takes the handle
-  looks the window up by that number, as ferro-rfd does
-  (`gems/rfd/docs/contributors/design.md`, "AppKit windows by number").
-- **Linux** raises `NotImplementedError`: tao answers an `Xlib` or a
-  `Wayland` handle there (`src/platform_impl/linux/window.rs:947-1000`),
-  which the gem does not bind yet. Facts for binding them: the Xlib
-  display handle holds a `Display*` that tao opens with `XOpenDisplay` on
-  each call and never closes (`:984-994`), and both Wayland handles
-  hold the addresses of a `wl_surface` and a `wl_display`.
-
-`HandleError` is a class under the gem's `Error` with a class for each
-variant, since raw-window-handle's enum is `#[non_exhaustive]` and a
-variant the gem does not know raises the base class with the crate's text.
-Neither variant is reachable from the systems bound so far: tao's
-Windows answer is infallible, and its macOS answer is `Unavailable` only
-off the main thread, where a window of this gem is never used
-(`ThreadError` comes first). A view in no window is `Unavailable` too.
-
-These lost:
-
-- **The view's address as the AppKit handle's field,** as Rust has it.
-  A wrong Integer sent to a gem that followed it would corrupt memory,
-  which the rule in `repository.md` does not allow, and rfd's class of
-  the same name carries the number for the same reason.
-- **objc2-app-kit's typed `NSView` and `NSWindow`** for the two
-  messages: a new dependency for two calls, which rfd declined for three
-  (`gems/rfd/docs/contributors/design.md`, "AppKit windows by number").
-  objc2 is already a dependency ("Dependencies").
-- **A `WindowHandle` class** for Rust's wrapper, which holds one struct
-  and a borrow Ruby has no use for.
-
-Not bound: the structs' `debug`, and the deprecated
-`HasRawWindowHandle::raw_window_handle` and
-`HasRawDisplayHandle::raw_display_handle` that raw-window-handle 0.6
-gives every `HasWindowHandle` (`src/lib.rs:78-89`, `:225-236`), whose names
-tao's `rwh_04` and `rwh_05` features use for their own, differently
-typed methods, so they wait for the features' sorting
-([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)).
 
 ## Windows and their events as values
 

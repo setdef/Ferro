@@ -18,7 +18,6 @@
 mod device;
 mod dpi;
 mod event_loop;
-mod handles;
 mod keyboard;
 mod panic;
 mod raw;

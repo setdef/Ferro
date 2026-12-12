@@ -30,7 +30,6 @@ require_relative "tao/event_loop"
 require_relative "tao/dpi"
 require_relative "tao/os_error"
 require_relative "tao/window"
-require_relative "tao/window_handles"
 require_relative "tao/internal/data_members"
 
 module Ferro

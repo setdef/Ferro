@@ -7,7 +7,6 @@
 
 require_relative "dpi"
 require_relative "event_loop"
-require_relative "handle_error"
 require_relative "os_error"
 require_relative "window_id"
 
@@ -123,14 +122,6 @@ module Ferro
         @native.is_visible
       end
 
-      def window_handle
-        handle_from(@native.window_handle, "WindowHandle") #: Win32WindowHandle | AppKitWindowHandle
-      end
-
-      def display_handle
-        handle_from(@native.display_handle, "DisplayHandle") #: WindowsDisplayHandle | AppKitDisplayHandle
-      end
-
       def drop
         @native.drop
         nil
@@ -138,13 +129,6 @@ module Ferro
 
       def debug
         @native.debug
-      end
-
-      private def handle_from(answer, suffix)
-        status, first, *rest = answer
-        raise HandleError.__send__(:answered, first, rest.first) unless status == :Ok
-
-        Tao.const_get(:"#{first}#{suffix}").new(*rest)
       end
 
       private def initialize_copy(_original)

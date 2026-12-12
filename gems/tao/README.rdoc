@@ -24,9 +24,7 @@ NativeKeyCode), the positions and sizes of its +dpi+ module, and the start of it
 windows: a program can open a window with a title and a size, show,
 hide, and close it, and get the events tao delivers when the window
 moves, changes size, gains or loses focus, is asked to close, or
-closes. On Windows and macOS, a window answers the
-handle that another library, such as a dialog's gem, takes as its parent
-window. A key pressed in a window, and the mouse moving over it, end the
+closes. A key pressed in a window, and the mouse moving over it, end the
 loop with +NotImplementedError+ until the gem binds them.
 CHANGELOG.md lists each part as it is bound.
 

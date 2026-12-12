@@ -136,9 +136,8 @@ module Ferro
     #
     # ferro-tao binds tao's window a part at a time. This release binds
     # `new`, `id`, `scale_factor`, `request_redraw`, `inner_size`,
-    # `title`, `set_title`, `set_visible`, `is_visible`, and, on Windows and
-    # macOS, `window_handle` and `display_handle`; tao's other methods, and
-    # the window's raw handles on Linux, are not bound yet.
+    # `title`, `set_title`, `set_visible`, and `is_visible`; tao's other
+    # methods, and the window's raw handles, are not bound yet.
     #
     # ### A window's life
     #
@@ -289,54 +288,6 @@ module Ferro
       #--
       # SPDX-SnippetEnd
       #++
-
-      # The window's handle on the window system, for a library that shows
-      # something over it, such as a dialog's parent.
-      #
-      # Answers a Win32WindowHandle on Windows, and an AppKitWindowHandle on
-      # macOS. Another gem recognizes the value by its class name, which is
-      # the name of the raw-window-handle struct the class mirrors, so a
-      # ferro-tao window is the parent of a dialog from a gem such as
-      # ferro-rfd with no dependency between the gems (Win32WindowHandle and
-      # AppKitWindowHandle say what each holds). Rust answers a
-      # `WindowHandle` that borrows the window; here the value is the struct
-      # inside it, which holds numbers the system checks, so it stays valid
-      # Ruby after the window is dropped, and names no window then.
-      #
-      # Raises HandleError if the window system has no handle to give,
-      # `IOError` for a dropped window, and `ThreadError` from a thread
-      # other than the one that built the window, as every Window method
-      # does. On Linux, where ferro-tao does not bind the handle yet, it
-      # raises `NotImplementedError`.
-      #
-      # Mirrors `HasWindowHandle::window_handle`, which tao implements for
-      # its `Window` behind its default `rwh_06` feature
-      # ([src/window.rs:1431-1438](https://docs.rs/crate/tao/0.38.0/source/src/window.rs#1431-1438)).
-      #
-      # ### Example
-      #
-      #     window.window_handle # => #<data Ferro::Tao::Win32WindowHandle hwnd=264748, hinstance=5242880>
-      def window_handle: () -> (Win32WindowHandle | AppKitWindowHandle)
-
-      # The display the window is on, for a library that takes a window
-      # handle with its display.
-      #
-      # Answers a WindowsDisplayHandle on Windows, and an
-      # AppKitDisplayHandle on macOS: each system has one display, so the
-      # value carries nothing. Raises as #window_handle does.
-      #
-      # Mirrors `HasDisplayHandle::display_handle`
-      # ([src/window.rs:1440-1447](https://docs.rs/crate/tao/0.38.0/source/src/window.rs#1440-1447)).
-      #
-      # ### Example
-      #
-      #     window.display_handle # => #<data Ferro::Tao::WindowsDisplayHandle>
-      def display_handle: () -> (WindowsDisplayHandle | AppKitDisplayHandle)
-
-      # A native answer, `[:Ok, kind, *fields]`, as the handle of the class
-      # named for the kind and +suffix+, or `[:Err, variant, text]` as the
-      # HandleError it raises.
-      private def handle_from: (Array[Symbol | String | Integer | nil] answer, String suffix) -> (Win32WindowHandle | AppKitWindowHandle | WindowsDisplayHandle | AppKitDisplayHandle)
 
       # Rust's `drop(window)`: runs tao's `Drop`, which closes the window,
       # and answers `nil`. The loop then delivers WindowEvent::Destroyed
