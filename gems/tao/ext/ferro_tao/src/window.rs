@@ -165,7 +165,7 @@ fn dropped(ruby: &Ruby) -> Error {
 impl NativeWindow {
     /// Runs `call` with the window, on the thread that built it, catching
     /// a panic.
-    fn with<T>(&self, ruby: &Ruby, call: impl FnOnce(&Window) -> T) -> Result<T, Error> {
+    pub fn with<T>(&self, ruby: &Ruby, call: impl FnOnce(&Window) -> T) -> Result<T, Error> {
         if thread::current().id() != self.owner {
             return Err(other_thread(ruby));
         }
@@ -341,7 +341,7 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // tasks/class_lookups.rb asks.
     let _ = <NativeWindowId as magnus::TypedData>::class(ruby);
     let _ = <NativeWindow as magnus::TypedData>::class(ruby);
-    Ok(())
+    crate::handles::define(native)
 }
 
 #[cfg(test)]
