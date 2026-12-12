@@ -93,7 +93,9 @@ module Ferro
       #
       # regexp
       # :   The regular expression type, the crate's `R`: `String`, the
-      #     default, for the regex crate's `Regex`; Quirks::EcmaRegexp; or
+      #     default, for the regex crate's `Regex`, whose `RegExp` methods
+      #     String answers under `using Ferro::Urlpattern::RegExp`
+      #     (Ferro::Urlpattern::RegExp); Quirks::EcmaRegexp; or
       #     your own class, any object that answers the class methods of
       #     the crate's `RegExp` trait
       #     ([src/regexp.rs:3-21](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#3-21)),

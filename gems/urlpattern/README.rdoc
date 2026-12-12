@@ -258,7 +258,10 @@ class method that takes the pattern, and the type parameter +R+, the
 regular expression type, is a <tt>regexp:</tt> keyword of
 <tt>UrlPattern.parse</tt> and a leading argument of
 <tt>parse_constructor_string</tt>: +String+ for the regex crate's
-+Regex+, or Ferro::Urlpattern::Quirks::EcmaRegexp. The reference's
++Regex+, or Ferro::Urlpattern::Quirks::EcmaRegexp. The crate's +RegExp+
+trait methods on a +Regex+ are a refinement of +String+, which
+<tt>using Ferro::Urlpattern::RegExp</tt> brings into scope as Rust's
++use+ brings the trait. The reference's
 {Ferro::Urlpattern}[rdoc-ref:Ferro::Urlpattern] page lists each
 difference.
 

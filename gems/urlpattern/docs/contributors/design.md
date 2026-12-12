@@ -17,7 +17,8 @@ relies on is in `sig/`. Citations are `file:line` in urlpattern 0.6.0.
 Ruby holds the public API, and the extension a private `Native` module
 with three functions that take the regular expression type, `parse`,
 `pattern_from`, and `parse_constructor_string`, four more that reach
-`quirks::EcmaRegexp`, the `parser` module's, and three wrapped classes:
+`quirks::EcmaRegexp`, four that reach the `RegExp` impl for
+`regex::Regex`, the `parser` module's, and three wrapped classes:
 `Native::Pattern`, which holds a compiled `UrlPattern<regex::Regex>` or
 `UrlPattern<EcmaRegexp>`, `Native::CallerPattern`, which holds a
 `UrlPattern<Held>` of a caller's own class, and the public
@@ -56,6 +57,7 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | the payloads of `Error::Tokenizer` and `Error::Parser`, public types in the private modules `error` and `tokenizer` | serde's default form: `:InvalidName`, `{InvalidRegex: "..."}`, `{DuplicateName: "a"}`, `{ExpectedToken: [:Close, :End, ""]}`, with `TokenType` as Symbols | the hidden-item row says a value the API hands out is bound by what the gem answers for it; the Rust `Debug` text is the one fact reachable, and `native/lib.rs` parses it |
 | serde's `Serialize` and `Deserialize` on `UrlPatternOptions`, `RegexSyntax`, and the `quirks` types | dropped | they reach only Rust's serde, as in ferro-url and ferro-usage_lib |
 | `regex::Regex` as a type argument, the default `R` | `String`, the class of the values that stand for a `Regex` | the type-parameter row gives the class whose instances implement the trait, and a `Regex` is its pattern String |
+| the `RegExp` impl for `regex::Regex` (`src/regexp.rs:23-47`) | `RegExp`, a module of refinements: `String.syntax` and `String.parse` refine String's singleton class, and `String#matches` and `#pattern_string` refine String, each compiling the text into the crate's `Regex` for each call; text that does not compile raises `ArgumentError`, as a component's does | see "The trait's methods on a String" |
 | `quirks::EcmaRegexp`, which has private fields and no `Clone` (`src/quirks.rs:178`) | a frozen `Quirks::EcmaRegexp` that wraps an `Arc<EcmaRegexp>`; the native pattern is a `UrlPattern<Ecma>`, whose `RegExp` methods answer what `EcmaRegexp`'s do | a component Ruby holds and the pattern compiled from it must hold one value, and Rust cannot copy one; no method changes it, so sharing it is not observable, and the pattern holds no Ruby object, so the collector has nothing to find |
 | `R` of `Component`, `Matcher`, and `InnerMatcher`, types with no default | no keyword: the `regexp` value is a String or a `Quirks::EcmaRegexp`, and `UrlPattern.new` refuses a component of the wrong type with `TypeError` | a Rust struct literal does not name `R`: Rust infers it from the `regexp` field's value, so in Ruby the value carries it, and the const-generic row gives a type a parameter only where Rust names the type |
 | `R` in `UrlPattern.new` and `with` | no keyword: the components' regular expressions give it, `Quirks::EcmaRegexp` if one of them is one, else `String`, and the native layer refuses the other type with `TypeError` | a Rust struct literal and struct update infer `R` from the fields, and `Data#with` calls `new` with the members alone, so it keeps `R` with no code of the gem's |
@@ -71,6 +73,43 @@ crate's own `UrlPattern::exec` on a value built from the same fields.
 | `quirks`'s re-exports `pub use crate::Error` and `pub use crate::component::Component` | the constants `Quirks::Error` and `Quirks::Component`, naming the root's classes | a Rust caller can name `urlpattern::quirks::Error`, and a constant that names the same class adds nothing the crate lacks, as ferro-usage_lib's `Report = Error` names its alias |
 | a delimiter that is not ASCII, in an `Options` | accepted by `new`; refused with `ArgumentError` by the three calls that reach the crate's assertion (see below) | a Rust caller builds such an `Options` without a panic, and the crate asserts only when it escapes the delimiter |
 | `Matcher::matches` on a Ruby `Matcher` | each call makes the crate's `Matcher<R>` from the Ruby matcher's fields, with the `R` its regular expression gives (`String` when it holds none), and a `String` regular expression is compiled again by each call | a Ruby `Matcher` holds the regular expression's text, or the caller's object, where Rust's holds a compiled `Regex`, and a `Matcher` made by hand has no compiled one to reuse |
+
+## The trait's methods on a String
+
+A Rust caller who brings `RegExp` into scope calls its four methods on a
+`Regex`, as in `component.regexp?.matches(text)`, and the gem's value for
+a `Regex` is a String. `using Ferro::Urlpattern::RegExp` gives String those
+methods where the caller asks for them, as the trait row and the
+extension-trait row of translation.md have it. The options that lost:
+
+- **A class of the gem's for `Regex`**, which `Component#regexp` would
+  answer and `regexp:` would take. Its name would be the regex crate's,
+  which the urlpattern crate does not give, and the row for another
+  crate's trait gives another crate's type no class; it would also change
+  the class of a value 0.1.0 answers, a breaking change.
+- **`Quirks::EcmaRegexp` for the default too.** It is another type of the
+  crate's, whose methods answer what `EcmaRegexp`'s do: another syntax, no
+  check without `force_eval`, and no `Regex` behind it.
+- **Ruby's `Regexp`.** The table's `Component#regexp` row gives why a
+  `Regex` is not one: Onigmo reads another syntax, so its methods would
+  not answer the crate's.
+- **Functions of the gem that take the String**, as Rust's fully qualified
+  `RegExp::matches(&regex, text)`. They change no core class, but code that
+  calls the trait's methods on a value of any regular expression type, as
+  the crate's generic code does, would have to tell a String from the rest,
+  where with the refinement it calls `matches` on each.
+- **Two modules,** one refining String and one its singleton class. A caller
+  would write two `using` lines for one `use`, and one module would need a
+  name the crate does not have. RBS parity reads a module that refines a
+  class and its singleton class by the kind of each refinement
+  (`tasks/rbs_parity.rb`), so one module passes it.
+
+The text is compiled on each call because a String holds no compiled
+`Regex`, and caching one per String would hold memory for every String a
+caller ever matched. The gem's own default path never calls these methods:
+a pattern compiled with `String` holds the crate's `Regex` natively, and a
+refinement is in force only in the files that use it, so neither the
+native layer nor `Arguments` sees it.
 
 ## A caller's own class
 
@@ -175,7 +214,8 @@ and `UrlPatternComponentResult`, and `RegexSyntax`, `Component`, `Matcher`,
 and `InnerMatcher` from the public modules `component`, `matcher`, and
 `parser`, and `Options`, `PartType`, `PartModifier`, `Part`,
 `parse_pattern_string`, and `FULL_WILDCARD_REGEXP_VALUE` from `parser`, and
-`EcmaRegexp`, `UrlPatternInit`, `StringOrInit`,
+the `RegExp` trait from `regexp`, for a caller's class and in its impl for
+`regex::Regex`, and `EcmaRegexp`, `UrlPatternInit`, `StringOrInit`,
 `process_construct_pattern_input`, `Inputs`, `process_match_input`,
 `MatchInput`, `parse_match_input`, `UrlPatternComponent`, `Matcher`,
 `InnerMatcher`, `UrlPattern`, `parse_pattern`, `parse_pattern_as_lib`,

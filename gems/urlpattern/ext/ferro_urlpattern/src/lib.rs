@@ -1304,13 +1304,48 @@ fn matcher_debug(ruby: &Ruby, matcher: RArray) -> Result<String, Error> {
     debugged(ruby, matcher_of::<Regex>(ruby, matcher))
 }
 
-/// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
-fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
-    let syntax = capture(EcmaRegexp::syntax).map_err(|panic| base_error(ruby, panicked(&panic)))?;
-    Ok(match syntax {
+/// The name of `R::syntax()`, the `RegexSyntax` constant Ruby looks up.
+fn syntax_of<R: RegExp>(ruby: &Ruby) -> Result<&'static str, Error> {
+    Ok(match guarded(ruby, R::syntax)? {
         RegexSyntax::Rust => "Rust",
         RegexSyntax::EcmaScript => "EcmaScript",
     })
+}
+
+/// `R::matches`, an Array of the captures, each a String or `nil`, or `nil`
+/// where the text does not match.
+fn matches_of<R: RegExp>(ruby: &Ruby, regexp: &R, text: RString) -> Result<Value, Error> {
+    let text = text.to_string()?;
+    let found = guarded(ruby, || {
+        regexp.matches(&text).map(|captures| {
+            captures
+                .into_iter()
+                .map(|capture| capture.map(str::to_owned))
+                .collect::<Vec<_>>()
+        })
+    })?;
+    Ok(found.map_or_else(
+        || ruby.qnil().as_value(),
+        |captures| {
+            collect_array(
+                ruby,
+                captures
+                    .into_iter()
+                    .map(|capture| capture.into_value_with(ruby)),
+            )
+            .as_value()
+        },
+    ))
+}
+
+/// `R::pattern_string`.
+fn pattern_string_of<R: RegExp>(ruby: &Ruby, regexp: &R) -> Result<String, Error> {
+    guarded(ruby, || regexp.pattern_string().to_owned())
+}
+
+/// `Native.ecma_syntax`: the name of `EcmaRegexp::syntax()`.
+fn ecma_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
+    syntax_of::<Ecma>(ruby)
 }
 
 /// `Native.ecma_parse(class, pattern, flags, force_eval)`:
@@ -1333,8 +1368,7 @@ fn ecma_parse(
     }
     let pattern = pattern.to_string()?;
     let flags = flags.to_string()?;
-    let parsed = capture(|| Ecma::parse(&pattern, &flags, force_eval))
-        .map_err(|panic| base_error(ruby, panicked(&panic)))?;
+    let parsed = guarded(ruby, || Ecma::parse(&pattern, &flags, force_eval))?;
     Ok(parsed.ok().map(|regexp| {
         let object = ruby.obj_wrap_as(regexp, class);
         object.freeze();
@@ -1342,38 +1376,56 @@ fn ecma_parse(
     }))
 }
 
-/// `Native.ecma_matches(regexp, text)`: `EcmaRegexp::matches`, an Array of
-/// the captures, each a String or `nil`, or `nil` where the text does not
-/// match.
+/// `Native.ecma_matches(regexp, text)`: `EcmaRegexp::matches`.
 fn ecma_matches(ruby: &Ruby, regexp: &Ecma, text: RString) -> Result<Value, Error> {
-    let text = text.to_string()?;
-    let found = capture(|| {
-        regexp.matches(&text).map(|captures| {
-            captures
-                .into_iter()
-                .map(|capture| capture.map(str::to_owned))
-                .collect::<Vec<_>>()
-        })
-    })
-    .map_err(|panic| base_error(ruby, panicked(&panic)))?;
-    Ok(found.map_or_else(
-        || ruby.qnil().as_value(),
-        |captures| {
-            collect_array(
-                ruby,
-                captures
-                    .into_iter()
-                    .map(|capture| capture.into_value_with(ruby)),
-            )
-            .as_value()
-        },
-    ))
+    matches_of(ruby, regexp, text)
 }
 
 /// `Native.ecma_pattern_string(regexp)`: `EcmaRegexp::pattern_string`.
 fn ecma_pattern_string(ruby: &Ruby, regexp: &Ecma) -> Result<String, Error> {
-    capture(|| regexp.pattern_string().to_owned())
-        .map_err(|panic| base_error(ruby, panicked(&panic)))
+    pattern_string_of(ruby, regexp)
+}
+
+/// The `Regex` a Ruby String stands for, compiled as the crate's `RegExp`
+/// impl for `regex::Regex` compiles one; text that does not compile stands
+/// for no `Regex`, and raises `ArgumentError` as a component's does.
+fn regex_of(ruby: &Ruby, regexp: RString) -> Result<Regex, Error> {
+    let text = regexp.to_string()?;
+    guarded(ruby, || compiled(ruby, &text))?
+}
+
+/// `Native.regex_syntax`: the name of `<Regex as RegExp>::syntax()`.
+fn regex_syntax(ruby: &Ruby) -> Result<&'static str, Error> {
+    syntax_of::<Regex>(ruby)
+}
+
+/// `Native.regex_parse(pattern, flags, force_eval)`:
+/// `<Regex as RegExp>::parse`, the pattern of the `Regex` it compiles, or
+/// `nil` for the crate's `Err(())`.
+fn regex_parse(
+    ruby: &Ruby,
+    pattern: RString,
+    flags: RString,
+    force_eval: bool,
+) -> Result<Option<String>, Error> {
+    let pattern = pattern.to_string()?;
+    let flags = flags.to_string()?;
+    let parsed = guarded(ruby, || {
+        <Regex as RegExp>::parse(&pattern, &flags, force_eval)
+    })?;
+    Ok(parsed.ok().map(|regexp| regexp.as_str().to_owned()))
+}
+
+/// `Native.regex_matches(regexp, text)`: `<Regex as RegExp>::matches` on
+/// the `Regex` the String `regexp` stands for.
+fn regex_matches(ruby: &Ruby, regexp: RString, text: RString) -> Result<Value, Error> {
+    matches_of(ruby, &regex_of(ruby, regexp)?, text)
+}
+
+/// `Native.regex_pattern_string(regexp)`: `<Regex as RegExp>::pattern_string`
+/// of the `Regex` the String `regexp` stands for.
+fn regex_pattern_string(ruby: &Ruby, regexp: RString) -> Result<String, Error> {
+    pattern_string_of(ruby, &regex_of(ruby, regexp)?)
 }
 
 #[magnus::init]
@@ -1451,6 +1503,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("ecma_parse", function!(ecma_parse, 4))?;
     native.define_singleton_method("ecma_matches", function!(ecma_matches, 2))?;
     native.define_singleton_method("ecma_pattern_string", function!(ecma_pattern_string, 1))?;
+    native.define_singleton_method("regex_syntax", function!(regex_syntax, 0))?;
+    native.define_singleton_method("regex_parse", function!(regex_parse, 3))?;
+    native.define_singleton_method("regex_matches", function!(regex_matches, 2))?;
+    native.define_singleton_method("regex_pattern_string", function!(regex_pattern_string, 1))?;
     quirks::define(native)?;
     let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
     pattern.define_method("test", method!(NativePattern::test, 1))?;

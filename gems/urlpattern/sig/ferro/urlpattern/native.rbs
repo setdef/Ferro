@@ -82,6 +82,10 @@ module Ferro
       def self.ecma_parse: (singleton(Quirks::EcmaRegexp) klass, String pattern, String flags, bool force_eval) -> Quirks::EcmaRegexp?
       def self.ecma_matches: (Quirks::EcmaRegexp regexp, String text) -> Array[String?]?
       def self.ecma_pattern_string: (Quirks::EcmaRegexp regexp) -> String
+      def self.regex_syntax: () -> ("Rust" | "EcmaScript")
+      def self.regex_parse: (String pattern, String flags, bool force_eval) -> String?
+      def self.regex_matches: (String regexp, String text) -> Array[String?]?
+      def self.regex_pattern_string: (String regexp) -> String
     end
   end
 end

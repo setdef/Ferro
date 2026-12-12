@@ -85,6 +85,13 @@ module Ferro
   #     first argument. A component's `regexp` is an instance of the
   #     class, and UrlPattern.new takes `R` from the components, as Rust
   #     infers it from a struct's fields.
+  # *   The crate implements its `RegExp` trait for the regex crate's
+  #     `Regex`, whose Ruby counterpart is a String, so the trait's methods
+  #     on a `Regex` are a refinement of String: after
+  #     `using Ferro::Urlpattern::RegExp`, as a Rust caller writes
+  #     `use urlpattern::regexp::RegExp`, String answers `syntax` and
+  #     `parse`, and each String `matches` and `pattern_string`, compiling
+  #     its text on each call (Ferro::Urlpattern::RegExp).
   # *   The crate's closure, the encoding callback of
   #     Ferro::Urlpattern.parse_pattern_string, is a block or any object
   #     that answers `call`, which answers a String instead of a `Result`.

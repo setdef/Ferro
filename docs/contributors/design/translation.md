@@ -48,7 +48,7 @@ is.
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | a parameter `impl Into<T>` for a type `T` of the crate's | exactly the Ruby values that `T`'s `From` impls stand for, converted as `T.from` converts them, and `TypeError` for any other class |
 | a trait of another crate that the crate implements for its types (miette's `Diagnostic`, serde's `de::Error`) | each trait method is a method of the gem's class, under its name, answering what the crate's impl answers, or the trait's default; no module is named for the trait. A type of the other crate that no row covers is the value Ruby already has for what it holds, never a class: a span is a `Range`, a fieldless enum a `Symbol`, a struct a `Hash` of its fields by name, a data-holding enum as serde's default form writes it (`:Seq`, `{Bool: true}`), and a trait object the Ruby counterpart of the value behind it, or a `Hash` of the trait's answers, keyed by method name with `message` for its `Display` text, where that type has no class. A parameter of such a type takes the same value. A method with a public field's name is the class method the field-and-method row gives. A method whose answer no Ruby value can hold is impossible to bind |
-| a trait the crate defines for a caller to implement (urlpattern's `RegExp`) | any Ruby object that answers the trait's methods, under their names; no module is named for the trait. A crate's own implementation of it, for a type of its own or of another crate, is bound with the rest: `regex::Regex` is the default, and a crate's concrete implementation, such as urlpattern's `quirks::EcmaRegexp`, is its own class. A Ruby object that a native value holds stays reachable by the garbage collector, as ADR 003's consequence on magnus has it, and a panic or a Ruby exception inside one of its methods follows [the error rule](#the-error-rule). Where a trait method answers `Result<_, ()>`, the gem's base `Error`, or a subclass, raised from the Ruby method is the crate's `Err(())`; any other exception, and any exception from a method that has no `Err` to answer, propagates as itself |
+| a trait the crate defines for a caller to implement (urlpattern's `RegExp`) | any Ruby object that answers the trait's methods, under their names; no module is named for the trait for a caller's class to include. A crate's own implementation of it, for a type of its own or of another crate, is bound with the rest: a concrete implementation, such as urlpattern's `quirks::EcmaRegexp`, is its own class, and one for a type that Ruby holds as a core class, as a `String` holds urlpattern's default, `regex::Regex`, is a refinement of that class, as the extension-trait row has it, in a module named for the trait (`using Ferro::Urlpattern::RegExp`), which refines the class's singleton class with the trait's functions that take no receiver and the class with its methods. A Ruby object that a native value holds stays reachable by the garbage collector, as ADR 003's consequence on magnus has it, and a panic or a Ruby exception inside one of its methods follows [the error rule](#the-error-rule). Where a trait method answers `Result<_, ()>`, the gem's base `Error`, or a subclass, raised from the Ruby method is the crate's `Err(())`; any other exception, and any exception from a method that has no `Err` to answer, propagates as itself |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | `Display` | `to_s` |
@@ -97,6 +97,17 @@ that delegates to the gem's own implementation, such as
 caller's method, such as a `NoMethodError`, would become the crate's
 error; and a Ruby method does not report a failed constructor by
 answering `nil` or `false`.
+
+A crate's implementation of its trait for a type of another crate is
+part of what a Rust caller reaches by bringing the trait into scope
+(`use urlpattern::regexp::RegExp`), so it is bound. Where Ruby holds that
+type as a core class, giving it the trait's methods changes the core
+class, which the core-class rows make a refinement, and `using` its
+module reads as Rust's `use`. A class of the gem's for the type would
+claim a name the crate does not have, as the row for another crate's
+trait says, and functions that take the String would make code that
+calls the trait's methods on any regular expression type tell a String
+from the rest. ferro-urlpattern's design records the options that lost.
 
 A method that only makes a borrowing type owning changes nothing in
 Ruby, where a String is always owned; it is bound all the same, because

@@ -1,0 +1,151 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Urlpattern
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2018-2021 the Deno authors
+    # SPDX-SnippetComment: the RegExp impl for regex::Regex and the trait's
+    #   documentation from urlpattern 0.6.0 src/regexp.rs:3-47
+    #++
+
+    # The crate's `RegExp` trait for the regex crate's `Regex`, the default
+    # regular expression type, as a refinement of String, brought into scope
+    # with `using`.
+    #
+    # A String stands for a `Regex`: a component's `regexp` is the pattern
+    # text, and `String` is the class `regexp:` takes for it. In Rust, a
+    # caller who brings the trait into scope, with
+    # `use urlpattern::regexp::RegExp`, calls its methods on a `Regex`, as
+    # in `component.regexp?.matches(text)`. Ruby code calls them on a String
+    # after `using Ferro::Urlpattern::RegExp`, which adds String.syntax and
+    # String.parse, and String#matches and String#pattern_string, where the
+    # `using` is in force: from that line to the end of the file, or of the
+    # class or module body it is in, and nowhere else. A String elsewhere
+    # has none of these methods, and `respond_to?` answers `false` for them
+    # there. Changing String for every program that loads the gem would
+    # reach code whose authors never asked for it, so the gem leaves String
+    # alone.
+    #
+    # The same four methods work on Quirks::EcmaRegexp and on a class of your
+    # own (UrlPattern.parse says what each answers), so code that takes the
+    # regular expression type as a value calls them alike on each. A class of
+    # yours can hand its work to String.parse, whose Error the crate reads as
+    # its `Err(())`.
+    #
+    # A Rust `Regex` is compiled once, and a String is only its text, so
+    # String#matches and String#pattern_string compile the text with the
+    # regex crate on each call. A String that does not compile stands for
+    # no `Regex`, and they raise `ArgumentError` for it, as UrlPattern.new
+    # does for a component that holds one. Mirrors the crate's
+    # `impl RegExp for regex::Regex`
+    # ([src/regexp.rs:23-47](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#23-47)).
+    #
+    # ### Examples
+    #
+    #     using Ferro::Urlpattern::RegExp
+    #
+    #     init = Ferro::Urlpattern::UrlPatternInit.default.with(pathname: "/users/(\\d+)")
+    #     regexp = Ferro::Urlpattern::UrlPattern.parse(init).pathname.regexp
+    #     regexp.matches("/users/7") # => ["7"]
+    #     regexp.matches("/users/x") # => nil
+    #
+    #     String.syntax # => Ferro::Urlpattern::RegexSyntax::Rust
+    #     String.parse("^a(b)?$", "u", false).matches("a") # => [nil]
+    module RegExp
+      # RegexSyntax::Rust, the syntax the crate writes a pattern's regular
+      # expressions in when it compiles them with the regex crate. A method
+      # of String itself under `using`. Mirrors the crate's `syntax`
+      # ([src/regexp.rs:24-26](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#24-26)).
+      #
+      # ### Example
+      #
+      #     using Ferro::Urlpattern::RegExp
+      #
+      #     String.syntax # => Ferro::Urlpattern::RegexSyntax::Rust
+      def syntax: () -> RegexSyntax
+
+      # Generates a regexp pattern for the given string. If the pattern is
+      # invalid, the parse function should return an error.
+      #
+      # A method of String itself under `using`. It compiles `pattern` with
+      # the regex crate and answers the compiled `Regex`'s text, a new String
+      # equal to `pattern`, of the receiver's class. A `pattern` the regex
+      # crate cannot compile raises Error with the message
+      # `<regex::Regex as urlpattern::regexp::RegExp>::parse returned Err(())`,
+      # as the crate's `Err(())` carries nothing. The crate's implementation
+      # ignores `flags` and `force_eval`. Mirrors the crate's `parse`
+      # ([src/regexp.rs:28-30](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#28-30)).
+      #
+      # pattern
+      # :   String, the regular expression's text, in the regex crate's
+      #     syntax.
+      #
+      # flags
+      # :   String, as the crate gives them: `"u"`, or `"ui"` to ignore
+      #     case.
+      #
+      # force_eval
+      # :   `true` or `false`.
+      #
+      # ### Examples
+      #
+      #     using Ferro::Urlpattern::RegExp
+      #
+      #     String.parse("^a(b)?$", "u", false) # => "^a(b)?$"
+      #
+      #     String.parse("(", "u", false)
+      #     # raises Ferro::Urlpattern::Error: <regex::Regex as urlpattern::regexp::RegExp>::parse returned Err(())
+      def parse: (String pattern, String flags, bool force_eval) -> String
+
+      # Matches the given text against the regular expression and returns
+      # the list of captures. The matches are returned in the order they
+      # appear in the regular expression. It is **not** prefixed with the
+      # full match. For groups that occur in the regular expression, but did
+      # not match, the corresponding capture should be `None`.
+      #
+      # Returns `None` if the text does not match the regular expression.
+      #
+      # In Ruby, `None` is `nil`: it answers an Array of Strings and `nil`s,
+      # empty for a regular expression with no groups, or `nil`. A method of
+      # each String under `using`. It compiles the receiver with the regex
+      # crate first, and raises `ArgumentError` for a receiver the regex crate
+      # cannot compile. Mirrors the crate's `matches`
+      # ([src/regexp.rs:32-42](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#32-42)).
+      #
+      # text
+      # :   String.
+      #
+      # ### Examples
+      #
+      #     using Ferro::Urlpattern::RegExp
+      #
+      #     "^a(b)(c)?$".matches("ab") # => ["b", nil]
+      #     "^a$".matches("a") # => []
+      #     "^a$".matches("x") # => nil
+      #
+      #     "(".matches("(")
+      #     # raises ArgumentError: regexp: regex parse error: ...
+      def matches: (String text) -> Array[String?]?
+
+      # The regular expression's text, a new String equal to the receiver.
+      # A method of each String under `using`. It compiles the receiver with
+      # the regex crate first, and raises `ArgumentError` for a receiver the
+      # regex crate cannot compile. Mirrors the crate's `pattern_string`
+      # ([src/regexp.rs:44-46](https://docs.rs/crate/urlpattern/0.6.0/source/src/regexp.rs#44-46)).
+      #
+      # ### Example
+      #
+      #     using Ferro::Urlpattern::RegExp
+      #
+      #     "^a$".pattern_string # => "^a$"
+      def pattern_string: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

@@ -74,7 +74,10 @@ module Ferro
       # regex crate's `Regex`, a Quirks::EcmaRegexp, or one of your own
       # class's. A field of the
       # crate's holds a `Result`, so a regular expression that failed to
-      # compile raises Error::RegExp here. Mirrors the crate's field.
+      # compile raises Error::RegExp here. A String answers the `RegExp`
+      # trait's `matches` and `pattern_string` under
+      # `using Ferro::Urlpattern::RegExp` (Ferro::Urlpattern::RegExp).
+      # Mirrors the crate's field.
       #
       # ### Examples
       #
