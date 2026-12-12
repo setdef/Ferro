@@ -171,7 +171,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.5.0",
+  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.6.0",
     glob: "gems/kdl/*.gemspec"
 
 --
@@ -196,7 +196,7 @@ points it at this gem's folder.
 
 A precompiled gem installs on the Rubies that the Compatibility section
 of this README lists. Download the file for your system from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.5.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.6.0]
 on GitHub, and check its SHA-256 against the one the release notes list.
 On Linux on x86_64:
 
@@ -206,24 +206,24 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-kdl-0.5.0-x86_64-linux-gnu.gem
+  sha256sum ferro-kdl-0.6.0-x86_64-linux-gnu.gem
 
 On Linux on arm64:
 
-  sha256sum ferro-kdl-0.5.0-aarch64-linux-gnu.gem
+  sha256sum ferro-kdl-0.6.0-aarch64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-kdl-0.5.0-arm64-darwin.gem
+  shasum -a 256 ferro-kdl-0.6.0-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-kdl-0.5.0-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-kdl-0.6.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file with <tt>gem install</tt>, here for Linux on
 x86_64:
 
-  gem install ./ferro-kdl-0.5.0-x86_64-linux-gnu.gem
+  gem install ./ferro-kdl-0.6.0-x86_64-linux-gnu.gem
 
 In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
@@ -243,7 +243,7 @@ has no precompiled gem. On Ruby 4.0, install either file with
 install</tt> builds the reference; "Read the reference" in the
 Documentation section says how to read it:
 
-  gem install --no-document ./ferro-kdl-0.5.0.gem
+  gem install --no-document ./ferro-kdl-0.6.0.gem
 
 === Read KDL version 1
 
@@ -264,7 +264,7 @@ writes for a format it kept. With Bundler, set it for your app before
 That writes the setting to your app's <tt>.bundle/config</tt>. From a
 gem file, give it after <tt>--</tt>:
 
-  gem install ferro-kdl-0.5.0.gem -- --features=v1
+  gem install ferro-kdl-0.6.0.gem -- --features=v1
 
 To change the choice later:
 
@@ -310,7 +310,7 @@ everything "Read KDL version 1" lists, and Ferro::Kdl::FEATURES lists
 both: <tt>["v1", "v1-fallback"]</tt>. Choose it as you choose +v1+:
 
   bundle config set --local build.ferro-kdl --features=v1-fallback
-  gem install ferro-kdl-0.5.0.gem -- --features=v1-fallback
+  gem install ferro-kdl-0.6.0.gem -- --features=v1-fallback
 
 It changes +parse+ on Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode,
 Ferro::Kdl::KdlEntry, and Ferro::Kdl::KdlIdentifier, and +from_str+ on the
