@@ -170,9 +170,7 @@ module Ferro
       # Error::SpecVersion, with `string` as its message, where the text has no
       # second part, and Error::Parse where a part is not an integer, empty,
       # signed, or past what a 64-bit unsigned integer holds. Raises `TypeError`
-      # for anything but a String. Reading SPEC_VERSION the first time asks the
-      # server, with Ruby's global VM lock released, so the first call can wait
-      # for it. Mirrors `FromStr for miniver::Version`
+      # for anything but a String. Mirrors `FromStr for miniver::Version`
       # ([src/miniver.rs:17-29](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#17-29)).
       #
       # string

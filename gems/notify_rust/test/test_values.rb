@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "socket"
 
 # notify-rust's enums and their conversions, which every platform has. The
 # Urgency tests port notify-rust 4.19.0's tests/conversion.rs, and the
@@ -537,40 +538,39 @@ class TestValues < Minitest::Test
   end
 
   # miniver's Version implements FromStr (src/miniver.rs:17-29), which Rust
-  # code outside notify-rust reaches by inference from SPEC_VERSION. It reads
-  # the first two parts of a text split at dots, and ignores the rest.
+  # code outside notify-rust reaches by inference from SPEC_VERSION's type.
+  # It reads the first two parts of a text split at dots, and ignores the
+  # rest.
   def test_a_spec_version_parses_text_as_notify_rust_does
     skip_unless_platform(:linux)
-    parsed, = in_child_without_a_server(<<~RUBY)
-      version = Ferro::NotifyRust::Version
-      parsed = %w[1.3 1.2.3 0.9 10.0].to_h { |text| [text, version.from_str(text).then { |v| [v.major, v.minor] }] }
-      made = version.from_str("1.3")
-      [parsed, made.class.name, made == version.__send__(:new, 1, 3), made.frozen?, Ractor.shareable?(made)]
-    RUBY
+    version = NotifyRust::Version
+    parsed = %w[1.3 1.2.3 0.9 10.0].to_h { |text| [text, version.from_str(text).then { |v| [v.major, v.minor] }] }
+    made = version.from_str("1.3")
 
-    assert_equal({ "1.3" => [1, 3], "1.2.3" => [1, 2], "0.9" => [0, 9], "10.0" => [10, 0] }, parsed.first)
-    assert_equal ["Ferro::NotifyRust::Version", true, true, true], parsed.drop(1)
+    assert_equal({ "1.3" => [1, 3], "1.2.3" => [1, 2], "0.9" => [0, 9], "10.0" => [10, 0] }, parsed)
+    assert_equal version, made.class
+    assert_equal version.__send__(:new, 1, 3), made
+    assert_predicate made, :frozen?
+    assert Ractor.shareable?(made)
   end
 
   def test_a_spec_version_refuses_text_without_a_minor_part_as_spec_version
     skip_unless_platform(:linux)
 
-    refused, = in_child_without_a_server(refusals(%w[x 1], ""))
-
     assert_equal [
-      ["Ferro::NotifyRust::Error::SpecVersion", "x", 'Error { kind: SpecVersion("x") }'],
-      ["Ferro::NotifyRust::Error::SpecVersion", "1", 'Error { kind: SpecVersion("1") }'],
-      ["Ferro::NotifyRust::Error::SpecVersion", "", 'Error { kind: SpecVersion("") }'],
-    ], refused
+      [NotifyRust::Error::SpecVersion, "x", 'Error { kind: SpecVersion("x") }'],
+      [NotifyRust::Error::SpecVersion, "1", 'Error { kind: SpecVersion("1") }'],
+      [NotifyRust::Error::SpecVersion, "", 'Error { kind: SpecVersion("") }'],
+    ], refusals(%w[x 1], "")
   end
 
   def test_a_spec_version_refuses_a_part_that_is_not_an_integer_as_parse
     skip_unless_platform(:linux)
     texts = ["x.1", "1.y", "1.", "-1.0", "1.99999999999999999999"]
 
-    refused, = in_child_without_a_server(refusals(texts))
+    refused = refusals(texts)
 
-    assert_equal ["Ferro::NotifyRust::Error::Parse"], refused.map(&:first).uniq
+    assert_equal [NotifyRust::Error::Parse], refused.map(&:first).uniq
     assert_equal texts.size, refused.size
     assert(refused.all? { |(_, message, _)| message.start_with?("Parsing Error: ") })
     assert_equal %w[InvalidDigit InvalidDigit Empty InvalidDigit PosOverflow],
@@ -581,35 +581,60 @@ class TestValues < Minitest::Test
   def test_a_spec_version_parses_only_a_string
     skip_unless_platform(:linux)
 
-    refused, = in_child_without_a_server(<<~RUBY)
-      [1.3, nil].map do |value|
-        Ferro::NotifyRust::Version.from_str(value)
-      rescue => error
-        error.class.name
+    assert_raises(TypeError) { NotifyRust::Version.from_str(1.3) }
+    assert_raises(TypeError) { NotifyRust::Version.from_str(nil) }
+  end
+
+  # notify-rust's from_str reads no D-Bus: Rust code reaches the impl by
+  # inferring the type from a closure over SPEC_VERSION that it never
+  # calls, and SPEC_VERSION's first read asks the notification server.
+  # The child has a bus of this test's own, which counts the connections
+  # that reach it and closes each, so a read of SPEC_VERSION shows as one
+  # and the process falls back to 1.1.
+  def test_a_spec_version_parse_reads_no_bus
+    skip_unless_platform(:linux)
+    Dir.mktmpdir do |directory|
+      bus = File.join(directory, "bus")
+      connections = connections_to(bus) do
+        in_child(<<~RUBY, "DBUS_SESSION_BUS_ADDRESS" => "unix:path=#{bus}")
+          Ferro::NotifyRust::Version.from_str("1.3").then { |version| [version.major, version.minor] }
+        RUBY
       end
-    RUBY
 
-    assert_equal %w[TypeError TypeError], refused
+      assert_equal 0, connections
+    end
   end
 
-  # SPEC_VERSION is read once for the process, from the server then running
-  # or not, so a test that reaches it by Version.from_str runs in a child,
-  # where it cannot fix the value test_spec_version_is_the_servers reads.
-  private def in_child_without_a_server(script)
-    in_child(script, "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/nonexistent/bus")
+  # Makes a bus at +path+ for the block, and answers how many connections
+  # reached it.
+  private def connections_to(path)
+    server = UNIXServer.new(path)
+    count = 0
+    counter = Thread.new do
+      loop do
+        connection = server.accept
+        count += 1
+        connection.close
+      end
+    rescue IOError
+      nil
+    end
+    yield
+    count
+  ensure
+    server&.close
+    counter&.join
   end
 
-  # A script that answers, for each text, the class, message, and Debug text
-  # of what Version.from_str raises for it.
+  # What Version.from_str raises for each text: the class, message, and
+  # Debug text.
   private def refusals(texts, *more)
-    <<~RUBY
-      #{(texts + more).inspect}.map do |text|
-        Ferro::NotifyRust::Version.from_str(text)
-        raise "no error for \#{text.inspect}"
-      rescue Ferro::NotifyRust::Error => error
-        [error.class.name, error.message, error.debug]
-      end
-    RUBY
+    (texts + more).map do |text|
+      NotifyRust::Version.from_str(text)
+      raise "no error for #{text.inspect}"
+    rescue NotifyRust::Error => error
+      [error.class, error.message, error.debug]
+    end
   end
 
   # notify-rust derives Debug for its DbusStack and miniver's Version

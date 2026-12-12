@@ -58,6 +58,22 @@ class TestGvl < Minitest::Test
     assert_equal [expected, 1], outcome
   end
 
+  # Version.from_str blocks on nothing: notify-rust's FromStr only parses
+  # text, so the call keeps the lock and releases it no times. In a child
+  # with no bus, so that a read of SPEC_VERSION, which asks the server, would
+  # show as a release.
+  def test_parsing_a_spec_version_keeps_the_lock
+    skip_unless_platform(:linux)
+    outcome, = in_child(<<~RUBY, NO_BUS)
+      native = Ferro::NotifyRust.const_get(:Native)
+      before = native.__send__(:gvl_releases)
+      value = Ferro::NotifyRust::Version.from_str("1.3")
+      [[value.major, value.minor], native.__send__(:gvl_releases) - before]
+    RUBY
+
+    assert_equal [[1, 3], 0], outcome
+  end
+
   # Ruby asks an exception for its backtrace while raising it, with the
   # thread marked as raising (setup_exception, eval.c:542-543, and
   # rb_get_backtrace, error.c:1929, at v4.0.9). A thread so marked runs no
