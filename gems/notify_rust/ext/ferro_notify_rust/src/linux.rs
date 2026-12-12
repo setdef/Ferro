@@ -467,6 +467,26 @@ fn version_debug(ruby: &Ruby, major: u64, minor: u64) -> Result<String, Error> {
     .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
 }
 
+/// What `miniver::Version`'s `FromStr` answers for `text`
+/// (`src/miniver.rs:17-29`). The type sits in a private module, so no Rust
+/// code outside notify-rust can name it, but inference reaches the impl
+/// through a value of the type: `SPEC_VERSION`'s.
+fn parse_like<T: std::str::FromStr>(_: T, text: &str) -> Result<T, T::Err> {
+    text.parse()
+}
+
+/// `Native.version_from_str`: `[major, minor]` from `miniver::Version`'s
+/// `FromStr`, or notify-rust's `SpecVersion` or `Parse` error. Reading
+/// `SPEC_VERSION` the first time asks the server, so it runs with the GVL
+/// released.
+fn version_from_str(ruby: &Ruby, text: String) -> Result<(u64, u64), Error> {
+    let parsed = gvl::without_gvl(ruby, move || {
+        parse_like(*notify_rust::SPEC_VERSION, &text).map(|version| (version.major, version.minor))
+    })?
+    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
+    parsed.map_err(|failure| error::notify_error(ruby, &failure))
+}
+
 /// Defines the Linux classes and functions.
 pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), Error> {
     let image = notify_rust.define_class("Image", ruby.class_object())?;
@@ -491,6 +511,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     native.define_singleton_method("dbus_stack", function!(dbus_stack, 0))?;
     native.define_singleton_method("spec_version", function!(spec_version, 0))?;
     native.define_singleton_method("version_debug", function!(version_debug, 2))?;
+    native.define_singleton_method("version_from_str", function!(version_from_str, 1))?;
     native.define_singleton_method("dbus_stack_debug", function!(dbus_stack_debug, 1))?;
     native.define_singleton_method("image_error_debug", function!(image_error_debug, 1))?;
     native.define_singleton_method("image_error_std", function!(image_error_std, 0))?;

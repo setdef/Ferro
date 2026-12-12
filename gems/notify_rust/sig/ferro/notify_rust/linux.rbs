@@ -126,8 +126,10 @@ module Ferro
     #
     # A Version holds the two numbers and orders by `major`, then `minor`.
     # notify-rust's type sits in a private module, so code outside the crate
-    # cannot name it or call a constructor, only copy SPEC_VERSION; here too
-    # `new` and `[]` are private. Defined only on Linux.
+    # cannot name it or call a constructor. It reaches a value of the type
+    # through SPEC_VERSION, and through the `FromStr` impl by inference, which
+    # `from_str` is; here too `new` and `[]` are private. Defined only on
+    # Linux.
     #
     # notify-rust derives `Eq` and writes `PartialEq` by hand, comparing both
     # numbers, and derives no `Hash` ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4), [:39-43](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#39-43)), so `==`
@@ -161,6 +163,27 @@ module Ferro
       private def self.new: (Integer major, Integer minor) -> instance
                           | (major: Integer, minor: Integer) -> instance
       private def self.[]: (Integer major, Integer minor) -> instance
+
+      # Returns the Version that notify-rust's `FromStr` makes from `string`:
+      # `string` split at each `.`, whose first two parts are the `major` and
+      # the `minor` number, and whose later parts are ignored. Raises
+      # Error::SpecVersion, with `string` as its message, where the text has no
+      # second part, and Error::Parse where a part is not an integer, empty,
+      # signed, or past what a 64-bit unsigned integer holds. Raises `TypeError`
+      # for anything but a String. Reading SPEC_VERSION the first time asks the
+      # server, with Ruby's global VM lock released, so the first call can wait
+      # for it. Mirrors `FromStr for miniver::Version`
+      # ([src/miniver.rs:17-29](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#17-29)).
+      #
+      # string
+      # :   String, such as `"1.3"`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Version.from_str("1.3") # => #<data Ferro::NotifyRust::Version major=1, minor=3>
+      #     Ferro::NotifyRust::Version.from_str("1") # raises Ferro::NotifyRust::Error::SpecVersion: 1
+      #     Ferro::NotifyRust::Version.from_str("x.1") # raises Ferro::NotifyRust::Error::Parse: Parsing Error: invalid digit found in string
+      def self.from_str: (String string) -> Version
 
       # Orders by `major`, then `minor`, as notify-rust's `Ord` does; `nil`
       # for anything but a Version.

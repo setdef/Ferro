@@ -536,6 +536,82 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { version.min(nil) }
   end
 
+  # miniver's Version implements FromStr (src/miniver.rs:17-29), which Rust
+  # code outside notify-rust reaches by inference from SPEC_VERSION. It reads
+  # the first two parts of a text split at dots, and ignores the rest.
+  def test_a_spec_version_parses_text_as_notify_rust_does
+    skip_unless_platform(:linux)
+    parsed, = in_child_without_a_server(<<~RUBY)
+      version = Ferro::NotifyRust::Version
+      parsed = %w[1.3 1.2.3 0.9 10.0].to_h { |text| [text, version.from_str(text).then { |v| [v.major, v.minor] }] }
+      made = version.from_str("1.3")
+      [parsed, made.class.name, made == version.__send__(:new, 1, 3), made.frozen?, Ractor.shareable?(made)]
+    RUBY
+
+    assert_equal({ "1.3" => [1, 3], "1.2.3" => [1, 2], "0.9" => [0, 9], "10.0" => [10, 0] }, parsed.first)
+    assert_equal ["Ferro::NotifyRust::Version", true, true, true], parsed.drop(1)
+  end
+
+  def test_a_spec_version_refuses_text_without_a_minor_part_as_spec_version
+    skip_unless_platform(:linux)
+
+    refused, = in_child_without_a_server(refusals(%w[x 1], ""))
+
+    assert_equal [
+      ["Ferro::NotifyRust::Error::SpecVersion", "x", 'Error { kind: SpecVersion("x") }'],
+      ["Ferro::NotifyRust::Error::SpecVersion", "1", 'Error { kind: SpecVersion("1") }'],
+      ["Ferro::NotifyRust::Error::SpecVersion", "", 'Error { kind: SpecVersion("") }'],
+    ], refused
+  end
+
+  def test_a_spec_version_refuses_a_part_that_is_not_an_integer_as_parse
+    skip_unless_platform(:linux)
+    texts = ["x.1", "1.y", "1.", "-1.0", "1.99999999999999999999"]
+
+    refused, = in_child_without_a_server(refusals(texts))
+
+    assert_equal ["Ferro::NotifyRust::Error::Parse"], refused.map(&:first).uniq
+    assert_equal texts.size, refused.size
+    assert(refused.all? { |(_, message, _)| message.start_with?("Parsing Error: ") })
+    assert_equal %w[InvalidDigit InvalidDigit Empty InvalidDigit PosOverflow],
+      refused.map { |(_, _, debug)| debug[/kind: (\w+) \}/, 1] }
+    assert_equal "Error { kind: Parse(ParseIntError { kind: InvalidDigit }) }", refused.first.last
+  end
+
+  def test_a_spec_version_parses_only_a_string
+    skip_unless_platform(:linux)
+
+    refused, = in_child_without_a_server(<<~RUBY)
+      [1.3, nil].map do |value|
+        Ferro::NotifyRust::Version.from_str(value)
+      rescue => error
+        error.class.name
+      end
+    RUBY
+
+    assert_equal %w[TypeError TypeError], refused
+  end
+
+  # SPEC_VERSION is read once for the process, from the server then running
+  # or not, so a test that reaches it by Version.from_str runs in a child,
+  # where it cannot fix the value test_spec_version_is_the_servers reads.
+  private def in_child_without_a_server(script)
+    in_child(script, "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/nonexistent/bus")
+  end
+
+  # A script that answers, for each text, the class, message, and Debug text
+  # of what Version.from_str raises for it.
+  private def refusals(texts, *more)
+    <<~RUBY
+      #{(texts + more).inspect}.map do |text|
+        Ferro::NotifyRust::Version.from_str(text)
+        raise "no error for \#{text.inspect}"
+      rescue Ferro::NotifyRust::Error => error
+        [error.class.name, error.message, error.debug]
+      end
+    RUBY
+  end
+
   # notify-rust derives Debug for its DbusStack and miniver's Version
   # (src/xdg/mod.rs:402, src/miniver.rs:4). Without a server
   # SPEC_VERSION, which a Version's text is built on, falls back to 1.1.

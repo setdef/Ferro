@@ -10,6 +10,7 @@ module Ferro
       def self.dbus_stack: () -> (:Dbus | :Zbus)
       def self.spec_version: () -> [Integer, Integer]
       def self.version_debug: (Integer major, Integer minor) -> String
+      def self.version_from_str: (String text) -> [Integer, Integer]
       def self.dbus_stack_debug: (:Dbus | :Zbus name) -> String
       def self.image_error_debug: (:TooBig | :WrongDataSize | :CantConvert name) -> String
       # What std's `Error` answers for notify-rust's `ImageError`: its

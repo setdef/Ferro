@@ -184,6 +184,5 @@ Citations are notify-rust 4.19.0's.
 | `From<Timeout> for TimeoutMessage`, `TryFrom<&MessageItem> for TimeoutMessage` (Linux, `d`) | `src/timeout.rs:84-106` | `pub` in the private module `timeout`, not re-exported |
 | `From<Image> for ImageMessage`, `From<ImageMessage> for MessageItem` (Linux, `d`) | `src/image.rs:191-229` | `pub` in the private module `image`, not re-exported |
 | `From<DbusNotificationHandle>`, `From<ZbusNotificationHandle>` for `NotificationHandle` and `NotificationHandleInner` (Linux) | `src/xdg/mod.rs:357-386` | the sources are in private modules; `show` applies them |
-| `FromStr for miniver::Version` (Linux) | `src/miniver.rs:17-29` | `pub` in the private module `miniver`; `SPEC_VERSION` hands out a value of the type, which `Version` stands for |
 | the `server` module | `src/xdg/mod.rs:32-39` | commented out, so notify-rust compiles none of it |
 | `Send` and `Sync` | auto traits | translated: the extension is Ractor-safe, and the values and notifications are shareable |

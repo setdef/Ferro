@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Linux, `Version.from_str`, which makes the `Version` notify-rust's `FromStr` makes from a String: `"1.3"` answers major 1 and minor 3, and later dot-separated parts are ignored. A String with no second part raises `Error::SpecVersion`, and a part that is not an integer raises `Error::Parse`, each with the crate's text.
+
 ## [0.11.4] - 2026-12-11
 
 ### Added

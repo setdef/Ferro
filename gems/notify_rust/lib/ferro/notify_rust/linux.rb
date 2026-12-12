@@ -216,6 +216,11 @@ module Ferro
 
       private_class_method :new, :[]
 
+      def self.from_str(string)
+        major, minor = Native.version_from_str(string)
+        new(major, minor)
+      end
+
       def <=>(other)
         return unless other.is_a?(Version)
 
