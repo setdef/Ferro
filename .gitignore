@@ -17,6 +17,7 @@
 # with the stamp it writes beside it
 # (docs/contributors/design/repository.md, "A crate patched in vendor/").
 /gems/*/vendor/magnus_*
+/gems/time/vendor/time_macros_time*
 
 # Packages
 /pkg/

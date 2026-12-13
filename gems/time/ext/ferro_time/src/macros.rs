@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's macros (time 0.3.55 `src/macros.rs`), run on a Ruby String by
-//! time-macros 0.2.32's own parsers, vendored in `vendor/time_macros_time`
+//! time-macros 0.2.32's own parsers, patched in `vendor/time_macros_time`
 //! (`gems/time/docs/contributors/design.md`, "Macros"). `date!` to
 //! `timestamp!` answer the numbers the macro's expansion hands time's
 //! constructors, and the Ruby side builds the value from them.
@@ -191,101 +191,12 @@ pub fn define(native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
-    use std::process::Command;
-
     use time::format_description::__private::FormatDescriptionV3Inner;
     use time::format_description::modifier::{Day, Padding};
     use time::format_description::{parse_owned, Component, OwnedFormatItem};
     use time_macros::ferro::{self, Description, Refusal, Text};
 
     use super::{owned_items, v3_item};
-
-    /// The changes `vendor/time_macros_time/src` makes to time-macros
-    /// 0.2.32's `src`, each the whole of one rule: in every file,
-    /// `proc_macro::` names the stand-in module instead of the compiler's
-    /// crate; and in `lib.rs`, the three `#[proc_macro]` attributes go, and
-    /// the stand-in module and the gem's functions are declared.
-    fn patched(name: &str, original: &str) -> String {
-        let text = original.replace("proc_macro::", "crate::proc_macro::");
-        if name != "lib.rs" {
-            return text;
-        }
-        let mut lines: Vec<&str> = text
-            .lines()
-            .filter(|line| line.trim() != "#[proc_macro]")
-            .collect();
-        let at = lines
-            .iter()
-            .position(|line| *line == "mod utc_datetime;")
-            .unwrap()
-            + 1;
-        lines.splice(at..at, ["", "pub mod ferro;", "pub mod proc_macro;"]);
-        lines.join("\n") + "\n"
-    }
-
-    /// time-macros 0.2.32's source, where Cargo unpacked it.
-    fn registry_source() -> PathBuf {
-        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let output = Command::new(cargo)
-            .args(["metadata", "--format-version", "1", "--locked"])
-            .current_dir(env!("CARGO_MANIFEST_DIR"))
-            .output()
-            .unwrap();
-        let metadata = String::from_utf8(output.stdout).unwrap();
-        let marker = "\"name\":\"time-macros\",\"version\":\"0.2.32\"";
-        let package = &metadata[metadata.find(marker).unwrap()..];
-        let key = "\"manifest_path\":\"";
-        let start = package.find(key).unwrap() + key.len();
-        let manifest = &package[start..start + package[start..].find('"').unwrap()];
-        Path::new(&manifest.replace("\\\\", "\\"))
-            .parent()
-            .unwrap()
-            .join("src")
-    }
-
-    fn files(dir: &Path, base: &Path, found: &mut Vec<PathBuf>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                files(&path, base, found);
-            } else {
-                found.push(path.strip_prefix(base).unwrap().to_path_buf());
-            }
-        }
-    }
-
-    /// Every file of time-macros' `src` is in the vendored copy, changed
-    /// only as `patched` says, and the copy adds only the gem's two files.
-    #[test]
-    fn the_vendored_copy_is_time_macros_with_the_recorded_patch() {
-        let upstream = registry_source();
-        let vendored =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vendor/time_macros_time/src");
-        let (mut theirs, mut ours) = (Vec::new(), Vec::new());
-        files(&upstream, &upstream, &mut theirs);
-        files(&vendored, &vendored, &mut ours);
-        theirs.sort();
-        ours.sort();
-        let added: Vec<_> = ours.iter().filter(|path| !theirs.contains(path)).collect();
-        assert_eq!(added, [Path::new("ferro.rs"), Path::new("proc_macro.rs")]);
-        for path in &theirs {
-            // A checkout may turn line ends into CRLF; the copy is compared
-            // line by line.
-            let original = std::fs::read_to_string(upstream.join(path))
-                .unwrap()
-                .replace("\r\n", "\n");
-            let copy = std::fs::read_to_string(vendored.join(path))
-                .unwrap()
-                .replace("\r\n", "\n");
-            let name = path.file_name().unwrap().to_str().unwrap();
-            assert!(
-                copy == patched(name, &original),
-                "{} differs from time-macros 0.2.32",
-                path.display()
-            );
-        }
-    }
 
     // SPDX-SnippetBegin
     // SPDX-License-Identifier: MIT OR Apache-2.0

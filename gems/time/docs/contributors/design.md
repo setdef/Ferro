@@ -101,15 +101,19 @@ parses with its own code and optimizes the tree it builds. So the gem
 runs time-macros itself.
 
 A procedural-macro crate runs only inside rustc, and its `proc_macro`
-types panic anywhere else, so the gem carries time-macros' source in
+types panic anywhere else, so the gem builds time-macros' source in
 `vendor/time_macros_time`, patched only to name a stand-in module for
 `proc_macro`. The stand-in, `proc_macro.rs`, sits on proc-macro2's
 fallback lexer, which tokenizes a String as rustc tokenizes a macro's
 input and prints tokens as rustc does in time-macros' messages, so the
 gem doesn't carry a lexer. `ferro.rs` runs each macro's entry point and
 reads the expansion back; the Ruby side builds the value through the
-constructors the gem binds. A test in `macros.rs` compares the copy with
-the registry's time-macros, so the patch stays the only change.
+constructors the gem binds. The repository holds time-macros as
+time's repository at the tag it was released from, with the change as
+`vendor/time.patch`, and a test fails when the submodule's time-macros
+is another version than the one time locks
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"A crate patched in `vendor/`").
 
 Version 3 of `format_description!` expands to calls into time's hidden
 `__private` module, and the extension makes the same calls, the one

@@ -8,6 +8,7 @@
 require "open3"
 require "rbconfig"
 require_relative "package_check"
+require_relative "../vendor/patched_crates"
 
 # One gem under gems/, and what the root tasks need to know about it.
 #
@@ -314,12 +315,18 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     File.join(dir, "#{extension}.#{RbConfig::CONFIG['DLEXT']}")
   end
 
+  # The folders the gem takes its patched crates from, relative to the gem
+  # (PatchedCrates#folders).
+  def patched_crates
+    PatchedCrates.new(root: File.expand_path("..", __dir__)).folders(dir)
+  end
+
   # The gem as the packaging check describes it. Its patched crates are
   # generated: vendor/patched_crates.rb writes them, git ignores them, and
   # the gemspec adds them (docs/contributors/design/repository.md, "A crate
   # patched in vendor/").
   def package_target
-    PackageCheck::Target.new(name:, dir:, packaged:, generated: ["vendor/magnus_#{short_name}/**/*"], crate:,
+    PackageCheck::Target.new(name:, dir:, packaged:, generated: patched_crates.map { |folder| "#{folder}/**/*" }, crate:,
       extension:, smoke:, reuse: true,
       rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
   end

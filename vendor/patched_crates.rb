@@ -146,6 +146,16 @@ class PatchedCrates
     end
   end
 
+  # Where a patched crate differs from what a submodule alone gives, by the
+  # submodule's name: +crate+, the crate's folder within the submodule, by
+  # default its root; +folder+, what each gem's folder of it is named before
+  # <tt>_<gem></tt>, by default the submodule's name; and +gems+, the gems
+  # that take it, by default every gem. time-macros is a folder of time's
+  # repository, and only ferro-time runs it.
+  SETTINGS = {
+    "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
+  }.freeze
+
   # One patched crate: its submodule, its patch, and where its source
   # comes from in this checkout.
   class Crate
@@ -157,6 +167,20 @@ class PatchedCrates
     def initialize(root:, name:)
       @root = root
       @name = name
+      @settings = SETTINGS.fetch(name, {})
+    end
+
+    # The folder a gem at +gem_dir+ takes the crate from, relative to the
+    # gem, or +nil+ for a gem that doesn't take it.
+    def folder_for(gem_dir)
+      gem = File.basename(gem_dir)
+      gems = @settings[:gems]
+      "vendor/#{@settings.fetch(:folder, @name)}_#{gem}" if gems.nil? || gems.include?(gem)
+    end
+
+    # The crate's folder within its submodule, or +nil+ for its root.
+    private def crate
+      @settings[:crate]
     end
 
     # The submodule's path, relative to the root.
@@ -202,19 +226,30 @@ class PatchedCrates
       File.rename(staging, folder)
     end
 
-    # Writes the submodule's commit, patched, into +staging+, with git.
+    # Writes the submodule's commit, patched, into +staging+, with git. git
+    # checks the whole commit out beside +staging+, since a symlink in the
+    # crate may name a file outside it, and the crate's folder becomes
+    # +staging+.
     private def write_commit(staging)
+      tree = "#{staging}.tree"
+      FileUtils.rm_rf(tree)
+      FileUtils.mkdir_p(tree)
       Dir.mktmpdir("ferro-patched") do |tmp|
         index = { "GIT_INDEX_FILE" => File.join(tmp, "index") }
         git!(index, "read-tree", commit)
-        applied, status = git(index, "apply", "--cached", "--whitespace=nowarn", File.join(@root, patch))
+        directory = crate ? ["--directory=#{crate}"] : []
+        applied, status = git(index, "apply", "--cached", "--whitespace=nowarn", *directory, File.join(@root, patch))
         raise Failure, "#{patch} does not apply to #{submodule} at #{commit}:\n#{applied}" unless status.success?
 
-        git!(index, "-c", "core.autocrlf=false", "-c", "core.symlinks=false", "--work-tree", staging, "checkout-index",
+        git!(index, "-c", "core.autocrlf=false", "-c", "core.symlinks=false", "--work-tree", tree, "checkout-index",
           "--all", "--force")
         links = git!(index, "ls-files", "--stage").scan(/^120000 \h+ \d+\t(.+)$/).flatten
-        links.each { |link| replace_link(staging, link) }
+        links.select { |link| crate.nil? || link.start_with?("#{crate}/") }.each { |link| replace_link(tree, link) }
       end
+      FileUtils.rm_rf(staging)
+      File.rename(crate ? File.join(tree, crate) : tree, staging)
+    ensure
+      FileUtils.rm_rf(tree) if tree
     end
 
     # Puts the file a symlink in the commit names in the link's place, as
@@ -236,7 +271,7 @@ class PatchedCrates
     # Reading a file through a symlink reads the file it names, so each
     # link arrives as that file, as git's way writes it.
     private def write_files(staging)
-      source = File.join(@root, submodule)
+      source = File.join(@root, submodule, *crate)
       Dir.glob("**/*", File::FNM_DOTMATCH, base: source).each do |path|
         next if path == ".git" || path.start_with?(".git/") || !File.file?(File.join(source, path))
 
@@ -331,11 +366,18 @@ class PatchedCrates
     @crates.all?(&:available?)
   end
 
+  # The folders the gem at +gem_dir+ takes its patched crates from, relative
+  # to the gem.
+  def folders(gem_dir)
+    @crates.filter_map { |crate| crate.folder_for(gem_dir) }
+  end
+
   # Brings each patched crate's folder in the gem at +gem_dir+ up to date,
   # and answers the folders it wrote, leaving out those whose stamp matched.
   def write(gem_dir)
     @crates.filter_map do |crate|
-      folder = File.join(gem_dir, "vendor", "#{crate.name}_#{File.basename(gem_dir)}")
+      relative = crate.folder_for(gem_dir) or next
+      folder = File.join(gem_dir, relative)
       stamp = "#{folder}.stamp"
       next if File.file?(File.join(folder, "Cargo.toml")) && File.file?(stamp) && File.binread(stamp) == crate.stamp
 

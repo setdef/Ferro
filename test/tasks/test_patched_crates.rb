@@ -337,21 +337,29 @@ class TestPatchedCrates < Minitest::Test
   def test_without_git_this_repositorys_patches_give_what_git_gives
     copy = File.join(@tmp, "copy")
     FileUtils.mkdir_p(File.join(copy, "vendor"))
-    links = PatchedCrates.new(root: ROOT).names.to_h do |name|
+    links = PatchedCrates.new(root: ROOT).names.flat_map do |name|
       FileUtils.cp(File.join(ROOT, "vendor", "#{name}.patch"), File.join(copy, "vendor"))
-      [name, copy_submodule(name, File.join(copy, "vendor", name))]
+      crate = PatchedCrates::SETTINGS.dig(name, :crate)
+      copy_submodule(name, File.join(copy, "vendor", name)).filter_map do |link|
+        next link unless crate
+
+        link.delete_prefix("#{crate}/") if link.start_with?("#{crate}/")
+      end
     end
-    with_git = File.join(@tmp, "git", "url")
-    without = File.join(copy, "gems", "url")
+    # ferro-time takes every patched crate.
+    with_git = File.join(@tmp, "git", "time")
+    without = File.join(copy, "gems", "time")
     FileUtils.mkdir_p([with_git, without])
 
     PatchedCrates.new(root: ROOT).write(with_git)
     PatchedCrates.new(root: copy).write(without)
 
-    links.each do |name, skipped|
-      a = File.join(with_git, "vendor", "#{name}_url")
-      b = File.join(without, "vendor", "#{name}_url")
-      files = Dir.glob("**/*", File::FNM_DOTMATCH, base: a).select { |path| File.file?(File.join(a, path)) }.sort - skipped
+    folders = PatchedCrates.new(root: ROOT).folders(with_git)
+    assert_equal PatchedCrates.new(root: ROOT).names.size, folders.size
+    folders.each do |folder|
+      a = File.join(with_git, folder)
+      b = File.join(without, folder)
+      files = Dir.glob("**/*", File::FNM_DOTMATCH, base: a).select { |path| File.file?(File.join(a, path)) }.sort - links
       assert_equal files, Dir.glob("**/*", File::FNM_DOTMATCH, base: b).select { |path| File.file?(File.join(b, path)) }.sort
       files.each { |path| assert_equal File.binread(File.join(a, path)), File.binread(File.join(b, path)), path }
     end
@@ -418,29 +426,42 @@ class TestPatchedCrates < Minitest::Test
   # Each gem's Cargo.toml takes each patched crate from the folder the
   # writer writes, and its gemspec lists that folder's Cargo.toml.
   def test_every_gem_takes_each_patched_crate_from_the_folder_the_writer_writes
-    PatchedCrates.new(root: ROOT).names.each do |name|
-      FERRO_GEMS.each do |gem|
-        folder = "vendor/#{name}_#{gem.short_name}"
-
-        assert_includes File.read(File.join(ROOT, gem.dir, "Cargo.toml")), %(path = "#{folder}"), gem.name
-        assert_includes File.read(File.join(ROOT, gem.gemspec_path)), %("#{folder}/Cargo.toml"), gem.name
+    crates = PatchedCrates.new(root: ROOT)
+    FERRO_GEMS.each do |gem|
+      manifests = [File.join(gem.dir, "Cargo.toml"), File.join(gem.dir, gem.crate, "Cargo.toml")]
+        .map { |path| File.read(File.join(ROOT, path)) }.join
+      crates.folders(gem.dir).each do |folder|
+        assert_match(%r{path = "(?:\.\./\.\./)?#{Regexp.escape(folder)}"}, manifests, gem.name)
+        assert_includes File.read(File.join(ROOT, gem.gemspec_path)), folder, gem.name
       end
     end
+  end
+
+  # ferro-time locks time-macros from crates.io, as time's macros take it,
+  # and runs the submodule's patched time-macros beside it, so the two must
+  # be one release.
+  def test_the_submodules_time_macros_is_the_release_time_locks
+    git_dir, commit = submodule_commit("time")
+    manifest = git(ROOT, "--git-dir", git_dir, "show", "#{commit}:time-macros/Cargo.toml")
+    lock = File.read(File.join(ROOT, "gems", "time", "Cargo.lock"))
+    locked = lock.split(/^\[\[package\]\]$/).find { |block| block.include?(%(name = "time-macros"\n)) }
+
+    assert_equal locked[/^version = "([^"]+)"$/, 1], manifest[/^version = "([^"]+)"$/, 1]
   end
 
   # The script CI runs before it builds the source gems, on this
   # repository's submodules and patches, so the gate fails when a patch
   # stops applying to its submodule's commit.
   def test_every_patch_of_this_repository_applies_to_its_submodule
-    gem = File.join(@tmp, "url")
+    gem = File.join(@tmp, "time")
     FileUtils.mkdir_p(gem)
-    names = PatchedCrates.new(root: ROOT).names
+    folders = PatchedCrates.new(root: ROOT).folders(gem)
 
     output, status = Open3.capture2e(RbConfig.ruby, File.join(ROOT, "vendor", "patched_crates.rb"), gem)
 
     assert status.success?, output
-    refute_empty names
-    names.each { |name| assert_path_exists File.join(gem, "vendor", "#{name}_url", "Cargo.toml") }
+    assert_equal PatchedCrates.new(root: ROOT).names.size, folders.size
+    folders.each { |folder| assert_path_exists File.join(gem, folder, "Cargo.toml") }
   end
 
   # git would otherwise give a Windows checkout with core.autocrlf true the

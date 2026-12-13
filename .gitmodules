@@ -6,3 +6,6 @@
 [submodule "vendor/magnus"]
 	path = vendor/magnus
 	url = https://github.com/matsadler/magnus.git
+[submodule "vendor/time"]
+	path = vendor/time
+	url = https://github.com/time-rs/time.git

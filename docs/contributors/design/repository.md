@@ -135,13 +135,17 @@ bind a release nobody has read.
 ### A crate patched in `vendor/`
 
 A gem that needs a change a crate has not released takes the crate,
-patched, from its `vendor/` folder with `[patch.crates-io]`. The
-repository holds each such crate once, as a git submodule at the crate's
-release tag, `vendor/<crate>`, with Ferro's change beside it as
-`vendor/<crate>.patch`, so the change reads as one diff against the
-release. `vendor/patched_crates.rb` writes the patched crate into each
-gem's `vendor/<crate>_<gem>`, which git ignores and the gemspec
-lists; its comments say how, and why each folder is named for its gem.
+patched, from its `vendor/` folder, with `[patch.crates-io]` or as a
+path dependency. The repository holds each such crate once, as a git
+submodule of the crate's repository at its release tag,
+`vendor/<submodule>`, with Ferro's change beside it as
+`vendor/<submodule>.patch`, so the change reads as one diff against the
+release. `vendor/patched_crates.rb` writes the patched crate into the
+`vendor/` folder of each gem that takes it, which git ignores and the
+gemspec lists: magnus into every gem's `vendor/magnus_<gem>`, and
+time-macros, a folder of time's repository, into ferro-time's
+`vendor/time_macros_time`. Its comments say how, and why each folder
+is named for its gem.
 
 Cargo reads a path package only from a folder, and an installed source
 gem compiles from its packaged files alone. So whatever builds a gem in
