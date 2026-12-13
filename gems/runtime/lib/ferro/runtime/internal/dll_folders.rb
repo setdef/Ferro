@@ -13,15 +13,15 @@ module Ferro
         new(windows: Gem.win_platform?, ruby_installer: installer, env: ENV)
       end
 
-      def self.native_folder(resolved, abi = RbConfig::CONFIG["ruby_version"])
-        kind, path = resolved
-        return unless path
-        return File.dirname(path) unless kind == :rb
+      def self.native_folder(own, resolved, abi: RbConfig::CONFIG["ruby_version"], dlext: RbConfig::CONFIG["DLEXT"])
+        # A precompiled gem's loader is a Ruby file in the extension's place,
+        # which requires the extension from the folder of the Ruby's ABI
+        # beside it (tasks/platform_gem.rb in the repository).
+        return File.join(own, abi) if File.file?(File.join(own, "ferro_runtime.rb"))
+        return own if File.file?(File.join(own, "ferro_runtime.#{dlext}"))
 
-        # A precompiled gem's loader is a Ruby file, which requires the
-        # extension from the folder of the Ruby's ABI beside it
-        # (tasks/platform_gem.rb in the repository).
-        File.join(File.dirname(path), abi)
+        _, path = resolved
+        File.dirname(path) if path
       end
 
       def initialize(windows:, ruby_installer:, env:)

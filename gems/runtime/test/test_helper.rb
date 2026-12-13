@@ -33,7 +33,7 @@ module RuntimeSuite
 
   # The folder the extension and the shared libraries loaded from.
   NATIVE = Ferro::Runtime.const_get(:DllFolders)
-    .native_folder($LOAD_PATH.resolve_feature_path("ferro/runtime/ferro_runtime"))
+    .native_folder(File.join(LIB, "ferro", "runtime"), $LOAD_PATH.resolve_feature_path("ferro/runtime/ferro_runtime"))
 
   # A child runs outside Bundler: it needs only the gem's lib directory.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

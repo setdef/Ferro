@@ -90,16 +90,46 @@ class TestDllFolders < Minitest::Test
     assert_same defined?(RubyInstaller::Runtime) ? RubyInstaller::Runtime : nil, process.instance_variable_get(:@ruby_installer)
   end
 
-  def test_an_extension_loads_from_its_own_folder
-    assert_equal "/gems/a/lib/ferro/a", DllFolders.native_folder([:so, "/gems/a/lib/ferro/a/a.so"])
+  # The gem's lib/ferro/runtime, holding +files+.
+  private def own_folder(*files)
+    dir = Dir.mktmpdir("ferro-runtime-own")
+    files.each { |file| File.write(File.join(dir, file), "") }
+    dir
+  end
+
+  def test_an_extension_loads_from_the_gems_own_folder
+    own = own_folder("ferro_runtime.so")
+
+    assert_equal own, DllFolders.native_folder(own, nil, abi: "4.0.0", dlext: "so")
+  ensure
+    FileUtils.remove_entry(own)
   end
 
   def test_a_precompiled_gems_extension_loads_from_the_folder_of_its_ruby_abi
-    assert_equal "/gems/a/lib/ferro/a/4.0.0", DllFolders.native_folder([:rb, "/gems/a/lib/ferro/a/a.rb"], "4.0.0")
+    own = own_folder("ferro_runtime.rb")
+
+    assert_equal File.join(own, "4.0.0"), DllFolders.native_folder(own, [:rb, File.join(own, "ferro_runtime.rb")], abi: "4.0.0", dlext: "so")
+  ensure
+    FileUtils.remove_entry(own)
+  end
+
+  # RubyGems keeps a gem's extension out of its lib where its
+  # install_extension_in_lib setting is off, and loads it from the gem's
+  # extension folder.
+  def test_an_extension_out_of_the_gems_folder_loads_from_where_ruby_finds_it
+    own = own_folder
+
+    assert_equal "/gems/extensions/ferro/runtime", DllFolders.native_folder(own, [:so, "/gems/extensions/ferro/runtime/ferro_runtime.so"], abi: "4.0.0", dlext: "so")
+  ensure
+    FileUtils.remove_entry(own)
   end
 
   def test_an_extension_ruby_cannot_find_has_no_folder
-    assert_nil DllFolders.native_folder(nil)
+    own = own_folder
+
+    assert_nil DllFolders.native_folder(own, nil, abi: "4.0.0", dlext: "so")
+  ensure
+    FileUtils.remove_entry(own)
   end
 
   def test_the_public_method_adds_through_the_process

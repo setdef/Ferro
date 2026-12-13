@@ -23,6 +23,8 @@ module Ferro
 end
 
 Ferro::Runtime.add_dll_directory(
-  Ferro::Runtime.const_get(:DllFolders).native_folder($LOAD_PATH.resolve_feature_path("ferro/runtime/ferro_runtime"))
+  Ferro::Runtime.const_get(:DllFolders).native_folder(
+    File.join(File.dirname(File.expand_path(__FILE__)), "runtime"), $LOAD_PATH.resolve_feature_path("ferro/runtime/ferro_runtime")
+  )
 )
 require "ferro/runtime/ferro_runtime"
