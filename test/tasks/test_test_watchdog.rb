@@ -175,6 +175,20 @@ class TestTestWatchdog < Minitest::Test
     end
   end
 
+  # A child that holds gigabytes has the longer limit too, or it fails
+  # before the watchdog does (setdef/Ferro#481). The lock gives the block
+  # that limit, from the child's usual one.
+  def test_the_memory_lock_gives_its_block_the_allowance_times_the_childs_usual_limit
+    in_memory_dir do |dir|
+      env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
+      body = "def test_limit; TestWatchdog.exclusive_memory(0.5) { |limit| assert_equal 0.5 * TestWatchdog::MEMORY_ALLOWANCE, limit }; end"
+      output, status = run_suite(body, env)
+
+      assert_predicate status, :success?, output
+      assert_includes output, "1 runs, 1 assertions, 0 failures"
+    end
+  end
+
   # A test that holds gigabytes runs as long as the load stretches it: its
   # child took 2.9 s alone and 29 s beside four busy loops for each hardware
   # thread (setdef/Ferro#480). So once it holds the lock, its limit is
