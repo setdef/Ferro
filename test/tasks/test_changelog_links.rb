@@ -152,10 +152,14 @@ class TestChangelogLinks < Minitest::Test
     Dir.mktmpdir("tags") do |dir|
       File.write(File.join(dir, ".git"), "gitdir: #{File.join(dir, 'missing')}\n")
 
+      _, gits_message, status = Open3.capture3("git", "tag", "--list", chdir: dir)
+      refute status.success?
+      refute_empty gits_message.strip
+
       error = assert_raises(RuntimeError) { self.class.tags_in(dir) }
 
       assert_includes error.message, "git tag --list in #{dir} failed (128)"
-      assert_includes error.message, "not a git repository"
+      assert_includes error.message, gits_message.strip
     end
   end
 
