@@ -198,8 +198,7 @@ module HotkeySuite
   # A private X server for the Linux tests: Xvfb on a display of its own,
   # with F17 to F19 and F24 mapped to spare keycodes, since Xvfb's default
   # keymap stops at F12. It needs Xvfb and xmodmap, and the tests that
-  # press keys on it need xdotool too; without them the tests that need
-  # them skip. Only the Linux tests start it.
+  # press keys on it need xdotool too. Only the Linux tests start it.
   module XServer
     # The programs the server needs.
     PROGRAMS = %w[Xvfb xmodmap].freeze
@@ -288,13 +287,16 @@ module HotkeySuite
     end
   end
 
-  # Skips unless the private X server runs, and, when the test will
-  # +press+ keys, unless xdotool can press them there, and points this
-  # process at it, so a manager made here grabs keys on that server.
+  # Starts the private X server and points this process at it, so a manager
+  # made here grabs keys on that server. Fails the test, naming the program,
+  # when the machine lacks Xvfb or xmodmap or, when the test will +press+
+  # keys, xdotool: Linux's setup installs them
+  # (docs/contributors/design/setup.md, "Linux packages without root"), so a
+  # missing one is a broken setup, which a skip would hide.
   private def require_x_server(press: false)
     missing = XServer.start
     missing ||= XServer.missing_presser if press
-    skip "the private X server #{missing}" if missing
+    flunk "the private X server #{missing}" if missing
     ENV["DISPLAY"] = XServer.display
   end
 end
