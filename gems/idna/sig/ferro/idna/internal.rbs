@@ -70,14 +70,18 @@ module Ferro
       # Appends `text` to `target`, the bytes as they are with `bytes`, and
       # `<<` otherwise. Appends nothing for an empty `text`, and raises
       # ArgumentError, as String#<< does for a String that shares nothing,
-      # where the result would be 2**31 - 1 bytes or more and this Ruby's
-      # Strings are 32 bits long. Ruby 4.0 on Windows ends the process instead
-      # for a result of 2**31 - 1 bytes.
+      # where the result would be 2**31 bytes or more and this Ruby's
+      # Strings are 32 bits long. Joins the bytes in a new String for a
+      # result of 2**31 - 1 bytes, where Ruby 4.0 on Windows ends the
+      # process in String#<<.
       def self.append_text: (String target, String text, ?bytes: bool) -> void
-      # Raises ArgumentError, with the message of String#<<, where `text`
-      # appended to `target` would be 2**31 - 1 bytes or more and this Ruby's
-      # Strings are 32 bits long.
-      def self.refuse_if_too_long: (String target, String text) -> void
+      # Gives `target` a copy of `target` and `text` joined in a new String,
+      # `text` as bytes with `bytes`.
+      def self.join: (String target, String text, bytes: bool) -> void
+      # Raises ArgumentError, with the message of String#<<, where a result
+      # of `size` bytes is 2**31 bytes or more and this Ruby's Strings are 32
+      # bits long.
+      def self.refuse_if_too_long: (Integer size) -> void
     end
   end
 end
