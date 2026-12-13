@@ -78,13 +78,14 @@ module TestWatchdog
     # starts again once the lock is taken, with the longer limit
     # MEMORY_ALLOWANCE gives it.
     #
-    # The child's own limit needs the same allowance, or the child fails
+    # The child's limit needs the same allowance, or the child fails
     # before the watchdog does (setdef/Ferro#481). So the block gets
     # +child_limit+, the limit the child has when it holds megabytes,
     # times MEMORY_ALLOWANCE, and the child runs under that. A
     # +child_limit+ under LIMIT keeps the watchdog from ending the test
-    # before the child's limit does.
-    def exclusive_memory(child_limit = nil, &)
+    # before the child's limit does. test/tasks/test_memory_child_limits.rb
+    # fails for a gem's test that leaves the yielded limit unread.
+    def exclusive_memory(child_limit, &)
       test = @lock.synchronize { @running.dig(Thread.current, 0) }
       FileUtils.mkdir_p(File.dirname(MEMORY_LOCK))
       File.open(MEMORY_LOCK, File::RDWR | File::CREAT, 0o644) do |file|
@@ -93,7 +94,7 @@ module TestWatchdog
           file.flock(File::LOCK_EX)
         end
         started(test, LIMIT * MEMORY_ALLOWANCE) if test
-        yield(child_limit && (child_limit * MEMORY_ALLOWANCE))
+        yield(child_limit * MEMORY_ALLOWANCE)
       end
     end
 

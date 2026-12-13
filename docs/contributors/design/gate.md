@@ -320,9 +320,13 @@ gate's own load cost it 5 s at most, so a gate on a loaded machine passed
 the child's 40 s limit ([#480](https://github.com/setdef/Ferro/issues/480)).
 Holding 70 GiB beside it cost 1 to 2 s. So the watchdog gives a test
 that holds the lock `MEMORY_ALLOWANCE` (4) times its usual limit, from
-the moment it takes the lock, and a gem's child gets that much more than
-its usual `CHILD_LIMIT`. A hang in such a test ends the run 4 times
-later. The sizes stay, because a shorter String would miss the boundary
+the moment it takes the lock. The lock also takes the child's usual
+limit, the `CHILD_LIMIT` of a gem's tests, which must be under the
+watchdog's, and yields it times 4 for the child to run under, 160 s for
+a 40 s child. A hang in such a test ends the run 4 times later.
+`test/tasks/test_memory_child_limits.rb` fails for a call in a gem's
+tests that takes the lock and leaves the yielded limit unread, since a
+child that kept its usual limit would fail first. The sizes stay, because a shorter String would miss the boundary
 these tests exist to check, and the String is built from zero bytes where
 the test allows, so calloc gives it memory that is never written.
 

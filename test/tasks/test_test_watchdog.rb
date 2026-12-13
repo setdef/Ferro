@@ -119,7 +119,7 @@ class TestTestWatchdog < Minitest::Test
   def test_one_process_waits_for_the_memory_lock_and_the_wait_is_not_its_tests_time
     in_memory_dir do |dir|
       log = File.join(dir, "log")
-      body = "def test_holds; TestWatchdog.exclusive_memory { " \
+      body = "def test_holds; TestWatchdog.exclusive_memory(0.5) { " \
         "File.write(#{log.dump}, \"in\\n\", mode: \"a\"); sleep 1.5; File.write(#{log.dump}, \"out\\n\", mode: \"a\") }; assert true; end"
       env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock"), "FERRO_TEST_TIMEOUT" => "2" }
 
@@ -167,8 +167,8 @@ class TestTestWatchdog < Minitest::Test
   def test_a_process_ended_while_it_holds_the_memory_lock_frees_it
     in_memory_dir do |dir|
       env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
-      hung, = run_suite("def test_hangs; TestWatchdog.exclusive_memory { sleep 30 }; end", env)
-      output, status = run_suite("def test_takes_it; TestWatchdog.exclusive_memory { assert true }; end", env)
+      hung, = run_suite("def test_hangs; TestWatchdog.exclusive_memory(0.5) { sleep 30 }; end", env)
+      output, status = run_suite("def test_takes_it; TestWatchdog.exclusive_memory(0.5) { assert true }; end", env)
 
       assert_includes hung, "TestFixture#test_hangs did not finish within 4 s"
       assert_predicate status, :success?, output
@@ -196,7 +196,7 @@ class TestTestWatchdog < Minitest::Test
   def test_a_test_holding_the_memory_lock_has_the_longer_limit_from_the_moment_it_takes_it
     in_memory_dir do |dir|
       env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
-      output, status = run_suite("def test_slow; sleep 0.7; TestWatchdog.exclusive_memory { sleep 2.5 }; assert true; end", env)
+      output, status = run_suite("def test_slow; sleep 0.7; TestWatchdog.exclusive_memory(0.5) { sleep 2.5 }; assert true; end", env)
 
       assert_predicate status, :success?, output
     end
