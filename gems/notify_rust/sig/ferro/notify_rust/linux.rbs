@@ -168,19 +168,24 @@ module Ferro
       # `string` split at each `.`, whose first two parts are the `major` and
       # the `minor` number, and whose later parts are ignored. Raises
       # Error::SpecVersion, with `string` as its message, where the text has no
-      # second part, and Error::Parse where a part is not an integer, empty,
-      # signed, or past what a 64-bit unsigned integer holds. Raises `TypeError`
-      # for anything but a String. Mirrors `FromStr for miniver::Version`
+      # second part, and Error::Parse where a part is not an integer, is
+      # empty, has a minus sign, or is past what a 64-bit unsigned integer
+      # holds; a leading `+` is accepted, as `u64`'s `FromStr` accepts it.
+      # Raises `TypeError` for anything that is not a String and does not
+      # convert to one with `to_str`. Mirrors `FromStr for miniver::Version`
       # ([src/miniver.rs:17-29](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#17-29)).
       #
       # string
-      # :   String, such as `"1.3"`.
+      # :   String, or an object that converts to one with `to_str`, such as
+      #     `"1.3"`.
       #
       # ### Example
       #
       #     Ferro::NotifyRust::Version.from_str("1.3") # => #<data Ferro::NotifyRust::Version major=1, minor=3>
+      #     Ferro::NotifyRust::Version.from_str("+1.2") # => #<data Ferro::NotifyRust::Version major=1, minor=2>
       #     Ferro::NotifyRust::Version.from_str("1") # raises Ferro::NotifyRust::Error::SpecVersion: 1
       #     Ferro::NotifyRust::Version.from_str("x.1") # raises Ferro::NotifyRust::Error::Parse: Parsing Error: invalid digit found in string
+      #     Ferro::NotifyRust::Version.from_str("-1.0") # raises Ferro::NotifyRust::Error::Parse: Parsing Error: invalid digit found in string
       def self.from_str: (String string) -> Version
 
       # Orders by `major`, then `minor`, as notify-rust's `Ord` does; `nil`

@@ -142,10 +142,12 @@ module Ferro
       end
 
       # A number did not parse. The message is `Parsing Error: `
-      # and Rust's reason. notify-rust makes it only while it reads the
-      # server's specification version for SPEC_VERSION, which falls back to
-      # 1.1 instead of returning it, so no call raises it; the class exists
-      # because notify-rust's `ErrorKind` has the variant.
+      # and Rust's reason. On Linux, Version.from_str raises it where one of
+      # the first two parts of its text is not an unsigned 64-bit integer: an
+      # empty part, a part with a minus sign, or a part past `u64`'s range.
+      # notify-rust also makes it while it reads the server's specification
+      # version for SPEC_VERSION, which falls back to 1.1 instead of
+      # returning it, so no other call raises it.
       #
       # ### Example
       #
@@ -154,11 +156,11 @@ module Ferro
       class Parse < Error
       end
 
-      # The notification server reported a specification version notify-rust
-      # could not read. notify-rust makes it only while it reads that version
-      # for SPEC_VERSION, which falls back to 1.1 instead of returning it, so
-      # no call raises it; the class exists because notify-rust's `ErrorKind`
-      # has the variant.
+      # The text of a specification version has no second part. On Linux,
+      # Version.from_str raises it, with the text as its message, for `"x"`,
+      # `"1"`, and `""`. notify-rust also makes it while it reads the
+      # notification server's specification version for SPEC_VERSION, which
+      # falls back to 1.1 instead of returning it, so no other call raises it.
       #
       # ### Example
       #

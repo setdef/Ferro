@@ -578,9 +578,23 @@ class TestValues < Minitest::Test
     assert_equal "Error { kind: Parse(ParseIntError { kind: InvalidDigit }) }", refused.first.last
   end
 
-  def test_a_spec_version_parses_only_a_string
+  # u64's FromStr, which notify-rust reads each part with
+  # (src/miniver.rs:23-24), accepts a leading plus and refuses a minus.
+  def test_a_spec_version_accepts_a_plus_sign_and_refuses_a_minus_sign
     skip_unless_platform(:linux)
+    parsed = %w[+1.2 1.+2].map { |text| NotifyRust::Version.from_str(text).then { |v| [v.major, v.minor] } }
 
+    assert_equal [[1, 2], [1, 2]], parsed
+    assert_equal [NotifyRust::Error::Parse] * 2, refusals(%w[-1.2 1.-2]).map(&:first)
+  end
+
+  def test_a_spec_version_parses_only_a_string_or_an_object_that_converts_to_one
+    skip_unless_platform(:linux)
+    text = Object.new
+    def text.to_str = "1.4"
+    parsed = NotifyRust::Version.from_str(text)
+
+    assert_equal [1, 4], [parsed.major, parsed.minor]
     assert_raises(TypeError) { NotifyRust::Version.from_str(1.3) }
     assert_raises(TypeError) { NotifyRust::Version.from_str(nil) }
   end
