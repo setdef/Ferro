@@ -71,6 +71,15 @@ each turn on `cli-help`, so a build can drop both renderers and keep the
 help pages, or keep one renderer with them, and no build has a renderer
 without them.
 
+`roff` has no option set. usage-lib declares `roff = ["manpage"]`
+(`Cargo.toml:62`), and no `cfg` in its `src/` tests the feature, so
+`--no-default-features --features=roff` builds the code of the `manpage`
+set, and the two builds differ only in `FEATURES`, which lists `roff` in
+the one. The default build lists it too, since `docs` turns it on. A set
+for it would compile and test the gem once more on three systems to
+check one edge of the gem's `[features]` table, that `roff` turns on
+`manpage`, and `TestGem` reads the table for that.
+
 ## Dependencies
 
 The native crate depends on usage-lib, magnus, and rb-sys, and on two

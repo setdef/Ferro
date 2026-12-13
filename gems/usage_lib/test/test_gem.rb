@@ -34,6 +34,16 @@ class TestGem < Minitest::Test
     assert_equal 'default = ["docs"]', manifest[/^default = .*$/]
   end
 
+  # usage-lib 7.6.0 declares roff = ["manpage"] and no cfg in its source tests
+  # the feature, so no option set builds roff alone: --features=roff builds
+  # what manpage does, because the gem's roff turns manpage on
+  # (docs/contributors/design.md, "Cargo features").
+  def test_roff_turns_on_manpage_as_usage_lib_does
+    manifest = File.read(File.join(ROOT, "ext/ferro_usage_lib/Cargo.toml"))
+
+    assert_equal 'roff = ["usage-lib/roff", "manpage"]', manifest[/^roff = .*$/]
+  end
+
   def test_the_readme_names_that_usage_lib
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "usage-lib #{locked('usage-lib')}"
   end
