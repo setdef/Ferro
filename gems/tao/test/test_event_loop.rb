@@ -27,24 +27,35 @@ class TestEventLoop < Minitest::Test
     assert_includes error[1], expected
   end
 
-  # tao starts GTK, which panics without a display (tao 0.38.0
-  # src/platform_impl/linux/event_loop.rs:215-222), and the gem raises
-  # that panic as its base Error. The child has no display to touch.
-  def test_an_event_loop_without_a_display_raises_taos_panic_on_linux
-    skip "Linux only; GTK is tao's backend there" unless PLATFORM == :linux
+  # What building a loop answers where the session has no display, by
+  # platform. tao starts GTK on Linux, which panics without one (tao 0.38.0
+  # src/platform_impl/linux/event_loop.rs:215-222), and the gem raises that
+  # panic as its base Error. macOS and Windows have no display variable to
+  # lose, and tao builds the loop on the main thread there as it does
+  # anywhere (src/platform_impl/macos/event_loop.rs:161-168,
+  # src/platform_impl/windows/event_loop.rs:172-182), so the child builds
+  # one. The loop only comes to exist, and is never run.
+  WITHOUT_A_DISPLAY = {
+    linux: ["Ferro::Tao::Error", /\Atao panicked: Failed to initialize gtk backend!/],
+    macos: ["built", nil],
+    windows: ["built", nil],
+  }.freeze
 
-    error = answer_of(<<~RUBY)
+  def test_an_event_loop_without_a_display_is_built_or_refused_as_taos_backend_does
+    answer = answer_of(<<~RUBY)
       ENV.delete("DISPLAY")
       ENV.delete("WAYLAND_DISPLAY")
       begin
         Ferro::Tao::EventLoop.new
+        ["built", nil]
       rescue Ferro::Tao::Error => e
         [e.class.name, e.message]
       end
     RUBY
 
-    assert_equal "Ferro::Tao::Error", error[0]
-    assert_match(/\Atao panicked: Failed to initialize gtk backend!/, error[1])
+    expected_class, expected_message = WITHOUT_A_DISPLAY.fetch(PLATFORM)
+    assert_equal expected_class, answer[0]
+    assert_match(expected_message, answer[1].to_s) if expected_message
   end
 
   def test_running_needs_a_block
