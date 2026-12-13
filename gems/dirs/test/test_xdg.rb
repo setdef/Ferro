@@ -8,6 +8,10 @@
 require "test_helper"
 require "fileutils"
 
+# The code these tests cover is compiled for every system but Windows and
+# macOS, so the file runs on those systems and nowhere else.
+return unless DirsSuite::PLATFORM == :xdg
+
 # The XDG rules, which dirs follows on Linux and every system but Windows
 # and macOS: each base folder from its variable where that holds an
 # absolute path, else under HOME (dirs 7.0.0 src/lin.rs:6-16), and each
@@ -45,10 +49,6 @@ class TestXdg < Minitest::Test
   # Every variable dirs reads on these systems, unset for each test, so
   # what the machine's session sets reaches none.
   VARIABLES = %w[XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_BIN_HOME XDG_STATE_HOME XDG_RUNTIME_DIR].freeze
-
-  def setup
-    only_on :xdg
-  end
 
   def test_each_base_folder_answers_its_variable_where_it_is_absolute
     in_home do |home|

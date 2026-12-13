@@ -71,11 +71,6 @@ module DirsSuite
     video_dir
 ].freeze
 
-  # Skips the test unless dirs follows +platform+'s rules here.
-  private def only_on(platform)
-    skip "#{platform} only; dirs follows #{PLATFORM}'s rules here" unless PLATFORM == platform
-  end
-
   # Runs the block with each variable of +changes+ set, or unset where its
   # value is +nil+, and puts every one back afterward. dirs reads the
   # process's environment, which Ruby's ENV writes.

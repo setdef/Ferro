@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The code these tests cover is compiled on macOS only, so the file runs
+# there and nowhere else.
+return unless DirsSuite::PLATFORM == :macos
+
 # macOS's Standard Directories, each a fixed folder under HOME, and nil
 # for the four folders macOS has no counterpart of (dirs 7.0.0
 # src/mac.rs:5-27). dirs reads no XDG variable there.
@@ -31,10 +35,6 @@ class TestMacos < Minitest::Test
   }.freeze
 
   NONE = %i[executable_dir runtime_dir state_dir template_dir].freeze
-
-  def setup
-    only_on :macos
-  end
 
   def test_each_folder_is_its_standard_directory_under_home
     in_folder do |home|

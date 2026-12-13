@@ -7,6 +7,12 @@
 
 require "test_helper"
 
+# The code these tests cover is compiled on Windows only, so the file runs
+# there and nowhere else.
+return unless DirsSuite::PLATFORM == :windows
+
+require "fiddle/import"
+
 # Windows' Known Folders, which dirs asks SHGetKnownFolderPath for, and
 # nil for the four folders Windows has no counterpart of (dirs 7.0.0
 # src/win.rs:5-25; dirs-sys 0.5.0 src/lib.rs:150-212). The test asks
@@ -36,8 +42,13 @@ class TestWindows < Minitest::Test
 
   NONE = %i[executable_dir runtime_dir state_dir font_dir].freeze
 
-  def setup
-    only_on :windows
+  # Windows' profile folder, FOLDERID_Profile, comes from the system, not
+  # from HOME. Linux and macOS read HOME (test_unix.rb).
+  def test_home_dir_answers_the_profile_folder_whatever_home_says
+    with_env("HOME" => "C:\\elsewhere") do
+      assert_equal ENV.fetch("USERPROFILE"), Dirs.home_dir
+      assert_equal Encoding::UTF_8, Dirs.home_dir.encoding
+    end
   end
 
   def test_each_folder_is_the_known_folder_windows_answers
@@ -94,16 +105,12 @@ class TestWindows < Minitest::Test
     KnownFolders.CoTaskMemFree(wide) if wide
   end
 
-  if PLATFORM == :windows
-    require "fiddle/import"
+  # Windows' Known Folder API, from shell32 and ole32.
+  module KnownFolders
+    extend Fiddle::Importer
 
-    # Windows' Known Folder API, from shell32 and ole32.
-    module KnownFolders
-      extend Fiddle::Importer
-
-      dlload "shell32.dll", "ole32.dll"
-      extern "int SHGetKnownFolderPath(void*, unsigned int, void*, void*)"
-      extern "void CoTaskMemFree(void*)"
-    end
+    dlload "shell32.dll", "ole32.dll"
+    extern "int SHGetKnownFolderPath(void*, unsigned int, void*, void*)"
+    extern "void CoTaskMemFree(void*)"
   end
 end
