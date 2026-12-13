@@ -564,15 +564,23 @@ class PackageCheck
       "#{requirement}; run cargo update -p rb-sys --precise <a version that satisfies both>"
   end
 
+  # Copies the repository's compiled extension into the package, with the
+  # shared libraries its build put beside it, which ferro-runtime's
+  # extension loads from its own folder.
   private def copy_extension(gem, dir)
     return unless gem.extension_file
 
     source = File.join(@root, gem.dir, gem.extension_file)
     raise Failure, "#{gem.name}: #{source} is missing; compile first" unless File.exist?(source)
 
+    folder = File.dirname(source)
+    beside = Dir.glob(SHARED_LIBRARIES, base: folder).map { |name| File.join(folder, name) }
     FileUtils.mkdir_p(File.dirname(File.join(dir, gem.extension_file)))
-    FileUtils.cp(source, File.join(dir, gem.extension_file))
+    FileUtils.cp([source, *beside].uniq, File.dirname(File.join(dir, gem.extension_file)))
   end
+
+  # The names of the shared libraries a build can put beside an extension.
+  SHARED_LIBRARIES = "*.{so,dylib,dll}"
 
   # The arguments of the option set FERRO_OPTIONS chooses for +gem+, which
   # an installer gives after <tt>--</tt>; none for its default build. The

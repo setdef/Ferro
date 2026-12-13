@@ -18,7 +18,7 @@ class TestPackageCheck < Minitest::Test
     write("fixture/lib/fixture/part.rb", "module Fixture; PART = 42; end\n")
     # Compiled extensions are ignored as the repository ignores them: .bundle
     # on macOS, .so on Linux and Windows.
-    write(".gitignore", "*.bundle\n*.so\n*.dll\nsecret.rb\ngenerated.txt\ntarget/\nCargo.lock.tmp\n")
+    write(".gitignore", "*.bundle\n*.so\n*.dll\n*.dylib\nsecret.rb\ngenerated.txt\ntarget/\nCargo.lock.tmp\n")
     # No template: git's sample hooks and info files are about twenty
     # files each test would create and teardown delete, on a disk the
     # gate's other checks may be writing to.
@@ -345,6 +345,21 @@ class TestPackageCheck < Minitest::Test
     check(target(extension: "lib/fixture/native", smoke:))
 
     assert_includes @out.string, "✅ fixture: compiled"
+  end
+
+  # ferro-runtime's build puts the shared libraries its extension links
+  # beside it, where its extension loads them from, so they are copied with
+  # it.
+  def test_the_shared_libraries_beside_the_extension_are_copied_with_it
+    dlext = RbConfig::CONFIG["DLEXT"]
+    write("fixture/lib/fixture/native.#{dlext}", "compiled\n")
+    write("fixture/lib/fixture/libcore.dylib", "core\n")
+    write("fixture/lib/fixture/std-0123.dll", "std\n")
+    smoke = %(puts %w[libcore.dylib std-0123.dll].map { |name| File.read(File.join(ARGV[0], "lib/fixture", name)).strip }.join(" "))
+
+    check(target(extension: "lib/fixture/native", smoke:))
+
+    assert_includes @out.string, "✅ fixture: core std"
   end
 
   # A gem whose repository build has test hooks is compiled again from its

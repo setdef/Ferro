@@ -83,7 +83,7 @@ class TestCompile < Minitest::Test
     refute_empty found
     found.each do |dir, files|
       compiled = tracked.select do |file|
-        (file.start_with?("#{dir}/ext/") && file.match?(/\.(rs|rb|c|h|toml)\z/)) ||
+        (file.start_with?("#{dir}/ext/") && file.match?(/\.(rs|rb|c|h|toml|txt)\z/)) ||
           (file.start_with?("#{dir}/vendor/") && file.match?(%r{\.rs\z|/Cargo\.(toml|lock)\z})) ||
           file.match?(%r{\A#{Regexp.escape(dir)}/Cargo\.(toml|lock)\z})
       end
