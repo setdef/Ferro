@@ -189,4 +189,20 @@ class TestStringLengths < Minitest::Test
 
     assert_equal [1, longest, "UTF-8", 0xC3, 97, 122], answer
   end
+
+  # A short String that time's output makes exactly the longest one is
+  # appended to, not refused. Ruby 4.0 on Windows ends the process in
+  # String#append_as_bytes for such a result whatever the String's length
+  # (setdef/Ferro#406), so the gem joins the bytes in a new String and gives
+  # the output a copy of it. The child holds what time wrote, the joined
+  # String, and the output that comes to share it: two at most.
+  def test_the_longest_string_time_wrote_is_appended_to_a_short_string
+    answer = in_child(script(<<~RUBY))
+      output = +"x"
+      count = Ferro::Time.const_get(:Arguments).write_into(output, long.(size - 1, 97), [size - 1], size - 1, nil)
+      [count, output.bytesize, output.getbyte(0), output.getbyte(size - 1)]
+    RUBY
+
+    assert_equal [longest - 1, longest, 120, 97], answer
+  end
 end
