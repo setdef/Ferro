@@ -158,6 +158,9 @@ class KeyboardTypesCodes
     File.write(File.join(root, SIG_TARGET), render_sig(variants, version))
   end
 
+  #--
+  # REUSE-IgnoreStart
+  #++
   HEAD = <<~RUBY
     # frozen_string_literal: true
 
@@ -510,4 +513,7 @@ class KeyboardTypesCodes
       end
     end
   RBS
+  #--
+  # REUSE-IgnoreEnd
+  #++
 end
