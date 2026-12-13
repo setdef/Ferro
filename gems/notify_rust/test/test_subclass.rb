@@ -32,6 +32,15 @@ class TestSubclass < Minitest::Test
     assert_instance_of subclass, subclass.default
   end
 
+  def test_version_from_str_on_a_subclass_answers_an_instance_of_it
+    skip_unless_platform(:linux)
+    subclass = Class.new(NotifyRust::Version)
+    parsed = subclass.from_str("1.3")
+
+    assert_instance_of subclass, parsed
+    assert_equal [1, 3], [parsed.major, parsed.minor]
+  end
+
   def test_an_urgency_lookup_answers_the_predefined_value_whatever_the_receiver
     subclass = Class.new(NotifyRust::Urgency)
 

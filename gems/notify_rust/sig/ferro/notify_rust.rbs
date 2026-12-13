@@ -259,6 +259,8 @@ module Ferro
   # *   Image.from_rgb, Image.from_rgba, and Image.open (Linux), called on a
   #     subclass of Image, return an instance of that subclass, frozen and
   #     equal to an Image of the same pixels.
+  # *   Version.from_str (Linux), called on a subclass of Version, returns
+  #     an instance of that subclass, which is frozen as a Version is.
   # *   NotificationHandle.new (macOS), called on a subclass of
   #     NotificationHandle, returns or yields an instance of that subclass.
   # *   `new` on a subclass of a variant with data, such as

@@ -172,7 +172,8 @@ module Ferro
       # empty, has a minus sign, or is past what a 64-bit unsigned integer
       # holds; a leading `+` is accepted, as `u64`'s `FromStr` accepts it.
       # Raises `TypeError` for anything that is not a String and does not
-      # convert to one with `to_str`. Mirrors `FromStr for miniver::Version`
+      # convert to one with `to_str`. On a subclass of Version, it answers an
+      # instance of that subclass. Mirrors `FromStr for miniver::Version`
       # ([src/miniver.rs:17-29](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#17-29)).
       #
       # string
