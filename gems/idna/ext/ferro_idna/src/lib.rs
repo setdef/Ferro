@@ -330,9 +330,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture, debug_text, defaulted, equal, errors_debug_text, panic_exception, panicked,
-        std_answers, Panic,
+        capture, debug_text, defaulted, equal, errors_debug_text, hush, panic_exception, panicked,
+        quietly, std_answers, Panic, QUIET,
     };
+    use std::cell::Cell;
     use std::fmt::{self, Debug, Formatter};
 
     #[test]
@@ -461,6 +462,24 @@ mod tests {
             panic_exception(&string_panic),
             ("Error", "idna panicked: bad 7".to_owned())
         );
+    }
+
+    /// A panic nobody foresaw, later on the same thread, must print: the
+    /// flag `hush` sets stays down once `quietly` returns, whether its
+    /// operation panicked or not.
+    #[test]
+    fn quietly_lowers_the_flag_hush_raised() {
+        assert_eq!(
+            quietly(|| {
+                hush();
+                panic!("quiet")
+            }),
+            Err::<(), _>(Panic("quiet".to_owned()))
+        );
+        assert!(!QUIET.with(Cell::get));
+
+        assert_eq!(quietly(hush), Ok(()));
+        assert!(!QUIET.with(Cell::get));
     }
 
     #[test]
