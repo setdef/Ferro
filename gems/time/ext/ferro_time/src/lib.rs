@@ -129,6 +129,18 @@ pub(crate) fn guarded<T>(
         .map_err(|failure| failure.into_error(ruby))
 }
 
+/// A new String of `value`'s `Debug` text, which time's `Debug` writes under
+/// `catch_unwind`, as every call into time runs, and Ruby grows
+/// (`memory::debug_str`).
+pub(crate) fn debug_text(ruby: &Ruby, value: &impl std::fmt::Debug) -> Result<RString, Error> {
+    guarded(ruby, || Ok(memory::debug_str(ruby, value)))?
+}
+
+/// A new String of `value`'s `Display` text, as `debug_text` makes one.
+pub(crate) fn display_text(ruby: &Ruby, value: &impl std::fmt::Display) -> Result<RString, Error> {
+    guarded(ruby, || Ok(memory::display_str(ruby, value)))?
+}
+
 /// `value` wrapped as its Ruby class and frozen: every value this gem
 /// makes is immutable and shareable (the `SAFETY` comment in `init`).
 pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {

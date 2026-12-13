@@ -9,12 +9,13 @@
 
 use std::str::FromStr;
 
-use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol};
+use magnus::{function, prelude::*, Error, RModule, RString, Ruby, Symbol};
 use time::{util, Month, Weekday};
 
 use crate::integer::Int;
+use crate::memory;
 use crate::values::{month, weekday, weekday_number};
-use crate::{guarded, Failure};
+use crate::{display_text, guarded, Failure};
 
 /// `Month::length(year)` (`src/month.rs:63-76`).
 fn month_length(ruby: &Ruby, number: u8, Int(year): Int<i32>) -> Result<u8, Error> {
@@ -38,7 +39,8 @@ fn month_step(ruby: &Ruby, number: u8, name: Symbol, Int(n): Int<u8>) -> Result<
 }
 
 /// `Month`'s `FromStr` (`src/month.rs:252-273`).
-fn month_from_str(ruby: &Ruby, text: String) -> Result<u8, Error> {
+fn month_from_str(ruby: &Ruby, text: RString) -> Result<u8, Error> {
+    let text = memory::owned_text(ruby, text)?;
     guarded(ruby, move || Ok(u8::from(Month::from_str(&text)?)))
 }
 
@@ -48,8 +50,9 @@ fn month_try_from(ruby: &Ruby, Int(value): Int<u8>) -> Result<u8, Error> {
 }
 
 /// `Month`'s `Display` (`src/month.rs:205-250`).
-fn month_display(ruby: &Ruby, number: u8) -> Result<String, Error> {
-    guarded(ruby, || Ok(month(number)?.to_string()))
+fn month_display(ruby: &Ruby, number: u8) -> Result<RString, Error> {
+    let month = guarded(ruby, || month(number))?;
+    display_text(ruby, &month)
 }
 
 /// `previous`, `next`, `nth_next`, or `nth_prev` (`src/weekday.rs:35-126`).
@@ -85,13 +88,15 @@ fn weekday_number_of(ruby: &Ruby, days: u8, name: Symbol) -> Result<u8, Error> {
 }
 
 /// `Weekday`'s `FromStr` (`src/weekday.rs:231-247`).
-fn weekday_from_str(ruby: &Ruby, text: String) -> Result<u8, Error> {
+fn weekday_from_str(ruby: &Ruby, text: RString) -> Result<u8, Error> {
+    let text = memory::owned_text(ruby, text)?;
     guarded(ruby, move || Ok(weekday_number(Weekday::from_str(&text)?)))
 }
 
 /// `Weekday`'s `Display` (`src/weekday.rs:194-229`).
-fn weekday_display(ruby: &Ruby, days: u8) -> Result<String, Error> {
-    guarded(ruby, || Ok(weekday(days)?.to_string()))
+fn weekday_display(ruby: &Ruby, days: u8) -> Result<RString, Error> {
+    let weekday = guarded(ruby, || weekday(days))?;
+    display_text(ruby, &weekday)
 }
 
 /// `util::is_leap_year` (time-core 0.1.9 `src/util.rs:68-101`).

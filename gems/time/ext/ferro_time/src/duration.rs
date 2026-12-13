@@ -15,13 +15,15 @@
 // SPDX-SnippetComment: the panic messages and conditions of time 0.3.55's
 //   SignedDuration (src/signed_duration.rs:443-861, :1457-1716)
 
-use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
+use std::fmt;
+
+use magnus::{function, prelude::*, Error, RModule, RString, Ruby, Symbol, Value};
 use time::SignedDuration;
 
 use crate::calendar::unknown;
 use crate::integer::{integer, Int};
 use crate::values::NDuration;
-use crate::{frozen, frozen_option, guarded, Failure};
+use crate::{display_text, frozen, frozen_option, guarded, Failure};
 
 /// The message of every constructor's overflow.
 pub const CONSTRUCTING: &str = "overflow constructing `time::SignedDuration`";
@@ -410,14 +412,28 @@ pub const PRECISION_OUT_OF_RANGE: &str = "Formatting argument out of range";
 
 // SPDX-SnippetEnd
 
-/// `Display` with a precision, `format!("{:.*}", precision, value)`: the
-/// concise, rounded form (`:1331-1381`). A precision past `u16::MAX` is
-/// refused with the panic Rust's formatter raises for it.
-pub fn display_precision(value: SignedDuration, precision: usize) -> Result<String, Failure> {
-    if u16::try_from(precision).is_err() {
-        return Err(Failure::Range(PRECISION_OUT_OF_RANGE.to_owned()));
+/// A duration's `Display` with a precision, `format!("{:.*}", precision,
+/// value)`: the concise, rounded form (`:1331-1381`).
+pub struct Precise {
+    value: SignedDuration,
+    precision: usize,
+}
+
+impl Precise {
+    /// `value` to display with `precision` digits. A precision past
+    /// `u16::MAX` is refused with the panic Rust's formatter raises for it.
+    pub fn new(value: SignedDuration, precision: usize) -> Result<Self, Failure> {
+        if u16::try_from(precision).is_err() {
+            return Err(Failure::Range(PRECISION_OUT_OF_RANGE.to_owned()));
+        }
+        Ok(Self { value, precision })
     }
-    Ok(format!("{value:.precision$}"))
+}
+
+impl fmt::Display for Precise {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:.*}", self.precision, self.value)
+    }
 }
 
 /// `Display` with a precision, for `to_s(precision)`.
@@ -425,9 +441,10 @@ fn duration_display_precision(
     ruby: &Ruby,
     value: &NDuration,
     Int(precision): Int<usize>,
-) -> Result<String, Error> {
+) -> Result<RString, Error> {
     let value = value.0;
-    guarded(ruby, || display_precision(value, precision))
+    let precise = guarded(ruby, || Precise::new(value, precision))?;
+    display_text(ruby, &precise)
 }
 
 /// `Div<SignedDuration>` (`:1840-1851`), a Float.
@@ -476,8 +493,8 @@ pub fn define(native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        add, display_precision, div_float, div_int, mul_float, mul_int, nanoseconds_i128, neg, new,
-        seconds_f32, seconds_f64, sub, unit, DIVIDE_BY_ZERO, PRECISION_OUT_OF_RANGE,
+        add, div_float, div_int, mul_float, mul_int, nanoseconds_i128, neg, new, seconds_f32,
+        seconds_f64, sub, unit, Precise, DIVIDE_BY_ZERO, PRECISION_OUT_OF_RANGE,
     };
     use crate::{capture, Failure, Panic};
     use time::SignedDuration;
@@ -609,14 +626,14 @@ mod tests {
             Err(Panic(PRECISION_OUT_OF_RANGE.to_owned()))
         );
         assert!(matches!(
-            display_precision(value, precision),
+            Precise::new(value, precision),
             Err(Failure::Range(message)) if message == PRECISION_OUT_OF_RANGE
         ));
         let widest = usize::from(u16::MAX);
         assert_eq!(
-            display_precision(value, widest).unwrap(),
+            Precise::new(value, widest).unwrap().to_string(),
             format!("{value:.widest$}")
         );
-        assert_eq!(display_precision(value, 3).unwrap(), "1.085d");
+        assert_eq!(Precise::new(value, 3).unwrap().to_string(), "1.085d");
     }
 }

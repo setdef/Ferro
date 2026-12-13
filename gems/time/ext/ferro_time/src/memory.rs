@@ -5,7 +5,7 @@
 //! memory runs out, as Ruby's own copies do, rather than end the process
 //! (`gems/time/docs/contributors/design.md`, "Running out of memory").
 //!
-//! The functions from `protected` to `Appender` are ferro-rfd's
+//! The functions from `protected` to `display_str` are ferro-rfd's
 //! (`gems/rfd/ext/ferro_rfd/src/memory.rs`) as it has them, less the ones
 //! this gem doesn't call; the functions after them are this gem's own.
 //!
@@ -169,6 +169,36 @@ pub fn owned_bytes(ruby: &Ruby, source: RString) -> Result<Vec<u8>, Error> {
     Ok(buffer)
 }
 
+/// A copy of `source` that Rust owns, as UTF-8: `source` itself where its
+/// bytes are UTF-8 already, and otherwise what Ruby converts it to, raising
+/// `EncodingError` where it cannot. It refuses what magnus's conversion to
+/// `String` refuses, with magnus's message (`RString::to_string`, magnus
+/// 0.9.4 `src/r_string.rs:1197-1224`, `:1276-1285`).
+pub fn owned_text(ruby: &Ruby, source: RString) -> Result<String, Error> {
+    // SAFETY: `test_as_str` looks at `source`'s bytes and answers a borrow
+    // of them; the borrow ends here, before anything else runs.
+    #[allow(unsafe_code)]
+    let utf8 = if unsafe { source.test_as_str() }.is_some() {
+        source
+    } else {
+        source.conv_enc(ruby.utf8_encoding())?
+    };
+    let raw = utf8.as_raw();
+    // SAFETY: as above; `as_str` answers the error magnus raises for bytes
+    // that are not UTF-8, and its borrow ends here.
+    #[allow(unsafe_code)]
+    unsafe { utf8.as_str() }?;
+    let buffer = owned_bytes(ruby, utf8)?;
+    rb_sys::rb_gc_guard!(raw);
+    String::from_utf8(buffer)
+        .map_err(|error| Error::new(ruby.exception_encoding_error(), error.to_string()))
+}
+
+/// A new Array of `values`.
+pub fn array(ruby: &Ruby, values: &[magnus::Value]) -> Result<RArray, Error> {
+    protected(|| ruby.ary_new_from_values(values))
+}
+
 /// A new Array of a new UTF-8 String for each of `texts`.
 pub fn utf8_array(ruby: &Ruby, texts: &[impl AsRef<str>]) -> Result<RArray, Error> {
     let array = protected(|| ruby.ary_new_capa(texts.len()))?;
@@ -178,6 +208,16 @@ pub fn utf8_array(ruby: &Ruby, texts: &[impl AsRef<str>]) -> Result<RArray, Erro
     }
     rb_sys::rb_gc_guard!(raw);
     Ok(array)
+}
+
+/// A new UTF-8 String of `value`'s `Debug` text, as `{:?}` formats it,
+/// which Ruby allocates as Rust formats it.
+pub fn debug_str(ruby: &Ruby, value: &impl fmt::Debug) -> Result<RString, Error> {
+    let mut appender = Appender::new(ruby)?;
+    // A `Debug` that fails on its own, which `format!` would panic for, ends
+    // the text where it failed.
+    let _ = fmt::write(&mut appender, format_args!("{value:?}"));
+    appender.finish()
 }
 
 /// A `fmt::Write` that appends what it is given to a Ruby String, gathered
@@ -252,7 +292,33 @@ impl fmt::Write for Appender {
     }
 }
 
-/// What an `io::Write` refuses with when Ruby could not take what it was
+/// A new UTF-8 String of `value`'s `Display` text, as `{}` formats it,
+/// which Ruby allocates as Rust formats it (`debug_str` says how).
+pub fn display_str(ruby: &Ruby, value: &impl fmt::Display) -> Result<RString, Error> {
+    let mut appender = Appender::new(ruby)?;
+    let _ = fmt::write(&mut appender, format_args!("{value}"));
+    appender.finish()
+}
+
+/// A new Array with room for `len` items, of what `make` answers for each
+/// of `items`, which Ruby grows one item at a time, so no Rust container
+/// holds a Ruby object.
+pub fn array_of<T>(
+    ruby: &Ruby,
+    len: usize,
+    items: impl IntoIterator<Item = T>,
+    mut make: impl FnMut(T) -> Result<magnus::Value, Error>,
+) -> Result<RArray, Error> {
+    let array = protected(|| ruby.ary_new_capa(len))?;
+    let raw = array.as_raw();
+    for item in items {
+        array.push(make(item)?)?;
+    }
+    rb_sys::rb_gc_guard!(raw);
+    Ok(array)
+}
+
+/// The error a writer here answers when Ruby could not take what it was
 /// given. The exception Ruby raised is kept beside it and raised in its place.
 fn refused() -> io::Error {
     io::ErrorKind::Other.into()

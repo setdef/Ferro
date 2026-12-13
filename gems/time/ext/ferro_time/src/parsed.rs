@@ -32,7 +32,7 @@ use crate::memory;
 use crate::values::{
     self, NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset, Wrapped,
 };
-use crate::{frozen, guarded, quietly, Failure, Panic};
+use crate::{debug_text, frozen, guarded, quietly, Failure, Panic};
 
 /// `Ferro::Time::Parsing::Parsed`, holding a `time::parsing::Parsed`.
 #[magnus::wrap(class = "Ferro::Time::Parsing::Parsed", free_immediately, size)]
@@ -355,9 +355,8 @@ fn parse_component(
 }
 
 /// `Parsed`'s derived `Debug`.
-fn debug(ruby: &Ruby, parsed: &NParsed) -> Result<String, Error> {
-    let value = parsed.get();
-    guarded(ruby, || Ok(format!("{value:?}")))
+fn debug(ruby: &Ruby, parsed: &NParsed) -> Result<RString, Error> {
+    debug_text(ruby, &parsed.get())
 }
 
 /// `Clone`, for `dup` and `clone`: `initialize_copy` copies the value,

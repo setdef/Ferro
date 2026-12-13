@@ -19,6 +19,7 @@ use time::{Date, Month, Time};
 
 use crate::failure::Failure;
 use crate::guarded;
+use crate::memory;
 
 /// The names of the eleven types, as the Ruby side sends them: the class
 /// path's first part after `Error`, or `Error` itself.
@@ -81,13 +82,14 @@ fn description_of(error: &dyn std::error::Error) -> String {
 /// `Native.error_description`: std's `Error::description` for the time
 /// error type named `name`, from a value time made. An unknown name raises
 /// `ArgumentError`.
-fn error_description(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    let name = name.to_string()?;
-    guarded(ruby, || {
+fn error_description(ruby: &Ruby, name: RString) -> Result<RString, Error> {
+    let name = memory::owned_text(ruby, name)?;
+    let text = guarded(ruby, || {
         let value = value(&name)
             .ok_or_else(|| Failure::Argument(format!("{name} is no error type of time")))?;
         Ok(description_of(&*value))
-    })
+    })?;
+    memory::utf8_str(ruby, &text)
 }
 
 /// Defines the function on `Native`.

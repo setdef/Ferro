@@ -187,6 +187,10 @@ module Ferro
       # `Timestamp::parse`
       # ([src/timestamp.rs:1326-1345](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1326-1345)).
       #
+      # The gem copies `input` for the crate, so the call takes memory in
+      # proportion to its length, and raises `NoMemoryError` when memory runs
+      # out for the copy.
+      #
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,

@@ -11,13 +11,15 @@
 use std::fmt::{Debug, Display};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use magnus::{function, prelude::*, Error, RClass, RModule, Ruby, TryConvert, TypedData, Value};
+use magnus::{
+    function, prelude::*, Error, RClass, RModule, RString, Ruby, TryConvert, TypedData, Value,
+};
 use time::{
     Date, Month, OffsetDateTime, PlainDateTime, SignedDuration, Time, Timestamp, UtcDateTime,
     UtcOffset, Weekday,
 };
 
-use crate::{frozen_as, guarded, Failure};
+use crate::{debug_text, display_text, frozen_as, guarded, Failure};
 
 /// `Ferro::Time::Date`, holding a `time::Date`.
 #[magnus::wrap(class = "Ferro::Time::Date", free_immediately, size, frozen_shareable)]
@@ -144,13 +146,13 @@ fn hash<T: Wrapped>(ruby: &Ruby, value: &T) -> Result<u64, Error> {
 }
 
 /// time's `Display`.
-fn display<T: Wrapped>(ruby: &Ruby, value: &T) -> Result<String, Error> {
-    guarded(ruby, || Ok(value.inner().to_string()))
+fn display<T: Wrapped>(ruby: &Ruby, value: &T) -> Result<RString, Error> {
+    display_text(ruby, &value.inner())
 }
 
 /// time's `Debug`.
-fn debug<T: Wrapped>(ruby: &Ruby, value: &T) -> Result<String, Error> {
-    guarded(ruby, || Ok(format!("{:?}", value.inner())))
+fn debug<T: Wrapped>(ruby: &Ruby, value: &T) -> Result<RString, Error> {
+    debug_text(ruby, &value.inner())
 }
 
 /// The month numbered `number`, through time's `TryFrom<u8>`

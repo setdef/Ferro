@@ -66,6 +66,10 @@ module Ferro
       # Mirrors time's deprecated `format_description::parse`
       # ([src/format_description/parse/mod.rs:110-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#110-124)).
       #
+      # The gem copies `input` for the crate, so the call takes memory in
+      # proportion to its length, and raises `NoMemoryError` when memory runs
+      # out for the copy.
+      #
       # input
       # :   String, the description, read as text: a String in another encoding
       #     is converted to UTF-8 first, bytes not valid in its encoding raise

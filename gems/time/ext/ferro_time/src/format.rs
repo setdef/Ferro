@@ -23,12 +23,12 @@ use time::parsing::Parsed;
 use time::{error, Date, OffsetDateTime, PlainDateTime, Time, Timestamp, UtcDateTime, UtcOffset};
 
 use crate::integer::Int;
-use crate::iso8601::{self, Parts};
+use crate::iso8601::{self, Described, Parts};
 use crate::items::Items;
 use crate::memory;
 use crate::parsed::Checked;
 use crate::values::{NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset, Wrapped};
-use crate::{frozen, guarded, Failure};
+use crate::{debug_text, frozen, guarded, Failure};
 
 /// `Ferro::Time::FormatDescription::FormatDescriptionV3`, holding time's
 /// opaque version 3 description (`src/format_description/format_description_v3.rs:11-51`).
@@ -197,7 +197,7 @@ formatted!(OffsetDateTime, |v| (Some(v.date()), Some(v.time()), Some(v.offset())
 /// `write` call (`memory::written_pieces`). time writes each part of a format
 /// with `write_all`, and `Write::write_all` makes one `write` call for what
 /// it is given, so a piece is what one `write_all` wrote. A `write_all` of no
-/// bytes makes no call, as it makes none to any writer.
+/// bytes never calls `write`, for any writer.
 #[cfg(test)]
 #[derive(Debug, Default)]
 pub struct Pieces {
@@ -283,10 +283,11 @@ where
 }
 
 /// `parse` (`src/date.rs:1491-1509` and each type's).
-fn parse<W: Wrapped>(ruby: &Ruby, input: String, description: Value) -> Result<Value, Error>
+fn parse<W: Wrapped>(ruby: &Ruby, input: RString, description: Value) -> Result<Value, Error>
 where
     W::Inner: Checked,
 {
+    let input = memory::owned_text(ruby, input)?;
     let description = Description::from_value(description)?;
     let parsed = guarded(ruby, move || W::Inner::checked_parse(&input, &description))?;
     Ok(frozen(ruby, W::new(parsed)).as_value())
@@ -307,8 +308,9 @@ fn format_description_parse(
     ruby: &Ruby,
     Int(version): Int<u8>,
     owned: bool,
-    input: String,
+    input: RString,
 ) -> Result<Value, Error> {
+    let input = memory::owned_text(ruby, input)?;
     let description = guarded(ruby, move || match version {
         3 if owned => Ok(format_description::parse_owned::<3>(&input)?),
         3 => Ok(format_description::parse_borrowed::<3>(&input)?.to_owned()),
@@ -320,22 +322,27 @@ fn format_description_parse(
 // SPDX-SnippetEnd
 
 /// `FormatDescriptionV3`'s `Debug` (`format_description_v3.rs:28-33`).
-fn format_description_debug(ruby: &Ruby, description: &NFormat) -> Result<String, Error> {
-    guarded(ruby, || Ok(format!("{:?}", description.0)))
+fn format_description_debug(ruby: &Ruby, description: &NFormat) -> Result<RString, Error> {
+    debug_text(ruby, &description.0)
 }
 
 /// `Iso8601`'s `Debug` for a configuration
 /// (`src/format_description/well_known/iso8601.rs:34-41`).
-fn iso8601_debug(ruby: &Ruby, settings: (u8, bool, bool, u8, u8, u8, u8)) -> Result<String, Error> {
-    guarded(ruby, || Ok(iso8601::debug(Parts::new(settings)?)))
+fn iso8601_debug(
+    ruby: &Ruby,
+    settings: (u8, bool, bool, u8, u8, u8, u8),
+) -> Result<RString, Error> {
+    let parts = guarded(ruby, || Parts::new(settings))?;
+    debug_text(ruby, &Described(parts))
 }
 
 /// `Config`'s derived `Debug` (`src/format_description/well_known/iso8601.rs:155-174`).
 fn iso8601_config_debug(
     ruby: &Ruby,
     settings: (u8, bool, bool, u8, u8, u8, u8),
-) -> Result<String, Error> {
-    guarded(ruby, || Ok(format!("{:?}", Parts::new(settings)?.config())))
+) -> Result<RString, Error> {
+    let config = guarded(ruby, || Ok(Parts::new(settings)?.config()))?;
+    debug_text(ruby, &config)
 }
 
 /// `Config::encode` (`src/format_description/well_known/iso8601/adt_hack.rs:51-87`).

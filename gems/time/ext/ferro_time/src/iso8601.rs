@@ -22,6 +22,7 @@
 //! Parsing reads no configuration (`src/parsing/iso8601.rs`,
 //! `src/parsing/parsable.rs:894-954`), so one instantiation parses for all.
 
+use std::fmt;
 use std::io;
 use std::num::NonZero;
 
@@ -314,15 +315,19 @@ pub fn format<W: io::Write + ?Sized>(
 /// The one formatter-free instantiation every ISO 8601 parse goes through.
 pub const PARSER: Iso8601 = Iso8601::DEFAULT;
 
-/// `Iso8601`'s `Debug` for these settings
+/// `Iso8601` with these settings, for its `Debug`
 /// (`src/format_description/well_known/iso8601.rs:34-41`).
-pub fn debug(parts: Parts) -> String {
-    format!("Iso8601 {{ config: {:?} }}", parts.config())
+pub struct Described(pub Parts);
+
+impl fmt::Debug for Described {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Iso8601 {{ config: {:?} }}", self.0.config())
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{config, debug, format, Parts, PARSER};
+    use super::{config, format, Described, Parts, PARSER};
     use crate::format::Pieces;
     use time::format_description::well_known::Iso8601;
     use time::{Date, Month, OffsetDateTime, PlainDateTime, Time, UtcDateTime, UtcOffset};
@@ -392,7 +397,7 @@ mod tests {
             const C: (u8, bool, bool, u8, u8, u8, u8) = CASES[$index];
             const ENCODED: u128 = config(C.0, C.1, C.2, C.3, C.4, C.5, C.6).encode();
             let parts = Parts::new(C).unwrap();
-            assert_eq!(debug(parts), format!("{:?}", Iso8601::<ENCODED>));
+            assert_eq!(format!("{:?}", Described(parts)), format!("{:?}", Iso8601::<ENCODED>));
             for (plain, offset) in values() {
                 let _ = (&plain, &offset);
                 let (value, date, time, offset): (_, Option<Date>, Option<Time>, Option<UtcOffset>) =

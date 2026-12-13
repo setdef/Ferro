@@ -160,6 +160,10 @@ module Ferro
       # the input does not match. Mirrors time's `Date::parse`
       # ([src/date.rs:1493-1509](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1493-1509)).
       #
+      # The gem copies `input` for the crate, so the call takes memory in
+      # proportion to its length, and raises `NoMemoryError` when memory runs
+      # out for the copy.
+      #
       # input
       # :   String, read as text: a String in another encoding is converted to
       #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,

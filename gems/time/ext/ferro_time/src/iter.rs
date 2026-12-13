@@ -21,7 +21,8 @@ use std::fmt::{self, Debug};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RModule, Ruby, Symbol, TypedData, Value,
+    function, method, prelude::*, typed_data::Obj, Error, RModule, RString, Ruby, Symbol,
+    TypedData, Value,
 };
 use time::iter::{DateIter, MonthIter, Rev, WeekdayIter};
 use time::{Date, Month, Weekday};
@@ -29,7 +30,7 @@ use time::{Date, Month, Weekday};
 use crate::copy::Snapshot;
 use crate::integer::Int;
 use crate::values::{month, weekday, weekday_number, NDate};
-use crate::{frozen_option, guarded, Failure};
+use crate::{debug_text, frozen_option, guarded, Failure};
 
 /// A native iterator, or, once a method that takes `self` used it up, the
 /// name of that method (`docs/contributors/design/translation.md`).
@@ -636,9 +637,9 @@ fn eq<H: Held>(ruby: &Ruby, left: &H, right: &H) -> Result<bool, Error> {
 }
 
 /// time's derived `Debug`.
-fn debug<H: Held>(ruby: &Ruby, iter: &H) -> Result<String, Error> {
+fn debug<H: Held>(ruby: &Ruby, iter: &H) -> Result<RString, Error> {
     let copy = live(ruby, iter)?;
-    guarded(ruby, || Ok(format!("{copy:?}")))
+    debug_text(ruby, &copy)
 }
 
 /// `Clone`, for `dup` and `clone` of the native object: `initialize_copy`

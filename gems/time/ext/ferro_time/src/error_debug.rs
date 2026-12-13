@@ -15,11 +15,14 @@
 //! later time that changes a shape fails the build. The unit structs, which
 //! any crate can build, are time's own values.
 
+use std::fmt::Debug;
+
 use magnus::{function, prelude::*, Error, Integer, RArray, RModule, RString, Ruby, Value};
 use time::error;
 
 use crate::failure::Arg;
-use crate::guarded;
+use crate::memory;
+use crate::{debug_text, guarded};
 
 /// Copies of the shapes of time's error types, named and nested as time
 /// names and nests them (`src/error/*.rs`), so their derived `Debug` is
@@ -196,81 +199,81 @@ fn try_from_parsed(name: &str, args: &[Arg]) -> Option<shape::TryFromParsed> {
     })
 }
 
-/// time's `Debug` text for the value the Ruby class at `path` under
-/// `Ferro::Time`, made with `args`, stands for; `None` where no time value
+/// The time value the Ruby class at `path` under `Ferro::Time`, made with
+/// `args`, stands for, for its `Debug` text; `None` where no time value
 /// stands behind it: the enums' own classes, which hold a variant this gem
 /// predates or a panic, `Format::StdIo`, and arguments of no Rust type.
-pub fn debug_of(path: &str, args: &[Arg]) -> Option<String> {
+pub fn debug_of(path: &str, args: &[Arg]) -> Option<Box<dyn Debug>> {
     use shape::Format as F;
     let rest = path.strip_prefix("Error::")?;
     let (head, tail) = rest.split_once("::").unwrap_or((rest, ""));
-    Some(match (head, tail, args) {
-        ("ConversionRange", "", []) => format!("{:?}", error::ConversionRange),
-        ("IndeterminateOffset", "", []) => format!("{:?}", error::IndeterminateOffset),
-        ("DifferentVariant", "", []) => format!("{:?}", error::DifferentVariant),
-        ("InvalidVariant", "", []) => format!("{:?}", error::InvalidVariant),
-        ("ComponentRange", "", _) => format!("{:?}", range(args)?),
-        ("Format", "InsufficientTypeInformation", []) => {
-            format!("{:?}", F::InsufficientTypeInformation)
-        }
-        ("Format", "InvalidComponent", _) => format!("{:?}", F::InvalidComponent(one(args)?)),
-        ("Format", "ComponentRange", _) => {
-            format!("{:?}", F::ComponentRange(Box::new(range(args)?)))
-        }
-        ("ParseFromDescription", variant, _) => {
-            format!("{:?}", parse_from_description(variant, args)?)
-        }
-        ("TryFromParsed", variant, _) => format!("{:?}", try_from_parsed(variant, args)?),
+    let debug: Box<dyn Debug> = match (head, tail, args) {
+        ("ConversionRange", "", []) => Box::new(error::ConversionRange),
+        ("IndeterminateOffset", "", []) => Box::new(error::IndeterminateOffset),
+        ("DifferentVariant", "", []) => Box::new(error::DifferentVariant),
+        ("InvalidVariant", "", []) => Box::new(error::InvalidVariant),
+        ("ComponentRange", "", _) => Box::new(range(args)?),
+        ("Format", "InsufficientTypeInformation", []) => Box::new(F::InsufficientTypeInformation),
+        ("Format", "InvalidComponent", _) => Box::new(F::InvalidComponent(one(args)?)),
+        ("Format", "ComponentRange", _) => Box::new(F::ComponentRange(Box::new(range(args)?))),
+        ("ParseFromDescription", variant, _) => Box::new(parse_from_description(variant, args)?),
+        ("TryFromParsed", variant, _) => Box::new(try_from_parsed(variant, args)?),
         ("Parse", nested, _) => {
             let (kind, variant) = nested.split_once("::")?;
-            format!(
-                "{:?}",
-                match kind {
-                    "TryFromParsed" => shape::Parse::TryFromParsed(try_from_parsed(variant, args)?),
-                    "ParseFromDescription" => {
-                        shape::Parse::ParseFromDescription(parse_from_description(variant, args)?)
-                    }
-                    _ => return None,
+            match kind {
+                "TryFromParsed" => {
+                    Box::new(shape::Parse::TryFromParsed(try_from_parsed(variant, args)?))
                 }
-            )
+                "ParseFromDescription" => Box::new(shape::Parse::ParseFromDescription(
+                    parse_from_description(variant, args)?,
+                )),
+                _ => return None,
+            }
         }
         ("InvalidFormatDescription", variant, _) => {
-            format!("{:?}", invalid_format_description(variant, args)?)
+            Box::new(invalid_format_description(variant, args)?)
         }
         _ => return None,
-    })
+    };
+    Some(debug)
 }
 
 /// An argument from Ruby, as the error's `new` took it: a String, `true`
 /// or `false`, or an Integer that fits a `usize`; `None` for anything
-/// else, which no time value holds.
-fn arg(ruby: &Ruby, value: Value) -> Option<Arg> {
+/// else, which no time value holds, and for a String that is not UTF-8.
+fn arg(ruby: &Ruby, value: Value) -> Result<Option<Arg>, Error> {
     if let Some(text) = RString::from_value(value) {
-        return text.to_string().ok().map(Arg::Str);
+        return match memory::owned_text(ruby, text) {
+            Ok(text) => Ok(Some(Arg::Str(text))),
+            Err(error) if error.is_kind_of(ruby.exception_encoding_error()) => Ok(None),
+            Err(error) => Err(error),
+        };
     }
     if let Some(integer) = Integer::from_value(value) {
-        return integer.to_usize().ok().map(Arg::Index);
+        return Ok(integer.to_usize().ok().map(Arg::Index));
     }
     if value.is_kind_of(ruby.class_true_class()) {
-        return Some(Arg::Bool(true));
+        return Ok(Some(Arg::Bool(true)));
     }
-    value
+    Ok(value
         .is_kind_of(ruby.class_false_class())
-        .then_some(Arg::Bool(false))
+        .then_some(Arg::Bool(false)))
 }
 
 /// `Native.error_debug`: time's `Debug` text for the error class at
 /// `path` with `fields`, or `nil`.
-fn error_debug(ruby: &Ruby, path: RString, fields: RArray) -> Result<Option<String>, Error> {
-    let path = path.to_string()?;
+fn error_debug(ruby: &Ruby, path: RString, fields: RArray) -> Result<Option<RString>, Error> {
+    let path = memory::owned_text(ruby, path)?;
     let mut args = Vec::with_capacity(fields.len());
     for index in 0..fields.len() {
-        let Some(value) = arg(ruby, fields.entry(index.cast_signed())?) else {
+        let Some(value) = arg(ruby, fields.entry(index.cast_signed())?)? else {
             return Ok(None);
         };
         args.push(value);
     }
-    guarded(ruby, || Ok(debug_of(&path, &args)))
+    guarded(ruby, || Ok(debug_of(&path, &args)))?
+        .map(|debug| debug_text(ruby, &debug))
+        .transpose()
 }
 
 /// Defines the function on `Native`.
@@ -295,12 +298,17 @@ mod tests {
     use time::{Date, Month, Time};
 
     use super::debug_of;
+
+    /// The `Debug` text of what `debug_of` answers.
+    fn text_of(path: &str, args: &[Arg]) -> Option<String> {
+        debug_of(path, args).map(|debug| format!("{debug:?}"))
+    }
     use crate::failure::{Arg, Failure, Target};
 
     /// The text `debug_of` gives the Ruby class `failure` becomes.
     fn debug_of_target(failure: &Failure) -> Option<String> {
         match failure.target() {
-            Target::Time(path, args) => debug_of(path, &args),
+            Target::Time(path, args) => text_of(path, &args),
             other => panic!("not a time error: {other:?}"),
         }
     }
@@ -382,7 +390,7 @@ mod tests {
             assert_eq!(debug_of_target(&failure), Some(expected));
         }
         assert_eq!(
-            debug_of("Error::DifferentVariant", &[]),
+            text_of("Error::DifferentVariant", &[]),
             Some(format!("{:?}", error::DifferentVariant))
         );
     }
@@ -390,14 +398,14 @@ mod tests {
     #[test]
     fn an_error_with_no_time_value_has_no_debug() {
         let text = || vec![Arg::Str("x".to_owned())];
-        assert_eq!(debug_of("Error", &text()), None);
-        assert_eq!(debug_of("Error::Format", &text()), None);
-        assert_eq!(debug_of("Error::Format::StdIo", &text()), None);
-        assert_eq!(debug_of("Error::Parse::TryFromParsed", &text()), None);
-        assert_eq!(debug_of("Error::ComponentRange", &text()), None);
-        assert_eq!(debug_of("Elsewhere::ComponentRange", &[]), None);
+        assert_eq!(text_of("Error", &text()), None);
+        assert_eq!(text_of("Error::Format", &text()), None);
+        assert_eq!(text_of("Error::Format::StdIo", &text()), None);
+        assert_eq!(text_of("Error::Parse::TryFromParsed", &text()), None);
+        assert_eq!(text_of("Error::ComponentRange", &text()), None);
+        assert_eq!(text_of("Elsewhere::ComponentRange", &[]), None);
         let range = [Arg::Str("day".to_owned()), Arg::Bool(true)];
-        assert_eq!(debug_of("Error::ComponentRange::Nested", &range), None);
+        assert_eq!(text_of("Error::ComponentRange::Nested", &range), None);
         assert!(debug_of("Error::ComponentRange", &range).is_some());
     }
 }

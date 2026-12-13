@@ -14,7 +14,8 @@ require "test_helper"
 # (MemoryLimit), so the copy fails and the child goes on. The formatting
 # cases hold a format item of SIZE bytes, which the call copies into Rust
 # before it formats, so the room they leave is a copy and a half and the
-# text Ruby grows for the output does not fit it.
+# text Ruby grows for the output does not fit it. The debug case holds one
+# too and leaves the same room, for the text Ruby grows for its debug.
 class TestOutOfMemory < Minitest::Test
   include TimeSuite
 
@@ -49,6 +50,19 @@ class TestOutOfMemory < Minitest::Test
       item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
       sink = +""
       -> { Ferro::Time::Date::MIN.format_into(sink, item) }
+    when "text"
+      text = "a" * size
+      -> { Ferro::Time::Month.from_str(text) }
+    when "description_text"
+      text = "a" * size
+      -> { fd.parse_borrowed(1, text) }
+    when "item"
+      item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
+      -> { Ferro::Time::Date::MIN.format(item) }
+    when "debug"
+      room = size * 3 / 2
+      item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
+      -> { item.debug }
     when "parse_with_defaults"
       description = fd.parse_borrowed(1, "[year]")
       -> { Ferro::Time::Date.parse_with_defaults(source, description, parsed.new) }
@@ -62,7 +76,7 @@ class TestOutOfMemory < Minitest::Test
     end
   RUBY
 
-  %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into].each do |operation|
+  %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into text description_text item debug].each do |operation|
     define_method("test_#{operation}_raises_no_memory_error_for_a_copy_it_cannot_make") do
       output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: [LIB])
 

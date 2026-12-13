@@ -21,6 +21,7 @@
 
 #![allow(deprecated)]
 
+use std::fmt::Debug;
 use std::num::NonZero;
 
 use magnus::{
@@ -34,7 +35,8 @@ use time::format_description::{BorrowedFormatItem, Component, OwnedFormatItem};
 use time_macros::ferro::{Component as MacroComponent, Setting};
 
 use crate::integer::Int;
-use crate::{guarded, Failure};
+use crate::memory;
+use crate::{debug_text, guarded, Failure};
 
 /// How deep a tree from Ruby may nest: the depth time's own parser stops
 /// at, a `u8` count (`src/format_description/parse/lexer_ast.rs:330`,
@@ -241,11 +243,11 @@ macro_rules! modifiers {
             }
         }
 
-        /// time's `Debug` for the modifier `component` holds.
-        fn modifier_debug(component: Component) -> Result<String, Failure> {
+        /// The modifier `component` holds, for time's `Debug` of it.
+        fn modifier_of(component: Component) -> Result<Box<dyn Debug>, Failure> {
             match component {
-                $(Component::$name(modifier) => Ok(format!("{modifier:?}")),)+
-                Component::Ignore(modifier) => Ok(format!("{modifier:?}")),
+                $(Component::$name(modifier) => Ok(Box::new(modifier)),)+
+                Component::Ignore(modifier) => Ok(Box::new(modifier)),
                 _ => Err(unknown("component")),
             }
         }
@@ -321,7 +323,7 @@ modifiers! {
 /// The component Ruby encoded as `value`: its name, then its fields.
 fn component_value(ruby: &Ruby, value: Value) -> Result<Component, Error> {
     let array = RArray::try_convert(value)?;
-    let name = String::try_convert(array.entry(0)?)?;
+    let name = memory::owned_text(ruby, RString::try_convert(array.entry(0)?)?)?;
     let fields = (1..array.len())
         .map(|index| Encoded::from_value(array.entry(index.cast_signed())?))
         .collect::<Result<Vec<_>, _>>()?;
@@ -331,12 +333,12 @@ fn component_value(ruby: &Ruby, value: Value) -> Result<Component, Error> {
 /// `component` as Ruby reads it: its name, then its fields.
 fn component_to(ruby: &Ruby, component: Component) -> Result<RArray, Error> {
     let (name, fields) = fields_of(component).map_err(|failure| failure.into_error(ruby))?;
-    let array = ruby.ary_new_capa(fields.len() + 1);
-    array.push(name)?;
-    for field in fields {
-        array.push(field.into_value(ruby))?;
-    }
-    Ok(array)
+    memory::array_of(ruby, fields.len() + 1, 0..=fields.len(), |at| {
+        at.checked_sub(1).map_or_else(
+            || memory::utf8_str(ruby, name).map(RString::as_value),
+            |field| Ok(fields[field].into_value(ruby)),
+        )
+    })
 }
 /// The owned item Ruby encoded as `value`, `depth` levels down the tree.
 pub fn item_from(ruby: &Ruby, value: Value, depth: usize) -> Result<OwnedFormatItem, Error> {
@@ -350,8 +352,12 @@ pub fn item_from(ruby: &Ruby, value: Value, depth: usize) -> Result<OwnedFormatI
     let tag = u8::try_convert(array.entry(0)?)?;
     let payload: Value = array.entry(1)?;
     Ok(match tag {
-        0 => OwnedFormatItem::Literal(RString::try_convert(payload)?.to_bytes().to_vec().into()),
-        1 => OwnedFormatItem::StringLiteral(String::try_convert(payload)?.into()),
+        0 => OwnedFormatItem::Literal(
+            memory::owned_bytes(ruby, RString::try_convert(payload)?)?.into(),
+        ),
+        1 => OwnedFormatItem::StringLiteral(
+            memory::owned_text(ruby, RString::try_convert(payload)?)?.into(),
+        ),
         2 => OwnedFormatItem::Component(component_value(ruby, payload)?),
         3 => OwnedFormatItem::Compound(items_from(ruby, payload, depth + 1)?.into()),
         4 => OwnedFormatItem::Optional(Box::new(item_from(ruby, payload, depth + 1)?)),
@@ -376,27 +382,22 @@ pub fn items_from(ruby: &Ruby, value: Value, depth: usize) -> Result<Vec<OwnedFo
 /// `item` as Ruby reads it.
 fn item_to(ruby: &Ruby, item: &OwnedFormatItem) -> Result<RArray, Error> {
     let (tag, payload): (u8, Value) = match item {
-        OwnedFormatItem::Literal(bytes) => (0, ruby.str_from_slice(bytes).as_value()),
-        OwnedFormatItem::StringLiteral(text) => (1, ruby.str_new(text).as_value()),
+        OwnedFormatItem::Literal(bytes) => (0, memory::binary_str(ruby, bytes)?.as_value()),
+        OwnedFormatItem::StringLiteral(text) => (1, memory::utf8_str(ruby, text)?.as_value()),
         OwnedFormatItem::Component(component) => (2, component_to(ruby, *component)?.as_value()),
         OwnedFormatItem::Compound(items) => (3, items_to(ruby, items)?.as_value()),
         OwnedFormatItem::Optional(inner) => (4, item_to(ruby, inner)?.as_value()),
         OwnedFormatItem::First(items) => (5, items_to(ruby, items)?.as_value()),
         _ => return Err(unknown("format item").into_error(ruby)),
     };
-    let array = ruby.ary_new_capa(2);
-    array.push(tag)?;
-    array.push(payload)?;
-    Ok(array)
+    memory::array(ruby, &[ruby.into_value(tag), payload])
 }
 
 /// `items` as Ruby reads them.
 pub fn items_to(ruby: &Ruby, items: &[OwnedFormatItem]) -> Result<RArray, Error> {
-    let array = ruby.ary_new_capa(items.len());
-    for item in items {
-        array.push(item_to(ruby, item)?)?;
-    }
-    Ok(array)
+    memory::array_of(ruby, items.len(), items, |item| {
+        item_to(ruby, item).map(RArray::as_value)
+    })
 }
 
 /// Borrowed items, each owned through time's `From<&BorrowedFormatItem>`
@@ -425,9 +426,10 @@ fn v1_v2<T>(
 fn format_description_items(
     ruby: &Ruby,
     Int(version): Int<u8>,
-    input: String,
+    input: RString,
 ) -> Result<RArray, Error> {
     use time::format_description::parse_borrowed;
+    let input = memory::owned_text(ruby, input)?;
     let items = guarded(ruby, move || {
         v1_v2(
             version,
@@ -443,9 +445,10 @@ fn format_description_items(
 fn format_description_item(
     ruby: &Ruby,
     Int(version): Int<u8>,
-    input: String,
+    input: RString,
 ) -> Result<RArray, Error> {
     use time::format_description::parse_owned;
+    let input = memory::owned_text(ruby, input)?;
     let item = guarded(ruby, move || {
         v1_v2(
             version,
@@ -458,8 +461,9 @@ fn format_description_item(
 
 /// `parse_strftime_borrowed` (`src/format_description/parse/strftime.rs:12-29`),
 /// encoded for Ruby.
-fn format_description_strftime_items(ruby: &Ruby, input: String) -> Result<RArray, Error> {
+fn format_description_strftime_items(ruby: &Ruby, input: RString) -> Result<RArray, Error> {
     use time::format_description::parse_strftime_borrowed;
+    let input = memory::owned_text(ruby, input)?;
     let items = guarded(ruby, move || {
         Ok(owned_items(&parse_strftime_borrowed(&input)?))
     })?;
@@ -468,8 +472,9 @@ fn format_description_strftime_items(ruby: &Ruby, input: String) -> Result<RArra
 
 /// `parse_strftime_owned` (`src/format_description/parse/strftime.rs:31-40`),
 /// encoded for Ruby.
-fn format_description_strftime_item(ruby: &Ruby, input: String) -> Result<RArray, Error> {
+fn format_description_strftime_item(ruby: &Ruby, input: RString) -> Result<RArray, Error> {
     use time::format_description::parse_strftime_owned;
+    let input = memory::owned_text(ruby, input)?;
     let item = guarded(ruby, move || Ok(parse_strftime_owned(&input)?))?;
     item_to(ruby, &item)
 }
@@ -477,16 +482,15 @@ fn format_description_strftime_item(ruby: &Ruby, input: String) -> Result<RArray
 /// time's `Debug` for what Ruby encoded: an item (`kind` 0), a component
 /// (1), or a component's modifier (2) (`borrowed_format_item.rs:44-57`,
 /// `owned_format_item.rs:42-55`, and the derived `Debug`s).
-fn format_item_debug(ruby: &Ruby, kind: u8, value: Value) -> Result<String, Error> {
+fn format_item_debug(ruby: &Ruby, kind: u8, value: Value) -> Result<RString, Error> {
     if kind == 0 {
-        let item = item_from(ruby, value, 0)?;
-        return guarded(ruby, || Ok(format!("{item:?}")));
+        return debug_text(ruby, &item_from(ruby, value, 0)?);
     }
     let component = component_value(ruby, value)?;
     if kind == 1 {
-        guarded(ruby, || Ok(format!("{component:?}")))
+        debug_text(ruby, &component)
     } else {
-        guarded(ruby, || modifier_debug(component))
+        debug_text(ruby, &guarded(ruby, || modifier_of(component))?)
     }
 }
 
@@ -517,31 +521,32 @@ impl Items {
     }
 }
 
-/// The derived `Debug` text of the variant at `index` of `F`, one of the
-/// modifier enums.
-fn variant_debug<F: Field + std::fmt::Debug>(index: u64) -> Result<String, Failure> {
+/// The variant at `index` of `F`, one of the modifier enums, for its
+/// derived `Debug`.
+fn variant_of<F: Field + Debug>(index: u64) -> Result<Box<dyn Debug>, Failure> {
     F::decode(Encoded::Int(index))
-        .map(|value| format!("{value:?}"))
+        .map(|value| Box::new(value) as Box<dyn Debug>)
         .ok_or_else(|| unknown("modifier variant"))
 }
 
 /// time's derived `Debug` for the variant at `index` of the modifier enum
 /// named `name` (`src/format_description/modifier.rs`), so a variant's
 /// `debug` is Rust's text (`docs/contributors/design/translation.md`).
-fn modifier_enum_debug(ruby: &Ruby, name: Symbol, index: u64) -> Result<String, Error> {
+fn modifier_enum_debug(ruby: &Ruby, name: Symbol, index: u64) -> Result<RString, Error> {
     let name = name.name()?;
-    guarded(ruby, || match name.as_ref() {
-        "Padding" => variant_debug::<Padding>(index),
-        "SubsecondDigits" => variant_debug::<SubsecondDigits>(index),
-        "TrailingInput" => variant_debug::<TrailingInput>(index),
-        "MonthRepr" => variant_debug::<MonthRepr>(index),
-        "WeekdayRepr" => variant_debug::<WeekdayRepr>(index),
-        "WeekNumberRepr" => variant_debug::<WeekNumberRepr>(index),
-        "YearRepr" => variant_debug::<YearRepr>(index),
-        "YearRange" => variant_debug::<YearRange>(index),
-        "UnixTimestampPrecision" => variant_debug::<UnixTimestampPrecision>(index),
+    let variant = guarded(ruby, || match name.as_ref() {
+        "Padding" => variant_of::<Padding>(index),
+        "SubsecondDigits" => variant_of::<SubsecondDigits>(index),
+        "TrailingInput" => variant_of::<TrailingInput>(index),
+        "MonthRepr" => variant_of::<MonthRepr>(index),
+        "WeekdayRepr" => variant_of::<WeekdayRepr>(index),
+        "WeekNumberRepr" => variant_of::<WeekNumberRepr>(index),
+        "YearRepr" => variant_of::<YearRepr>(index),
+        "YearRange" => variant_of::<YearRange>(index),
+        "UnixTimestampPrecision" => variant_of::<UnixTimestampPrecision>(index),
         _ => Err(unknown("modifier enum")),
-    })
+    })?;
+    debug_text(ruby, &variant)
 }
 
 /// `TrailingInput::X as u8` for the variant at `index`

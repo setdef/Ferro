@@ -195,8 +195,9 @@ what differs in ferro-time.
   holds on the stack. When Ruby raises, the writer keeps the first
   exception, fails every later write without calling Ruby, and the
   function raises it once time has returned, in place of the `StdIo` that
-  time's own error from the failed write would become. Ruby then replays
-  the Array into the sink, as `write_into` always replayed the pieces;
+  time's error from the failed write would become. Ruby then replays
+  the Array into the sink, which `write_into` does by writing each
+  piece in turn;
   calling the sink from under time's formatter stays ruled out
   ("Formatting and parsing"). Two options lost:
   - **A Rust buffer reserved with `try_reserve_exact`** still holds the
@@ -215,6 +216,26 @@ what differs in ferro-time.
   no input they treat differently, and `test_format_lossy.rb` pins the
   kinds of input where they could: sequences cut short, overlong forms,
   surrogates, and code points past U+10FFFF.
+- **A text time reads is copied once, into a buffer Rust reserves.** The
+  `input` of a parse, the text of a format description's parser, a
+  month's or weekday's name, the texts and bytes of a format item, and the
+  fields of an error go through `owned_text` or `owned_bytes`, which
+  refuse as Ruby does when the buffer cannot be had, in place of the abort
+  of a magnus conversion.
+- **A text time writes is made as time formats it.** Each `debug` and
+  `Display` function builds the Rust value the Ruby object stands for and
+  hands it to `debug_str` or `display_str`, which grow one Ruby String
+  through the stack buffer of `Appender`. A function that answers values of
+  several types, such as a unit's `debug`, boxes the value as a
+  `dyn Debug`, and the Iso8601 and duration-with-precision texts are
+  values that implement `Debug` and `Display` (`Described`, `Precise`), so no function formats a Rust `String` first. A format item
+  can hold a text as large as the caller gave, so these paths cover every
+  `debug`, not the ones that look large.
+- **An Array the gem answers is grown one item at a time.** A format item
+  tree becomes Ruby Arrays through `array_of`, which keeps the Array on
+  the stack and pushes each item as it is made, since a Rust container
+  would hold Ruby objects where Ruby's collector does not look
+  ("Ruby objects on the heap" in `gate.md`).
 - **The Ruby side copies once.** A `Literal` or `StringLiteral` keeps a
   frozen copy of its String, made by `Native.binary_copy`, so that a later
   change to the caller's String reaches nothing.
@@ -223,7 +244,9 @@ time's own allocations stay time's.
 
 `test/test_out_of_memory.rb` runs each copy in a child that `MemoryLimit`
 (`tasks/memory_limit.rb`) holds to what it uses plus half the copy, or,
-for the String a parse returns, plus one and a half. A formatting case
+for the String a parse returns, plus one and a half. The cases for a text
+time reads are `text`, `description_text`, and `item`, whose copy is the
+first the call makes. A formatting case
 holds a format item of the size of the copy, which the call copies into
 Rust before it formats, and leaves room for one and a half of them, so the
 output Ruby grows does not fit.
