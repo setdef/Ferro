@@ -28,6 +28,7 @@ use crate::datetime::LOCAL_OUT_OF_RANGE;
 use crate::format::{Description, Formatted};
 use crate::integer::{integer, Int};
 use crate::items::Items;
+use crate::memory;
 use crate::values::{
     self, NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset, Wrapped,
 };
@@ -284,15 +285,12 @@ centuries! {
     iso_year_century, iso_year_century_is_negative, set_iso_year_century, with_iso_year_century;
 }
 
-/// The bytes of a Ruby String, as Rust's `&[u8]` input.
-fn bytes(input: RString) -> Vec<u8> {
-    input.to_bytes().to_vec()
-}
-
-/// What a `parse_*` method of `Parsed` leaves: the rest of the input, a
-/// binary String, as Rust returns the rest of its `&[u8]`.
-fn remaining(ruby: &Ruby, rest: &[u8]) -> Value {
-    ruby.str_from_slice(rest).as_value()
+/// What a `parse_*` method of `Parsed` leaves: the rest of `input`, a
+/// binary String, as Rust returns the rest of its `&[u8]`. `rest` is the
+/// length of what is left, which is the end of `input`, so Ruby makes the
+/// String from `input` itself and Rust holds no second copy of it.
+fn remaining(ruby: &Ruby, input: &[u8], rest: usize) -> Result<Value, Error> {
+    memory::binary_str(ruby, &input[input.len() - rest..]).map(RString::as_value)
 }
 
 /// `Parsed::parse_item` or `parse_items` (`src/parsing/parsed.rs:548-581`),
@@ -305,7 +303,7 @@ fn parse_items(
     items: Value,
 ) -> Result<Value, Error> {
     parsed.check_frozen()?;
-    let input = bytes(input);
+    let input = memory::owned_bytes(ruby, input)?;
     let items = Items::from_value(ruby, items)?
         .ok_or_else(|| Error::new(ruby.exception_type_error(), "no format items"))?;
     let mut copy = parsed.get();
@@ -314,19 +312,22 @@ fn parse_items(
             Items::One(item) => copy.parse_item(&input, item),
             Items::Many(items) => copy.parse_items(&input, items),
         };
-        Ok(rest.map(<[u8]>::to_vec)?)
+        Ok(rest.map(<[u8]>::len)?)
     })?;
     parsed.set(copy);
-    Ok(remaining(ruby, &rest))
+    remaining(ruby, &input, rest)
 }
 
 /// `Parsed::parse_literal` (`src/parsing/parsed.rs:583-591`).
 fn parse_literal(ruby: &Ruby, input: RString, literal: RString) -> Result<Value, Error> {
-    let (input, literal) = (bytes(input), bytes(literal));
+    let (input, literal) = (
+        memory::owned_bytes(ruby, input)?,
+        memory::owned_bytes(ruby, literal)?,
+    );
     let rest = guarded(ruby, || {
-        Ok(Parsed::parse_literal(&input, &literal).map(<[u8]>::to_vec)?)
+        Ok(Parsed::parse_literal(&input, &literal).map(<[u8]>::len)?)
     })?;
-    Ok(remaining(ruby, &rest))
+    remaining(ruby, &input, rest)
 }
 
 /// `Parsed::parse_component` (`src/parsing/parsed.rs:593-616`), with the
@@ -344,15 +345,13 @@ fn parse_component(
     else {
         return Err(Error::new(ruby.exception_type_error(), "no component"));
     };
-    let input = bytes(input);
+    let input = memory::owned_bytes(ruby, input)?;
     let mut copy = parsed.get();
     let rest = guarded(ruby, || {
-        Ok(copy
-            .parse_component(&input, component)
-            .map(<[u8]>::to_vec)?)
+        Ok(copy.parse_component(&input, component).map(<[u8]>::len)?)
     })?;
     parsed.set(copy);
-    Ok(remaining(ruby, &rest))
+    remaining(ruby, &input, rest)
 }
 
 /// `Parsed`'s derived `Debug`.
@@ -557,7 +556,7 @@ fn parse_with_defaults<W: Wrapped>(
 where
     W::Inner: Checked,
 {
-    let input = bytes(input);
+    let input = memory::owned_bytes(ruby, input)?;
     let description = Description::from_value(description)?;
     let defaults = defaults.get();
     let parsed = guarded(ruby, move || {

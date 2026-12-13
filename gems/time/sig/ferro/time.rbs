@@ -165,7 +165,7 @@ module Ferro
   # ## Exceptions
   #
   # Every exception a call into this gem raises is a StandardError of one of
-  # the classes this section lists. The list holds what every call shares; an
+  # the classes this section lists, except NoMemoryError. The list holds what every call shares; an
   # entry lists the classes particular to it, such as the
   # Error::ComponentRange Date.from_calendar_date raises for day 32.
   #
@@ -235,6 +235,15 @@ module Ferro
   #
   # *   **NoMethodError**: A method the crate's type lacks, such as `<` on a
   #     Weekday, which the crate leaves unordered.
+  #
+  # *   **NoMemoryError**: Memory ran out for a copy the gem makes of your
+  #     data or for you: the String a Parsing::Parsed parse method returns
+  #     and the copy of its `input`, the copy of `input` a
+  #     `parse_with_defaults` makes, the copy a Literal or StringLiteral
+  #     keeps of its String. The message is Ruby's,
+  #     `failed to allocate memory`, as for Ruby's own copies. NoMemoryError
+  #     is not a StandardError, so a bare `rescue` does not catch it;
+  #     `rescue NoMemoryError` does.
   #
   # Rescuing Ferro::Time::Error alone misses the `RangeError` and the
   # `TypeError`:

@@ -140,6 +140,9 @@ module Ferro
         # BorrowedFormatItem#to_a gives it, and so does the pattern `in
         # Literal[bytes]`.
         #
+        # `new` copies the String given, so it takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for the copy.
+        #
         # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
         # bytes are not recommended". Naming it warns when Ruby's deprecation
         # warnings are on (`ruby -W:deprecated`).
@@ -169,6 +172,9 @@ module Ferro
         # Its one field is the text, a frozen UTF-8 String, positional as in
         # Rust: BorrowedFormatItem#to_a gives it, and so does the pattern `in
         # StringLiteral[text]`.
+        #
+        # `new` copies the String given, so it takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for the copy.
         #
         # Mirrors time's `BorrowedFormatItem::StringLiteral`
         # ([src/format_description/borrowed_format_item.rs:25-26](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#25-26)).
@@ -441,6 +447,9 @@ module Ferro
         # OwnedFormatItem#to_a gives it, and so does the pattern `in
         # Literal[bytes]`.
         #
+        # `new` copies the String given, so it takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for the copy.
+        #
         # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
         # bytes are not recommended". Naming it warns when Ruby's deprecation
         # warnings are on (`ruby -W:deprecated`).
@@ -470,6 +479,9 @@ module Ferro
         # Its one field is the text, a frozen UTF-8 String, positional as in
         # Rust: OwnedFormatItem#to_a gives it, and so does the pattern `in
         # StringLiteral[text]`.
+        #
+        # `new` copies the String given, so it takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for the copy.
         #
         # Mirrors time's `OwnedFormatItem::StringLiteral`
         # ([src/format_description/owned_format_item.rs:24-25](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#24-25)).

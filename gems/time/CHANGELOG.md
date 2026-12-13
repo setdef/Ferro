@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A copy the gem makes of your data raises `NoMemoryError` when memory runs out, as Ruby's own copies do, where it ended the process: the `input` that `Parsing::Parsed.parse_literal`, `Parsed#parse_item`, `#parse_items`, `#parse_component`, and each type's `parse_with_defaults` copy, the String the `Parsed` methods return, and the String a `Literal` or `StringLiteral` keeps. Those methods hold one copy of `input` where they held two, and one copy of what they return where they held two.
 - `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, and `UtcOffset` answer for a value of any class, as the crate's `Ord::max` and `Ord::min` do, where they raised `TypeError` when the receiver was an instance of a subclass and the argument was a plain value of the class, or an instance of another subclass. An argument of another type still raises `TypeError`.
 
 ## [0.6.3] - 2026-12-11

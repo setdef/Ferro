@@ -80,6 +80,10 @@ module Ferro
         # `Parsed::parse_literal`
         # ([src/parsing/parsed.rs:583-591](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#583-591)).
         #
+        # The gem copies `input` for the crate, and makes the String it returns
+        # from the part left, so the call takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for a copy.
+        #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
@@ -105,6 +109,10 @@ module Ferro
         #
         # Mirrors time's `Parsed::parse_item`
         # ([src/parsing/parsed.rs:548-560](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#548-560)).
+        #
+        # The gem copies `input` for the crate, and makes the String it returns
+        # from the part left, so the call takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for a copy.
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
@@ -133,6 +141,10 @@ module Ferro
         # Mirrors time's `Parsed::parse_items`
         # ([src/parsing/parsed.rs:562-581](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#562-581)).
         #
+        # The gem copies `input` for the crate, and makes the String it returns
+        # from the part left, so the call takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for a copy.
+        #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
         #     parse, and other bytes, such as UTF-16's, fail with an
@@ -158,6 +170,10 @@ module Ferro
         #
         # Mirrors time's `Parsed::parse_component`
         # ([src/parsing/parsed.rs:594-615](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#594-615)).
+        #
+        # The gem copies `input` for the crate, and makes the String it returns
+        # from the part left, so the call takes memory in proportion to its
+        # length, and raises `NoMemoryError` when memory runs out for a copy.
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII

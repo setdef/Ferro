@@ -168,6 +168,39 @@ crate would not. ferro-time's cases:
   because deeper recursion would overflow the native stack, which Ruby
   cannot survive.
 
+## Running out of memory
+
+[ferro-arboard's design document](../../arboard/docs/contributors/design.md),
+"Running out of memory", has the designs that lost and why: patching the
+vendored magnus, copying into Rust and catching the failure, and
+formatting text with `format!`. This gem takes the same mechanism, so this
+section holds only what differs in ferro-time.
+
+`memory.rs` begins with ferro-rfd's functions, less the ones this gem
+doesn't call, and ends with its own.
+
+- **A parse copies its input once.** `Parsed`'s parse methods and each
+  type's `parse_with_defaults` take the caller's String and copy it with
+  `owned_bytes`, which reserves the Rust buffer time reads. They hand time
+  the copy and build what they return from it: time answers the rest of
+  the input as a slice of its argument, so the gem keeps the rest's length
+  and makes the Ruby String from the tail of the copy, with no second Rust
+  buffer. Borrowing the caller's String instead would save the copy and
+  put an `unsafe` block, with its own argument and test, at each of the
+  parse methods.
+- **`slice_bytes` borrows.** Ruby makes the slice from the bytes of the
+  String it is given (`binary_slice`), as `binary_copy` does, since the
+  result is a Ruby String and never needs a Rust buffer.
+- **The Ruby side copies once.** A `Literal` or `StringLiteral` keeps a
+  frozen copy of its String, made by `Native.binary_copy`, so that a later
+  change to the caller's String reaches nothing.
+
+time's own allocations stay time's.
+
+`test/test_out_of_memory.rb` runs each copy in a child that `MemoryLimit`
+(`tasks/memory_limit.rb`) holds to what it uses plus half the copy, or,
+for the String a parse returns, plus one and a half.
+
 ## Deprecated items
 
 The gem binds time's deprecated items and marks them one way throughout:

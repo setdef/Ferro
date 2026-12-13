@@ -159,6 +159,10 @@ module Ferro
       # changed. Mirrors time's `UtcDateTime::parse_with_defaults`
       # ([src/utc_date_time.rs:1221-1243](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1221-1243)).
       #
+      # The gem copies `input` for the crate, so the call takes memory in
+      # proportion to its length, and raises `NoMemoryError` when memory runs out
+      # for the copy.
+      #
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,

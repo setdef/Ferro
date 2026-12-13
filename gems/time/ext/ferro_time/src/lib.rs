@@ -9,7 +9,7 @@
 //! frozen. The functions that reach the crate live on `Ferro::Time::Native`,
 //! a private module; the Ruby methods call them.
 //!
-//! Three rules hold for every function:
+//! Four rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). The panics
@@ -24,6 +24,10 @@
 //!   "Nothing of Ruby's under a Url's lock").
 //! - Every call keeps the GVL: each is short CPU work or one system call,
 //!   too short for releasing and retaking the lock to pay off.
+//! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
+//!   every copy between a Ruby String or Array and Rust goes through
+//!   `memory.rs` (`gems/time/docs/contributors/design.md`, "Running out of
+//!   memory").
 
 mod calendar;
 mod clock;
@@ -42,6 +46,7 @@ mod iso8601;
 mod items;
 mod iter;
 mod macros;
+mod memory;
 mod offset;
 mod parsed;
 mod std_duration;
@@ -55,7 +60,7 @@ use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 
 use magnus::{
-    prelude::*, typed_data::Obj, Error, RClass, RModule, RString, Ruby, TypedData, Value,
+    prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby, TypedData, Value,
 };
 
 pub(crate) use failure::Failure;
@@ -175,8 +180,8 @@ pub(crate) const FEATURES: [(&str, bool); 1] = [("large-dates", cfg!(feature = "
 /// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
 /// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
 /// v4.0.10), so it copies any length.
-fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
-    ruby.str_from_slice(&bytes.to_bytes())
+fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
+    memory::binary_copy(ruby, bytes)
 }
 
 /// `Native.slice_bytes`: a new binary String with the `length` bytes of
@@ -186,28 +191,24 @@ fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
 /// fa7fcd4952). A range past the end of `bytes` is a `RangeError`, not a
 /// panic.
 fn slice_bytes(ruby: &Ruby, bytes: RString, start: usize, length: usize) -> Result<RString, Error> {
-    let bytes = bytes.to_bytes();
-    start
-        .checked_add(length)
-        .and_then(|end| bytes.get(start..end))
-        .map(|slice| ruby.str_from_slice(slice))
-        .ok_or_else(|| {
-            Error::new(
-                ruby.exception_range_error(),
-                "slice is past the end of the String",
-            )
-        })
+    memory::binary_slice(ruby, bytes, start, length)?.ok_or_else(|| {
+        Error::new(
+            ruby.exception_range_error(),
+            "slice is past the end of the String",
+        )
+    })
 }
 
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
 /// `Ferro::Time::FEATURES`.
-fn features() -> Vec<&'static str> {
-    FEATURES
+fn features(ruby: &Ruby) -> Result<RArray, Error> {
+    let built: Vec<&str> = FEATURES
         .iter()
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
-        .collect()
+        .collect();
+    memory::utf8_array(ruby, &built)
 }
 
 #[magnus::init]
