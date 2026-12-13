@@ -293,6 +293,14 @@ module Ferro
   # * `clone(freeze: false)` on a Position, SyntaxViolation, or
   #   ParseOptions, which cannot be unfrozen.
   # * Url#socket_addrs, given both a callable and a block, or neither.
+  # * FormUrlencoded::Serializer#append_pair, #append_key_only,
+  #   #extend_pairs, and #extend_keys_only, where the text they append to
+  #   a String target would make it 2**31 - 1 bytes or more and this Ruby's
+  #   Strings are 32 bits long (Windows with Ruby 4.0), with the message of
+  #   String#<<, `string sizes too big`. That is a difference Ruby forces:
+  #   Ruby 4.0 on Windows ends the process in String#<< when the result is
+  #   exactly 2**31 - 1 bytes, so the gem refuses that length as it refuses
+  #   a longer one, where Rust appends it. The target keeps what it held.
   #
   # An input the crate would panic on, refused first with Rust's message:
   #

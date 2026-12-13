@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, where String lengths are 32 bits, `FormUrlencoded::Serializer` appends to a String target that it would make `2**31 - 1` bytes or more by raising `ArgumentError`, "string sizes too big", as Ruby does for a longer String that shares nothing. A short target that an append made exactly `2**31 - 1` bytes, shared or not, ended the process.
+
 ## [0.17.0] - 2026-12-12
 
 ### Removed

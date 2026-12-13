@@ -134,10 +134,11 @@ module Ferro
           else
             tail = Native.form_serialize_tail(target.bytesize > start_position, operation, encodings)
             # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process
-            # in String#<< of a String of 2**31 - 1 bytes, its longest, that
-            # another String shares, even when it appends nothing. A target
-            # with nothing to append is only checked, as the check << makes is,
-            # for being frozen.
+            # in String#<< when the result would be 2**31 - 1 bytes, its
+            # longest, for a target that another String shares, and for a short
+            # one whether it is shared or not (setdef/Ferro#406), even when it
+            # appends nothing to a shared one. A target with nothing to append
+            # is only checked, as the check << makes is, for being frozen.
             tail.empty? ? target.replace(target) : append(target, tail)
           end
         end
@@ -145,16 +146,17 @@ module Ferro
         private def append(target, tail)
           # String#<<, after the check it makes of a String that shares
           # nothing: ArgumentError, with its message, where the result would
-          # be longer than this Ruby's Strings. On a String that another
-          # String shares, Ruby 4.0 on Windows ends the process before it
-          # makes that check. A result of 2 ** 31 bytes or more is too long
-          # only where lengths are 32 bits, which a request for a buffer of
-          # 2 ** 62 bytes, more than any machine has, shows by raising
+          # be longer than this Ruby's Strings. Where lengths are 32 bits, Ruby
+          # 4.0 on Windows ends the process before it makes that check for a
+          # result of 2**31 - 1 bytes, the longest it holds, so a result of
+          # that length is refused too. A result of 2**31 - 1 bytes or more is
+          # too long only where lengths are 32 bits, which a request for a
+          # buffer of 2**62 bytes, more than any machine has, shows by raising
           # RangeError at once, where wider lengths raise NoMemoryError, and
-          # neither allocates anything. (One of 2 ** 31 bytes answers the
-          # same, but where lengths are wider it costs 2 GiB that the
-          # process keeps until a garbage collection.)
-          if target.bytesize + tail.bytesize >= 2 ** 31
+          # neither allocates anything. (One of 2**31 bytes answers the same,
+          # but where lengths are wider it costs 2 GiB that the process keeps
+          # until a garbage collection.)
+          if target.bytesize + tail.bytesize >= (2 ** 31) - 1
             begin
               String.new(capacity: 2 ** 62)
             rescue RangeError

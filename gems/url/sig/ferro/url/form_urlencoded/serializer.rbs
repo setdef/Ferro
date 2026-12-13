@@ -469,9 +469,9 @@ module Ferro
         # calls after that are in place.
         private def write: (String target, operation operation, encodings? encodings) -> void
         # Appends `tail` to `target`, raising ArgumentError, as Ruby does for
-        # a String that shares nothing, where the result would be longer than
-        # this Ruby's Strings. Ruby 4.0 on Windows ends the process instead
-        # for a `target` of 2**31 - 1 bytes that another String shares.
+        # a String that shares nothing, where the result would be 2**31 - 1
+        # bytes or more and this Ruby's Strings are 32 bits long. Ruby 4.0 on
+        # Windows ends the process instead for a result of 2**31 - 1 bytes.
         private def append: (String target, String tail) -> void
         # Applies `operation` to a String that is not UTF-8 text, through the
         # native layer. The start counts the String's bytes, so it moves
