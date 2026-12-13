@@ -373,6 +373,23 @@ end
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [
   FerroGem.new(
+    short_name: "runtime",
+    name: "ferro-runtime",
+    crate: "ext/ferro_runtime",
+    extension: "lib/ferro/runtime/ferro_runtime",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Runtime",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/runtime"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/runtime"
+      # The extension loads only with the shared library and Rust's standard
+      # library beside it, and names the rustc that built them.
+      rustc = Ferro::Runtime::RUSTC
+      abort "the extension names no rustc: \#{rustc.inspect}" unless rustc.start_with?("rustc 1.")
+      puts "ferro-runtime \#{Ferro::Runtime::VERSION} loads its shared libraries, built by \#{rustc}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

@@ -1,0 +1,64 @@
+# SPDX-SnippetBegin
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-SnippetCopyrightText: 2021-2022 Ian Ker-Seymer
+# SPDX-SnippetComment: The names of the C functions in rb-sys 0.9.130's
+#   src/stable_api/compiled.c, in the order that file defines them.
+#
+# rb-sys's C fallbacks for Ruby's inline functions, which rb-sys compiles
+# for a Ruby it has no Rust implementation of, and which build.rs exports
+# from the shared library by name on Windows
+# (gems/runtime/docs/contributors/design.md, "rb-sys's C fallbacks").
+impl_rstring_len
+impl_rstring_ptr
+impl_rarray_len
+impl_rarray_const_ptr
+impl_rarray_aref
+impl_rarray_aset
+impl_rbasic_class
+impl_frozen_p
+impl_special_const_p
+impl_bignum_positive_p
+impl_bignum_negative_p
+impl_builtin_type
+impl_nil_p
+impl_fixnum_p
+impl_static_sym_p
+impl_flonum_p
+impl_immediate_p
+impl_rb_test
+impl_type_p
+impl_dynamic_sym_p
+impl_symbol_p
+impl_float_type_p
+impl_rb_type
+impl_integer_type_p
+impl_rstring_interned_p
+impl_thread_sleep
+impl_rtypeddata_p
+impl_rtypeddata_type
+impl_rtypeddata_get_data
+impl_id2sym
+impl_sym2id
+impl_fix2long
+impl_fix2ulong
+impl_long2fix
+impl_fixable
+impl_posfixable
+impl_num2long
+impl_num2ulong
+impl_long2num
+impl_ulong2num
+impl_rb_obj_write
+impl_rb_obj_written
+impl_fl_able
+impl_rstring_end
+impl_rdata_ptr
+impl_rb_obj_freeze
+impl_rb_obj_promoted
+impl_rb_obj_promoted_raw
+impl_num2dbl
+impl_dbl2num
+impl_rhash_size
+impl_rhash_empty_p
+impl_encoding_get
+# SPDX-SnippetEnd

@@ -7,6 +7,7 @@ source "https://rubygems.org"
 # as 4.0.22 and 4.1.0.beta2 do: an older one, such as 4.0.4, reads
 # Pathname::SEPARATOR_PAT, which Ruby 4.1.0-preview1 does not define, and
 # raises NameError there.
+gemspec path: "gems/runtime"
 gemspec path: "gems/arboard"
 gemspec path: "gems/rfd"
 gemspec path: "gems/notify_rust"
