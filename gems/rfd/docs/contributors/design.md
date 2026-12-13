@@ -91,6 +91,42 @@ is refused where `platform.rs` can tell, without creating the
 `NSApplication` that rfd's path creates before it panics, and caught
 by its text where it cannot.
 
+### Errors the gem raises where rfd does not
+
+rfd returns none of these. Each follows translation.md's error rule or
+a row of its table, as the list says, and the RDoc gives the Ruby
+caller's side.
+
+- `Future#value` on macOS's main thread, for a sheet that is still
+  pending, raises `ThreadError`: the sheet finishes in a completion
+  handler on that thread's run loop (`src/backend/macos/modal_future.rs:79-103`),
+  which cannot run while the thread waits, so the wait could never end.
+  This is the error rule's bullet for a wait that could never finish.
+  The message is the gem's, `WAIT_ON_MAIN` in `platform.rs`, and
+  `platform::refuse_wait` raises it before the wait starts.
+- A window number that no window of the app has, or a window without a
+  content view, raises `ArgumentError`. rfd never makes this lookup, since the
+  gem's number stands in for a pointer rfd would follow, so it follows
+  the translation row for a raw pointer the crate follows: the input is
+  refused where the crate would read through it. The class is the error
+  rule's for a wrong argument. The messages are the gem's, "no window of
+  this app has window number 42" and "window number 42 has no content
+  view" (`no_window` and `no_content_view` in `platform.rs`).
+- An `AppKitWindowHandle` looked up from a thread other than the main
+  one, while no `NSApplication` runs to reach the main thread through,
+  raises `ThreadError`, by the same bullet as the wait: nothing would
+  drain the main queue. The message is the gem's, `LOOKUP_OFF_MAIN` in
+  `platform.rs`.
+- Zero for a field that raw-window-handle holds as a `NonZero` integer
+  raises `RangeError`, from `set_parent` and from the handle's `debug`.
+  Rust's types cannot hold the value, so there is no crate error to
+  raise; the class is the one the translation table gives a standard
+  library error, `TryFromIntError`, and the message is `TryFromIntError`'s
+  text, which `handles::out_of_range` takes from std.
+
+The refused Wayland pair is under "Wayland", and the panics the gem
+refuses or catches are above.
+
 ## The GVL
 
 `gvl.rs` releases the GVL in two ways, and its module documentation
