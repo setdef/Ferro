@@ -157,6 +157,13 @@ const fn f32_of(value: f32) -> f32 {
     value
 }
 
+/// `Native.u16`: `value` as a `u16`, converted by magnus, which raises
+/// `RangeError` outside it: `MouseButton::Other`'s field (tao 0.38.0
+/// `src/event.rs:998-1003`).
+const fn u16_of(value: u16) -> u16 {
+    value
+}
+
 /// `Native.line_delta_debug`: tao's derived `Debug` text of
 /// `MouseScrollDelta::LineDelta(x, y)`, which prints each `f32` as Rust
 /// does.
@@ -361,6 +368,7 @@ pub fn define(native: magnus::RModule) -> Result<(), Error> {
         magnus::function!(control_flow_debug, 1),
     )?;
     native.define_singleton_method("f32", magnus::function!(f32_of, 1))?;
+    native.define_singleton_method("u16", magnus::function!(u16_of, 1))?;
     native.define_singleton_method("line_delta_debug", magnus::function!(line_delta_debug, 2))?;
     Ok(())
 }
@@ -368,6 +376,16 @@ pub fn define(native: magnus::RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{line_delta_debug, offset, INSTANT_ADDING};
+
+    /// The texts `lib/ferro/tao/mouse_button.rb` and `touch_phase.rb`
+    /// build in Ruby are tao's derived `Debug`.
+    #[test]
+    fn the_button_and_phase_texts_are_taos() {
+        use tao::event::{MouseButton, TouchPhase};
+        assert_eq!(format!("{:?}", MouseButton::Other(4)), "Other(4)");
+        assert_eq!(format!("{:?}", MouseButton::Middle), "Middle");
+        assert_eq!(format!("{:?}", TouchPhase::Cancelled), "Cancelled");
+    }
 
     /// The texts `lib/ferro/tao/mouse_scroll_delta.rb` builds in Ruby, and
     /// the `f32` text `line_delta_debug` writes, are tao's.

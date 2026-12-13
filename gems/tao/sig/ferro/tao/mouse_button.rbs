@@ -1,0 +1,155 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: MouseButton's docs from tao 0.38.0 src/event.rs:994-1003
+    #++
+
+    # Which button of a mouse went down or came up.
+    #
+    # A click means one thing with the left button and another with the
+    # right, and a mouse can have more buttons than those three. A
+    # window's mouse input event names the button with a MouseButton: one
+    # of three constants, or Other with the system's number for it.
+    #
+    # Describes a button of a mouse controller.
+    #
+    # Each value is frozen, and `dup` answers it itself, since tao's type
+    # is `Copy`. `==`, `eql?`, and `hash` compare by variant and number,
+    # as tao's derived `PartialEq`, `Eq`, and `Hash` do.
+    #
+    # tao's [`MouseButton`](https://docs.rs/tao/0.38.0/tao/event/enum.MouseButton.html)
+    # ([src/event.rs:994-1003](https://docs.rs/crate/tao/0.38.0/source/src/event.rs#994-1003)).
+    #
+    # ### Example
+    #
+    #     case button
+    #     in Ferro::Tao::MouseButton::Left then "primary"
+    #     in Ferro::Tao::MouseButton::Other[number] then "button #{number}"
+    #     else "another"
+    #     end
+    module MouseButton
+      @name: Symbol
+
+      # The left button.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Left.debug # => "Left"
+      Left: MouseButton
+
+      # The right button.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Right.debug # => "Right"
+      Right: MouseButton
+
+      # The middle button, often the wheel pressed down.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Middle.debug # => "Middle"
+      Middle: MouseButton
+
+      # Another button, by the number the system gives it, an Integer in
+      # tao's `u16` range, 0 to 65535.
+      #
+      # ### Examples
+      #
+      #     back = Ferro::Tao::MouseButton::Other.new(4)
+      #     back.debug # => "Other(4)"
+      #     back == Ferro::Tao::MouseButton::Other.new(4) # => true
+      #
+      #     Ferro::Tao::MouseButton::Other.new(65_536)
+      #     # raises RangeError
+      class Other
+        include Variants::Fields[[Integer]]
+        include MouseButton
+
+        # The variant holding `button`.
+        #
+        # button
+        # :   Integer, 0 to 65535. Another Integer raises `RangeError`, and
+        #     anything but an Integer `TypeError`.
+        def initialize: (Integer button) -> void
+
+        # The number, for pattern matching, as Rust's `Other(button)`
+        # pattern reads it.
+        #
+        # ### Example
+        #
+        #     back.deconstruct # => [4]
+        def deconstruct: () -> [Integer]
+
+        # The number, in an Array.
+        #
+        # ### Example
+        #
+        #     back.to_a # => [4]
+        def to_a: () -> [Integer]
+
+        # Whether `other` is an Other with the same number.
+        #
+        # ### Example
+        #
+        #     back == Ferro::Tao::MouseButton::Other.new(5) # => false
+        def ==: (Object other) -> bool
+
+        # Whether `other` is an Other with the same number, as #== answers,
+        # so equal values are one Hash key.
+        #
+        # ### Example
+        #
+        #     back.eql?(Ferro::Tao::MouseButton::Other.new(4)) # => true
+        def eql?: (Object other) -> bool
+
+        # A hash of the number, so equal values are one Hash key.
+        #
+        # ### Example
+        #
+        #     { back => 1 }[Ferro::Tao::MouseButton::Other.new(4)] # => 1
+        def hash: () -> Integer
+
+        # tao's derived `Debug` text.
+        #
+        # ### Example
+        #
+        #     back.debug # => "Other(4)"
+        def debug: () -> String
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Left.debug # => "Left"
+      def debug: () -> String
+
+      # The receiver, since tao's `MouseButton` is `Copy`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Left.dup.equal?(Ferro::Tao::MouseButton::Left) # => true
+      def dup: () -> self
+
+      # The receiver, since tao's `MouseButton` is `Copy`; `freeze: false`
+      # raises `ArgumentError`, as it does for an Integer.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::MouseButton::Left.clone.equal?(Ferro::Tao::MouseButton::Left) # => true
+      def clone: (?freeze: bool?) -> self
+    end
+  end
+end

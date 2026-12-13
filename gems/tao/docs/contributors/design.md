@@ -25,7 +25,7 @@ It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 variants of `Event` that need no window, the device events
 ("Device events"), the `dpi` module ("The dpi module"), and of the
 keyboard `KeyCode`, `NativeKeyCode`, `RawKeyEvent`, and `ModifiersState`
-("The keyboard"), and `MouseScrollDelta`. `EventLoop#run_return` raises
+("The keyboard"), `MouseScrollDelta`, `MouseButton`, and `TouchPhase`. `EventLoop#run_return` raises
 `NotImplementedError` when tao hands it `WindowEvent`,
 `RedrawRequested`, or `Opened`, since no Ruby class stands for them
 yet; the exception ends the loop as any other from the block does.

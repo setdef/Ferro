@@ -14,6 +14,7 @@ module Ferro
       def self.native_key_code_debug: (Symbol name, Integer code) -> String
       def self.u32: (Integer value) -> Integer
       def self.f32: (Float value) -> Float
+      def self.u16: (Integer value) -> Integer
       def self.line_delta_debug: (Float x, Float y) -> String
       def self.modifiers_state_debug: (Integer bits) -> String
       def self.modifiers_state_from_name: (String name) -> Integer?

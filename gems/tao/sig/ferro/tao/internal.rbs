@@ -180,6 +180,33 @@ module Ferro
       private def self.from_native: (raw raw) -> KeyCode
     end
 
+    module TouchPhase
+      class Value
+        include Variants::Unit
+        include TouchPhase
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      private def self.from_native: (Symbol name) -> TouchPhase
+    end
+
+    module MouseButton
+      class Value
+        include Variants::Unit
+        include MouseButton
+
+        private def self.new: (Symbol name) -> instance
+        def initialize: (Symbol name) -> void
+      end
+
+      # A unit variant's name, or `[:Other, button]`.
+      type raw = Symbol | [:Other, Integer]
+
+      private def self.from_native: (raw raw) -> MouseButton
+    end
+
     module MouseScrollDelta
       # The tagged Array the native layer gives for a scroll: the variant's
       # name and its two amounts, a PixelDelta's position's included.

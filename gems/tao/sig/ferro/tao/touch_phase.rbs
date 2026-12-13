@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: TouchPhase's docs from tao 0.38.0 src/event.rs:878-887
+    #++
+
+    # Where a touch, or a scroll on a touchpad, is in its course: begun,
+    # moving, ended, or canceled.
+    #
+    # A finger on a screen or a touchpad sends many events, and a program
+    # that tracks a gesture needs to know which one starts it and which
+    # one ends it. A window's touch and scroll events carry a TouchPhase
+    # for that.
+    #
+    # Describes touch-screen input state.
+    #
+    # Each variant is one frozen value, which `dup` answers itself, since
+    # tao's type is `Copy`, and `==`, `eql?`, and `hash` compare by
+    # variant, as tao's derived `PartialEq`, `Eq`, and `Hash` do.
+    #
+    # tao's [`TouchPhase`](https://docs.rs/tao/0.38.0/tao/event/enum.TouchPhase.html)
+    # ([src/event.rs:878-887](https://docs.rs/crate/tao/0.38.0/source/src/event.rs#878-887)).
+    #
+    # ### Example
+    #
+    #     Ferro::Tao::TouchPhase::Started.debug # => "Started"
+    module TouchPhase
+      @name: Symbol
+
+      # The touch began.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Started.debug # => "Started"
+      Started: TouchPhase
+
+      # The touch moved, or its pressure changed.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Moved.debug # => "Moved"
+      Moved: TouchPhase
+
+      # The finger was lifted.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Ended.debug # => "Ended"
+      Ended: TouchPhase
+
+      # The system stopped tracking the touch, such as when the window
+      # lost focus.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Cancelled.debug # => "Cancelled"
+      Cancelled: TouchPhase
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      # tao's `Debug` text.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Moved.debug # => "Moved"
+      def debug: () -> String
+
+      # The receiver, since tao's `TouchPhase` is `Copy`.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Moved.dup.equal?(Ferro::Tao::TouchPhase::Moved) # => true
+      def dup: () -> self
+
+      # The receiver, since tao's `TouchPhase` is `Copy`; `freeze: false`
+      # raises `ArgumentError`, as it does for an Integer.
+      #
+      # ### Example
+      #
+      #     Ferro::Tao::TouchPhase::Moved.clone.equal?(Ferro::Tao::TouchPhase::Moved) # => true
+      def clone: (?freeze: bool?) -> self
+    end
+  end
+end
