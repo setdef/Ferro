@@ -8,6 +8,10 @@
 require "test_helper"
 require "rbconfig"
 
+# SetExtLinux#wait exists on Linux only, so the file runs there and nowhere
+# else.
+return unless ClipboardSuite::PLATFORM == :linux
+
 # A write that waits (SetExtLinux#wait) serves the clipboard until another
 # program takes it, and arboard has no call that ends the wait. The gem runs
 # it on a thread of its own, so an interrupt and the process's exit end the
@@ -20,10 +24,6 @@ require "rbconfig"
 # the process's own exit, or the interrupt, can end it.
 class TestWaitingWrite < Minitest::Test
   include ClipboardSuite
-
-  def setup
-    skip_unless_platform(:linux)
-  end
 
   # How long a child has to exit once it is ready. Exiting takes a fraction
   # of a second; only a child that waits for the write reaches it.

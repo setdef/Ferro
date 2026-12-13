@@ -9,15 +9,15 @@ require "test_helper"
 require "io/wait"
 require "socket"
 
+# The gem defines LinuxClipboardKind and opens X11 or Wayland on Linux only,
+# so the file runs there and nowhere else.
+return unless ClipboardSuite::PLATFORM == :linux
+
 # The Linux values arboard compiles, and a clipboard with no display server
 # at all, which opens nothing. desktop/test_linux.rb has the selection and
 # wait tests ported from arboard.
 class TestLinux < Minitest::Test
   include ClipboardSuite
-
-  def setup
-    skip_unless_platform(:linux)
-  end
 
   private def kinds
     Ferro::Arboard::LinuxClipboardKind

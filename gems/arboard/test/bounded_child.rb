@@ -21,6 +21,12 @@ module BoundedChild
   # Seconds the child gets to print its crash report, after SIGSEGV.
   GRACE = 10
 
+  # Under `bundle exec` a Ruby child loads bundler/setup first, which takes half
+  # a second on an idle machine and longer beside the option sets' builds, past
+  # the two seconds these children get. They run only core Ruby, so they start
+  # without it.
+  RUBY_ALONE = { "RUBYOPT" => "--disable-gems" }.freeze
+
   # Runs +command+ and returns its exit status and its output. A child that
   # runs past +limit+ seconds gets a status of +nil+, and its output ends
   # with the report. Yields the child's process ID once it starts.

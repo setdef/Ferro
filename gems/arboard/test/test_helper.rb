@@ -228,12 +228,21 @@ module ClipboardSuite
     @clipboard ||= Ferro::Arboard::Clipboard.new
   end
 
-  # For a test of an item that exists on one platform only, such as
-  # SetExtWindows or the Linux selections, which the gem defines only there.
-  # A test of code shared by every platform passes the platform, or a table of
-  # what each does, as a value and runs everywhere, so it never skips.
-  private def skip_unless_platform(platform)
-    skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
+  # How many more calls released the lock while the block ran (gvl.rs
+  # RELEASES), counted by the private Clipboard#native_gvl_releases, a hook
+  # that exists only in the repository's build (the test-hooks feature,
+  # .agents/skills/bind-crate/SKILL.md, Test hooks). The block's result does
+  # not matter here, only its path: on X11 a read can find nothing when
+  # another test's clear lands late (Clipboard#clear), and it takes the same
+  # path either way.
+  private def releases
+    before = clipboard.__send__(:native_gvl_releases)
+    begin
+      yield
+    rescue Ferro::Arboard::Error::ContentNotAvailable
+      nil
+    end
+    clipboard.__send__(:native_gvl_releases) - before
   end
 
   # +path+ as arboard returns it from a file list. On Windows that is the

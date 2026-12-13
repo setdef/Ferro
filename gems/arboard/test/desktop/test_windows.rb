@@ -11,46 +11,48 @@ require "rbconfig"
 require "timeout"
 require "tmpdir"
 
-if ClipboardSuite::PLATFORM == :windows
-  require "fiddle/import"
+# The Windows exclusions and Windows' widest images exist on Windows only, so
+# the file runs there and nowhere else.
+return unless ClipboardSuite::PLATFORM == :windows
 
-  # The Win32 clipboard, read with Fiddle, for what arboard writes beside the
-  # contents and no arboard API reads back.
-  module Win32Clipboard
-    extend Fiddle::Importer
-    dlload "user32.dll", "kernel32.dll"
-    extern "unsigned int RegisterClipboardFormatW(void*)"
-    extern "int OpenClipboard(void*)"
-    extern "int CloseClipboard()"
-    extern "void* GetClipboardData(unsigned int)"
-    extern "void* GlobalLock(void*)"
-    extern "int GlobalUnlock(void*)"
-    extern "int GlobalMemoryStatusEx(void*)"
+require "fiddle/import"
 
-    # The bytes of memory a process can still commit (MEMORYSTATUSEX's
-    # ullAvailPageFile), which a request for more makes Rust abort on.
-    def self.available_commit
-      status = [64, 0, 0, 0, 0, 0, 0, 0, 0].pack("LLQ7")
-      pointer = Fiddle::Pointer[status]
-      GlobalMemoryStatusEx(pointer).nonzero? or raise "GlobalMemoryStatusEx failed"
-      pointer[0, 64].unpack("LLQ7")[5]
-    end
+# The Win32 clipboard, read with Fiddle, for what arboard writes beside the
+# contents and no arboard API reads back.
+module Win32Clipboard
+  extend Fiddle::Importer
+  dlload "user32.dll", "kernel32.dll"
+  extern "unsigned int RegisterClipboardFormatW(void*)"
+  extern "int OpenClipboard(void*)"
+  extern "int CloseClipboard()"
+  extern "void* GetClipboardData(unsigned int)"
+  extern "void* GlobalLock(void*)"
+  extern "int GlobalUnlock(void*)"
+  extern "int GlobalMemoryStatusEx(void*)"
 
-    # The DWORD the clipboard holds in the registered format +name+, or nil
-    # when it holds none.
-    def self.dword(name)
-      format = RegisterClipboardFormatW("#{name}\0".encode(Encoding::UTF_16LE))
-      OpenClipboard(nil).nonzero? or raise "OpenClipboard failed"
-      begin
-        memory = GetClipboardData(format)
-        return if memory.to_i.zero?
+  # The bytes of memory a process can still commit (MEMORYSTATUSEX's
+  # ullAvailPageFile), which a request for more makes Rust abort on.
+  def self.available_commit
+    status = [64, 0, 0, 0, 0, 0, 0, 0, 0].pack("LLQ7")
+    pointer = Fiddle::Pointer[status]
+    GlobalMemoryStatusEx(pointer).nonzero? or raise "GlobalMemoryStatusEx failed"
+    pointer[0, 64].unpack("LLQ7")[5]
+  end
 
-        value = Fiddle::Pointer.new(GlobalLock(memory).to_i)[0, 4].unpack1("L")
-        GlobalUnlock(memory)
-        value
-      ensure
-        CloseClipboard()
-      end
+  # The DWORD the clipboard holds in the registered format +name+, or nil
+  # when it holds none.
+  def self.dword(name)
+    format = RegisterClipboardFormatW("#{name}\0".encode(Encoding::UTF_16LE))
+    OpenClipboard(nil).nonzero? or raise "OpenClipboard failed"
+    begin
+      memory = GetClipboardData(format)
+      return if memory.to_i.zero?
+
+      value = Fiddle::Pointer.new(GlobalLock(memory).to_i)[0, 4].unpack1("L")
+      GlobalUnlock(memory)
+      value
+    ensure
+      CloseClipboard()
     end
   end
 end
@@ -61,10 +63,6 @@ end
 # chains and the write still lands.
 class TestWindows < Minitest::Test
   include ClipboardSuite
-
-  def setup
-    skip_unless_platform(:windows)
-  end
 
   def test_each_exclusion_chains_and_the_text_lands
     set = clipboard.set

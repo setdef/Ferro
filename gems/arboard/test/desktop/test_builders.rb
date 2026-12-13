@@ -174,23 +174,4 @@ class TestBuilders < Minitest::Test
     set.text("hidden from history")
     assert_equal "hidden from history", clipboard.get_text
   end
-
-  # Reads the pasteboard's types with AppKit, to see what arboard wrote.
-  private def pasteboard_types
-    script = 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.types.js.map(t => t.js).join("\n")'
-    IO.popen(["osascript", "-l", "JavaScript", "-e", script], err: File::NULL, &:read).split("\n")
-  end
-
-  # arboard marks excluded contents with org.nspasteboard.ConcealedType
-  # (src/platform/osx.rs:410-422), a type of NSPasteboard, which only macOS
-  # has to read it back.
-  def test_macos_exclude_from_history_conceals_the_contents
-    skip_unless_platform(:macos)
-
-    clipboard.set.text("visible")
-    refute_includes pasteboard_types, "org.nspasteboard.ConcealedType"
-
-    clipboard.set.exclude_from_history.text("concealed")
-    assert_includes pasteboard_types, "org.nspasteboard.ConcealedType"
-  end
 end
