@@ -409,7 +409,7 @@ class TestSetup < Minitest::Test
       "mise ls --missing",
       "mise install",
       "mise x -- rustup toolchain list",
-      "mise x -- rustup toolchain install 1.2.3-x86_64-pc-windows-gnu --profile minimal --component clippy --component rustfmt",
+      "mise x -- rustup toolchain install 1.2.3-x86_64-pc-windows-gnu --profile minimal --component clippy --component rustfmt --target x86_64-pc-windows-gnullvm",
       "mise x -- python -m pip show reuse",
       "mise x -- python -m pip install --quiet #{REUSE}",
       "mise x -- python -m pip show libclang",
@@ -441,7 +441,7 @@ class TestSetup < Minitest::Test
       "mise ls --missing",
       "mise install",
       "mise x -- rustup toolchain list",
-      "mise x -- rustup toolchain install 1.2.3-x86_64-pc-windows-gnu --profile minimal --component clippy --component rustfmt",
+      "mise x -- rustup toolchain install 1.2.3-x86_64-pc-windows-gnu --profile minimal --component clippy --component rustfmt --target x86_64-pc-windows-gnullvm",
       "mise x -- python -m pip show reuse",
       "mise x -- python -m pip install --quiet #{REUSE}",
       "mise x -- python -m pip show libclang",
@@ -462,8 +462,10 @@ class TestSetup < Minitest::Test
     toolchain = "1.2.3-x86_64-pc-windows-gnu"
     recorder.answer("mise ls --missing")
     recorder.answer("mise x -- rustup toolchain list", output: "stable-x86_64-pc-windows-msvc (default)\n#{toolchain}\n")
-    # As rustup prints them: a component's name and its target, no version.
-    components = %w[cargo clippy rust-mingw rust-std rustc rustfmt].map { |name| "#{name}-x86_64-pc-windows-gnu\n" }.join
+    # As rustup prints them: a component's name and its target, no version,
+    # and the gnullvm target's standard library beside the GNU target's.
+    gnu = %w[cargo clippy rust-mingw rust-std rustc rustfmt].map { |name| "#{name}-x86_64-pc-windows-gnu" }
+    components = [*gnu, "rust-std-x86_64-pc-windows-gnullvm"].map { |line| "#{line}\n" }.join
     recorder.answer("mise x -- rustup component list --installed --toolchain #{toolchain}", output: components)
     installed("reuse", "6.2.0")
     installed("libclang", "18.1.1")
@@ -497,6 +499,21 @@ class TestSetup < Minitest::Test
     refute_includes calls, "mise x -- ruby tasks/windows_ruby.rb build"
   end
 
+  # A toolchain installed without the gnullvm target's standard library,
+  # which ferro-runtime builds with, is installed again.
+  def test_on_windows_a_toolchain_without_the_gnullvm_standard_library_is_installed_again
+    as_windows
+    toolchain = "1.2.3-x86_64-pc-windows-gnu"
+    recorder.answer("mise x -- rustup toolchain list", output: "#{toolchain}\n")
+    components = %w[cargo clippy rust-std rustc rustfmt].map { |name| "#{name}-x86_64-pc-windows-gnu\n" }.join
+    recorder.answer("mise x -- rustup component list --installed --toolchain #{toolchain}", output: components)
+
+    run_setup(WINDOWS, "--gate", host_os: "mingw-ucrt")
+
+    assert_includes calls, "mise x -- rustup toolchain install #{toolchain} --profile minimal --component clippy " \
+      "--component rustfmt --target x86_64-pc-windows-gnullvm"
+  end
+
   # A toolchain installed without a component CI has is installed again.
   def test_on_windows_a_toolchain_that_lacks_a_component_is_installed_again
     as_windows
@@ -506,7 +523,7 @@ class TestSetup < Minitest::Test
 
     run_setup(WINDOWS, "--gate", host_os: "mingw-ucrt")
 
-    assert_includes calls, "mise x -- rustup toolchain install #{toolchain} --profile minimal --component clippy --component rustfmt"
+    assert_includes calls, "mise x -- rustup toolchain install #{toolchain} --profile minimal --component clippy --component rustfmt --target x86_64-pc-windows-gnullvm"
   end
 
   # ci.yml's toolchain step installs these components on every system.

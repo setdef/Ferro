@@ -179,11 +179,15 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      # On Windows, also the standard library of Rust's gnullvm target,
+      # which ferro-runtime builds for there (gems/runtime/docs/contributors/design.md,
+      # "One rustc").
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
           components: clippy, rustfmt
+          targets: ${{ runner.os == 'Windows' && 'x86_64-pc-windows-gnullvm' || '' }}
 
       # The extension links Ruby's headers through bindgen, so the compiled
       # dependencies differ by Ruby release as well as by OS.
@@ -231,8 +235,9 @@ jobs:
       #
       # Ruby on Windows, as setup installs it there: mise.toml's
       # RubyInstaller build of Ruby 4.0, which runs Ruby 4.0's gate and
-      # builds Ruby 4.1 for the other, and the MSYS2 that compiles gems for
-      # both, at mise.toml's pins, with the environment mise.toml sets
+      # builds Ruby 4.1 for the other, the MSYS2 that compiles gems for
+      # both, and llvm-mingw, whose clang links ferro-runtime for Rust's
+      # gnullvm target, at mise.toml's pins, with the environment mise.toml sets
       # (docs/contributors/design/setup.md, "The Ruby pins"). MISE_ENV=ruby40
       # lays mise.ruby40.toml over mise.toml for 4.0, which names no Ruby
       # 4.1. PATH holds the tools' own folders, not mise's shims, so
@@ -248,7 +253,7 @@ jobs:
           MISE_ENV: ${{ matrix.ruby == '4.0' && 'ruby40' || '' }}
         with:
           version: 2026.10.11
-          install_args: http:rubyinstaller http:msys2
+          install_args: http:rubyinstaller http:msys2 http:llvm-mingw
           cache: false
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
