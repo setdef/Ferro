@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The GTK backends are Linux's, and a build chooses one at install, so the file
+# runs for those builds and no others.
+return unless RfdSuite::PLATFORM == :linux && RfdSuite::FEATURES.intersect?(%w[gtk3 gtk4])
+
 # Real GTK dialogs, for a build that chose rfd's GTK3 or GTK4 backend at install
 # (gems/rfd/docs/contributors/design.md, "The GTK backends"). rfd runs GTK on a
 # thread of its own (src/backend/gtk3/utils.rs:17-50,
@@ -50,9 +54,8 @@ class TestGtkDialogs < Minitest::Test
   RUBY
 
   def setup
-    skip "rfd's GTK backends only; this extension was built with #{FEATURES.inspect}" unless
-      PLATFORM == :linux && FEATURES.intersect?(%w[gtk3 gtk4])
-    skip "no X display" unless ENV["DISPLAY"]
+    assert ENV["DISPLAY"], "the gate starts an X display for these tests (docs/contributors/design/gate.md, " \
+      '"The desktop tests"), and this process has none'
     @dir = Dir.mktmpdir("ferro-rfd-gtk")
   end
 
@@ -137,89 +140,83 @@ class TestGtkDialogs < Minitest::Test
   # GTK3's sync dialogs wait forever without a display, so the core suite
   # leaves them to these tests (SYNC_SHOWS_A_DIALOG); GTK4 raises without a
   # display, which the core suite checks.
-  private def skip_unless_gtk3
-    skip "GTK3 only; this extension was built with #{FEATURES.inspect}" unless FEATURES.include?("gtk3")
-  end
-
-  # A sync terminal method uses the dialog up (src/file_dialog.rs:144-201,
-  # src/message_dialog.rs:81-84), after it shows a real dialog here.
-  def test_a_sync_file_dialog_is_used_up_by_the_call_that_shows_it
-    skip_unless_gtk3
-    messages, answer = gtk(<<~RUBY)
-      done = false
-      closer = close_with_escape(-> { done })
-      subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd used up")
-      answer = subject.pick_file
-      done = true
-      closer.value
-      calls = %i[pick_file pick_files pick_folder pick_folders save_file debug]
-      messages = calls.map { |call| subject.public_send(call) rescue $!.message }
-      setters = [-> { subject.set_title("again") }, -> { subject.add_filter("text", ["txt"]) },
-        -> { subject.set_directory("d") }, -> { subject.set_file_name("f") }, -> { subject.dup.debug }]
-      [messages + setters.map { |call| call.call rescue $!.message }, answer]
-    RUBY
-
-    assert_nil answer
-    assert_equal ["Ferro::Rfd::FileDialog consumed by FileDialog#pick_file"], messages.uniq
-    assert_equal 11, messages.size
-  end
-
-  # A copy made before the terminal call is unused, as rfd's Clone is: it
-  # shows its own dialog.
-  def test_a_copy_made_first_shows_its_own_sync_file_dialog
-    skip_unless_gtk3
-    first, second = gtk(<<~RUBY)
-      subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd copy")
-      copy = subject.dup
-      answers = [subject, copy].map do |dialog|
+  if GTK3
+    # A sync terminal method uses the dialog up (src/file_dialog.rs:144-201,
+    # src/message_dialog.rs:81-84), after it shows a real dialog here.
+    def test_a_sync_file_dialog_is_used_up_by_the_call_that_shows_it
+      messages, answer = gtk(<<~RUBY)
         done = false
         closer = close_with_escape(-> { done })
-        answer = dialog.save_file
+        subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd used up")
+        answer = subject.pick_file
         done = true
         closer.value
-        answer
-      end
-      answers
-    RUBY
+        calls = %i[pick_file pick_files pick_folder pick_folders save_file debug]
+        messages = calls.map { |call| subject.public_send(call) rescue $!.message }
+        setters = [-> { subject.set_title("again") }, -> { subject.add_filter("text", ["txt"]) },
+          -> { subject.set_directory("d") }, -> { subject.set_file_name("f") }, -> { subject.dup.debug }]
+        [messages + setters.map { |call| call.call rescue $!.message }, answer]
+      RUBY
 
-    assert_nil first
-    assert_nil second
-  end
+      assert_nil answer
+      assert_equal ["Ferro::Rfd::FileDialog consumed by FileDialog#pick_file"], messages.uniq
+      assert_equal 11, messages.size
+    end
 
-  # A frozen dialog is not used up (docs/contributors/design/translation.md,
-  # the consumed-value row): it shows its dialog at each call.
-  def test_a_frozen_sync_file_dialog_shows_at_each_call
-    skip_unless_gtk3
-    first, second = gtk(<<~RUBY)
-      frozen = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd frozen").freeze
-      answers = 2.times.map do
+    # A copy made before the terminal call is unused, as rfd's Clone is: it
+    # shows its own dialog.
+    def test_a_copy_made_first_shows_its_own_sync_file_dialog
+      first, second = gtk(<<~RUBY)
+        subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd copy")
+        copy = subject.dup
+        answers = [subject, copy].map do |dialog|
+          done = false
+          closer = close_with_escape(-> { done })
+          answer = dialog.save_file
+          done = true
+          closer.value
+          answer
+        end
+        answers
+      RUBY
+
+      assert_nil first
+      assert_nil second
+    end
+
+    # A frozen dialog is not used up (docs/contributors/design/translation.md,
+    # the consumed-value row): it shows its dialog at each call.
+    def test_a_frozen_sync_file_dialog_shows_at_each_call
+      first, second = gtk(<<~RUBY)
+        frozen = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd frozen").freeze
+        answers = 2.times.map do
+          done = false
+          closer = close_with_escape(-> { done })
+          answer = frozen.save_file
+          done = true
+          [answer, closer.value]
+        end
+        answers
+      RUBY
+
+      assert_nil first[0]
+      assert_nil second[0]
+      assert_operator first[1], :>=, 1
+      assert_operator second[1], :>=, 1
+    end
+
+    def test_a_sync_message_is_used_up_by_the_call_that_shows_it
+      messages = gtk(<<~RUBY)
         done = false
         closer = close_with_escape(-> { done })
-        answer = frozen.save_file
+        subject = Ferro::Rfd::MessageDialog.new.set_title("ferro-rfd").set_description("Close me")
+        subject.show
         done = true
-        [answer, closer.value]
-      end
-      answers
-    RUBY
+        closer.value
+        %i[show debug].map { |call| subject.public_send(call) rescue $!.message }
+      RUBY
 
-    assert_nil first[0]
-    assert_nil second[0]
-    assert_operator first[1], :>=, 1
-    assert_operator second[1], :>=, 1
-  end
-
-  def test_a_sync_message_is_used_up_by_the_call_that_shows_it
-    skip_unless_gtk3
-    messages = gtk(<<~RUBY)
-      done = false
-      closer = close_with_escape(-> { done })
-      subject = Ferro::Rfd::MessageDialog.new.set_title("ferro-rfd").set_description("Close me")
-      subject.show
-      done = true
-      closer.value
-      %i[show debug].map { |call| subject.public_send(call) rescue $!.message }
-    RUBY
-
-    assert_equal ["Ferro::Rfd::MessageDialog consumed by MessageDialog#show"], messages.uniq
+      assert_equal ["Ferro::Rfd::MessageDialog consumed by MessageDialog#show"], messages.uniq
+    end
   end
 end

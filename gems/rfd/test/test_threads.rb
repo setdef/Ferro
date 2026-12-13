@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The refusals cover code that exists on macOS only, so the file runs there
+# and nowhere else.
+return unless RfdSuite::PLATFORM == :macos
+
 # On macOS, rfd panics when a dialog starts off the main thread while no
 # application runs its event loop, after creating the NSApplication from
 # that thread (src/backend/macos/utils.rs:20-31, modal_future.rs:104-119).
@@ -33,7 +37,6 @@ class TestThreads < Minitest::Test
   end
 
   def test_sync_dialogs_off_the_main_thread_raise_rfds_message
-    skip_unless_platform(:macos)
     calls = {
       pick_file: -> { Ferro::Rfd::FileDialog.new.pick_file },
       pick_folders: -> { Ferro::Rfd::FileDialog.new.pick_folders },
@@ -49,8 +52,6 @@ class TestThreads < Minitest::Test
   end
 
   def test_async_file_dialogs_off_the_main_thread_raise_rfds_message
-    skip_unless_platform(:macos)
-
     error = off_the_main_thread { assert_raises(ThreadError) { Ferro::Rfd::AsyncFileDialog.new.pick_file } }
     assert_equal FALLBACK, error.message
   end
@@ -60,7 +61,6 @@ class TestThreads < Minitest::Test
   # thread before it panics, and the refusal comes first. A child reads
   # AppKit's NSApp global, null until an application exists.
   def test_the_refusals_leave_no_application_behind
-    skip_unless_platform(:macos)
     app_exists, = in_child(<<~RUBY)
       require "fiddle"
       kit = Fiddle.dlopen("/System/Library/Frameworks/AppKit.framework/AppKit")

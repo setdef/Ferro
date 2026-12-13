@@ -111,14 +111,15 @@ class TestFileDialog < Minitest::Test
 
   # The native layer's terminal call refuses it too, so a call that
   # bypasses the builder cannot reach rfd, and its Debug shows it.
-  def test_the_native_layer_refuses_a_nul_byte_in_a_filter_with_the_portal
-    skip_unless_portal
-    native = Ferro::Rfd.const_get(:Native)
-    settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil, nil, nil]
+  if PORTAL
+    def test_the_native_layer_refuses_a_nul_byte_in_a_filter_with_the_portal
+      native = Ferro::Rfd.const_get(:Native)
+      settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil, nil, nil]
 
-    assert_includes native.file_dialog_debug(settings), 'Filter { name: "te\\0xt", extensions: ["txt"] }'
-    error = assert_raises(ArgumentError) { where_no_dialog_opens { native.file_dialog(:pick_file, settings) } }
-    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120, 116])", error.message
+      assert_includes native.file_dialog_debug(settings), 'Filter { name: "te\\0xt", extensions: ["txt"] }'
+      error = assert_raises(ArgumentError) { where_no_dialog_opens { native.file_dialog(:pick_file, settings) } }
+      assert_equal "called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120, 116])", error.message
+    end
   end
 
   # rfd's GTK3 backend unwraps CString::new on the title
@@ -150,12 +151,13 @@ class TestFileDialog < Minitest::Test
   # filter, a file name, or a directory it cannot convert
   # (dialog_ffi.rs:43-103), so those pass everywhere but the portal's
   # filters.
-  def test_gtk3_takes_a_nul_byte_everywhere_but_the_title
-    skip "rfd's GTK3 backend only; this extension was built with #{FEATURES.inspect}" unless GTK3
-    configured = dialog.add_filter("te\0xt", ["t\0xt"]).set_file_name("a\0b").set_format_label("f\0")
+  if GTK3
+    def test_gtk3_takes_a_nul_byte_everywhere_but_the_title
+      configured = dialog.add_filter("te\0xt", ["t\0xt"]).set_file_name("a\0b").set_format_label("f\0")
 
-    assert_includes configured.debug, 'Filter { name: "te\\0xt", extensions: ["t\\0xt"] }'
-    assert_includes configured.debug, 'file_name: Some("a\\0b")'
+      assert_includes configured.debug, 'Filter { name: "te\\0xt", extensions: ["t\\0xt"] }'
+      assert_includes configured.debug, 'file_name: Some("a\\0b")'
+    end
   end
 
   # rfd clears the directory for an empty path (src/file_dialog.rs:68-76).
@@ -207,21 +209,22 @@ class TestFileDialog < Minitest::Test
   # glib's text, which a Rust test pins. save_file asks whether the joined
   # path exists first and passes the name alone (gtk4.rs:171-184), so it
   # takes the byte, as every other build does.
-  def test_a_nul_byte_in_a_file_name_beside_a_directory_is_refused_only_under_gtk4
-    skip "rfd's GTK4 backend only; this extension was built with #{FEATURES.inspect}" unless GTK4
-    text = "Invalid path with NUL bytes: NulError(11, [47, 104, 111, 109, 101, 47, 97, 110, 97, 47, 97, 0, 98])"
-    [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].each do |builder|
-      named = -> { builder.new.set_directory("/home/ana").set_file_name("a\0b") }
-      assert_includes named.call.debug, 'file_name: Some("a\\0b")'
-      %i[pick_file pick_files pick_folder pick_folders].each do |call|
+  if GTK4
+    def test_a_nul_byte_in_a_file_name_beside_a_directory_is_refused_only_under_gtk4
+      text = "Invalid path with NUL bytes: NulError(11, [47, 104, 111, 109, 101, 47, 97, 110, 97, 47, 97, 0, 98])"
+      [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].each do |builder|
+        named = -> { builder.new.set_directory("/home/ana").set_file_name("a\0b") }
+        assert_includes named.call.debug, 'file_name: Some("a\\0b")'
+        %i[pick_file pick_files pick_folder pick_folders].each do |call|
+          subject = named.call
+          error = assert_raises(ArgumentError) { where_no_dialog_opens { subject.public_send(call) } }
+          assert_equal text, error.message
+        end
         subject = named.call
-        error = assert_raises(ArgumentError) { where_no_dialog_opens { subject.public_send(call) } }
-        assert_equal text, error.message
+        first_terminal_call { where_no_dialog_opens { subject.save_file } }
+        subject = builder.new.set_directory("").set_file_name("a\0b")
+        first_terminal_call { where_no_dialog_opens { subject.pick_file } }
       end
-      subject = named.call
-      first_terminal_call { where_no_dialog_opens { subject.save_file } }
-      subject = builder.new.set_directory("").set_file_name("a\0b")
-      first_terminal_call { where_no_dialog_opens { subject.pick_file } }
     end
   end
 

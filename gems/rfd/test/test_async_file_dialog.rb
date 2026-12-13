@@ -78,10 +78,13 @@ class TestAsyncFileDialog < Minitest::Test
     assert_includes shared.debug, 'title: Some("kept")'
   end
 
-  def test_a_nul_byte_in_a_filter_is_refused_where_rfd_panics
-    skip_unless_portal
-    subject = dialog.add_filter("te\0xt", ["txt"])
-    assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }
+  # Only the portal backend panics on a NUL byte in a filter, so only that
+  # build defines the test.
+  if PORTAL
+    def test_a_nul_byte_in_a_filter_is_refused_where_rfd_panics
+      subject = dialog.add_filter("te\0xt", ["txt"])
+      assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }
+    end
   end
 
   def test_inspect_stays_rubys

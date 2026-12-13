@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The lookup by number reaches AppKit, which only macOS has, so the file runs
+# there and nowhere else.
+return unless RfdSuite::PLATFORM == :macos
+
 # An AppKitWindowHandle names its window by number, and the gem looks the window
 # up on the main thread when the dialog runs
 # (gems/rfd/docs/contributors/design.md, "AppKit windows by number"). Each test
@@ -100,10 +104,6 @@ class TestAppkitParent < Minitest::Test
       "\#{error.class}: \#{error.message}"
     end
   RUBY
-
-  def setup
-    skip_unless_platform(:macos)
-  end
 
   def test_the_dialog_gets_the_windows_content_view_on_the_main_thread
     (debug, view, async_debug, handle_debug), = in_child(<<~RUBY)

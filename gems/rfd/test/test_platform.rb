@@ -29,22 +29,24 @@ class TestPlatform < Minitest::Test
   # then finds Xvfb opens a real dialog, and the process exits under it
   # and crashes. So the core suite, which opens no dialog, has no display
   # from the start (test/desktop's tests run apart, with one).
-  def test_the_core_suite_has_no_display_for_gtk3s_thread
-    skip "rfd's GTK3 backend only; this extension was built with #{FEATURES.inspect}" unless GTK3
-
-    assert_equal [nil, nil], [ENV["DISPLAY"], ENV["WAYLAND_DISPLAY"]]
+  if GTK3
+    def test_the_core_suite_has_no_display_for_gtk3s_thread
+      assert_equal [nil, nil], [ENV["DISPLAY"], ENV["WAYLAND_DISPLAY"]]
+    end
   end
 
   # The native layer refuses them elsewhere, so a call that bypasses the
-  # builder cannot reach a method rfd lacks.
-  def test_the_native_layer_refuses_the_macos_pickers_elsewhere
-    skip "macOS has them" if PLATFORM == :macos
-    native = Ferro::Rfd.const_get(:Native)
-    settings = [[], nil, nil, nil, nil, nil, nil, nil]
+  # builder cannot reach a method rfd lacks. On macOS the same call would show a
+  # dialog, so only the other systems define the test.
+  unless PLATFORM == :macos
+    def test_the_native_layer_refuses_the_macos_pickers_elsewhere
+      native = Ferro::Rfd.const_get(:Native)
+      settings = [[], nil, nil, nil, nil, nil, nil, nil]
 
-    MACOS_ONLY.each do |name|
-      error = assert_raises(ArgumentError) { native.file_dialog(name, settings) }
-      assert_equal "#{name} is not available on this platform", error.message
+      MACOS_ONLY.each do |name|
+        error = assert_raises(ArgumentError) { native.file_dialog(name, settings) }
+        assert_equal "#{name} is not available on this platform", error.message
+      end
     end
   end
 end

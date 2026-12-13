@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The dialogs are AppKit's, which only macOS has, so the file runs there and
+# nowhere else.
+return unless RfdSuite::PLATFORM == :macos
+
 # Real macOS dialogs that close themselves. While the dialog runs its modal
 # loop on the main thread, another Ruby thread asks AppKit, through Fiddle,
 # to run -[NSApplication abortModal] on the main thread, as rfd's dialog
@@ -97,10 +101,6 @@ class TestMacosDialogs < Minitest::Test
       end
     end
   RUBY
-
-  def setup
-    skip_unless_platform(:macos)
-  end
 
   # With a running app and a window, an AsyncFileDialog started on the main
   # thread begins a sheet and returns at once; the sheet finishes in a

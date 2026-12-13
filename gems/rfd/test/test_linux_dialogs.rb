@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The fake zenity stands in for the portal backend's fallback, which only a
+# Linux build without GTK has, so the file runs for that build and no other.
+return unless RfdSuite::PORTAL
+
 # Real Linux dialogs, answered by a stand-in for zenity.
 #
 # rfd's portal backend asks the XDG desktop portal over D-Bus and, when
@@ -52,7 +56,6 @@ class TestLinuxDialogs < Minitest::Test
   end
 
   def setup
-    skip_unless_portal
     @dir = Dir.mktmpdir("ferro-rfd", self.class.scratch)
     @bin = File.join(@dir, "bin")
     Dir.mkdir(@bin)

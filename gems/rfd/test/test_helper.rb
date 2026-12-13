@@ -58,14 +58,6 @@ module RfdSuite
   # the portal built with wayland (gems/rfd/docs/contributors/design.md, "Wayland").
   READS_WAYLAND = PORTAL && FEATURES.include?("wayland")
 
-  private def skip_unless_platform(platform)
-    skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
-  end
-
-  private def skip_unless_portal
-    skip "rfd's XDG portal backend only; this extension was built with #{FEATURES.inspect}" unless PORTAL
-  end
-
   # Whether this build's rfd runs GTK4, which raises Error without a display
   # (gems/rfd/docs/contributors/design.md, "The GTK backends").
   GTK4 = PLATFORM == :linux && FEATURES.include?("gtk4")
