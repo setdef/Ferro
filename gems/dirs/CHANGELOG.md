@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-dirs/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for a build of Ruby 4.1. A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists every crate in its extension with its license and copyright notices, among them option-ext 0.2.0, which is under the MPL-2.0. Other Rubies and systems install the source gem, as before.
+
 ### Changed
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.

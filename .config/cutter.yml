@@ -76,13 +76,25 @@ packages:
         before: 'gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v'
         after: '",'
       - path: gems/dirs/README.rdoc
-        before: 'shasum -a 256 ferro-dirs-'
-        after: '.gem'
+        before: 'releases/tag/ferro-dirs/v'
+        after: ']'
       - path: gems/dirs/README.rdoc
-        before: 'Get-FileHash ferro-dirs-'
-        after: '.gem'
+        before: 'sha256sum ferro-dirs-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'sha256sum ferro-dirs-'
+        after: '-aarch64-linux-gnu.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'shasum -a 256 ferro-dirs-'
+        after: '-arm64-darwin.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'certutil -hashfile ferro-dirs-'
+        after: '-x64-mingw-ucrt.gem SHA256'
       - path: gems/dirs/README.rdoc
         before: 'gem install ./ferro-dirs-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/dirs/README.rdoc
+        before: 'gem install --no-document ./ferro-dirs-'
         after: '.gem'
   - prefix: ferro-global_hotkey/
     changelog: gems/global_hotkey/CHANGELOG.md
