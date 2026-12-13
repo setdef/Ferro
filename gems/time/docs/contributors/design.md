@@ -108,10 +108,8 @@ fallback lexer, which tokenizes a String as rustc tokenizes a macro's
 input and prints tokens as rustc does in time-macros' messages, so the
 gem doesn't carry a lexer. `ferro.rs` runs each macro's entry point and
 reads the expansion back; the Ruby side builds the value through the
-constructors the gem binds. The repository holds time-macros as
-time's repository at the tag it was released from, with the change as
-`vendor/time.patch`, and a test fails when the submodule's time-macros
-is another version than the one time locks
+constructors the gem binds. The repository holds the patch as
+`vendor/time.patch` against time's tag
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "A crate patched in `vendor/`").
 

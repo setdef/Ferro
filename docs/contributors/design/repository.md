@@ -140,46 +140,17 @@ path dependency. The repository holds each such crate once, as a git
 submodule of the crate's repository at its release tag,
 `vendor/<submodule>`, with Ferro's change beside it as
 `vendor/<submodule>.patch`, so the change reads as one diff against the
-release. `vendor/patched_crates.rb` writes the patched crate into the
-`vendor/` folder of each gem that takes it, which git ignores and the
-gemspec lists: magnus into every gem's `vendor/magnus_<gem>`, and
-time-macros, a folder of time's repository, into ferro-time's
-`vendor/time_macros_time`. Its comments say how, and why each folder
-is named for its gem.
+release. `vendor/patched_crates.rb` writes each patched crate into the
+`vendor/` folder of each gem that takes it, and its comments say how and
+why each folder is named for its gem.
 
 Cargo reads a path package only from a folder, and an installed source
 gem compiles from its packaged files alone. So whatever builds a gem in
 a checkout writes the folder before Cargo runs, and every package
-includes it:
-
-- The Rakefile writes each gem's folders as it loads, since rb_sys's
-  extension task asks Cargo for each gem's metadata then. That covers
-  the gate and every rake, the pre-push hook's worktree for Ruby 4.0 and
-  each option set's worktree among them; a linked worktree reads the
-  submodule's commit from the main checkout, so it doesn't fetch it.
-- Bundler checks a git source out, with its submodules when the Gemfile
-  line says `submodules: true`, and builds the extension in that
-  checkout, so each gem's `extconf.rb` writes the gem's folders first.
-  Without `submodules: true`, `extconf.rb` stops and says the line needs
-  it. Bundler's copy of a git source in `vendor/cache` keeps the
-  submodule's files but no git folder, and Bundler installs from it
-  without git, so there the writer applies the patch to a copy of those
-  files in Ruby.
-- `gem install` of a source gem, and `gem pristine`, unpack the package,
-  which includes the folders, and `extconf.rb` writes nothing there,
-  since an installed gem has no checkout around it.
-- Each gemspec lists the patched crate's `Cargo.toml` whether or not the
-  folder exists, so `gem build` fails where nothing wrote it. The tasks
-  that build a gem in a worktree of another commit, the precompiled
-  build's and `Release#push!`, write the folders there first, and CI's
-  job that builds the source gems runs the writer before `gem build`.
-- A precompiled gem builds from the source gem.
-
-A gem's build runs the writer, so it is `MIT-0`, whatever license the
-gem has, where the rest of the tooling is `AGPL-3.0-or-later`. In a
-patch, the crate's lines keep the crate's license, and Ferro's lines are
-under the crate's license or `MIT-0`, so the crate's maintainers can
-take the change; `REUSE.toml` records both.
+includes it. Each place that does, among them the Rakefile, each gem's
+`extconf.rb` and gemspec, the tasks that build a gem in a worktree of
+another commit, and CI's job that builds the source gems, says so in a
+comment.
 
 Other ways were weighed. A copy of the patched crate committed in each
 gem's `vendor/` let a reader find the change only by diffing a copy
