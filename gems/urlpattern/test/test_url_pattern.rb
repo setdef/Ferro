@@ -115,6 +115,34 @@ class TestUrlPattern < Minitest::Test
     assert_equal "/a", Pattern.pathname(first)
   end
 
+  # A pattern holds the compiled pattern its components make, which no call
+  # can replace: the crate's `UrlPattern` has the eight components alone
+  # (src/lib.rs:290-300). The compiled value of another pattern is read
+  # from the instance variable, the one way to hold it, since no public
+  # method answers it.
+  def test_no_public_call_takes_a_compiled_pattern
+    parsed = pattern(pathname: "/a")
+    compiled = pattern(pathname: "/b").instance_variable_get(:@native)
+
+    [compiled, 1, nil].each do |native|
+      error = assert_raises(ArgumentError) { Pattern.new(**parsed.to_h, native:) }
+      assert_equal "unknown keyword: :native", error.message
+      error = assert_raises(ArgumentError) { parsed.with(native:) }
+      assert_equal "unknown keyword: :native", error.message
+    end
+    assert parsed.test(init_input(pathname: "/a"))
+    refute parsed.test(init_input(pathname: "/b"))
+  end
+
+  def test_a_changed_pattern_matches_by_its_new_components_and_a_parsed_one_by_its_own
+    parsed = pattern(pathname: "/a")
+    changed = parsed.with(pathname: pattern(pathname: "/b").pathname)
+
+    refute changed.test(init_input(pathname: "/a"))
+    assert changed.test(init_input(pathname: "/b"))
+    assert parsed.test(init_input(pathname: "/a"))
+  end
+
   def test_a_pattern_built_from_components_matches_as_the_parsed_one_does
     parsed = pattern(pathname: "/users/:id")
     built = Pattern.new(**parsed.to_h)

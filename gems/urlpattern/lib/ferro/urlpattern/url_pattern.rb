@@ -76,18 +76,29 @@ module Ferro
 
       def self.from_native(native, components)
         found = components.map { |parts| Component.__send__(:from_native, parts) }
-        new(native:, protocol: found.fetch(0), username: found.fetch(1), password: found.fetch(2), hostname: found.fetch(3), # steep:ignore UnexpectedKeywordArgument
+        # `new` takes the eight components alone, so no public call can give a
+        # pattern a compiled value other than the one its components make. A
+        # parse already holds that value, so it is set before `initialize`,
+        # which compiles only where none is set.
+        pattern = _ = allocate
+        pattern.__send__(:adopt, native)
+        pattern.__send__(:initialize, protocol: found.fetch(0), username: found.fetch(1), password: found.fetch(2), hostname: found.fetch(3),
           port: found.fetch(4), pathname: found.fetch(5), search: found.fetch(6), hash: found.fetch(7))
+        pattern
       end
       private_class_method :from_native
 
-      def initialize(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:, native: nil) # steep:ignore MethodParameterMismatch
+      def initialize(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:) # steep:ignore MethodParameterMismatch
         parts = [protocol, username, password, hostname, port, pathname, search, hash]
         parts.each do |value|
           raise TypeError, "wrong argument type #{value.class} (expected #{Component})" unless value.is_a?(Component)
         end
-        @native = native || Native.pattern_from(regexp_kind(parts), parts.map { |part| part.__send__(:to_native) })
-        super(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:) # steep:ignore UnexpectedKeywordArgument
+        @native ||= Native.pattern_from(regexp_kind(parts), parts.map { |part| part.__send__(:to_native) })
+        super
+      end
+
+      private def adopt(native)
+        @native = native
       end
 
       def has_regexp_groups

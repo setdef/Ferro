@@ -44,6 +44,15 @@ when a caller made the value by hand or with `with`. The native value is
 a cache: it changes nothing a caller can observe, since `exec` runs the
 crate's own `UrlPattern::exec` on a value built from the same fields.
 
+Because it is a cache, no public call takes it. `new` and `with` accept the
+eight components alone, as the crate's struct literal does, so a caller
+cannot give a pattern a compiled value its components did not make. A parse
+reaches the same `initialize` through a private path: `from_native`
+allocates the pattern, `adopt` sets the parse's native value, and
+`initialize` compiles one only where none is set. A keyword of `new` that
+carried the value in would have been public to every caller, and a second
+compile of what the parse already compiled would have cost every parse.
+
 ## What the table does not settle, as built
 
 | Construct | Built as | Why |

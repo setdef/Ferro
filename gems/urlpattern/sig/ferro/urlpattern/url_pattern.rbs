@@ -420,6 +420,8 @@ module Ferro
 
       private def regexps: () -> Array[Object?]
 
+      private def adopt: (Native::compiled native) -> void
+
       private def self.from_native: (Native::compiled native, Array[Native::component_parts] components) -> UrlPattern
 
       private def self.pattern_string_of: (Symbol name, UrlPattern pattern, ?Integer given) -> String
