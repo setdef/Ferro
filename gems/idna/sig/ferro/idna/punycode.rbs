@@ -111,6 +111,12 @@ module Ferro
       # `punycode::encode_str`
       # ([src/punycode.rs:318-330](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#318-330)).
       #
+      # Where String lengths are 32 bits (Windows with Ruby 4.0), `input` of
+      # 2**31 - 1 ASCII bytes, the longest String there, makes output of 2**31
+      # bytes, which no String there holds. The call raises ArgumentError,
+      # `negative string size (or size too big)`, the message Ruby gives for
+      # that size. That is a difference Ruby forces: Rust returns the output.
+      #
       # input
       # :   String, or an object with `to_str`: one label.
       #

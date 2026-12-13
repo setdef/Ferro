@@ -354,7 +354,10 @@ module Ferro
   #     Uts46::Uts46#process appends each piece as the crate writes it, so
   #     the refusal stops the crate, and the sink keeps the pieces before the
   #     one refused. Ferro::Idna::Idna's methods append once the crate has
-  #     run, and `out` keeps what it held.
+  #     run, and `out` keeps what it held. Also
+  #     `negative string size (or size too big)` from Punycode.encode_str,
+  #     when its output would be 2**31 bytes or more where String lengths are
+  #     32 bits.
   #
   # EncodingError
   # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds an
