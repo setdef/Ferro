@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `UrlPattern.new` and `#with` take only the eight components, and raise `ArgumentError` for a `native:` keyword, as for any unknown keyword. It was a hidden keyword that accepted any object as the pattern's compiled value, so a pattern could match by components other than its own.
+
 ### Fixed
 
-- `UrlPattern.new` and `#with` take only the eight components. A `native:` keyword that neither the signatures nor the crate have raises `ArgumentError`, as any unknown keyword does; it accepted any object as the pattern's compiled value, so a pattern could match by components other than its own.
 - `RegexSyntax::Rust.dup`, `.clone`, and a `Marshal` round trip answer the constant itself, as the crate's `Copy` for `RegexSyntax` has it. Each was a distinct, unfrozen value that was not `==` to the original.
 
 ## [0.2.0] - 2026-12-12
