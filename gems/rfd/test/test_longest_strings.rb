@@ -24,18 +24,21 @@ class TestLongestStrings < Minitest::Test
   # Runs +script+ in a fresh Ruby that finds the gem through its load
   # path, and returns the value its last expression writes as JSON. The
   # child reads its program from standard input, as in_child does, and a
-  # child still running after CHILD_LIMIT seconds is killed and the test fails.
+  # child still running after its limit is killed and the test fails.
   #
   # A child that holds gigabytes (+gigabytes+) takes the lock that keeps two
   # such children, in any gem's tests, from running at once
   # (tasks/test_watchdog.rb); one that holds megabytes does not wait for it.
+  # Its limit is the longer one the lock yields, since the load of the
+  # machine stretches its page faults (docs/contributors/design/gate.md,
+  # "Tests that hold gigabytes").
   private def in_long_child(script, gigabytes: false)
-    return run_long_child(script) unless gigabytes
+    return run_long_child(script, CHILD_LIMIT) unless gigabytes
 
-    TestWatchdog.exclusive_memory { run_long_child(script) }
+    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_long_child(script, limit) }
   end
 
-  private def run_long_child(script)
+  private def run_long_child(script, limit)
     child = <<~RUBY
       $LOAD_PATH.unshift(#{LIB.dump})
       require "ferro/rfd"
@@ -49,11 +52,11 @@ class TestLongestStrings < Minitest::Test
       stdin.close
       output = Thread.new { stdout.binmode.read }
       errors = Thread.new { stderr.read }
-      timed_out = !thread.join(CHILD_LIMIT)
+      timed_out = !thread.join(limit)
       Process.kill(:KILL, thread.pid) if timed_out
       answer = output.value
       messages = errors.value
-      flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{messages}" if timed_out
+      flunk "the child Ruby ran past #{limit} s and was killed: #{messages}" if timed_out
       raise "the child Ruby failed: #{messages}" unless thread.value.success?
 
       JSON.parse(answer)
