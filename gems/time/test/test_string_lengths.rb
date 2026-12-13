@@ -32,9 +32,10 @@ class TestStringLengths < Minitest::Test
 
   FD = T::FormatDescription
 
-  # Each child holds gigabytes (see the class comment).
+  # Each child holds gigabytes (see the class comment), so it runs under
+  # the longer limit the lock yields from the usual one.
   private def in_child(script, **)
-    TestWatchdog.exclusive_memory { super }
+    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| super(script, limit:, **) }
   end
 
   # The length each test passes.
