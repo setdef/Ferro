@@ -137,6 +137,9 @@ module Ferro
       # prints for it: the variant's name, and a custom set's labels in Rust's
       # quotes. `inspect` stays Ruby's.
       #
+      # The text takes memory as large as the labels of a custom set.
+      # When memory runs out for it, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)).
       #
@@ -171,7 +174,8 @@ module Ferro
 
         @fields: Array[String]
 
-        # Creates the set, labeled `ok`.
+        # Creates the set, labeled `ok`. It keeps a frozen copy of the label,
+        # and raises `NoMemoryError` when memory runs out for it.
         #
         # ok
         # :   String, the button's label, which may be empty. Anything else
@@ -239,7 +243,9 @@ module Ferro
 
         @fields: Array[String]
 
-        # Creates the set, labeled `ok` and `cancel`. Giving one label raises
+        # Creates the set, labeled `ok` and `cancel`. It keeps a frozen copy of
+        # each label, and raises `NoMemoryError` when memory runs out for one.
+        # Giving one label raises
         # `ArgumentError`, a label that is no String `TypeError`, and one whose
         # text does not convert to UTF-8 `EncodingError`.
         #
@@ -305,7 +311,9 @@ module Ferro
 
         @fields: Array[String]
 
-        # Creates the set, labeled `yes`, `no`, and `cancel`. A label that is
+        # Creates the set, labeled `yes`, `no`, and `cancel`. It keeps a frozen
+        # copy of each label, and raises `NoMemoryError` when memory runs out
+        # for one. A label that is
         # no String raises `TypeError`, and one whose text does not convert to
         # UTF-8 `EncodingError`.
         #

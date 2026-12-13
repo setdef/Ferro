@@ -119,6 +119,9 @@ module Ferro
       # Titles the dialog `text`. Returns the dialog. See
       # MessageDialog#set_title.
       #
+      # Costs what MessageDialog#set_title costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncMessageDialog::set_title`
       # ([src/message_dialog.rs:109-113](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#109-113)).
       #
@@ -132,6 +135,9 @@ module Ferro
       # Sets the message itself, `text`. Returns the dialog. See
       # MessageDialog#set_description.
       #
+      # Costs what MessageDialog#set_description costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncMessageDialog::set_description`
       # ([src/message_dialog.rs:115-121](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#115-121)).
       #
@@ -144,6 +150,9 @@ module Ferro
       def set_description: (String text) -> self
       # Chooses the buttons, a MessageButtons. Returns the dialog.
       # MessageButtons says what each set shows and answers.
+      #
+      # The labels of a set you chose cost what
+      # MessageDialog#set_title's text costs.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_buttons`
       # ([src/message_dialog.rs:123-132](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#123-132)).
@@ -190,6 +199,10 @@ module Ferro
       # dialog closed without a button and a custom set's buttons answer in
       # each Linux build.
       #
+      # Copies each text and label of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
+      #
       # Mirrors rfd's `AsyncMessageDialog::show`
       # ([src/message_dialog.rs:147-150](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#147-150)).
       #
@@ -206,6 +219,10 @@ module Ferro
       # It opens nothing. A used dialog raises `IOError`. On macOS, with an
       # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
       # does.
+      #
+      # The text takes memory as large as the options it shows, which
+      # grow with each text you set. When memory runs out for it, this
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)).

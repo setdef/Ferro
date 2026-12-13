@@ -132,6 +132,9 @@ class TestFileHandle < Minitest::Test
   end
 
   def test_write_takes_a_string
-    assert_raises(TypeError) { Ferro::Rfd::FileHandle.from(path).write(42) }
+    error = assert_raises(TypeError) { Ferro::Rfd::FileHandle.from(path).write(42) }
+    assert_equal "no implicit conversion of Integer into String", error.message
+    error = assert_raises(TypeError) { Ferro::Rfd::FileHandle.from(path).write(nil) }
+    assert_equal "no implicit conversion of nil into String", error.message
   end
 end

@@ -98,6 +98,9 @@ module Ferro
       # prints for it: the variant's name, or `Custom("Save")` with the label
       # in Rust's quotes. `inspect` stays Ruby's.
       #
+      # The text takes memory as large as a Custom's label. When memory
+      # runs out for it, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
       #
@@ -112,6 +115,9 @@ module Ferro
       # The result as rfd displays it: `"Yes"`, `"No"`, `"Ok"`, or
       # `"Cancel"`, or for a Custom, `Custom(` and the label and `)`, with no
       # quotes. Use it to log or show the answer.
+      #
+      # The text takes memory as large as a Custom's label. When memory
+      # runs out for it, this raises `NoMemoryError`.
       #
       # Mirrors rfd's `Display` for `MessageDialogResult`
       # ([src/message_dialog.rs:189-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#189-203)),
@@ -183,7 +189,8 @@ module Ferro
         @fields: Array[String]
 
         # Creates the result for the button labeled `label`, to compare with
-        # the result of a dialog.
+        # the result of a dialog. It keeps a frozen copy of the label, and
+        # raises `NoMemoryError` when memory runs out for it.
         #
         # label
         # :   String, which may be empty. Anything else raises `TypeError`

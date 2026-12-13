@@ -175,6 +175,11 @@ module Ferro
       #     ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80));
       #     other builds take it.
       #
+      # Takes memory as large as its text twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
+      #
       # Mirrors rfd's `MessageDialog::set_title`
       # ([src/message_dialog.rs:42-46](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#42-46)).
       #
@@ -192,6 +197,11 @@ module Ferro
       # :   String. Anything else raises `TypeError`, text that does not
       #     convert to UTF-8 `EncodingError`. In the GTK3 build a NUL byte
       #     makes #show raise `ArgumentError`, as in #set_title.
+      #
+      # Takes memory as large as its text twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's `MessageDialog::set_description`
       # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
@@ -213,6 +223,8 @@ module Ferro
       #     choose, such as `MessageButtons::OkCancelCustom.new("Save", "Discard")`.
       #     Anything else raises `TypeError`. In the GTK3 build, a label with a
       #     NUL byte makes #show raise `ArgumentError`, as in #set_title.
+      #
+      # The labels of a set you chose cost what #set_title's text costs.
       #
       # Mirrors rfd's `MessageDialog::set_buttons`
       # ([src/message_dialog.rs:56-65](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#56-65)).
@@ -270,6 +282,10 @@ module Ferro
       # the GTK4 build, which answer a close as the cancel button:
       # MessageButtons says which sets and answers.
       #
+      # Copies each text and label of the dialog for rfd, so the call
+      # takes memory as large as they are, and raises `NoMemoryError`
+      # when memory runs out for a copy.
+      #
       # Mirrors rfd's `MessageDialog::show`
       # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).
       #
@@ -303,6 +319,10 @@ module Ferro
       # It opens nothing. A used dialog raises `IOError`. On macOS, with an
       # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
       # does.
+      #
+      # The text takes memory as large as the options it shows, which
+      # grow with each text you set. When memory runs out for it, this
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)).

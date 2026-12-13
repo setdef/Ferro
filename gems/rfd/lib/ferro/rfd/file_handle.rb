@@ -46,7 +46,12 @@ module Ferro
       end
 
       def write(data)
-        Future.__send__(:new, Native.write(@path, Rfd.__send__(:bytes, data)))
+        string = String.try_convert(data)
+        raise TypeError, "no implicit conversion of #{data.nil? ? 'nil' : data.class} into String" unless string
+
+        # The native layer makes the one copy of the bytes, which the Future
+        # owns, before this returns.
+        Future.__send__(:new, Native.write(@path, string))
       end
 
       def debug

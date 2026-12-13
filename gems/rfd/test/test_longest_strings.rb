@@ -13,8 +13,8 @@ require "test_helper"
 # of a subclass, and String.new with an encoding on Ruby's master), and
 # Ruby 4.0 raises ArgumentError in String#freeze and String#-@ of one, so
 # the gem copies a caller's String in its native layer and freezes it
-# without them (longest_string_size, in test_helper.rb). Each test runs in
-# a child, since the fault ends the process, and the tests run one after
+# without them, and FileHandle#write copies it there too
+# (longest_string_size, in test_helper.rb). Each test runs in a child, since the fault ends the process, and the tests run one after
 # another. A child makes the one String of the test's length that it needs,
 # of zero bytes (long_string_source), and holds in memory the copies the
 # gem writes of it, 2 GiB each, so each test holds gigabytes.
@@ -61,18 +61,20 @@ class TestLongestStrings < Minitest::Test
   end
 
   { "binary" => 255, "utf8" => 97 }.each do |kind, byte|
-    # The bytes of a write are a frozen binary copy of the caller's String.
-    define_method("test_the_longest_#{kind}_string_is_written_as_frozen_binary_bytes") do
+    # FileHandle#write copies the caller's String, binary or text, in the
+    # native layer before it returns, since Ruby's own copies end the
+    # process for this length, and leaves the String as it was.
+    define_method("test_the_longest_#{kind}_string_is_copied_for_a_write") do
       size = longest_string_size
       answer = in_long_child(<<~RUBY, gigabytes: true)
+        require "tmpdir"
         source = #{long_string_source(size, byte, binary: kind == 'binary')}
         encoding = source.encoding
-        bytes = Ferro::Rfd.__send__(:bytes, source)
-        [bytes.bytesize, bytes.encoding == Encoding::BINARY, bytes.frozen?, bytes.equal?(source), bytes.getbyte(0), bytes.getbyte(#{size - 1}),
-         source.frozen?, source.encoding == encoding, source.bytesize]
+        future = Ferro::Rfd::FileHandle.from(File.join(Dir.tmpdir, "ferro-rfd-never-written")).write(source)
+        [future.class.name, source.frozen?, source.encoding == encoding, source.bytesize, source.getbyte(0), source.getbyte(#{size - 1})]
       RUBY
 
-      assert_equal [size, true, true, false, byte, byte, false, true, size], answer
+      assert_equal ["Ferro::Rfd::Future", false, true, size, byte, byte], answer
     end
   end
 

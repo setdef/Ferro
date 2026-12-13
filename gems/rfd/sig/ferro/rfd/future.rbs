@@ -115,6 +115,10 @@ module Ferro
       # frozen, which answers again, to every thread that waits on it ([the
       # Exceptions section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
+      # The String or Array it answers is made when #value returns, and when
+      # memory runs out for it, #value raises `NoMemoryError` and the Future
+      # is not used up: call #value again.
+      #
       # It blocks until the work finishes, with Ruby's global VM lock
       # released, and an interrupt ends the wait without ending the work, as
       # "Behavior", on Future, says. For a dialog that can be as long as the

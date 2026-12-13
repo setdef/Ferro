@@ -97,6 +97,9 @@ module Ferro
       # when that name is not valid UTF-8. On Windows a path that does not
       # convert to UTF-8 raises `EncodingError` instead (::from).
       #
+      # The String takes memory as large as the name. When memory runs
+      # out for it, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileHandle::file_name`
       # ([src/file_handle/native.rs:20-27](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#20-27)).
       #
@@ -145,6 +148,10 @@ module Ferro
       # Errno classes and to read in parts. On Windows, a path that does not
       # convert to UTF-8 raises `EncodingError` at once (::from).
       #
+      # Future#value holds the file twice for a moment, rfd's copy and the
+      # String it returns, and raises `NoMemoryError` when memory runs out for
+      # the String. What rfd allocates for the file is rfd's.
+      #
       # Mirrors rfd's `FileHandle::read`
       # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)),
       # an `async fn`, which returns a Rust future.
@@ -173,8 +180,11 @@ module Ferro
       #
       # data
       # :   String. Its bytes are written as they are, whatever its encoding;
-      #     the call copies them first, so a large String is held twice until
-      #     the write finishes. Anything else raises `TypeError` at once.
+      #     the call copies them once, into the buffer the Future holds, before
+      #     it returns, so a large String is held twice until the write
+      #     finishes, and a later change to your String reaches nothing. When
+      #     memory runs out for the copy, this raises `NoMemoryError`, and
+      #     nothing is written. Anything else raises `TypeError` at once.
       #
       # Mirrors rfd's `FileHandle::write`
       # ([src/file_handle/native.rs:60-82](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#60-82)),
@@ -201,6 +211,9 @@ module Ferro
       # prints for it: the path, in Rust's quotes. `inspect` stays Ruby's. On
       # Windows, a path that does not convert to UTF-8 raises
       # `EncodingError` (::from).
+      #
+      # The text takes memory as large as the path. When memory runs out
+      # for it, this raises `NoMemoryError`.
       #
       # Mirrors rfd's `impl Debug for FileHandle`
       # ([src/file_handle/native.rs:99-103](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#99-103)).

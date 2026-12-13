@@ -69,17 +69,6 @@ module Ferro
     end
     private_class_method :bool
 
-    def self.bytes(value) # :nodoc:
-      string = String.try_convert(value)
-      raise TypeError, "no implicit conversion of #{value.nil? ? 'nil' : value.class} into String" unless string
-
-      # See string: the native layer copies a String of 2**31 - 1 bytes where
-      # Ruby's own copies end the process, and Kernel#freeze freezes the copy
-      # without the resize that raises ArgumentError on Ruby 4.0.
-      Kernel.instance_method(:freeze).bind_call(Native.binary_copy(string))
-    end
-    private_class_method :bytes
-
     def self.filter(name, extensions) # :nodoc:
       list = Array.try_convert(extensions)
       raise TypeError, "no implicit conversion of #{extensions.class} into Array" unless list

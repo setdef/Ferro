@@ -183,8 +183,9 @@ module Ferro
   #
   # ## Exceptions
   #
-  # Every exception the gem raises is a StandardError of one of the classes
-  # this section lists, or Ractor::Error, as TypeError says. The entries of
+  # Every exception the gem raises is one of the classes this section lists,
+  # or Ractor::Error, as TypeError says. Each is a StandardError but
+  # NoMemoryError, which a bare `rescue` misses. The entries of
   # the four dialogs, FileHandle, and Future link here, and each method's
   # entry lists what it raises. An exception that reaches a call from
   # outside the gem keeps its class: Ctrl-C while a dialog is open raises
@@ -272,6 +273,19 @@ module Ferro
   #
   # FrozenError
   # :   A setter of a frozen dialog.
+  #
+  # NoMemoryError
+  # :   Memory ran out for a copy the gem makes of your data or for you: a
+  #     setter's frozen copy of its text or path, the copy a terminal
+  #     method makes of each text and path it hands to rfd, FileHandle#write's
+  #     copy of its bytes, the text of a `debug` method, or a String or Array
+  #     that a dialog, a FileHandle, or Future#value returns. The message is
+  #     Ruby's, `failed to allocate memory`, as for Ruby's own copies. A
+  #     dialog that raises it from a terminal method is used up, as for any
+  #     exception, and a Future that raises it from Future#value is not:
+  #     ask again. What rfd allocates itself, such as the whole file
+  #     FileHandle#read holds, is rfd's, and a Rust program meets it in the
+  #     same way.
   #
   # ThreadError
   # :   On macOS, a dialog started on a thread rfd cannot show it from, with
@@ -590,11 +604,6 @@ module Ferro
     # `value` if it is `true` or `false`; otherwise raises `TypeError`, as
     # Rust's type checker refuses anything but a `bool` where rfd takes one.
     private def self.bool: (Object value) -> bool
-    # A binary copy of `value`, a String (or one that converts implicitly),
-    # for a `&[u8]` argument; otherwise raises `TypeError` as #string
-    # does. The copy is never interned, so a large payload is not kept for the
-    # life of the process.
-    private def self.bytes: (Object value) -> String
     # A filter as the native layer takes it: its name and extensions, as
     # frozen Strings. Each extension becomes a String with `to_s`, as Rust's
     # `ToString` formats any value, and text that does not convert to UTF-8

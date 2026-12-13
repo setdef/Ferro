@@ -130,6 +130,9 @@ module Ferro
       # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)).
       # ferro-rfd lets no input from Ruby make rfd panic, on any thread.
       #
+      # Costs what FileDialog#add_filter costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncFileDialog::add_filter`
       # ([src/file_dialog.rs:220-235](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#220-235)).
       #
@@ -144,6 +147,9 @@ module Ferro
       # FileDialog#set_directory says what it takes and what an empty or
       # missing folder does.
       #
+      # Costs what FileDialog#set_directory costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncFileDialog::set_directory`
       # ([src/file_dialog.rs:237-244](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#237-244)).
       #
@@ -157,6 +163,9 @@ module Ferro
       # Suggests `file_name` as the file's name. Returns the dialog. See
       # FileDialog#set_file_name.
       #
+      # Costs what FileDialog#set_file_name costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncFileDialog::set_file_name`
       # ([src/file_dialog.rs:246-254](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#246-254)).
       #
@@ -169,6 +178,9 @@ module Ferro
       def set_file_name: (String file_name) -> self
       # Titles the dialog `title`. Returns the dialog. FileDialog#set_title
       # says where each system shows it.
+      #
+      # Costs what FileDialog#set_title costs, and raises
+      # `NoMemoryError` as it does.
       #
       # Mirrors rfd's `AsyncFileDialog::set_title`
       # ([src/file_dialog.rs:256-264](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#256-264)).
@@ -227,6 +239,9 @@ module Ferro
       # Labels the format menu of #save_file on macOS. Returns the dialog. See
       # FileDialog#set_format_label.
       #
+      # Costs what FileDialog#set_format_label costs, and raises
+      # `NoMemoryError` as it does.
+      #
       # Mirrors rfd's `AsyncFileDialog::set_format_label`
       # ([src/file_dialog.rs:296-302](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#296-302)).
       #
@@ -246,6 +261,10 @@ module Ferro
       # On Windows, a chosen name that is not valid UTF-16 makes Future#value
       # answer `nil`, as if the person canceled: rfd panics on the thread it
       # starts for the dialog, and Rust prints the panic to standard error.
+      #
+      # Copies each text and path of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_file`
       # ([src/file_dialog.rs:315-318](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#315-318)).
@@ -267,6 +286,10 @@ module Ferro
       # answer `nil`, as if the person canceled: rfd panics on the thread it
       # starts for the dialog, and Rust prints the panic to standard error.
       #
+      # Copies each text and path of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
+      #
       # Mirrors rfd's `AsyncFileDialog::pick_files`
       # ([src/file_dialog.rs:320-323](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#320-323)).
       #
@@ -287,6 +310,10 @@ module Ferro
       # answer `nil`, as if the person canceled: rfd panics on the thread it
       # starts for the dialog, and Rust prints the panic to standard error.
       #
+      # Copies each text and path of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
+      #
       # Mirrors rfd's `AsyncFileDialog::pick_folder`
       # ([src/file_dialog.rs:325-331](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#325-331)).
       #
@@ -305,6 +332,10 @@ module Ferro
       # On Windows, a chosen name that is not valid UTF-16 makes Future#value
       # answer `nil`, as if the person canceled: rfd panics on the thread it
       # starts for the dialog, and Rust prints the panic to standard error.
+      #
+      # Copies each text and path of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folders`
       # ([src/file_dialog.rs:333-339](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#333-339)).
@@ -328,6 +359,10 @@ module Ferro
       # answer `nil`, as if the person canceled: rfd panics on the thread it
       # starts for the dialog, and Rust prints the panic to standard error.
       #
+      # Copies each text and path of the dialog for rfd before it
+      # returns, so the call takes memory as large as they are, and
+      # raises `NoMemoryError` when memory runs out for a copy.
+      #
       # Mirrors rfd's `AsyncFileDialog::save_file`
       # ([src/file_dialog.rs:357-382](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#357-382)).
       #
@@ -344,6 +379,10 @@ module Ferro
       # It opens nothing. A used dialog raises `IOError`. On macOS, with an
       # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
       # does.
+      #
+      # The text takes memory as large as the options it shows, which
+      # grow with each text you set. When memory runs out for it, this
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)).

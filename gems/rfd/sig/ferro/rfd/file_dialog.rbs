@@ -167,6 +167,11 @@ module Ferro
       # 116])``; other builds take it ([the Exceptions section of
       # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
+      # Takes memory as large as its texts twice over: the setter keeps
+      # a frozen copy, and a terminal method copies it again for rfd.
+      # When memory runs out for a copy, the setter or the terminal
+      # method raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::add_filter`
       # ([src/file_dialog.rs:44-62](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#44-62)),
       # which takes any value Rust can format as text (`ToString`), as `to_s`
@@ -203,6 +208,11 @@ module Ferro
       #     Windows, where they go as UTF-8 text, a path that does not
       #     convert to UTF-8 raises `EncodingError`.
       #
+      # Takes memory as large as its path twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::set_directory`
       # ([src/file_dialog.rs:64-76](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#64-76)).
       #
@@ -230,6 +240,11 @@ module Ferro
       #     raise on the joined path, `Invalid path with NUL bytes:
       #     NulError(...)`; #save_file and the other builds take it.
       #
+      # Takes memory as large as its text twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::set_file_name`
       # ([src/file_dialog.rs:78-85](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#78-85)).
       #
@@ -255,6 +270,11 @@ module Ferro
       #     ([src/backend/gtk3/file_dialog/dialog_ffi.rs:26](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/file_dialog/dialog_ffi.rs#26));
       #     GTK4 ends the title at the NUL byte, and the other backends pass it
       #     on.
+      #
+      # Takes memory as large as its text twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's `FileDialog::set_title`
       # ([src/file_dialog.rs:87-94](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#87-94)).
@@ -363,6 +383,11 @@ module Ferro
       # :   String, which may be empty. Anything else raises `TypeError`, and
       #     text that does not convert to UTF-8 `EncodingError`.
       #
+      # Takes memory as large as its text twice over: the setter keeps a
+      # frozen copy, and a terminal method copies it again for rfd. When
+      # memory runs out for a copy, the setter or the terminal method
+      # raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::set_format_label`
       # ([src/file_dialog.rs:127-133](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#127-133)).
       #
@@ -384,6 +409,11 @@ module Ferro
       # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
       # that is not valid UTF-16. Also `nil` at once where no dialog
       # can open on Linux.
+      #
+      # Copies each text and path of the dialog for rfd, so the call
+      # takes memory as large as they are, and the path or paths it
+      # returns take memory as large as their names. When memory runs
+      # out for a copy, this raises `NoMemoryError`.
       #
       # Mirrors rfd's `FileDialog::pick_file`
       # ([src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)).
@@ -411,6 +441,11 @@ module Ferro
       # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
       # that is not valid UTF-16.
       #
+      # Copies each text and path of the dialog for rfd, so the call
+      # takes memory as large as they are, and the path or paths it
+      # returns take memory as large as their names. When memory runs
+      # out for a copy, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::pick_files`
       # ([src/file_dialog.rs:149-152](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#149-152)).
       #
@@ -435,6 +470,11 @@ module Ferro
       # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
       # that is not valid UTF-16.
       #
+      # Copies each text and path of the dialog for rfd, so the call
+      # takes memory as large as they are, and the path or paths it
+      # returns take memory as large as their names. When memory runs
+      # out for a copy, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::pick_folder`
       # ([src/file_dialog.rs:154-157](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#154-157)).
       #
@@ -456,6 +496,11 @@ module Ferro
       # Blocks until the dialog closes, uses the dialog up, and raises what
       # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
       # that is not valid UTF-16.
+      #
+      # Copies each text and path of the dialog for rfd, so the call
+      # takes memory as large as they are, and the path or paths it
+      # returns take memory as large as their names. When memory runs
+      # out for a copy, this raises `NoMemoryError`.
       #
       # Mirrors rfd's `FileDialog::pick_folders`
       # ([src/file_dialog.rs:159-162](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#159-162)).
@@ -489,6 +534,11 @@ module Ferro
       # *   Windows appends the chosen filter's extension to a name without
       #     one, and to a name with another one, as in `todo.md.txt`.
       #
+      # Copies each text and path of the dialog for rfd, so the call
+      # takes memory as large as they are, and the path or paths it
+      # returns take memory as large as their names. When memory runs
+      # out for a copy, this raises `NoMemoryError`.
+      #
       # Mirrors rfd's `FileDialog::save_file`
       # ([src/file_dialog.rs:180-201](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#180-201)).
       #
@@ -518,6 +568,10 @@ module Ferro
       # waits from another thread. Elsewhere a window number leads to no
       # view, so the text shows `parent: None` for an AppKitWindowHandle,
       # though a terminal method on Windows refuses it with `ArgumentError`.
+      #
+      # The text takes memory as large as the options it shows, which
+      # grow with each text you set. When memory runs out for it, this
+      # raises `NoMemoryError`.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/file_dialog.rs:19](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#19)).

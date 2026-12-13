@@ -9,26 +9,27 @@ use magnus::{Error, RString, Ruby, Value};
 use rfd::FileHandle;
 
 use crate::future::{Future, Output};
-use crate::{capture, path_from_ruby, settle};
+use crate::{capture, memory, path_from_ruby, settle};
 
 /// rfd's `FileHandle` for `path`, which rfd's `From<PathBuf>` makes under
 /// `catch_unwind`, as every call into rfd runs.
 fn handle(ruby: &Ruby, path: Value) -> Result<FileHandle, Error> {
-    let path = path_from_ruby(path)?;
+    let path = path_from_ruby(ruby, path)?;
     settle(ruby, capture(|| FileHandle::from(path)))
 }
 
 /// `Native.file_name`: rfd's `FileHandle::file_name`, empty when the last
 /// component is missing or not UTF-8 (`native.rs:20-27`).
-pub fn file_name(ruby: &Ruby, path: Value) -> Result<String, Error> {
+pub fn file_name(ruby: &Ruby, path: Value) -> Result<RString, Error> {
     let handle = handle(ruby, path)?;
-    settle(ruby, capture(|| handle.file_name()))
+    let name = settle(ruby, capture(|| handle.file_name()))?;
+    memory::utf8_str(ruby, &name)
 }
 
 /// `Native.file_handle_debug`: rfd's `Debug`, the path's (`native.rs:99-103`).
-pub fn debug(ruby: &Ruby, path: Value) -> Result<String, Error> {
+pub fn debug(ruby: &Ruby, path: Value) -> Result<RString, Error> {
     let handle = handle(ruby, path)?;
-    settle(ruby, capture(|| format!("{handle:?}")))
+    crate::debug_text(ruby, &handle)
 }
 
 /// `Native.read`: rfd's `FileHandle::read`, as a `Future` of the bytes
@@ -45,10 +46,14 @@ pub fn read(ruby: &Ruby, path: Value) -> Result<Future, Error> {
 }
 
 /// `Native.write`: rfd's `FileHandle::write`, as a `Future` that finishes
-/// once the bytes are written (`native.rs:60-82`).
+/// once the bytes are written (`native.rs:60-82`). The one copy of `data`
+/// is the buffer the future owns, made before this returns, so a later
+/// change to the caller's String reaches nothing, and none is made only to
+/// be read into another (`gems/rfd/docs/contributors/design.md`, "Running
+/// out of memory").
 pub fn write(ruby: &Ruby, path: Value, data: RString) -> Result<Future, Error> {
     let handle = handle(ruby, path)?;
-    let bytes = data.to_bytes().to_vec();
+    let bytes = memory::owned_bytes(ruby, data)?;
     Ok(Future::new(
         Box::pin(async move {
             let written = handle.write(&bytes).await;

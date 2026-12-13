@@ -21,27 +21,28 @@ use rfd::{
 
 use crate::future::{Future, Output};
 use crate::handles::{self, Parent, ParentSpec};
+use crate::memory;
 use crate::{capture, gvl, path_from_ruby, path_to_ruby, platform, settle, Panic};
 
 type ParentPair = (Option<RArray>, Option<RArray>);
 
 /// A file dialog's settings as the Ruby builder passes them.
 type FileArgs = (
-    Vec<(String, Vec<String>)>,
+    RArray,
     Option<Value>,
-    Option<String>,
-    Option<String>,
+    Option<RString>,
+    Option<RString>,
     Option<ParentPair>,
     Option<bool>,
     Option<bool>,
-    Option<String>,
+    Option<RString>,
 );
 
 /// A message dialog's settings as the Ruby builder passes them.
 type MessageArgs = (
     Symbol,
-    Option<String>,
-    Option<String>,
+    Option<RString>,
+    Option<RString>,
     RArray,
     Option<ParentPair>,
 );
@@ -164,17 +165,49 @@ fn refuse_path(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), E
 }
 
 /// `Native.check_string`: refuses text no Rust `String` can hold, as
-/// magnus refuses it when the dialog replays the text into rfd's
-/// `impl Into<String>` arguments, with the same `EncodingError`
-/// (magnus `RString::to_string`), so a setter refuses it before a
-/// terminal method uses the dialog up.
-pub fn check_string(text: RString) -> Result<(), Error> {
-    text.to_string().map(drop)
+/// `memory::owned_text` refuses it when the dialog replays the text into
+/// rfd's `impl Into<String>` arguments, with the same `EncodingError`, so
+/// a setter refuses it before a terminal method uses the dialog up. It
+/// copies nothing.
+pub fn check_string(ruby: &Ruby, text: RString) -> Result<(), Error> {
+    memory::check_text(ruby, text)
+}
+
+/// The text of the optional String `text`, owned by Rust.
+fn optional_text(ruby: &Ruby, text: Option<RString>) -> Result<Option<String>, Error> {
+    text.map(|text| memory::owned_text(ruby, text)).transpose()
+}
+
+/// The text of the String at `index` of `tuple`, owned by Rust.
+fn text_at(ruby: &Ruby, tuple: RArray, index: isize) -> Result<String, Error> {
+    memory::owned_text(ruby, tuple.entry::<RString>(index)?)
+}
+
+/// `position` as the index type magnus's `entry` takes.
+fn index(position: usize) -> isize {
+    isize::try_from(position).unwrap_or(isize::MAX)
+}
+
+/// The filters a Ruby builder kept, each its name and extensions, owned by
+/// Rust.
+fn filters(ruby: &Ruby, list: RArray) -> Result<Vec<(String, Vec<String>)>, Error> {
+    let mut filters = memory::list(ruby, list.len())?;
+    for position in 0..list.len() {
+        let filter = list.entry::<RArray>(index(position))?;
+        let name = text_at(ruby, filter, 0)?;
+        let extensions: RArray = filter.entry(1)?;
+        let mut owned = memory::list(ruby, extensions.len())?;
+        for at in 0..extensions.len() {
+            owned.push(text_at(ruby, extensions, index(at))?);
+        }
+        filters.push((name, owned));
+    }
+    Ok(filters)
 }
 
 fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
     let (
-        filters,
+        filters_list,
         directory,
         file_name,
         title,
@@ -184,14 +217,16 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
         format_label,
     ) = args;
     Ok(FileSettings {
-        filters,
-        directory: directory.map(path_from_ruby).transpose()?,
-        file_name,
-        title,
+        filters: filters(ruby, filters_list)?,
+        directory: directory
+            .map(|directory| path_from_ruby(ruby, directory))
+            .transpose()?,
+        file_name: optional_text(ruby, file_name)?,
+        title: optional_text(ruby, title)?,
         parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
         can_create_directories,
         show_hidden_files,
-        format_label,
+        format_label: optional_text(ruby, format_label)?,
     })
 }
 
@@ -218,19 +253,21 @@ fn refuse_file(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), E
 
 /// rfd's `FileDialog` with these settings and `parent`, the one
 /// `settings` describes, set through rfd's own setters
-/// (rfd `src/file_dialog.rs:37-134`).
-fn file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> FileDialog {
+/// (rfd `src/file_dialog.rs:37-134`). The settings move into rfd's setters,
+/// which take their text as `impl Into<String>`, so each text is copied
+/// from Ruby once.
+fn file_dialog_of(settings: FileSettings, parent: Option<&Parent>) -> FileDialog {
     let mut dialog = FileDialog::new();
-    for (name, extensions) in &settings.filters {
-        dialog = dialog.add_filter(name, extensions);
+    for (name, extensions) in settings.filters {
+        dialog = dialog.add_filter(name, &extensions);
     }
     if let Some(directory) = &settings.directory {
         dialog = dialog.set_directory(directory);
     }
-    if let Some(file_name) = &settings.file_name {
+    if let Some(file_name) = settings.file_name {
         dialog = dialog.set_file_name(file_name);
     }
-    if let Some(title) = &settings.title {
+    if let Some(title) = settings.title {
         dialog = dialog.set_title(title);
     }
     if let Some(parent) = parent {
@@ -242,26 +279,26 @@ fn file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> FileDialo
     if let Some(show) = settings.show_hidden_files {
         dialog = dialog.set_show_hidden_files(show);
     }
-    if let Some(label) = &settings.format_label {
+    if let Some(label) = settings.format_label {
         dialog = dialog.set_format_label(label);
     }
     dialog
 }
 
 /// rfd's `AsyncFileDialog` with these settings and `parent` (rfd
-/// `src/file_dialog.rs:214-303`).
-fn async_file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> AsyncFileDialog {
+/// `src/file_dialog.rs:214-303`), as `file_dialog_of` makes a `FileDialog`.
+fn async_file_dialog_of(settings: FileSettings, parent: Option<&Parent>) -> AsyncFileDialog {
     let mut dialog = AsyncFileDialog::new();
-    for (name, extensions) in &settings.filters {
-        dialog = dialog.add_filter(name, extensions);
+    for (name, extensions) in settings.filters {
+        dialog = dialog.add_filter(name, &extensions);
     }
     if let Some(directory) = &settings.directory {
         dialog = dialog.set_directory(directory);
     }
-    if let Some(file_name) = &settings.file_name {
+    if let Some(file_name) = settings.file_name {
         dialog = dialog.set_file_name(file_name);
     }
-    if let Some(title) = &settings.title {
+    if let Some(title) = settings.title {
         dialog = dialog.set_title(title);
     }
     if let Some(parent) = parent {
@@ -273,7 +310,7 @@ fn async_file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> Asy
     if let Some(show) = settings.show_hidden_files {
         dialog = dialog.set_show_hidden_files(show);
     }
-    if let Some(label) = &settings.format_label {
+    if let Some(label) = settings.format_label {
         dialog = dialog.set_format_label(label);
     }
     dialog
@@ -307,20 +344,22 @@ pub fn describe<T: Send>(
 
 /// `Native.file_dialog_debug`: rfd's `Debug` of the `FileDialog`
 /// (`docs/contributors/design/translation.md`, the `Debug` row).
-pub fn file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<String, Error> {
+pub fn file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<RString, Error> {
     let settings = file_settings(ruby, args)?;
-    describe(ruby, settings.parent, move |parent| {
-        format!("{:?}", file_dialog_of(&settings, parent))
-    })
+    let parent = settings.parent;
+    let dialog = describe(ruby, parent, move |parent| file_dialog_of(settings, parent))?;
+    crate::debug_text(ruby, &dialog)
 }
 
 /// `Native.async_file_dialog_debug`: rfd's `Debug` of the
 /// `AsyncFileDialog`.
-pub fn async_file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<String, Error> {
+pub fn async_file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<RString, Error> {
     let settings = file_settings(ruby, args)?;
-    describe(ruby, settings.parent, move |parent| {
-        format!("{:?}", async_file_dialog_of(&settings, parent))
-    })
+    let parent = settings.parent;
+    let dialog = describe(ruby, parent, move |parent| {
+        async_file_dialog_of(settings, parent)
+    })?;
+    crate::debug_text(ruby, &dialog)
 }
 
 /// A terminal call of a file dialog.
@@ -389,20 +428,14 @@ impl Picked {
         }
     }
 
-    fn into_ruby(self, ruby: &Ruby) -> Value {
-        match self {
-            Self::One(path) => path.map_or_else(
-                || ruby.qnil().as_value(),
-                |path| path_to_ruby(ruby, &path).as_value(),
-            ),
-            Self::Many(paths) => paths.map_or_else(
-                || ruby.qnil().as_value(),
-                |paths| {
-                    ruby.ary_from_iter(paths.iter().map(|path| path_to_ruby(ruby, path)))
-                        .as_value()
-                },
-            ),
-        }
+    fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
+        Ok(match self {
+            Self::One(None) | Self::Many(None) => ruby.qnil().as_value(),
+            Self::One(Some(path)) => path_to_ruby(ruby, &path)?.as_value(),
+            Self::Many(Some(paths)) => {
+                memory::path_array(ruby, paths.iter().map(PathBuf::as_path))?.as_value()
+            }
+        })
     }
 }
 
@@ -441,9 +474,9 @@ pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Err
     refuse_file(ruby, op, &settings)?;
     let parent = settings.parent;
     let picked = show(ruby, parent, move |parent| {
-        Picked::run(op, file_dialog_of(&settings, parent))
+        Picked::run(op, file_dialog_of(settings, parent))
     })?;
-    Ok(picked.into_ruby(ruby))
+    picked.into_ruby(ruby)
 }
 
 /// Starts rfd's future for `op` (rfd `src/file_dialog.rs:314-383`). The
@@ -491,7 +524,7 @@ pub fn async_file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Futu
     refuse(ruby, platform::refuse_async(true))?;
     let parent = settings.parent;
     let pending = make(ruby, parent, move |parent| {
-        start(op, async_file_dialog_of(&settings, parent))
+        start(op, async_file_dialog_of(settings, parent))
     })?;
     Ok(Future::new(pending, platform::needs_main_loop(true)))
 }
@@ -521,7 +554,7 @@ fn level(ruby: &Ruby, name: Symbol) -> Result<MessageLevel, Error> {
 /// and the like (rfd `src/message_dialog.rs:161-177`).
 fn buttons(ruby: &Ruby, tuple: RArray) -> Result<MessageButtons, Error> {
     let tag: Symbol = tuple.entry(0)?;
-    let text = |index| tuple.entry::<String>(index);
+    let text = |at| text_at(ruby, tuple, at);
     match tag.name()?.as_ref() {
         "Ok" => Ok(MessageButtons::Ok),
         "OkCancel" => Ok(MessageButtons::OkCancel),
@@ -559,8 +592,8 @@ fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, E
     let buttons = buttons(ruby, buttons_tuple)?;
     Ok(MessageSettings {
         level: level(ruby, level_name)?,
-        title,
-        description,
+        title: optional_text(ruby, title)?,
+        description: optional_text(ruby, description)?,
         buttons,
         parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
     })
@@ -588,15 +621,16 @@ fn refuse_message(ruby: &Ruby, settings: &MessageSettings) -> Result<(), Error> 
 }
 
 /// rfd's `MessageDialog` with these settings and `parent` (rfd
-/// `src/message_dialog.rs:28-80`).
-fn message_dialog_of(settings: &MessageSettings, parent: Option<&Parent>) -> MessageDialog {
+/// `src/message_dialog.rs:28-80`). The settings move into rfd's setters, as
+/// `file_dialog_of` moves a file dialog's.
+fn message_dialog_of(settings: MessageSettings, parent: Option<&Parent>) -> MessageDialog {
     let mut dialog = MessageDialog::new()
         .set_level(settings.level)
-        .set_buttons(settings.buttons.clone());
-    if let Some(title) = &settings.title {
+        .set_buttons(settings.buttons);
+    if let Some(title) = settings.title {
         dialog = dialog.set_title(title);
     }
-    if let Some(description) = &settings.description {
+    if let Some(description) = settings.description {
         dialog = dialog.set_description(description);
     }
     if let Some(parent) = parent {
@@ -608,16 +642,16 @@ fn message_dialog_of(settings: &MessageSettings, parent: Option<&Parent>) -> Mes
 /// rfd's `AsyncMessageDialog` with these settings and `parent` (rfd
 /// `src/message_dialog.rs:95-145`).
 fn async_message_dialog_of(
-    settings: &MessageSettings,
+    settings: MessageSettings,
     parent: Option<&Parent>,
 ) -> AsyncMessageDialog {
     let mut dialog = AsyncMessageDialog::new()
         .set_level(settings.level)
-        .set_buttons(settings.buttons.clone());
-    if let Some(title) = &settings.title {
+        .set_buttons(settings.buttons);
+    if let Some(title) = settings.title {
         dialog = dialog.set_title(title);
     }
-    if let Some(description) = &settings.description {
+    if let Some(description) = settings.description {
         dialog = dialog.set_description(description);
     }
     if let Some(parent) = parent {
@@ -627,27 +661,31 @@ fn async_message_dialog_of(
 }
 
 /// `Native.message_dialog_debug`: rfd's `Debug` of the `MessageDialog`.
-pub fn message_dialog_debug(ruby: &Ruby, args: MessageArgs) -> Result<String, Error> {
+pub fn message_dialog_debug(ruby: &Ruby, args: MessageArgs) -> Result<RString, Error> {
     let settings = message_settings(ruby, args)?;
-    describe(ruby, settings.parent, move |parent| {
-        format!("{:?}", message_dialog_of(&settings, parent))
-    })
+    let parent = settings.parent;
+    let dialog = describe(ruby, parent, move |parent| {
+        message_dialog_of(settings, parent)
+    })?;
+    crate::debug_text(ruby, &dialog)
 }
 
 /// `Native.async_message_dialog_debug`: rfd's `Debug` of the
 /// `AsyncMessageDialog`.
-pub fn async_message_dialog_debug(ruby: &Ruby, args: MessageArgs) -> Result<String, Error> {
+pub fn async_message_dialog_debug(ruby: &Ruby, args: MessageArgs) -> Result<RString, Error> {
     let settings = message_settings(ruby, args)?;
-    describe(ruby, settings.parent, move |parent| {
-        format!("{:?}", async_message_dialog_of(&settings, parent))
-    })
+    let parent = settings.parent;
+    let dialog = describe(ruby, parent, move |parent| {
+        async_message_dialog_of(settings, parent)
+    })?;
+    crate::debug_text(ruby, &dialog)
 }
 
 /// `Native.message_level_debug`: rfd's derived `Debug` of the level
 /// `name` names (rfd `src/message_dialog.rs:153`).
-pub fn message_level_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
+pub fn message_level_debug(ruby: &Ruby, name: Symbol) -> Result<RString, Error> {
     let level = level(ruby, name)?;
-    settle(ruby, capture(|| format!("{level:?}")))
+    crate::debug_text(ruby, &level)
 }
 
 /// `Native.message_level_to_i`: `MessageLevel::Warning as i32`, the
@@ -660,9 +698,9 @@ pub fn message_level_to_i(ruby: &Ruby, name: Symbol) -> Result<i32, Error> {
 
 /// `Native.message_buttons_debug`: rfd's derived `Debug` of the buttons a
 /// tagged Array names (rfd `src/message_dialog.rs:161`).
-pub fn message_buttons_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+pub fn message_buttons_debug(ruby: &Ruby, tuple: RArray) -> Result<RString, Error> {
     let buttons = buttons(ruby, tuple)?;
-    settle(ruby, capture(|| format!("{buttons:?}")))
+    crate::debug_text(ruby, &buttons)
 }
 
 /// The result a tagged Array names: `[:Yes]`, or `[:Custom, text]`
@@ -674,7 +712,7 @@ fn result_from_ruby(ruby: &Ruby, tuple: RArray) -> Result<MessageDialogResult, E
         "No" => Ok(MessageDialogResult::No),
         "Ok" => Ok(MessageDialogResult::Ok),
         "Cancel" => Ok(MessageDialogResult::Cancel),
-        "Custom" => Ok(MessageDialogResult::Custom(tuple.entry(1)?)),
+        "Custom" => Ok(MessageDialogResult::Custom(text_at(ruby, tuple, 1)?)),
         other => Err(Error::new(
             ruby.exception_arg_error(),
             format!("unknown MessageDialogResult {other}"),
@@ -684,31 +722,36 @@ fn result_from_ruby(ruby: &Ruby, tuple: RArray) -> Result<MessageDialogResult, E
 
 /// `Native.message_dialog_result_debug`: rfd's derived `Debug` of the
 /// result a tagged Array names (rfd `src/message_dialog.rs:179`).
-pub fn message_dialog_result_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+pub fn message_dialog_result_debug(ruby: &Ruby, tuple: RArray) -> Result<RString, Error> {
     let result = result_from_ruby(ruby, tuple)?;
-    settle(ruby, capture(|| format!("{result:?}")))
+    crate::debug_text(ruby, &result)
 }
 
 /// `Native.message_dialog_result_display`: rfd's `Display` of the result
 /// a tagged Array names (rfd `src/message_dialog.rs:189-203`), which is
 /// `MessageDialogResult#to_s`, formatted by rfd so it cannot drift from
 /// it.
-pub fn message_dialog_result_display(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+pub fn message_dialog_result_display(ruby: &Ruby, tuple: RArray) -> Result<RString, Error> {
     let result = result_from_ruby(ruby, tuple)?;
-    settle(ruby, capture(|| result.to_string()))
+    crate::display_text(ruby, &result)
 }
 
 /// A result as Ruby rebuilds it: `[:Yes]`, or `[:Custom, text]` (rfd
 /// `src/message_dialog.rs:179-187`).
-pub fn result_to_ruby(ruby: &Ruby, result: MessageDialogResult) -> RArray {
-    let tag = |name: &str| ruby.to_symbol(name).as_value();
-    match result {
-        MessageDialogResult::Yes => ruby.ary_new_from_values(&[tag("Yes")]),
-        MessageDialogResult::No => ruby.ary_new_from_values(&[tag("No")]),
-        MessageDialogResult::Ok => ruby.ary_new_from_values(&[tag("Ok")]),
-        MessageDialogResult::Cancel => ruby.ary_new_from_values(&[tag("Cancel")]),
-        MessageDialogResult::Custom(text) => {
-            ruby.ary_new_from_values(&[tag("Custom"), ruby.str_new(&text).as_value()])
+pub fn result_to_ruby(ruby: &Ruby, result: &MessageDialogResult) -> Result<RArray, Error> {
+    let (name, label) = match result {
+        MessageDialogResult::Yes => ("Yes", None),
+        MessageDialogResult::No => ("No", None),
+        MessageDialogResult::Ok => ("Ok", None),
+        MessageDialogResult::Cancel => ("Cancel", None),
+        MessageDialogResult::Custom(text) => ("Custom", Some(text)),
+    };
+    let tag = memory::symbol(ruby, name)?.as_value();
+    match label {
+        None => memory::array(ruby, &[tag]),
+        Some(text) => {
+            let text = memory::utf8_str(ruby, text)?;
+            memory::array(ruby, &[tag, text.as_value()])
         }
     }
 }
@@ -720,9 +763,9 @@ pub fn message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<RArray, Error> {
     refuse_message(ruby, &settings)?;
     let parent = settings.parent;
     let result = show(ruby, parent, move |parent| {
-        message_dialog_of(&settings, parent).show()
+        message_dialog_of(settings, parent).show()
     })?;
-    Ok(result_to_ruby(ruby, result))
+    result_to_ruby(ruby, &result)
 }
 
 /// Whether an async message dialog with `parent` attaches to a window,
@@ -756,7 +799,7 @@ pub fn async_message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<Future, Er
     refuse(ruby, refusal)?;
     let parent = settings.parent;
     let pending = make(ruby, parent, move |parent| {
-        Output::result(async_message_dialog_of(&settings, parent).show())
+        Output::result(async_message_dialog_of(settings, parent).show())
     })?;
     Ok(Future::new(pending, needs_main_loop))
 }

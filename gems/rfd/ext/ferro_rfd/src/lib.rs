@@ -11,26 +11,31 @@
 //! on `Ferro::Rfd::Native`, a private module, and `Native::Future` wraps
 //! rfd's futures for the Ruby `Ferro::Rfd::Future`.
 //!
-//! Two rules hold for every function:
+//! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
 //!   into rfd runs under `catch_unwind` and raises `Ferro::Rfd::Error`
 //!   instead (`gems/rfd/docs/contributors/design.md`, "Panics and errors").
 //! - A call that shows a dialog runs with the GVL released (`gvl.rs`).
+//! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
+//!   every copy between a Ruby String or Array and Rust goes through
+//!   `memory.rs` (`gems/rfd/docs/contributors/design.md`, "Running out of
+//!   memory").
 
 mod dialogs;
 mod file_handle;
 mod future;
 mod gvl;
 mod handles;
+mod memory;
 mod platform;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 
-use magnus::{function, prelude::*, Error, ExceptionClass, RModule, RString, Ruby, Value};
+use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
 
 /// A panic inside rfd, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -128,6 +133,18 @@ pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Err
     outcome.map_err(|panic| panic_error(ruby, &panic))
 }
 
+/// A new String of `value`'s `Debug` text, which rfd's `Debug` writes under
+/// `catch_unwind`, as every call into rfd runs, and Ruby grows
+/// (`memory::debug_str`).
+pub(crate) fn debug_text(ruby: &Ruby, value: &impl std::fmt::Debug) -> Result<RString, Error> {
+    settle(ruby, capture(|| memory::debug_str(ruby, value)))?
+}
+
+/// A new String of `value`'s `Display` text, as `debug_text` makes one.
+pub(crate) fn display_text(ruby: &Ruby, value: &impl std::fmt::Display) -> Result<RString, Error> {
+    settle(ruby, capture(|| memory::display_str(ruby, value)))?
+}
+
 /// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
 /// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
 /// with an encoding on Ruby's master since 14285dee21, `String#b`,
@@ -140,60 +157,59 @@ pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Err
 /// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
 /// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
 /// v4.0.10), so it copies any length.
-fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
-    ruby.str_from_slice(&bytes.to_bytes())
+fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
+    memory::binary_copy(ruby, bytes)
 }
 
 /// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
 /// `File.path`, which has refused a NUL byte already.
 #[cfg(unix)]
-pub(crate) fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
+pub(crate) fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
     use std::os::unix::ffi::OsStringExt;
-    let bytes = RString::try_convert(path)?.to_bytes().to_vec();
+    let bytes = memory::owned_bytes(ruby, RString::try_convert(path)?)?;
     Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
 }
 
 /// A path from Ruby, which Windows takes as UTF-8.
 #[cfg(not(unix))]
-pub(crate) fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
-    String::try_convert(path).map(PathBuf::from)
+pub(crate) fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
+    memory::owned_text(ruby, RString::try_convert(path)?).map(PathBuf::from)
 }
 
 /// `Native.check_path`: refuses a path `path_from_ruby` cannot convert,
-/// with the error the dialog would raise when it replays the path: on
-/// Windows, magnus's `EncodingError` for text that is not UTF-8; on Unix,
-/// never.
-fn check_path(path: Value) -> Result<(), Error> {
-    path_from_ruby(path).map(drop)
+/// with the error the dialog would raise when it replays the path, and
+/// copies nothing: on Windows, magnus's `EncodingError` for text that is
+/// not UTF-8; on Unix, never.
+fn check_path(ruby: &Ruby, path: Value) -> Result<(), Error> {
+    let path = RString::try_convert(path)?;
+    if cfg!(unix) {
+        Ok(())
+    } else {
+        memory::check_text(ruby, path)
+    }
 }
 
-/// A path for Ruby: its bytes in the filesystem encoding on Unix.
-#[cfg(unix)]
-pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
-    use std::os::unix::ffi::OsStrExt;
-    ruby.enc_str_new(path.as_os_str().as_bytes(), ruby.filesystem_encoding())
-}
-
-/// A path for Ruby: UTF-8 on Windows, which stores paths as UTF-16. An
-/// unpaired surrogate would become U+FFFD, but no path reaches here with
-/// one: rfd's Windows dialogs convert each path they return with
+/// A path for Ruby: its bytes in the filesystem encoding on Unix, and
+/// UTF-8 on Windows, which stores paths as UTF-16. An unpaired surrogate
+/// would become U+FFFD, but no path reaches here with one: rfd's Windows
+/// dialogs convert each path they return with
 /// `String::from_utf16(...).unwrap()` and panic on one instead (rfd
 /// `src/backend/win_cid/file_dialog/com.rs:25-34`, `:103`), and a
 /// `FileHandle`'s path comes from Ruby as UTF-8 (`path_from_ruby`).
-#[cfg(not(unix))]
-pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
-    ruby.str_new(&path.to_string_lossy())
+pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> Result<RString, Error> {
+    memory::path_str(ruby, path)
 }
 
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
 /// `Ferro::Rfd::FEATURES`.
-fn features() -> Vec<&'static str> {
-    platform::FEATURES
+fn features(ruby: &Ruby) -> Result<RArray, Error> {
+    let built: Vec<&str> = platform::FEATURES
         .iter()
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
-        .collect()
+        .collect();
+    memory::utf8_array(ruby, &built)
 }
 
 #[magnus::init]

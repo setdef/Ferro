@@ -25,10 +25,12 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Wake, Waker};
 
-use magnus::{method, prelude::*, Error, Exception, RArray, RModule, Ruby, Value};
+use magnus::{method, prelude::*, Error, Exception, RArray, RModule, RString, Ruby, Value};
 use rfd::{FileHandle, MessageDialogResult};
 
-use crate::{capture, error_class, gvl, panic_of, panic_text, path_to_ruby, platform, Panic};
+use crate::{
+    capture, error_class, gvl, memory, panic_of, panic_text, path_to_ruby, platform, Panic,
+};
 
 /// What one of rfd's futures finishes with.
 pub enum Output {
@@ -76,38 +78,33 @@ impl Output {
     /// `[:bytes, bytes]`, `[:written, nil]`, or, for a failed write,
     /// `[:raise, exception]` (`gems/rfd/docs/contributors/design.md`, "Futures").
     fn to_ruby(&self, ruby: &Ruby) -> Result<RArray, Error> {
-        let path = |handle: &FileHandle| path_to_ruby(ruby, handle.path()).as_value();
-        Ok(match self {
-            Self::Handle(handle) => tagged(
-                ruby,
-                "handle",
-                handle.as_ref().map_or_else(|| ruby.qnil().as_value(), path),
-            ),
-            Self::Handles(handles) => tagged(
-                ruby,
-                "handles",
-                handles.as_ref().map_or_else(
-                    || ruby.qnil().as_value(),
-                    |handles| ruby.ary_from_iter(handles.iter().map(path)).as_value(),
-                ),
-            ),
-            Self::Result(result) => tagged(
-                ruby,
-                "result",
-                crate::dialogs::result_to_ruby(ruby, result.clone()).as_value(),
-            ),
-            Self::Bytes(bytes) => tagged(ruby, "bytes", ruby.str_from_slice(bytes).as_value()),
-            Self::Written(_, Ok(())) => tagged(ruby, "written", ruby.qnil().as_value()),
-            Self::Written(target, Err(error)) => {
-                tagged(ruby, "raise", io_error(ruby, target, error)?.as_value())
+        let value = match self {
+            Self::Handle(Some(handle)) => path_to_ruby(ruby, handle.path())?.as_value(),
+            Self::Handles(Some(handles)) => {
+                memory::path_array(ruby, handles.iter().map(FileHandle::path))?.as_value()
             }
-        })
+            Self::Result(result) => crate::dialogs::result_to_ruby(ruby, result)?.as_value(),
+            Self::Bytes(bytes) => memory::binary_str(ruby, bytes)?.as_value(),
+            Self::Handle(None) | Self::Handles(None) | Self::Written(_, Ok(())) => {
+                ruby.qnil().as_value()
+            }
+            Self::Written(target, Err(error)) => io_error(ruby, target, error)?.as_value(),
+        };
+        let tag = match self {
+            Self::Handle(_) => "handle",
+            Self::Handles(_) => "handles",
+            Self::Result(_) => "result",
+            Self::Bytes(_) => "bytes",
+            Self::Written(_, Ok(())) => "written",
+            Self::Written(_, Err(_)) => "raise",
+        };
+        tagged(ruby, tag, value)
     }
 }
 
 /// `[tag, value]`, for Ruby's `Future#value`.
-fn tagged(ruby: &Ruby, tag: &str, value: Value) -> RArray {
-    ruby.ary_new_from_values(&[ruby.to_symbol(tag).as_value(), value])
+fn tagged(ruby: &Ruby, tag: &str, value: Value) -> Result<RArray, Error> {
+    memory::array(ruby, &[memory::symbol(ruby, tag)?.as_value(), value])
 }
 
 /// The Ruby exception for a failed write: the `Errno` class for its OS
@@ -119,10 +116,11 @@ fn io_error(ruby: &Ruby, path: &std::path::Path, error: &io::Error) -> Result<Ex
     if let Some(errno) = error.raw_os_error() {
         return ruby
             .exception_system_call_error()
-            .new_instance((path_to_ruby(ruby, path), errno));
+            .new_instance((path_to_ruby(ruby, path)?, errno));
     }
     let _ = path;
-    ruby.exception_io_error().new_instance((error.to_string(),))
+    let message: RString = memory::utf8_str(ruby, &error.to_string())?;
+    ruby.exception_io_error().new_instance((message,))
 }
 
 /// What rfd's future finished with, or the panic that ended it.
@@ -134,8 +132,9 @@ fn outcome_to_ruby(ruby: &Ruby, outcome: &Outcome) -> Result<RArray, Error> {
     match outcome {
         Ok(output) => output.to_ruby(ruby),
         Err(panic) => {
-            let error = error_class(ruby)?.new_instance((panic_text(panic),))?;
-            Ok(tagged(ruby, "raise", error.as_value()))
+            let message = memory::utf8_str(ruby, &panic_text(panic))?;
+            let error = error_class(ruby)?.new_instance((message,))?;
+            tagged(ruby, "raise", error.as_value())
         }
     }
 }

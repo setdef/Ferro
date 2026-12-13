@@ -35,7 +35,7 @@ use std::ffi::{c_int, c_ulong, c_void};
 use std::num::{NonZeroIsize, NonZeroU32, NonZeroUsize};
 use std::ptr::NonNull;
 
-use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
+use magnus::{prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, AppKitDisplayHandle, DisplayHandle,
     DrmDisplayHandle, DrmWindowHandle, GbmDisplayHandle, GbmWindowHandle, HaikuDisplayHandle,
@@ -639,9 +639,9 @@ fn display_struct_debug(raw: RawDisplayHandle) -> String {
 /// dialog's would be, for the content view its `ns_view` holds
 /// (`gems/rfd/docs/contributors/design.md`, "`AppKit` windows by number"); Ruby
 /// asks for that only on macOS, and elsewhere there is no view to show.
-pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<RString, Error> {
     let spec = ParentSpec::of_window(window(ruby, tuple)?);
-    crate::dialogs::describe(ruby, Some(spec), |parent| {
+    let text = crate::dialogs::describe(ruby, Some(spec), |parent| {
         parent
             .and_then(|parent| parent.window)
             .map(window_struct_debug)
@@ -651,14 +651,16 @@ pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
             ruby.exception_arg_error(),
             "an AppKitWindowHandle names a view only on macOS",
         )
-    })
+    })?;
+    crate::memory::utf8_str(ruby, &text)
 }
 
 /// `Native.display_handle_debug`: raw-window-handle's `Debug` of the
 /// display handle a tagged Array describes.
-pub fn display_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+pub fn display_debug(ruby: &Ruby, tuple: RArray) -> Result<RString, Error> {
     let spec = display(ruby, tuple)?;
-    crate::settle(ruby, crate::capture(|| display_struct_debug(spec.raw())))
+    let text = crate::settle(ruby, crate::capture(|| display_struct_debug(spec.raw())))?;
+    crate::memory::utf8_str(ruby, &text)
 }
 
 #[cfg(test)]

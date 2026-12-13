@@ -323,6 +323,71 @@ These were rejected:
   rfd's example uses, which also finds `rc.exe` or `llvm-rc` for
   MSVC.
 
+## Running out of memory
+
+[ferro-arboard's design document](../../../arboard/docs/contributors/design.md),
+"Running out of memory", has the designs that lost and why: patching the
+vendored magnus, copying into Rust and catching the failure, and formatting
+`debug` text with `format!`. This gem takes the same mechanism, so this
+section holds only what is ferro-rfd's own.
+
+`memory.rs` begins with arboard's functions, less the ones this gem doesn't
+call, and ends with six of its own: `check_text`, `list`, `symbol`,
+`display_str`, `path_str`, and `path_array`. A Rust test pins the length
+check, as arboard's does.
+
+- **The settings are copied once, at the terminal call.** A setter keeps a
+  frozen copy of the text in Ruby, as before, and the native function
+  converts each text to a Rust `String` with `owned_text`, which reserves
+  with `try_reserve_exact`. `file_dialog_of`, `message_dialog_of`, and the
+  async pair take the settings by value and move each text into rfd's
+  `impl Into<String>` setters, so the replay makes no second copy. A dialog
+  that is shown again, as a frozen one is, converts its settings again.
+- **`check_string` and `check_path` copy nothing.** A setter has to refuse
+  text that is not UTF-8 before the dialog is used up, and a copy made only
+  to be dropped would cost as much as the one the terminal call makes, so
+  `check_text` validates in place. `owned_text`, which arboard's design
+  keeps as it is, does the same checks before it copies.
+- **`FileHandle#write` makes one copy.** The caller's String goes to the
+  native function as it is, and `owned_bytes` copies it into the buffer the
+  future owns before the call returns, so a change to the String afterward
+  reaches nothing. The Ruby side checks the class only. A copy of the String
+  in Ruby first would hold the bytes twice more before rfd saw them.
+- **`debug` text comes from the dialog.** `describe` runs its job, which
+  may wait for the main thread with the GVL released, and answers the rfd
+  builder, which is `Send`. `debug_text` then formats it with `debug_str`
+  where the GVL is held, since Ruby objects can't be made from the job.
+  `Display` text, the one `MessageDialogResult#to_s` answers, takes the
+  same route through `display_str`. The `Debug` text of a window or display
+  handle, and a `FileHandle`'s file name, are a few dozen bytes whatever
+  the caller gives, so Rust formats or reads them and only the Ruby String
+  is made under `protect`.
+- **Counts are covered too.** `list` reserves the Rust `Vec` that a Ruby
+  Array of filters or extensions becomes, with the same retry as `reserved`.
+  The Arrays the gem answers, such as the paths of `pick_files`, are made
+  with `path_array`, and the tag Arrays of a Future's outcome with `array`.
+- **A Future's outcome is rebuilt at each call.** `native_value` builds the
+  Array again every time, as "Futures" says, so a `NoMemoryError` there
+  loses nothing: the outcome stays in the native future, and the Ruby
+  `Future` marks itself used up only after `native_value` returns.
+- **Paths are Strings of the filesystem's encoding on Unix.** `path_str`
+  needs its own length check, since no arboard function makes a String in
+  an encoding.
+
+rfd's own allocations stay rfd's: the file `FileHandle#read` holds, the
+Vecs and Strings rfd's setters make from what they are given, and what its
+backends allocate.
+
+`test/test_out_of_memory.rb` runs the copies that fail without a dialog in
+a child that `MemoryLimit` (`tasks/memory_limit.rb`) holds to what it uses
+plus half the copy, or, for `debug`, plus one and a half. No test reaches
+the copies of what rfd returns: `FileHandle#read`'s String, the paths a
+dialog answers, `file_name`, and the handles' `debug` text. Ruby raises
+`NoMemoryError` from each of them with or without `protect`, so a child that
+survives the failure doesn't tell the two apart, and a limit that lets rfd
+finish and fails the copy would depend on how much rfd allocates on each
+system.
+
 ## Dependencies
 
 - rfd `=0.18.0`, the crate the gem binds.
