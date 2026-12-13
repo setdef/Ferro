@@ -218,7 +218,7 @@ module Ferro
       #     older.max(newer).equal?(newer) # => true
       #     older.max(twin).equal?(twin) # => true
       #     older.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::NotifyRust::Version)
-      def max: (self other) -> self
+      def max: (Version other) -> Version
       # The lesser of the receiver and `other` by #<=>, as `Ord::min` answers it:
       # one of the two objects, not a copy. On a tie it answers the receiver, where
       # Ruby's `[a, b].min` answers `a`. Raises `TypeError` unless `other` is
@@ -238,7 +238,7 @@ module Ferro
       #     older.min(newer).equal?(older) # => true
       #     older.min(twin).equal?(older) # => true
       #     older.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::NotifyRust::Version)
-      def min: (self other) -> self
+      def min: (Version other) -> Version
       # miniver's derived `Debug` text ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4)),
       # formatted by Rust from a `Version` with these fields. It reads no
       # D-Bus and holds Ruby's global VM lock. `inspect` stays Data's.

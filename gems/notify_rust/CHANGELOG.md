@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
+### Fixed
+
+- On Linux, `Version#max` and `Version#min` answer for a `Version` of any class, as notify-rust's `Ord::max` and `Ord::min` do, where they raised `TypeError` when the receiver was an instance of a subclass and the argument was a plain `Version` or an instance of another subclass. An argument that is not a `Version` still raises `TypeError`.
+
 ## [0.11.5] - 2026-12-12
 
 ### Added

@@ -528,6 +528,19 @@ class TestValues < Minitest::Test
     assert_same first, [first, second].max
   end
 
+  def test_a_spec_version_answers_max_and_min_for_a_version_of_any_class
+    skip_unless_platform(:linux)
+    older = NotifyRust::Version.__send__(:new, 1, 2)
+    newer = Class.new(NotifyRust::Version).__send__(:new, 1, 3)
+    newest = Class.new(NotifyRust::Version).__send__(:new, 1, 4)
+
+    assert_same newer, newer.max(older)
+    assert_same older, newer.min(older)
+    assert_same newer, older.max(newer)
+    assert_same newest, newer.max(newest)
+    assert_same newer, newest.min(newer)
+  end
+
   def test_a_spec_version_refuses_another_class_for_max_and_min
     skip_unless_platform(:linux)
     version = NotifyRust::Version.__send__(:new, 1, 2)
