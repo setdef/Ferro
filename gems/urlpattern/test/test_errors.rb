@@ -58,6 +58,25 @@ class TestErrors < Minitest::Test
     assert_equal "parser error: expected token Close, found '' of type End", expected.message
   end
 
+  # Rust's Debug text writes these as escapes (`\n`, `\u{301}`), and the crate's
+  # Display writes the character itself.
+  def test_a_found_token_holds_the_characters_the_crate_prints
+    ["b\nc", "b\tc", "b\rc", "b\0c", "b\u007fc", "b'c", "b\"c", "b\\c", "b\\nc"].each do |value|
+      error = assert_raises(Error::Parser) { pattern(pathname: "{(a)(#{value})}") }
+
+      assert_equal [{ ExpectedToken: [:Close, :Regexp, value] }], error.to_a
+      assert_equal "parser error: expected token Close, found '#{value}' of type Regexp", error.message
+    end
+  end
+
+  def test_a_duplicate_name_holds_the_characters_the_crate_prints
+    name = "a\u0301"
+    error = assert_raises(Error::Parser) { pattern(pathname: "/:#{name}/:#{name}") }
+
+    assert_equal [{ DuplicateName: name }], error.to_a
+    assert_equal "parser error: pattern contains duplicate name #{name}", error.message
+  end
+
   def test_the_url_error_carries_ferro_urls_parse_error
     error = assert_raises(Error::Url) { pattern(hostname: "a b") }
 

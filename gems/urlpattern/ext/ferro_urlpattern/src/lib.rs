@@ -207,15 +207,46 @@ fn parser_error_value(ruby: &Ruby, error: &impl std::fmt::Debug) -> Value {
     hash.as_value()
 }
 
-/// A `Debug`-quoted string, unquoted.
+/// A `Debug`-quoted string, unquoted: the text `str`'s `Debug` writes,
+/// with each escape it uses read back as the character it stands for
+/// (`\n`, `\r`, `\t`, `\0`, `\'`, `\"`, `\\`, and `\u{...}`).
 fn unquote(text: &str) -> String {
     let inner = text
         .strip_prefix('"')
-        .and_then(|rest| rest.strip_suffix('"'));
-    inner
-        .unwrap_or(text)
-        .replace("\\\"", "\"")
-        .replace("\\\\", "\\")
+        .and_then(|rest| rest.strip_suffix('"'))
+        .unwrap_or(text);
+    let mut unquoted = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(each) = chars.next() {
+        if each != '\\' {
+            unquoted.push(each);
+            continue;
+        }
+        // A lone trailing backslash cannot come from `Debug`; it stays one.
+        match chars.next().unwrap_or('\\') {
+            'n' => unquoted.push('\n'),
+            'r' => unquoted.push('\r'),
+            't' => unquoted.push('\t'),
+            '0' => unquoted.push('\0'),
+            'u' => unquoted.push(unicode_escape(&mut chars)),
+            other => unquoted.push(other),
+        }
+    }
+    unquoted
+}
+
+/// The character of a `\u{...}` escape whose `\u` `chars` has read.
+fn unicode_escape(chars: &mut std::str::Chars<'_>) -> char {
+    // `Debug` writes only a valid scalar value here, so a malformed escape
+    // cannot come from the crate; it stays as the replacement character.
+    let digits: String = chars
+        .skip_while(|each| *each == '{')
+        .take_while(|each| *each != '}')
+        .collect();
+    u32::from_str_radix(&digits, 16)
+        .ok()
+        .and_then(char::from_u32)
+        .unwrap_or(char::REPLACEMENT_CHARACTER)
 }
 
 /// The Ruby exception for `error`, made by `Error.from_native`.
@@ -1533,6 +1564,26 @@ mod tests {
         part_type_name, Panic, ParserOptions, NOT_ASCII,
     };
     use urlpattern::parser::{PartModifier, PartType};
+
+    #[test]
+    fn unquote_reads_back_each_escape_that_str_debug_writes() {
+        for text in [
+            "plain",
+            "a\nb\rc\td\0e",
+            "it's \"quoted\" \\ back",
+            "\\n is a backslash and an n",
+            "e\u{301}",
+            "\u{7f}\u{200b}\u{10ffff}",
+            "",
+        ] {
+            assert_eq!(super::unquote(&format!("{text:?}")), text);
+        }
+    }
+
+    #[test]
+    fn unquote_keeps_a_lone_trailing_backslash() {
+        assert_eq!(super::unquote("a\\"), "a\\");
+    }
 
     #[test]
     fn capture_passes_values_through() {

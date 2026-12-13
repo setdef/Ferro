@@ -19,6 +19,7 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ### Fixed
 
+- `Error::Parser` and its message hold the text the crate prints for a character that Rust's `Debug` writes as an escape. A found token of `"b\nc"` was `"b\\nc"`, a backslash and an `n`, in the payload and in the message, and a tab, a carriage return, a NUL, and a character such as a combining mark were wrong the same way.
 - `RegexSyntax::Rust.dup`, `.clone`, and a `Marshal` round trip answer the constant itself, as the crate's `Copy` for `RegexSyntax` has it. Each was a distinct, unfrozen value that was not `==` to the original.
 
 ## [0.2.0] - 2026-12-12
