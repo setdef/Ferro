@@ -888,7 +888,7 @@ class TestPlatformGem < Minitest::Test
       write("fixture/lib/fixture/#{license.downcase}.rb", licensed("", license))
     end
     (["MIT"] + own).uniq.each do |license|
-      write("fixture/LICENSES/#{license}.txt", File.read(File.expand_path("../../LICENSES/#{license}.txt", __dir__)))
+      write("fixture/LICENSES/#{license}.txt", "#{license}\n")
     end
     write_dependency(dependency) if dependency
     git("add", ".")

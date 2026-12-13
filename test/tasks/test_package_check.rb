@@ -477,8 +477,10 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "reuse"
   end
 
+  # REUSE needs a file named for the license, and what it says doesn't
+  # matter to these tests.
   private def license_file(license)
-    write("fixture/LICENSES/#{license}.txt", File.read(File.expand_path("../../LICENSES/#{license}.txt", __dir__)))
+    write("fixture/LICENSES/#{license}.txt", "#{license}\n")
   end
 
   # A permissively licensed gem has no use for a file it may only share
