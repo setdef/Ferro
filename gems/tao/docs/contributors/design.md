@@ -76,13 +76,11 @@ formats an `f64` differently from Ruby, and nothing outside tao can build them
 again.
 
 `MouseScrollDelta::LineDelta` holds two `f32`s, the only `f32` fields
-of tao's events. Its `new` takes Floats and rounds each to an `f32`, as
-magnus converts one (magnus 0.9.4 `src/try_convert.rs:181-186`), so the
-value holds what a Rust `LineDelta` holds, and `==` and `debug` agree
-with Rust's for a value Ruby built and one tao handed over. An Integer
-raises `TypeError`, as the dpi module refuses one where its pixel type is
-a float, since Rust doesn't compile an integer into an `f32` field.
-Keeping the Float unrounded lost: `LineDelta.new(0.1, 0.0)` would then
+of tao's events. Its `new` rounds each Float to an `f32`, as magnus
+converts one (magnus 0.9.4 `src/try_convert.rs:181-186`), so the value
+holds what a Rust `LineDelta` holds, and `==` and `debug` agree with
+Rust's for a value Ruby built and one tao handed over. Keeping the Float
+unrounded lost: `LineDelta.new(0.1, 0.0)` would then
 differ from the same delta handed over by tao, and its `debug` would
 print digits no `f32` holds.
 
@@ -195,27 +193,21 @@ with fields.
 
 ### The constants are generated
 
-`KeyCode` has 194 unit variants. `tasks/tao_keyboard.rb` (`rake
-codes:tao`) writes their constants and signatures from the tao that
-`Cargo.lock` pins, and a tooling test fails when the committed files
-differ, as `tasks/keyboard_types_codes.rb` does for
-ferro-global_hotkey. A hand-written list could miss a variant, or keep a
-removed one, at the next tao release, and nothing else would notice:
-outside tao, a `match` on a `#[non_exhaustive]` enum needs a wildcard,
-so the compiler cannot check one for completeness.
+`KeyCode` has 194 unit variants, and `tasks/tao_keyboard.rb` writes
+their constants and signatures, as `tasks/keyboard_types_codes.rb` does
+for ferro-global_hotkey. A hand-written list could miss a variant, or
+keep a removed one, at the next tao release, and nothing else would
+notice: outside tao, a `match` on a `#[non_exhaustive]` enum needs a
+wildcard, so the compiler cannot check one for completeness.
 
 The native layer keeps no table. A unit variant crosses as its name,
 which is its derived `Debug` text, and the Ruby side looks up the
-constant. Nothing yet hands a Ruby `KeyCode` back to tao; `to_scancode`,
-which will, needs a way from a name to the Rust value.
+constant.
 
 The signatures link each variant's documentation on docs.rs instead of
-copying it. tao carries those docs under the W3C Software and Document
-License (tao 0.38.0 `src/keyboard.rs:7-74`), which asks for its full
-notice beside every copy, and no file in Ferro is under that license.
-The names are bound, since the crate's names are the gem's (ADR 006).
-The enums' docs are winit's and tao's, under Apache-2.0, and are
-quoted.
+copying it, for the license reason `tasks/tao_keyboard.rb` gives. The
+names are bound, since the crate's names are the gem's (ADR 006). The
+enums' docs are winit's and tao's, under Apache-2.0, and are quoted.
 
 ### What Ruby builds
 
@@ -225,8 +217,7 @@ so Rust code builds them too. A `NativeKeyCode` variant asks the native
 layer for its `Debug` text when it is built, which converts the number
 through magnus, so a number its field cannot hold raises magnus's
 `RangeError`, with no range written in Ruby. The other texts, and
-`KeyCode::Unidentified`'s quoted `Display`, are written in Ruby, and a
-Rust test in `keyboard.rs` pins them against tao's.
+`KeyCode::Unidentified`'s quoted `Display`, are written in Ruby.
 
 ### ModifiersState is ferro-global_hotkey's Modifiers again
 
@@ -246,28 +237,18 @@ The derives differ, and so do the classes. keyboard-types derives `Eq`,
 `Hash`, and `Ord`; tao derives only `PartialEq`
 (`src/keyboard.rs:109`). So `ModifiersState` has `==` by its bits and
 keeps Ruby's identity for `eql?` and `hash`, as `translation.md`'s
-equality rows have it, and has no `Comparable`, `max`, or `min`. Two equal
-values are then two Hash keys, which surprises a Rubyist, and a Rust
-program can't use one as a `HashMap` key at all.
+equality rows have it, and has no `Comparable`, `max`, or `min`.
 
 ### Where a key arrives as a device event
 
-When GTK connects to an X server, tao's Linux loop starts a thread that
-asks it for every raw key event on the display, whichever program has
-focus, and hands each over as `DeviceEvent::Key`
-(`src/platform_impl/linux/event_loop.rs:260-285`,
-`src/platform_impl/linux/device.rs:13-65`). On Wayland tao starts no
-such thread, and the loop meets no `DeviceEvent::Key`. tao's Windows
+tao's Linux loop meets a `DeviceEvent::Key` on X11 and none on Wayland,
+as `gems/tao/test/test_keyboard_runs.rb` says. tao's Windows
 loop sends one for raw keyboard input
 (`src/platform_impl/windows/event_loop.rs:2591`), which Windows
 delivers only while the program is in the foreground under the default
-filter (`raw_input.rs:128-142`), and its macOS loop sends none. So a
-loop on an X11 desktop meets one at the first key press.
-
-The test of it runs its loop on an Xvfb server of the suite's own and
-presses a key there with xdotool, as ferro-global_hotkey's tests do, so
-it is a core test and holds in a Wayland session as well. Two options
-lost. A desktop test that presses a key on the session's display fails
+filter (`raw_input.rs:128-142`), and its macOS loop sends none. The
+test runs on an Xvfb server of the suite's own, so it is a core test and
+holds in a Wayland session as well. Two options lost. A desktop test that presses a key on the session's display fails
 under CI's Wayland pass, where the loop runs on Wayland and receives
 no key event ([#469](https://github.com/setdef/Ferro/issues/469)). A
 desktop test that expects no key event there would check only that
