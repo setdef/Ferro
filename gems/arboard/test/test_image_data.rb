@@ -102,6 +102,34 @@ class TestImageData < Minitest::Test
     assert_same RED_THEN_GREEN, image.bytes
   end
 
+  class PixelString < String
+  end
+
+  # Ruby's dup copies such a String through String#replace, which ends the
+  # process for one of the longest length where lengths are 32 bits, so
+  # ImageData copies it in the native layer instead of keeping it.
+  def test_a_frozen_binary_string_of_a_subclass_is_copied
+    pixels = PixelString.new(RED_THEN_GREEN).freeze
+
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: pixels)
+
+    refute_same pixels, image.bytes
+    assert_instance_of String, image.bytes
+    assert_equal RED_THEN_GREEN, image.bytes
+  end
+
+  def test_a_frozen_binary_string_with_an_instance_variable_is_copied
+    pixels = RED_THEN_GREEN.dup
+    pixels.instance_variable_set(:@marked, true)
+    pixels.freeze
+
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: pixels)
+
+    refute_same pixels, image.bytes
+    assert_empty image.bytes.instance_variables
+    assert_equal RED_THEN_GREEN, image.bytes
+  end
+
   def test_no_copy_can_change_the_original
     image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN.dup)
 
