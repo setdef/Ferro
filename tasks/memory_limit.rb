@@ -126,6 +126,17 @@ module MemoryLimit
   when /mingw|mswin/ then WINDOWS
   end
 
+  # What the child runs with. glibc's malloc gives a thread of its own a
+  # heap of address space. A map of a child (/proc/self/maps, glibc 2.39 and
+  # newer) showed 128 MiB of it, unreadable, as the thread first allocated,
+  # and 63 MiB of it once the thread was done. A child that measured its
+  # memory then and set its limit after had room for the difference, so a
+  # copy that should fail fit (setdef/Ferro#492: 4 children of about 2,900,
+  # with 6 to 8 of them running at once). With one arena, no thread takes a
+  # heap of its own, and each large allocation takes address space from the
+  # system. Other systems' allocators ignore the variable.
+  CHILD_ENV = { "MALLOC_ARENA_MAX" => "1" }.freeze
+
   # Limits this process to the memory it uses now plus +room+ bytes, by
   # +mechanism+. Nothing lifts the limit, so a child calls it once, after
   # it has made what it needs.
@@ -146,7 +157,7 @@ module MemoryLimit
       file = File.join(dir, "child.rb")
       File.binwrite(file, script)
       includes = [ROOT, *load_path].flat_map { |path| ["-I", path] }
-      Open3.popen2e(RbConfig.ruby, *includes, file, *args.map(&:to_s)) do |input, output, waiter|
+      Open3.popen2e(CHILD_ENV, RbConfig.ruby, *includes, file, *args.map(&:to_s)) do |input, output, waiter|
         input.close
         reader = Thread.new { output.read }
         return [reader.value, waiter.value] if waiter.join(limit)

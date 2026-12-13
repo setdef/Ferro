@@ -48,6 +48,16 @@ class TestMemoryLimit < Minitest::Test
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 20
   end
 
+  # glibc gives a thread its own heap of address space, which a child can
+  # have mapped as it measures its memory and gone once its limit is set
+  # (MemoryLimit::CHILD_ENV), so no allocation the limit should refuse fits.
+  def test_a_child_has_one_malloc_arena_on_every_system
+    output, status = MemoryLimit.run('puts ENV.fetch("MALLOC_ARENA_MAX", "unset")')
+
+    assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+    assert_equal "1\n", output
+  end
+
   def test_every_system_ci_tests_has_a_mechanism
     refute_nil MemoryLimit::MECHANISM
   end
