@@ -149,17 +149,17 @@ host <tt>example.com</tt>.
 == Compatibility
 
 ferro-url needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
-precompiled gem works on one Ruby only. This is what each way of
-installing needs:
+precompiled gem holds an extension for Ruby 4.0 and one for a build of
+Ruby 4.1. This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.91 or newer, libclang
-  Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
                                                      macOS on arm64
-  Precompiled gem  Fledge's build of Ruby's master   Windows on x64 or arm64                              nothing
-                   of 2026-12-08 (commit
-                   fa7fcd4952)
+  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
+                   Ruby's master of 2026-12-08
+                   (commit fa7fcd4952)
 
 To install from source, libclang is the <tt>libclang-dev</tt> package on
 Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
@@ -168,11 +168,11 @@ Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The
 extension needs no system library at run time: the Unicode data the url
 crate uses for domain names is compiled in.
 
-RubyGems offers each precompiled gem to every prerelease of Ruby 4.1.0.
-On another prerelease, on macOS or Linux, <tt>require "ferro/url"</tt>
-raises +LoadError+ (<tt>incompatible ABI version of binary</tt>); Ruby
-on Windows loads the extension without that check, so use it there only
-on the Ruby it was built for. Every other Ruby installs from source.
+RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
+of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
+of Ruby's master that the gem has no extension for, <tt>require
+"ferro/url"</tt> raises +LoadError+, which says to install the source
+gem. Every other Ruby installs from source.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" row lists.
@@ -223,8 +223,8 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 
 === A precompiled gem
 
-A precompiled gem works on one Ruby. The Compatibility section of this
-README says which, and what happens on another. The
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. The
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.2]
 on GitHub has a gem file for each system, and a <tt>SHA256SUMS</tt>
 file that lists the SHA-256 of each:
@@ -272,12 +272,13 @@ without asking RubyGems.org:
 SPDX-SnippetEnd
 ++
 
-On Ruby 4.0, no precompiled gem applies. The release also has the
-source gem, <tt>ferro-url-0.17.2.gem</tt>, which <tt>gem install</tt>
-compiles as Bundler does; check it against <tt>SHA256SUMS</tt> the same
-way. Install it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0
-fails while <tt>gem install</tt> builds the reference; "Build the
-reference" in the Documentation section says how to read it:
+The release also has the source gem, <tt>ferro-url-0.17.2.gem</tt>,
+which <tt>gem install</tt> compiles as Bundler does, for a Ruby or a
+system that has no precompiled gem; check it against <tt>SHA256SUMS</tt>
+the same way. On Ruby 4.0, install either file with
+<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
+<tt>gem install</tt> builds the reference; "Build the reference" in the
+Documentation section says how to read it:
 
   gem install --no-document ./ferro-url-0.17.2.gem
 
