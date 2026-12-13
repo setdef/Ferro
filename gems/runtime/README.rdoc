@@ -1,0 +1,234 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-runtime
+
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/runtime/LICENSES]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+The Rust libraries that every Ferro gem's extension shares, loaded once per
+process: {magnus}[https://github.com/matsadler/magnus] and
+{rb-sys}[https://github.com/oxidize-rb/rb-sys], which Rust code uses to
+reach Ruby, and {Rust}[https://www.rust-lang.org/]'s standard library.
+ferro-runtime builds them as shared libraries with one Rust compiler, and a
+Ferro gem's extension links them instead of carrying copies of its own.
+
+A Ferro gem binds a Rust crate, and its extension is Rust. Two such
+extensions that each carry their own magnus can't hand each other a Rust
+value: magnus checks every wrapped Ruby object against the copy that
+wrapped it, and raises +TypeError+ for an object another copy made. A
+crate that keeps state for the whole process, such as a menu bar's event
+channel, would keep it once per copy as well. With ferro-runtime, a process
+holds one copy of each library, so a value one Ferro gem answers reaches
+another gem's Rust as itself.
+
+It is for the Ferro gems themselves. A Ferro gem that links it depends on
+it, so installing that gem installs this one, and that gem requires it
+before its extension. ferro-runtime adds nothing a Ruby program calls
+for itself.
+
+== What it loads
+
+Requiring the gem loads its extension, which loads the two shared
+libraries beside it, and Ferro::Runtime::RUSTC holds which Rust compiler
+built them:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/runtime"
+
+  Ferro::Runtime::RUSTC # => "rustc 1.100.1 (20ddd0171 2026-11-25)"
+
+--
+SPDX-SnippetEnd
+++
+
+Rust's libraries link only with code that the same Rust compiler built, so
+every Ferro gem is built with the one release the repository pins, and
+Ferro::Runtime::RUSTC tells a gem that compiles at install which one that
+is.
+
+== Compatibility
+
+  Needed        When         What
+  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
+  Rust, Cargo   to install   exactly 1.100.1
+  libclang      to install   a package or tool for each system, below
+  llvm-mingw    to install   20261202, on Windows x64 only
+
+Installing the gem compiles its extension. The build stops with an error
+unless +rustc+ is release 1.100.1, which every Ferro gem builds with; with
+another release, a gem that links ferro-runtime would fail to load. Get
+Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
+<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
+macOS, and LLVM's libclang on Windows.
+
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. On
+Windows x64 the extension builds for Rust's
+<tt>x86_64-pc-windows-gnullvm</tt> target, whose standard library needs no
+DLL from GCC's runtime, and links with the clang of
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202]
+20261202, its <tt>ucrt-x86_64</tt> build. The build stops with an error that
+says what to install when either is missing.
+
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
+
+== Installation
+
+A Ferro gem that links ferro-runtime declares it as a dependency, so
+Bundler and RubyGems install it with that gem; you don't add it to your
+Gemfile yourself. ferro-runtime is not on RubyGems.org, and Bundler
+installs it from its release tag on GitHub, as this Gemfile line does:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-runtime/v0.1.0",
+    glob: "gems/runtime/*.gemspec", submodules: true
+
+--
+SPDX-SnippetEnd
+++
+
+The +tag+ is the release to install, and +glob+ the path to this gem's
+gemspec in the repository, which holds several gems. With
+<tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, since the build takes magnus from one, with a change for Ruby
+4.1 applied.
+
+On Windows x64, install what the build needs before you install such a
+gem, in PowerShell:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu
+  rustup target add x86_64-pc-windows-gnullvm --toolchain 1.100.1-x86_64-pc-windows-gnu
+
+Then unpack llvm-mingw's <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> and put
+its +bin+ folder on +PATH+.
+
+== Usage
+
+A Ferro gem's Ruby requires ferro-runtime before its extension. On
+Windows, Windows finds a DLL only in the folders its DLL search holds, and
+not in the folder of the extension that needs it, so a gem that carries a
+DLL beside its extension adds that folder first:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/runtime"
+  Ferro::Runtime.add_dll_directory(File.join(__dir__, "url"))
+  require "ferro/url/ferro_url"
+
+--
+SPDX-SnippetEnd
+++
+
+Ferro::Runtime.add_dll_directory does nothing on Linux and macOS, where
+each library records where to find the libraries it needs.
+
+=== Upgrading
+
+Each release of ferro-runtime is built with one Rust compiler and one
+magnus, and a gem built against one release's libraries doesn't load with
+another's. So a release that changes either is a breaking change, and every
+Ferro gem moves to it in a new release. Read CHANGELOG.md for what
+changed.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first page.
+
+- Ferro::Runtime says what the gem loads, and documents
+  Ferro::Runtime::RUSTC and Ferro::Runtime.add_dll_directory.
+- CHANGELOG.md, beside this README, lists each release's changes.
+
+To read the reference in a terminal, run <tt>ruby -S ri Ferro::Runtime</tt>.
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads;
+Bundler doesn't.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-runtime and its version, and include your operating system, the
+output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, what you ran, and
+everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-runtime lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+Each file's SPDX header gives the license that covers it, and the
++LICENSES+ folder holds the text of every license a header gives. These
+cover the folder:
+
+[MIT]
+  ferro-runtime's code, and the reference in its signature files, as magnus
+  is, and as rb-sys allows; and the copy of magnus in the +vendor+ folder.
+[MIT or Apache-2.0]
+  The list of rb-sys's function names that the shared library exports,
+  taken from rb-sys's source, at your choice, as rb-sys is.
+[CC-BY-4.0]
+  This README and the CHANGELOG, which are prose.
+[MIT-0]
+  The code examples in this README, so you can paste them with no notice.
+[CC0-1.0]
+  The lockfile and the license metadata that go with the vendored code.
+
+When you install the gem, Cargo downloads the crates the extension is
+built from, each under its license, and the build copies Rust's standard
+library from your Rust installation beside the extension, under Rust's
+licenses.
+
+== How ferro-runtime is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-runtime is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+its tests, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check
+that installs the packaged gem outside the repository. The Certified
+Shovelware badge links to Justin Searls's definition of the term:
+software that works, that an AI coding agent wrote for the most part,
+and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
