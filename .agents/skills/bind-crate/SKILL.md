@@ -70,7 +70,12 @@ citing the crate function it calls.
   dialog, a hotkey) goes in the gem's `test/desktop/`, which only the gate
   runs (`docs/contributors/design/gate.md`, "The desktop tests"), and the
   helper guards the gem's way onto the desktop with `Desktop.guard`.
-- A platform-only test skips elsewhere and says which platform it needs.
+- A test never skips because of the system it runs on (CONTRIBUTING.md,
+  "Quality gates"). When systems answer differently, pass the answer in as
+  a value, so the test runs everywhere. A test of code that exists on one
+  system only goes in a file that starts with `return unless` that
+  system, so no other system defines it
+  (`gems/arboard/test/desktop/test_macos.rb`).
 - For each behavior, name the test that fails if its line is reverted, and
   spot-check by reverting the line, running the test, and restoring it.
 - Code Ruby cannot reach (panic capture, a pure conversion) gets a Rust
