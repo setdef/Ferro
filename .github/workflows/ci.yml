@@ -67,7 +67,7 @@ jobs:
   # once the choose_gems job passed, whether or not Cutter's version job
   # before it ran (the version job says why that takes an if).
   gate:
-    name: ${{ matrix.os }}, Ruby ${{ matrix.ruby }}
+    name: ${{ matrix.os }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
@@ -97,7 +97,23 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
+        # Windows with Ruby 4.0 takes the gate in two parts, which share
+        # the gems and the repository's checks between them, so that
+        # neither passes the gate step's limit on a slow runner
+        # (docs/contributors/design/gate.md, "Parts of the gate"). An
+        # include entry that matches a combination only adds its keys to
+        # it, so that combination is excluded and each part is an entry
+        # of its own, which GitHub appends after the excludes.
+        exclude:
+          - os: windows-latest
+            ruby: "4.0"
         include:
+          - os: windows-latest
+            ruby: "4.0"
+            part: 0/2
+          - os: windows-latest
+            ruby: "4.0"
+            part: 1/2
           # A Linux gem needs at least the glibc of the system it was built
           # on, so it is built in PyPA's manylinux_2_28 image (AlmaLinux 8,
           # glibc 2.28), the image and digest Fledge builds its glibc
@@ -182,11 +198,13 @@ jobs:
           targets: ${{ runner.os == 'Windows' && 'x86_64-pc-windows-gnullvm' || '' }}
 
       # The extension links Ruby's headers through bindgen, so the compiled
-      # dependencies differ by Ruby release as well as by OS.
+      # dependencies differ by Ruby release as well as by OS. A part of the
+      # gate compiles the gems it takes, so each part keeps a cache of its
+      # own.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: github.ref_type != 'tag'
         with:
-          key: ruby-${{ matrix.ruby }}
+          key: ruby-${{ matrix.ruby }}${{ matrix.part && format('-part-{0}', matrix.part) || '' }}
           workspaces: ${{ steps.pins.outputs.workspaces }}
 
       # The REUSE tool checks licensing, for the repository and for each
@@ -400,13 +418,15 @@ jobs:
       #
       # rake gate:since runs the checks for what changed since each gem's
       # base, which the choose_gems job found, and the whole gate when no
-      # gem has one.
+      # gem has one. Where the matrix gives a part, only that part of them
+      # (the second argument; docs/contributors/design/gate.md, "Parts of
+      # the gate").
       - name: Run the gate under X11
         if: github.ref_type != 'tag' && runner.os == 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('gate:since[{0}]', needs.choose_gems.outputs.bases) }}
+          GATE: ${{ format('gate:since[{0},{1}]', needs.choose_gems.outputs.bases, matrix.part) }}
         run: xvfb-run --auto-servernum bundle exec rake "$GATE"
 
       # The gate ran the gems' tests against X11. This runs them again on
@@ -476,7 +496,7 @@ jobs:
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('gate:since[{0}]', needs.choose_gems.outputs.bases) }}
+          GATE: ${{ format('gate:since[{0},{1}]', needs.choose_gems.outputs.bases, matrix.part) }}
         run: bundle exec rake "$GATE"
 
       # Where the build keeps Cargo's output between builds, the folder the
