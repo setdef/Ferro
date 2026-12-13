@@ -341,7 +341,7 @@ check, as arboard's does.
   converts each text to a Rust `String` with `owned_text`, which reserves
   with `try_reserve_exact`. `file_dialog_of`, `message_dialog_of`, and the
   async pair take the settings by value and move each text into rfd's
-  `impl Into<String>` setters, so the replay copies no text a second time. A dialog
+  `impl Into<String>` setters, so the replay leaves each text with the one copy. A dialog
   that is shown again, as a frozen one is, converts its settings again.
 - **`check_string` and `check_path` copy nothing.** A setter has to refuse
   text that is not UTF-8 before the dialog is used up, and a copy made only
