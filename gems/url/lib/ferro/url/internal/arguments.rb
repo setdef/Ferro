@@ -112,9 +112,11 @@ module Ferro
         # Where Ruby's lengths are 32 bits, byteslice of any part of a String
         # of 2**31 - 1 bytes, its longest, ends the process, since it shares
         # the whole String, so the native layer copies the slice
-        # (Native.slice_bytes explains why). It copies only the slice, so it
-        # serves a String of any length, and no branch hides on the systems
-        # whose lengths are wide.
+        # (Native.slice_bytes explains why). magnus's RString#to_bytes copies
+        # the whole String first, so a call holds one more copy of the String
+        # than the slice needs (2 GiB more for the longest). The alternative,
+        # RString#as_slice, is unsafe, and the extra copy lasts one call. It serves a String of any length, and
+        # no branch hides on the systems whose lengths are wide.
         Native.slice_bytes(string, start, length).force_encoding(string.encoding)
       end
 
