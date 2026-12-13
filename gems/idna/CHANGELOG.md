@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Windows with Ruby 4.0, where String lengths are 32 bits, `Idna#to_ascii` and `Idna#to_unicode` with an `out`, and `Uts46::Uts46#process` with a String sink, append output that makes the String exactly `2**31 - 1` bytes, the longest there, where they raised `ArgumentError`, "string sizes too big". Output that would make it `2**31` bytes or more still raises it.
+- `Uts46::Uts46#process` with a String sink of `2**31` bytes or more no longer runs a garbage collection for each piece that idna writes to it, which 0.5.0 did on a Ruby with 64-bit String lengths.
 
 ## [0.5.0] - 2026-12-11
 

@@ -203,5 +203,32 @@ class TestLongestStrings < Minitest::Test
 
       assert_operator answer, :<, 2 ** 31
     end
+
+    # A String sink of 2**31 bytes or more takes each piece idna writes, and
+    # asking for a buffer of 2**62 bytes costs a garbage collection on a Ruby
+    # with wide lengths before it raises NoMemoryError, so the gem asks once,
+    # when it loads, and no piece asks again.
+    define_method("test_uts46_process_with_the_longest_sink_with_#{name}_asks_no_buffer_for_a_piece") do
+      size = longest_string_size
+      answer = in_long_child(<<~RUBY)
+        asked = 0
+        String.singleton_class.prepend(Module.new do
+          define_method(:new) do |*arguments, **options|
+            asked += 1 if options.key?(:capacity)
+            super(*arguments, **options)
+          end
+        end)
+        sink = #{long_string_source(size, 97, binary: false)}#{copy}
+        begin
+          Ferro::Idna::Uts46::Uts46.new.process("Bücher.example", Ferro::Idna::Uts46::AsciiDenyList::URL,
+            Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::MarkErrors, ->(*) { true }, sink, nil)
+        rescue ArgumentError
+          nil
+        end
+        asked
+      RUBY
+
+      assert_equal 0, answer
+    end
   end
 end

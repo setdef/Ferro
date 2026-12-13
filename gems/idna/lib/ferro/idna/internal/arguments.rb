@@ -100,23 +100,30 @@ module Ferro
         target.replace((target + text).dup)
       end
 
+      NARROW_LENGTHS = begin
+        # A request for a buffer of 2 ** 62 bytes, more than any machine
+        # has, raises RangeError at once where lengths are 32 bits, and
+        # NoMemoryError where they are wider, and allocates nothing either
+        # way, but it runs a garbage collection first where lengths are
+        # wider, so it is made once, here, and not for each piece that a
+        # String sink takes. (One of 2 ** 31 bytes answers the same, but
+        # where lengths are wider it costs 2 GiB that the process keeps
+        # until a garbage collection.)
+        String.new(capacity: 2 ** 62)
+        false
+      rescue RangeError
+        true
+      rescue NoMemoryError
+        false
+      end
+      private_constant :NARROW_LENGTHS
+
       def self.refuse_if_too_long(size)
         # String#<<, after the check it makes of a String that shares nothing:
         # ArgumentError, with its message, where the result would be longer
-        # than this Ruby's Strings. A result of 2**31 bytes or more is too
-        # long only where lengths are 32 bits, which a request for a buffer
-        # of 2 ** 62 bytes, more than any machine has, shows by raising
-        # RangeError at once, where wider lengths raise NoMemoryError, and
-        # neither allocates anything. (One of 2 ** 31 bytes answers the same,
-        # but where lengths are wider it costs 2 GiB that the process keeps
-        # until a garbage collection.)
-        return if size < 2 ** 31
-
-        String.new(capacity: 2 ** 62)
-      rescue RangeError
-        raise ArgumentError, "string sizes too big"
-      rescue NoMemoryError
-        nil
+        # than this Ruby's Strings, which a result of 2**31 bytes or more is
+        # where lengths are 32 bits.
+        raise ArgumentError, "string sizes too big" if size >= 2 ** 31 && NARROW_LENGTHS
       end
     end
   end

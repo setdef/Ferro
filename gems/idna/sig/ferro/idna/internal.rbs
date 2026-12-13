@@ -78,6 +78,10 @@ module Ferro
       # Gives `target` a copy of `target` and `text` joined in a new String,
       # `text` as bytes with `bytes`.
       def self.join: (String target, String text, bytes: bool) -> void
+      # Whether this Ruby's String lengths are 32 bits, found once when the
+      # gem loads, since the request that finds it runs a garbage collection
+      # where lengths are wider.
+      NARROW_LENGTHS: bool
       # Raises ArgumentError, with the message of String#<<, where a result
       # of `size` bytes is 2**31 bytes or more and this Ruby's Strings are 32
       # bits long.
