@@ -182,8 +182,8 @@ module Ferro
         # `[a, b].max` answers `a`. Raises `TypeError` unless `other` is a variant
         # with the same `N`, even for the unit a variant equals, because `Ord::max`
         # takes only `Self`. Mirrors the crate's `Ord` (`#[derive(PartialOrd, Ord)]`
-        # on `Unit`, [time-core src/unit.rs:291](https://docs.rs/crate/time-
-        # core/0.1.9/source/src/unit.rs#291)).
+        # on `Unit`,
+        # [time-core src/unit.rs:291](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#291)).
         #
         # other
         # :   A variant with the same `N`.
@@ -203,9 +203,8 @@ module Ferro
         # Ruby's `[a, b].min` answers `a` too. Raises `TypeError` unless `other` is a
         # variant with the same `N`, even for the unit a variant equals, because
         # `Ord::min` takes only `Self`. Mirrors the crate's `Ord`
-        # (`#[derive(PartialOrd, Ord)]` on `Unit`, [time-core
-        # src/unit.rs:291](https://docs.rs/crate/time-
-        # core/0.1.9/source/src/unit.rs#291)).
+        # (`#[derive(PartialOrd, Ord)]` on `Unit`,
+        # [time-core src/unit.rs:291](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#291)).
         #
         # other
         # :   A variant with the same `N`.

@@ -19,9 +19,13 @@ class TestCitations < Minitest::Test
 
   LINK = %r{\[([^\]]*)\]\(https://docs\.rs/crate/([a-z_-]+)/([^/]+)/source/([^)#\s]*)(?:#(\d+)(?:-(\d+))?)?\)}
 
-  # Each link in the gem's signatures and README.
+  # The files that hold the links: the gem's signatures and README.
+  def self.files
+    Dir.glob(File.join(TimeSuite::ROOT, "sig", "**", "*.rbs")) << File.join(TimeSuite::ROOT, "README.rdoc")
+  end
+
+  # Each link in those files.
   def self.links
-    files = Dir.glob(File.join(TimeSuite::ROOT, "sig", "**", "*.rbs")) << File.join(TimeSuite::ROOT, "README.rdoc")
     files.flat_map do |file|
       File.readlines(file).each_with_index.flat_map do |line, index|
         line.scan(LINK).map do |text, crate, version, path, first, last|
@@ -34,6 +38,18 @@ class TestCitations < Minitest::Test
 
   def test_the_links_are_many
     assert_operator self.class.links.size, :>, 800
+  end
+
+  # RDoc joins the lines of a comment with a space, so an address that
+  # continues on the next line links a shorter address, and the rest prints
+  # after the link.
+  def test_no_address_breaks_across_lines
+    broken = self.class.files.flat_map do |file|
+      File.readlines(file).each_with_index.filter_map do |line, index|
+        "#{file.delete_prefix("#{TimeSuite::ROOT}/")}:#{index + 1}" if line.match?(%r{\(https://docs\.rs/[^)\s]*\s*\z})
+      end
+    end
+    assert_empty broken
   end
 
   def test_each_link_names_the_locked_version

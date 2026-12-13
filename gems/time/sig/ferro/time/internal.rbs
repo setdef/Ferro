@@ -124,8 +124,8 @@ module Ferro
         # same unit and `N`, even for a larger unit or a Unit::Unit variant that `<=>`
         # compares with, because each unit is a type for each `N` and `Ord::max` takes
         # only `Self`. Mirrors the crate's `Ord` (`#[derive(PartialOrd, Ord)]` on each
-        # unit, [time-core src/unit.rs:25](https://docs.rs/crate/time-
-        # core/0.1.9/source/src/unit.rs#25)).
+        # unit,
+        # [time-core src/unit.rs:25](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#25)).
         #
         # other
         # :   A unit of the same `N`.
@@ -145,9 +145,8 @@ module Ferro
         # unit of the same unit and `N`, even for a larger unit or a Unit::Unit
         # variant that `<=>` compares with, because each unit is a type for each `N`
         # and `Ord::min` takes only `Self`. Mirrors the crate's `Ord`
-        # (`#[derive(PartialOrd, Ord)]` on each unit, [time-core
-        # src/unit.rs:25](https://docs.rs/crate/time-
-        # core/0.1.9/source/src/unit.rs#25)).
+        # (`#[derive(PartialOrd, Ord)]` on each unit,
+        # [time-core src/unit.rs:25](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#25)).
         #
         # other
         # :   A unit of the same `N`.
