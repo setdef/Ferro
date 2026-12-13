@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open3"
+require "tmpdir"
 require_relative "../../tasks/ferro_gems"
 
 # Tests that no gem's CHANGELOG.md links a release tag that does not exist,
@@ -36,11 +37,20 @@ class TestChangelogLinks < Minitest::Test
     changelog.lines.grep(/\A\[\d[^\]]*\]:/).first&.[](TAG_LINK, 1)
   end
 
+  # One git call for every gem's test, so a hook run that starts everything at
+  # once asks git once, not once per gem.
   def self.clone_tags
-    output, status = Open3.capture2("git", "tag", "--list", chdir: ROOT, err: File::NULL)
-    status.success? ? output.split : []
-  rescue SystemCallError
-    []
+    @clone_tags ||= tags_in(ROOT)
+  end
+
+  # The tags of the repository at +root+. It raises when git cannot answer, so
+  # that a run which could not list the tags says why, and is never taken for
+  # a clone that has none.
+  def self.tags_in(root)
+    output, error, status = Open3.capture3("git", "tag", "--list", chdir: root)
+    raise "git tag --list in #{root} failed (#{status.exitstatus}): #{error.strip}" unless status.success?
+
+    output.split
   end
 
   # Whether a run with no tags is an error, not a skip: the pre-push hook's
@@ -118,7 +128,47 @@ class TestChangelogLinks < Minitest::Test
     refute self.class.tags_required?({ "CI" => "false", "FERRO_PRE_PUSH" => "" })
   end
 
+  def test_tags_in_lists_the_tags_of_a_repository
+    Dir.mktmpdir("tags") do |dir|
+      git(dir, "init", "--quiet")
+      git(dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--allow-empty", "--message", "m")
+      git(dir, "tag", "ferro-demo/v0.1.0")
+
+      assert_equal %w[ferro-demo/v0.1.0], self.class.tags_in(dir)
+    end
+  end
+
+  def test_a_repository_with_no_tags_lists_none
+    Dir.mktmpdir("tags") do |dir|
+      git(dir, "init", "--quiet")
+
+      assert_empty self.class.tags_in(dir)
+    end
+  end
+
+  # A git that fails is not a clone with no tags. Taking it for one lets a run
+  # that could not look pass or fail by chance.
+  def test_tags_in_raises_with_gits_message_when_git_fails
+    Dir.mktmpdir("tags") do |dir|
+      File.write(File.join(dir, ".git"), "gitdir: #{File.join(dir, 'missing')}\n")
+
+      error = assert_raises(RuntimeError) { self.class.tags_in(dir) }
+
+      assert_includes error.message, "git tag --list in #{dir} failed (128)"
+      assert_includes error.message, "not a git repository"
+    end
+  end
+
+  def test_tags_in_raises_when_git_cannot_start_in_the_folder
+    assert_raises(SystemCallError) { self.class.tags_in(File.join(ROOT, "no", "such", "folder")) }
+  end
+
   def test_a_changelog_with_no_release_has_nothing_to_link
     assert_empty self.class.dead_tags("[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/demo\n", %w[x])
+  end
+
+  private def git(dir, *)
+    _, error, status = Open3.capture3("git", *, chdir: dir)
+    assert status.success?, error
   end
 end
