@@ -416,20 +416,22 @@ gem's design document records its cases.
 - A breach of Ruby's own rules (a wrong type, a missing block, a frozen
   receiver, a consumed value) raises the built-in class Ruby raises for
   it, never a crate class.
-- An append to a String a caller gave, whose result would be `2**31 - 1`
+- An append to a String a caller gave, whose result would be `2**31`
   bytes or more where the running Ruby's lengths are 32 bits (Ruby 4.0
   on Windows), is refused first with `ArgumentError`, "string sizes too
-  big", the message of `String#<<` for a longer result. Ruby 4.0 on
-  Windows ends the process in `String#<<` and `String#append_as_bytes`
-  for a result of exactly that length, a shared target or a short one
-  (setdef/Ferro#275, #406), so the caller gets what Ruby gives for the
-  same append to a String that shares nothing. A gem asks whether
-  lengths are 32 bits with `String.new(capacity: 2 ** 62)`, which raises
-  `RangeError` where they are and `NoMemoryError` where they are wider,
-  and allocates nothing ([gate.md](gate.md), "Tests that hold
-  gigabytes"). It refuses nothing where Ruby holds the result, and
-  ferro-time, which joins the bytes in a new String for that length and
-  gives the sink a copy of it, appends instead of refusing.
+  big", the message of `String#<<` for a longer result, so the caller
+  gets what Ruby gives for the same append to a String that shares
+  nothing. A result of exactly `2**31 - 1` bytes, the longest String
+  there, is made by joining the bytes in a new String and giving the
+  target a copy of it, `target.replace((target + text).dup)`, since Ruby
+  4.0 on Windows ends the process in `String#<<` and
+  `String#append_as_bytes` for that length, a shared target or a short
+  one (setdef/Ferro#275, #406), and a String of it is one Ruby can hold,
+  which the crate's caller gets. A gem asks whether lengths are 32 bits
+  with `String.new(capacity: 2 ** 62)`, which raises `RangeError` where
+  they are and `NoMemoryError` where they are wider, and allocates
+  nothing ([gate.md](gate.md), "Tests that hold gigabytes"). It refuses
+  nothing where Ruby holds the result.
 - A change to a value while it lends a place to a `&mut` accessor's
   block, which Rust's borrow checker refuses when it compiles, raises
   `RuntimeError`, as `Hash` does for a key added during its iteration,
