@@ -21,13 +21,11 @@ crate-type = ["cdylib"]
 # (docs/contributors/design/cargo-features.md;
 # gems/arboard/docs/contributors/design.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
-# bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
-# to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
 # rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
 # runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:186-191,
 # src/error.rs:452-513). It adds no crate, since magnus depends on rb-sys
 # already.
-magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"
 
 # The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
