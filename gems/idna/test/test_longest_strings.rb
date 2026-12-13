@@ -26,14 +26,10 @@ class TestLongestStrings < Minitest::Test
   # Runs +script+ in a fresh Ruby that finds the gem through its load
   # path, and returns the value its last expression writes as JSON. The
   # child reads its program from standard input, as in_child does, and a
-  # child still running after its limit is killed and the test fails. A
-  # child holds gigabytes, so it takes the lock that keeps two such
-  # children, in any gem's tests, from running at once
-  # (tasks/test_watchdog.rb), and runs under the longer limit the lock
-  # yields, since the load of the machine stretches its page faults
-  # (docs/contributors/design/gate.md, "Tests that hold gigabytes").
+  # child still running after its limit is killed and the test fails. The
+  # child holds gigabytes, so it runs under TestWatchdog.exclusive_memory.
   private def in_long_child(script)
-    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_long_child(script, limit) }
+    TestWatchdog.exclusive_memory(USUAL_CHILD_LIMIT_SECONDS) { |limit| run_long_child(script, limit) }
   end
 
   private def run_long_child(script, limit)
@@ -62,9 +58,7 @@ class TestLongestStrings < Minitest::Test
     end
   end
 
-  # How long a child may run before it is killed, in seconds, before the
-  # lock's allowance: well under the watchdog's limit.
-  CHILD_LIMIT = 40
+  USUAL_CHILD_LIMIT_SECONDS = 40
 
   # What a child answers for an append of +text+ to a String of +size+
   # bytes: String#<<'s ArgumentError where this Ruby's lengths are 32 bits,

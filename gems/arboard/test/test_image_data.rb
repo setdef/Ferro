@@ -255,17 +255,12 @@ class TestImageData < Minitest::Test
     true
   end
 
-  # How long a child may run before it is killed, in seconds, before the
-  # lock's allowance: well under the watchdog's limit.
-  CHILD_LIMIT = 40
+  USUAL_CHILD_LIMIT_SECONDS = 40
 
-  # The child's output, ended after the longer limit the lock yields. It
-  # holds gigabytes, so it takes the lock that keeps two such children, in
-  # any gem's tests, from running at once (tasks/test_watchdog.rb), and the
-  # load of the machine stretches its page faults
-  # (docs/contributors/design/gate.md, "Tests that hold gigabytes").
+  # The child's output. The child holds gigabytes, so it runs under
+  # TestWatchdog.exclusive_memory.
   private def copy_in_child(size, kind, program = CHILD)
-    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_copy_child(size, kind, program, limit) }
+    TestWatchdog.exclusive_memory(USUAL_CHILD_LIMIT_SECONDS) { |limit| run_copy_child(size, kind, program, limit) }
   end
 
   private def run_copy_child(size, kind, program, limit)

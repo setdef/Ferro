@@ -16,8 +16,7 @@ require "test_helper"
 # entity").
 #
 # The Url holds 4 GiB that url writes, and the gem's copy of it another 4
-# GiB, so a child holds about 8 GB however the test builds its Strings
-# (docs/contributors/design/gate.md, "Tests that hold gigabytes"). The
+# GiB, so a child holds about 8 GB however the test builds its Strings. The
 # Strings it passes are zero bytes, which url percent-encodes to three
 # bytes each and which Ruby allocates without writing, and the child reads
 # the Url through Position slices, not copies of it, so the test's own

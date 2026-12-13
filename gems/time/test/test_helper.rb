@@ -141,8 +141,8 @@ module TimeSuite
   # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
   # value its last expression writes as JSON to standard output. A child still
   # running after +limit+ seconds is killed and the test fails. A child that
-  # holds gigabytes has the longer limit the memory lock yields
-  # (TestWatchdog.exclusive_memory).
+  # holds gigabytes has the longer limit TestWatchdog.exclusive_memory
+  # yields.
   #
   # The child reads its program from standard input, not from <tt>-e</tt>.
   # Ruby on Windows expands the wildcards and braces in its command-line

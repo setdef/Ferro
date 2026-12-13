@@ -135,17 +135,12 @@ class TestWindows < Minitest::Test
     end
   RUBY
 
-  # How long a child may run before it is killed, in seconds, before the
-  # lock's allowance: well under the watchdog's limit.
-  CHILD_LIMIT = 40
+  USUAL_CHILD_LIMIT_SECONDS = 40
 
-  # The child's output and exit status, ended after the longer limit the
-  # lock yields. A child can hold gigabytes, so it takes the lock that keeps
-  # two such children, in any gem's tests, from running at once
-  # (tasks/test_watchdog.rb), and the load of the machine stretches its page
-  # faults (docs/contributors/design/gate.md, "Tests that hold gigabytes").
+  # The child's output and exit status. The child can hold gigabytes, so it
+  # runs under TestWatchdog.exclusive_memory.
   private def run_child(*sizes)
-    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_child_unlocked(limit, *sizes) }
+    TestWatchdog.exclusive_memory(USUAL_CHILD_LIMIT_SECONDS) { |limit| run_child_unlocked(limit, *sizes) }
   end
 
   private def run_child_unlocked(limit, *sizes)

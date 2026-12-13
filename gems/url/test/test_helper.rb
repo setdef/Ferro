@@ -111,7 +111,7 @@ module UrlSuite
   # value its last expression writes as JSON to standard output. A child still
   # running after +limit+ seconds is killed and the test fails, so a
   # deadlock fails rather than hangs. A child that holds gigabytes has
-  # the longer limit the memory lock yields (TestWatchdog.exclusive_memory).
+  # the longer limit TestWatchdog.exclusive_memory yields.
   #
   # The child reads its program from standard input, not from <tt>-e</tt>.
   # Ruby on Windows expands the wildcards and braces in its command-line

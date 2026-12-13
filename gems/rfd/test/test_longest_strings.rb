@@ -26,12 +26,9 @@ class TestLongestStrings < Minitest::Test
   # child reads its program from standard input, as in_child does, and a
   # child still running after its limit is killed and the test fails.
   #
-  # A child that holds gigabytes (+gigabytes+) takes the lock that keeps two
-  # such children, in any gem's tests, from running at once
-  # (tasks/test_watchdog.rb); one that holds megabytes does not wait for it.
-  # Its limit is the longer one the lock yields, since the load of the
-  # machine stretches its page faults (docs/contributors/design/gate.md,
-  # "Tests that hold gigabytes").
+  # A child that holds gigabytes (+gigabytes+) runs under
+  # TestWatchdog.exclusive_memory; one that holds megabytes does not wait
+  # for it.
   private def in_long_child(script, gigabytes: false)
     return run_long_child(script, CHILD_LIMIT) unless gigabytes
 

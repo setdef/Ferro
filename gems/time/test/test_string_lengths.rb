@@ -22,9 +22,8 @@ require "test_helper"
 # The tests run one at a time, each in one child. Each String is zero bytes
 # but for its ends (script), which costs memory only when a copy is written,
 # where a String of "a" would take 2 GiB. The copies time's native layer
-# makes are written, 2 GiB each, so each child holds gigabytes and takes the
-# lock that keeps two such children, in any gem's tests, from running at
-# once (in_child, tasks/test_watchdog.rb). No test calls format_into with an
+# makes are written, 2 GiB each, so each child holds gigabytes and runs under
+# TestWatchdog.exclusive_memory (in_child). No test calls format_into with an
 # item of that length, which writes four copies, 8 GiB, at once (the item's,
 # the native description's, the native output's and the answer's).
 class TestStringLengths < Minitest::Test
@@ -32,8 +31,7 @@ class TestStringLengths < Minitest::Test
 
   FD = T::FormatDescription
 
-  # Each child holds gigabytes (see the class comment), so it runs under
-  # the longer limit the lock yields from the usual one.
+  # Each child holds gigabytes (see the class comment).
   private def in_child(script, **)
     TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| super(script, limit:, **) }
   end

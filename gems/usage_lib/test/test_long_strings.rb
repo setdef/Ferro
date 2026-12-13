@@ -74,12 +74,8 @@ class TestLongStrings < Minitest::Test
     true
   end
 
-  # The child's output and status, ended after the longer limit the lock
-  # yields. It holds gigabytes, so it takes the lock that keeps two such
-  # children, in any gem's tests, from running at once
-  # (tasks/test_watchdog.rb), and the load of the machine stretches its
-  # page faults (docs/contributors/design/gate.md, "Tests that hold
-  # gigabytes").
+  # The child's output and status. The child holds gigabytes, so it runs
+  # under TestWatchdog.exclusive_memory.
   private def hold_in_child(size, call, kind)
     TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_child(size, call, kind, limit) }
   end
