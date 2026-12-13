@@ -176,6 +176,27 @@ class TestXdg < Minitest::Test
       write_user_dirs(home, [%(XDG_MUSIC_DIR="$HOME/Music"), %(XDG_DIR="$HOME/x")])
 
       assert_equal "#{home}/Music", Dirs.audio_dir
+
+      write_user_dirs(home, [%(XDG_MUSIC_DIR="$HOME/Music"), %(XDG_MUSIC_DIR=")])
+
+      assert_equal "#{home}/Music", Dirs.audio_dir
+    end
+  end
+
+  # A line dirs skips for the folder does not stop the read, so a line it
+  # slices backward after the skipped one still raises (src/xdg_user_dirs.rs:
+  # 52-72, :85-87).
+  def test_a_line_dirs_slices_backward_after_a_line_it_skips_for_the_folder_raises
+    in_home do |home|
+      write_user_dirs(home, [%(XDG_MUSIC_DIR="$HOME/"), %(XDG_DIR="x"), %(XDG_MUSIC_DIR="$HOME/Tunes")])
+      error = assert_raises(RangeError) { Dirs.audio_dir }
+
+      assert_equal "slice index starts at 4 but ends at 3", error.message
+
+      write_user_dirs(home, [%(XDG_MUSIC_DIR=music), %(XDG_MUSIC_DIR=")])
+      error = assert_raises(RangeError) { Dirs.audio_dir }
+
+      assert_equal "slice index starts at 1 but ends at 0", error.message
     end
   end
 

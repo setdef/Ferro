@@ -138,13 +138,17 @@ module Ferro
   #     Ferro::Dirs.document_dir, Ferro::Dirs.download_dir,
   #     Ferro::Dirs.picture_dir, Ferro::Dirs.public_dir,
   #     Ferro::Dirs.template_dir, and Ferro::Dirs.video_dir) raise it when
-  #     the crate reads one of two malformed lines in that file before it
-  #     finds the folder's own line: a line whose name is exactly `XDG_DIR`
-  #     (`slice index starts at 4 but ends at 3`), or the folder's own line
-  #     with a value of one double quote, such as `XDG_MUSIC_DIR="`
-  #     (`slice index starts at 1 but ends at 0`). In Rust, either line
-  #     crashes the program; the message is Rust's. Fix the line, or
-  #     run `xdg-user-dirs-update`, which writes the file again.
+  #     the crate reads one of two malformed lines in that file: a line
+  #     whose name is exactly `XDG_DIR` (`slice index starts at 4 but ends
+  #     at 3`), or a line for the folder with a value of one double quote,
+  #     such as `XDG_MUSIC_DIR="` (`slice index starts at 1 but ends at 0`).
+  #     The crate reads the file from its top to the line it uses for the
+  #     folder, or to its end where no line qualifies, so a malformed line
+  #     raises when it comes before the line the crate uses, or when no
+  #     line qualifies, and a line after the used one never does. A line
+  #     the crate skips for the folder does not stop the read. In Rust,
+  #     either line crashes the program; the message is Rust's. Fix the
+  #     line, or run `xdg-user-dirs-update`, which writes the file again.
   #
   # `RuntimeError`
   # :   The crate crashed for a reason nobody foresaw. The message is

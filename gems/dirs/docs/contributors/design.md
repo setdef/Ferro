@@ -84,12 +84,17 @@ raises nowhere.
 
 magnus turns a panic into Ruby's uncatchable `fatal`, so every call runs
 under `catch_unwind`. dirs-sys reads `user-dirs.dirs` on every Unix but
-macOS (`sys:src/lib.rs:101-134`) and slices two lines without a check:
+macOS (`sys:src/lib.rs:101-134`) and slices two lines without a check. It
+reads the file from the top to the line it uses for the folder, skipping a
+line for the folder that has an unquoted value, `"$HOME/"`, or a value
+neither under `$HOME/` nor absolute (`sys:src/xdg_user_dirs.rs:26-88`). So
+a line raises when the crate reads it: before the line it uses, anywhere in
+the file where no line qualifies, and never after the used line:
 
 | Line | Where Rust panics | Ruby raises |
 |---|---|---|
-| a name of exactly `XDG_DIR`, before the folder's own line | `&key[4..key.len()-4]`, `sys:src/xdg_user_dirs.rs:34-35` | `RangeError`, "slice index starts at 4 but ends at 3" |
-| the folder's own line with a value of one `"`, after blanks are trimmed | `&value[1..value.len()-1]`, `sys:src/xdg_user_dirs.rs:52-54` | `RangeError`, "slice index starts at 1 but ends at 0" |
+| a name of exactly `XDG_DIR`, in any line the crate reads | `&key[4..key.len()-4]`, `sys:src/xdg_user_dirs.rs:34-35` | `RangeError`, "slice index starts at 4 but ends at 3" |
+| a line for the folder with a value of one `"`, after blanks are trimmed, that the crate reads | `&value[1..value.len()-1]`, `sys:src/xdg_user_dirs.rs:52-54` | `RangeError`, "slice index starts at 1 but ends at 0" |
 
 No check before the call can see the line dirs-sys reads: the file is the
 user's, its folder depends on `XDG_CONFIG_HOME`, `HOME`, and the password
