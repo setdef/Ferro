@@ -23,43 +23,6 @@ require "test_helper"
 class TestLongestStrings < Minitest::Test
   include IdnaSuite
 
-  # Runs +script+ in a fresh Ruby that finds the gem through its load
-  # path, and returns the value its last expression writes as JSON. The
-  # child reads its program from standard input, as in_child does, and a
-  # child still running after its limit is killed and the test fails. The
-  # child holds gigabytes, so it runs under TestWatchdog.exclusive_memory.
-  private def in_long_child(script)
-    TestWatchdog.exclusive_memory(USUAL_CHILD_LIMIT_SECONDS) { |limit| run_long_child(script, limit) }
-  end
-
-  private def run_long_child(script, limit)
-    child = <<~RUBY
-      $LOAD_PATH.unshift(#{LIB.dump})
-      require "ferro/idna"
-      require "json"
-      Warning[:experimental] = false
-      Warning[:deprecated] = false
-      value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(JSON.generate(value))
-    RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-") do |stdin, stdout, stderr, thread|
-      stdin.binmode.write(child)
-      stdin.close
-      output = Thread.new { stdout.binmode.read }
-      errors = Thread.new { stderr.read }
-      timed_out = !thread.join(limit)
-      Process.kill(:KILL, thread.pid) if timed_out
-      answer = output.value
-      messages = errors.value
-      flunk "the child Ruby ran past #{limit} s and was killed: #{messages}" if timed_out
-      raise "the child Ruby failed: #{messages}" unless thread.value.success?
-
-      JSON.parse(answer)
-    end
-  end
-
-  USUAL_CHILD_LIMIT_SECONDS = 40
-
   # What a child answers for an append of +text+ to a String of +size+
   # bytes: String#<<'s ArgumentError where this Ruby's lengths are 32 bits,
   # and the longer String where they are not.
