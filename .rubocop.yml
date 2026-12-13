@@ -24,8 +24,6 @@ AllCops:
     # (docs/contributors/design/repository.md, "Builds")
     - "gems/*/vendor/**/*"
     - "vendor/bundle/**/*"
-    # A patched crate's submodule, at the crate's release tag
-    - "vendor/magnus/**/*"
 
 # The repository holds LF. On Windows git writes the working tree with CRLF
 # or LF as each clone's core.autocrlf says, so the native style would pass

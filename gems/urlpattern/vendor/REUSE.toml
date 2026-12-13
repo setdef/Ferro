@@ -7,9 +7,9 @@ version = 1
 # 4.1: lengths and indices pass as rb_len_t, and a String's and an
 # Array's length are read from Ruby's structures
 # (docs/contributors/design/repository.md, "Builds"). Its LICENSE is
-# MIT; Ferro's changes are MIT or MIT-0. This file ships in the gem,
-# so the package is REUSE-compliant on its own.
+# MIT. This file ships in the gem, so the package is
+# REUSE-compliant on its own.
 [[annotations]]
 path = 'magnus_urlpattern/**'
-SPDX-FileCopyrightText = ["2021-2023 Matthew Sadler", "2026 setdef <kerrick@setdef.com>"]
-SPDX-License-Identifier = ["MIT", "MIT OR MIT-0"]
+SPDX-FileCopyrightText = "2021-2023 Matthew Sadler"
+SPDX-License-Identifier = "MIT"

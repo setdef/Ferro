@@ -1,8 +1,0 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
-# Each crate Ferro patches, at its release tag, beside its patch in vendor/
-# (docs/contributors/design/repository.md, "A crate patched in vendor/").
-[submodule "vendor/magnus"]
-	path = vendor/magnus
-	url = https://github.com/matsadler/magnus.git

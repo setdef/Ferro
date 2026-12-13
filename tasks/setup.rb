@@ -10,7 +10,6 @@ require "open3"
 require "shellwords"
 require "timeout"
 require "yaml"
-require_relative "../vendor/patched_crates"
 require_relative "windows_ruby"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
@@ -38,11 +37,6 @@ require_relative "windows_ruby"
 #
 # A CI runner (CI=true) installs the bundle as ci.yml does, and runs
 # nothing for a person's commits.
-#
-# It checks out the submodules of the crates Ferro patches, which the
-# gems compile (docs/contributors/design/repository.md, "A crate patched
-# in vendor/"), where a clone made without --recurse-submodules lacks
-# them.
 #
 # It fetches the repository's release tags, which the tooling's
 # tests read (test/tasks/test_changelog_links.rb) and a checkout on a
@@ -182,7 +176,6 @@ class Setup
 
     locked { install_tools }
     fetch_tags
-    check_out_submodules
     install_bundle
     install_hooks unless gate
     0
@@ -368,20 +361,6 @@ class Setup
     status = @runner.stream("git", "fetch", "--quiet", "--force", "--no-write-fetch-head", source, "+refs/tags/*:refs/tags/*",
       chdir: @root, env: { "GIT_TERMINAL_PROMPT" => "0" }, timeout: FETCH_TIMEOUT)
     @err.puts "setup: could not fetch the tags from #{source} (status #{status}); the tests of the CHANGELOGs' links skip or fail without them" unless status.zero?
-  end
-
-  # Checks out the patched crates' submodules where this checkout cannot
-  # write the crates, as in a clone made without --recurse-submodules. It
-  # says what it fetches, never asks for a password, and gives up after
-  # FETCH_TIMEOUT. A linked worktree takes the crates from the main
-  # checkout's copies (PatchedCrates), so it fetches nothing.
-  private def check_out_submodules
-    return if PatchedCrates.new(root: @root).available?
-
-    @err.puts "setup: checking out the patched crates' submodules (git submodule update --init, at most #{FETCH_TIMEOUT} s)"
-    argv = %w[git submodule update --init]
-    status = @runner.stream(*argv, chdir: @root, env: { "GIT_TERMINAL_PROMPT" => "0" }, timeout: FETCH_TIMEOUT)
-    raise Failure.new("#{display(argv)} failed with status #{status}; the gems compile the crates it checks out", status) unless status.zero?
   end
 
   # A CI runner installs the bundle as ci.yml does: frozen to Gemfile.lock,
