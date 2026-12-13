@@ -135,13 +135,18 @@ bind a release nobody has read.
 
 A gem that needs a change a crate has not released carries the crate,
 patched, in its `vendor/` folder and takes it with `[patch.crates-io]`.
-No gem links a shared copy at the root: Git for Windows checks a
-symlink out as a text file unless `core.symlinks` is set, and Bundler
-checks a git source out, as Tokra takes Ferro's gems, with the machine's
-settings. A copy made at build time would have to be made by every path
-that builds a gem, and patching Cargo's registry copy would need the
-network and escape `--locked`. Since the copies are one patched crate,
-the pin check fails when any two differ.
+The repository holds each such crate once, as a git submodule at the
+crate's release tag, `vendor/<crate>`, with Ferro's change beside it as
+`vendor/<crate>.patch`, so the change reads as one diff against the
+release. Each gem's copy is the submodule's crate with the patch
+applied, as `vendor/patched_crates.rb` writes it, and a test fails when
+one differs. No gem links a shared copy at the root: Git for Windows
+checks a symlink out as a text file unless `core.symlinks` is set, and
+Bundler checks a git source out, as Tokra takes Ferro's gems, with the
+machine's settings. A copy made at build time would have to be made by
+every path that builds a gem, and patching Cargo's registry copy would
+need the network and escape `--locked`. Since the copies are one patched
+crate, the pin check fails when any two differ.
 
 ### magnus and rb-sys on Ruby 4.1
 

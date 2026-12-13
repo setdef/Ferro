@@ -53,7 +53,7 @@ class TestSetup < Minitest::Test
   # as it is told, with success and no output where it is told nothing. Git
   # runs for real, in the test's repository, which is where the stub is.
   class Recorder
-    attr_reader :calls, :envs, :fetches
+    attr_reader :calls, :envs, :fetches, :submodule_updates
 
     def initialize(git)
       @git = git
@@ -63,12 +63,20 @@ class TestSetup < Minitest::Test
       @hooks = {}
       @fetches = []
       @fetch_status = 0
+      @submodule_updates = []
+      @submodule_status = 0
     end
 
     # Makes every `git fetch` end with +status+. Fetches are recorded, not
     # run: the tests make no network request.
     def fetch_ends_with(status)
       @fetch_status = status
+    end
+
+    # Makes every `git submodule update` end with +status+. Each is
+    # recorded, not run, as a fetch is.
+    def submodule_update_ends_with(status)
+      @submodule_status = status
     end
 
     # Runs the block when +command+, as one string, is run, before it
@@ -92,6 +100,10 @@ class TestSetup < Minitest::Test
       if argv.first(2) == %w[git fetch]
         @fetches << { argv:, env:, timeout: }
         return @fetch_status
+      end
+      if argv.first(3) == %w[git submodule update]
+        @submodule_updates << { argv:, env:, timeout: }
+        return @submodule_status
       end
       return @git.stream(*argv, chdir:, env:) if argv.first == "git"
 
@@ -772,6 +784,42 @@ class TestSetup < Minitest::Test
     assert_includes result.output, "seen"
     assert_includes result.output, "and this"
     refute_predicate result, :success?
+  end
+
+  # The gems compile each patched crate from its submodule
+  # (docs/contributors/design/repository.md, "A crate patched in
+  # vendor/"), which a clone made without --recurse-submodules lacks.
+  def test_it_checks_out_the_patched_crates_submodules_where_the_checkout_lacks_them
+    FileUtils.mkdir_p(File.join(@repo, "vendor"))
+    File.write(File.join(@repo, "vendor", "demo.patch"), "")
+
+    assert_equal 0, run_setup({}, "--gate"), @err.string
+
+    assert_equal [%w[git submodule update --init]], recorder.submodule_updates.map { |update| update[:argv] }
+    update = recorder.submodule_updates.first
+    assert_equal Setup::FETCH_TIMEOUT, update[:timeout]
+    assert_equal "0", update[:env]["GIT_TERMINAL_PROMPT"]
+    assert_includes @err.string, "checking out the patched crates' submodules (git submodule update --init"
+  end
+
+  def test_a_checkout_that_has_the_submodules_checks_nothing_out
+    FileUtils.mkdir_p(File.join(@repo, "vendor"))
+    File.write(File.join(@repo, "vendor", "demo.patch"), "")
+    git("init", "--quiet", File.join(@repo, "vendor", "demo"))
+
+    assert_equal 0, run_setup({}, "--gate"), @err.string
+
+    assert_empty recorder.submodule_updates
+  end
+
+  def test_a_failed_checkout_of_the_submodules_stops_setup_with_its_status
+    FileUtils.mkdir_p(File.join(@repo, "vendor"))
+    File.write(File.join(@repo, "vendor", "demo.patch"), "")
+    recorder.submodule_update_ends_with(128)
+
+    assert_equal 128, run_setup({}, "--gate")
+    assert_includes @err.string, "git submodule update --init failed with status 128"
+    refute_includes calls, "mise x -- bin/linux-env bundle install"
   end
 
   TAGS = "+refs/tags/*:refs/tags/*"

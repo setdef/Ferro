@@ -146,6 +146,9 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
+          # The patched crates' submodules, which the gems compile
+          # (docs/contributors/design/repository.md, "A crate patched in vendor/").
+          submodules: true
 
       # mise.toml pins the toolchains contributors use; CI reads the same
       # pins rather than repeating them. Windows' Rubies are MinGW builds,
@@ -635,6 +638,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          # The patched crates' submodules, which the gems compile
+          # (docs/contributors/design/repository.md, "A crate patched in vendor/").
+          submodules: true
 
       - name: Read the toolchain pins
         if: github.ref_type != 'tag'
@@ -860,6 +866,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The patched crates' submodules, which the gems compile
+          # (docs/contributors/design/repository.md, "A crate patched in vendor/").
+          submodules: true
 
       # The gems and the release tags the choose_gems job listed, in the
       # shell's variables.
@@ -1138,6 +1147,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The patched crates' submodules, which the gems compile
+          # (docs/contributors/design/repository.md, "A crate patched in vendor/").
+          submodules: true
 
       # gem build needs no bundle, and the version files only Ruby's
       # standard library.
