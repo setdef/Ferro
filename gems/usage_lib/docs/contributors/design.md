@@ -91,10 +91,8 @@ them to call their methods.
 
 The build links one crate more than usage-lib's, `bytes`, which magnus's
 `bytes` feature brings in and which only magnus depends on. The gem turns
-the feature on for `RString::to_bytes`, which `Native.binary_copy` uses to
-read a String's bytes out and build a new String from them, since Ruby's
-own copies of a String of `2**31 - 1` bytes crash where `rb_len_t` is 32
-bits (`binary_copy`'s comment in `lib.rs` has the sources).
+the feature on for `RString::to_bytes`, which `Native.binary_copy` calls
+(see its comment in `lib.rs` for why).
 
 ## What the gem does not bind
 
