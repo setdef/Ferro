@@ -211,31 +211,22 @@ class TestLongestStrings < Minitest::Test
   # Appending a tail that makes a short String exactly the longest one this
   # Ruby holds. Ruby 4.0 on Windows ends the process in String#<< for such a
   # result whether or not the target shares its bytes (setdef/Ferro#406), so
-  # the gem raises String#<<'s ArgumentError for it, as for a longer one,
-  # where this Ruby's lengths are 32 bits, and appends the tail where they
-  # are not. The key is of letters, which form_urlencoded writes as they are,
-  # so that the tail is as long as the key and "=c". The child holds the key,
+  # the gem joins the bytes in a new String and gives the target a copy of
+  # it. The key is of letters, which form_urlencoded writes as they are, so
+  # that the tail is as long as the key and "=c". The child holds the key,
   # the native layer's text of it, the tail, and the target that grows to a
   # copy of it: four Strings of the test's length at most.
-  def test_a_serializer_over_an_empty_string_with_a_pair_making_the_longest_string_appends_it_or_refuses_it
+  def test_a_serializer_over_an_empty_string_with_a_pair_making_the_longest_string_appends_it
     size = longest_string_size
     answer = in_long_child(<<~RUBY, gigabytes: true)
-      target = +""
-      serializer = Ferro::Url::FormUrlencoded::Serializer.for_suffix(target, 0)
-      begin
-        finished = serializer.append_pair("a" * #{size - 2}, "c").finish
-        [finished.bytesize, finished.getbyte(#{size - 1})]
-      rescue ArgumentError => error
-        [error.class.name, error.message, target.bytesize]
-      end
+      finished = Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"", 0).append_pair("a" * #{size - 2}, "c").finish
+      [finished.bytesize, finished.getbyte(#{size - 1}), finished.encoding.to_s]
     RUBY
 
-    expected = (size == (2 ** 31) - 1) ? ["ArgumentError", "string sizes too big", 0] : [size, 99]
-    assert_equal expected, answer
+    assert_equal [size, 99, "UTF-8"], answer
   end
 
-  # A result one byte shorter is appended, so that the gem refuses no more
-  # than Ruby ends the process for.
+  # A result one byte shorter is appended as Ruby appends it.
   def test_a_serializer_over_an_empty_string_with_a_pair_making_a_string_one_byte_short_of_the_longest_appends_it
     size = longest_string_size - 1
     answer = in_long_child(<<~RUBY, gigabytes: true)
