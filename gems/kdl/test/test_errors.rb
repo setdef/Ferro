@@ -73,6 +73,21 @@ class TestErrors < Minitest::Test
     refute_equal "1asdf", input[diagnostic.span]
   end
 
+  # kdl 6.7.1 reports a block comment that never ends after a value as
+  # "Expected integer" at the value, not at the comment. A Rust program on
+  # kdl 6.7.1 prints the same message, label, help, severity, and span, so
+  # the gem passes kdl's report through (setdef/Ferro#414).
+  def test_an_unterminated_block_comment_after_a_value_is_reported_at_the_value_as_kdl_reports_it
+    diagnostic = failure("a 1 /* oops").diagnostics.first
+
+    assert_equal "Expected integer", diagnostic.message
+    assert_equal "not integer", diagnostic.label
+    assert_equal "A valid value was partially parsed, but was not followed by a value terminator. " \
+      "Did you want a space here?", diagnostic.help
+    assert_equal :Error, diagnostic.severity
+    assert_equal 2...3, diagnostic.span
+  end
+
   def test_errors_compare_by_input_and_diagnostics_as_the_derive_does
     assert_equal failure, failure
     refute_equal failure, failure("node 0x1asdf 2")
