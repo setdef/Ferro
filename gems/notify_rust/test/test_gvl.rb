@@ -20,7 +20,12 @@ require "test_helper"
 # macOS mac-notification-sys asks AppleScript for an app's bundle
 # identifier; on Linux notify-rust asks the session bus for the server's
 # specification version, which, with no bus, fails and falls back to 1.1.
-# Windows has no such call: every one shows a toast.
+# On Windows every call that blocks shows a toast, except one that fails
+# first: an empty app_id makes tauri-winrt-notification's
+# CreateToastNotifierWithId fail with E_INVALIDARG (HRESULT 0x80070057,
+# "applicationId"), before it shows anything, and notify-rust turns the error
+# into Error::Msg (notify-rust 4.19.0 src/windows.rs:11-45, tauri-winrt-notification
+# 0.8.1 src/lib.rs, Toast#show). The call still runs inside one release.
 #
 # The count comes from the private Native.gvl_releases, a hook that
 # exists only in the repository's build (the test-hooks feature,
@@ -33,14 +38,23 @@ class TestGvl < Minitest::Test
   CALLS = {
     macos: ['Ferro::NotifyRust.get_bundle_identifier_or_default("Finder")', "com.apple.finder"],
     linux: ["Ferro::NotifyRust.const_get(:Native).spec_version", [1, 1]],
+    windows: [<<~RUBY.strip, "Ferro::NotifyRust::Error::Msg"],
+      begin
+        Ferro::NotifyRust::Notification.new.app_id("").show
+      rescue Ferro::NotifyRust::Error => e
+        e.class.name
+      end
+    RUBY
   }.freeze
+
+  # What each call answers inside Exception#backtrace, in the test below. On
+  # Windows the call raises there, and setup_exception drops an exception
+  # raised in backtrace (the tag it pushes around rb_get_backtrace,
+  # eval.c:540-544 at v4.0.9), so no value is left; the count still is.
+  ANSWERS_WHILE_RAISING = CALLS.transform_values(&:last).merge(windows: nil).freeze
 
   # A bus nobody serves, so the Linux call fails fast and falls back.
   NO_BUS = { "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/nonexistent/bus" }.freeze
-
-  def setup
-    skip "every blocking call on Windows shows a toast" if PLATFORM == :windows
-  end
 
   # In a child: the Linux call reads notify-rust's SPEC_VERSION, a
   # lazy_static (src/lib.rs:238-244) that keeps the first answer for the
@@ -104,7 +118,7 @@ class TestGvl < Minitest::Test
   # a gem that skipped the work forever would spin until the child is
   # killed.
   def test_a_call_made_while_raising_with_an_interrupt_pending_runs_with_the_lock_released
-    call, expected = CALLS.fetch(PLATFORM)
+    call, = CALLS.fetch(PLATFORM)
     outcome, = in_child(<<~RUBY, NO_BUS)
       class CallWhileRaising < StandardError
         attr_reader :value, :releases
@@ -119,8 +133,11 @@ class TestGvl < Minitest::Test
           if call
             native = Ferro::NotifyRust.const_get(:Native)
             before = native.__send__(:gvl_releases)
-            @value = call.call
-            @releases = native.__send__(:gvl_releases) - before
+            begin
+              @value = call.call
+            ensure
+              @releases = native.__send__(:gvl_releases) - before
+            end
           end
           super
         end
@@ -133,6 +150,6 @@ class TestGvl < Minitest::Test
       end
     RUBY
 
-    assert_equal [expected, 1], outcome
+    assert_equal [ANSWERS_WHILE_RAISING.fetch(PLATFORM), 1], outcome
   end
 end
