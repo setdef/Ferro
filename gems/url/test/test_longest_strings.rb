@@ -33,7 +33,7 @@ class TestLongestStrings < Minitest::Test
   # such children, in any gem's tests, from running at once
   # (tasks/test_watchdog.rb); one that holds megabytes does not wait for it.
   # Its limit is CHILD_LIMIT times the watchdog's allowance for a test that
-  # holds the lock, since the load of a node that other gates share
+  # holds the lock, since other load on the machine
   # stretches its page faults ten times over (docs/contributors/design/gate.md,
   # "Tests that hold gigabytes").
   private def in_long_child(script, gigabytes: false)

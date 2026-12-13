@@ -39,7 +39,7 @@ module TestWatchdog
   # How many times LIMIT a test has once it holds the memory lock. Its
   # child process, which holds a String of 2 GiB or more, takes as long as
   # the load stretches it: 2.9 s alone and 29 s beside four busy loops for
-  # each hardware thread, as other gates' runs can load a shared Linux node
+  # each hardware thread, as other work can load a machine
   # (setdef/Ferro#480). A hang in it still ends the run, MEMORY_ALLOWANCE
   # times later.
   MEMORY_ALLOWANCE = 4

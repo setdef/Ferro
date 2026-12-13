@@ -177,7 +177,7 @@ class TestTestWatchdog < Minitest::Test
 
   # A test that holds gigabytes runs as long as the load stretches it: its
   # child took 2.9 s alone and 29 s beside four busy loops for each hardware
-  # thread on a Linux node (setdef/Ferro#480). So once it holds the lock, its limit is
+  # thread (setdef/Ferro#480). So once it holds the lock, its limit is
   # MEMORY_ALLOWANCE times the usual one, here 4 s.
   def test_a_test_holding_the_memory_lock_has_the_longer_limit_from_the_moment_it_takes_it
     in_memory_dir do |dir|
