@@ -509,16 +509,18 @@ every COUNT-th unit from the INDEX-th, over the repository's checks as
 one unit and then each gem in `FERRO_GEMS`. The repository's checks are
 the first unit, so part 0 has them and every second gem after the first,
 and part 1 has the rest: with n gems and n odd, part 0 has the
-repository and (n-1)/2 gems, and part 1 the other (n+1)/2. `Impact#tasks_for` turns a part into tasks: each check's per-gem task for each gem of the
-part that the check runs for, which is every gem of the part where the
-check runs whole and a full impact runs every check, and the tasks that
-read the whole repository once, in part 0. The parts of one impact, over
-every gem, run what `Impact#tasks` runs and no task twice
-(`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`), so a
-new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml` lists no
-gem. `test/tasks/test_ci_gate_parts.rb` fails when the matrix's parts
-are not `0/N` to `(N-1)/N`, when a job other than Windows with Ruby 4.0
-has a part, or when a gate step does not hand its part to the task.
+repository and (n-1)/2 gems, and part 1 the other (n+1)/2.
+`Impact#tasks_for` turns a part into tasks: each check's per-gem task
+for each gem of the part that the check runs for, which is every gem of
+the part where the check runs whole and a full impact runs every check,
+and the tasks that read the whole repository once, in part 0. The parts
+of one impact, over every gem, run what `Impact#tasks` runs and no task
+twice (`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`),
+so a new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml`
+doesn't need a list of gems. `test/tasks/test_ci_gate_parts.rb` fails
+when the matrix's parts are not `0/N` to `(N-1)/N`, when a job other
+than Windows with Ruby 4.0 has a part, or when a gate step does not hand
+its part to the task.
 
 A part runs each check's per-gem form, as the hook does for a selection,
 where the whole gate runs one RBS validation and one Steep for every
@@ -540,8 +542,8 @@ badge can see ("The README's CI badge").
 
 Three other layouts lost:
 
-- **A longer limit** than 45 minutes. A threshold only goes up, and it
-  would leave the step's time growing with every gem and check added.
+- **A longer limit** than 45 minutes. It would leave the step's time
+  growing with every gem and check added, toward any limit.
 - **Ruby 4.0 running only the checks whose result can differ by Ruby
   version.** That turns off a check on Ruby 4.0, where the gate runs
   every check on each Ruby it supports.
