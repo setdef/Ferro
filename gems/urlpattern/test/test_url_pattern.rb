@@ -30,6 +30,13 @@ class TestUrlPattern < Minitest::Test
     assert_equal "7", pattern.exec(init_input(pathname: "/users/7")).pathname.groups["id"]
   end
 
+  def test_each_component_of_a_result_is_the_one_the_crate_matched
+    init = DISTINCT_COMPONENTS
+    result = pattern(**init).exec(Input::Init.new(self.init(**init)))
+
+    assert_equal init, result.to_h.transform_values(&:input)
+  end
+
   def test_an_optional_group_that_did_not_match_is_nil
     result = pattern(pathname: "/a/:b?").exec(init_input(pathname: "/a"))
 

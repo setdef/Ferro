@@ -81,7 +81,7 @@ class TestCallerRegExp < Minitest::Test
   end
 
   def test_the_gems_error_from_parse_is_the_crates_err
-    assert_raises(Error::RegExp) { onig_pattern(pathname: "/a/([)") }
+    assert_raises(Error::RegExp) { onig_pattern(pathname: "/a/(\\p{Nope})") }
 
     subclass = Class.new(Onig) do
       def self.parse(*)
@@ -99,14 +99,14 @@ class TestCallerRegExp < Minitest::Test
   end
 
   def test_an_exception_or_a_throw_from_matches_propagates
-    pattern = onig_pattern(pathname: "/a/(\\d+)")
+    raising = onig_pattern(pathname: "/a/(\\d+)")
     raised = KeyError.new("from matches")
-    regexp = pattern.pathname.matcher.inner.regexp
-    regexp.define_singleton_method(:matches) { |_text| raise raised }
+    raising.pathname.matcher.inner.regexp.define_singleton_method(:matches) { |_text| raise raised }
+    throwing = onig_pattern(pathname: "/a/(\\d+)")
+    throwing.pathname.matcher.inner.regexp.define_singleton_method(:matches) { |_text| throw :done, :thrown }
 
-    assert_same raised, assert_raises(KeyError) { pattern.exec(init_input(pathname: "/a/1")) }
-    regexp.define_singleton_method(:matches) { |_text| throw :done, :thrown }
-    assert_equal :thrown, catch(:done) { pattern.exec(init_input(pathname: "/a/1")) }
+    assert_same raised, assert_raises(KeyError) { raising.exec(init_input(pathname: "/a/1")) }
+    assert_equal :thrown, catch(:done) { throwing.exec(init_input(pathname: "/a/1")) }
   end
 
   def test_a_capture_need_not_be_part_of_the_text

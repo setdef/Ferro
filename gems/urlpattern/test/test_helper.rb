@@ -25,6 +25,11 @@ DataMembers.watch("Ferro::Urlpattern")
 # What the urlpattern tests share: short names for the gem's classes and
 # the patterns they build.
 module UrlpatternSuite
+  # A different value for each component of a pattern or a result, so that
+  # code that puts one component in another's place fails.
+  DISTINCT_COMPONENTS = %i[protocol username password hostname port pathname search hash]
+    .zip(%w[https user pass example.com 8080 /path q=1 frag]).to_h.freeze
+
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 

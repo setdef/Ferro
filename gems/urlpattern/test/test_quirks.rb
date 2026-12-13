@@ -285,6 +285,13 @@ class TestQuirks < Minitest::Test
     refute parsed.eql?(Quirks::UrlPattern.new(**parsed.to_h))
   end
 
+  def test_parse_pattern_keeps_each_component_in_its_place
+    fields = DISTINCT_COMPONENTS
+    parsed = Quirks.parse_pattern(String, init(**fields), Options.default)
+
+    assert_equal fields, parsed.to_h.except(:has_regexp_groups).transform_values(&:pattern_string)
+  end
+
   def test_parse_pattern_takes_every_regular_expression_type
     init = init(pathname: "/(\\d+)")
     ecma = Quirks.parse_pattern(Quirks::EcmaRegexp, init, Options.default.with(regex_syntax: Ferro::Urlpattern::RegexSyntax::EcmaScript))
