@@ -329,7 +329,7 @@ These were rejected:
 "Running out of memory", has the designs that lost and why: patching the
 vendored magnus, copying into Rust and catching the failure, and formatting
 `debug` text with `format!`. This gem takes the same mechanism, so this
-section holds only what is ferro-rfd's own.
+section holds only what differs in ferro-rfd.
 
 `memory.rs` begins with arboard's functions, less the ones this gem doesn't
 call, and ends with six of its own: `check_text`, `list`, `symbol`,
@@ -337,17 +337,17 @@ call, and ends with six of its own: `check_text`, `list`, `symbol`,
 check, as arboard's does.
 
 - **The settings are copied once, at the terminal call.** A setter keeps a
-  frozen copy of the text in Ruby, as before, and the native function
+  frozen copy of the text in Ruby, and the native function
   converts each text to a Rust `String` with `owned_text`, which reserves
   with `try_reserve_exact`. `file_dialog_of`, `message_dialog_of`, and the
   async pair take the settings by value and move each text into rfd's
-  `impl Into<String>` setters, so the replay makes no second copy. A dialog
+  `impl Into<String>` setters, so the replay copies no text a second time. A dialog
   that is shown again, as a frozen one is, converts its settings again.
 - **`check_string` and `check_path` copy nothing.** A setter has to refuse
   text that is not UTF-8 before the dialog is used up, and a copy made only
   to be dropped would cost as much as the one the terminal call makes, so
-  `check_text` validates in place. `owned_text`, which arboard's design
-  keeps as it is, does the same checks before it copies.
+  `check_text` validates in place. `owned_text` does the same checks
+  before it copies.
 - **`FileHandle#write` makes one copy.** The caller's String goes to the
   native function as it is, and `owned_bytes` copies it into the buffer the
   future owns before the call returns, so a change to the String afterward
@@ -374,7 +374,7 @@ check, as arboard's does.
   needs its own length check, since no arboard function makes a String in
   an encoding.
 
-rfd's own allocations stay rfd's: the file `FileHandle#read` holds, the
+rfd's allocations stay rfd's: the file `FileHandle#read` holds, the
 Vecs and Strings rfd's setters make from what they are given, and what its
 backends allocate.
 
