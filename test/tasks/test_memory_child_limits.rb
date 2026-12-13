@@ -8,14 +8,11 @@
 require "test_helper"
 require "prism"
 
-# A test that holds the memory lock (TestWatchdog.exclusive_memory) starts
-# a child that holds gigabytes, and its time stretches with the load of the
-# machine (docs/contributors/design/gate.md, "Tests that hold gigabytes").
-# The watchdog gives such a test MEMORY_ALLOWANCE times its usual limit,
-# and a child that keeps a shorter limit fails first, as one of
-# ferro-url's did (setdef/Ferro#480, setdef/Ferro#481). The lock hands the
-# longer limit to its block, so this test finds each call in a gem's tests
-# that leaves it unread.
+# A test that holds the memory lock (TestWatchdog.exclusive_memory) has
+# MEMORY_ALLOWANCE times its usual limit, and a child that keeps a shorter
+# limit fails before the watchdog does. The lock hands the longer limit to
+# its block, so this test finds each call in a gem's tests that leaves it
+# unread.
 #
 # It can tell that a block reads the limit, not what the block does with
 # it: a block that reads the limit and starts its child with a shorter
@@ -74,6 +71,6 @@ class TestMemoryChildLimits < Minitest::Test
     end
 
     assert_empty offenders, "A test that holds the memory lock has MEMORY_ALLOWANCE times the usual limit, " \
-      "and its child must have it too (docs/contributors/design/gate.md, \"Tests that hold gigabytes\")"
+      "and its child must have it too (TestWatchdog.exclusive_memory)"
   end
 end

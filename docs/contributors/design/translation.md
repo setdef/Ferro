@@ -428,10 +428,10 @@ gem's design document records its cases.
   `String#append_as_bytes` for that length, a shared target or a short
   one (setdef/Ferro#275, #406), and a String of it is one Ruby can hold,
   which the crate's caller gets. A gem asks whether lengths are 32 bits
-  with `String.new(capacity: 2 ** 62)`, which raises `RangeError` where
-  they are and `NoMemoryError` where they are wider, and allocates
-  nothing ([gate.md](gate.md), "Tests that hold gigabytes"). It refuses
-  nothing where Ruby holds the result.
+  with `String.new(capacity: 2 ** 62)`, as
+  `gems/url/lib/ferro/url/form_urlencoded/serializer.rb` does, where a
+  comment says what each error means. It refuses nothing where Ruby holds
+  the result.
 - A change to a value while it lends a place to a `&mut` accessor's
   block, which Rust's borrow checker refuses when it compiles, raises
   `RuntimeError`, as `Hash` does for a key added during its iteration,

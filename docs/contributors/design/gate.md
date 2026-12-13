@@ -301,40 +301,6 @@ creates files in a new home and waits for the disk to commit them
 log comes from one of the gate's checks, not from a test, since a test
 captures what its Cargo prints.
 
-### Tests that hold gigabytes
-
-Some tests check a String of 2 GiB, the shortest a 32-bit length cannot
-hold, in a child process, since the fault they look for ends the
-process. Together they held more than a machine has, so each runs inside
-`TestWatchdog.exclusive_memory`. Its lock is one for the whole computer,
-not one for each checkout: the hook's run on Ruby 4.0 has a checkout of
-its own, and so do the gates of two clones or two worktrees. With a lock
-in each checkout, two gates ran their gigabyte tests at once, and on
-macOS one of ferro-url's children took 20 to 24 s, against 16 s alone
-([#394](https://github.com/setdef/Ferro/issues/394)). A child that
-holds gigabytes also takes as long as the machine's other load stretches
-it, because its time is page faults, 8 GiB of them for the Serializer's
-copies of one String. It took 2.9 s alone, and 5.5 s, 11 s, and 29 s
-beside one, two, and four busy loops for each hardware thread. The
-gate's own load cost it 5 s at most, so a gate on a loaded machine passed
-the child's 40 s limit ([#480](https://github.com/setdef/Ferro/issues/480)).
-Holding 70 GiB beside it cost 1 to 2 s. So the watchdog gives a test
-that holds the lock `MEMORY_ALLOWANCE` (4) times its usual limit, from
-the moment it takes the lock. The lock also takes the child's usual
-limit, the `CHILD_LIMIT` of a gem's tests, which must be under the
-watchdog's, and yields it times 4 for the child to run under, 160 s for
-a 40 s child. A hang in such a test ends the run 4 times later.
-`test/tasks/test_memory_child_limits.rb` fails for a call in a gem's
-tests that takes the lock and leaves the yielded limit unread, since a
-child that kept its usual limit would fail first. The sizes stay, because a shorter String would miss the boundary
-these tests exist to check, and the String is built from zero bytes where
-the test allows, so calloc gives it memory that is never written.
-
-To learn whether a Ruby's lengths are wider than 32 bits, a test asks
-for `String.new(capacity: 2 ** 62)`, which raises `RangeError` where a
-length is 32 bits and `NoMemoryError` where it is wider, and allocates
-nothing.
-
 ### Option sets beside the gate
 
 A gem's option sets build code its default build leaves out

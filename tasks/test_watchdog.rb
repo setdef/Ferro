@@ -31,7 +31,9 @@ require "rbconfig"
 #
 # It also holds the lock that keeps a test's child process, which holds a
 # String of 2 GiB or more, from running beside another's, in any gem's
-# tests (docs/contributors/design/gate.md, "Tests that hold gigabytes").
+# tests (exclusive_memory). 2 GiB is the shortest String a 32-bit length
+# cannot hold, so a shorter String would miss the boundary those tests
+# check.
 module TestWatchdog
   # Seconds a test may take.
   LIMIT = Float(ENV.fetch("FERRO_TEST_TIMEOUT", "60"))
@@ -40,8 +42,8 @@ module TestWatchdog
   # child process, which holds a String of 2 GiB or more, takes as long as
   # the load stretches it: 2.9 s alone and 29 s beside four busy loops for
   # each hardware thread, as other work can load a machine
-  # (setdef/Ferro#480). A hang in it still ends the run, MEMORY_ALLOWANCE
-  # times later.
+  # (setdef/Ferro#480); the gate's own load cost it 5 s at most. A hang in
+  # it still ends the run, MEMORY_ALLOWANCE times later.
   MEMORY_ALLOWANCE = 4
 
   # Seconds between the watchdog thread's looks at the running tests. It
@@ -59,7 +61,11 @@ module TestWatchdog
 
   # The file whose lock each test that holds gigabytes takes: FERRO_MEMORY_LOCK,
   # or else one file for every gate the user runs on this computer, in any
-  # checkout. That file is in the folder Etc.systmpdir returns, /tmp on
+  # checkout, since the pre-push hook's run on Ruby 4.0 has a checkout of
+  # its own, and so does a gate in each clone or worktree. A lock in each
+  # checkout let two gates run their gigabyte tests at once, and on macOS a
+  # child of ferro-url's took 20 to 24 s, against 16 s alone
+  # (setdef/Ferro#394). That file is in the folder Etc.systmpdir returns, /tmp on
   # Linux and a temporary folder of the user's on macOS and Windows, which
   # Ruby finds without reading HOME or TMPDIR, since two checkouts' runs can
   # set those differently. Every user on Linux shares /tmp, so the file's
