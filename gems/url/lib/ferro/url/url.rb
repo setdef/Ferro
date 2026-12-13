@@ -276,11 +276,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, Url) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, Url) ? other : self
       end
 
       def hash

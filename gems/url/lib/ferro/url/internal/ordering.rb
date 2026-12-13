@@ -8,7 +8,7 @@
 module Ferro
   module Url
     module Ordering # :nodoc:
-      def self.greater?(receiver, other, type = (_ = receiver).class)
+      def self.greater?(receiver, other, type)
         operand = _ = other
         raise TypeError, "wrong argument type #{operand.class} (expected #{type})" unless operand.is_a?(type)
 

@@ -491,6 +491,27 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { url("http://a/").min(nil) }
   end
 
+  # An instance of a subclass is still url's `Url` (the Subclasses section of
+  # Ferro::Url), and `Ord::max` and `Ord::min` take any `Url`.
+  def test_a_url_answers_max_and_min_for_a_url_of_any_class
+    low = url("http://a/")
+    high = Class.new(Url).parse("http://b/")
+    higher = Class.new(Url).parse("http://c/")
+
+    assert_same high, high.max(low)
+    assert_same low, high.min(low)
+    assert_same high, low.max(high)
+    assert_same low, low.min(high)
+    assert_same higher, high.max(higher)
+    assert_same high, higher.min(high)
+  end
+
+  def test_an_instance_of_a_subclass_refuses_max_and_min_of_what_is_not_a_url
+    error = assert_raises(TypeError) { Class.new(Url).parse("http://a/").max("http://b/") }
+
+    assert_equal "wrong argument type String (expected Ferro::Url::Url)", error.message
+  end
+
   # url 2.5.9 src/host.rs:45 derives `Ord` for the enum, so `max` and `min`
   # take any variant.
   def test_hosts_answer_max_and_min_across_variants
