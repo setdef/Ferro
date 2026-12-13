@@ -13,7 +13,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
       # SPDX-SnippetComment: ProcessingError, its variants, and their docs
-      #   from idna 1.1.0 src/uts46.rs:421-433
+      #   from idna 1.1.0 src/uts46.rs:421-439
       #++
 
       class ProcessingError < StandardError

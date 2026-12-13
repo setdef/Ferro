@@ -408,7 +408,8 @@ class TestValues < Minitest::Test
 
   # idna writes each label before it asks the callback about the next
   # (src/uts46.rs:817-928, the callback at :873), so the callback sees each
-  # sink as idna has filled it so far.
+  # sink as idna has filled it so far, but for the leading labels that stay
+  # as they are, which it holds back (:816, :880-884).
   def test_the_callback_sees_what_idna_wrote_before_each_label
     display = Recorder.new
     string = +""
@@ -418,6 +419,19 @@ class TestValues < Minitest::Test
     process_into("☕.bücher.example", string, decide: -> (*) { seen << string.dup })
 
     assert_equal ["", "☕.", "", "☕."], seen
+  end
+
+  def test_the_callback_is_asked_before_idna_writes_the_leading_labels_that_stay_as_they_are
+    display = Recorder.new
+    string = +""
+    seen = []
+
+    process_into("www.bücher.de", display, decide: -> (*) { seen << display.calls.join })
+    process_into("www.bücher.de", string, decide: -> (*) { seen << string.dup })
+
+    assert_equal ["", ""], seen
+    assert_equal "www.bücher.de", display.calls.join
+    assert_equal "www.bücher.de", string
   end
 
   # idna stops at the first write that fails (`?` on each write,

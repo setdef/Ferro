@@ -347,9 +347,17 @@ module Ferro
         # answers `write`. The crate writes its output a piece at a time,
         # most pieces one character long, and each sink gets each piece as
         # the crate writes it, in the middle of the crate's work, as a Rust
-        # writer does. The crate asks `output_as_unicode` about each label
-        # after it has written the labels before it, so your callable sees
-        # each sink as the crate has filled it so far. It writes to
+        # writer does. The crate asks `output_as_unicode` about a label after
+        # it has written the labels before it, except for the leading labels
+        # that stay as they are: it holds those back and writes them together
+        # with the first label it has to write. For `www.bücher.de`, your
+        # callable is asked about `bücher` while a String sink is still
+        # empty, and the crate then writes `www.bücher.de`. So your callable
+        # sees each sink as the crate has filled it so far, which is less
+        # than every label before the one it is asked about when leading
+        # labels are held back
+        # ([src/uts46.rs:816-884](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#816-884)).
+        # The crate writes to
         # `ascii_sink` only after all of `sink`'s output, and only for a
         # domain with no error. The crate stops at the first write that
         # fails, so it asks `output_as_unicode` about no later label and

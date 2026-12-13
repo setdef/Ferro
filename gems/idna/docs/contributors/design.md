@@ -51,8 +51,10 @@ pass a String's bytes on untouched for that reason.
 
 `Uts46::process` writes to a `W: fmt::Write` in the middle of its work:
 it asks the `output_as_unicode` closure about a label after it has
-written the labels before it (`src/uts46.rs:817-928`), and returns at the
-first write that fails. The native layer hands idna a writer (`Sink` in
+written the labels before it, but for the leading labels that stay
+as they are, which it holds back and writes with the first label it writes
+(`src/uts46.rs:816`, `:873`, `:880-884`), and returns at the first write
+that fails. The native layer hands idna a writer (`Sink` in
 `callback.rs`) that calls Ruby for each `write_str`, so a Ruby sink sees
 the calls a Rust writer would, in the same order. Ruby makes the callable
 for each sink (`Arguments.writer`). Ruby, not Rust, turns a sink's

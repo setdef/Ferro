@@ -9,7 +9,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
       # SPDX-SnippetComment: ProcessingError, its variants, and their docs
-      #   from idna 1.1.0 src/uts46.rs:421-433
+      #   from idna 1.1.0 src/uts46.rs:421-439
       #++
 
       # The failure outcome of Uts46#process, raised as an exception.
@@ -155,7 +155,8 @@ module Ferro
         # Uts46#process raises it when a sink's `write` raises, as the crate
         # returns it when a sink returns `fmt::Error` (Rust's error for a
         # failed write). The exception the sink raised is the error's `cause`.
-        # A String sink never fails.
+        # A String sink fails only where Ruby refuses an append to it, and
+        # then Uts46#process raises the exception Ruby raised, not SinkError.
         #
         # ### Example
         #
