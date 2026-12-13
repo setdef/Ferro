@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with Ruby 4.0, a `FormUrlencoded::Serializer` appends a tail that makes its String target exactly `2**31 - 1` bytes, the longest there, where it raised `ArgumentError`, "string sizes too big". Only an append that would make the target `2**31` bytes or more raises it.
+
 ## [0.17.1] - 2026-12-13
 
 ### Fixed

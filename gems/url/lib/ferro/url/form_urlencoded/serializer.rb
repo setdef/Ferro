@@ -146,17 +146,17 @@ module Ferro
         private def append(target, tail)
           # String#<<, after the check it makes of a String that shares
           # nothing: ArgumentError, with its message, where the result would
-          # be longer than this Ruby's Strings. Where lengths are 32 bits, Ruby
-          # 4.0 on Windows ends the process before it makes that check for a
-          # result of 2**31 - 1 bytes, the longest it holds, so a result of
-          # that length is refused too. A result of 2**31 - 1 bytes or more is
-          # too long only where lengths are 32 bits, which a request for a
-          # buffer of 2**62 bytes, more than any machine has, shows by raising
+          # be longer than this Ruby's Strings. On a String that another
+          # String shares, Ruby 4.0 on Windows ends the process before it
+          # makes that check. A result of 2 ** 31 bytes or more is too long
+          # only where lengths are 32 bits, which a request for a buffer of
+          # 2 ** 62 bytes, more than any machine has, shows by raising
           # RangeError at once, where wider lengths raise NoMemoryError, and
-          # neither allocates anything. (One of 2**31 bytes answers the same,
-          # but where lengths are wider it costs 2 GiB that the process keeps
-          # until a garbage collection.)
-          if target.bytesize + tail.bytesize >= (2 ** 31) - 1
+          # neither allocates anything. (One of 2 ** 31 bytes answers the
+          # same, but where lengths are wider it costs 2 GiB that the
+          # process keeps until a garbage collection.)
+          size = target.bytesize + tail.bytesize
+          if size >= 2 ** 31
             begin
               String.new(capacity: 2 ** 62)
             rescue RangeError
@@ -166,7 +166,16 @@ module Ferro
             end
           end
 
-          target << tail
+          (size == (2 ** 31) - 1) ? join(target, tail) : target << tail
+        end
+
+        private def join(target, tail)
+          # Ruby 4.0 on Windows ends the process in String#<< when the result
+          # is 2**31 - 1 bytes, its longest, for a target that another String
+          # shares and for a short one (setdef/Ferro#406). String#+ makes that
+          # String, and String#replace of a copy of it shares its bytes where
+          # replace of the String itself copies them, as ferro-time does.
+          target.replace((target + tail).dup)
         end
 
         private def write_converted(target, start_position, operation, encodings)
