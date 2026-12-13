@@ -10,7 +10,7 @@ module Ferro
       # Whether `receiver` orders after `other` by `<=>`, as the `Greater`
       # that `Ord::max` and `Ord::min` test for. `other` that is not a
       # `type` raises `TypeError`.
-      def self.greater?: (top receiver, top other, ?Module type) -> bool
+      def self.greater?: (top receiver, top other, Module type) -> bool
     end
 
     # What a `Data` class includes whose global-hotkey type derives

@@ -101,6 +101,35 @@ class TestEvent < Minitest::Test
     assert_raises(TypeError) { State::Pressed.min(:Released) }
   end
 
+  # An instance of a subclass is still global-hotkey's `HotKeyState`, and
+  # `Ord::max` and `Ord::min` take any `HotKeyState`.
+  def test_states_answer_max_and_min_for_a_state_of_any_class
+    sub_released = Class.new(State).__send__(:new, :Released, State::Released.to_i)
+    sub_pressed = Class.new(State).__send__(:new, :Pressed, State::Pressed.to_i)
+
+    assert_same sub_released, sub_released.max(State::Pressed)
+    assert_same State::Pressed, sub_released.min(State::Pressed)
+    assert_same sub_released, State::Pressed.max(sub_released)
+    assert_same sub_released, sub_released.max(sub_pressed)
+    assert_same sub_pressed, sub_released.min(sub_pressed)
+    assert_raises(TypeError) { sub_released.max(0) }
+  end
+
+  # An instance of a subclass is still global-hotkey's `GlobalHotKeyEvent`.
+  def test_events_answer_max_and_min_for_an_event_of_any_class
+    subclass = Class.new(Event)
+    low = Event.new(id: 1, state: State::Released)
+    high = subclass.new(id: 2, state: State::Pressed)
+    higher = Class.new(Event).new(id: 3, state: State::Pressed)
+
+    assert_same high, high.max(low)
+    assert_same low, high.min(low)
+    assert_same high, low.max(high)
+    assert_same higher, high.max(higher)
+    assert_same high, higher.min(high)
+    assert_raises(TypeError) { high.max(2) }
+  end
+
   def test_events_answer_max_and_min_as_ord_does
     low = Event.new(id: 1, state: State::Released)
     high = Event.new(id: 2, state: State::Pressed)

@@ -72,6 +72,22 @@ class TestCode < Minitest::Test
     assert_raises(TypeError) { Code::KeyA.min(1) }
   end
 
+  # An instance of a subclass is still keyboard-types' `Code`, and `Ord::max`
+  # and `Ord::min` take any `Code`. A subclass makes one only through its
+  # private `new`, since every lookup answers a predefined value.
+  def test_codes_answer_max_and_min_for_a_code_of_any_class
+    subclass = Class.new(Code)
+    sub_b = subclass.__send__(:new, :KeyB, Code::KeyB.to_i)
+    sub_c = Class.new(Code).__send__(:new, :KeyC, Code::KeyC.to_i)
+
+    assert_same sub_b, sub_b.max(Code::KeyA)
+    assert_same Code::KeyA, sub_b.min(Code::KeyA)
+    assert_same sub_b, Code::KeyA.max(sub_b)
+    assert_same sub_c, sub_b.max(sub_c)
+    assert_same sub_b, sub_c.min(sub_b)
+    assert_raises(TypeError) { sub_b.max("KeyA") }
+  end
+
   def test_codes_order_as_keyboard_types_declares_them
     assert_operator Code::Backquote, :<, Code::Backslash
     assert_operator Code::KeyA, :<, Code::KeyB

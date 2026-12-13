@@ -33,11 +33,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, GlobalHotKeyEvent) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, GlobalHotKeyEvent) ? other : self
       end
 
       def debug

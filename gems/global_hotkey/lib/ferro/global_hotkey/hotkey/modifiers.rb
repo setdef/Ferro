@@ -355,11 +355,11 @@ module Ferro
         end
 
         def max(other)
-          Ordering.greater?(self, other) ? self : other
+          Ordering.greater?(self, other, Modifiers) ? self : other
         end
 
         def min(other)
-          Ordering.greater?(self, other) ? other : self
+          Ordering.greater?(self, other, Modifiers) ? other : self
         end
 
         def dup

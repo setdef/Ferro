@@ -341,6 +341,20 @@ class TestModifiers < Minitest::Test
     assert_raises(TypeError) { Mods::ALT.min(nil) }
   end
 
+  # An instance of a subclass is still keyboard-types' `Modifiers`, and
+  # `Ord::max` and `Ord::min` take any `Modifiers`.
+  def test_values_answer_max_and_min_for_a_value_of_any_class
+    sub_shift = Class.new(Mods).from_bits_retain(Mods::SHIFT.bits)
+    sub_control = Class.new(Mods).from_bits_retain(Mods::CONTROL.bits)
+
+    assert_same sub_shift, sub_shift.max(Mods::ALT)
+    assert_same Mods::ALT, sub_shift.min(Mods::ALT)
+    assert_same sub_shift, Mods::ALT.max(sub_shift)
+    assert_same sub_shift, sub_shift.max(sub_control)
+    assert_same sub_control, sub_shift.min(sub_control)
+    assert_raises(TypeError) { sub_shift.max(1) }
+  end
+
   def test_equal_values_answer_the_argument_to_max_and_the_receiver_to_min
     second = Mods.from_bits_retain(Mods::SHIFT.bits)
 
