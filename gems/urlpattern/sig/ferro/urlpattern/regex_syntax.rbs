@@ -24,7 +24,9 @@ module Ferro
     # that hands them to an ECMAScript engine.
     #
     # The two values are the only ones, frozen and shared, so compare them
-    # with `==`. Mirrors the crate's `RegexSyntax`
+    # with `==`. The crate derives `Copy`, so `dup`, `clone`, and a Marshal
+    # round trip answer the value itself, as for an Integer. Mirrors the
+    # crate's `RegexSyntax`
     # ([src/parser.rs:14-26](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#14-26)).
     #
     # ### Example
@@ -66,6 +68,58 @@ module Ferro
       #
       #     Ferro::Urlpattern::RegexSyntax::EcmaScript.debug # => "EcmaScript"
       def debug: () -> String
+
+      # The value itself, since the value is frozen and a Rust copy of a
+      # `Copy` value equals its original. The crate derives `Copy` for the
+      # type
+      # ([src/parser.rs:15-17](https://docs.rs/crate/urlpattern/0.6.0/source/src/parser.rs#15-17)).
+      #
+      # ### Example
+      #
+      #     Ferro::Urlpattern::RegexSyntax::Rust.dup.equal?(Ferro::Urlpattern::RegexSyntax::Rust) # => true
+      def dup: () -> self
+
+      # The value itself, as #dup is; `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer, since the value is
+      # frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      # ### Examples
+      #
+      #     Ferro::Urlpattern::RegexSyntax::Rust.clone.equal?(Ferro::Urlpattern::RegexSyntax::Rust) # => true
+      #
+      #     Ferro::Urlpattern::RegexSyntax::Rust.clone(freeze: false)
+      #     # raises ArgumentError: can't unfreeze Ferro::Urlpattern::RegexSyntax
+      def clone: (?freeze: bool?) -> self
+
+      # The variant's name. Marshal calls it to dump the value, so a dumped
+      # value loads as the same constant (RegexSyntax._load).
+      #
+      # level
+      # :   Integer, the depth limit Marshal passes, which a variant's name
+      #     does not need.
+      #
+      # ### Example
+      #
+      #     Marshal.load(Marshal.dump(Ferro::Urlpattern::RegexSyntax::Rust)).equal?(Ferro::Urlpattern::RegexSyntax::Rust) # => true
+      def _dump: (Integer level) -> String
+
+      # The constant whose variant is named `name`. Marshal calls it to load
+      # a dumped value.
+      #
+      # name
+      # :   String, a variant's name: `"Rust"` or `"EcmaScript"`. Any other
+      #     name raises `ArgumentError`.
+      #
+      # ### Examples
+      #
+      #     Ferro::Urlpattern::RegexSyntax._load("EcmaScript").equal?(Ferro::Urlpattern::RegexSyntax::EcmaScript) # => true
+      #
+      #     Ferro::Urlpattern::RegexSyntax._load("Other")
+      #     # raises ArgumentError: no RegexSyntax variant Other
+      def self._load: (String name) -> RegexSyntax
     end
 
     #--

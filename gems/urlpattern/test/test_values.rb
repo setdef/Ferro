@@ -25,6 +25,28 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { Syntax.new(:Other) }
   end
 
+  # The crate derives Copy on RegexSyntax (urlpattern 0.6.0
+  # src/parser.rs:15-17), so in Rust a copy is the value itself
+  # (docs/contributors/design/translation.md, the `Copy` row).
+  def test_a_copy_of_a_regex_syntax_is_the_value
+    [Syntax::Rust, Syntax::EcmaScript].each do |value|
+      assert_same value, value.dup
+      assert_same value, value.clone
+      assert_same value, value.clone(freeze: true)
+      assert_same value, value.clone(freeze: nil)
+      error = assert_raises(ArgumentError) { value.clone(freeze: false) }
+      assert_equal "can't unfreeze #{value.class}", error.message
+    end
+  end
+
+  def test_a_marshal_copy_of_a_regex_syntax_is_the_constant
+    [Syntax::Rust, Syntax::EcmaScript].each do |value|
+      assert_same value, Marshal.load(Marshal.dump(value))
+    end
+    error = assert_raises(ArgumentError) { Syntax._load("Other") }
+    assert_equal "no RegexSyntax variant Other", error.message
+  end
+
   def test_options_default_and_change
     options = Options.default
 

@@ -33,6 +33,28 @@ module Ferro
         @name.to_s
       end
 
+      def dup
+        self
+      end
+
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
+      def _dump(_level)
+        @name.to_s
+      end
+
+      def self._load(name)
+        case name
+        when "Rust" then Rust
+        when "EcmaScript" then EcmaScript
+        else raise ArgumentError, "no RegexSyntax variant #{name}"
+        end
+      end
+
       private def to_native
         @name.to_s
       end

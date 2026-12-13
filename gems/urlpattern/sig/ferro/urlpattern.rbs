@@ -100,6 +100,9 @@ module Ferro
   #     PartModifier is a frozen constant of a class with no public `new`.
   #     The crate lets no one copy them, so `dup`, `clone`, and
   #     `Marshal.dump` raise `TypeError`.
+  # *   RegexSyntax is the one type the crate derives `Copy` for, so its
+  #     `dup` and `clone` answer the value itself, and a Marshal copy loads
+  #     as the same constant.
   module Urlpattern
     # The version of this gem.
     VERSION: String

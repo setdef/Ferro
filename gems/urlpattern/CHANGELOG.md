@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `RegexSyntax::Rust.dup`, `.clone`, and a `Marshal` round trip answer the constant itself, as the crate's `Copy` for `RegexSyntax` has it. Each was a distinct, unfrozen value that was not `==` to the original.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
