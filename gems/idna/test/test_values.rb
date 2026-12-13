@@ -797,21 +797,28 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { idna_class.new(:config) }
   end
 
-  # idna appends to the String it is given (src/deprecated.rs:78-105), so
-  # `out` keeps its encoding, as ferro-time's format_into leaves its
-  # String's.
-  def test_idna_appends_to_out_and_leaves_its_encoding_as_it_was
+  # idna appends text to the String it is given (src/deprecated.rs:78-105),
+  # as `impl fmt::Write for String` does for each piece of Uts46#process's
+  # sink, so Ruby's `<<` joins it, whatever the encoding: ASCII output leaves
+  # `out` in its encoding, and other output makes an `out` that holds only
+  # ASCII UTF-8.
+  def test_idna_appends_to_out_as_a_string_sink_is
     codec = idna_class.default
+
+    ascii_only = "host: ".b
+    assert_nil codec.to_ascii("Example.com", ascii_only)
+    assert_equal "host: example.com", ascii_only
+    assert_equal Encoding::BINARY, ascii_only.encoding
+
     binary = "host: ".b
+    assert_nil codec.to_unicode("xn--53h.example", binary)
+    assert_equal "host: ☕.example", binary
+    assert_equal Encoding::UTF_8, binary.encoding
 
-    assert_nil codec.to_ascii("☕.example", binary)
-    assert_equal "host: xn--53h.example".b, binary
-    assert_equal Encoding::BINARY, binary.encoding
-
-    unicode = "host: ".b
-    assert_nil codec.to_unicode("xn--53h.example", unicode)
-    assert_equal "host: ☕.example".b, unicode
-    assert_equal Encoding::BINARY, unicode.encoding
+    sink = "host: ".b
+    process_into("xn--53h.example", sink)
+    assert_equal "☕.example", sink[6..]
+    assert_equal Encoding::UTF_8, sink.encoding
 
     latin1 = "host: ".encode(Encoding::ISO_8859_1)
     assert_nil codec.to_ascii("☕.example", latin1)
@@ -820,8 +827,17 @@ class TestValues < Minitest::Test
 
     marked = "host: ".b
     assert_raises(Idna::Errors) { codec.to_unicode("xn--a.example", marked) }
-    assert_equal Encoding::BINARY, marked.encoding
-    assert_equal "host: �.example".b, marked
+    assert_equal Encoding::UTF_8, marked.encoding
+    assert_equal "host: �.example", marked
+  end
+
+  # A binary `out` that holds a byte over 127 is no String that a Rust
+  # `String` can be, so the gem refuses it before idna runs.
+  def test_a_binary_out_with_a_high_byte_is_refused_before_idna_runs
+    out = "\xFF".b
+
+    assert_raises(EncodingError) { idna_class.default.to_ascii("☕.example", out) }
+    assert_equal "\xFF".b, out
   end
 
   def test_the_deprecated_constants_warn

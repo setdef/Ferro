@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
+- **Breaking:** `Idna#to_ascii` and `Idna#to_unicode` append to a binary `out` with `<<`, as they do to any other `out` and as `Uts46::Uts46#process` does to a String sink, where they appended its bytes as they were. A binary `out` that holds only ASCII becomes UTF-8 when the text appended is not ASCII, where it stayed binary.
 
 ### Fixed
 

@@ -44,7 +44,7 @@ module Ferro
         raise FrozenError.new("can't modify frozen String: #{out.inspect}", receiver: out) if out.frozen?
 
         appended, ok = Native.public_send(function, @config.__send__(:flags), domain, out)
-        Arguments.append(out, appended)
+        Arguments.append_text(out, appended)
         raise Errors unless ok
 
         nil

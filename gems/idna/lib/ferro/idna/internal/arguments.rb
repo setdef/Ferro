@@ -66,11 +66,7 @@ module Ferro
         raise Uts46::ProcessingError::SinkError
       end
 
-      def self.append(out, text)
-        append_text(out, text, bytes: out.encoding == Encoding::BINARY)
-      end
-
-      def self.append_text(target, text, bytes: false)
+      def self.append_text(target, text)
         # A target with nothing to append is left alone: the callers have
         # checked it for being frozen, and Ruby 4.0 on Windows ends the
         # process in String#<< of one of 2**31 - 1 bytes that another String
@@ -80,23 +76,20 @@ module Ferro
         size = target.bytesize + text.bytesize
         refuse_if_too_long(size)
         if size == (2 ** 31) - 1
-          join(target, text, bytes:)
+          join(target, text)
         else
-          bytes ? target.append_as_bytes(text) : target << text
+          target << text
         end
       end
 
-      def self.join(target, text, bytes:)
+      def self.join(target, text)
         # Ruby 4.0 on Windows, where a C long is 32 bits, ends the process in
-        # String#<< and String#append_as_bytes when the result would be
-        # 2**31 - 1 bytes, its longest, for a target that another String
-        # shares, and for a short one whether it is shared or not
-        # (setdef/Ferro#406). String#+ makes that String, and String#replace
-        # of a copy of it shares its bytes where replace of the String itself
-        # copies them, as ferro-time does. The text of a binary target joins
-        # as bytes, which String.new of it copies where String#b ends the
-        # process on a String of that length.
-        text = String.new(text, encoding: Encoding::BINARY) if bytes
+        # String#<< when the result would be 2**31 - 1 bytes, its longest,
+        # for a target that another String shares, and for a short one
+        # whether it is shared or not (setdef/Ferro#406). String#+ makes
+        # that String, and String#replace of a copy of it shares its bytes
+        # where replace of the String itself copies them, as ferro-time
+        # does.
         target.replace((target + text).dup)
       end
 
