@@ -54,6 +54,12 @@ miette = { version = "7", default-features = false }
 # without re-exporting it; the writers build one. The same version usage-lib
 # locks, so no crate is added.
 indexmap = "2.14.2"
+# bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
+# to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
+# rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
+# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:183-191,
+# src/error.rs:450-513). It adds no crate, since magnus depends on rb-sys
+# already.
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 

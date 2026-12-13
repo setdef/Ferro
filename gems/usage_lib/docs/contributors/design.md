@@ -83,11 +83,18 @@ check one edge of the gem's `[features]` table, that `roff` turns on
 ## Dependencies
 
 The native crate depends on usage-lib, magnus, and rb-sys, and on two
-crates usage-lib already links, so the build links nothing more: indexmap,
-since usage-lib keys subcommands, views, and parse values by `IndexMap`
-without re-exporting it and the writers build one; and miette, whose
-traits usage-lib's `miette` feature implements without re-exporting them,
-so the extension imports them to call their methods.
+crates usage-lib already links: indexmap, since usage-lib keys
+subcommands, views, and parse values by `IndexMap` without re-exporting it
+and the writers build one; and miette, whose traits usage-lib's `miette`
+feature implements without re-exporting them, so the extension imports
+them to call their methods.
+
+The build links one crate more than usage-lib's, `bytes`, which magnus's
+`bytes` feature brings in and which only magnus depends on. The gem turns
+the feature on for `RString::to_bytes`, which `Native.binary_copy` uses to
+read a String's bytes out and build a new String from them, since Ruby's
+own copies of a String of `2**31 - 1` bytes crash where `rb_len_t` is 32
+bits (`binary_copy`'s comment in `lib.rs` has the sources).
 
 ## What the gem does not bind
 
