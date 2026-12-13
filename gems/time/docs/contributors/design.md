@@ -217,8 +217,8 @@ what differs in ferro-time.
   kinds of input where they could: sequences cut short, overlong forms,
   surrogates, and code points past U+10FFFF.
 - **A text time reads is copied once, into a buffer Rust reserves.** The
-  `input` of a parse, the text of a format description's parser, a
-  month's or weekday's name, the texts and bytes of a format item, and the
+  `input` of a parse, the text of a format description's parser or of a
+  macro, a month's or weekday's name, the texts and bytes of a format item, and the
   fields of an error go through `owned_text` or `owned_bytes`, which
   refuse as Ruby does when the buffer cannot be had, in place of the abort
   of a magnus conversion.
@@ -245,8 +245,8 @@ time's own allocations stay time's.
 `test/test_out_of_memory.rb` runs each copy in a child that `MemoryLimit`
 (`tasks/memory_limit.rb`) holds to what it uses plus half the copy, or,
 for the String a parse returns, plus one and a half. The cases for a text
-time reads are `text`, `description_text`, and `item`, whose copy is the
-first the call makes. A formatting case
+time reads are `text`, `description_text`, `item`, `macro_date`, and
+`macro_description`, whose copy is the first the call makes. A formatting case
 holds a format item of the size of the copy, which the call copies into
 Rust before it formats, and leaves room for one and a half of them, so the
 output Ruby grows does not fit.
@@ -310,8 +310,7 @@ The extension depends on these, and nothing else:
   also holds the hidden `__private` module the gem calls ("Macros"),
   which has no semver promise.
 - magnus and rb-sys, at the versions every Ferro gem locks, and magnus's
-  `bytes` feature, to read a String's bytes whatever its encoding, as
-  time's `&[u8]` parameters take them.
+  `rb-sys` feature, which gives `memory.rs` magnus's `protect`.
 - The vendored time-macros ("Macros"), which brings proc-macro2, for its
   lexer and token types, and num-conv, which time-macros calls.
 

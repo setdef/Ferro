@@ -243,7 +243,8 @@ module Ferro
   #     keeps of its String, the String `format` returns, the pieces
   #     `format_into` collects before its sink gets them, the copy of the
   #     `input` of `parse`, `FormatDescription.parse_borrowed` and
-  #     `parse_owned`, `Month.from_str` and `Weekday.from_str`, the texts of
+  #     `parse_owned`, the macro functions, `Month.from_str` and
+  #     `Weekday.from_str`, the texts of
   #     a format item, the Strings and Arrays a format description answers,
   #     and the text of a `debug` or `to_s`. The message is Ruby's,
   #     `failed to allocate memory`, as for Ruby's own copies. NoMemoryError

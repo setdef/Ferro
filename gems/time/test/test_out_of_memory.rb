@@ -56,6 +56,12 @@ class TestOutOfMemory < Minitest::Test
     when "description_text"
       text = "a" * size
       -> { fd.parse_borrowed(1, text) }
+    when "macro_date"
+      text = "a" * size
+      -> { Ferro::Time.date(text) }
+    when "macro_description"
+      text = "a" * size
+      -> { Ferro::Time.format_description(text) }
     when "item"
       item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
       -> { Ferro::Time::Date::MIN.format(item) }
@@ -76,7 +82,7 @@ class TestOutOfMemory < Minitest::Test
     end
   RUBY
 
-  %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into text description_text item debug].each do |operation|
+  %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into text description_text item macro_date macro_description debug].each do |operation|
     define_method("test_#{operation}_raises_no_memory_error_for_a_copy_it_cannot_make") do
       output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: [LIB])
 

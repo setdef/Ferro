@@ -17,6 +17,7 @@ use time_macros::ferro::{self, Description, Item, Refusal, Text};
 
 use crate::format::NFormat;
 use crate::items::{build_named, items_to};
+use crate::memory;
 use crate::{frozen, guarded, quietly, Failure};
 
 /// A date, time, and offset as the expansions hand them to time.
@@ -31,21 +32,21 @@ fn refused(refusal: &Refusal) -> Failure {
 }
 
 fn macro_date(ruby: &Ruby, input: RString) -> Result<Date, Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         ferro::date(&input).map_err(|refusal| refused(&refusal))
     })
 }
 
 fn macro_time(ruby: &Ruby, input: RString) -> Result<Time, Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         ferro::time(&input).map_err(|refusal| refused(&refusal))
     })
 }
 
 fn macro_offset(ruby: &Ruby, input: RString) -> Result<Offset, Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         ferro::offset(&input).map_err(|refusal| refused(&refusal))
     })
@@ -53,7 +54,7 @@ fn macro_offset(ruby: &Ruby, input: RString) -> Result<Offset, Error> {
 
 /// `datetime!`: the date, the time, and the offset or `nil`.
 fn macro_datetime(ruby: &Ruby, input: RString) -> Result<(Date, Time, Option<Offset>), Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         let value = ferro::datetime(&input).map_err(|refusal| refused(&refusal))?;
         Ok((value.date, value.time, value.offset))
@@ -61,14 +62,14 @@ fn macro_datetime(ruby: &Ruby, input: RString) -> Result<(Date, Time, Option<Off
 }
 
 fn macro_utc_datetime(ruby: &Ruby, input: RString) -> Result<(Date, Time), Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         ferro::utc_datetime(&input).map_err(|refusal| refused(&refusal))
     })
 }
 
 fn macro_timestamp(ruby: &Ruby, input: RString) -> Result<(i64, u32), Error> {
-    let input = input.to_string()?;
+    let input = memory::owned_text(ruby, input)?;
     guarded(ruby, || {
         ferro::timestamp(&input).map_err(|refusal| refused(&refusal))
     })
@@ -154,9 +155,12 @@ fn macro_format_description(
     text: RString,
     bytes: bool,
 ) -> Result<Value, Error> {
-    let version = version.to_string()?;
-    let raw = text.to_bytes().to_vec();
-    let string = if bytes { None } else { Some(text.to_string()?) };
+    let version = memory::owned_text(ruby, version)?;
+    let (raw, string) = if bytes {
+        (memory::owned_bytes(ruby, text)?, None)
+    } else {
+        (Vec::new(), Some(memory::owned_text(ruby, text)?))
+    };
     let description = guarded(ruby, || {
         let text = string.as_deref().map_or(Text::Bytes(&raw), Text::Str);
         // time-macros' own panics come back as a refusal; `quietly` keeps
