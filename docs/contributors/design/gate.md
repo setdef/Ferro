@@ -311,7 +311,20 @@ not one for each checkout: the hook's run on Ruby 4.0 has a checkout of
 its own, and so do the gates of two clones or two worktrees. With a lock
 in each checkout, two gates ran their gigabyte tests at once, and on
 macOS one of ferro-url's children took 20 to 24 s, against 16 s alone
-([#394](https://github.com/setdef/Ferro/issues/394)). The sizes stay,
+([#394](https://github.com/setdef/Ferro/issues/394)). A child that
+holds gigabytes also takes as long as the node's load stretches it,
+because its time is page faults, 8 GiB of them for the Serializer's
+copies of one String. On a Linux node it took 2.9 s alone, 5.5 s beside one
+busy loop for each hardware thread, 11 s beside two, and 29 s beside
+four. The
+gate's own load cost it 5 s at most, so a child on a node that other
+agents' gates share passed its 40 s limit
+([#480](https://github.com/setdef/Ferro/issues/480)). Memory pressure did
+not change it: 70 GiB held beside it cost 1 to 2 s. So the watchdog gives
+a test that holds the lock `MEMORY_ALLOWANCE` (4) times its usual limit,
+from the moment it takes the lock, and a gem's child gets that much more
+than its usual `CHILD_LIMIT`. A hang in such a test ends the run 4 times
+later. The sizes stay,
 because a shorter String would miss the boundary these tests exist to
 check, and the String is built from zero bytes where the test allows,
 so calloc gives it memory that is never written.
