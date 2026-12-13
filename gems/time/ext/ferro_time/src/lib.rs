@@ -184,21 +184,6 @@ fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
     memory::binary_copy(ruby, bytes)
 }
 
-/// `Native.slice_bytes`: a new binary String with the `length` bytes of
-/// `bytes` from `start`, which `String#byteslice` cannot make of a String of
-/// `2**31 - 1` bytes where Ruby's lengths are 32 bits, for the reason
-/// `binary_copy` gives: it shares the whole String (`string.c:3295-3330` at
-/// fa7fcd4952). A range past the end of `bytes` is a `RangeError`, not a
-/// panic.
-fn slice_bytes(ruby: &Ruby, bytes: RString, start: usize, length: usize) -> Result<RString, Error> {
-    memory::binary_slice(ruby, bytes, start, length)?.ok_or_else(|| {
-        Error::new(
-            ruby.exception_range_error(),
-            "slice is past the end of the String",
-        )
-    })
-}
-
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
 /// `Ferro::Time::FEATURES`.
@@ -251,7 +236,6 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = time.define_module("Native")?;
     native.define_singleton_method("features", magnus::function!(features, 0))?;
     native.define_singleton_method("binary_copy", magnus::function!(binary_copy, 1))?;
-    native.define_singleton_method("slice_bytes", magnus::function!(slice_bytes, 3))?;
     copy::define(ruby, native)?;
     values::define(ruby, time)?;
     calendar::define(native)?;

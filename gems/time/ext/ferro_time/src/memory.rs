@@ -5,7 +5,7 @@
 //! memory runs out, as Ruby's own copies do, rather than end the process
 //! (`gems/time/docs/contributors/design.md`, "Running out of memory").
 //!
-//! The functions from `protected` to `utf8_array` are ferro-rfd's
+//! The functions from `protected` to `Appender` are ferro-rfd's
 //! (`gems/rfd/ext/ferro_rfd/src/memory.rs`) as it has them, less the ones
 //! this gem doesn't call; the functions after them are this gem's own.
 //!
@@ -32,9 +32,15 @@
 //! clears the mark only as the error is raised (`rb_longjmp`,
 //! `eval.c:635-640`).
 
+use std::{fmt, io};
+
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::value::ReprValue;
 use magnus::{Error, RArray, RString, Ruby};
+
+/// The most bytes an `Appender` holds before Ruby takes them: enough that a
+/// long text costs few calls into Ruby, few enough to sit on the stack.
+const CHUNK: usize = 8192;
 
 /// Runs `allocate` inside magnus's `protect`, and answers what it made, or
 /// the exception Ruby raised meanwhile.
@@ -174,29 +180,170 @@ pub fn utf8_array(ruby: &Ruby, texts: &[impl AsRef<str>]) -> Result<RArray, Erro
     Ok(array)
 }
 
-/// A new binary String with the `length` bytes of `source` from `start`,
-/// which Ruby copies from `source`'s buffer, or `None` where the range is
-/// past the end of `source`. `source` is read where it is, as
-/// `binary_copy` reads it.
-pub fn binary_slice(
+/// A `fmt::Write` that appends what it is given to a Ruby String, gathered
+/// into pieces of up to `CHUNK` bytes, so a long text costs few calls into
+/// Ruby. The first exception Ruby raises is kept: every later write fails
+/// without calling Ruby, and `finish` raises it, as idna's sink does
+/// (`gems/idna/docs/contributors/design.md`, "Sinks").
+struct Appender {
+    target: RString,
+    pending: [u8; CHUNK],
+    used: usize,
+    failure: Option<Error>,
+}
+
+impl Appender {
+    fn new(ruby: &Ruby) -> Result<Self, Error> {
+        Ok(Self {
+            target: utf8_str(ruby, "")?,
+            pending: [0; CHUNK],
+            used: 0,
+            failure: None,
+        })
+    }
+
+    /// Hands Ruby the bytes gathered so far.
+    fn flush(&mut self) -> fmt::Result {
+        let (target, gathered) = (self.target, &self.pending[..self.used]);
+        self.used = 0;
+        match protected(|| {
+            target.cat(gathered);
+            target
+        }) {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                self.failure = Some(error);
+                Err(fmt::Error)
+            }
+        }
+    }
+
+    /// The String, or the first exception Ruby raised while it grew.
+    fn finish(mut self) -> Result<RString, Error> {
+        if self.failure.is_none() {
+            let _ = self.flush();
+        }
+        let raw = self.target.as_raw();
+        let result = self.failure.map_or(Ok(self.target), Err);
+        rb_sys::rb_gc_guard!(raw);
+        result
+    }
+}
+
+impl fmt::Write for Appender {
+    /// Gathers `piece`. A character may span two of Ruby's appends, since
+    /// the String is whole only once `finish` has run.
+    fn write_str(&mut self, piece: &str) -> fmt::Result {
+        if self.failure.is_some() {
+            return Err(fmt::Error);
+        }
+        let mut rest = piece.as_bytes();
+        while !rest.is_empty() {
+            if self.used == CHUNK {
+                self.flush()?;
+            }
+            let room = (CHUNK - self.used).min(rest.len());
+            let (now, later) = rest.split_at(room);
+            self.pending[self.used..self.used + room].copy_from_slice(now);
+            self.used += room;
+            rest = later;
+        }
+        Ok(())
+    }
+}
+
+/// What an `io::Write` refuses with when Ruby could not take what it was
+/// given. The exception Ruby raised is kept beside it and raised in its place.
+fn refused() -> io::Error {
+    io::ErrorKind::Other.into()
+}
+
+impl io::Write for Appender {
+    /// Gathers `bytes`, as `fmt::Write::write_str` gathers text: time's
+    /// formatters write bytes, which are not always UTF-8.
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if self.failure.is_some() {
+            return Err(refused());
+        }
+        let mut rest = bytes;
+        while !rest.is_empty() {
+            if self.used == CHUNK {
+                self.flush().map_err(|_| refused())?;
+            }
+            let room = (CHUNK - self.used).min(rest.len());
+            let (now, later) = rest.split_at(room);
+            self.pending[self.used..self.used + room].copy_from_slice(now);
+            self.used += room;
+            rest = later;
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A new UTF-8 String of the bytes `write` writes to the writer it is
+/// given, which Ruby allocates as time writes them, and what `write`
+/// answered. The first exception Ruby raised while the String grew is
+/// raised instead, once `write` has returned.
+pub fn written_text<T>(
     ruby: &Ruby,
-    source: RString,
-    start: usize,
-    length: usize,
-) -> Result<Option<RString>, Error> {
-    let raw = source.as_raw();
-    // SAFETY: as in `binary_copy`, magnus asks that Ruby neither free nor
-    // change `source` while the slice lives, and `binary_str` runs no Ruby
-    // code and keeps `raw` on this frame's stack until the guard below.
-    #[allow(unsafe_code)]
-    let bytes = unsafe { source.as_slice() };
-    let slice = start
-        .checked_add(length)
-        .and_then(|end| bytes.get(start..end))
-        .map(|slice| binary_str(ruby, slice))
-        .transpose();
+    write: impl FnOnce(&mut dyn io::Write) -> T,
+) -> Result<(RString, T), Error> {
+    let mut appender = Appender::new(ruby)?;
+    let answer = write(&mut appender);
+    appender.finish().map(|text| (text, answer))
+}
+
+/// A writer that makes a binary String of each `write` call it gets and
+/// pushes it onto a Ruby Array, which this struct holds on the stack. The
+/// first exception Ruby raises is kept: every later write fails without
+/// calling Ruby.
+struct Pieces<'a> {
+    ruby: &'a Ruby,
+    array: RArray,
+    failure: Option<Error>,
+}
+
+impl io::Write for Pieces<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if self.failure.is_some() {
+            return Err(refused());
+        }
+        match binary_str(self.ruby, bytes).and_then(|piece| self.array.push(piece)) {
+            Ok(()) => Ok(bytes.len()),
+            Err(error) => {
+                self.failure = Some(error);
+                Err(refused())
+            }
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A new Array of a new binary String for each `write` call `write` makes
+/// on the writer it is given, and what `write` answered. The first
+/// exception Ruby raised while the Array grew is raised instead, once
+/// `write` has returned.
+pub fn written_pieces<T>(
+    ruby: &Ruby,
+    write: impl FnOnce(&mut dyn io::Write) -> T,
+) -> Result<(RArray, T), Error> {
+    let pieces = protected(|| ruby.ary_new())?;
+    let raw = pieces.as_raw();
+    let mut sink = Pieces {
+        ruby,
+        array: pieces,
+        failure: None,
+    };
+    let answer = write(&mut sink);
     rb_sys::rb_gc_guard!(raw);
-    slice
+    sink.failure.map_or(Ok((pieces, answer)), Err)
 }
 
 #[cfg(test)]

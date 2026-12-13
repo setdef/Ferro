@@ -331,16 +331,21 @@ module Ferro
           end
         end
 
-        def write_into(output, written, ends, count, failure)
+        def formatted(text)
+          # Native.*_format hands over the bytes time wrote as UTF-8 text. A
+          # deprecated Literal can write bytes that are not UTF-8, which
+          # time's format replaces with U+FFFD as String::from_utf8_lossy
+          # does, and scrub! makes the same replacements in the String itself,
+          # without a second copy of it.
+          text.scrub!
+        end
+
+        def write_into(output, pieces, count, failure)
           case output
           when String
-            append_bytes(output, written)
+            pieces.each { |piece| append_bytes(output, piece) }
           else
-            start = 0
-            ends.each do |stop|
-              write_piece(output, slice_bytes(written, start, stop - start))
-              start = stop
-            end
+            pieces.each { |piece| write_piece(output, piece) }
           end
           raise(failure || Error) unless count
 
@@ -362,14 +367,6 @@ module Ferro
           else
             output.append_as_bytes(written)
           end
-        end
-
-        def slice_bytes(written, start, length)
-          # Where a C long is 32 bits, as on Windows, byteslice of any part of
-          # a String of LONG_MAX bytes, the longest, ends the process, since
-          # it shares the whole String (v4.0.10 string.c:3161-3164), so the
-          # native layer copies the slice.
-          (written.bytesize == LONG_MAX) ? Native.slice_bytes(written, start, length) : (_ = written.byteslice(start, length))
         end
 
         def write_piece(output, piece)

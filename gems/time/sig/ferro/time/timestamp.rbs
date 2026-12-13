@@ -940,6 +940,10 @@ module Ferro
       # time's `Timestamp::format`
       # ([src/timestamp.rs:1310-1321](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1310-1321)).
       #
+      # The text takes memory as large as the output, which Ruby grows as time
+      # writes it, and when memory runs out for it, this raises
+      # `NoMemoryError`.
+      #
       # description
       # :   A format description. Another object, such as a String like
       #     `"[year]"`, raises `TypeError`. With an Array of format items, each
@@ -957,6 +961,11 @@ module Ferro
       # `output`, as it does in Rust's writer, and the failure is raised.
       # Mirrors time's `Timestamp::format_into`
       # ([src/timestamp.rs:1300-1308](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1300-1308)).
+      #
+      # Every piece time writes is a String in an Array until the sink has
+      # taken them all, so the call takes memory as large as the output, and
+      # when memory runs out for a piece, this raises `NoMemoryError` before
+      # the sink gets any.
       #
       # output
       # :   String, appended to, or an object that answers `write`, such as an

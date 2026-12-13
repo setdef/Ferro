@@ -24,8 +24,8 @@ require "test_helper"
 # where a String of "a" would take 2 GiB. The copies time's native layer
 # makes are written, 2 GiB each, so each child holds gigabytes and runs under
 # TestWatchdog.exclusive_memory (in_child). No test calls format_into with an
-# item of that length, which writes four copies, 8 GiB, at once (the item's,
-# the native description's, the native output's and the answer's).
+# item of that length, which writes three copies, 6 GiB, at once (the item's,
+# the native description's, and the piece Ruby makes of time's write).
 class TestStringLengths < Minitest::Test
   include TimeSuite
 
@@ -125,37 +125,21 @@ class TestStringLengths < Minitest::Test
     end
   end
 
-  # The sink is not a String: write_into slices what time wrote by each
-  # write call, and for one write of the longest String slices the whole of
-  # it. It is called as format_into calls it, with what the native layer
-  # answers, since format_into itself holds four copies of such a String
-  # (the item's, the native description's, the native output's and the
-  # answer's) where this holds one.
+  # The sink is not a String: write_into writes each piece time wrote, and
+  # for one write of the longest String writes the whole of it. It is called
+  # as format_into calls it, with what the native layer answers, since
+  # format_into itself holds three copies of such a String (the item's, the
+  # native description's, and the piece Ruby makes of time's write).
   def test_the_longest_string_time_wrote_is_written_to_a_sink_in_one_piece
     answer = in_child(script(<<~RUBY))
       sink = Object.new
       sink.instance_variable_set(:@sizes, [])
       def sink.write(piece) = @sizes << piece.bytesize
-      count = Ferro::Time.const_get(:Arguments).write_into(sink, long.(size, 97), [size], size, nil)
+      count = Ferro::Time.const_get(:Arguments).write_into(sink, [long.(size, 97)], size, nil)
       [count, sink.instance_variable_get(:@sizes)]
     RUBY
 
     assert_equal [longest, [longest]], answer
-  end
-
-  # More than one piece: write_into slices what time wrote by each write
-  # call, and a slice of the longest String, not only the whole of it, ends
-  # the process where lengths are 32 bits.
-  def test_pieces_of_the_longest_string_time_wrote_are_written_to_a_sink_one_by_one
-    answer = in_child(script(<<~RUBY))
-      sink = Object.new
-      sink.instance_variable_set(:@pieces, [])
-      def sink.write(piece) = @pieces << [piece.bytesize, piece.getbyte(0), piece.getbyte(piece.bytesize - 1)]
-      count = Ferro::Time.const_get(:Arguments).write_into(sink, long.(size, 97), [1, size], size, nil)
-      [count, sink.instance_variable_get(:@pieces)]
-    RUBY
-
-    assert_equal [longest, [[1, 97, 97], [longest - 1, 0, 97]]], answer
   end
 
   # Ruby copies a String that has instance variables, as it copies a
@@ -198,7 +182,7 @@ class TestStringLengths < Minitest::Test
   def test_the_longest_string_time_wrote_is_appended_to_a_short_string
     answer = in_child(script(<<~RUBY))
       output = +"x"
-      count = Ferro::Time.const_get(:Arguments).write_into(output, long.(size - 1, 97), [size - 1], size - 1, nil)
+      count = Ferro::Time.const_get(:Arguments).write_into(output, [long.(size - 1, 97)], size - 1, nil)
       [count, output.bytesize, output.getbyte(0), output.getbyte(size - 1)]
     RUBY
 

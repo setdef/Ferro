@@ -66,7 +66,7 @@ const-parameter row has it.
 
 `format_into` gives its sink the `write` calls time makes, but only
 after time has finished: the extension formats into a writer that
-records them (`Pieces`, in `format.rs`), and Ruby then replays each
+records them (`Pieces`, in `memory.rs`), and Ruby then replays each
 call. Calling the sink from inside time's formatter would run Ruby code
 beneath Rust frames that hold values on the heap, where Ruby's collector
 does not look. Formatting has no effect but its output, so the sink sees
@@ -170,14 +170,13 @@ crate would not. ferro-time's cases:
 
 ## Running out of memory
 
-[ferro-arboard's design document](../../arboard/docs/contributors/design.md),
-"Running out of memory", has the designs that lost and why: patching the
-vendored magnus, copying into Rust and catching the failure, and
-formatting text with `format!`. This gem takes the same mechanism, so this
-section holds only what differs in ferro-time.
-
-`memory.rs` begins with ferro-rfd's functions, less the ones this gem
-doesn't call, and ends with its own.
+`memory.rs` holds ferro-rfd's functions, less the ones this gem doesn't
+call, and this gem's own after them. [ferro-arboard's design
+document](../../../arboard/docs/contributors/design.md), "Running out of
+memory", has the designs that lost and why: patching the vendored magnus,
+copying into Rust and catching the failure, and formatting text with
+`format!`. This gem takes the same mechanism, so this section holds only
+what differs in ferro-time.
 
 - **A parse copies its input once.** `Parsed`'s parse methods and each
   type's `parse_with_defaults` take the caller's String and copy it with
@@ -188,9 +187,34 @@ doesn't call, and ends with its own.
   buffer. Borrowing the caller's String instead would save the copy and
   put an `unsafe` block, with its own argument and test, at each of the
   parse methods.
-- **`slice_bytes` borrows.** Ruby makes the slice from the bytes of the
-  String it is given (`binary_slice`), as `binary_copy` does, since the
-  result is a Ruby String and never needs a Rust buffer.
+- **Formatting grows Ruby's String as time writes.** The output is the
+  gem's buffer, not time's, so no Rust buffer holds it. `format` hands
+  each piece time writes to one Ruby String through the stack buffer that
+  rfd's `Appender` uses, and `format_into` makes a binary String of each
+  `write` call time makes and pushes it onto a Ruby Array that the writer
+  holds on the stack. When Ruby raises, the writer keeps the first
+  exception, fails every later write without calling Ruby, and the
+  function raises it once time has returned, in place of the `StdIo` that
+  time's own error from the failed write would become. Ruby then replays
+  the Array into the sink, as `write_into` always replayed the pieces;
+  calling the sink from under time's formatter stays ruled out
+  ("Formatting and parsing"). Two options lost:
+  - **A Rust buffer reserved with `try_reserve_exact`** still holds the
+    whole output in Rust and then copies it into a Ruby String, so it
+    needs twice the memory of the output.
+  - **Leaving the buffers as they were** would leave the gem's own
+    allocations ending the process, though they are not time's.
+- **`format`'s replacement of invalid bytes is Ruby's.** The only bytes
+  that are not UTF-8 are a deprecated `Literal`'s, and the native layer
+  hands them over as they were written. `String#scrub!` replaces them in
+  place, so a valid text is not copied. `scrub!` and
+  `String::from_utf8_lossy` replace the same bytes with the same number of
+  U+FFFD. One run of Rust's std, over every sequence of one or two bytes,
+  every three-byte sequence whose last byte is a boundary of the encoding,
+  and every four-byte sequence of boundary bytes (1,852,962 inputs), found
+  no input they treat differently, and `test_format_lossy.rb` pins the
+  kinds of input where they could: sequences cut short, overlong forms,
+  surrogates, and code points past U+10FFFF.
 - **The Ruby side copies once.** A `Literal` or `StringLiteral` keeps a
   frozen copy of its String, made by `Native.binary_copy`, so that a later
   change to the caller's String reaches nothing.
@@ -199,7 +223,10 @@ time's own allocations stay time's.
 
 `test/test_out_of_memory.rb` runs each copy in a child that `MemoryLimit`
 (`tasks/memory_limit.rb`) holds to what it uses plus half the copy, or,
-for the String a parse returns, plus one and a half.
+for the String a parse returns, plus one and a half. A formatting case
+holds a format item of the size of the copy, which the call copies into
+Rust before it formats, and leaves room for one and a half of them, so the
+output Ruby grows does not fit.
 
 ## Deprecated items
 

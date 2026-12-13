@@ -11,7 +11,10 @@ require "test_helper"
 # NoMemoryError, as Ruby's own copy does, where Rust's allocator would end
 # the process (setdef/Ferro#450). Each case runs in a child that holds a
 # String of SIZE bytes, then limits itself to the room the case names
-# (MemoryLimit), so the copy fails and the child goes on.
+# (MemoryLimit), so the copy fails and the child goes on. The formatting
+# cases hold a format item of SIZE bytes, which the call copies into Rust
+# before it formats, so the room they leave is a copy and a half and the
+# text Ruby grows for the output does not fit it.
 class TestOutOfMemory < Minitest::Test
   include TimeSuite
 
@@ -23,15 +26,12 @@ class TestOutOfMemory < Minitest::Test
     size = Integer(ARGV.fetch(0))
     source = "\\0".b * size
     source.setbyte(size - 1, 1)
-    native = Ferro::Time.const_get(:Native)
     fd = Ferro::Time::FormatDescription
     parsed = Ferro::Time::Parsing::Parsed
     room = size / 2
     work = case ARGV.fetch(1)
     when "literal"
       -> { fd::OwnedFormatItem.const_get(:LITERALS).fetch(:Literal).new(source) }
-    when "slice"
-      -> { native.slice_bytes(source, 0, size) }
     when "parse_literal"
       -> { parsed.parse_literal(source, "\\0".b) }
     when "parse_literal_rest"
@@ -40,6 +40,15 @@ class TestOutOfMemory < Minitest::Test
     when "parse_items"
       items = fd.parse_borrowed(1, "[year]")
       -> { parsed.new.parse_items(source, items) }
+    when "format"
+      room = size * 3 / 2
+      item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
+      -> { Ferro::Time::Date::MIN.format(item) }
+    when "format_into"
+      room = size * 3 / 2
+      item = fd::OwnedFormatItem::StringLiteral.new("a" * size)
+      sink = +""
+      -> { Ferro::Time::Date::MIN.format_into(sink, item) }
     when "parse_with_defaults"
       description = fd.parse_borrowed(1, "[year]")
       -> { Ferro::Time::Date.parse_with_defaults(source, description, parsed.new) }
@@ -53,7 +62,7 @@ class TestOutOfMemory < Minitest::Test
     end
   RUBY
 
-  %w[literal slice parse_literal parse_literal_rest parse_items parse_with_defaults].each do |operation|
+  %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into].each do |operation|
     define_method("test_#{operation}_raises_no_memory_error_for_a_copy_it_cannot_make") do
       output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: [LIB])
 

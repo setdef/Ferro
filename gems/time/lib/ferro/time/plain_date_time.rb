@@ -251,13 +251,13 @@ module Ferro
       end
 
       def format(description)
-        Native.plain_format(self, Arguments.description(description))
+        Arguments.formatted(Native.plain_format(self, Arguments.description(description)))
       end
 
       def format_into(output, description)
         Arguments.sink(output)
-        written, ends, count, failure = Native.plain_format_into(self, Arguments.description(description))
-        Arguments.write_into(output, written, ends, count, failure)
+        pieces, count, failure = Native.plain_format_into(self, Arguments.description(description))
+        Arguments.write_into(output, pieces, count, failure)
       end
 
       def ==(other)

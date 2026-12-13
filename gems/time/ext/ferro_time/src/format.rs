@@ -13,7 +13,9 @@
 
 use std::io;
 
-use magnus::{function, prelude::*, Error, Exception, RModule, RString, Ruby, Symbol, Value};
+use magnus::{
+    function, prelude::*, Error, Exception, RArray, RModule, RString, Ruby, Symbol, Value,
+};
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 use time::format_description::{self, FormatDescriptionV3, OwnedFormatItem};
 use time::formatting::Formattable;
@@ -23,6 +25,7 @@ use time::{error, Date, OffsetDateTime, PlainDateTime, Time, Timestamp, UtcDateT
 use crate::integer::Int;
 use crate::iso8601::{self, Parts};
 use crate::items::Items;
+use crate::memory;
 use crate::parsed::Checked;
 use crate::values::{NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset, Wrapped};
 use crate::{frozen, guarded, Failure};
@@ -190,12 +193,12 @@ formatted!(Timestamp, |v| (Some(v.date()), Some(v.time()), Some(UtcOffset::UTC))
 formatted!(OffsetDateTime, |v| (Some(v.date()), Some(v.time()), Some(v.offset())), rfc: full);
 
 /// What time wrote to its writer, and where each of its `write` calls
-/// ended, so Ruby can hand a sink the same calls
-/// (`gems/time/docs/contributors/design.md`, "Formatting and parsing").
-/// time writes each part of a format with `write_all`, and
-/// `Write::write_all` makes one `write` call for what it is given, so a
-/// piece is what one `write_all` wrote. A `write_all` of no bytes makes no
-/// call, as it makes none to any writer.
+/// ended, which the tests compare with what the gem hands Ruby for each
+/// `write` call (`memory::written_pieces`). time writes each part of a format
+/// with `write_all`, and `Write::write_all` makes one `write` call for what
+/// it is given, so a piece is what one `write_all` wrote. A `write_all` of no
+/// bytes makes no call, as it makes none to any writer.
+#[cfg(test)]
 #[derive(Debug, Default)]
 pub struct Pieces {
     /// Every byte written, in order.
@@ -204,6 +207,7 @@ pub struct Pieces {
     pub ends: Vec<usize>,
 }
 
+#[cfg(test)]
 impl io::Write for Pieces {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.bytes.extend_from_slice(buf);
@@ -236,53 +240,46 @@ fn write<T: Formatted, W: io::Write + ?Sized>(
     }
 }
 
-/// `format` (`src/date.rs:1484-1489` and each type's): UTF-8 text, with
-/// a deprecated `Literal`'s bytes that are not UTF-8 replaced, as time's
-/// `format` replaces them (`src/formatting/formattable.rs:291-313`).
-fn format<W: Wrapped>(ruby: &Ruby, value: &W, description: Value) -> Result<String, Error>
+/// `format` (`src/date.rs:1484-1489` and each type's): the bytes time
+/// wrote, which Ruby holds as UTF-8 text and replaces the invalid bytes of
+/// a deprecated `Literal` in, as time's `format` does
+/// (`src/formatting/formattable.rs:291-313`).
+fn format<W: Wrapped>(ruby: &Ruby, value: &W, description: Value) -> Result<RString, Error>
 where
     W::Inner: Formatted,
 {
     let description = Description::from_value(description)?;
     let value = value.inner();
-    guarded(ruby, || {
-        let mut out = Vec::new();
-        write(value, &description, &mut out)?;
-        Ok(String::from_utf8_lossy(&out).into_owned())
-    })
+    let (text, written) = memory::written_text(ruby, |out| {
+        guarded(ruby, || Ok(write(value, &description, out)))
+    })?;
+    written?.map_err(|failure| failure.into_error(ruby))?;
+    Ok(text)
 }
 
-/// What `format_into` hands Ruby: the bytes time wrote, where each of its
-/// `write` calls ended, and the count time returned or the failure it
-/// stopped with.
-type Written = (RString, Vec<usize>, Option<usize>, Option<Exception>);
+/// What `format_into` hands Ruby: the bytes of each of time's `write` calls,
+/// in order, and the count time returned or the failure it stopped with.
+type Written = (RArray, Option<usize>, Option<Exception>);
 
-/// `format_into` (`src/date.rs:1466-1482` and each type's): the bytes
-/// time wrote, where each of its `write` calls ended, and the count time
-/// returned or the failure it stopped with, unraised, so Ruby writes the
-/// pieces to its sink before it raises
-/// (`gems/time/docs/contributors/design.md`, "Formatting and parsing").
+/// `format_into` (`src/date.rs:1466-1482` and each type's): the bytes of each
+/// `write` call time made, and the count time returned or the failure it
+/// stopped with, unraised, so Ruby writes the pieces to its sink before it
+/// raises (`gems/time/docs/contributors/design.md`, "Formatting and
+/// parsing").
 fn format_into<W: Wrapped>(ruby: &Ruby, value: &W, description: Value) -> Result<Written, Error>
 where
     W::Inner: Formatted,
 {
     let description = Description::from_value(description)?;
     let value = value.inner();
-    let (written, result) = guarded(ruby, || {
-        let mut out = Pieces::default();
-        let result = write(value, &description, &mut out);
-        Ok((out, result))
+    let (pieces, result) = memory::written_pieces(ruby, |out| {
+        guarded(ruby, || Ok(write(value, &description, out)))
     })?;
-    let (count, exception) = match result {
+    let (count, exception) = match result? {
         Ok(count) => (Some(count), None),
         Err(failure) => (None, Some(failure.into_exception(ruby)?)),
     };
-    Ok((
-        ruby.str_from_slice(&written.bytes),
-        written.ends,
-        count,
-        exception,
-    ))
+    Ok((pieces, count, exception))
 }
 
 /// `parse` (`src/date.rs:1491-1509` and each type's).

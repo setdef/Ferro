@@ -2013,9 +2013,6 @@ module Ferro
       # `output.append_as_bytes(written)`, which for a result of the longest
       # String Ruby 4.0 builds on Windows does not end the process.
       def self.append_bytes: (String output, String written) -> void
-      # `written.byteslice(start, length)`, which for the whole of such a
-      # String does not end the process.
-      def self.slice_bytes: (String written, Integer start, Integer length) -> String
       # A frozen UTF-8 copy of `string`, refusing one that is not valid UTF-8
       # as Rust's `str` would.
       def self.text: (Object string) -> String
@@ -2039,11 +2036,14 @@ module Ferro
       # Refuses an `output` that is a frozen String, or neither a String nor
       # an object that answers `write`, before anything is formatted.
       def self.sink: (String | _Writer output) -> void
-      # Writes what time wrote, `written`, to `output`: a String takes the
-      # bytes as they are, and any other sink gets a `write` call for each
-      # piece, `ends` giving where each ends. Then answers the `count` time
+      # `text` with the bytes that are not UTF-8 replaced by U+FFFD, in
+      # place, as Rust's `String::from_utf8_lossy` replaces them.
+      def self.formatted: (String text) -> String
+      # Writes what time wrote, the `pieces` of its `write` calls, to
+      # `output`: a String takes the bytes as they are, and any other sink
+      # gets a `write` call for each piece. Then answers the `count` time
       # returned, or raises the `failure` it stopped with.
-      def self.write_into: (String | _Writer output, String written, Array[Integer] ends, Integer? count, Exception? failure) -> Integer
+      def self.write_into: (String | _Writer output, Array[String] pieces, Integer? count, Exception? failure) -> Integer
       # `output.write(piece)`, with an exception it raises raised as an
       # Error::Format::StdIo that holds it: an IOError or SystemCallError as
       # it is, and any other StandardError as an IOError of its message.

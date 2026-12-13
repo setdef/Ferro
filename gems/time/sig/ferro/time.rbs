@@ -240,7 +240,8 @@ module Ferro
   #     data or for you: the String a Parsing::Parsed parse method returns
   #     and the copy of its `input`, the copy of `input` a
   #     `parse_with_defaults` makes, the copy a Literal or StringLiteral
-  #     keeps of its String. The message is Ruby's,
+  #     keeps of its String, the String `format` returns, and the pieces
+  #     `format_into` collects before its sink gets them. The message is Ruby's,
   #     `failed to allocate memory`, as for Ruby's own copies. NoMemoryError
   #     is not a StandardError, so a bare `rescue` does not catch it;
   #     `rescue NoMemoryError` does.

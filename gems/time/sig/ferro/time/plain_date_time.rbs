@@ -739,6 +739,10 @@ module Ferro
       # `PlainDateTime::format`
       # ([src/plain_date_time.rs:1057-1075](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1057-1075)).
       #
+      # The text takes memory as large as the output, which Ruby grows as time
+      # writes it, and when memory runs out for it, this raises
+      # `NoMemoryError`.
+      #
       # description
       # :   A format description. Another object, such as a String like
       #     `"[year]"`, raises `TypeError`. With an Array of format items, each
@@ -761,6 +765,11 @@ module Ferro
       # that answers `write`, and what the crate wrote stays in it when
       # formatting fails partway, as it does in Rust's writer. Mirrors time's `PlainDateTime::format_into`
       # ([src/plain_date_time.rs:1046-1055](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1046-1055)).
+      #
+      # Every piece time writes is a String in an Array until the sink has
+      # taken them all, so the call takes memory as large as the output, and
+      # when memory runs out for a piece, this raises `NoMemoryError` before
+      # the sink gets any.
       #
       # output
       # :   String, appended to, or an object that answers `write`, such as an

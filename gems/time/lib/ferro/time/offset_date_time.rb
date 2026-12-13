@@ -352,13 +352,13 @@ module Ferro
       end
 
       def format(description)
-        Native.offset_date_time_format(self, Arguments.description(description))
+        Arguments.formatted(Native.offset_date_time_format(self, Arguments.description(description)))
       end
 
       def format_into(output, description)
         Arguments.sink(output)
-        written, ends, count, failure = Native.offset_date_time_format_into(self, Arguments.description(description))
-        Arguments.write_into(output, written, ends, count, failure)
+        pieces, count, failure = Native.offset_date_time_format_into(self, Arguments.description(description))
+        Arguments.write_into(output, pieces, count, failure)
       end
 
       def to_s
