@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "tempfile"
 require "fileutils"
 require "open3"
 require "stringio"
@@ -89,11 +90,6 @@ class TestWindowsEnv < Minitest::Test
   end
 
   private def added = @runner.streamed.last[2]
-
-  private def ci_step(name)
-    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }.find { |step| step["name"] == name }.fetch("run")
-  end
 
   def test_the_command_runs_with_its_arguments_and_the_rust_pin_on_the_gnu_host
     status = run_env("bundle", "exec", "rake", "two words")
@@ -197,19 +193,68 @@ class TestWindowsEnv < Minitest::Test
     ruby
   end
 
-  # The same clang arguments ci.yml's step writes, at Ruby's own MSYS2,
-  # and libclang from the wheel setup installs, with forward slashes as
-  # ci.yml writes them. The wheel has none of the headers a full LLVM has
-  # beside libclang, so clang also gets the resource folder ClangHeaders
-  # unpacks.
-  def test_bindgen_gets_ci_s_arguments_at_ruby_s_msys2_and_the_wheel_s_libclang
+  # clang's arguments target MinGW at Ruby's own MSYS2, with libclang from
+  # the wheel setup installs and forward slashes as Ruby prints them. The
+  # wheel has none of the headers a full LLVM has beside libclang, so clang
+  # also gets the resource folder ClangHeaders unpacks, which keeps bindgen
+  # from asking another clang on PATH for its headers.
+  def test_bindgen_gets_ruby_s_msys2_the_wheel_s_libclang_and_clang_s_own_headers
     status = run_env("recorder")
 
     assert_equal 0, status, @err.string
-    ci = ci_step("Point bindgen at Ruby's MSYS2 headers")[/BINDGEN_EXTRA_CLANG_ARGS=(.*)" >>/, 1]
-
-    assert_equal "#{ci.sub('$sysroot', @sysroot)} -resource-dir=#{@resource}", added["BINDGEN_EXTRA_CLANG_ARGS"]
+    assert_equal "--target=x86_64-pc-windows-gnu --sysroot=#{@sysroot} -D__AVX512VLFP16INTRIN_H " \
+      "-D__AVX512FP16INTRIN_H -resource-dir=#{@resource}", added["BINDGEN_EXTRA_CLANG_ARGS"]
     assert_equal @libclang, added["LIBCLANG_PATH"]
+  end
+
+  # CI's Windows jobs write what --bindgen prints into GITHUB_ENV, so they
+  # give bindgen what a command run through it gets.
+  def test_bindgen_prints_the_variables_a_command_gets_as_github_env_lines
+    run_env("recorder")
+    out = StringIO.new
+    status = WindowsEnv.new(checkout: @dir, env: @env, runner: @runner, err: StringIO.new, out:).call(["--bindgen"])
+
+    assert_equal 0, status
+    assert_equal added.slice("BINDGEN_EXTRA_CLANG_ARGS", "LIBCLANG_PATH").map { |name, value| "#{name}=#{value}\n" }.join,
+      out.string
+    assert_empty @runner.streamed.drop(1)
+  end
+
+  # Ruby on Windows writes text with CRLF, and the CR would end up in each
+  # value GitHub Actions reads, so --bindgen writes its file in binary.
+  def test_bindgen_writes_lines_that_end_in_lf_alone_on_windows
+    Tempfile.create("bindgen") do |file|
+      file.close
+      File.open(file.path, "w") do |out|
+        WindowsEnv.new(checkout: @dir, env: @env, runner: @runner, err: StringIO.new, out:).call(["--bindgen"])
+      end
+
+      refute_includes File.binread(file.path), "\r"
+    end
+  end
+
+  def test_bindgen_says_what_is_missing_and_fails
+    File.delete(File.join(@resource, "include/stddef.h"))
+    err = StringIO.new
+    status = WindowsEnv.new(checkout: @dir, env: @env, runner: @runner, err:, out: StringIO.new).call(["--bindgen"])
+
+    assert_equal 1, status
+    assert_includes err.string, "no clang headers (stddef.h)"
+  end
+
+  # Every Windows step of ci.yml that points bindgen at Ruby's headers
+  # does it through --bindgen, so CI and the build machines give bindgen
+  # one setup.
+  def test_ci_s_windows_jobs_point_bindgen_through_windows_env
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = %w[gate options].map do |job|
+      workflow.fetch("jobs").fetch(job).fetch("steps").find { |step| step["name"] == "Point bindgen at Ruby's MSYS2 headers" }
+    end
+
+    steps.each do |step|
+      assert_includes step.fetch("run"), %(bin/windows-env --bindgen >> "$GITHUB_ENV")
+      refute_includes step.fetch("run"), "BINDGEN_EXTRA_CLANG_ARGS="
+    end
   end
 
   def test_ruby_and_python_are_asked_from_the_checkout
@@ -326,7 +371,7 @@ class TestWindowsEnv < Minitest::Test
     status = run_env
 
     assert_equal 2, status
-    assert_equal "usage: bin/windows-env COMMAND [ARGUMENT...]\n", @err.string
+    assert_equal "usage: bin/windows-env COMMAND [ARGUMENT...] | --bindgen\n", @err.string
     assert_empty @runner.asked
     assert_empty @runner.streamed
   end

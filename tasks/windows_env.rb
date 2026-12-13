@@ -54,18 +54,24 @@ class WindowsEnv
   # Prints where the libclang wheel keeps libclang.
   LIBCLANG = 'import clang, os; print(os.path.join(os.path.dirname(clang.__file__), "native"))'
 
-  USAGE = "usage: bin/windows-env COMMAND [ARGUMENT...]"
+  USAGE = "usage: bin/windows-env COMMAND [ARGUMENT...] | --bindgen"
+
+  # The argument that prints bindgen's variables instead of running a
+  # command (#bindgen).
+  BINDGEN = "--bindgen"
 
   # [checkout] The repository's folder, whose mise.toml pins the Rust.
   # [env] The environment to read (PATH, MSYS2_PATH, and ClangHeaders').
   # [runner] What runs ruby, python, and the command: a Setup::Shell, or
   #          whatever answers #capture_separately and #stream.
   # [err] Where it says what is wrong.
-  def initialize(checkout:, env: ENV, runner: Setup::Shell.new(env: {}), err: $stderr)
+  # [out] Where --bindgen prints.
+  def initialize(checkout:, env: ENV, runner: Setup::Shell.new(env: {}), err: $stderr, out: $stdout)
     @checkout = checkout
     @env = env
     @runner = runner
     @err = err
+    @out = out
   end
 
   # Runs +argv+ in the current folder with #environment added, and
@@ -76,6 +82,7 @@ class WindowsEnv
       @err.puts USAGE
       return 2
     end
+    return print_bindgen if argv == [BINDGEN]
 
     env = environment
     @runner.stream(*launched(argv, env), chdir: Dir.pwd, env:)
@@ -91,9 +98,7 @@ class WindowsEnv
   # where Ruby finds no MSYS2, and where the C headers, libclang, or clang's
   # headers are missing.
   def environment
-    added = {}
-    msys2 = msys2_path
-    added["MSYS2_PATH"] = msys2 if msys2
+    added = msys2_env
     sysroot = asked_of("ruby", "-e", SYSROOT, env: added.dup)
     ruby = ruby41
     if ruby
@@ -103,16 +108,51 @@ class WindowsEnv
       # compiled against another Ruby binds this one's headers again.
       added["RUBY"] = File.join(ruby, "bin", "ruby.exe")
     end
+    added.merge("RUSTUP_TOOLCHAIN" => "#{rust}-#{TARGET}", **bindgen(sysroot))
+  end
+
+  # What bindgen reads, for the MSYS2 whose MinGW prefix is +sysroot+:
+  # clang's arguments, which target MinGW, read that MSYS2's headers, and
+  # take clang's own headers from the resource folder ClangHeaders
+  # unpacks, and libclang's folder, the wheel's. The resource folder is
+  # given because bindgen otherwise asks the first clang on PATH for its
+  # headers, and a clang of another version, such as llvm-mingw's, gives
+  # headers this libclang can't parse. CI's Windows jobs read the same
+  # variables through --bindgen (.github/workflows/ci.yml), so the build
+  # machines and CI give bindgen one setup. The two AVX-512 defines keep
+  # clang from parsing intrinsics headers bindgen cannot handle
+  # (rust-bindgen #2500).
+  def bindgen(sysroot = asked_of("ruby", "-e", SYSROOT, env: msys2_env))
     libclang = asked_of("python", "-c", LIBCLANG)
     resource = File.expand_path(ClangHeaders.directory(@env))
     expect(File.join(sysroot, "include", "stdio.h"), "no C headers (stdio.h) in #{sysroot}/include, Ruby's MSYS2; run bin/setup.")
     expect(File.join(libclang, "libclang.dll"), "no libclang.dll in #{libclang}; run bin/setup.")
     expect(File.join(resource, "include", "stddef.h"), "no clang headers (stddef.h) in #{resource}/include; run bin/setup.")
-    added.merge(
-      "RUSTUP_TOOLCHAIN" => "#{rust}-#{TARGET}",
+    {
       "BINDGEN_EXTRA_CLANG_ARGS" => "--target=#{TARGET} --sysroot=#{sysroot} -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H -resource-dir=#{resource}",
-      "LIBCLANG_PATH" => libclang
-    )
+      "LIBCLANG_PATH" => libclang,
+    }
+  end
+
+  # Prints #bindgen's variables, one NAME=value line each, as GitHub
+  # Actions reads them from a file named in GITHUB_ENV, and returns 0; 1
+  # where #bindgen fails. Each line ends in LF alone: Ruby on Windows
+  # writes text as CRLF, and the CR would end each value.
+  private def print_bindgen
+    lines = bindgen.map { |name, value| "#{name}=#{value}\n" }.join
+    @out.binmode
+    @out.write(lines)
+    0
+  rescue Failure => e
+    @err.puts "windows-env: #{e.message}"
+    1
+  end
+
+  # The MSYS2_PATH Ruby needs to find its MSYS2, where #msys2_path finds
+  # one.
+  private def msys2_env
+    msys2 = msys2_path
+    msys2 ? { "MSYS2_PATH" => msys2 } : {}
   end
 
   # +argv+, started through Ruby where its program is a Ruby script with a

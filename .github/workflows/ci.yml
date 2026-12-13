@@ -160,18 +160,10 @@ jobs:
           ruby=$(sed -n 's/^ruby = { version = "\([^"]*\)".*/\1/p' mise.toml)
           python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
-          # The runner image's version, which GitHub sets in the environment
-          # of its own runners, joins the key of the Cargo cache where the
-          # image holds an input of the build: on x64 Windows, the LLVM that
-          # bindgen reads libclang from. Elsewhere it would only leave a
-          # second copy of the cache behind each time GitHub updates the image.
-          image=
-          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
-            echo "runner_image=$image"
             # Each gem is its own Cargo workspace, compiling into the shared
             # target directory (docs/contributors/design/repository.md).
             echo "workspaces<<EOF"
@@ -294,6 +286,19 @@ jobs:
       - name: Install the precompiled gems' other Rubies on Windows
         if: env.GEMS != '' && runner.os == 'Windows'
         run: ruby tasks/precompiled_rubies.rb install
+      # bindgen parses Ruby's MinGW headers through libclang, set up as
+      # bin/windows-env sets it up on every Windows machine
+      # (tasks/windows_env.rb, WindowsEnv#bindgen): the PyPI wheel's
+      # libclang, clang's own headers of its version, and RubyInstaller's
+      # MSYS2. It runs before Ruby 4.1 is first on PATH, since it asks
+      # RubyInstaller's Ruby where that MSYS2 is.
+      - name: Point bindgen at Ruby's MSYS2 headers
+        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        run: |
+          python -m pip install --quiet "libclang==$(ruby -r ./tasks/setup -e 'print Setup::LIBCLANG_VERSION')"
+          ruby bin/clang-headers
+          ruby bin/windows-env --bindgen >> "$GITHUB_ENV"
+
       # GITHUB_PATH puts it ahead of RubyInstaller's Ruby. rb-sys's build
       # script runs again when RUBY changes, not PATH, and each Ruby 4.1 has
       # a folder of its own, so a restored target folder that compiled
@@ -305,25 +310,6 @@ jobs:
           test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
           cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
           echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
-
-      # bindgen parses Ruby's MinGW headers, so clang must target MinGW and
-      # find the MSYS2 tree Ruby builds gems with. mise.toml exports what
-      # RubyInstaller's ridk enable sets
-      # (setup-ruby's windows.js:138-140): the tree as RI_DEVKIT and its
-      # prefix as MSYSTEM_PREFIX, /ucrt64. RbConfig's host_os does not say
-      # ucrt. This follows oxidize-rb/actions' setup-ruby-and-rust,
-      # including its two AVX-512 defines, which keep clang from parsing
-      # intrinsics headers bindgen cannot handle (rust-bindgen #2500).
-      # libclang comes from the LLVM the runner image ships.
-      - name: Point bindgen at Ruby's MSYS2 headers
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
-        run: |
-          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?mise did not set MSYSTEM_PREFIX}"
-          libclang="C:/Program Files/LLVM/bin"
-          test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
-          test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
-          echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
 
       # The bundle on Windows, as setup-ruby's bundler-cache would
       # install it: frozen to Gemfile.lock, in vendor/bundle, cached by OS,
@@ -520,7 +506,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.precompiled }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.precompiled }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
 
       # On macOS the runner builds them from source; Windows unpacks
       # RubyInstaller's archives before Ruby 4.1 is on PATH, and the Linux
@@ -644,8 +630,10 @@ jobs:
         id: pins
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
+          python=$(sed -n 's/^python = "\(.*\)"$/\1/p' mise.toml)
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
           echo "rust=$rust" >> "$GITHUB_OUTPUT"
+          echo "python=$python" >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         if: github.ref_type != 'tag'
@@ -671,16 +659,18 @@ jobs:
           sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
             dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
-      # As the gate's step of the same name does, for the Windows entry.
+      # As the gate's step of the same name does, for the Windows entry, with
+      # the Python mise.toml pins for the libclang wheel.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        with:
+          python-version: ${{ steps.pins.outputs.python }}
       - name: Point bindgen at Ruby's MSYS2 headers
         if: github.ref_type != 'tag' && runner.os == 'Windows'
         run: |
-          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?setup-ruby did not set MSYSTEM_PREFIX}"
-          libclang="C:/Program Files/LLVM/bin"
-          test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
-          test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
-          echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
+          python -m pip install --quiet "libclang==$(ruby -r ./tasks/setup -e 'print Setup::LIBCLANG_VERSION')"
+          ruby bin/clang-headers
+          ruby bin/windows-env --bindgen >> "$GITHUB_ENV"
 
       # Minitest prints each test's name and time (A is Minitest::TestTask's
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
@@ -906,20 +896,10 @@ jobs:
             Windows-X64) rust="$rust-x86_64-pc-windows-gnu" ;;
             Windows-ARM64) rust="$rust-aarch64-pc-windows-gnullvm" ;;
           esac
-          # The runner image's version, which GitHub sets in the environment
-          # of its own runners, joins the key of the Cargo cache where the
-          # image holds an input of the build: on x64 Windows, the LLVM that
-          # bindgen reads libclang from. The Linux builds run in container
-          # images the key lists, ARM64 Windows' libclang is the one mise
-          # installs, and elsewhere the version would only leave a second
-          # copy of the cache behind each time GitHub updates the image.
-          image=
-          if [ "$RUNNER_OS-$RUNNER_ARCH" = Windows-X64 ]; then image=${ImageVersion:-}; fi
           {
             echo "rust=$rust"
             echo "ruby=$ruby"
             echo "python=$python"
-            echo "runner_image=$image"
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -969,7 +949,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.platform }}-${{ steps.pins.outputs.runner_image }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.platform }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.ruby }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT

@@ -203,16 +203,16 @@ script binds the headers of the Ruby that compiles, so one Ruby's output
 is not another's, and a gem has one because each lockfile fixes its own
 crate versions. The job caches that folder under a key that holds what
 the output depends on beyond Cargo's own tracking: platform, Rust, host
-Ruby, the list of other Rubies, every gem's lockfile, and, on x64
-Windows, the runner image, since bindgen reads libclang from the LLVM it
-ships. ARM64 Windows' libclang is the one mise installs, so a runner
-image is no input to it, and a key that held it would leave a second
-copy of the cache behind each time GitHub updates the image. There is no
+Ruby, the list of other Rubies, and every gem's lockfile. Neither
+Windows build reads libclang from the runner image: x64's is the PyPI
+wheel `bin/windows-env` points bindgen at, as on every Windows machine,
+and ARM64's the one mise installs. So the image is no input, and a key
+that held it would leave a second copy of the cache behind each time
+GitHub updates the image. There is no
 fallback key, since the nearest cache would hold the output of other
 dependencies. A tag's run asks for the same key as
-the trunk run of its commit, so it builds from that cache, except on x64
-Windows once GitHub has updated the runner image since: that tag's run
-finds no cache and compiles every dependency. A platform with no cache
+the trunk run of its commit, so it builds from that cache. A platform
+with no cache
 compiles every dependency in every run.
 
 A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
