@@ -196,8 +196,7 @@ module Ferro
       # The greater of the receiver and `other` by #<=>, as `Ord::max` answers it:
       # one of the two objects, not a copy. On a tie it answers `other`, where
       # Ruby's `[a, b].max` answers `a`. Raises `TypeError` unless `other` is
-      # a Version. The example makes its Versions with Version.from_str.
-      # Mirrors notify-rust's `Ord` for `miniver::Version`
+      # a Version. Mirrors notify-rust's `Ord` for `miniver::Version`
       # ([src/miniver.rs:45](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#45)).
       #
       # other
@@ -217,8 +216,7 @@ module Ferro
       # The lesser of the receiver and `other` by #<=>, as `Ord::min` answers it:
       # one of the two objects, not a copy. On a tie it answers the receiver, where
       # Ruby's `[a, b].min` answers `a`. Raises `TypeError` unless `other` is
-      # a Version. The example makes its Versions with Version.from_str.
-      # Mirrors notify-rust's `Ord` for `miniver::Version`
+      # a Version. Mirrors notify-rust's `Ord` for `miniver::Version`
       # ([src/miniver.rs:45](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#45)).
       #
       # other
