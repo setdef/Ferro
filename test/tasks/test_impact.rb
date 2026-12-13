@@ -420,6 +420,49 @@ class TestImpact < Minitest::Test
     assert_equal Impact::CHECKS.keys & Impact::STATIC, Impact::STATIC
   end
 
+  # Every task a check names, for each of +gems+: what the whole gate
+  # runs, which a full impact stands for with the default task.
+  private def every_task(gems)
+    Impact::CHECKS.values.flatten.flat_map { |name| name.include?("%s") ? gems.map { |gem| format(name, gem.short_name) } : [name] }.uniq
+  end
+
+  # Two parts of the gate between them run every task a selection runs,
+  # and no task twice: the repository's checks in the part that takes
+  # them, and each gem's in the part that takes the gem.
+  def test_the_parts_of_a_selection_run_its_tasks_once_between_them
+    result = impact("gems/url/lib/ferro/url.rb", "gems/idna/README.rdoc")
+    first = result.tasks_for(GEMS.first(1), repository: true)
+    second = result.tasks_for(GEMS.drop(1), repository: false)
+
+    assert_equal result.tasks.sort, (first + second).sort
+    assert_equal %w[compile:strict:url test:tooling test:url], first.grep(/compile:strict|test:/)
+    assert_equal %w[compile:strict:idna test:idna], second.grep(/compile:strict|test:/)
+    assert_empty second & Impact::WHOLE
+  end
+
+  # A check that runs whole for every gem is cut to the gems of the part,
+  # and a full impact stands for every check.
+  def test_the_parts_of_a_whole_check_and_of_a_full_impact_cover_every_gem_once
+    whole_tests = impact("tasks/test.rake")
+    full = impact("tasks/gate.rake")
+
+    [[whole_tests, %w[test:url test:idna test:arboard]], [full, every_task(GEMS)]].each do |result, expected|
+      tasks = result.tasks_for(GEMS.first(2), repository: true) + result.tasks_for(GEMS.drop(2), repository: false)
+
+      assert_equal tasks.uniq, tasks
+      assert_empty expected - tasks
+    end
+    assert_equal %w[test:arboard], whole_tests.tasks_for(GEMS.drop(2), repository: false).grep(/test/)
+    assert_equal every_task(GEMS).sort, (full.tasks_for(GEMS.first(2), repository: true) + full.tasks_for(GEMS.drop(2), repository: false)).sort
+  end
+
+  def test_a_part_with_no_gem_selected_runs_only_what_its_repository_flag_gives
+    result = impact("gems/url/lib/ferro/url.rb")
+
+    assert_empty result.tasks_for(GEMS.drop(1), repository: false)
+    assert_equal Impact::WHOLE.sort, result.tasks_for([], repository: true).sort
+  end
+
   def test_the_tests_alone_run_the_tooling_s_and_each_selected_gem_s
     assert_equal %w[test:tooling test:url], impact("gems/url/lib/ferro/url.rb").test_tasks
     assert_equal %w[test:tooling], impact("README.md").test_tasks

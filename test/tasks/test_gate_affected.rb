@@ -212,6 +212,19 @@ class TestGateAffected < Minitest::Test
       end
     end
 
+    # What each of the two parts of gate:since runs when no gem has a base,
+    # and every task each check names for every gem, which the whole gate
+    # runs.
+    %w[0/2 1/2].each do |part|
+      ran.clear
+      Rake::Task.tasks.each(&:reenable)
+      Rake::Task["gate:since"].invoke("", part)
+      answers["gate:since[,#{part}]"] = ran.dup
+    end
+    answers["every_task"] = Impact::CHECKS.values.flatten.flat_map do |name|
+      name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name]
+    end.uniq
+
     # What gate:affected runs for a push that changes one gem's files
     # alone, for each gem that offers option sets.
     answers["one_gem"] = FERRO_GEMS.reject { |gem| gem.option_sets.empty? }.to_h do |gem|
@@ -391,6 +404,19 @@ class TestGateAffected < Minitest::Test
       rust:no_allows
       pins:check
     ], answers.fetch("gate:since[HEAD]")
+  end
+
+  # The Windows Ruby 4.0 gate job takes the gate in two parts, so the two
+  # between them run each check for each gem, and each of the repository's
+  # checks, once (docs/contributors/design/gate.md, "Parts of the gate").
+  def test_gate_since_parts_run_every_task_of_the_whole_gate_once_between_them
+    parts = %w[0/2 1/2].map { |part| answers.fetch("gate:since[,#{part}]") - ["test:allow_desktop"] }
+
+    refute_empty parts.first
+    refute_empty parts.last
+    assert_equal answers.fetch("every_task").sort, parts.flatten.sort
+    assert_empty parts.last & Impact::WHOLE
+    assert_equal Impact::WHOLE.sort, parts.first.intersection(Impact::WHOLE).sort
   end
 
   # CI's options jobs check the option sets of the gems what changed since

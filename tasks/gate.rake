@@ -65,12 +65,26 @@ end
 # base, BASES as Impact.bases_argument writes them, or the whole gate,
 # rake's default task, when no gem has one. They run one after another, as
 # the default task runs them, since a CI runner has the gate alone to run.
+# A job that takes a part of the gate (PART, INDEX/COUNT) runs the checks
+# of its share of the gems, and the repository's own checks if it has the
+# first share ("Parts of the gate"): OptionSetCheck.part deals the
+# repository's checks and each gem out, in that order, as it deals out
+# option sets.
 namespace :gate do
-  desc "Run the gate's checks for what changed since each gem's base (BASES), or every check"
-  task :since, [:bases] => "test:allow_desktop" do |_, args|
+  desc "Run the gate's checks for what changed since each gem's base (BASES), or every check, " \
+    "or the part of them PART (INDEX/COUNT) names"
+  task :since, [:bases, :part] => "test:allow_desktop" do |_, args|
     impact = Impact.for(args[:bases], gems: FERRO_GEMS)
     puts "gate:since: #{impact.description}"
-    impact.tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
+    tasks = if args[:part].to_s.empty?
+      impact.tasks
+    else
+      share = OptionSetCheck.part([:repository, *FERRO_GEMS], args[:part])
+      names = share.map { |unit| (unit == :repository) ? "the repository" : unit.short_name }
+      puts "gate:since: part #{args[:part]}: #{names.join(' ')}"
+      impact.tasks_for(share - [:repository], repository: share.include?(:repository))
+    end
+    tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
   end
 end
 

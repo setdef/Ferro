@@ -336,6 +336,26 @@ class Impact
     full? ? %w[default] : CHECKS.flat_map { |check, templates| expand(check, templates) }.uniq
   end
 
+  # The tasks a part of the gate runs, in the gate's order, for CI's
+  # gate jobs that take the gems between them (gate.md, "Parts of the
+  # gate"): each check's task for each of +gems+ the check runs for, which
+  # is every one of them where the check runs whole, and the tasks that
+  # read the whole repository once, in the part that +repository+ gives.
+  # A full impact runs every check, so it gives each gem every task. The
+  # parts of one impact, taken over every gem, run what #tasks runs, none
+  # twice.
+  def tasks_for(gems, repository:)
+    CHECKS.flat_map do |check, templates|
+      chosen = (full? || whole?(check)) ? gems : self.gems & gems
+      templates.flat_map do |name|
+        if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
+        elsif repository then [name]
+        else []
+        end
+      end
+    end.uniq
+  end
+
   # The tasks of #tasks that the STATIC checks hold, in order, or those
   # checks whole when the gate runs every check.
   def static_tasks
