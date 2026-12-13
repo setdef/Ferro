@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# UNUserNotificationCenter is the backend of macOS with preview-macos-un only,
+# so the file runs there and nowhere else.
+return unless NotifySuite::UN
+
 # Notifications through UNUserNotificationCenter, notify-rust's
 # preview-macos-un backend, from inside an application bundle.
 #
@@ -22,11 +26,6 @@ class TestUserNotificationsInABundle < Minitest::Test
 
   # The title every test notification carries.
   TITLE = "ferro-notify_rust test"
-
-  def setup
-    skip_unless_platform(:macos)
-    skip "needs a build with preview-macos-un" unless Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
-  end
 
   # Runs +body+, a script that shows notifications, inside a bundle, and returns
   # its value. A center that rejects every notification from the bundle, as one

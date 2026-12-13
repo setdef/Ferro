@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# Forking with a zbus connection is a Linux build with z's, so the file runs
+# there and nowhere else.
+return unless NotifySuite::ZBUS
+
 # A forked child shows a notification as its parent did, or gives way to an
 # interrupt. Ruby programs fork after loading their libraries and after
 # using them (a preloading server, a daemonizing command). notify-rust
@@ -30,8 +34,6 @@ class TestFork < Minitest::Test
   LEAVE_LIMIT = 10
 
   def setup
-    skip_unless_platform(:linux)
-    skip "zbus's tests; this build sends through dbus-rs alone" unless Ferro::NotifyRust::FEATURES.include?("z")
     require_server
   end
 

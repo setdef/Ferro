@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# macOS's default build has these items and no other build does, so the file
+# runs there and nowhere else.
+return unless NotifySuite::NS
+
 # macOS, through mac-notification-sys, but for showing a notification,
 # which desktop/test_macos.rb does. Its application hook is set once per
 # process, so the tests that touch it run in a child.
@@ -14,10 +18,6 @@ class TestMacOS < Minitest::Test
   include NotifySuite
 
   NotifyRust = Ferro::NotifyRust
-
-  def setup
-    skip_unless_default_macos
-  end
 
   def test_the_first_set_application_wins
     outcome, = in_child(<<~RUBY)

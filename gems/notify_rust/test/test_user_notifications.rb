@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# UNUserNotificationCenter is the backend of macOS with preview-macos-un only,
+# so the file runs there and nowhere else.
+return unless NotifySuite::UN
+
 #--
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -24,11 +28,6 @@ class TestUserNotifications < Minitest::Test
   include NotifySuite
 
   NotifyRust = Ferro::NotifyRust
-
-  def setup
-    skip_unless_platform(:macos)
-    skip "needs a build with preview-macos-un" unless NotifyRust::FEATURES.include?("preview-macos-un")
-  end
 
   # The helper that makes a handle in the class it is given is reachable
   # through const_get, so it refuses a class that is not the handle's own

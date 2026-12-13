@@ -50,17 +50,21 @@ module NotifySuite
   # the watchdog's limit.
   CHILD_LIMIT = 40
 
-  private def skip_unless_platform(platform)
-    skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
-  end
-
-  # Skips unless the extension is macOS's default build, whose backend is
+  # Whether this is macOS's default build, whose backend is
   # NSUserNotificationCenter: a build with preview-macos-un replaces it,
   # and its API (src/macos/mod.rs:5-41).
-  private def skip_unless_default_macos
-    skip_unless_platform(:macos)
-    skip "macOS's default backend only; this build has preview-macos-un" if Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
-  end
+  NS = PLATFORM == :macos && !Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
+
+  # Whether this is macOS built with preview-macos-un, whose backend is
+  # UNUserNotificationCenter (src/lib.rs:183-204).
+  UN = PLATFORM == :macos && Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
+
+  # Whether this is Linux built with zbus, notify-rust's default z, which
+  # alone compiles its async API there (src/notification.rs:547-565).
+  ZBUS = PLATFORM == :linux && Ferro::NotifyRust::FEATURES.include?("z")
+
+  # Whether this is Linux built with dbus-rs, notify-rust's d or d_vendored.
+  DBUS_RS = PLATFORM == :linux && Ferro::NotifyRust::FEATURES.intersect?(%w[d d_vendored])
 
   # notify-rust deprecates Urgency on macOS, so naming the constant warns
   # there when Warning[:deprecated] is on, as it is under -w. The tests name
@@ -118,7 +122,7 @@ module NotifySuite
   # A real notification server for the Linux tests: dunst, on a session bus
   # of the suite's own, drawing on an Xvfb display of the suite's own, so
   # nothing reaches the user's desktop. It needs dbus-daemon, dunst, and
-  # Xvfb; without them the tests that need it skip.
+  # Xvfb.
   module Server
     # The programs the server needs.
     PROGRAMS = %w[Xvfb dbus-daemon dunst dunstctl dbus-send].freeze
@@ -190,8 +194,6 @@ module NotifySuite
       end
 
       private def missing_reason
-        return "needs Linux" unless NotifySuite::PLATFORM == :linux
-
         absent = PROGRAMS.reject { |program| which(program) }
         absent.empty? ? nil : "needs #{absent.join(', ')}"
       end
@@ -362,10 +364,13 @@ module NotifySuite
     end
   end
 
-  # Skips unless the Linux notification server runs.
+  # Starts the Linux notification server, and fails the test when the
+  # machine lacks a program it needs: Linux's setup installs them
+  # (docs/contributors/design/setup.md, "Linux packages without root"), so a
+  # missing one is a broken setup, which a skip would hide.
   private def require_server
     missing = Server.start
-    skip "the notification server #{missing}" if missing
+    flunk "the notification server #{missing}" if missing
   end
 end
 

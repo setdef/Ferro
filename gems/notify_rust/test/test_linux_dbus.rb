@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# dbus-rs is in Linux builds with d or d_vendored only, so the file runs there
+# and nowhere else.
+return unless NotifySuite::DBUS_RS
+
 # Notifications through dbus-rs, in a build with notify-rust's d or d_vendored
 # feature, which notify-rust uses while DBUSRS is set, and always in a build
 # without its default z (src/xdg/mod.rs:410-475).
@@ -19,8 +23,6 @@ class TestLinuxDbusNotifications < Minitest::Test
   NotifyRust = Ferro::NotifyRust
 
   def setup
-    skip_unless_platform(:linux)
-    skip "needs a build with d or d_vendored" unless NotifyRust::FEATURES.intersect?(%w[d d_vendored])
     require_server
     Server.run("dunstctl", "close-all")
     ENV["DBUSRS"] = "1"
@@ -128,16 +130,18 @@ class TestLinuxDbusNotifications < Minitest::Test
   # notify-rust's async methods panic on a dbus-rs handle
   # (src/xdg/mod.rs:182-195, :228-238); the gem refuses them first, with
   # the panic's text, and the handle stays usable, since neither takes it.
-  def test_the_async_methods_are_refused_on_a_dbus_rs_handle
-    skip "a build without z has no async methods to refuse" unless NotifyRust::FEATURES.include?("z")
-    handle = notification("no async").show
+  # A build without z has no async methods to refuse.
+  if ZBUS
+    def test_the_async_methods_are_refused_on_a_dbus_rs_handle
+      handle = notification("no async").show
 
-    [-> { handle.close_async.value }, -> { handle.wait_for_action_async { |response| response }.value }].each do |call|
-      error = assert_raises(NotImplementedError, &call)
+      [-> { handle.close_async.value }, -> { handle.wait_for_action_async { |response| response }.value }].each do |call|
+        error = assert_raises(NotImplementedError, &call)
 
-      assert_equal "not implemented: async methods are not supported with the `dbus` backend", error.message
+        assert_equal "not implemented: async methods are not supported with the `dbus` backend", error.message
+      end
+      assert_operator handle.id, :>, 0
     end
-    assert_operator handle.id, :>, 0
   end
 
   # The threads this process runs for notify-rust's handles. Linux names

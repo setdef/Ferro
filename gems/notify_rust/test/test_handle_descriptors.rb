@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# Handles that hold a D-Bus connection exist on Linux only, so the file runs
+# there and nowhere else.
+return unless NotifySuite::PLATFORM == :linux
+
 # A Ruby caller that shows a notification and drops its handle, as a Rust
 # caller does by letting the handle go out of scope, must be able to do so
 # as often as it likes: notify-rust closes the handle's D-Bus connection
@@ -16,7 +20,6 @@ class TestHandleDescriptors < Minitest::Test
   include NotifySuite
 
   def setup
-    skip_unless_platform(:linux)
     require_server
   end
 
@@ -25,12 +28,12 @@ class TestHandleDescriptors < Minitest::Test
   end
 
   # A build with both stacks shows through zbus unless DBUSRS is set, so
-  # this is the one test of dbus-rs's connection there.
-  def test_showing_many_notifications_through_dbus_rs_does_not_run_out_of_descriptors
-    features = Ferro::NotifyRust::FEATURES
-    skip "needs a build with zbus and dbus-rs" unless features.include?("z") && features.intersect?(%w[d d_vendored])
-
-    assert_empty failures_of_a_loop_of_shows("DBUSRS" => "1")
+  # this is the one test of dbus-rs's connection there. A build with one
+  # stack has no second connection to test.
+  if ZBUS && DBUS_RS
+    def test_showing_many_notifications_through_dbus_rs_does_not_run_out_of_descriptors
+      assert_empty failures_of_a_loop_of_shows("DBUSRS" => "1")
+    end
   end
 
   private def failures_of_a_loop_of_shows(env)

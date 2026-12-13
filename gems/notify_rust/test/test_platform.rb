@@ -15,14 +15,6 @@ class TestPlatform < Minitest::Test
 
   NotifyRust = Ferro::NotifyRust
 
-  # Whether this is macOS built with preview-macos-un, whose API differs
-  # from macOS's default (src/lib.rs:183-204).
-  UN = PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
-
-  # Whether this is Linux built with zbus, notify-rust's default z, which
-  # alone compiles its async API there (src/notification.rs:547-565).
-  ZBUS = PLATFORM == :linux && NotifyRust::FEATURES.include?("z")
-
   def test_linux_items_exist_only_on_linux
     linux = PLATFORM == :linux
     notification = NotifyRust::Notification.new

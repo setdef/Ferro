@@ -24,16 +24,18 @@ class TestDesktopGuard < Minitest::Test
   end
 
   # The suite's own server lets a Linux test show notifications, and
-  # only while the process's bus is that server's.
-  def test_on_linux_showing_needs_the_suites_own_server
-    skip_unless_platform(:linux)
-    require_server
-    address = ENV.fetch("DBUS_SESSION_BUS_ADDRESS")
-    ENV["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/bus"
+  # only while the process's bus is that server's. Other systems have no such
+  # server, so only Linux defines the test.
+  if PLATFORM == :linux
+    def test_on_linux_showing_needs_the_suites_own_server
+      require_server
+      address = ENV.fetch("DBUS_SESSION_BUS_ADDRESS")
+      ENV["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/bus"
 
-    error = assert_raises(Desktop::Outside) { Ferro::NotifyRust::Notification.new.summary(name).show }
-    assert_match(/\ANotification#show shows a notification on this session, /, error.message)
-  ensure
-    ENV["DBUS_SESSION_BUS_ADDRESS"] = address if address
+      error = assert_raises(Desktop::Outside) { Ferro::NotifyRust::Notification.new.summary(name).show }
+      assert_match(/\ANotification#show shows a notification on this session, /, error.message)
+    ensure
+      ENV["DBUS_SESSION_BUS_ADDRESS"] = address if address
+    end
   end
 end

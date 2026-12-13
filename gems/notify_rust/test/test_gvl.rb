@@ -58,35 +58,36 @@ class TestGvl < Minitest::Test
     assert_equal [expected, 1], outcome
   end
 
-  # Version.from_str blocks on nothing: notify-rust's FromStr only parses
-  # text, so the call keeps the lock and releases it no times. In a child
-  # with no bus, so that a read of SPEC_VERSION, which asks the server, would
-  # show as a release.
-  def test_parsing_a_spec_version_keeps_the_lock
-    skip_unless_platform(:linux)
-    outcome, = in_child(<<~RUBY, NO_BUS)
-      native = Ferro::NotifyRust.const_get(:Native)
-      before = native.__send__(:gvl_releases)
-      value = Ferro::NotifyRust::Version.from_str("1.3")
-      [[value.major, value.minor], native.__send__(:gvl_releases) - before]
-    RUBY
+  # Version is Linux's, so only Linux defines these.
+  if PLATFORM == :linux
+    # Version.from_str blocks on nothing: notify-rust's FromStr only parses
+    # text, so the call keeps the lock and releases it no times. In a child
+    # with no bus, so that a read of SPEC_VERSION, which asks the server, would
+    # show as a release.
+    def test_parsing_a_spec_version_keeps_the_lock
+      outcome, = in_child(<<~RUBY, NO_BUS)
+        native = Ferro::NotifyRust.const_get(:Native)
+        before = native.__send__(:gvl_releases)
+        value = Ferro::NotifyRust::Version.from_str("1.3")
+        [[value.major, value.minor], native.__send__(:gvl_releases) - before]
+      RUBY
 
-    assert_equal [[1, 3], 0], outcome
-  end
+      assert_equal [[1, 3], 0], outcome
+    end
 
-  # Version#debug blocks on nothing either: miniver's Debug text is built
-  # from a Version that FromStr makes, so the call keeps the lock. In a child
-  # with no bus, so that a read of SPEC_VERSION would show as a release.
-  def test_formatting_a_spec_version_keeps_the_lock
-    skip_unless_platform(:linux)
-    outcome, = in_child(<<~RUBY, NO_BUS)
-      native = Ferro::NotifyRust.const_get(:Native)
-      version = Ferro::NotifyRust::Version.from_str("1.3")
-      before = native.__send__(:gvl_releases)
-      [version.debug, native.__send__(:gvl_releases) - before]
-    RUBY
+    # Version#debug blocks on nothing either: miniver's Debug text is built
+    # from a Version that FromStr makes, so the call keeps the lock. In a child
+    # with no bus, so that a read of SPEC_VERSION would show as a release.
+    def test_formatting_a_spec_version_keeps_the_lock
+      outcome, = in_child(<<~RUBY, NO_BUS)
+        native = Ferro::NotifyRust.const_get(:Native)
+        version = Ferro::NotifyRust::Version.from_str("1.3")
+        before = native.__send__(:gvl_releases)
+        [version.debug, native.__send__(:gvl_releases) - before]
+      RUBY
 
-    assert_equal ["Version { major: 1, minor: 3 }", 0], outcome
+      assert_equal ["Version { major: 1, minor: 3 }", 0], outcome
+    end
   end
 
   # Ruby asks an exception for its backtrace while raising it, with the

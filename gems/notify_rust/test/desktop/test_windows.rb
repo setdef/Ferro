@@ -7,6 +7,9 @@
 
 require "test_helper"
 
+# Toasts are Windows', so the file runs there and nowhere else.
+return unless NotifySuite::PLATFORM == :windows
+
 # Windows toasts, through tauri-winrt-notification. Whether a CI runner's
 # session shows toasts is unknown, so the test accepts a shown toast or
 # notify-rust's own error for one that cannot show, and never waits: a
@@ -15,10 +18,6 @@ class TestWindows < Minitest::Test
   include NotifySuite
 
   NotifyRust = Ferro::NotifyRust
-
-  def setup
-    skip_unless_platform(:windows)
-  end
 
   def test_show_returns_a_handle_that_reaches_its_notification_or_raises_msg
     handle = NotifyRust::Notification.new.summary("ferro-notify_rust test").timeout(0).show

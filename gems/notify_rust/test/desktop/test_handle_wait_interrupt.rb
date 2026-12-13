@@ -7,6 +7,11 @@
 
 require "test_helper"
 
+# The handle waits for the person on Windows and in macOS's default build,
+# where the waits run on a thread of the gem's; the other builds have no such
+# wait, so the file runs on those two and nowhere else.
+return unless NotifySuite::PLATFORM == :windows || NotifySuite::NS
+
 # NotificationHandle#wait_for_action, #wait_for_response, and #on_close wait
 # for the person on macOS (the default build) and on Windows, as
 # notify-rust's waits do, and a Ruby program can end each wait: by Timeout,
@@ -34,12 +39,6 @@ class TestHandleWaitInterrupt < Minitest::Test
   # A Timeout of one second ends the wait sooner than this, which is less
   # than the two seconds after which macOS ends it by itself.
   PROMPTLY = 1.8
-
-  def setup
-    return if PLATFORM == :windows
-
-    skip_unless_default_macos
-  end
 
   # A Timeout of 1 second, which a wait ended by it outlasts, as in the
   # tests below.

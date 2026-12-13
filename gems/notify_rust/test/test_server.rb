@@ -7,6 +7,9 @@
 
 require "test_helper"
 
+# NotifySuite::Server runs on Linux only, so the file runs there and nowhere else.
+return unless NotifySuite::PLATFORM == :linux
+
 # NotifySuite::Server's teardown removes the folder that holds its
 # processes' sockets, so it must not do so while one of them is still exiting:
 # dbus-daemon removes its socket as it exits, and a removal that lists the
@@ -19,7 +22,6 @@ class TestServer < Minitest::Test
   SLOW_EXIT = 0.5
 
   def test_terminate_returns_only_after_a_process_that_is_not_its_child_has_exited
-    skip_unless_platform(:linux)
     Dir.mktmpdir("notify-rust-test") do |dir|
       pid = spawn_orphan(dir)
 
@@ -30,7 +32,6 @@ class TestServer < Minitest::Test
   end
 
   def test_terminate_returns_only_after_a_child_has_exited
-    skip_unless_platform(:linux)
     Dir.mktmpdir("notify-rust-test") do |dir|
       pid = spawn_slow_exiter(dir)
       wait_for_file(File.join(dir, "ready"))
@@ -42,7 +43,6 @@ class TestServer < Minitest::Test
   end
 
   def test_terminate_passes_over_a_process_that_has_already_gone
-    skip_unless_platform(:linux)
     pid = spawn(UNBUNDLED, RbConfig.ruby, "--disable-gems", "-e", "")
     Process.wait(pid)
 

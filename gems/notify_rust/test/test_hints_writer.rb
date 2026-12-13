@@ -7,15 +7,14 @@
 
 require "test_helper"
 
+# Notification#hints= exists on Linux only, so the file runs there and nowhere else.
+return unless NotifySuite::PLATFORM == :linux
+
 # Notification#hints= takes an Enumerable of hints; any other argument is a
 # TypeError, as every other setter's wrong argument is
 # (lib/ferro/notify_rust/linux.rb:153-159 calls +hints.map+ first).
 class TestHintsWriter < Minitest::Test
   include NotifySuite
-
-  def setup
-    skip_unless_platform(:linux)
-  end
 
   def test_a_writer_that_is_not_enumerable_raises_type_error
     notification = Ferro::NotifyRust::Notification.new

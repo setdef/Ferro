@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# macOS's default build has these notifications and no other build does, so the
+# file runs there and nowhere else.
+return unless NotifySuite::NS
+
 # Notifications shown on macOS, through mac-notification-sys. A
 # notification sent from a process the notification center does not know is
 # seldom confirmed delivered: mac-notification-sys then gives up after two
@@ -63,10 +67,6 @@ class TestMacOSNotifications < Minitest::Test
       end
     end
   RUBY
-
-  def setup
-    skip_unless_default_macos
-  end
 
   # show without a block drops the handle, which sends at once, as Rust
   # drops a handle it never binds; the handle is then used up, and every

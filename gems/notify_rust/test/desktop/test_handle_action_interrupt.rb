@@ -7,6 +7,9 @@
 
 require "test_helper"
 
+# handle_action is Linux's, so the file runs there and nowhere else.
+return unless NotifySuite::PLATFORM == :linux
+
 # Ferro::NotifyRust.handle_action waits for a signal that may never come,
 # as NotificationHandle#wait_for_action does, and a Ruby program can end
 # either wait: by Thread#kill, by Timeout, and by exiting. The gem runs
@@ -20,7 +23,6 @@ class TestHandleActionInterrupt < Minitest::Test
   include NotifySuite
 
   def test_a_timeout_ends_handle_action
-    skip_unless_platform(:linux)
     require_server
     answer, = in_child(<<~RUBY)
       require "timeout"
@@ -36,7 +38,6 @@ class TestHandleActionInterrupt < Minitest::Test
   end
 
   def test_thread_kill_ends_a_thread_waiting_in_handle_action
-    skip_unless_platform(:linux)
     require_server
     answer, = in_child(<<~RUBY)
       waiting = Thread.new { Ferro::NotifyRust.handle_action(4242) { |response| response } }
@@ -49,7 +50,6 @@ class TestHandleActionInterrupt < Minitest::Test
   end
 
   def test_exit_ends_a_thread_waiting_in_handle_action
-    skip_unless_platform(:linux)
     require_server
     answer, = in_child(<<~RUBY)
       Thread.new { Ferro::NotifyRust.handle_action(4242) { |response| response } }

@@ -8,10 +8,12 @@
 require "test_helper"
 require "tmpdir"
 
+# ImageError exists on Linux only, so the file runs there and nowhere else.
+return unless NotifySuite::PLATFORM == :linux
+
 # std's `Error` on notify-rust 4.19.0's `ImageError` (src/image.rs:139-146),
 # which writes `source`: `CantOpen` answers the image crate's error, as the
 # translation table's row for an error type of another crate gives it.
-# `ImageError` is Linux's.
 class TestImageError < Minitest::Test
   include NotifySuite
 
@@ -28,7 +30,6 @@ class TestImageError < Minitest::Test
   end
 
   def test_description_is_stds_text_and_warns_as_deprecated
-    skip_unless_platform(:linux)
     deprecated = Warning[:deprecated]
     Warning[:deprecated] = true
     description = nil
@@ -41,7 +42,6 @@ class TestImageError < Minitest::Test
   end
 
   def test_the_variants_that_hold_nothing_have_no_source
-    skip_unless_platform(:linux)
     [
       NotifyRust::ImageError::TooBig,
       NotifyRust::ImageError::WrongDataSize,
@@ -51,14 +51,12 @@ class TestImageError < Minitest::Test
   end
 
   def test_cause_is_rubys_own
-    skip_unless_platform(:linux)
     assert_equal Exception, NotifyRust::ImageError.instance_method(:cause).owner
   end
 
   # The image crate wraps the io::Error of a missing file, and the io rule
   # gives its OS code's class.
   def test_cant_open_for_a_missing_file_answers_the_errno
-    skip_unless_platform(:linux)
     error = assert_raises(NotifyRust::ImageError::CantOpen) { NotifyRust::Image.open("/no/such.png") }
 
     assert_instance_of Errno::ENOENT, error.source
@@ -67,7 +65,6 @@ class TestImageError < Minitest::Test
   # A file that does not decode is no io::Error: a RuntimeError with the
   # image crate's text.
   def test_cant_open_for_a_file_that_does_not_decode_answers_a_runtime_error
-    skip_unless_platform(:linux)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "bad.png")
       File.binwrite(path, "not a png")
@@ -95,7 +92,6 @@ class TestImageError < Minitest::Test
   # hook's load (docs/contributors/design/gate.md, "Tests under the hook's
   # load"). The freed slot is read after the stress ends.
   def test_the_source_survives_a_collection_while_its_array_is_made
-    skip_unless_platform(:linux)
     errors, = in_child(<<~RUBY)
       require "tmpdir"
       Dir.mktmpdir do |dir|

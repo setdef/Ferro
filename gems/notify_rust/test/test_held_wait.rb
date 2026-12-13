@@ -7,6 +7,11 @@
 
 require "test_helper"
 
+# The hook holds a wait through wait_thread.rs, which a build with
+# preview-macos-un does not compile (src/lib.rs), so that build has no hook
+# to test.
+return if NotifySuite::UN
+
 # A Ruby program can end a wait for the person with Timeout, with
 # Thread#kill, and by exiting, whatever system it runs on, because the
 # wait runs on a thread of the gem's that the calling thread leaves
@@ -25,11 +30,6 @@ class TestHeldWait < Minitest::Test
   # The hook, as a child spells it: Native is private.
   NATIVE = "Ferro::NotifyRust.const_get(:Native)"
   HOLD = "#{NATIVE}.__send__(:hold_wait)"
-
-  def setup
-    native = Ferro::NotifyRust.const_get(:Native)
-    skip "this build waits for the person without wait_thread.rs" unless native.respond_to?(:hold_wait, true)
-  end
 
   def test_a_held_wait_ends_when_released
     answer, = in_child(<<~RUBY)
