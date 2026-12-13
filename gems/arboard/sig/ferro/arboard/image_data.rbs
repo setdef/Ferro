@@ -113,14 +113,15 @@ module Ferro
       # Creates an image from its `width`, `height`, and `bytes`, given as
       # keywords or in that order, and freezes it with its bytes.
       #
-      # A frozen binary `bytes` String is kept as it is. Any other String is
-      # copied as a binary String, and the copy frozen, so a later change to
-      # your String never reaches the image, and the image's bytes are
-      # binary, as the crate's are; the copy takes time and memory in
-      # proportion to the bytes, about 8 MB for 1920 by 1080 pixels. Pass a
-      # frozen binary String, as `[...].pack("C*").freeze` or
-      # `bytes.b.freeze` makes one, to keep one copy. `with` builds its image
-      # the same way.
+      # A frozen binary `bytes` String is kept as it is, unless it is an
+      # instance of a subclass of `String` or has instance variables. Any
+      # other String, those two included, is copied as a binary String, and
+      # the copy frozen, so a later change to your String never reaches the
+      # image, and the image's bytes are binary, as the crate's are; the copy
+      # takes time and memory in proportion to the bytes, about 8 MB for 1920
+      # by 1080 pixels. Pass a frozen binary plain String, as
+      # `[...].pack("C*").freeze` or `bytes.b.freeze` makes one, to keep one
+      # copy. `with` builds its image the same way.
       #
       # It checks the class of each member, as a Ruby method does for its
       # arguments, where Rust's compiler checks the type of each field

@@ -116,7 +116,8 @@ module Ferro
       private def marshal_load: ([Integer, Integer, String] members) -> void
 
       # `bytes` as the image holds them: a frozen binary String, the given
-      # one where it is already that, else a frozen binary copy.
+      # one where it is already that and is a plain String with no instance
+      # variables, else a frozen binary copy.
       private def frozen_binary: (String bytes) -> String
 
       # Whether `string` is a plain String with no instance variables, which
