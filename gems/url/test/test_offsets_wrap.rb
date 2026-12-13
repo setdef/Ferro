@@ -81,7 +81,7 @@ class TestOffsetsWrap < Minitest::Test
     "a path that passes 4 GiB" => SET_PATH_PAST_THE_LIMIT,
   }.each do |change, script|
     define_method("test_#{change.tr(' ', '_')}_raises_overflow_and_keeps_the_url") do
-      answer = TestWatchdog.exclusive_memory { in_child(FACTS + script) }
+      answer = TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| in_child(FACTS + script, limit) }
 
       assert_equal "Ferro::Url::ParseError::Overflow", answer["error"]
       assert_equal answer["before"], answer["after"]
