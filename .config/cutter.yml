@@ -254,22 +254,6 @@ packages:
       - path: gems/rfd/README.rdoc
         before: 'gem install ferro-rfd-'
         after: '.gem -- --no-default-features --features=gtk3'
-  - prefix: ferro-runtime/
-    changelog: gems/runtime/CHANGELOG.md
-    version-files:
-      - path: gems/runtime/lib/ferro/runtime/version.rb
-        kind: version.rb
-      - path: gems/runtime/ext/ferro_runtime/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/runtime/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_runtime
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-runtime
-      - path: gems/runtime/README.rdoc
-        before: 'gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-runtime/v'
-        after: '",'
   - prefix: ferro-tao/
     changelog: gems/tao/CHANGELOG.md
     version-files:
