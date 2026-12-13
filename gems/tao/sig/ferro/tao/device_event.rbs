@@ -39,7 +39,7 @@ module Ferro
     #
     # ferro-tao binds tao's device events a part at a time. The variants of
     # this release are `Added`, `Removed`, `MouseMotion`, `Motion`,
-    # `Button`, and `Text`. tao's `MouseWheel` and `Key` are not bound yet:
+    # `Button`, `Key`, and `Text`. tao's `MouseWheel` is not bound yet:
     # when tao hands the loop one, the loop ends, and EventLoop#run_return
     # raises `NotImplementedError` naming it.
     #
@@ -47,7 +47,7 @@ module Ferro
     # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
     # since tao derives no `Hash` for it. tao marks the struct variants
     # `#[non_exhaustive]`, so only tao builds one, and their `new` is
-    # private.
+    # private; `Key` is not, and its `new` is public.
     #
     # tao's [`DeviceEvent`](https://docs.rs/tao/0.38.0/tao/event/enum.DeviceEvent.html)
     # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).
@@ -183,6 +183,56 @@ module Ferro
       #--
       # SPDX-SnippetEnd
       #++
+
+      # A key pressed or released, as tao's device thread reports it, with
+      # the RawKeyEvent that says which key and which way.
+      #
+      # ### Example
+      #
+      #     key = Ferro::Tao::DeviceEvent::Key.new(
+      #       Ferro::Tao::RawKeyEvent.new(Ferro::Tao::KeyCode::KeyA, Ferro::Tao::ElementState::Pressed)
+      #     )
+      #     key.debug # => "Key(RawKeyEvent { physical_key: KeyA, state: Pressed })"
+      class Key
+        include Variants::Fields[[RawKeyEvent]]
+        include DeviceEvent
+
+        # The variant holding `raw_key_event`.
+        #
+        # raw_key_event
+        # :   RawKeyEvent; anything else raises `TypeError`.
+        def initialize: (RawKeyEvent raw_key_event) -> void
+
+        # The RawKeyEvent, for pattern matching, as Rust's `Key(event)`
+        # pattern reads it.
+        #
+        # ### Example
+        #
+        #     key.deconstruct.first.physical_key # => Ferro::Tao::KeyCode::KeyA
+        def deconstruct: () -> [RawKeyEvent]
+
+        # The RawKeyEvent, in an Array.
+        #
+        # ### Example
+        #
+        #     key.to_a.first.state # => Ferro::Tao::ElementState::Pressed
+        def to_a: () -> [RawKeyEvent]
+
+        # Whether `other` is a Key with an equal RawKeyEvent, as tao's
+        # derived `PartialEq` compares.
+        #
+        # ### Example
+        #
+        #     key == key.dup # => true
+        def ==: (Object other) -> bool
+
+        # tao's derived `Debug` text, with the RawKeyEvent's.
+        #
+        # ### Example
+        #
+        #     key.debug # => "Key(RawKeyEvent { physical_key: KeyA, state: Pressed })"
+        def debug: () -> String
+      end
 
       # tao's `Debug` text, taken when tao hands the event over, since
       # nothing outside tao can build the struct variants again to format

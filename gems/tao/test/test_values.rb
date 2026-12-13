@@ -22,8 +22,10 @@ class TestValues < Minitest::Test
 
   # What tao hands the loop for a device event, as the native layer gives
   # it (ext/ferro_tao/src/raw.rs, device_event).
-  private def device_event(name, first: 0.0, second: 0.0, number: 0, state: nil, text: nil, debug: name.to_s)
-    DeviceEvent.__send__(:from_native, [name, first, second, number, state, text, debug])
+  private def device_event(name, first: 0.0, second: 0.0, number: 0, state: nil, text: nil, key: nil,
+    debug: name.to_s
+  )
+    DeviceEvent.__send__(:from_native, [name, first, second, number, state, text, key, debug])
   end
 
   def test_control_flows_compare_by_variant_and_field
@@ -164,7 +166,33 @@ class TestValues < Minitest::Test
     assert_kind_of DeviceEvent, text
     assert_predicate text, :frozen?
 
+    key = device_event(:Key, key: [[:Unidentified, [:Gtk, 9]], :Released])
+    assert_equal "Key(RawKeyEvent { physical_key: Unidentified(Gtk(9)), state: Released })", key.debug
+    case key
+    in DeviceEvent::Key[Ferro::Tao::RawKeyEvent[Ferro::Tao::KeyCode::Unidentified[Ferro::Tao::NativeKeyCode::Gtk[code]], _]]
+      assert_equal 9, code
+    end
+
     assert_raises(ArgumentError) { device_event(:Key) }
+    assert_raises(ArgumentError) { device_event(:MouseWheel) }
+  end
+
+  # tao 0.38.0 src/event.rs:764: a tuple variant that is not
+  # #[non_exhaustive], so a caller builds one, and tao derives PartialEq
+  # for DeviceEvent and no Hash.
+  def test_a_key_device_event_holds_a_raw_key_event
+    raw = Ferro::Tao::RawKeyEvent.new(Ferro::Tao::KeyCode::KeyA, ElementState::Pressed)
+    key = DeviceEvent::Key.new(raw)
+
+    assert_equal [raw], key.deconstruct
+    assert_equal [raw], key.to_a
+    assert_equal key, DeviceEvent::Key.new(raw.with)
+    refute_equal key, DeviceEvent::Key.new(raw.with(state: ElementState::Released))
+    refute key.eql?(DeviceEvent::Key.new(raw))
+    assert_predicate key, :frozen?
+    assert_kind_of DeviceEvent, key
+    assert_equal key, device_event(:Key, key: [:KeyA, :Pressed])
+    assert_raises(TypeError) { DeviceEvent::Key.new(Ferro::Tao::KeyCode::KeyA) }
   end
 
   # tao derives PartialEq for DeviceEvent and no Hash.

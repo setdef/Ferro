@@ -58,14 +58,14 @@ module TaoSuite
   # reads its program from standard input, since Ruby on Windows expands
   # the braces of a -e argument as a shell would
   # (gems/rfd/test/test_helper.rb, in_child).
-  private def in_child(script)
+  private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/tao"
       require "json"
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }
@@ -81,10 +81,70 @@ module TaoSuite
 
   # Runs +script+ in a child, as in_child, and returns its answer, failing
   # the test if the child failed.
-  private def answer_of(script)
-    answer, messages, status = in_child(script)
+  private def answer_of(script, env = {})
+    answer, messages, status = in_child(script, env)
     raise "the child Ruby failed: #{messages}" unless status.success?
 
     answer
+  end
+
+  # An X server of the suite's own, Xvfb on a display nobody else uses, so
+  # that a test can press keys with xdotool and reach nothing of the
+  # session's, whichever display server the session runs.
+  module XServer
+    # The programs a test on the server needs.
+    PROGRAMS = %w[Xvfb xdotool].freeze
+
+    class << self
+      # Starts Xvfb, once, and answers why it cannot, or nil.
+      def start
+        return @missing if defined?(@missing)
+
+        @missing = missing_reason
+        launch unless @missing
+        @missing
+      end
+
+      # The environment that makes a child's GTK, and so tao, connect to
+      # the server over X11, even in a Wayland session.
+      def env
+        { "DISPLAY" => @display, "WAYLAND_DISPLAY" => nil, "GDK_BACKEND" => "x11" }
+      end
+
+      private def missing_reason
+        return "needs Linux" unless TaoSuite::PLATFORM == :linux
+
+        absent = PROGRAMS.reject do |program|
+          ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, program)) }
+        end
+        absent.empty? ? nil : "needs #{absent.join(', ')}"
+      end
+
+      private def launch
+        reader, writer = IO.pipe
+        @pid = spawn("Xvfb", "-displayfd", writer.fileno.to_s, "-nolisten", "tcp", "-noreset",
+          "-screen", "0", "640x480x24", writer => writer, :out => File::NULL, :err => File::NULL)
+        writer.close
+        number = reader.gets or raise "Xvfb did not report its display"
+        reader.close
+        @display = ":#{number.strip}"
+        Minitest.after_run { stop }
+      end
+
+      private def stop
+        Process.kill(:TERM, @pid)
+        Process.wait(@pid)
+      rescue Errno::ESRCH, Errno::ECHILD
+        nil
+      end
+    end
+  end
+
+  # Skips unless the suite's X server runs, and answers the environment
+  # that points a child at it.
+  private def x_server_env
+    missing = XServer.start
+    skip "the suite's X server #{missing}" if missing
+    XServer.env
   end
 end

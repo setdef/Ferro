@@ -31,11 +31,14 @@ module Ferro
   #   from, and ElementState says whether a button went down or up.
   # - ControlFlow is what the block answers: poll, wait, wait until a time,
   #   or exit.
+  # - KeyCode names a key by where it sits on the keyboard, NativeKeyCode
+  #   by the system's own number for it, and RawKeyEvent is a key going
+  #   down or up as a device reports it.
   # - Dpi holds positions and sizes in physical and logical pixels, and
   #   converts between them at a scale factor.
   #
   # tao's windows, their events, and the device events for a mouse wheel
-  # and a key are not bound yet.
+  # are not bound yet.
   #
   # ### Threads and the GVL
   #
