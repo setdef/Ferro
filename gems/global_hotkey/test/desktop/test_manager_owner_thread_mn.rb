@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# These tests cover the manager Carbon's handler belongs to, which only
+# macOS has, so the file runs there and nowhere else.
+return unless HotkeySuite::PLATFORM == :macos
+
 # A manager made on a Ruby Thread that has ended, when Ruby runs its threads
 # on a pool of native threads (M:N scheduling: RUBY_MN_THREADS=1 for the main
 # Ractor, and always for a thread of a non-main Ractor). The Ruby thread ends
@@ -46,16 +50,12 @@ class TestManagerOwnerThreadMn < Minitest::Test
   RUBY
 
   def test_macos_a_manager_whose_mn_thread_ended_and_was_freed_makes_room_for_a_new_one
-    skip_unless_platform(:macos)
-
     result, = in_child(SCRIPT, "RUBY_MN_THREADS" => "1")
     skip "the collector kept the manager" if result == "not collected"
     assert_equal "ok", result
   end
 
   def test_macos_a_manager_whose_ractor_ended_and_was_freed_makes_room_for_a_new_one
-    skip_unless_platform(:macos)
-
     result, = in_child(<<~RUBY)
       klass = Ferro::GlobalHotkey::GlobalHotKeyManager
       Ractor.new do

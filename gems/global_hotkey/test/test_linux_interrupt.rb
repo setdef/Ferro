@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The wait these tests interrupt is the X11 thread of the Linux manager,
+# so the file runs on Linux and nowhere else.
+return unless HotkeySuite::PLATFORM == :linux
+
 # A Linux manager call waits for global-hotkey's X11 thread, which answers
 # from a thread the manager started, and the crate cannot end that wait
 # (x11/mod.rs:42-92). So the call runs on a thread of the gem's, and
@@ -18,7 +22,6 @@ class TestLinuxInterrupt < Minitest::Test
   include HotkeySuite
 
   def setup
-    skip_unless_platform(:linux)
     require_x_server
   end
 

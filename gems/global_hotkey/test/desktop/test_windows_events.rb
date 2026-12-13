@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The window these tests post to is global-hotkey's hidden Win32 window,
+# so the file runs on Windows and nowhere else.
+return unless HotkeySuite::PLATFORM == :windows
+
 # A real hotkey event on Windows: a child process registers
 # Ctrl+Alt+Shift+F24 on its main thread, presses it with SendInput, and
 # runs a message loop with Fiddle, PeekMessageW and DispatchMessageW, so
@@ -63,8 +67,6 @@ class TestWindowsEvents < Minitest::Test
   RUBY
 
   def test_sendinput_delivers_the_press_and_the_release
-    skip_unless_platform(:windows)
-
     (sent, wanted, id, events), = in_child(SCRIPT)
     skip "SendInput injected #{sent} of #{wanted} inputs: no interactive desktop" unless sent == wanted
     skip "SendInput injected every input, but no WM_HOTKEY arrived in 10 s: this desktop does not deliver hotkeys" if events.empty?
@@ -154,8 +156,6 @@ class TestWindowsEvents < Minitest::Test
   # later. An Enumerator's next would raise StopIteration until rewind, so
   # this fails if TryIter's override of next is removed.
   def test_a_try_iter_that_has_ended_answers_the_events_the_crate_delivers_after
-    skip_unless_platform(:windows)
-
     (id, ended, events, ended_again), = in_child(POSTED + <<~RUBY)
       receiver = G::GlobalHotKeyEvent.receiver
       events = receiver.try_iter
@@ -176,8 +176,6 @@ class TestWindowsEvents < Minitest::Test
   # peek takes an event out of the channel and keeps it for the next that
   # follows, from the same TryIter that had ended.
   def test_a_try_iter_that_has_ended_peeks_and_then_nexts_the_event_the_crate_delivers
-    skip_unless_platform(:windows)
-
     (id, ended, peeked, taken), = in_child(POSTED + <<~RUBY)
       receiver = G::GlobalHotKeyEvent.receiver
       events = receiver.try_iter
@@ -198,8 +196,6 @@ class TestWindowsEvents < Minitest::Test
   # next_values and peek_values run through Ruby's external iteration as
   # next and peek do, and read the channel again as they do.
   def test_a_try_iter_that_has_ended_answers_next_values_and_peek_values_after_the_crate_delivers
-    skip_unless_platform(:windows)
-
     (id, ended, peeked, taken), = in_child(POSTED + <<~RUBY)
       receiver = G::GlobalHotKeyEvent.receiver
       events = receiver.try_iter
@@ -226,8 +222,6 @@ class TestWindowsEvents < Minitest::Test
   # posts the press, which the window procedure sends through the handler,
   # then dispatches the timer's message, and never reaches its answer.
   def test_a_rust_handler_that_panics_on_a_release_aborts_the_process
-    skip_unless_platform(:windows)
-
     error = assert_raises(RuntimeError) do
       in_child(POSTED + <<~RUBY)
         G.const_get(:Native).__send__(:handler_panic_on, :Released)
@@ -243,8 +237,6 @@ class TestWindowsEvents < Minitest::Test
   end
 
   def test_a_rust_handler_that_panics_on_a_press_aborts_the_process
-    skip_unless_platform(:windows)
-
     error = assert_raises(RuntimeError) do
       in_child(POSTED + <<~RUBY)
         G.const_get(:Native).__send__(:handler_panic_on, :Pressed)

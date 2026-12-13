@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The handler these tests dispatch to is Carbon's, which only macOS has,
+# so the file runs there and nowhere else.
+return unless HotkeySuite::PLATFORM == :macos
+
 # Hotkey events on macOS, each in a child process, whose main thread makes
 # the manager, as global-hotkey asks (src/lib.rs:15-18).
 #
@@ -122,10 +126,6 @@ class TestMacosEvents < Minitest::Test
       receiver.try_iter.map(&:debug)
     end
   RUBY
-
-  def setup
-    skip_unless_platform(:macos)
-  end
 
   def test_the_receiver_gets_the_press_and_the_release
     (statuses, id, events), = in_child(PRELUDE + <<~RUBY)

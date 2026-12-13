@@ -101,8 +101,41 @@ module HotkeySuite
     end
   RUBY
 
-  private def skip_unless_platform(platform)
-    skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
+  # One manager for a test class, and the hotkeys its tests register with
+  # it, which each test unregisters afterward. Ruby frees a test's manager
+  # only when the garbage collector runs, and a manager that lives on holds
+  # its hotkeys, so the class makes one.
+  module RegisteringTests
+    def self.included(base)
+      base.extend(ClassMethods)
+    end
+
+    # What a class that includes the module gains.
+    module ClassMethods
+      # The class's manager.
+      def manager
+        @manager ||= GlobalHotkey::GlobalHotKeyManager.new
+      end
+    end
+
+    def setup
+      super
+      @manager = self.class.manager
+      @registered = []
+    end
+
+    def teardown
+      @registered.each do |hotkey|
+        @manager.unregister(hotkey)
+      rescue GlobalHotkey::Error
+        nil
+      end
+      super
+    end
+
+    private def register(hotkey)
+      @manager.register(hotkey).tap { @registered << hotkey }
+    end
   end
 
   # A hotkey nobody uses: Control, Alt, Shift, and Meta with +key+.
@@ -166,7 +199,7 @@ module HotkeySuite
   # with F17 to F19 and F24 mapped to spare keycodes, since Xvfb's default
   # keymap stops at F12. It needs Xvfb and xmodmap, and the tests that
   # press keys on it need xdotool too; without them the tests that need
-  # them skip.
+  # them skip. Only the Linux tests start it.
   module XServer
     # The programs the server needs.
     PROGRAMS = %w[Xvfb xmodmap].freeze
@@ -215,8 +248,6 @@ module HotkeySuite
       end
 
       private def missing_reason
-        return "needs Linux" unless HotkeySuite::PLATFORM == :linux
-
         absent = PROGRAMS.reject { |program| which(program) }
         absent.empty? ? nil : "needs #{absent.join(', ')}"
       end

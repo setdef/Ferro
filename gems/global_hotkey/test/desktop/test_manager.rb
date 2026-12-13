@@ -12,32 +12,14 @@ require "test_helper"
 # manager grabs keys on the suite's private X server.
 class TestManager < Minitest::Test
   include HotkeySuite
+  include RegisteringTests
 
   Error = GlobalHotkey::Error
   Code = Hotkey::Code
 
-  # One manager for the suite: Ruby frees a test's manager only when the
-  # garbage collector runs, and a manager that lives on holds its hotkeys.
-  def self.manager
-    @manager ||= GlobalHotkey::GlobalHotKeyManager.new
-  end
-
   def setup
     require_x_server if PLATFORM == :linux
-    @manager = self.class.manager
-    @registered = []
-  end
-
-  def teardown
-    @registered.each do |hotkey|
-      @manager.unregister(hotkey)
-    rescue Error
-      nil
-    end
-  end
-
-  private def register(hotkey)
-    @manager.register(hotkey).tap { @registered << hotkey }
+    super
   end
 
   def test_a_hotkey_registers_and_unregisters
@@ -69,18 +51,6 @@ class TestManager < Minitest::Test
     error = assert_raises(Error::AlreadyRegistered) { @manager.register(hotkey) }
     assert_equal [hotkey], error.to_a
     assert_match(/\AHotKey already registered: HotKey \{ mods: Modifiers\(/, error.message)
-  end
-
-  # 0.11.0 maps NumpadEnter and NumpadEqual to their keypad keysyms, and
-  # Quote to the apostrophe, where 0.9.0 had none for the first two and
-  # leftsinglequotemark for Quote (x11/mod.rs:383, :424-425). The private
-  # X server's keymap has the three new keysyms and not the old one.
-  def test_linux_registers_the_keypad_enter_and_equal_and_the_quote
-    skip_unless_platform(:linux)
-
-    [Code::NumpadEnter, Code::NumpadEqual, Code::Quote].each do |code|
-      assert_nil register(unusual(code)), code.to_s
-    end
   end
 
   # A key the platform has no code for. macOS has none for F24
@@ -129,174 +99,5 @@ class TestManager < Minitest::Test
     end
 
     assert_nil @manager.register_all([])
-  end
-
-  # macOS's manager is Send and Sync (macos/mod.rs:47-48) and not Clone, so
-  # a frozen one is shareable and another Ractor gets the object itself.
-  # Windows' holds an HWND, a raw pointer (windows/mod.rs:25-27), and so is
-  # neither Send nor Sync: Ruby cannot make it shareable, and it crosses
-  # to no Ractor, frozen or not (docs/contributors/design/translation.md,
-  # "Sending to another Ractor"). Linux's is in test/test_linux_manager.rb.
-  def test_a_frozen_manager_crosses_to_another_ractor_only_where_the_crate_lets_it
-    skip_unless_platform(:macos) unless PLATFORM == :windows
-
-    (unfrozen, outcome), = in_child(<<~RUBY)
-      manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      unfrozen = begin
-        Ractor.new { Ractor.receive }.send(manager)
-        "sent"
-      rescue TypeError, Ractor::Error
-        "refused"
-      end
-      shared = begin
-        Ractor.make_shareable(manager)
-        Ractor.new(manager) { |shared| [shared.object_id, Ractor.shareable?(shared)] }.value
-          .then { |id, shareable| ["shared", id == manager.object_id, shareable] }
-      rescue Ractor::Error => e
-        ["unshareable", e.message]
-      end
-      [unfrozen, shared]
-    RUBY
-
-    assert_equal "refused", unfrozen
-    if PLATFORM == :windows
-      assert_equal "unshareable", outcome.first
-      assert_match(/\Acan not make shareable object for #<Ferro::GlobalHotkey::Native::Manager/, outcome.last)
-    else
-      assert_equal ["shared", true, true], outcome
-    end
-  end
-
-  # A frozen manager shared between Ractors reaches Carbon from each, and
-  # Carbon's RegisterEventHotKey is not thread safe (CarbonEvents.h), so the
-  # gem takes one lock in the process around every call that reaches Carbon
-  # (carbon.rs). The
-  # test build's probe counts the calls inside the lock and the most there
-  # were at once; two Ractors that register and unregister together must
-  # never be seen in Carbon together. Removing the lock makes the peak 2.
-  #
-  # The child builds one hotkey before it starts the Ractors. The first
-  # instance of a Data subclass makes Ruby 4.1 write the class's member
-  # tables onto it, and two Ractors that build their first instances
-  # together can read them half written and fail with "corrupted struct"
-  # (CI run 46662098195). That race is Ruby's, not this test's subject.
-  def test_macos_ractors_sharing_a_manager_call_carbon_one_at_a_time
-    skip_unless_platform(:macos)
-
-    (entries, peak, results), = in_child(<<~RUBY)
-      g = Ferro::GlobalHotkey
-      native = g.const_get(:Native)
-      g::Hotkey::HotKey.new(g::Hotkey::Modifiers::ALT, g::Hotkey::Code::F17)
-      manager = Ractor.make_shareable(g::GlobalHotKeyManager.new)
-      native.__send__(:carbon_probe_reset)
-      ractors = [g::Hotkey::Code::F17, g::Hotkey::Code::F18].map do |code|
-        Ractor.new(manager, code) do |shared, key|
-          Ractor.receive
-          mods = Ferro::GlobalHotkey::Hotkey::Modifiers
-          hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.new(mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, key)
-          Array.new(50) { [shared.register(hotkey), shared.unregister(hotkey)] }.flatten.uniq
-        end
-      end
-      ractors.each { |ractor| ractor.send(:go) }
-      results = ractors.map(&:value)
-      entries, peak = native.__send__(:carbon_probe)
-      [entries, peak, results]
-    RUBY
-
-    assert_equal [[nil], [nil]], results, "every call answered"
-    assert_equal 200, entries, "the probe saw each call"
-    assert_equal 1, peak, "two calls were inside Carbon's lock at once"
-  end
-
-  # global-hotkey passes each manager's state to Carbon as its handler's data
-  # (macos/mod.rs:69-76), so a second manager, made while the first lives,
-  # installs a handler of its own where Carbon refused the same handler twice.
-  def test_macos_a_second_manager_installs_its_own_handler
-    skip_unless_platform(:macos)
-
-    assert_instance_of GlobalHotkey::GlobalHotKeyManager, GlobalHotkey::GlobalHotKeyManager.new
-  end
-
-  # A freed manager's Drop ends its X11 thread and closes its connection,
-  # which releases its grabs, so another manager can grab the same keys.
-  # The hotkey is one no test in this process grabs: an unregister here
-  # may not have reached the X server yet (the next test).
-  def test_linux_a_freed_managers_grab_is_released
-    skip_unless_platform(:linux)
-
-    registered, = in_child(<<~RUBY, XServer.env)
-      HOTKEY = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F24")
-      def grab
-        Ferro::GlobalHotkey::GlobalHotKeyManager.new.register(HOTKEY)
-        nil
-      end
-      grab
-      other = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      # Ruby's collector scans the stack conservatively, so the first
-      # manager may outlive one GC; try again until a deadline.
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
-      begin
-        GC.start
-        sleep 0.2
-        other.register(HOTKEY).inspect.tap { other.unregister(HOTKEY) }
-      rescue Ferro::GlobalHotkey::Error::AlreadyRegistered => e
-        retry if Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
-        e.class.name
-      end
-    RUBY
-    assert_equal "nil", registered
-  end
-
-  # global-hotkey's X11 unregister sends its ungrabs without waiting for
-  # an answer (x11/mod.rs:211-215), and x11rb sends a request only when a
-  # later one waits for its reply, so the X server releases the keys only
-  # at that manager's next register. Until then another client cannot grab
-  # them.
-  def test_linux_an_unregister_reaches_the_x_server_with_the_next_register
-    skip_unless_platform(:linux)
-
-    attempts, = in_child(<<~RUBY, XServer.env)
-      hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F24")
-      first = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      second = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      first.register(hotkey)
-      first.unregister(hotkey)
-      sleep 0.5
-      attempt = lambda do
-        second.register(hotkey).inspect.tap { second.unregister(hotkey) }
-      rescue Ferro::GlobalHotkey::Error::AlreadyRegistered => e
-        e.class.name
-      end
-      before = attempt.call
-      # Any register flushes; this one grabs keys no test in the parent
-      # process grabs, whose own unflushed ungrabs could still hold them.
-      first.register(Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+shift+F18"))
-      [before, attempt.call]
-    RUBY
-    assert_equal ["Ferro::GlobalHotkey::Error::AlreadyRegistered", "nil"], attempts
-  end
-
-  # Another X client's grab of the same keys is X's BadAccess, which
-  # global-hotkey reports as AlreadyRegistered (x11/mod.rs:153-169).
-  def test_linux_another_managers_grab_is_already_registered
-    skip_unless_platform(:linux)
-    hotkey = unusual
-    register(hotkey)
-    other = GlobalHotkey::GlobalHotKeyManager.new
-
-    error = assert_raises(Error::AlreadyRegistered) { other.register(hotkey) }
-    assert_equal [hotkey], error.to_a
-  end
-
-  # Without an X server global-hotkey's thread stops at once, and every
-  # call returns as if it had worked (x11/mod.rs:31-53, 227-231).
-  def test_linux_without_an_x_server_registering_returns
-    skip_unless_platform(:linux)
-
-    value, = in_child(<<~RUBY, "DISPLAY" => ":9999", "WAYLAND_DISPLAY" => nil)
-      hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F19")
-      Ferro::GlobalHotkey::GlobalHotKeyManager.new.register(hotkey).inspect
-    RUBY
-    assert_equal "nil", value
   end
 end

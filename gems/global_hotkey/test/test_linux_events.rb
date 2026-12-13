@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The events these tests press come from global-hotkey's X11 thread, so
+# the file runs on Linux and nowhere else.
+return unless HotkeySuite::PLATFORM == :linux
+
 # Real hotkey events on Linux: a child process registers a hotkey on the
 # suite's private X server, xdotool presses it there through XTEST, and
 # global-hotkey's X11 thread reports the press and the release. Each runs
@@ -64,7 +68,6 @@ class TestLinuxEvents < Minitest::Test
   HOLD = 1.5
 
   def setup
-    skip_unless_platform(:linux)
     require_x_server(press: true)
   end
 

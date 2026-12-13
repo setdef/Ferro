@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The window these tests cover is the manager's Win32 window, which only
+# Windows has, so the file runs there and nowhere else.
+return unless HotkeySuite::PLATFORM == :windows
+
 # A Windows manager used from a thread other than the one that made it
 # (gems/global_hotkey/docs/contributors/design.md, "The Windows manager and
 # Send" and "Dropping a manager"). Each test
@@ -56,10 +60,6 @@ class TestWindowsManager < Minitest::Test
       [e.class.name.split("::").last, e.message]
     end
   RUBY
-
-  def setup
-    skip_unless_platform(:windows)
-  end
 
   private def run_child(script)
     in_child(PRELUDE + script)

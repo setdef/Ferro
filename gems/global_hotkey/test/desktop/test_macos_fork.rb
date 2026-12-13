@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# The lock these tests fork under is Carbon's, which only macOS has, so
+# the file runs there and nowhere else.
+return unless HotkeySuite::PLATFORM == :macos
+
 # A child forked while another thread of its parent is inside Carbon's lock
 # (carbon.rs) inherits the lock held, and no thread of the child will release
 # it. The gem does not reset the lock in a child and does not promise that a
@@ -22,10 +26,6 @@ class TestMacosFork < Minitest::Test
 
   # How long the parent waits for the child to end, in seconds.
   END_LIMIT = 10
-
-  def setup
-    skip_unless_platform(:macos)
-  end
 
   def test_timeout_ends_a_forked_childs_call_on_the_inherited_lock
     (hung,), = forked_child(<<~RUBY)

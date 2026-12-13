@@ -7,13 +7,16 @@
 
 require "test_helper"
 
+# The code these tests cover runs against X11, which only Linux has, so
+# the file runs there and nowhere else.
+return unless HotkeySuite::PLATFORM == :linux
+
 # The Linux manager against the suite's private X server, in a child, as
 # the manager tests in test/desktop/ cannot be on macOS and Windows.
 class TestLinuxManager < Minitest::Test
   include HotkeySuite
 
   def setup
-    skip_unless_platform(:linux)
     require_x_server
   end
 
