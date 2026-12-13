@@ -41,7 +41,8 @@ class PackageCheck
   # [dir] Directory holding the gemspec, relative to the repository.
   # [packaged] Paths the gem ships, relative to +dir+; anything else in the
   #   package is a development file that leaked in.
-  # [generated] Globs of git-ignored files the gemspec adds by hand.
+  # [generated] Globs of git-ignored files the gemspec adds by hand. Their
+  #   dotfiles count, and their folders only by the files in them.
   # [crate] Path of the native crate inside the gem, or +nil+.
   # [extension] Path of the compiled extension inside the gem, without its
   #   file extension, or +nil+.
@@ -444,7 +445,8 @@ class PackageCheck
     raise Failure, "git ls-files failed in #{dir}" unless status.success?
 
     files = listed.split("\x0").select { |path| File.file?(File.join(dir, path)) }
-    files + gem.generated.flat_map { |pattern| Dir.glob(pattern, base: dir) }
+    generated = gem.generated.flat_map { |pattern| Dir.glob(pattern, File::FNM_DOTMATCH, base: dir) }
+    files + generated.select { |path| File.file?(File.join(dir, path)) }
   end
 
   # Resolves the packaged crate with Cargo on its own: no repository

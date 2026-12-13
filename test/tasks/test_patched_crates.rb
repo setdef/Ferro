@@ -9,8 +9,11 @@ require "test_helper"
 require "fileutils"
 require "open3"
 require "rbconfig"
+require "rubygems/package"
+require "stringio"
 require "tmpdir"
 require_relative "../../vendor/patched_crates"
+require_relative "../../tasks/ferro_gems"
 
 # Tests how each gem gets a crate Ferro patches: the crate's submodule at
 # its commit, with the patch beside it applied, written into the gem's
@@ -45,7 +48,13 @@ class TestPatchedCrates < Minitest::Test
       write(upstream, "notes.txt", "one\ntwo\n")
       write(upstream, "Cargo.toml", "[package]\nname = \"demo\"\n")
       write(upstream, "src/lib.rs", "pub fn demo() {}\n")
-      commit(upstream, "first")
+      write(upstream, "LICENSE", "Demo's license\n")
+      git(upstream, "add", "--all")
+      # A symlink, as magnus-macros/LICENSE is, made through the index so
+      # that it is one on every system.
+      blob = Open3.capture2("git", "hash-object", "-w", "--stdin", stdin_data: "../LICENSE", chdir: upstream).first.strip
+      git(upstream, "update-index", "--add", "--cacheinfo", "120000,#{blob},src/LICENSE")
+      git(upstream, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "--quiet", "-m", "first")
       root = File.join(tmp, "super")
       git(tmp, "init", "--quiet", root)
       git(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", upstream, "vendor/demo")
@@ -98,6 +107,17 @@ class TestPatchedCrates < Minitest::Test
     assert_equal "pub fn demo() {}\n", File.binread(File.join(folder, "src", "lib.rs"))
     refute_path_exists File.join(folder, ".git")
     refute_path_exists "#{folder}.partial"
+  end
+
+  # RubyGems warns of a symlink in a gem, and Windows checks one out as
+  # text, so the crate's symlinks arrive as the files they name, as cargo
+  # package makes them.
+  def test_writes_a_symlink_as_the_file_it_names
+    PatchedCrates.new(root: @root).write(@gem)
+
+    license = File.join(@gem, "vendor", "demo_url", "src", "LICENSE")
+    refute File.symlink?(license)
+    assert_equal "Demo's license\n", File.binread(license)
   end
 
   def test_names_each_crate_that_has_a_patch
@@ -189,6 +209,225 @@ class TestPatchedCrates < Minitest::Test
     assert_equal "vendor/demo is not checked out: run git submodule update --init", error.message
   end
 
+  # Bundler's copy of a git source in vendor/cache, which Bundler installs
+  # from with no git: the submodule's files, a .git file that points
+  # nowhere, and no git folder at all.
+  private def bundler_cache_copy
+    copy = File.join(@tmp, "cache-copy")
+    FileUtils.cp_r(@root, copy)
+    FileUtils.rm_rf(File.join(copy, ".git"))
+    copy
+  end
+
+  def test_a_copy_without_git_folders_patches_the_submodules_files
+    copy = bundler_cache_copy
+    # As a checkout with core.autocrlf false leaves it; the next test takes CRLF.
+    write(copy, "vendor/demo/notes.txt", "one\ntwo\n")
+    write(copy, "vendor/demo/src/lib.rs", "pub fn demo() {}\n")
+    gem = File.join(copy, "gems", "url")
+
+    crates = PatchedCrates.new(root: copy)
+
+    assert_predicate crates, :available?
+    crates.write(gem)
+    assert_equal "one\ndeux\n", File.binread(File.join(gem, "vendor", "demo_url", "notes.txt"))
+    assert_equal "pub fn demo() {}\n", File.binread(File.join(gem, "vendor", "demo_url", "src", "lib.rs"))
+    refute_path_exists File.join(gem, "vendor", "demo_url", ".git")
+  end
+
+  def test_a_copy_without_git_folders_takes_files_with_crlf_and_ends_added_lines_so
+    copy = bundler_cache_copy
+    write(copy, "vendor/demo/notes.txt", "one\r\ntwo\r\n")
+    gem = File.join(copy, "gems", "url")
+
+    PatchedCrates.new(root: copy).write(gem)
+
+    assert_equal "one\r\ndeux\r\n", File.binread(File.join(gem, "vendor", "demo_url", "notes.txt"))
+  end
+
+  def test_a_copy_without_git_folders_fails_where_the_patch_does_not_apply
+    copy = bundler_cache_copy
+    write(copy, "vendor/demo/notes.txt", "one\nthree\n")
+
+    error = assert_raises(PatchedCrates::Failure) { PatchedCrates.new(root: copy).write(File.join(copy, "gems", "url")) }
+
+    assert_equal "vendor/demo.patch does not apply to notes.txt at line 1", error.message
+    refute_path_exists File.join(copy, "gems", "url", "vendor", "demo_url")
+  end
+
+  def test_a_patch_adds_and_deletes_files_and_shifts_later_hunks
+    dir = File.join(@tmp, "files")
+    write(dir, "list.txt", (1..20).map { |n| "#{n}\n" }.join)
+    write(dir, "gone.txt", "bye\n")
+    patch = <<~DIFF
+      diff --git a/list.txt b/list.txt
+      --- a/list.txt
+      +++ b/list.txt
+      @@ -2,2 +2,3 @@
+       2
+      +2.5
+       3
+      @@ -10,2 +11,1 @@
+       10
+      -11
+      diff --git a/new.txt b/new.txt
+      new file mode 100644
+      --- /dev/null
+      +++ b/new.txt
+      @@ -0,0 +1,1 @@
+      +hello
+      diff --git a/gone.txt b/gone.txt
+      deleted file mode 100644
+      --- a/gone.txt
+      +++ /dev/null
+      @@ -1 +0,0 @@
+      -bye
+    DIFF
+
+    PatchedCrates::Patch.new(patch, name: "demo.patch").apply(dir)
+
+    expected = [1, 2, 2.5, *3..10, *12..20].map { |n| "#{n}\n" }.join
+    assert_equal expected, File.binread(File.join(dir, "list.txt"))
+    assert_equal "hello\n", File.binread(File.join(dir, "new.txt"))
+    refute_path_exists File.join(dir, "gone.txt")
+  end
+
+  def test_a_patch_that_changes_a_files_last_newline_fails
+    patch = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-x\n+y\n\\ No newline at end of file\n"
+
+    error = assert_raises(PatchedCrates::Failure) { PatchedCrates::Patch.new(patch, name: "demo.patch") }
+
+    assert_match(/ends in a newline/, error.message)
+  end
+
+  # Both ways of writing a crate give the same files, on this repository's
+  # patches.
+  # The git folder and commit of this repository's submodule +name+, as
+  # the writer finds them in a checkout or a linked worktree.
+  private def submodule_commit(name)
+    submodule = File.join(ROOT, "vendor", name)
+    if File.exist?(File.join(submodule, ".git"))
+      [git(submodule, "rev-parse", "--absolute-git-dir").strip, git(submodule, "rev-parse", "HEAD").strip]
+    else
+      common = git(ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir").strip
+      [File.join(common, "modules", "vendor", name), git(ROOT, "ls-files", "--stage", "--", "vendor/#{name}")[/\A160000 (\h+)/, 1]]
+    end
+  end
+
+  # Writes the files of this repository's submodule +name+ at its commit
+  # into +dir+, as Bundler's copy in vendor/cache has them, leaving out its
+  # symlinks, and answers their paths.
+  private def copy_submodule(name, dir)
+    git_dir, commit = submodule_commit(name)
+    tar, status = Open3.capture2("git", "--git-dir", git_dir, "archive", "--format=tar", commit, binmode: true)
+    assert status.success?
+    links = []
+    Gem::Package::TarReader.new(StringIO.new(tar)).each do |entry|
+      links << entry.full_name if entry.symlink?
+      next unless entry.file?
+
+      write(dir, entry.full_name, entry.read.to_s)
+    end
+    links
+  end
+
+  # Both ways of writing a crate give the same files, on this repository's
+  # patches, but for the crate's symlinks, which a git-less copy made on
+  # Windows has as files that hold their targets' names.
+  def test_without_git_this_repositorys_patches_give_what_git_gives
+    copy = File.join(@tmp, "copy")
+    FileUtils.mkdir_p(File.join(copy, "vendor"))
+    links = PatchedCrates.new(root: ROOT).names.to_h do |name|
+      FileUtils.cp(File.join(ROOT, "vendor", "#{name}.patch"), File.join(copy, "vendor"))
+      [name, copy_submodule(name, File.join(copy, "vendor", name))]
+    end
+    with_git = File.join(@tmp, "git", "url")
+    without = File.join(copy, "gems", "url")
+    FileUtils.mkdir_p([with_git, without])
+
+    PatchedCrates.new(root: ROOT).write(with_git)
+    PatchedCrates.new(root: copy).write(without)
+
+    links.each do |name, skipped|
+      a = File.join(with_git, "vendor", "#{name}_url")
+      b = File.join(without, "vendor", "#{name}_url")
+      files = Dir.glob("**/*", File::FNM_DOTMATCH, base: a).select { |path| File.file?(File.join(a, path)) }.sort - skipped
+      assert_equal files, Dir.glob("**/*", File::FNM_DOTMATCH, base: b).select { |path| File.file?(File.join(b, path)) }.sort
+      files.each { |path| assert_equal File.binread(File.join(a, path)), File.binread(File.join(b, path)), path }
+    end
+  end
+
+  # The block each gem's extconf.rb runs before create_rust_makefile.
+  EXTCONF_BLOCK = /^# Cargo takes each crate Ferro patches.*?^end\n(?=create_rust_makefile)/m
+
+  # Runs the extconf.rb of ferro-url, copied to the same place under
+  # +root+, as RubyGems runs it, in a build folder of its own, and answers
+  # what it printed and whether it passed.
+  private def run_extconf(root)
+    ext = File.join(root, "gems", "url", "ext", "ferro_url")
+    FileUtils.mkdir_p(ext)
+    FileUtils.cp(File.join(ROOT, "gems", "url", "ext", "ferro_url", "extconf.rb"), ext)
+    build = File.join(@tmp, "build")
+    FileUtils.mkdir_p(build)
+    output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil }, RbConfig.ruby, File.join(ext, "extconf.rb"),
+      chdir: build)
+    [output, status.success?]
+  end
+
+  # A Bundler checkout of a git source, as this fixture is, with the writer
+  # where the repository keeps it.
+  def test_extconf_writes_the_patched_crates_in_a_checkout
+    FileUtils.cp(File.join(ROOT, "vendor", "patched_crates.rb"), File.join(@root, "vendor"))
+
+    output, passed = run_extconf(@root)
+
+    assert passed, output
+    assert_equal "one\ndeux\n", File.binread(File.join(@gem, "vendor", "demo_url", "notes.txt"))
+  end
+
+  def test_extconf_in_a_checkout_without_the_submodule_says_the_gemfile_line_needs_submodules
+    clone = File.join(@tmp, "clone")
+    git(@tmp, "clone", "--quiet", @root, clone)
+    FileUtils.cp(File.join(ROOT, "vendor", "patched_crates.rb"), File.join(clone, "vendor"))
+
+    output, passed = run_extconf(clone)
+
+    refute passed
+    assert_includes output, "vendor/demo is not checked out"
+    assert_includes output, "needs submodules: true"
+  end
+
+  # An installed gem, as RubyGems unpacks one, has no checkout around it,
+  # and builds from the folders it ships.
+  def test_extconf_in_an_installed_gem_writes_nothing
+    output, passed = run_extconf(File.join(@tmp, "ferro-url-1.0.0"))
+
+    assert passed, output
+    assert_empty Dir.glob("**/demo_url*", base: @tmp)
+  end
+
+  def test_every_gems_extconf_runs_the_same_block
+    blocks = FERRO_GEMS.to_h do |gem|
+      [gem.name, File.read(File.join(ROOT, gem.dir, gem.crate, "extconf.rb"))[EXTCONF_BLOCK]]
+    end
+
+    assert blocks.values.all?, "extconf.rb without the block: #{blocks.select { |_, block| block.nil? }.keys}"
+    assert_equal 1, blocks.values.uniq.size
+  end
+
+  # Each gem's Cargo.toml takes each patched crate from the folder the
+  # writer writes, and its gemspec lists that folder's Cargo.toml.
+  def test_every_gem_takes_each_patched_crate_from_the_folder_the_writer_writes
+    PatchedCrates.new(root: ROOT).names.each do |name|
+      FERRO_GEMS.each do |gem|
+        folder = "vendor/#{name}_#{gem.short_name}"
+
+        assert_includes File.read(File.join(ROOT, gem.dir, "Cargo.toml")), %(path = "#{folder}"), gem.name
+        assert_includes File.read(File.join(ROOT, gem.gemspec_path)), %("#{folder}/Cargo.toml"), gem.name
+      end
+    end
+  end
+
   # The script CI runs before it builds the source gems, on this
   # repository's submodules and patches, so the gate fails when a patch
   # stops applying to its submodule's commit.
@@ -202,29 +441,6 @@ class TestPatchedCrates < Minitest::Test
     assert status.success?, output
     refute_empty names
     names.each { |name| assert_path_exists File.join(gem, "vendor", "#{name}_url", "Cargo.toml") }
-  end
-
-  # Each gem carries a copy of magnus in its vendor folder, which must be
-  # the submodule's crate with the patch applied, or the gems would build
-  # a change the patch does not record.
-  def test_each_gems_copy_of_magnus_is_the_submodules_crate_with_the_patch_applied
-    gem = File.join(@tmp, "url")
-    FileUtils.mkdir_p(gem)
-    PatchedCrates.new(root: ROOT).write(gem)
-    patched = File.join(gem, "vendor", "magnus_url", "src")
-    expected = Dir.glob("**/*", base: patched).select { |path| File.file?(File.join(patched, path)) }.sort
-    copies = Tracked.files(ROOT, "gems/*/vendor/magnus_*/src/**").group_by { |path| path.split("/src/", 2).first }
-
-    refute_empty copies
-    copies.each do |copy, files|
-      assert_equal expected, files.map { |path| path.split("/src/", 2).last }.sort, copy
-      expected.each do |path|
-        # A Windows checkout with core.autocrlf true has the copies with
-        # CRLF, where the writer writes the commit's LF.
-        copied = File.binread(File.join(ROOT, copy, "src", path)).gsub("\r\n", "\n")
-        assert_equal File.binread(File.join(patched, path)), copied, "#{copy}/src/#{path}"
-      end
-    end
   end
 
   # git would otherwise give a Windows checkout with core.autocrlf true the

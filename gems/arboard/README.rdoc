@@ -157,7 +157,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.8.3",
-    glob: "gems/arboard/*.gemspec"
+    glob: "gems/arboard/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -167,6 +167,14 @@ and run <tt>bundle install</tt>. Bundler checks out that release and
 compiles the gem's Rust extension from source. The +tag+ is the release's
 tag in the repository. The repository holds gems for several crates, so
 +glob+ is the path Bundler searches for this gem's gemspec.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 The
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3]

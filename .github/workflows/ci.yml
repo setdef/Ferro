@@ -1151,8 +1151,9 @@ jobs:
           # (docs/contributors/design/repository.md, "A crate patched in vendor/").
           submodules: true
 
-      # gem build needs no bundle, and the version files only Ruby's
-      # standard library.
+      # gem build needs no bundle, and the version files and
+      # vendor/patched_crates.rb, which writes the patched crates each gem
+      # packages, only Ruby's standard library.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: "4.0"
@@ -1174,6 +1175,7 @@ jobs:
               *) folder="tmp/checked" ;;
             esac
             mkdir -p "$folder"
+            ruby vendor/patched_crates.rb "gems/$gem"
             (cd "gems/$gem" && gem build "ferro-$gem.gemspec")
             mv gems/"$gem"/ferro-"$gem"-*.gem "$folder/"
           done

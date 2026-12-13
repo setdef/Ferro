@@ -110,9 +110,9 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.2.0",
-    glob: "gems/urlpattern/*.gemspec"
+    glob: "gems/urlpattern/*.gemspec", submodules: true
   gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.2.0",
-    glob: "gems/url/*.gemspec"
+    glob: "gems/url/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -122,6 +122,14 @@ On Windows only, once Rust is installed ("Compatibility" lists what
 compiling needs) and before you run <tt>bundle install</tt> or
 <tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
 needs, in PowerShell:
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. Each gem's extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
   rustup toolchain install stable-x86_64-pc-windows-gnu
   rustup default stable-x86_64-pc-windows-gnu

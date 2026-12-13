@@ -13,6 +13,11 @@
 *.dll
 *.dylib
 
+# Each patched crate, as vendor/patched_crates.rb writes it into a gem,
+# with the stamp it writes beside it
+# (docs/contributors/design/repository.md, "A crate patched in vendor/").
+/gems/*/vendor/magnus_*
+
 # Packages
 /pkg/
 /gems/*/pkg/

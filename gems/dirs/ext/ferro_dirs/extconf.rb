@@ -51,6 +51,21 @@ if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pw
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
   short_target = candidate if candidate.size <= 100 && candidate.match?(%r{\A[\w:/.~-]+\z})
 end
+# Cargo takes each crate Ferro patches from the gem's vendor folder,
+# which a packaged gem ships. In a checkout of the repository, as
+# Bundler makes of a git source, vendor/patched_crates.rb writes the
+# folder from the submodules and patches at the checkout's root
+# (docs/contributors/design/repository.md, "A crate patched in vendor/").
+checkout = File.expand_path("../../../..", __dir__)
+patched_crates = File.join(checkout, "vendor", "patched_crates.rb")
+if File.file?(File.join(checkout, ".gitmodules")) && File.file?(patched_crates)
+  require patched_crates
+  begin
+    PatchedCrates.new(root: checkout).write(File.expand_path("../..", __dir__))
+  rescue PatchedCrates::Failure => e
+    abort "#{e.message}\nA Gemfile line that installs the gem from git needs submodules: true."
+  end
+end
 create_rust_makefile("ferro/dirs/ferro_dirs") do |r|
   r.extra_cargo_args += ["--locked"]
   r.features += ["test-hooks"] if enable_config("test-hooks", false)

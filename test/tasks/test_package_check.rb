@@ -246,6 +246,20 @@ class TestPackageCheck < Minitest::Test
     assert_includes @out.string, "made by a task"
   end
 
+  # A patched crate, as vendor/patched_crates.rb writes it, is a folder of
+  # files, dotfiles among them.
+  def test_a_generated_folder_the_gemspec_adds_with_its_dotfiles_passes
+    write("fixture/lib/made/.hidden", "dot\n")
+    write("fixture/lib/made/sub/inner.txt", "inner\n")
+    write(".gitignore", "*.bundle\n*.so\n*.dll\n/fixture/lib/made/\n")
+    added = ["lib/made/.hidden", "lib/made/sub/inner.txt"]
+    write("fixture/fixture.gemspec", gemspec("fixture", extra: added))
+
+    check(target(generated: ["lib/made/**/*"]))
+
+    assert_includes @out.string, "none missing"
+  end
+
   def test_a_require_of_a_file_the_package_lacks_fails
     write("fixture/lib/fixture/extra.rb", %(require_relative "secret"\n))
     write("fixture/lib/fixture/secret.rb", "SECRET = 1\n")

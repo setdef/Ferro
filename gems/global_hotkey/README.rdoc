@@ -162,7 +162,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.11.4",
-    glob: "gems/global_hotkey/*.gemspec"
+    glob: "gems/global_hotkey/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -174,6 +174,14 @@ so the build uses the exact crate versions in the gem's
 <tt>Cargo.lock</tt>. The +tag+ picks the release. The repository holds a gem
 for each of several crates, and Bundler looks for a gemspec only one
 folder deep, so +glob+ points it at this gem's.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also carries the gem file, and a <tt>SHA256SUMS</tt> file that lists its

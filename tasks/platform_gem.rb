@@ -13,6 +13,7 @@ require "rubygems/package"
 require "stringio"
 require "tmpdir"
 require_relative "cargo_output"
+require_relative "../vendor/patched_crates"
 require_relative "package_check"
 require_relative "precompiled_rubies"
 require_relative "windows_imports"
@@ -116,9 +117,16 @@ class PlatformGem
   # sources, from a clean checkout of it under <tt>tmp/native/</tt> (the
   # gemspec lists its files with git), so a released version's precompiled
   # gems hold exactly its tag's files; without one, the working tree's.
+  # The checkout's patched crates are written into the gem first, as the
+  # gemspec packages them (PatchedCrates).
   def self.source_gem(root:, dir:, gemspec:, work:, ref: nil)
     output = File.join(File.expand_path(work), "#{File.basename(gemspec, '.gemspec')}.gem")
     build = lambda do |checkout|
+      begin
+        PatchedCrates.new(root: checkout).write(File.join(checkout, dir))
+      rescue PatchedCrates::Failure => e
+        raise Failure, e.message
+      end
       _, errors, status = Open3.capture3(PackageCheck::UNBUNDLED, Gem.ruby, "-S", "gem", "build", gemspec, "--output",
         output, chdir: File.join(checkout, dir))
       raise Failure, "gem build #{gemspec} failed in #{File.join(checkout, dir)}:\n#{errors}" unless status.success?

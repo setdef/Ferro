@@ -116,8 +116,9 @@ because an installed source gem compiles from its packaged files alone,
 so `workspace = true` inheritance and a root lockfile would not ship.
 
 For the same reason, whatever several gems share in their build, each
-carries a copy of: the patched magnus, the changes to `extconf.rb`, the
-code that reads offered features. A reader who sees the same copy in
+carries a copy of: the patched magnus, which the repository holds once
+("A crate patched in `vendor/`"), the changes to `extconf.rb`, the code
+that reads offered features. A reader who sees the same copy in
 every gem will want one shared file, and none can exist.
 
 ### Exact crate versions
@@ -133,26 +134,64 @@ bind a release nobody has read.
 
 ### A crate patched in `vendor/`
 
-A gem that needs a change a crate has not released carries the crate,
-patched, in its `vendor/` folder and takes it with `[patch.crates-io]`.
-The repository holds each such crate once, as a git submodule at the
-crate's release tag, `vendor/<crate>`, with Ferro's change beside it as
+A gem that needs a change a crate has not released takes the crate,
+patched, from its `vendor/` folder with `[patch.crates-io]`. The
+repository holds each such crate once, as a git submodule at the crate's
+release tag, `vendor/<crate>`, with Ferro's change beside it as
 `vendor/<crate>.patch`, so the change reads as one diff against the
-release. Each gem's copy is the submodule's crate with the patch
-applied, as `vendor/patched_crates.rb` writes it, and a test fails when
-one differs. No gem links a shared copy at the root: Git for Windows
-checks a symlink out as a text file unless `core.symlinks` is set, and
-Bundler checks a git source out, as Tokra takes Ferro's gems, with the
-machine's settings. A copy made at build time would have to be made by
-every path that builds a gem, and patching Cargo's registry copy would
-need the network and escape `--locked`. Since the copies are one patched
-crate, the pin check fails when any two differ.
+release. `vendor/patched_crates.rb` writes the patched crate into each
+gem's `vendor/<crate>_<gem>`, which git ignores and the gemspec
+lists; its comments say how, and why each folder is named for its gem.
+
+Cargo reads a path package only from a folder, and an installed source
+gem compiles from its packaged files alone. So whatever builds a gem in
+a checkout writes the folder before Cargo runs, and every package
+includes it:
+
+- The Rakefile writes each gem's folders as it loads, since rb_sys's
+  extension task asks Cargo for each gem's metadata then. That covers
+  the gate and every rake, the pre-push hook's worktree for Ruby 4.0 and
+  each option set's worktree among them; a linked worktree reads the
+  submodule's commit from the main checkout, so it doesn't fetch it.
+- Bundler checks a git source out, with its submodules when the Gemfile
+  line says `submodules: true`, and builds the extension in that
+  checkout, so each gem's `extconf.rb` writes the gem's folders first.
+  Without `submodules: true`, `extconf.rb` stops and says the line needs
+  it. Bundler's copy of a git source in `vendor/cache` keeps the
+  submodule's files but no git folder, and Bundler installs from it
+  without git, so there the writer applies the patch to a copy of those
+  files in Ruby.
+- `gem install` of a source gem, and `gem pristine`, unpack the package,
+  which includes the folders, and `extconf.rb` writes nothing there,
+  since an installed gem has no checkout around it.
+- Each gemspec lists the patched crate's `Cargo.toml` whether or not the
+  folder exists, so `gem build` fails where nothing wrote it. The tasks
+  that build a gem in a worktree of another commit, the precompiled
+  build's and `Release#push!`, write the folders there first, and CI's
+  job that builds the source gems runs the writer before `gem build`.
+- A precompiled gem builds from the source gem.
+
+A gem's build runs the writer, so it is `MIT-0`, whatever license the
+gem has, where the rest of the tooling is `AGPL-3.0-or-later`. In a
+patch, the crate's lines keep the crate's license, and Ferro's lines are
+under the crate's license or `MIT-0`, so the crate's maintainers can
+take the change; `REUSE.toml` records both.
+
+Other ways were weighed. A copy of the patched crate committed in each
+gem's `vendor/` let a reader find the change only by diffing a copy
+against the crates.io release, and twelve copies had to stay the same.
+Applying the patch as a gem installs would need git or `patch` on every
+machine that installs a source gem, where RubyGems needs neither.
+Cargo's patch files are a nightly feature. A symlink to one shared
+folder reaches Windows as a text file unless `core.symlinks` is set, and
+Bundler checks a git source out with the machine's settings. Patching
+Cargo's registry copy would need the network and escape `--locked`.
 
 ### magnus and rb-sys on Ruby 4.1
 
 Ruby 4.1 types the C API's lengths as `rb_len_t`, which RubyInstaller's
 builds make 64 bits wide where `long` is 32. The fix has two halves in
-every gem: the vendored magnus passes and reads lengths as `rb_len_t`,
+every gem: the patched magnus passes and reads lengths as `rb_len_t`,
 and `extconf.rb` keeps RbConfig's case-only duplicate keys out of the
 Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
 comments explain it. They go together: with only the Makefile fixed,

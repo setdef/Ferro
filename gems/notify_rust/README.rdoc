@@ -133,7 +133,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.11.5",
-    glob: "gems/notify_rust/*.gemspec"
+    glob: "gems/notify_rust/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -159,6 +159,14 @@ For a gem installed with <tt>gem install</tt>, leave out
 
 Bundler needs the +glob+, because the gemspec sits two folders down in
 the repository.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 To install without Bundler, or to keep the gem file in a
 <tt>vendor/cache</tt>, take it from the

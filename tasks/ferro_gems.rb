@@ -314,9 +314,13 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     File.join(dir, "#{extension}.#{RbConfig::CONFIG['DLEXT']}")
   end
 
-  # The gem as the packaging check describes it.
+  # The gem as the packaging check describes it. Its patched crates are
+  # generated: vendor/patched_crates.rb writes them, git ignores them, and
+  # the gemspec adds them (docs/contributors/design/repository.md, "A crate
+  # patched in vendor/").
   def package_target
-    PackageCheck::Target.new(name:, dir:, packaged:, generated: [], crate:, extension:, smoke:, reuse: true,
+    PackageCheck::Target.new(name:, dir:, packaged:, generated: ["vendor/magnus_#{short_name}/**/*"], crate:,
+      extension:, smoke:, reuse: true,
       rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
   end
 

@@ -33,12 +33,20 @@ Gem::Specification.new do |spec|
   spec.metadata["usage_lib_version"] = "7.6.0"
 
   # Ship what an installed app loads, what compiles the native extension
-  # against its pinned dependencies (vendor holds the patched magnus that
-  # Cargo.toml and Cargo.lock name), and the license texts.
+  # against its pinned dependencies, and the license texts. The patched
+  # magnus that Cargo.toml and Cargo.lock name is in vendor/magnus_usage_lib,
+  # which vendor/patched_crates.rb writes and git ignores, so the gemspec
+  # adds its files, and adds its Cargo.toml even when nothing wrote it, so
+  # gem build fails without it (docs/contributors/design/repository.md,
+  # "A crate patched in vendor/").
   packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
-  spec.files = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
+  patched = Dir.glob("vendor/magnus_usage_lib/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
+    File.file?(File.join(__dir__, file))
+  end
+  listed = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true)
   end
+  spec.files = listed | ["vendor/magnus_usage_lib/Cargo.toml", *patched]
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--no-skipping-tests", "--exclude", "\\Alib/ferro/usage_lib/internal/"]
   # RDoc 8.1 reads the doc comments on the signatures, all but those of

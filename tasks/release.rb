@@ -12,6 +12,7 @@ require "open3"
 require "rubygems/package"
 require_relative "changelog"
 require_relative "gem_version"
+require_relative "../vendor/patched_crates"
 
 # Tags and publishes one gem.
 #
@@ -115,7 +116,8 @@ class Release
   # <tt>git ls-files</tt>), builds the gem there, pushes it, and removes the
   # checkout. A tag released before Cutter wrote a gem's version files
   # ahead of its release holds the version before it, so the checkout gets
-  # the tag's version first, as the tag's CI run built it. It needs no
+  # the tag's version first, as the tag's CI run built it, and the patched
+  # crates the gemspec packages (PatchedCrates). It needs no
   # particular branch and no clean tree.
   def push!
     raise Failure, "origin does not have #{tag}" if remote_tag.empty?
@@ -188,6 +190,11 @@ class Release
   # something else builds a different version than the tag names.
   private def build_and_push(checkout)
     @stamp&.call(checkout)
+    begin
+      PatchedCrates.new(root: checkout).write(File.join(checkout, @dir))
+    rescue PatchedCrates::Failure => e
+      raise Failure, e.message
+    end
     FileUtils.mkdir_p(File.dirname(package))
     FileUtils.rm_f(package)
     build = ["gem", "build", "#{@name}.gemspec", "--output", package]

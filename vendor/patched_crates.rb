@@ -10,7 +10,8 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 
-# Writes each crate Ferro patches into a gem's vendor folder
+# Writes each crate Ferro patches into a gem's vendor folder, where the
+# gem's Cargo.toml takes it with <tt>[patch.crates-io]</tt>
 # (docs/contributors/design/repository.md, "A crate patched in vendor/").
 #
 # A gem's build runs it, so it is MIT-0, permissive whatever the gem's
@@ -19,10 +20,11 @@ require "tmpdir"
 # The repository holds each patched crate once, as a git submodule at the
 # crate's release tag, <tt>vendor/<crate></tt>, with Ferro's change beside
 # it as <tt>vendor/<crate>.patch</tt>. #write puts the patched crate in a
-# gem's <tt>vendor/<crate>_<gem></tt>. The folder is named for the gem
-# because every gem compiles into one target directory during
-# development, where Cargo tells path packages apart by their path within
-# the workspace (test/tasks/test_shared_target.rb).
+# gem's <tt>vendor/<crate>_<gem></tt>, which git ignores and the gemspec
+# packages. The folder is named for the gem because every gem compiles
+# into one target directory during development, where Cargo tells path
+# packages apart by their path within the workspace
+# (test/tasks/test_shared_target.rb).
 #
 # git writes the folder from the submodule's commit, through a temporary
 # index: it reads the commit's tree, applies the patch to that index,
@@ -35,15 +37,25 @@ require "tmpdir"
 # the main checkout's copy of the submodule, so a worktree needs no
 # network.
 #
-# Beside the folder, <tt>vendor/<crate>_<gem>.stamp</tt> records the
-# commit and the patch's SHA-256 that git wrote it from. #write leaves a
-# folder whose stamp matches as it is, so Cargo, which tracks a path
-# package's files by their times, compiles the crate again only after a
-# change.
+# Bundler's copy of a git source in <tt>vendor/cache</tt> keeps the
+# submodule's files and drops every git folder, and Bundler installs from
+# it with no git at all. There Patch applies the patch to a copy of the
+# submodule's files instead. Ruby's standard library has nothing that
+# applies a diff, and a gem that did would have to be installed before
+# the gem it builds.
 #
-# Run as a script, it writes the patched crates into each gem folder it
-# is given, or into every gem's, with nothing beyond Ruby's standard
-# library:
+# Beside the folder, <tt>vendor/<crate>_<gem>.stamp</tt> records the
+# commit, the patch, and the writer that wrote it (Crate#stamp). #write
+# leaves a folder whose stamp matches as it is, so Cargo, which tracks a
+# path package's files by their times, compiles the crate again only
+# after a change.
+#
+# The Rakefile writes every gem's folders as it loads, each gem's
+# extconf.rb writes the gem's in a checkout, and the tasks that build a
+# gem in a worktree of another commit write them there. Run as a script,
+# as CI's job that builds the source gems runs it, it writes the patched
+# crates into each gem folder it is given, or into every gem's, with
+# nothing beyond Ruby's standard library:
 #
 #   ruby vendor/patched_crates.rb gems/url gems/idna
 #
@@ -61,6 +73,78 @@ class PatchedCrates
   # rake would be (.githooks/pre-push), so every git here runs without
   # them.
   HOOK_ENV = %w[GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_PREFIX].to_h { |name| [name, nil] }.freeze
+
+  # A patch as git diff writes it, applied to files on disk: each file's
+  # hunks must match its lines where the hunk says, or nothing is changed.
+  # A line matches whatever its line ending, so a checkout with CRLF takes
+  # a patch written with LF, and each line the patch adds ends as the
+  # file's first line does. It reads what Ferro's patches hold: changed,
+  # new, and deleted text files.
+  class Patch
+    # A hunk: where it starts in the old file, and its old and new lines.
+    Hunk = Data.define(:start, :old, :new)
+
+    # [text] The patch. Lines before the first diff header are skipped, as
+    # git apply skips them.
+    # [name] What messages call the patch.
+    def initialize(text, name:)
+      @name = name
+      @files = text.split(/^(?=diff --git )/).drop_while { |part| !part.start_with?("diff --git ") }.map do |part|
+        parse(part)
+      end
+    end
+
+    # Applies the patch to the files under +dir+.
+    def apply(dir)
+      changes = @files.to_h { |path, from, hunks| [path, changed(dir, path, from, hunks)] }
+      changes.each do |path, lines|
+        file = File.join(dir, path)
+        if lines
+          FileUtils.mkdir_p(File.dirname(file))
+          File.binwrite(file, lines.join)
+        else
+          FileUtils.rm_f(file)
+        end
+      end
+    end
+
+    # The file's path, whether it existed before, and its hunks.
+    private def parse(part)
+      old_path = part[%r{^--- (?:a/(.+)|/dev/null)$}, 1]
+      new_path = part[%r{^\+\+\+ (?:b/(.+)|/dev/null)$}, 1]
+      raise Failure, "#{@name} changes whether a file ends in a newline, which this does not apply" if part.match?(/^\\ /)
+
+      hunks = part.split(/^(?=@@ )/).drop(1).map do |hunk|
+        header, *lines = hunk.lines
+        start = header[/\A@@ -(\d+)/, 1].to_i
+        old = lines.select { |line| line.start_with?(" ", "-") }.map { |line| line[1..].chomp }
+        new = lines.select { |line| line.start_with?(" ", "+") }.map { |line| line[1..].chomp }
+        Hunk.new(start:, old:, new:)
+      end
+      [new_path || old_path, !old_path.nil?, new_path && hunks]
+    end
+
+    # The file's lines once its hunks apply, or +nil+ for a file the patch
+    # deletes.
+    private def changed(dir, path, existed, hunks)
+      return nil if hunks.nil?
+
+      lines = existed ? File.binread(File.join(dir, path)).lines : []
+      ending = lines.first.to_s.end_with?("\r\n") ? "\r\n" : "\n"
+      offset = 0
+      hunks.each do |hunk|
+        at = [hunk.start - 1, 0].max + offset
+        found = lines[at, hunk.old.size].to_a.map(&:chomp)
+        raise Failure, "#{@name} does not apply to #{path} at line #{hunk.start}" unless found == hunk.old
+
+        lines[at, hunk.old.size] = hunk.new.map { |line| line + ending }
+        offset += hunk.new.size - hunk.old.size
+      end
+      lines
+    rescue Errno::ENOENT
+      raise Failure, "#{@name} changes #{path}, which is missing"
+    end
+  end
 
   # One patched crate: its submodule, its patch, and where its source
   # comes from in this checkout.
@@ -85,16 +169,21 @@ class PatchedCrates
       "vendor/#{@name}.patch"
     end
 
-    # Whether this checkout can write the crate: its submodule is checked
-    # out, or the main checkout has a copy of it.
+    # Whether this checkout can write the crate: git has its commits, or
+    # the submodule's files are there without them.
     def available?
-      !git_dir.nil?
+      !git_dir.nil? || files?
     end
 
-    # What the stamp of a folder written now records: the commit and the
-    # patch's SHA-256.
+    # What the stamp of a folder written now records: the commit, or that
+    # the submodule's files were the source, and the SHA-256 of the patch
+    # and of this file, so a change to how it writes rewrites the folder.
     def stamp
-      @stamp ||= "#{commit} #{Digest::SHA256.file(File.join(@root, patch)).hexdigest}\n"
+      @stamp ||= "#{[git_dir ? commit : 'files', digest(File.join(@root, patch)), digest(__FILE__)].join(' ')}\n"
+    end
+
+    private def digest(path)
+      Digest::SHA256.file(path).hexdigest
     end
 
     # Writes the patched crate into +folder+, through +staging+, a folder
@@ -102,16 +191,66 @@ class PatchedCrates
     def write(folder, staging)
       FileUtils.rm_rf(staging)
       FileUtils.mkdir_p(staging)
+      if git_dir
+        write_commit(staging)
+      elsif files?
+        write_files(staging)
+      else
+        raise Failure, "#{submodule} is not checked out: run git submodule update --init"
+      end
+      FileUtils.rm_rf(folder)
+      File.rename(staging, folder)
+    end
+
+    # Writes the submodule's commit, patched, into +staging+, with git.
+    private def write_commit(staging)
       Dir.mktmpdir("ferro-patched") do |tmp|
         index = { "GIT_INDEX_FILE" => File.join(tmp, "index") }
         git!(index, "read-tree", commit)
         applied, status = git(index, "apply", "--cached", "--whitespace=nowarn", File.join(@root, patch))
         raise Failure, "#{patch} does not apply to #{submodule} at #{commit}:\n#{applied}" unless status.success?
 
-        git!(index, "-c", "core.autocrlf=false", "--work-tree", staging, "checkout-index", "--all", "--force")
+        git!(index, "-c", "core.autocrlf=false", "-c", "core.symlinks=false", "--work-tree", staging, "checkout-index",
+          "--all", "--force")
+        links = git!(index, "ls-files", "--stage").scan(/^120000 \h+ \d+\t(.+)$/).flatten
+        links.each { |link| replace_link(staging, link) }
       end
-      FileUtils.rm_rf(folder)
-      File.rename(staging, folder)
+    end
+
+    # Puts the file a symlink in the commit names in the link's place, as
+    # cargo package does: with core.symlinks off, git wrote the link as a
+    # file that holds the name. A gem's files can't hold a link, since
+    # RubyGems warns of one and Windows checks it out as text, and magnus
+    # 0.9.4's magnus-macros/LICENSE is one.
+    private def replace_link(staging, link)
+      path = File.join(staging, link)
+      target = File.expand_path(File.binread(path), File.dirname(path))
+      unless target.start_with?("#{File.expand_path(staging)}/") && File.file?(target)
+        raise Failure, "#{submodule}'s #{link} links to #{File.binread(path)}, which is no file in the crate"
+      end
+
+      File.binwrite(path, File.binread(target))
+    end
+
+    # Copies the submodule's files, patched, into +staging+, without git.
+    # Reading a file through a symlink reads the file it names, so each
+    # link arrives as that file, as git's way writes it.
+    private def write_files(staging)
+      source = File.join(@root, submodule)
+      Dir.glob("**/*", File::FNM_DOTMATCH, base: source).each do |path|
+        next if path == ".git" || path.start_with?(".git/") || !File.file?(File.join(source, path))
+
+        FileUtils.mkdir_p(File.join(staging, File.dirname(path)))
+        File.binwrite(File.join(staging, path), File.binread(File.join(source, path)))
+      end
+      Patch.new(File.binread(File.join(@root, patch)), name: patch).apply(staging)
+    end
+
+    # Whether the submodule's folder holds files besides a .git, as
+    # Bundler's copy in vendor/cache does.
+    private def files?
+      dir = File.join(@root, submodule)
+      File.directory?(dir) && Dir.children(dir).any? { |entry| entry != ".git" }
     end
 
     # The commit the crate comes from: the submodule's HEAD where it is
@@ -127,16 +266,21 @@ class PatchedCrates
 
     # The git folder that holds the crate's commits, or +nil+ when this
     # checkout has none: the submodule's own, where it is checked out, or
-    # else the main checkout's copy, under its common git folder.
+    # else the main checkout's copy, under its common git folder. A copy
+    # with no git folders, or a machine without git, has none.
     private def git_dir
       return @git_dir if defined?(@git_dir)
 
-      @git_dir = if checked_out?
-        run!("git", "rev-parse", "--absolute-git-dir", chdir: File.join(@root, submodule)).strip
-      else
-        common = run!("git", "rev-parse", "--path-format=absolute", "--git-common-dir", chdir: @root).strip
-        copy = File.join(common, "modules", submodule)
-        copy if File.directory?(copy)
+      @git_dir = begin
+        if checked_out?
+          run!("git", "rev-parse", "--absolute-git-dir", chdir: File.join(@root, submodule)).strip
+        else
+          common = run!("git", "rev-parse", "--path-format=absolute", "--git-common-dir", chdir: @root).strip
+          copy = File.join(common, "modules", submodule)
+          copy if File.directory?(copy)
+        end
+      rescue Failure, SystemCallError
+        nil
       end
     end
 

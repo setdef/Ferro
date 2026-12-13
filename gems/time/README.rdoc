@@ -205,7 +205,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v0.6.3",
-    glob: "gems/time/*.gemspec"
+    glob: "gems/time/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -217,6 +217,14 @@ so the build uses the exact crate versions in the gem's
 <tt>Cargo.lock</tt>. The +tag+ is the release you want. The repository holds
 several gems, and Bundler looks for gemspecs at most one folder down, so
 the +glob+ points it at this gem's folder.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 Without Bundler, download <tt>ferro-time-0.6.3.gem</tt> and the
 <tt>SHA256SUMS</tt> file beside it from the release's page on
