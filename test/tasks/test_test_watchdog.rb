@@ -88,7 +88,7 @@ class TestTestWatchdog < Minitest::Test
     guard = Process.spawn(RbConfig.ruby, File.join(ROOT, "tasks/test_watchdog_guard.rb"), victim.to_s, "0.5",
       :in => commands, %i[out err] => printed)
     [commands, printed].each(&:close)
-    writer.puts("start 1 TestFixture#test_a", "start 2 TestFixture#test_b", "start 3 TestFixture#test_c", "done 3")
+    writer.puts("start 1 0 TestFixture#test_a", "start 2 0 TestFixture#test_b", "start 3 0 TestFixture#test_c", "done 3")
     output = reader.read
     Process.wait(guard)
     _, killed = Process.wait2(victim)
@@ -170,7 +170,20 @@ class TestTestWatchdog < Minitest::Test
       hung, = run_suite("def test_hangs; TestWatchdog.exclusive_memory { sleep 30 }; end", env)
       output, status = run_suite("def test_takes_it; TestWatchdog.exclusive_memory { assert true }; end", env)
 
-      assert_includes hung, "TestFixture#test_hangs did not finish within 1 s"
+      assert_includes hung, "TestFixture#test_hangs did not finish within 4 s"
+      assert_predicate status, :success?, output
+    end
+  end
+
+  # A test that holds gigabytes runs as long as the load stretches it: its
+  # child took 2.9 s alone and 29 s beside four busy loops for each hardware
+  # thread on a Linux node (setdef/Ferro#480). So once it holds the lock, its limit is
+  # MEMORY_ALLOWANCE times the usual one, here 4 s.
+  def test_a_test_holding_the_memory_lock_has_the_longer_limit_from_the_moment_it_takes_it
+    in_memory_dir do |dir|
+      env = { "FERRO_MEMORY_LOCK" => File.join(dir, "lock") }
+      output, status = run_suite("def test_slow; sleep 0.7; TestWatchdog.exclusive_memory { sleep 2.5 }; assert true; end", env)
+
       assert_predicate status, :success?, output
     end
   end

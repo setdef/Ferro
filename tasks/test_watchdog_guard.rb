@@ -8,23 +8,24 @@
 require_relative "termination"
 
 # The guard process TestWatchdog starts (tasks/test_watchdog.rb). It reads
-# "start <thread> <test>" and "done <thread>" lines on stdin, one pair for
-# each test running on each thread, and kills the process ARGV[0] when a
-# test outlives ARGV[1] seconds, which only happens when that process's own
+# "start <thread> <limit> <test>" and "done <thread>" lines on stdin, one
+# pair for each test running on each thread, and kills the process ARGV[0]
+# when a test outlives its limit by ARGV[1] seconds, which only happens when
+# that process's own
 # watchdog thread could not run. The kill is Termination's, so that the run
 # waiting for that process fails on every system. It names every test that
 # has outlived it. It exits when the pipe closes, that is, when the test
 # process ends.
 parent = Integer(ARGV.fetch(0))
-limit = Float(ARGV.fetch(1))
+grace = Float(ARGV.fetch(1))
 running = {}
 lock = Mutex.new
 Thread.new do
   $stdin.each_line do |line|
-    kind, thread, test = line.chomp.split(" ", 3)
+    kind, thread, limit, test = line.chomp.split(" ", 4)
     lock.synchronize do
       if kind == "start"
-        running[thread] = [test, Time.now]
+        running[thread] = [test, Time.now, Float(limit) + grace]
       else
         running.delete(thread)
       end
@@ -32,18 +33,18 @@ Thread.new do
   end
   exit
 end
-def late_tests(running, lock, limit)
+def late_tests(running, lock)
   now = Time.now
-  lock.synchronize { running.values.select { |_, started| now - started > limit } }
+  lock.synchronize { running.values.select { |_, started, limit| now - started > limit } }
 end
 
 loop do
   sleep 1
-  next if late_tests(running, lock, limit).empty?
+  next if late_tests(running, lock).empty?
 
   sleep 1
   now = Time.now
-  late_tests(running, lock, limit).each do |test, started|
+  late_tests(running, lock).each do |test, started, limit|
     warn "❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', now - started)} s), " \
       "and holds Ruby's VM lock; killing the test process"
   end

@@ -36,12 +36,21 @@ module TestWatchdog
   # Seconds a test may take.
   LIMIT = Float(ENV.fetch("FERRO_TEST_TIMEOUT", "60"))
 
+  # How many times LIMIT a test has once it holds the memory lock. Its
+  # child process, which holds a String of 2 GiB or more, takes as long as
+  # the load stretches it: 2.9 s alone and 29 s beside four busy loops for
+  # each hardware thread, as other gates' runs can load a shared Linux node
+  # (setdef/Ferro#480). A hang in it still ends the run, MEMORY_ALLOWANCE
+  # times later.
+  MEMORY_ALLOWANCE = 4
+
   # Seconds between the watchdog thread's looks at the running tests. It
   # waits one more before it reports, so that a test that started a moment
   # after the first late one is named too.
   TICK = 0.5
 
-  # Seconds the guard process waits beyond LIMIT for the watchdog thread.
+  # Seconds the guard process waits beyond a test's limit for the watchdog
+  # thread.
   GRACE = 15
 
   # The guard process's script (tasks/test_watchdog_guard.rb). A file
@@ -65,8 +74,9 @@ module TestWatchdog
     # Runs the block, which starts a child process that holds a String of
     # 2 GiB or more, while no other test process in the gate does the same:
     # it waits for the lock first and holds it until the block ends, which
-    # ends with the child. The wait is not the test's time, so its limit
-    # starts again once the lock is taken.
+    # ends with the child. The wait is not the test's time, so its clock
+    # starts again once the lock is taken, with the longer limit
+    # MEMORY_ALLOWANCE gives it.
     def exclusive_memory(&)
       test = @lock.synchronize { @running.dig(Thread.current, 0) }
       FileUtils.mkdir_p(File.dirname(MEMORY_LOCK))
@@ -74,8 +84,8 @@ module TestWatchdog
         unless file.flock(File::LOCK_EX | File::LOCK_NB)
           finished if test
           file.flock(File::LOCK_EX)
-          started(test) if test
         end
+        started(test, LIMIT * MEMORY_ALLOWANCE) if test
         yield
       end
     end
@@ -83,17 +93,18 @@ module TestWatchdog
     # Starts the guard process and the watchdog thread.
     def start
       reader, @guard = IO.pipe
-      Process.detach(spawn(RbConfig.ruby, GUARD, Process.pid.to_s, (LIMIT + GRACE).to_s, in: reader))
+      Process.detach(spawn(RbConfig.ruby, GUARD, Process.pid.to_s, GRACE.to_s, in: reader))
       reader.close
       @guard.sync = true
       Thread.new { watch }
     end
 
-    # Marks +test+ as running on the calling thread from now.
-    def started(test)
+    # Marks +test+ as running on the calling thread from now, for +limit+
+    # seconds at most.
+    def started(test, limit = LIMIT)
       thread = Thread.current
-      @lock.synchronize { @running[thread] = [test, monotonic] }
-      tell("start #{thread.object_id} #{test}")
+      @lock.synchronize { @running[thread] = [test, monotonic, limit] }
+      tell("start #{thread.object_id} #{limit} #{test}")
     end
 
     # Marks the test running on the calling thread as done.
@@ -125,20 +136,20 @@ module TestWatchdog
     # The tests that have run past LIMIT, as [thread, test, seconds].
     private def late_tests
       now = monotonic
-      late = @lock.synchronize { @running.select { |_, (_, started)| now - started > LIMIT } }
-      late.map { |thread, (test, started)| [thread, test, now - started] }
+      late = @lock.synchronize { @running.select { |_, (_, started, limit)| now - started > limit } }
+      late.map { |thread, (test, started, limit)| [thread, test, now - started, limit] }
     end
 
     private def report(late)
-      late.each do |thread, test, elapsed|
-        warn "\n❌ #{test} did not finish within #{LIMIT.round} s (it has run #{format('%.1f', elapsed)} s). " \
+      late.each do |thread, test, elapsed, limit|
+        warn "\n❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', elapsed)} s). " \
           "Its thread:\n#{describe(thread)}"
       end
       warn "Ruby's other threads:"
       idle, busy = (Thread.list - late.map(&:first)).partition { |thread| idle_worker?(thread) }
       busy.each { |thread| warn describe(thread) }
       warn "(#{idle.size} idle Minitest workers, waiting for a test to run, not listed)"
-      late.each { |_, test, _| warn "❌ #{test} did not finish within #{LIMIT.round} s." }
+      late.each { |_, test, _, limit| warn "❌ #{test} did not finish within #{limit.round} s." }
       $stderr.flush
     end
 
