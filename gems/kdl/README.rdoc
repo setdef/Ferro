@@ -182,14 +182,6 @@ On Windows only, once Rust is installed ("Compatibility" lists what
 compiling needs) and before you run <tt>bundle install</tt>, install the
 toolchain that RubyInstaller's Ruby needs, in PowerShell:
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
-
   rustup toolchain install stable-x86_64-pc-windows-gnu
   rustup default stable-x86_64-pc-windows-gnu
 
@@ -199,6 +191,14 @@ build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>.
 The +tag+ is the release you want. The repository holds several gems,
 and Bundler looks for gemspecs at most one folder down, so the +glob+
 points it at this gem's folder.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 === A precompiled gem
 

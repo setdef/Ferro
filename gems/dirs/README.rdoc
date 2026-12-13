@@ -149,14 +149,6 @@ compiling needs) and before you run <tt>bundle install</tt> or
 <tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
 needs, in PowerShell:
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
-
   rustup toolchain install stable-x86_64-pc-windows-gnu
   rustup default stable-x86_64-pc-windows-gnu
 
@@ -166,6 +158,14 @@ the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>.
 The +tag+ is the release to install. The repository holds several gems,
 and Bundler looks for a gemspec no more than one folder down, so +glob+
 gives the path to this gem's gemspec.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and the "Gems" table in the release notes gives
