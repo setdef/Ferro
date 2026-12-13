@@ -370,10 +370,8 @@ text names its target.
 ## Licenses
 
 A gem's code takes the license of the crate it binds, so a binding is as
-reusable as the code it binds. Code that is part of no crate follows
-RatatuiRuby's split: shared code apps link at runtime would be
-`LGPL-3.0-or-later`, so an app could use it without taking on copyleft,
-and Ferro has none; tooling apps never link is `AGPL-3.0-or-later`.
+reusable as the code it binds. Code that is part of no crate, such as the
+tooling in `tasks/` and its tests, is `MIT`.
 Documentation follows the license of the code it documents, which is
 why a gem's documents are `CC-BY-4.0` and the rest `CC-BY-SA-4.0`.
 

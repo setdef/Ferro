@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 require "test_helper"
 
 # Tests that every extension crate's clippy.toml refuses magnus's BoxValue

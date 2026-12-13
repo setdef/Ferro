@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # The gate contributors run, bundle exec rake, on each operating system a
 # gem binds, on every Ruby release that still gets fixes, and on the Ruby
 # Fledge builds with (docs/contributors/design/repository.md). A run on

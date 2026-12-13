@@ -1,11 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # Runs a command on Windows on Ruby 4.1, with what Rust needs to build
 # Ferro's gems for it, as CI's Windows job sets it
 # (.github/workflows/ci.yml): tasks/setup.rb runs bundle install through

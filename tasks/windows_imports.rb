@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # The DLLs a Windows extension imports: the ones its import table lists,
 # each of which Windows' loader has to find before the extension loads
 # (Microsoft's "PE Format", "The .idata Section"). PlatformGem checks them

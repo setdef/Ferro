@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # Checks that every gem links the same magnus and rb-sys.
 #
 # Each gem is its own Cargo workspace with its own Cargo.lock, so nothing

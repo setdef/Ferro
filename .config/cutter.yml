@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Cutter's settings, which its version and release workflows both read at
 # the commit each run is for (Cutter's docs/reference/release.md, "The
 # settings file"). Cutter reads the file as Psych's safe_load does, YAML

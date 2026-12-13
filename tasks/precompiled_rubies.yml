@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#
 # The Rubies a precompiled gem holds an extension for, on each platform
 # (docs/contributors/design/repository.md, "Precompiled gems"). Each
 # precompiled gem of a platform holds one extension for each Ruby that

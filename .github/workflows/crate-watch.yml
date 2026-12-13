@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Once a day, asks crates.io for the latest release of each crate a gem
 # binds, and of magnus and rb-sys, and keeps one open issue that lists each
 # crate whose latest release is newer than what a gem pins, closing it when

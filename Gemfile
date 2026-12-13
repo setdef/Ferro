@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 source "https://rubygems.org"
 
 # Every gem in gems/, so the root bundle loads and tests each of them.

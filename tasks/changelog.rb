@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # A gem's CHANGELOG.md, as a release reads it.
 #
 # Each gem keeps a Keep a Changelog file whose Unreleased section collects

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#
 # Keeps the precompiled gems this job built of each gem the run releases,
 # for the release artifact. RELEASES lists the run's release tags, such as
 # ferro-url/v0.16.0, and GEMS the gems this job built, in pkg/. Each

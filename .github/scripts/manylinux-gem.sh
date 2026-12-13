@@ -1,7 +1,4 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#
 # Builds a gem's precompiled Linux gem inside PyPA's manylinux_2_28 image
 # (AlmaLinux 8, glibc 2.28), so its extension runs on every glibc from 2.28
 # on, the floor of the Ruby runtimes Fledge builds

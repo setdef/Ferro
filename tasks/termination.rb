@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # Ends a process at once, without letting it clean up, so that whatever
 # waits for it sees that it failed: the test watchdog's guard ends a hanging
 # test process this way (tasks/test_watchdog_guard.rb), and the rake or

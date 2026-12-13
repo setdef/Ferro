@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Inside module KdlValue, String, Integer, and Float name the variants
 # (gems/kdl/docs/contributors/design.md, "Values"), so a bare one in this
 # gem's Ruby may name the wrong class, as a bare Time or Date may anywhere

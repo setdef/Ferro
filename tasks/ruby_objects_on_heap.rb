@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # Finds a Rust heap container whose written-out type arguments name a magnus
 # type that holds a Ruby object, such as <tt>Vec<RString></tt> or
 # <tt>HashMap<String, Value></tt> (docs/contributors/design/gate.md,

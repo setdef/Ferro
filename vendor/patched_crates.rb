@@ -14,8 +14,8 @@ require "tmpdir"
 # gem's Cargo.toml takes it with <tt>[patch.crates-io]</tt>
 # (docs/contributors/design/repository.md, "A crate patched in vendor/").
 #
-# A gem's build runs it, so it is MIT-0, permissive whatever the gem's
-# license, unlike the AGPL-3.0-or-later tooling in tasks/.
+# A gem's build runs it, so it is MIT-0, which a gem can carry with no
+# notice, unlike the MIT tooling in tasks/.
 #
 # The repository holds each patched crate once, as a git submodule at the
 # crate's release tag, <tt>vendor/<crate></tt>, with Ferro's change beside

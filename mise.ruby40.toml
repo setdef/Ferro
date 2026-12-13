@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Ruby 4.0, which Ferro supports besides the 4.1 that mise.toml pins,
 # laid over mise.toml when MISE_ENV=ruby40. Before a push,
 # .githooks/pre-push runs the tests under it, in a checkout of their own

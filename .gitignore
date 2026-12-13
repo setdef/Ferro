@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Build output: the shared Cargo target directory
 # (docs/contributors/design/repository.md), rake-compiler's staging, and
 # compiled extensions.

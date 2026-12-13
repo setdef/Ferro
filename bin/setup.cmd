@@ -1,7 +1,4 @@
 @echo off
-rem SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-rem SPDX-License-Identifier: AGPL-3.0-or-later
-rem
 rem Ferro's development tools and git hooks, from the pins in mise.toml,
 rem for cmd.exe and Windows PowerShell: bin/setup's two lines. Everything
 rem it does is in tasks/setup.rb. The first run on a clean machine installs

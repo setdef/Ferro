@@ -1,11 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-#--
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#++
-
 # Puts clang's own headers in Ferro's folder of your cache, for bindgen on
 # Windows. tasks/setup.rb runs it there, and bin/windows-env points
 # bindgen at what it unpacks. On Windows, run it through mise, as every

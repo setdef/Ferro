@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # The oldest mise that installs and runs these tools from a folder it has
 # never trusted, as a fresh checkout or a CI runner is: since 2026.8.9,
 # mise install and mise exec trust the config they load (mise's

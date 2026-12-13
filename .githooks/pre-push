@@ -1,7 +1,4 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#
 # Runs the gate before a push that changes a branch, so a commit that
 # would turn CI red stops here. It runs the gate's checks for what the
 # push changes since the commit it replaces on the remote, rake

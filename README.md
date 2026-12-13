@@ -122,10 +122,8 @@ Each gem is under the license of the crate it binds, as its README says.
 
 Everything else in this repository is licensed by what it is. The
 tooling that builds, checks, and releases the gems, such as the Rakefile
-and `tasks/`, is under the
-[GNU AGPL 3.0 or later](LICENSES/AGPL-3.0-or-later.txt). No gem contains
-any of it, so a program that uses a gem takes on only that gem's
-license. The documentation outside the gems is under
+and `tasks/`, is under the [MIT license](LICENSES/MIT.txt). No gem
+contains any of it. The documentation outside the gems is under
 [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Each gem's README, CHANGELOG,
 and design document are under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), as
 its code is permissive. Code examples in documentation are under

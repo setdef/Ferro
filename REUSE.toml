@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 
 version = 1
 
@@ -12,7 +12,7 @@ SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC0-1.0"
 
 # AGENTS.md stays word for word the template setdef's repositories share,
-# which carries no header.
+# which has no header.
 [[annotations]]
 path = 'AGENTS.md'
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
@@ -35,3 +35,29 @@ SPDX-License-Identifier = ["MIT", "MIT OR MIT-0"]
 path = 'vendor/time.patch'
 SPDX-FileCopyrightText = ["Jacob Pratt et al.", "2026 setdef <kerrick@setdef.com>"]
 SPDX-License-Identifier = ["MIT OR Apache-2.0", "MIT OR Apache-2.0 OR MIT-0"]
+
+# The tooling that builds, checks, and releases the gems, and its tests.
+# These files have no header. Under precedence "closest", the REUSE tool
+# applies an entry here only to what a file doesn't state itself, and the
+# tags of a snippet count as the file stating them. So the files below
+# that hold a snippet from another author are listed again, with
+# "aggregate", which has the tool apply this entry as well.
+[[annotations]]
+path = [
+  "Gemfile", "Rakefile", "Steepfile", "clippy_exceptions.rb", "rbs_exceptions.rb", "rustfmt.toml",
+  "mise.toml", "mise.ruby40.toml", ".gitattributes", ".gitignore", ".gitmodules", ".rubocop.yml",
+  ".config/cutter.yml", ".githooks/**", ".github/scripts/**", ".github/workflows/**",
+  "bin/**", "tasks/**", "test/**", "gems/kdl/.rubocop.yml",
+]
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  ".github/workflows/ci.yml", "mise.toml", "tasks/platform_gem.rb", "tasks/tao_keyboard.rb",
+  "tasks/windows_ruby.rb", "test/tasks/test_extension_require.rb", "test/tasks/test_package_check.rb",
+  "test/tasks/test_platform_gem.rb",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
+SPDX-License-Identifier = "MIT"

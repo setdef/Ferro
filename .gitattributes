@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 # Each patch vendor/patched_crates.rb applies to a crate's submodule stays
 # as committed. On Windows, git would otherwise give a checkout with
 # core.autocrlf true the patch with CRLF, and git apply reads a CR as part
