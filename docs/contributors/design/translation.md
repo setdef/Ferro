@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
-
 # Translating a Crate to Ruby
 
 A Ferro gem mirrors its crate one to one

@@ -16,7 +16,7 @@ SPDX-License-Identifier = "CC0-1.0"
 [[annotations]]
 path = 'AGENTS.md'
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
-SPDX-License-Identifier = "CC-BY-SA-4.0"
+SPDX-License-Identifier = "CC-BY-4.0"
 
 # Ferro's change to magnus, as a diff of magnus's source. The lines it
 # keeps or removes are magnus's, under magnus's MIT license; the lines it
@@ -61,3 +61,18 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "MIT"
+
+# The repository's README and security policy, and the documents and skills
+# for the people who work on Ferro. These files have no header either, and
+# the two that hold a snippet from another author are listed again, as
+# above.
+[[annotations]]
+path = ["README.md", "SECURITY.md", "CONTRIBUTING.md", ".agents/skills/**", "docs/contributors/**"]
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["CONTRIBUTING.md", "docs/contributors/design/cargo-features.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

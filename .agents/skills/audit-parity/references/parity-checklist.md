@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
-
 # Parity checklist
 
 Check each row against the cited crate source and write the citation into

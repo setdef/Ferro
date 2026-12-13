@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
-
 # The Gate
 
 The gate is every check a commit must pass before it reaches `trunk`:

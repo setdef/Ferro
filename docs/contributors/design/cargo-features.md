@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
-
 # Cargo Features
 
 A Rust crate's Cargo features are optional parts chosen at compile time,

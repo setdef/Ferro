@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
-
 # The Repository and Its Gems
 
 Ferro binds Rust crates to Ruby, one gem per crate, each bound one to
@@ -373,7 +367,7 @@ A gem's code takes the license of the crate it binds, so a binding is as
 reusable as the code it binds. Code that is part of no crate, such as the
 tooling in `tasks/` and its tests, is `MIT`.
 Documentation follows the license of the code it documents, which is
-why a gem's documents are `CC-BY-4.0` and the rest `CC-BY-SA-4.0`.
+permissive everywhere, so every document is `CC-BY-4.0`.
 
 ## Ruby versions
 
