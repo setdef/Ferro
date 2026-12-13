@@ -43,11 +43,14 @@ class TestSubclassErrors < Minitest::Test
     error: nil,
   }.freeze
 
-  VARIANTS = [E::EnumParseError, U::Miette::MietteError, *E::UsageErr.constants.map { |name| E::UsageErr.const_get(name) }]
-    .select { |klass| klass.is_a?(Class) && klass < StandardError }.freeze
+  # The variants that hold a value of a crate Ruby cannot make, so Ruby cannot
+  # build them: a kdl or tera error, which only usage-lib raises.
+  UNBUILDABLE = [E::UsageErr::KdlError, *(E::UsageErr::TeraError if E::UsageErr.const_defined?(:TeraError, false))].freeze
 
-  # Arguments for the constructor of +klass+, or nil where usage-lib's value
-  # cannot be built from Ruby (a kdl or tera error).
+  VARIANTS = ([E::EnumParseError, U::Miette::MietteError, *E::UsageErr.constants.map { |name| E::UsageErr.const_get(name) }]
+    .select { |klass| klass.is_a?(Class) && klass < StandardError } - UNBUILDABLE).freeze
+
+  # Arguments for the constructor of +klass+.
   def given(klass)
     positional = []
     keywords = {}
@@ -70,11 +73,7 @@ class TestSubclassErrors < Minitest::Test
 
     define_method(:"test_#{label}_new_on_a_subclass_answers_the_subclass_with_its_fields") do
       positional, keywords = given(klass)
-      begin
-        parent = klass.new(*positional, **keywords)
-      rescue TypeError
-        skip "#{klass} cannot be built from Ruby"
-      end
+      parent = klass.new(*positional, **keywords)
       subclasses_of(klass).each do |sub|
         made = sub.new(*positional, **keywords)
         assert_instance_of sub, made
@@ -84,6 +83,14 @@ class TestSubclassErrors < Minitest::Test
         assert_equal parent.deconstruct, made.deconstruct if parent.respond_to?(:deconstruct)
         assert_equal parent.deconstruct_keys(nil), made.deconstruct_keys(nil) if parent.respond_to?(:deconstruct_keys)
       end
+    end
+  end
+
+  def test_a_kdl_or_tera_error_cannot_be_built_from_ruby
+    UNBUILDABLE.each do |klass|
+      positional, keywords = given(klass)
+
+      assert_raises(TypeError, klass.name) { klass.new(*positional, **keywords) }
     end
   end
 
