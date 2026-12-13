@@ -12,6 +12,10 @@ module Ferro
       def self.key_code_from_str: (String string) -> KeyCode::raw
       def self.key_code_from_scancode: (Integer scancode) -> KeyCode::raw
       def self.native_key_code_debug: (Symbol name, Integer code) -> String
+      def self.u32: (Integer value) -> Integer
+      def self.modifiers_state_debug: (Integer bits) -> String
+      def self.modifiers_state_from_name: (String name) -> Integer?
+      def self.modifiers_state_flag_debug: (String name, Integer bits) -> String
       def self.dpi_validate_scale_factor: (Float | Integer scale_factor) -> bool
       def self.dpi_from_f64: (Dpi::pixel to, Float | Integer value) -> Dpi::number
       def self.dpi_cast: (Symbol kind, Array[Float] fields, Dpi::pixel to) -> Array[Dpi::number]

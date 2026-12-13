@@ -329,6 +329,7 @@ dependencies = [
 name = "ferro_tao"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "magnus",
  "objc2",
  "rb-sys",

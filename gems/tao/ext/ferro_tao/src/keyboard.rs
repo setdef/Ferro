@@ -9,8 +9,8 @@
 //! (`lib/ferro/tao/key_code/variants.rb`, written by
 //! `tasks/tao_keyboard.rb`), so no table of names is kept here.
 
-use magnus::{prelude::*, Error, Ruby, Symbol, Value};
-use tao::keyboard::{KeyCode, NativeKeyCode};
+use magnus::{prelude::*, Error, RString, Ruby, Symbol, Value};
+use tao::keyboard::{KeyCode, ModifiersState, NativeKeyCode};
 
 use crate::panic::{capture, raised};
 
@@ -92,6 +92,66 @@ fn native_key_code_debug(ruby: &Ruby, name: Symbol, code: Value) -> Result<Strin
     Ok(format!("{:?}", native_key_code_from(ruby, name, code)?))
 }
 
+/// `Native.u32`: `value` as a `u32`, converted by magnus, which raises
+/// `RangeError` or `TypeError` for anything else: the bits a
+/// `ModifiersState` holds.
+const fn u32(value: u32) -> u32 {
+    value
+}
+
+/// `Native.modifiers_state_debug`: bitflags' `Debug` text for `bits`
+/// (tao 0.38.0 `src/keyboard.rs:105-130`), such as
+/// `ModifiersState(SHIFT | CONTROL)`, `ModifiersState(0x0)`, or with
+/// unknown bits in hex.
+fn modifiers_state_debug(ruby: &Ruby, bits: u32) -> Result<String, Error> {
+    capture(|| modifiers_state_text(bits)).map_err(|panic| raised(ruby, panic))
+}
+
+/// `modifiers_state_debug`, without the guard.
+fn modifiers_state_text(bits: u32) -> String {
+    format!("{:?}", ModifiersState::from_bits_retain(bits))
+}
+
+/// `Native.modifiers_state_from_name`: bitflags' `from_name`, the bits of
+/// the flag named exactly `name`.
+fn modifiers_state_from_name(ruby: &Ruby, name: RString) -> Result<Option<u32>, Error> {
+    let name = name.to_string()?;
+    capture(|| ModifiersState::from_name(&name).map(|flag| flag.bits()))
+        .map_err(|panic| raised(ruby, panic))
+}
+
+/// `Native.modifiers_state_flag_debug`: the `Debug` bitflags derives for
+/// its `Flag` (bitflags 2.13.2 `src/traits.rs:13`), for a flag of
+/// `ModifiersState` named `name` with `bits`. `Flag::new` takes a
+/// `&'static str`, which a Ruby string is not, so this writes the fields
+/// with the formatter's `debug_struct`, as the derive does;
+/// `flag_text_is_bitflags_derived_debug` checks the two agree.
+fn modifiers_state_flag_debug(ruby: &Ruby, name: RString, bits: u32) -> Result<String, Error> {
+    let name = name.to_string()?;
+    capture(|| flag_text(&name, bits)).map_err(|panic| raised(ruby, panic))
+}
+
+/// `modifiers_state_flag_debug` for a Rust string.
+fn flag_text(name: &str, bits: u32) -> String {
+    format!(
+        "{:?}",
+        FlagText(name, ModifiersState::from_bits_retain(bits))
+    )
+}
+
+/// A flag's name and value, written as `#[derive(Debug)]` writes
+/// `Flag { name, value }`.
+struct FlagText<'a>(&'a str, ModifiersState);
+
+impl std::fmt::Debug for FlagText<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Flag")
+            .field("name", &self.0)
+            .field("value", &self.1)
+            .finish()
+    }
+}
+
 /// Defines the native functions over tao's keyboard values.
 pub fn define(native: magnus::RModule) -> Result<(), Error> {
     native.define_singleton_method("key_code_from_str", magnus::function!(key_code_from_str, 1))?;
@@ -103,13 +163,84 @@ pub fn define(native: magnus::RModule) -> Result<(), Error> {
         "native_key_code_debug",
         magnus::function!(native_key_code_debug, 2),
     )?;
+    native.define_singleton_method("u32", magnus::function!(u32, 1))?;
+    native.define_singleton_method(
+        "modifiers_state_debug",
+        magnus::function!(modifiers_state_debug, 1),
+    )?;
+    native.define_singleton_method(
+        "modifiers_state_from_name",
+        magnus::function!(modifiers_state_from_name, 1),
+    )?;
+    native.define_singleton_method(
+        "modifiers_state_flag_debug",
+        magnus::function!(modifiers_state_flag_debug, 2),
+    )?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use tao::event::{DeviceEvent, ElementState, RawKeyEvent};
-    use tao::keyboard::{KeyCode, NativeKeyCode};
+    use tao::keyboard::{KeyCode, ModifiersState, NativeKeyCode};
+
+    use super::{flag_text, modifiers_state_text};
+
+    /// The flags `lib/ferro/tao/modifiers_state.rb` defines, with the bits
+    /// it gives each, are tao's, in tao's order.
+    #[test]
+    fn the_ruby_side_s_flags_are_taos() {
+        let table: Vec<(&str, u32)> = ModifiersState::all()
+            .iter_names()
+            .map(|(name, flag)| (name, flag.bits()))
+            .collect();
+        assert_eq!(
+            table,
+            [
+                ("SHIFT", 0x4),
+                ("CONTROL", 0x20),
+                ("ALT", 0x100),
+                ("SUPER", 0x800)
+            ]
+        );
+    }
+
+    /// bitflags' `Debug` for a value, which `modifiers_state_debug` answers.
+    #[test]
+    fn a_value_s_debug_text_is_bitflags() {
+        assert_eq!(modifiers_state_text(0), "ModifiersState(0x0)");
+        assert_eq!(
+            modifiers_state_text(0x24),
+            "ModifiersState(SHIFT | CONTROL)"
+        );
+        assert_eq!(
+            modifiers_state_text(0x10004),
+            "ModifiersState(SHIFT | 0x10000)"
+        );
+    }
+
+    /// `flag_text` writes what bitflags' derived `Debug` for a `Flag`
+    /// writes, for every flag.
+    #[test]
+    fn flag_text_is_bitflags_derived_debug() {
+        for (name, flag) in ModifiersState::all().iter_names() {
+            let derived = format!("{:?}", bitflags_flag(name, flag));
+            assert_eq!(flag_text(name, flag.bits()), derived);
+        }
+        assert_eq!(
+            flag_text("SHIFT", 0x4),
+            "Flag { name: \"SHIFT\", value: ModifiersState(SHIFT) }"
+        );
+    }
+
+    /// bitflags' own `Flag`, as `Flags::FLAGS` holds it.
+    fn bitflags_flag(name: &str, value: ModifiersState) -> &'static bitflags::Flag<ModifiersState> {
+        use bitflags::Flags;
+        ModifiersState::FLAGS
+            .iter()
+            .find(|flag| flag.name() == name && flag.value().bits() == value.bits())
+            .expect("a flag of the table")
+    }
 
     /// The texts `lib/ferro/tao/key_code.rb`, `raw_key_event.rb`, and
     /// `device_event.rb` build in Ruby: tao's derived `Debug` and its

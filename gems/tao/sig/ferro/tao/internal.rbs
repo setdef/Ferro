@@ -510,3 +510,70 @@ module Ferro
     end
   end
 end
+
+module Ferro
+  module Tao
+    class ModifiersState
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: Apache-2.0
+      # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+      # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+      # SPDX-SnippetComment: ModifiersState and its flags from
+      #   tao 0.38.0 src/keyboard.rs:105-130
+      #++
+
+      # Every flag tao defines, computed once and frozen, whose bits
+      # ModifiersState.all gives the receiver.
+      ALL: ModifiersState
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      def initialize: (Integer bits) -> void
+
+      class Flag
+        # Raises `TypeError` unless #name is a String and #value a
+        # ModifiersState.
+        private def check_fields: () -> void
+      end
+
+      class Iter
+        def initialize: (ModifiersState source) -> void
+        # Yields each flag of `source`, then the bits no flag covers.
+        private def walk: (ModifiersState source, Enumerator::Yielder flags) -> void
+        # Raises `TypeError`: bitflags' `Iter` is neither `Copy` nor `Clone`.
+        private def initialize_copy: (Iter source) -> bot
+      end
+
+      class IterDefinedNames
+        def initialize: () -> void
+        # Yields each named flag of FLAGS as a pair of its name and value.
+        private def walk: (Enumerator::Yielder pairs) -> void
+        # Raises `TypeError`: bitflags' `IterDefinedNames` is neither
+        # `Copy` nor `Clone`.
+        private def initialize_copy: (IterDefinedNames source) -> bot
+      end
+
+      class IterEqualNames
+        def initialize: (ModifiersState source) -> void
+        # Yields the name of each flag whose bits are `source`'s.
+        private def walk: (ModifiersState source, Enumerator::Yielder names) -> void
+        # Raises `TypeError`: bitflags' `IterEqualNames` is neither `Copy`
+        # nor `Clone`.
+        private def initialize_copy: (IterEqualNames source) -> bot
+      end
+
+      class IterNames
+        def initialize: (ModifiersState source) -> void
+        # Raises `TypeError`: bitflags' `IterNames` is neither `Copy` nor
+        # `Clone`.
+        private def initialize_copy: (IterNames source) -> bot
+        # Yields each pair to `pairs` as bitflags' `IterNames::next` finds
+        # it, and keeps #remaining up to date.
+        private def walk: (ModifiersState source, Enumerator::Yielder pairs) -> void
+      end
+    end
+  end
+end

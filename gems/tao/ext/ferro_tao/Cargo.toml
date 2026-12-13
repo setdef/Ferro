@@ -27,6 +27,13 @@ rb-sys = "0.9.130"
 # (gems/tao/docs/contributors/design.md, "Threads").
 objc2 = "0.6.5"
 
+[dev-dependencies]
+# ModifiersState gets its FLAGS table from bitflags' Flags trait, which tao
+# doesn't re-export; a Rust test reads the real table through it to check
+# Flag#debug (gems/tao/docs/contributors/design.md, "Dependencies"). The
+# version tao already locks.
+bitflags = "=2.13.2"
+
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
 [lints.clippy]

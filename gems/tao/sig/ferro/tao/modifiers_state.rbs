@@ -1,0 +1,847 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: ModifiersState, its flags, and their docs from
+    #   tao 0.38.0 src/keyboard.rs:85-130
+    #++
+
+    # The current state of the keyboard modifiers: a set of flags, one for
+    # each modifier key, set when that modifier is active.
+    #
+    # A window learns which of Shift, Control, Alt, and Super are held
+    # when they change, and a program that reads a key or a click wants
+    # to know which of them were held with it. A set of on-off flags is
+    # easy to get wrong as a bare Integer: which bit is Alt, and which
+    # bits mean nothing at all?
+    #
+    # A ModifiersState is such a set, frozen, with a constant for each
+    # flag and a question for each modifier: #shift_key, #control_key,
+    # #alt_key, and #super_key. Combine flags with `|`, and compare values
+    # with `==`. tao defines no left and right flags, so a value says that
+    # a Shift key is held, not which one.
+    #
+    # There is no `new`: take a constant, combine constants, or build a
+    # value from its bits with ModifiersState.from_bits and its siblings.
+    # Two values are `==` when their bits are. tao derives no `Hash` and
+    # no `Eq` for the type, so `eql?` and `hash` are Ruby's identity, and
+    # two equal values are two Hash keys; use #bits as the key instead.
+    # `dup` and `clone` answer the value itself. A ModifiersState can be
+    # shared with other Ractors. Each class method that makes a value,
+    # called on a subclass of ModifiersState, answers an instance of that
+    # subclass, while the operators answer a ModifiersState.
+    #
+    # The examples on this page start from
+    # `ModifiersState = Ferro::Tao::ModifiersState`.
+    #
+    # ### From Rust
+    #
+    # tao defines `ModifiersState` as a 32-bit set of flags that the
+    # bitflags crate generates
+    # ([src/keyboard.rs:105-130](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#105-130)),
+    # and adds the four questions
+    # ([src/keyboard.rs:85-103](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#85-103)).
+    # bitflags gives it its other methods
+    # ([src/public.rs:144-337](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#144-337)),
+    # and this class keeps their names and meanings.
+    #
+    # A Rust value of this type is `Copy`: assigning it copies it, so
+    # changing one variable in place leaves every other copy alone. A Ruby
+    # value is shared by reference, so a method that changed it in place
+    # would change it for every holder. So a ModifiersState is frozen, and
+    # each method of bitflags that changes a value in place (it takes
+    # `&mut self`) has a counterpart here that answers a new value:
+    #
+    # | bitflags, in Rust | Ruby |
+    # |---|---|
+    # | `flags.insert(other)`, `flags \|= other` | `flags = flags \| other` |
+    # | `flags.remove(other)`, `flags -= other` | `flags = flags - other` |
+    # | `flags.toggle(other)`, `flags ^= other` | `flags = flags ^ other` |
+    # | `flags.set(other, on)` | `flags = on ? flags \| other : flags - other` |
+    # | `flags.truncate()` | `flags = ModifiersState.from_bits_truncate(flags.bits)` |
+    # | `flags.clear()` | `flags = ModifiersState.empty` |
+    # | `!flags` (`Not`) | `~flags` |
+    # | `flags.extend(list)` (`Extend`) | `flags = flags \| ModifiersState.from_iter(list)` |
+    # | `Binary`, `Octal`, `LowerHex`, `UpperHex`: `{:b}`, `{:o}`, `{:x}` | `flags.bits.to_s(2)`, `to_s(8)`, `to_s(16)` |
+    #
+    # Ruby rewrites `flags |= other` as `flags = flags | other`, so the
+    # assignment operators work as written. Ruby's `!` answers only true
+    # or false, so `~` stands for Rust's `!`. The bitflags crate's `parser`
+    # module, which reads and writes flags as text, is no method of this
+    # type, and this gem leaves it out; #debug writes the text Rust's
+    # `{:?}` does. tao's `serde` feature, which writes a value as its four
+    # questions' answers, is no method a Ruby caller reaches.
+    #
+    # ### Examples
+    #
+    #     ModifiersState = Ferro::Tao::ModifiersState
+    #
+    #     held = ModifiersState::CONTROL | ModifiersState::ALT
+    #     held.control_key # => true
+    #     held.debug # => "ModifiersState(CONTROL | ALT)"
+    #     (held - ModifiersState::ALT) == ModifiersState::CONTROL # => true
+    #     ModifiersState.from_bits(0x20) == ModifiersState::CONTROL # => true
+    #
+    #     ModifiersState.from_iter([ModifiersState::SHIFT, ModifiersState::ALT]).debug # => "ModifiersState(SHIFT | ALT)"
+    #     held.bits.to_s(2) # => "100100000"
+    class ModifiersState
+      # The "shift" key. Bits `0x4`.
+      SHIFT: ModifiersState
+      # The "control" key. Bits `0x20`.
+      CONTROL: ModifiersState
+      # The "alt" key. Bits `0x100`.
+      ALT: ModifiersState
+      # This is the "windows" key on PC and "command" key on Mac. Bits
+      # `0x800`.
+      SUPER: ModifiersState
+      # Every flag tao defines, as a Flag with its name and value, in
+      # declaration order: SHIFT, CONTROL, ALT, and SUPER, each with a
+      # name. A frozen Array. Mirrors bitflags' `Flags::FLAGS`
+      # ([src/traits.rs:134](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#134)).
+      #
+      # ### Example
+      #
+      #     ModifiersState::FLAGS.size # => 4
+      #     ModifiersState::FLAGS.map(&:name) # => ["SHIFT", "CONTROL", "ALT", "SUPER"]
+      FLAGS: Array[Flag]
+
+      # One flag of FLAGS: its name and its value.
+      #
+      # bitflags calls this `Flag`, and makes it generic over the flags
+      # type; here it is the Flag of ModifiersState. bitflags derives only
+      # `Debug` for it, Rust's debugging format, and no equality, so `==`,
+      # `eql?`, and `hash` are Ruby's identity: a Flag equals only itself.
+      # Compare `to_h` to compare the fields.
+      #
+      # Mirrors bitflags' `Flag` ([src/traits.rs:11-62](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#11-62)).
+      #
+      # ### Examples
+      #
+      #     shift = ModifiersState::FLAGS.first
+      #     [shift.name, shift.is_named] # => ["SHIFT", true]
+      #     shift == ModifiersState::Flag.new(name: "SHIFT", value: ModifiersState::SHIFT) # => false
+      #     shift.to_h == { name: "SHIFT", value: ModifiersState::SHIFT } # => true
+      class Flag < Data
+        # The flag's name, such as `"SHIFT"`, or an empty String for an
+        # unnamed flag. Mirrors bitflags' `Flag::name` ([src/traits.rs:30-37](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#30-37)).
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.last.name # => "SUPER"
+        attr_reader name: String
+        # The flag's value, a ModifiersState. Mirrors bitflags' `Flag::value`
+        # ([src/traits.rs:39-44](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#39-44)).
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.last.value.bits # => 2048
+        attr_reader value: ModifiersState
+
+        # Answers a new Flag, a frozen value with `name` and `value`, given
+        # in that order or by keyword. Rust builds a `Flag` with
+        # `Flag::new(name, value)` ([src/traits.rs:21-28](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#21-28)),
+        # which takes a `&'static str` and the flags type, and takes no
+        # other types: it would not compile. Here a `name` that is not a String,
+        # or a `value` that is not a ModifiersState, raises `TypeError`
+        # ([the Exceptions section of
+        # Ferro::Tao](rdoc-ref:Ferro::Tao@Exceptions)). The
+        # name is frozen, as a `&'static str` is constant: a frozen String
+        # is kept, and any other is copied, so the one you pass stays as it
+        # was.
+        #
+        # name
+        # :   String, the flag's name, or `""` for an unnamed flag.
+        #
+        # value
+        # :   ModifiersState, the flag's bits.
+        #
+        #
+        # ### Examples
+        #
+        #     ModifiersState::Flag.new("SHIFT", ModifiersState::SHIFT).name # => "SHIFT"
+        #
+        #     ModifiersState::Flag.new(1, ModifiersState::SHIFT)
+        #     # raises TypeError: wrong argument type Integer (expected String)
+        def self.new: (String name, ModifiersState value) -> Flag
+                    | (name: String, value: ModifiersState) -> Flag
+
+        # A copy of this flag with the given fields changed, and the other
+        # as it is. Each field is checked as Flag.new checks it, and the
+        # name of the copy is frozen. A field name the flag lacks, or an
+        # argument by position, raises `ArgumentError`. Without fields it
+        # answers the flag itself.
+        #
+        # This is Rust's struct update syntax, which the compiler
+        # type-checks, where Ruby's `Data#with` checks no field. bitflags
+        # has no such method on `Flag`, whose fields are private.
+        #
+        # changes
+        # :   The fields to change: `name` (String) and `value`
+        #     (ModifiersState).
+        #
+        #
+        # ### Examples
+        #
+        #     flag = ModifiersState::Flag.new("SHIFT", ModifiersState::SHIFT)
+        #     flag.with(name: "ALT").name # => "ALT"
+        #
+        #     flag.with(value: 0x4)
+        #     # raises TypeError: wrong argument type Integer (expected Ferro::Tao::ModifiersState)
+        def with: (?name: String, ?value: ModifiersState) -> Flag
+
+        # Whether `other` is this very Flag. bitflags derives no
+        # `PartialEq` for `Flag` ([src/traits.rs:13](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#13)),
+        # so Rust code can't compare two, and `Data`'s comparison of the
+        # fields is replaced by Ruby's identity.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.first == ModifiersState::FLAGS.first.with(name: "SHIFT") # => false
+        def ==: (Object other) -> bool
+        # Whether `other` is this very Flag, as #== answers.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.first.eql?(ModifiersState::FLAGS.first) # => true
+        def eql?: (Object other) -> bool
+        # Ruby's identity hash, since #eql? is identity: two Flags with the
+        # same fields are two Hash keys.
+        #
+        # ### Example
+        #
+        #     { ModifiersState::FLAGS.first => 1 }.size # => 1
+        def hash: () -> Integer
+        # Whether the flag is named: its name is not empty. Mirrors
+        # bitflags' `Flag::is_named` ([src/traits.rs:46-53](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#46-53)).
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.first.is_named # => true
+        def is_named: () -> bool
+        # Whether the flag is unnamed: its name is empty. Mirrors bitflags'
+        # `Flag::is_unnamed` ([src/traits.rs:55-62](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#55-62)).
+        #
+        # ### Example
+        #
+        #     ModifiersState::Flag.new("", ModifiersState::ALT).is_unnamed # => true
+        def is_unnamed: () -> bool
+        # The text Rust prints for the flag with `{:?}`, its debugging
+        # format, such as `Flag { name: "SHIFT", value: ModifiersState(SHIFT) }`.
+        # `inspect` stays Ruby's. Mirrors the `Debug` bitflags derives
+        # ([src/traits.rs:14](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#14)).
+        #
+        # ### Example
+        #
+        #     ModifiersState::FLAGS.first.debug # => "Flag { name: \"SHIFT\", value: ModifiersState(SHIFT) }"
+        def debug: () -> String
+      end
+
+      # The Enumerator ModifiersState#iter answers: it yields each flag set
+      # in a value as a ModifiersState of one flag, in declaration order, then
+      # the bits that are part of no flag, if any, as one more value. It is
+      # an Enumerator with nothing added, and only ModifiersState#iter and
+      # ModifiersState#each without a block make one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Read the
+      # iterator again with ModifiersState#iter instead.
+      #
+      # Mirrors bitflags' `Iter`
+      # ([src/iter.rs:7-59](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#7-59)).
+      #
+      # ### Example
+      #
+      #     ModifiersState = Ferro::Tao::ModifiersState
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).iter.map(&:debug) # => ["ModifiersState(SHIFT)", "ModifiersState(ALT)"]
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).iter.dup
+      #     # raises TypeError: can't copy Ferro::Tao::ModifiersState::Iter: bitflags' Iter is not Clone
+      class Iter < Enumerator[ModifiersState, void]
+        # Makes the Enumerator. Use ModifiersState#iter.
+        private def self.new: (ModifiersState source) -> instance
+      end
+
+      # The Enumerator ModifiersState.iter_defined_names answers: it yields each
+      # named flag of ModifiersState::FLAGS as a pair of its name and its value,
+      # in declaration order, whether or not any value holds it. It is an
+      # Enumerator with nothing added, and only ModifiersState.iter_defined_names
+      # makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Call
+      # ModifiersState.iter_defined_names again instead.
+      #
+      # Mirrors bitflags' `IterDefinedNames`
+      # ([src/iter.rs:148-182](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#148-182)).
+      #
+      # ### Example
+      #
+      #     ModifiersState = Ferro::Tao::ModifiersState
+      #
+      #     ModifiersState.iter_defined_names.first == ["SHIFT", ModifiersState::SHIFT] # => true
+      class IterDefinedNames < Enumerator[[String, ModifiersState], void]
+        # Makes the Enumerator. Use ModifiersState.iter_defined_names.
+        private def self.new: () -> instance
+      end
+
+      # The Enumerator ModifiersState#iter_equal_names answers: it yields the
+      # name of each flag whose bits are exactly a value's, in declaration
+      # order. It is an Enumerator with nothing added, and only
+      # ModifiersState#iter_equal_names makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Call
+      # ModifiersState#iter_equal_names again instead.
+      #
+      # Mirrors bitflags' `IterEqualNames`
+      # ([src/iter.rs:184-214](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#184-214)).
+      #
+      # ### Example
+      #
+      #     ModifiersState = Ferro::Tao::ModifiersState
+      #
+      #     ModifiersState::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
+      class IterEqualNames < Enumerator[String, void]
+        # Makes the Enumerator. Use ModifiersState#iter_equal_names.
+        private def self.new: (ModifiersState source) -> instance
+      end
+
+      # The Enumerator ModifiersState#iter_names answers: it yields each flag set
+      # in a value as a pair of its name and its value, in declaration
+      # order, and keeps track of the bits it has not yielded yet in
+      # #remaining. It is an Enumerator with #remaining added, and only
+      # ModifiersState#iter_names makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator.
+      #
+      # A flag is yielded when all its bits are set in the value and some
+      # of them are not yet in a flag yielded before it. Bits that are part
+      # of no named flag are never yielded; once the pairs run out,
+      # #remaining holds them.
+      #
+      # Mirrors bitflags' `IterNames`
+      # ([src/iter.rs:61-138](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#61-138)). bitflags yields a
+      # flag's name and value as a Rust tuple; Ruby yields a two-element
+      # Array, so a block can take `|name, flag|`.
+      #
+      # ### Example
+      #
+      #     ModifiersState = Ferro::Tao::ModifiersState
+      #
+      #     names = (ModifiersState::SHIFT | ModifiersState.from_bits_retain(0x10000)).iter_names
+      #     names.to_a.map(&:first) # => ["SHIFT"]
+      #     names.remaining.bits # => 65536
+      class IterNames < Enumerator[[String, ModifiersState], void]
+        # Makes the Enumerator. Use ModifiersState#iter_names.
+        private def self.new: (ModifiersState source) -> instance
+
+        # The bits not yielded yet, as a ModifiersState: the whole value before
+        # the first pair, less each flag's bits as it is yielded, and,
+        # once the pairs run out, the bits that are part of no named flag,
+        # or ModifiersState.empty when there are none. `each` and `to_a` walk
+        # every pair, so #remaining after them is what no flag covers;
+        # with `next`, it follows each step. Mirrors bitflags'
+        # `IterNames::remaining`
+        # ([src/iter.rs:97-104](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#97-104)).
+        #
+        # ### Examples
+        #
+        #     names = (ModifiersState::SHIFT | ModifiersState::ALT).iter_names
+        #     names.remaining.debug # => "ModifiersState(SHIFT | ALT)"
+        #     names.next == ["SHIFT", ModifiersState::SHIFT] # => true
+        #     names.remaining.debug # => "ModifiersState(ALT)"
+        #
+        #     ModifiersState.from_bits_retain(0x10004).iter_names.tap(&:to_a).remaining.bits # => 65536
+        attr_reader remaining: ModifiersState
+      end
+
+      # The flags as an Integer from 0 to 4294967295: one bit for each
+      # flag, as each constant's entry gives it, and any other bits a
+      # value built with ModifiersState.from_bits_retain keeps. Mirrors
+      # bitflags' `bits` ([src/public.rs:172-174](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#172-174)).
+      #
+      # ### Example
+      #
+      #     (ModifiersState::CONTROL | ModifiersState::ALT).bits # => 288
+      attr_reader bits: Integer
+
+      # Creates the value holding `bits`. Use the constants or
+      # ModifiersState.from_bits.
+      #
+      # bits
+      # :   Integer, from 0 to 4294967295.
+      private def self.new: (Integer bits) -> instance
+
+      # No flags. Mirrors bitflags' `empty` ([src/public.rs:146-148](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#146-148)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.empty.bits # => 0
+      def self.empty: () -> ModifiersState
+
+      # Every flag tao defines: SHIFT, CONTROL, ALT, and SUPER.
+      # Mirrors bitflags' `all` ([src/public.rs:150-170](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#150-170)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.all.bits # => 2340
+      def self.all: () -> ModifiersState
+      # No flags, the same as ModifiersState.empty: tao derives `Default`,
+      # Rust's value for a type when none is given
+      # ([src/keyboard.rs:109](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#109)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.default == ModifiersState.empty # => true
+      def self.default: () -> ModifiersState
+      # The value for `bits`, or `nil` if any bit is part of no flag. Mirrors
+      # bitflags' `from_bits` ([src/public.rs:176-184](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#176-184)).
+      #
+      # `bits` is an Integer from 0 to 4294967295. One outside that range
+      # raises `RangeError`, and anything that is not an Integer raises
+      # `TypeError`, a Float, a String, and `nil` included
+      # ([the Exceptions section of
+      # Ferro::Tao](rdoc-ref:Ferro::Tao@Exceptions)). The same
+      # holds for
+      # ModifiersState.from_bits_truncate and ModifiersState.from_bits_retain.
+      #
+      # bits
+      # :   Integer, from 0 to 4294967295.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState.from_bits(0x124) == ModifiersState::SHIFT | ModifiersState::CONTROL | ModifiersState::ALT # => true
+      #     ModifiersState.from_bits(0x10000) # => nil
+      #
+      #     ModifiersState.from_bits(-1)
+      #     # raises RangeError: can't convert negative integer to unsigned
+      def self.from_bits: (Integer bits) -> ModifiersState?
+      # The value for `bits`, dropping each bit that is part of no flag. Takes
+      # `bits` as ModifiersState.from_bits does. Mirrors bitflags'
+      # `from_bits_truncate` ([src/public.rs:186-188](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#186-188)).
+      #
+      # bits
+      # :   Integer, from 0 to 4294967295.
+      #
+      #
+      # ### Example
+      #
+      #     ModifiersState.from_bits_truncate(0x10020) == ModifiersState::CONTROL # => true
+      def self.from_bits_truncate: (Integer bits) -> ModifiersState
+      # The value for `bits`, keeping every bit, whether it is part of a flag
+      # or not. Takes `bits` as ModifiersState.from_bits does. Mirrors bitflags'
+      # `from_bits_retain` ([src/public.rs:190-192](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#190-192)).
+      #
+      # bits
+      # :   Integer, from 0 to 4294967295.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState.from_bits_retain(0x10020).bits # => 65568
+      #     ModifiersState.from_bits_retain(0x10020).debug # => "ModifiersState(CONTROL | 0x10000)"
+      def self.from_bits_retain: (Integer bits) -> ModifiersState
+      # Every flag with a name, which is every flag of ModifiersState: the same
+      # as ModifiersState.all. Mirrors bitflags' `Flags::all_named`
+      # ([src/traits.rs:155-165](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#155-165)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.all_named == ModifiersState.all # => true
+      def self.all_named: () -> ModifiersState
+      # An IterDefinedNames, an Enumerator over each flag in FLAGS, in
+      # declaration order, as a pair of its name and its value. Mirrors
+      # bitflags' `Flags::iter_defined_names`, which answers its
+      # `IterDefinedNames`
+      # ([src/traits.rs:243-246](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#243-246), [src/iter.rs:153-182](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#153-182)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.iter_defined_names.first == ["SHIFT", ModifiersState::SHIFT] # => true
+      def self.iter_defined_names: () -> IterDefinedNames
+      # The flag named exactly `name`, the constant's name in capitals,
+      # such as `"SHIFT"`, or `nil` for any other text, `"shift"` and
+      # `""` included. A
+      # `name` that is no String and has no `to_str`, such as a Symbol,
+      # raises `TypeError`
+      # ([the Exceptions section of
+      # Ferro::Tao](rdoc-ref:Ferro::Tao@Exceptions)). Mirrors
+      # bitflags' `from_name` ([src/public.rs:194-226](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#194-226)).
+      #
+      # name
+      # :   String, the flag's name.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState.from_name("SHIFT") == ModifiersState::SHIFT # => true
+      #     ModifiersState.from_name("shift") # => nil
+      #
+      #     ModifiersState.from_name(:SHIFT)
+      #     # raises TypeError: no implicit conversion of Symbol into String
+      def self.from_name: (String name) -> ModifiersState?
+      # The union of every value `iterator` yields: ModifiersState.empty for
+      # none, and each value's bits kept, unknown bits included, so
+      # `ModifiersState.from_iter(flags.iter) == flags` for any `flags`.
+      # `iterator` is any object that answers `each`: an Array, a Set, an
+      # Enumerator, or a ModifiersState, whose #each yields its flags. Raises
+      # `TypeError` for an `iterator` that does not answer `each`, and for a
+      # yielded value that is not a ModifiersState
+      # ([the Exceptions section of
+      # Ferro::Tao](rdoc-ref:Ferro::Tao@Exceptions)).
+      #
+      # Mirrors bitflags' `FromIterator`, which Rust code calls as
+      # `ModifiersState::from_iter(flags)` or reaches through `collect()`: it
+      # starts from `empty` and inserts each value
+      # ([src/public.rs:503-513](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#503-513)).
+      # bitflags' `Extend`, which inserts each value into an existing
+      # `flags` in place, is `flags | ModifiersState.from_iter(list)` here, as
+      # a ModifiersState is frozen
+      # ([src/public.rs:489-500](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#489-500)).
+      #
+      # iterator
+      # :   Enumerable of ModifiersState.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState.from_iter([ModifiersState::CONTROL, ModifiersState::ALT]) == (ModifiersState::CONTROL | ModifiersState::ALT) # => true
+      #     ModifiersState.from_iter([]) == ModifiersState.empty # => true
+      #
+      #     ModifiersState.from_iter([ModifiersState::SHIFT, 0x20])
+      #     # raises TypeError: wrong argument type Integer (expected Ferro::Tao::ModifiersState)
+      def self.from_iter: (Enumerable[ModifiersState] iterator) -> ModifiersState
+
+      # Whether no flag is set. Mirrors bitflags' `is_empty`
+      # ([src/public.rs:228-230](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#228-230)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.empty.is_empty # => true
+      def is_empty: () -> bool
+      # Whether every flag is set. Mirrors bitflags' `is_all`
+      # ([src/public.rs:232-236](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#232-236)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.all.is_all # => true
+      def is_all: () -> bool
+      # The bits set here that are part of a flag, as an Integer. Mirrors
+      # bitflags' `Flags::known_bits` ([src/traits.rs:167-170](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#167-170)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.from_bits_retain(0x10004).known_bits # => 4
+      def known_bits: () -> Integer
+      # The bits set here that are part of no flag, as an Integer. Mirrors
+      # bitflags' `Flags::unknown_bits` ([src/traits.rs:172-175](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#172-175)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.from_bits_retain(0x10004).unknown_bits # => 65536
+      def unknown_bits: () -> Integer
+      # Whether any bit is set that is part of no flag. Mirrors bitflags'
+      # `Flags::contains_unknown_bits` ([src/traits.rs:177-180](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#177-180)).
+      #
+      # ### Example
+      #
+      #     ModifiersState.from_bits_retain(0x10000).contains_unknown_bits # => true
+      def contains_unknown_bits: () -> bool
+      # Whether every flag in `other` is set here. Another class for
+      # `other`, an Integer included, raises `TypeError`, as for each
+      # method of this class that takes another ModifiersState
+      # ([the Exceptions section of
+      # Ferro::Tao](rdoc-ref:Ferro::Tao@Exceptions)). Mirrors
+      # bitflags' `contains` ([src/public.rs:242-244](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#242-244)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Examples
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).contains(ModifiersState::SHIFT) # => true
+      #     ModifiersState::SHIFT.contains(ModifiersState::SHIFT | ModifiersState::ALT) # => false
+      #
+      #     ModifiersState::SHIFT.contains(512)
+      #     # raises TypeError: wrong argument type Integer (expected Ferro::Tao::ModifiersState)
+      def contains: (ModifiersState other) -> bool
+      # Whether any flag in `other` is set here. Mirrors bitflags'
+      # `intersects` ([src/public.rs:238-240](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#238-240)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     ModifiersState::SHIFT.intersects(ModifiersState::SHIFT | ModifiersState::ALT) # => true
+      def intersects: (ModifiersState other) -> bool
+      # The flags set here or in `other`, as a new value. Mirrors bitflags'
+      # `union` ([src/public.rs:270-272](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#270-272)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     ModifiersState::SHIFT.union(ModifiersState::ALT).bits # => 260
+      def union: (ModifiersState other) -> ModifiersState
+      # The same as #union. Mirrors bitflags' `BitOr`, Rust's `|`
+      # ([src/public.rs:393-401](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#393-401)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).bits # => 260
+      def |: (ModifiersState other) -> ModifiersState
+      # The flags set both here and in `other`, as a new value. Mirrors
+      # bitflags' `intersection` ([src/public.rs:266-268](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#266-268)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).intersection(ModifiersState::ALT) == ModifiersState::ALT # => true
+      def intersection: (ModifiersState other) -> ModifiersState
+      # The same as #intersection. Mirrors bitflags' `BitAnd`, Rust's `&`
+      # ([src/public.rs:433-441](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#433-441)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     ((ModifiersState::SHIFT | ModifiersState::ALT) & ModifiersState::ALT) == ModifiersState::ALT # => true
+      def &: (ModifiersState other) -> ModifiersState
+      # The flags set here and not in `other`, as a new value. Mirrors
+      # bitflags' `difference` ([src/public.rs:274-276](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#274-276)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).difference(ModifiersState::ALT) == ModifiersState::SHIFT # => true
+      def difference: (ModifiersState other) -> ModifiersState
+      # The same as #difference. Mirrors bitflags' `Sub`, Rust's `-`
+      # ([src/public.rs:453-464](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#453-464)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     ((ModifiersState::SHIFT | ModifiersState::ALT) - ModifiersState::ALT) == ModifiersState::SHIFT # => true
+      def -: (ModifiersState other) -> ModifiersState
+      # The flags set in exactly one of this value and `other`, as a new
+      # value. Mirrors bitflags' `symmetric_difference` ([src/public.rs:278-280](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#278-280)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).symmetric_difference(ModifiersState::ALT) == ModifiersState::SHIFT # => true
+      def symmetric_difference: (ModifiersState other) -> ModifiersState
+      # The same as #symmetric_difference. Mirrors bitflags' `BitXor`,
+      # Rust's `^` ([src/public.rs:413-421](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#413-421)).
+      #
+      # other
+      # :   ModifiersState.
+      #
+      #
+      # ### Example
+      #
+      #     ((ModifiersState::SHIFT | ModifiersState::ALT) ^ ModifiersState::ALT) == ModifiersState::SHIFT # => true
+      def ^: (ModifiersState other) -> ModifiersState
+      # Every flag not set here, as a new value; bits that are part of no flag
+      # are dropped. Mirrors bitflags' `complement` ([src/public.rs:282-284](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#282-284)).
+      #
+      # ### Example
+      #
+      #     ModifiersState::SHIFT.complement.bits # => 2336
+      def complement: () -> ModifiersState
+      # The same as #complement. Mirrors bitflags' `Not`, Rust's `!flags`
+      # ([src/public.rs:479-487](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#479-487)). Ruby's `!` answers true or false for any object,
+      # so Ruby code writes `~flags`.
+      #
+      # ### Example
+      #
+      #     (~ModifiersState.all).is_empty # => true
+      def ~: () -> ModifiersState
+      # An Iter, an Enumerator over each flag set here, as a ModifiersState of one
+      # flag, in declaration order, then the bits that are part of no flag,
+      # if any, as one more value. Mirrors bitflags' `iter`, which answers
+      # its `Iter` ([src/public.rs:305-311](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#305-311)).
+      #
+      # ### Examples
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).iter.map(&:debug) # => ["ModifiersState(SHIFT)", "ModifiersState(ALT)"]
+      #     ModifiersState.from_bits_retain(0x10004).iter.map(&:bits) # => [4, 65536]
+      def iter: () -> Iter
+      # Yields each value #iter yields; without a block, answers #iter's
+      # Enumerator. Mirrors bitflags' `IntoIterator`, which lets Rust's
+      # `for` loop walk the flags with the same iterator
+      # ([src/public.rs:328-335](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#328-335)).
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).each { |flag| puts flag.debug }
+      #     # prints ModifiersState(ALT)
+      #     # prints ModifiersState(SHIFT)
+      def each: () { (ModifiersState flag) -> void } -> void
+              | () -> Iter
+      # An Enumerator, an IterNames, over each flag set here, in
+      # declaration order, as a pair of its name and its value. Bits that
+      # are part of no flag are left out, and IterNames#remaining holds them
+      # once the pairs run out. Mirrors bitflags' `iter_names`, which
+      # answers its `IterNames`
+      # ([src/public.rs:313-324](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#313-324)).
+      #
+      # ### Examples
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).iter_names.map(&:first) # => ["SHIFT", "ALT"]
+      #
+      #     names = ModifiersState.from_bits_retain(0x10004).iter_names
+      #     names.each { |name, flag| puts name }
+      #     # prints SHIFT
+      #     names.remaining.bits # => 65536
+      def iter_names: () -> IterNames
+      # An IterEqualNames, an Enumerator over the name of each flag whose
+      # bits are exactly this value's, in declaration order: one name for a
+      # value of one flag, and none for a combination. Mirrors bitflags'
+      # `Flags::iter_equal_names`, which answers its `IterEqualNames`
+      # ([src/traits.rs:248-255](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#248-255), [src/iter.rs:184-214](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#184-214)).
+      #
+      # ### Examples
+      #
+      #     ModifiersState::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).iter_equal_names.to_a # => []
+      def iter_equal_names: () -> IterEqualNames
+      # Whether the shift key is pressed: SHIFT is set. Mirrors tao's
+      # `ModifiersState::shift_key`
+      # ([src/keyboard.rs:87-90](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#87-90)).
+      #
+      # ### Example
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::ALT).shift_key # => true
+      def shift_key: () -> bool
+      # Whether the control key is pressed: CONTROL is set. Mirrors tao's
+      # `ModifiersState::control_key`
+      # ([src/keyboard.rs:91-94](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#91-94)).
+      #
+      # ### Example
+      #
+      #     ModifiersState::SHIFT.control_key # => false
+      def control_key: () -> bool
+      # Whether the alt key is pressed: ALT is set. Mirrors tao's
+      # `ModifiersState::alt_key`
+      # ([src/keyboard.rs:95-98](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#95-98)).
+      #
+      # ### Example
+      #
+      #     ModifiersState::ALT.alt_key # => true
+      def alt_key: () -> bool
+      # Whether the super key is pressed: SUPER is set. It is the Windows
+      # key on a PC and Command on a Mac. Mirrors tao's
+      # `ModifiersState::super_key`
+      # ([src/keyboard.rs:99-102](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#99-102)).
+      #
+      # ### Example
+      #
+      #     ModifiersState::SUPER.super_key # => true
+      def super_key: () -> bool
+      # Whether `other` is a ModifiersState with the same bits, as the
+      # `PartialEq` tao derives compares them
+      # ([src/keyboard.rs:109](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#109)). Anything else answers `false`.
+      # tao derives no `Eq` or `Hash`, so `eql?` and `hash` stay Ruby's
+      # identity, and two equal values are two Hash keys.
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState::SHIFT == ModifiersState.from_bits(0x4) # => true
+      #     ModifiersState::SHIFT.eql?(ModifiersState.from_bits(0x4)) # => false
+      #     ModifiersState::SHIFT == 4 # => false
+      def ==: (Object other) -> bool
+      # The value itself. A ModifiersState is frozen, so a copy could not
+      # differ from it, as Ruby answers for an Integer; Object#dup would
+      # make a second, unfrozen object that no Ractor may share. In Rust the
+      # type is `Copy` ([src/keyboard.rs:109](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#109)), and a copy equals
+      # its original.
+      #
+      # ### Example
+      #
+      #     ModifiersState::SHIFT.dup.equal?(ModifiersState::SHIFT) # => true
+      def dup: () -> self
+      # The value itself, as #dup is. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer, since every ModifiersState
+      # is frozen.
+      #
+      # freeze
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
+      #
+      #
+      # ### Examples
+      #
+      #     ModifiersState::SHIFT.clone.equal?(ModifiersState::SHIFT) # => true
+      #
+      #     ModifiersState::SHIFT.clone(freeze: false)
+      #     # raises ArgumentError: can't unfreeze Ferro::Tao::ModifiersState
+      def clone: (?freeze: bool?) -> self
+      # The text Rust prints for the value with `{:?}`, its debugging
+      # format: the flags' names joined by ` | `, such as
+      # `ModifiersState(SHIFT | CONTROL)`, in declaration order, unknown bits in hexadecimal, and
+      # `ModifiersState(0x0)` when empty. `inspect` stays Ruby's. Mirrors the
+      # `Debug` tao derives ([src/keyboard.rs:109](https://docs.rs/crate/tao/0.38.0/source/src/keyboard.rs#109)).
+      #
+      # ### Examples
+      #
+      #     (ModifiersState::SHIFT | ModifiersState::CONTROL).debug # => "ModifiersState(SHIFT | CONTROL)"
+      #     ModifiersState.empty.debug # => "ModifiersState(0x0)"
+      #     ModifiersState.from_bits_retain(0x10004).debug # => "ModifiersState(SHIFT | 0x10000)"
+      def debug: () -> String
+
+      private def bits_of: (Object other) -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

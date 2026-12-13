@@ -24,7 +24,8 @@ It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 `build`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the
 variants of `Event` that need no window, the device events
 ("Device events"), the `dpi` module ("The dpi module"), and of the
-keyboard `KeyCode`, `NativeKeyCode`, and `RawKeyEvent` ("The keyboard").
+keyboard `KeyCode`, `NativeKeyCode`, `RawKeyEvent`, and `ModifiersState`
+("The keyboard").
 `EventLoop#run_return` raises `NotImplementedError` when tao hands it
 `WindowEvent`, `RedrawRequested`, `Opened`, or `DeviceEvent`'s
 `MouseWheel`, since no Ruby class stands for them yet; the exception
@@ -217,6 +218,28 @@ through magnus, so a number its field cannot hold raises magnus's
 `KeyCode::Unidentified`'s quoted `Display`, are written in Ruby, and a
 Rust test in `keyboard.rs` pins them against tao's.
 
+### ModifiersState is ferro-global_hotkey's Modifiers again
+
+tao's `ModifiersState` is a bitflags type, as keyboard-types' `Modifiers`
+is, at the same bitflags release, 2.13.2. So the class has the shape
+ferro-global_hotkey gave `Modifiers`
+([`gems/global_hotkey/docs/contributors/design.md`](../../../global_hotkey/docs/contributors/design.md),
+"`Modifiers::Flag` is a `Data` class"): frozen values, a `Flag` `Data`
+class for `FLAGS`, an `Enumerator` subclass for each of bitflags'
+iterators, and a table in the RDoc for the `&mut self` methods a frozen
+value answers with a new one. A reader who knows one class knows the
+other. Neither gem can load the other's code, since each gem ships alone
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"Builds"), so the code is a second copy.
+
+The derives differ, and so do the classes. keyboard-types derives `Eq`,
+`Hash`, and `Ord`; tao derives only `PartialEq`
+(`src/keyboard.rs:109`). So `ModifiersState` has `==` by its bits and
+keeps Ruby's identity for `eql?` and `hash`, as `translation.md`'s
+equality rows have it, and has no `Comparable`, `max`, or `min`. Two equal
+values are then two Hash keys, which surprises a Rubyist, and a Rust
+program can't use one as a `HashMap` key at all.
+
 ### Where a key arrives as a device event
 
 When GTK connects to an X server, tao's Linux loop starts a thread that
@@ -360,3 +383,7 @@ an `Instant` built again from its time.
   ([ADR 003](../../../../docs/contributors/adr/003.md)).
 - objc2 0.6.5, on macOS only, which tao already locks, for the test of
   the main thread ("Threads").
+- bitflags `=2.13.2`, the version tao locks, as a dev-dependency only. A
+  Rust test reads `ModifiersState`'s flag table through bitflags' `Flags`
+  trait, which tao doesn't re-export, to check `Flag#debug` against
+  bitflags' derived `Debug`.

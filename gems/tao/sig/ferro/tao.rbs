@@ -33,7 +33,8 @@ module Ferro
   #   or exit.
   # - KeyCode names a key by where it sits on the keyboard, NativeKeyCode
   #   by the system's own number for it, and RawKeyEvent is a key going
-  #   down or up as a device reports it.
+  #   down or up as a device reports it. ModifiersState says which of
+  #   Shift, Control, Alt, and Super are held.
   # - Dpi holds positions and sizes in physical and logical pixels, and
   #   converts between them at a scale factor.
   #
