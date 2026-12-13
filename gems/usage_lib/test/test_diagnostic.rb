@@ -189,12 +189,15 @@ class TestDiagnostic < Minitest::Test
     assert_equal "Ferro::UsageLib::Error::UsageErr has no Rust value to answer miette's Diagnostic methods", error.message
   end
 
-  def test_a_tera_error_answers_the_defaults
-    skip "only the Markdown renderer raises a TeraError; Rust tests check the other builds" unless U::FEATURES.include?("markdown")
-    error = assert_raises(E::TeraError) do
-      D::MarkdownRenderer.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, "{{").render_spec
-    end
+  # Only the Markdown renderer raises a TeraError; Rust tests check the
+  # other builds.
+  if U::FEATURES.include?("markdown")
+    def test_a_tera_error_answers_the_defaults
+      error = assert_raises(E::TeraError) do
+        D::MarkdownRenderer.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, "{{").render_spec
+      end
 
-    assert_equal [nil] * 8, METHODS.map { |name| error.public_send(name) }
+      assert_equal [nil] * 8, METHODS.map { |name| error.public_send(name) }
+    end
   end
 end

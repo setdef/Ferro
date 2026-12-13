@@ -100,14 +100,18 @@ class TestStdError < Minitest::Test
   # The native layer cannot ask a value it cannot rebuild, so a TeraError
   # keeps what std's `Error` answered when usage-lib raised it, as it keeps
   # what miette's `Diagnostic` answered.
-  def test_a_raised_tera_error_answers_what_std_answered_when_it_was_raised
-    skip "only the Markdown renderer raises a TeraError; Rust tests check the other builds" unless U::FEATURES.include?("markdown")
-    error = assert_raises(E::UsageErr::TeraError) do
-      U::Docs::Markdown::MarkdownRenderer.new(U::Spec.from_str(%(bin "ex"\n))).with_template(U::Docs::Markdown::MarkdownTemplate::Spec, "{{").render_spec
-    end
+  #
+  # Only the Markdown renderer raises a TeraError; Rust tests check the other
+  # builds.
+  if U::FEATURES.include?("markdown")
+    def test_a_raised_tera_error_answers_what_std_answered_when_it_was_raised
+      error = assert_raises(E::UsageErr::TeraError) do
+        U::Docs::Markdown::MarkdownRenderer.new(U::Spec.from_str(%(bin "ex"\n))).with_template(U::Docs::Markdown::MarkdownTemplate::Spec, "{{").render_spec
+      end
 
-    assert_equal DESCRIPTION, quietly { error.description }
-    assert_nil error.source
+      assert_equal DESCRIPTION, quietly { error.description }
+      assert_nil error.source
+    end
   end
 
   def test_description_answers_the_text_std_gives_where_an_impl_keeps_the_default

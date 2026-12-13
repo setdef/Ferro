@@ -92,15 +92,17 @@ class TestFeatures < Minitest::Test
 
   # With the field `env`, the method `env()` is a class method that takes the
   # receiver, as `run` is (src/spec/choices.rs:26-28 and :86-90).
-  def test_the_env_method_of_choices_is_a_class_method_in_the_build_with_the_field
-    skip "the build lacks unstable_choices_env" unless U::FEATURES.include?("unstable_choices_env")
-    choices = U::SpecChoices.default
+  # The test above shows the build without the field has no such method.
+  if U::FEATURES.include?("unstable_choices_env")
+    def test_the_env_method_of_choices_is_a_class_method_in_the_build_with_the_field
+      choices = U::SpecChoices.default
 
-    assert_nil U::SpecChoices.env(choices)
-    choices.env = "X"
+      assert_nil U::SpecChoices.env(choices)
+      choices.env = "X"
 
-    assert_equal "X", U::SpecChoices.env(choices)
-    assert_raises(TypeError) { U::SpecChoices.env("X") }
+      assert_equal "X", U::SpecChoices.env(choices)
+      assert_raises(TypeError) { U::SpecChoices.env("X") }
+    end
   end
 
   # SPDX-SnippetEnd
