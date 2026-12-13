@@ -190,7 +190,7 @@ class TestDiagnostic < Minitest::Test
   end
 
   def test_a_tera_error_answers_the_defaults
-    skip "TeraError needs cli-help" unless U::FEATURES.include?("markdown")
+    skip "only the Markdown renderer raises a TeraError; Rust tests check the other builds" unless U::FEATURES.include?("markdown")
     error = assert_raises(E::TeraError) do
       D::MarkdownRenderer.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, "{{").render_spec
     end

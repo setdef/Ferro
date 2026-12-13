@@ -101,7 +101,7 @@ class TestStdError < Minitest::Test
   # keeps what std's `Error` answered when usage-lib raised it, as it keeps
   # what miette's `Diagnostic` answered.
   def test_a_raised_tera_error_answers_what_std_answered_when_it_was_raised
-    skip "TeraError needs the markdown feature" unless U::FEATURES.include?("markdown")
+    skip "only the Markdown renderer raises a TeraError; Rust tests check the other builds" unless U::FEATURES.include?("markdown")
     error = assert_raises(E::UsageErr::TeraError) do
       U::Docs::Markdown::MarkdownRenderer.new(U::Spec.from_str(%(bin "ex"\n))).with_template(U::Docs::Markdown::MarkdownTemplate::Spec, "{{").render_spec
     end
