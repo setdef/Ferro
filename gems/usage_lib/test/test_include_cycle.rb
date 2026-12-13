@@ -157,9 +157,6 @@ class TestIncludeCycle < Minitest::Test
     Dir.mktmpdir do |dir|
       a = write(dir, "a.usage.kdl", %(bin "a"\ninclude file="./alias.usage.kdl"\n))
       File.symlink(a, File.join(dir, "alias.usage.kdl"))
-    rescue NotImplementedError, Errno::EPERM
-      skip "this system makes no symlinks"
-    else
       lines = outcomes("parse_file" => "Ferro::UsageLib::Spec.parse_file(#{a.dump})")
 
       assert_refused(lines, ["parse_file"], ["a.usage.kdl"])
