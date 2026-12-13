@@ -74,25 +74,28 @@ class TestLongStrings < Minitest::Test
     true
   end
 
-  # The child's output and status, ended after CHILD_LIMIT seconds. It holds
-  # gigabytes, so it takes the lock that keeps two such children, in any
-  # gem's tests, from running at once (tasks/test_watchdog.rb).
+  # The child's output and status, ended after the longer limit the lock
+  # yields. It holds gigabytes, so it takes the lock that keeps two such
+  # children, in any gem's tests, from running at once
+  # (tasks/test_watchdog.rb), and the load of the machine stretches its
+  # page faults (docs/contributors/design/gate.md, "Tests that hold
+  # gigabytes").
   private def hold_in_child(size, call, kind)
-    TestWatchdog.exclusive_memory { run_child(size, call, kind) }
+    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_child(size, call, kind, limit) }
   end
 
-  private def run_child(size, call, kind)
+  private def run_child(size, call, kind, limit)
     Open3.popen2e(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
       input.close
       reader = Thread.new { output.read.strip }
-      timed_out = !waiter.join(CHILD_LIMIT)
+      timed_out = !waiter.join(limit)
       Process.kill(:KILL, waiter.pid) if timed_out
       # The reader ends at the end of the child's pipe, which its exit or
       # kill closes. popen2e closes the pipe when this block ends, under a
       # reader that has not read to the end, and Ruby reports that
       # reader's IOError, so it is joined on every way out.
       printed = reader.value
-      flunk "#{call} outlived #{CHILD_LIMIT} seconds for #{size} bytes" if timed_out
+      flunk "#{call} outlived #{limit} seconds for #{size} bytes" if timed_out
 
       [printed, waiter.value]
     end
