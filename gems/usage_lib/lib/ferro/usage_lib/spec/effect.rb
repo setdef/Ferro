@@ -38,11 +38,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, SpecCommandEffect) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, SpecCommandEffect) ? other : self
       end
     end
 
