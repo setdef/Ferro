@@ -100,6 +100,7 @@ class Impact
     "tasks/tao_keyboard.rb" => [],
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
+    "tasks/memory_limit.rb" => %w[test],
     "tasks/package.rake" => %w[package:check],
     "tasks/pin_check.rb" => [],
     "tasks/pins.rake" => [],
