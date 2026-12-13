@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
+### Fixed
+
+- `max` and `min` on `Date`, `Month`, `OffsetDateTime`, `PlainDateTime`, `SignedDuration`, `Time`, `Timestamp`, `UtcDateTime`, and `UtcOffset` answer for a value of any class, as the crate's `Ord::max` and `Ord::min` do, where they raised `TypeError` when the receiver was an instance of a subclass and the argument was a plain value of the class, or an instance of another subclass. An argument of another type still raises `TypeError`.
+
 ## [0.6.3] - 2026-12-11
 
 ### Added

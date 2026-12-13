@@ -340,11 +340,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, OffsetDateTime) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, OffsetDateTime) ? other : self
       end
 
       def to_time

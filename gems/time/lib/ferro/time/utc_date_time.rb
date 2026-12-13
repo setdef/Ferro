@@ -316,11 +316,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, UtcDateTime) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, UtcDateTime) ? other : self
       end
 
       def to_time

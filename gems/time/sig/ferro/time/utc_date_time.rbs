@@ -880,7 +880,7 @@ module Ferro
       #     later = Ferro::Time::UtcDateTime.from_unix_timestamp(1)
       #     earlier.max(later).equal?(later) # => true
       #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::UtcDateTime)
-      def max: (self other) -> self
+      def max: (UtcDateTime other) -> UtcDateTime
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
       # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
@@ -900,7 +900,7 @@ module Ferro
       #     later = Ferro::Time::UtcDateTime.from_unix_timestamp(1)
       #     earlier.min(later).equal?(earlier) # => true
       #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::UtcDateTime)
-      def min: (self other) -> self
+      def min: (UtcDateTime other) -> UtcDateTime
       # This instant as Ruby's ::Time, in UTC: time's
       # `From<UtcDateTime> for SystemTime`, with Ruby's ::Time
       # standing for `SystemTime`, which has no offset. Where std panics

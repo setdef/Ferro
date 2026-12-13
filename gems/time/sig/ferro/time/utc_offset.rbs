@@ -377,7 +377,7 @@ module Ferro
       #     later = Ferro::Time::UtcOffset.from_hms(2, 0, 0)
       #     earlier.max(later).equal?(later) # => true
       #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::UtcOffset)
-      def max: (self other) -> self
+      def max: (UtcOffset other) -> UtcOffset
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
       # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
@@ -397,7 +397,7 @@ module Ferro
       #     later = Ferro::Time::UtcOffset.from_hms(2, 0, 0)
       #     earlier.min(later).equal?(earlier) # => true
       #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::UtcOffset)
-      def min: (self other) -> self
+      def min: (UtcOffset other) -> UtcOffset
       # The value as Rust's `{}` prints it, the crate's `Display`.
       #
       # ### Example

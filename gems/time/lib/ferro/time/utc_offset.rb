@@ -116,11 +116,11 @@ module Ferro
       end
 
       def max(other)
-        Ordering.greater?(self, other) ? self : other
+        Ordering.greater?(self, other, UtcOffset) ? self : other
       end
 
       def min(other)
-        Ordering.greater?(self, other) ? other : self
+        Ordering.greater?(self, other, UtcOffset) ? other : self
       end
 
       def to_s

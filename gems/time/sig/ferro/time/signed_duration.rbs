@@ -829,7 +829,7 @@ module Ferro
       #     later = Ferro::Time::Duration.seconds(2)
       #     earlier.max(later).equal?(later) # => true
       #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::SignedDuration)
-      def max: (self other) -> self
+      def max: (SignedDuration other) -> SignedDuration
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
       # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
@@ -849,7 +849,7 @@ module Ferro
       #     later = Ferro::Time::Duration.seconds(2)
       #     earlier.min(later).equal?(earlier) # => true
       #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::SignedDuration)
-      def min: (self other) -> self
+      def min: (SignedDuration other) -> SignedDuration
       # The value as Rust's `{}` prints it, the crate's `Display`. Without a
       # `precision` it is the exact, full-precision form, Rust's `{}`. With one
       # it is the concise form, Rust's `{:.3}`: the largest unit the duration

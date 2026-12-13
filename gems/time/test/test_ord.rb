@@ -65,6 +65,46 @@ class TestOrd < Minitest::Test
     end
   end
 
+  # A lower and a higher value of each type, as lambdas that make one on the
+  # class they are given, so that a subclass makes the instances. Month is a
+  # closed enum, which a subclass makes only through its private `new`.
+  SUBCLASS_CASES = {
+    T::Date => [
+      -> (k) { k.from_calendar_date(2019, Month::January, 1) },
+      -> (k) { k.from_calendar_date(2019, Month::January, 2) },
+    ],
+    T::Month => [-> (k) { k.__send__(:new, 3, :March) }, -> (k) { k.__send__(:new, 4, :April) }],
+    T::OffsetDateTime => [-> (k) { k.from_unix_timestamp(0) }, -> (k) { k.from_unix_timestamp(1) }],
+    T::PlainDateTime => [
+      -> (k) { k.new(T::Date.from_calendar_date(2019, Month::January, 1), T::Time::MIDNIGHT) },
+      -> (k) { k.new(T::Date.from_calendar_date(2019, Month::January, 1), T::Time.from_hms(0, 0, 1)) },
+    ],
+    T::SignedDuration => [-> (k) { k.seconds(1) }, -> (k) { k.seconds(2) }],
+    T::Time => [-> (k) { k.from_hms(1, 2, 3) }, -> (k) { k.from_hms(1, 2, 4) }],
+    T::Timestamp => [-> (k) { k.new(1, 5) }, -> (k) { k.new(1, 6) }],
+    T::UtcDateTime => [-> (k) { k.from_unix_timestamp(0) }, -> (k) { k.from_unix_timestamp(1) }],
+    T::UtcOffset => [-> (k) { k.from_hms(1, 0, 0) }, -> (k) { k.from_hms(2, 0, 0) }],
+  }.freeze
+
+  # An instance of a subclass is still time's type, and `Ord::max` and
+  # `Ord::min` take any value of it.
+  SUBCLASS_CASES.each do |type, (low, high)|
+    label = type.name.split("::").last.downcase
+
+    define_method(:"test_#{label}_answers_max_and_min_for_a_value_of_any_class") do
+      base_low = low.call(type)
+      sub_low = low.call(Class.new(type))
+      sub_high = high.call(Class.new(type))
+
+      assert_same sub_high, sub_high.max(base_low)
+      assert_same base_low, sub_high.min(base_low)
+      assert_same sub_high, base_low.max(sub_high)
+      assert_same base_low, base_low.min(sub_high)
+      assert_same sub_high, sub_low.max(sub_high)
+      assert_same sub_low, sub_high.min(sub_low)
+    end
+  end
+
   # time 0.3.55 src/offset_date_time.rs:43-63: values compare as instants, so
   # 12:00 at +00:00 and 13:00 at +01:00 are equal though they differ.
   def test_offset_date_times_equal_across_offsets_answer_as_ord_does

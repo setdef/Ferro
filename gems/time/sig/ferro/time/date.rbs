@@ -891,7 +891,7 @@ module Ferro
       #     later = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 2)
       #     earlier.max(later).equal?(later) # => true
       #     first.max(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Date)
-      def max: (self other) -> self
+      def max: (Date other) -> Date
       # The lesser of the receiver and `other` by #<=>, as `Ord::min`
       # answers it: one of the two objects, not a copy. On a tie it answers
       # the receiver, where Ruby's `[a, b].min` answers `a`. Raises `TypeError`
@@ -911,7 +911,7 @@ module Ferro
       #     later = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 2)
       #     earlier.min(later).equal?(earlier) # => true
       #     first.min(1) # raises TypeError: wrong argument type Integer (expected Ferro::Time::Date)
-      def min: (self other) -> self
+      def min: (Date other) -> Date
       # The date as Rust's `{}` prints it, the crate's `Display`: the year,
       # month, and day.
       #

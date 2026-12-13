@@ -58,12 +58,12 @@ module Ferro
 
         def max(other)
           Ferro::Time::Unit.__send__(:same_type!, self, other)
-          Ordering.greater?(self, other) ? self : other
+          Ordering.greater?(self, other, Unit) ? self : other
         end
 
         def min(other)
           Ferro::Time::Unit.__send__(:same_type!, self, other)
-          Ordering.greater?(self, other) ? other : self
+          Ordering.greater?(self, other, Unit) ? other : self
         end
 
         def eql?(other)
