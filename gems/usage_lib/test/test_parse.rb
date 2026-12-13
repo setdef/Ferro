@@ -219,6 +219,31 @@ class TestParse < Minitest::Test
     assert_empty output.errors
   end
 
+  # usage-lib 7.6.0 ignores the text after "=" for a flag that takes no value
+  # and lacks bool_value (src/parse.rs:2265-2310), so the gem binds "--help=1"
+  # as it does "--help" (setdef/Ferro#297).
+  def test_a_value_attached_to_a_flag_that_takes_none_is_dropped
+    spec = spec(%(bin "ex"\nflag "--help"\nflag "--version"\n))
+
+    [%w[--help=1 help], %w[--version=x version]].each do |word, name|
+      output = U::Parser.new(spec).with_env({}).parse(%w[ex] + [word])
+
+      assert_equal({ name => "Bool(true)" }, named(output.flags).transform_values(&:debug))
+    end
+  end
+
+  # usage-lib 7.6.0 words the conflict of an argument as one of a flag, and
+  # pushes it once per entry of the argument's conflicts
+  # (src/parse.rs:3326-3334; setdef/Ferro#298).
+  def test_an_arguments_conflict_is_worded_as_a_flags_and_repeats_with_its_selector
+    once = %(cmd "list" {\n flag "--help"\n arg "[FILE]..." conflicts="--help"\n})
+    twice = %(cmd "list" {\n flag "--help"\n arg "[FILE]..." { conflicts "--help" "--help" }\n})
+    words = %w[list a.kdl --help]
+
+    assert_equal ["Invalid flag `FILE`: conflicts with --help"], mistakes(once, words).map(&:message)
+    assert_equal ["Invalid flag `FILE`: conflicts with --help"] * 2, mistakes(twice, words).map(&:message)
+  end
+
   # usage answers --help with the page only with cli-help, and with the
   # word "help" without it (src/parse.rs:4681-4730).
   def test_help_raises_its_page
