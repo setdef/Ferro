@@ -20,7 +20,9 @@ module Ferro
     # optional group that did not match. Rust's `HashMap` has no order; the
     # Hash lists the groups in the order of the component's
     # Component#group_name_list. Unnamed groups are named `"0"`, `"1"`, and
-    # so on. Two results are `==` when their fields are, and `eql?` and
+    # so on. A name that has no capture, which a pattern whose components
+    # were built by hand can have, is not a key, as in the crate's result.
+    # Two results are `==` when their fields are, and `eql?` and
     # `hash` are Ruby's identity. Mirrors the crate's
     # `UrlPatternComponentResult`
     # ([src/lib.rs:633-640](https://docs.rs/crate/urlpattern/0.6.0/source/src/lib.rs#633-640)).

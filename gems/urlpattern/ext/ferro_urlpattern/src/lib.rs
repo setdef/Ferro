@@ -1122,14 +1122,18 @@ fn exec_on<R: RegExp>(
         found.iter().zip(names).map(|(each, names)| {
             let groups = collect_array(
                 ruby,
-                names.iter().map(|name| {
-                    let value = each.groups.get(name).cloned().flatten();
-                    ary![
-                        ruby;
-                        name.as_str().into_value_with(ruby),
-                        value.into_value_with(ruby)
-                    ]
-                    .as_value()
+                // The crate zips the names with the captures, so a name past
+                // the last capture has no key in its `groups`.
+                names.iter().filter_map(|name| {
+                    let value = each.groups.get(name)?.clone();
+                    Some(
+                        ary![
+                            ruby;
+                            name.as_str().into_value_with(ruby),
+                            value.into_value_with(ruby)
+                        ]
+                        .as_value(),
+                    )
                 }),
             );
             ary![ruby; each.input.as_str().into_value_with(ruby), groups.as_value()].as_value()

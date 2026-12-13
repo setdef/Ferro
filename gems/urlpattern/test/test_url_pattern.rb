@@ -50,6 +50,18 @@ class TestUrlPattern < Minitest::Test
     assert_equal pattern.pathname.group_name_list, groups.keys
   end
 
+  # The crate zips the component's names with the captures, so a name that
+  # has no capture has no key (src/component.rs:79-91).
+  def test_a_name_without_a_capture_has_no_key_in_the_groups
+    literal = pattern(pathname: "/a")
+    named = literal.with(pathname: literal.pathname.with(group_name_list: ["id"]))
+    captured = pattern(pathname: "/:a")
+    extra = captured.with(pathname: captured.pathname.with(group_name_list: %w[a b]))
+
+    assert_empty named.exec(init_input(pathname: "/a")).pathname.groups
+    assert_equal({ "a" => "x" }, extra.exec(init_input(pathname: "/x")).pathname.groups)
+  end
+
   def test_issue26_a_trailing_dot_after_a_name_parses
     assert_equal "/:foo.", Pattern.pathname(pattern(pathname: "/:foo."))
   end
