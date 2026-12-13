@@ -18,14 +18,15 @@ class TestValues < Minitest::Test
   DeviceId = Ferro::Tao::DeviceId
   DeviceEvent = Ferro::Tao::DeviceEvent
   ElementState = Ferro::Tao::ElementState
+  MouseScrollDelta = Ferro::Tao::MouseScrollDelta
   Native = Ferro::Tao.const_get(:Native)
 
   # What tao hands the loop for a device event, as the native layer gives
   # it (ext/ferro_tao/src/raw.rs, device_event).
   private def device_event(name, first: 0.0, second: 0.0, number: 0, state: nil, text: nil, key: nil,
-    debug: name.to_s
+    debug: name.to_s, delta: nil
   )
-    DeviceEvent.__send__(:from_native, [name, first, second, number, state, text, key, debug])
+    DeviceEvent.__send__(:from_native, [name, first, second, number, state, text, key, debug, delta])
   end
 
   def test_control_flows_compare_by_variant_and_field
@@ -173,8 +174,45 @@ class TestValues < Minitest::Test
       assert_equal 9, code
     end
 
+    wheel = device_event(:MouseWheel, delta: [:LineDelta, 0.0, 1.0], debug: "MouseWheel { delta: LineDelta(0.0, 1.0) }")
+    assert_equal Ferro::Tao::MouseScrollDelta::LineDelta.new(0.0, 1.0), wheel.delta
+    assert_equal "MouseWheel { delta: LineDelta(0.0, 1.0) }", wheel.debug
+    pixels = device_event(:MouseWheel, delta: [:PixelDelta, 2.0, -3.5])
+    assert_equal Ferro::Tao::Dpi::PhysicalPosition.new(2.0, -3.5), pixels.delta.to_a.first
+
     assert_raises(ArgumentError) { device_event(:Key) }
     assert_raises(ArgumentError) { device_event(:MouseWheel) }
+    assert_raises(ArgumentError) { device_event(:MouseWheel, delta: [:PageDelta, 0.0, 0.0]) }
+  end
+
+  # tao 0.38.0 src/event.rs:1005-1023: Copy and PartialEq, an f32 pair or
+  # a PhysicalPosition<f64>, and variants a caller builds.
+  def test_a_mouse_scroll_delta_holds_f32_lines_or_f64_pixels
+    lines = MouseScrollDelta::LineDelta.new(0.1, -1.0)
+
+    assert_equal [0.10000000149011612, -1.0], lines.to_a
+    assert_equal "LineDelta(0.1, -1.0)", lines.debug
+    assert_equal lines, MouseScrollDelta::LineDelta.new(0.1, -1.0)
+    refute lines.eql?(MouseScrollDelta::LineDelta.new(0.1, -1.0))
+    assert_same lines, lines.dup
+    assert_same lines, lines.clone
+    assert_raises(ArgumentError) { lines.clone(freeze: false) }
+    assert_equal Float::INFINITY, MouseScrollDelta::LineDelta.new(1e40, 0.0).to_a.first
+    error = assert_raises(TypeError) { MouseScrollDelta::LineDelta.new(1, 0.0) }
+    assert_equal "wrong argument type Integer (expected Float)", error.message
+    case lines
+    in MouseScrollDelta::LineDelta[_, y] then assert_equal(-1.0, y)
+    end
+
+    position = Ferro::Tao::Dpi::PhysicalPosition.new(0.0, 12.5)
+    pixels = MouseScrollDelta::PixelDelta.new(position)
+    assert_equal "PixelDelta(PhysicalPosition { x: 0.0, y: 12.5 })", pixels.debug
+    assert_equal [position], pixels.deconstruct
+    refute_equal pixels, lines
+    assert_kind_of MouseScrollDelta, pixels
+    assert_predicate pixels, :frozen?
+    assert_raises(TypeError) { MouseScrollDelta::PixelDelta.new(Ferro::Tao::Dpi::PhysicalPosition.new(0, 12)) }
+    assert_raises(TypeError) { MouseScrollDelta::PixelDelta.new([0.0, 12.5]) }
   end
 
   # tao 0.38.0 src/event.rs:764: a tuple variant that is not

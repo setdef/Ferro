@@ -35,11 +35,11 @@ module Ferro
   #   by the system's own number for it, and RawKeyEvent is a key going
   #   down or up as a device reports it. ModifiersState says which of
   #   Shift, Control, Alt, and Super are held.
+  # - MouseScrollDelta is how far a wheel or a touchpad scrolled.
   # - Dpi holds positions and sizes in physical and logical pixels, and
   #   converts between them at a scale factor.
   #
-  # tao's windows, their events, and the device events for a mouse wheel
-  # are not bound yet.
+  # tao's windows and their events are not bound yet.
   #
   # ### Threads and the GVL
   #

@@ -13,6 +13,8 @@ module Ferro
       def self.key_code_from_scancode: (Integer scancode) -> KeyCode::raw
       def self.native_key_code_debug: (Symbol name, Integer code) -> String
       def self.u32: (Integer value) -> Integer
+      def self.f32: (Float value) -> Float
+      def self.line_delta_debug: (Float x, Float y) -> String
       def self.modifiers_state_debug: (Integer bits) -> String
       def self.modifiers_state_from_name: (String name) -> Integer?
       def self.modifiers_state_flag_debug: (String name, Integer bits) -> String

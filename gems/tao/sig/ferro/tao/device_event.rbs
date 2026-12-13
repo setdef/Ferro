@@ -38,10 +38,8 @@ module Ferro
     # keyboard attached, so a loop's first turn there has them.
     #
     # ferro-tao binds tao's device events a part at a time. The variants of
-    # this release are `Added`, `Removed`, `MouseMotion`, `Motion`,
-    # `Button`, `Key`, and `Text`. tao's `MouseWheel` is not bound yet:
-    # when tao hands the loop one, the loop ends, and EventLoop#run_return
-    # raises `NotImplementedError` naming it.
+    # this release are all of tao 0.38.0's: `Added`, `Removed`,
+    # `MouseMotion`, `MouseWheel`, `Motion`, `Button`, `Key`, and `Text`.
     #
     # Each value is frozen and compares with `==` by variant and fields, as
     # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
@@ -105,6 +103,24 @@ module Ferro
         #
         #     x, y = motion.delta
         def delta: () -> [Float, Float]
+      end
+
+      # Physical scroll event.
+      #
+      # ### Example
+      #
+      #     case event
+      #     in Ferro::Tao::DeviceEvent::MouseWheel(delta: Ferro::Tao::MouseScrollDelta::LineDelta[_, lines]) then lines
+      #     end
+      class MouseWheel
+        include Record[{ delta: MouseScrollDelta }]
+
+        # How far the wheel or the touchpad scrolled, a MouseScrollDelta.
+        #
+        # ### Example
+        #
+        #     wheel.delta.debug # => "LineDelta(0.0, 1.0)"
+        def delta: () -> MouseScrollDelta
       end
 
       # Motion on some analog axis. This event will be reported for all

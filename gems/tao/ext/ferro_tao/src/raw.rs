@@ -17,7 +17,9 @@
 use std::time::{Duration, Instant};
 
 use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
-use tao::event::{DeviceEvent, DeviceId, ElementState, Event, RawKeyEvent, StartCause};
+use tao::event::{
+    DeviceEvent, DeviceId, ElementState, Event, MouseScrollDelta, RawKeyEvent, StartCause,
+};
 use tao::event_loop::ControlFlow;
 
 use crate::device::NativeDeviceId;
@@ -130,6 +132,38 @@ fn not_bound(ruby: &Ruby, item: &str) -> Error {
     )
 }
 
+/// A `MouseScrollDelta` (tao 0.38.0 `src/event.rs:1005-1023`), as its
+/// variant's name and its two amounts, or `NotImplementedError` for a
+/// variant a later tao adds, since the enum is `#[non_exhaustive]`.
+fn mouse_scroll_delta(ruby: &Ruby, delta: MouseScrollDelta) -> Result<Value, Error> {
+    match delta {
+        MouseScrollDelta::LineDelta(x, y) => Ok(tagged(
+            ruby,
+            "LineDelta",
+            &[ruby.into_value(x), ruby.into_value(y)],
+        )),
+        MouseScrollDelta::PixelDelta(position) => Ok(tagged(
+            ruby,
+            "PixelDelta",
+            &[ruby.into_value(position.x), ruby.into_value(position.y)],
+        )),
+        _ => Err(not_bound(ruby, "MouseScrollDelta variant")),
+    }
+}
+
+/// `Native.f32`: `value` rounded to an `f32`, as magnus converts a Float
+/// to one (magnus 0.9.4 `src/try_convert.rs:181-186`), and widened back.
+const fn f32_of(value: f32) -> f32 {
+    value
+}
+
+/// `Native.line_delta_debug`: tao's derived `Debug` text of
+/// `MouseScrollDelta::LineDelta(x, y)`, which prints each `f32` as Rust
+/// does.
+fn line_delta_debug(x: f32, y: f32) -> String {
+    format!("{:?}", MouseScrollDelta::LineDelta(x, y))
+}
+
 /// An `ElementState` (tao 0.38.0 `src/event.rs:985-992`), as its
 /// variant's name.
 fn element_state(ruby: &Ruby, state: ElementState) -> Value {
@@ -149,11 +183,11 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
     let nil = ruby.qnil().as_value();
     let debug = ruby.str_new(&format!("{event:?}")).as_value();
     let (name, fields) = match event {
-        DeviceEvent::Added => ("Added", [zero, zero, none, nil, nil, nil, debug]),
-        DeviceEvent::Removed => ("Removed", [zero, zero, none, nil, nil, nil, debug]),
+        DeviceEvent::Added => ("Added", [zero, zero, none, nil, nil, nil, debug, nil]),
+        DeviceEvent::Removed => ("Removed", [zero, zero, none, nil, nil, nil, debug, nil]),
         DeviceEvent::MouseMotion { delta: (x, y), .. } => (
             "MouseMotion",
-            [float(*x), float(*y), none, nil, nil, nil, debug],
+            [float(*x), float(*y), none, nil, nil, nil, debug, nil],
         ),
         DeviceEvent::Motion { axis, value, .. } => (
             "Motion",
@@ -165,6 +199,7 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
                 nil,
                 nil,
                 debug,
+                nil,
             ],
         ),
         DeviceEvent::Button { button, state, .. } => (
@@ -177,6 +212,7 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
                 nil,
                 nil,
                 debug,
+                nil,
             ],
         ),
         DeviceEvent::Text { codepoint, .. } => (
@@ -189,9 +225,22 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
                 ruby.str_new(&codepoint.to_string()).as_value(),
                 nil,
                 debug,
+                nil,
             ],
         ),
-        DeviceEvent::MouseWheel { .. } => return Err(not_bound(ruby, "DeviceEvent::MouseWheel")),
+        DeviceEvent::MouseWheel { delta, .. } => (
+            "MouseWheel",
+            [
+                zero,
+                zero,
+                none,
+                nil,
+                nil,
+                nil,
+                debug,
+                mouse_scroll_delta(ruby, *delta)?,
+            ],
+        ),
         DeviceEvent::Key(RawKeyEvent {
             physical_key,
             state,
@@ -200,7 +249,10 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
             // Pushing onto a new Array of our own cannot fail: it is not frozen.
             let _ = key.push(keyboard::key_code(ruby, *physical_key)?);
             let _ = key.push(element_state(ruby, *state));
-            ("Key", [zero, zero, none, nil, nil, key.as_value(), debug])
+            (
+                "Key",
+                [zero, zero, none, nil, nil, key.as_value(), debug, nil],
+            )
         }
         _ => return Err(not_bound(ruby, "DeviceEvent variant")),
     };
@@ -308,12 +360,30 @@ pub fn define(native: magnus::RModule) -> Result<(), Error> {
         "control_flow_debug",
         magnus::function!(control_flow_debug, 1),
     )?;
+    native.define_singleton_method("f32", magnus::function!(f32_of, 1))?;
+    native.define_singleton_method("line_delta_debug", magnus::function!(line_delta_debug, 2))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{offset, INSTANT_ADDING};
+    use super::{line_delta_debug, offset, INSTANT_ADDING};
+
+    /// The texts `lib/ferro/tao/mouse_scroll_delta.rb` builds in Ruby, and
+    /// the `f32` text `line_delta_debug` writes, are tao's.
+    #[test]
+    fn the_mouse_scroll_delta_texts_are_taos() {
+        use tao::dpi::PhysicalPosition;
+        use tao::event::MouseScrollDelta;
+        assert_eq!(line_delta_debug(0.1, -1.0), "LineDelta(0.1, -1.0)");
+        assert_eq!(
+            format!(
+                "{:?}",
+                MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 12.5))
+            ),
+            "PixelDelta(PhysicalPosition { x: 0.0, y: 12.5 })"
+        );
+    }
     use std::time::{Duration, Instant};
 
     #[test]

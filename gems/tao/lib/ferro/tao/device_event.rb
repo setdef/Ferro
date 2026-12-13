@@ -8,6 +8,7 @@
 require_relative "internal/variants"
 require_relative "element_state"
 require_relative "raw_key_event"
+require_relative "mouse_scroll_delta"
 
 module Ferro
   module Tao
@@ -25,6 +26,14 @@ module Ferro
         def delta
           x, y = @fields.fetch(:delta)
           [x, y]
+        end
+      end
+
+      class MouseWheel
+        include Record
+
+        def delta
+          @fields.fetch(:delta)
         end
       end
 
@@ -94,12 +103,13 @@ module Ferro
       end
 
       def self.from_native(raw) # :nodoc:
-        name, first, second, number, state, text, key, debug = raw
+        name, first, second, number, state, text, key, debug, delta = raw
         debug = debug.freeze
         case name
         when :Added then Added
         when :Removed then Removed
         when :MouseMotion then MouseMotion.__send__(:new, { delta: [first, second].freeze }, debug)
+        when :MouseWheel then MouseWheel.__send__(:new, { delta: MouseScrollDelta.__send__(:from_native, delta) }, debug)
         when :Motion then Motion.__send__(:new, { axis: number, value: first }, debug)
         when :Button then Button.__send__(:new, { button: number, state: ElementState.__send__(:from_native, state) }, debug)
         when :Text then Text.__send__(:new, { codepoint: text.to_s.freeze }, debug)

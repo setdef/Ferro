@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Tao
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2014-2021 The winit contributors
+    # SPDX-SnippetCopyrightText: 2021-2023 Tauri Programme within The Commons Conservancy
+    # SPDX-SnippetComment: MouseScrollDelta's docs from tao 0.38.0 src/event.rs:1005-1023
+    #++
+
+    # How far a mouse wheel or a touchpad scrolled: in lines, or in pixels.
+    #
+    # A mouse wheel turns in notches, and a touchpad slides by any amount,
+    # so one number can't say how far a scroll went. tao says which kind
+    # of amount it has: LineDelta for lines or rows, and PixelDelta for
+    # pixels, where the device and the system can give them. A program
+    # that scrolls a view matches on the variant and scrolls by lines or
+    # by pixels.
+    #
+    # Describes a difference in the mouse scroll wheel state.
+    #
+    # Each value is frozen and compares with `==` by variant and fields, as
+    # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's
+    # identity, since tao derives no `Hash` for it. tao derives `Copy`, so
+    # `dup` and `clone` answer the value itself. DeviceEvent::MouseWheel
+    # holds one.
+    #
+    # tao's [`MouseScrollDelta`](https://docs.rs/tao/0.38.0/tao/event/enum.MouseScrollDelta.html)
+    # ([src/event.rs:1005-1023](https://docs.rs/crate/tao/0.38.0/source/src/event.rs#1005-1023)).
+    #
+    # ### Example
+    #
+    #     include Ferro::Tao
+    #     case delta
+    #     in MouseScrollDelta::LineDelta[x, y] then scroll_lines(x, y)
+    #     in MouseScrollDelta::PixelDelta[position] then scroll_pixels(position.x, position.y)
+    #     end
+    module MouseScrollDelta
+      # Amount in lines or rows to scroll in the horizontal and vertical
+      # directions.
+      #
+      # Positive values indicate movement forward (away from the user) or
+      # rightwards.
+      #
+      # tao holds each amount as an `f32`, so `new` rounds a Float to the
+      # nearest `f32`, as Rust's `as f32` does, and the value holds that
+      # number as a Float.
+      #
+      # ### Examples
+      #
+      #     delta = Ferro::Tao::MouseScrollDelta::LineDelta.new(0.0, -1.0)
+      #     delta.to_a # => [0.0, -1.0]
+      #     delta.debug # => "LineDelta(0.0, -1.0)"
+      #     Ferro::Tao::MouseScrollDelta::LineDelta.new(0.1, 0.0).to_a # => [0.10000000149011612, 0.0]
+      class LineDelta
+        include Variants::Fields[[Float, Float]]
+        include MouseScrollDelta
+
+        # The variant holding `x` and `y`.
+        #
+        # x
+        # :   Float, lines to scroll rightwards.
+        #
+        # y
+        # :   Float, lines to scroll forward.
+        #
+        # A value that isn't a Float raises `TypeError`, as Rust doesn't
+        # compile an `f32` field from an integer.
+        def initialize: (Float x, Float y) -> void
+
+        # The two amounts, for pattern matching, as Rust's
+        # `LineDelta(x, y)` pattern reads them.
+        #
+        # ### Example
+        #
+        #     delta.deconstruct # => [0.0, -1.0]
+        def deconstruct: () -> [Float, Float]
+
+        # The two amounts, in an Array.
+        #
+        # ### Example
+        #
+        #     x, y = delta.to_a
+        def to_a: () -> [Float, Float]
+
+        # Whether `other` is a LineDelta with equal amounts, as tao's
+        # derived `PartialEq` compares.
+        #
+        # ### Example
+        #
+        #     delta == Ferro::Tao::MouseScrollDelta::LineDelta.new(0.0, -1.0) # => true
+        def ==: (Object other) -> bool
+
+        # tao's derived `Debug` text, with each amount as Rust prints an
+        # `f32`.
+        #
+        # ### Example
+        #
+        #     delta.debug # => "LineDelta(0.0, -1.0)"
+        def debug: () -> String
+      end
+
+      # Amount in pixels to scroll in the horizontal and vertical
+      # direction.
+      #
+      # Scroll events are expressed as a PixelDelta if supported by the
+      # device (eg. a touchpad) and platform.
+      #
+      # It holds a Dpi::PhysicalPosition of Floats, tao's
+      # `PhysicalPosition<f64>`.
+      #
+      # ### Example
+      #
+      #     delta = Ferro::Tao::MouseScrollDelta::PixelDelta.new(Ferro::Tao::Dpi::PhysicalPosition.new(0.0, 12.5))
+      #     delta.to_a.first.y # => 12.5
+      #     delta.debug # => "PixelDelta(PhysicalPosition { x: 0.0, y: 12.5 })"
+      class PixelDelta
+        include Variants::Fields[[Dpi::PhysicalPosition]]
+        include MouseScrollDelta
+
+        # The variant holding `position`.
+        #
+        # position
+        # :   Dpi::PhysicalPosition of Floats. Anything else, a position
+        #     of Integers included, raises `TypeError`.
+        def initialize: (Dpi::PhysicalPosition position) -> void
+
+        # The position, for pattern matching, as Rust's
+        # `PixelDelta(position)` pattern reads it.
+        #
+        # ### Example
+        #
+        #     delta.deconstruct.first.x # => 0.0
+        def deconstruct: () -> [Dpi::PhysicalPosition]
+
+        # The position, in an Array.
+        #
+        # ### Example
+        #
+        #     position, = delta.to_a
+        def to_a: () -> [Dpi::PhysicalPosition]
+
+        # Whether `other` is a PixelDelta with an equal position, as tao's
+        # derived `PartialEq` compares.
+        #
+        # ### Example
+        #
+        #     delta == delta.dup # => true
+        def ==: (Object other) -> bool
+
+        # tao's derived `Debug` text, with the position's.
+        #
+        # ### Example
+        #
+        #     delta.debug # => "PixelDelta(PhysicalPosition { x: 0.0, y: 12.5 })"
+        def debug: () -> String
+      end
+
+      # The value itself: tao derives `Copy`, and a frozen copy could not
+      # differ from it.
+      #
+      # ### Example
+      #
+      #     delta.dup.equal?(delta) # => true
+      def dup: () -> self
+
+      # The value itself, as #dup is. `clone(freeze: false)` raises
+      # `ArgumentError`.
+      #
+      # freeze
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
+      #
+      #
+      # ### Example
+      #
+      #     delta.clone.equal?(delta) # => true
+      def clone: (?freeze: bool?) -> self
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

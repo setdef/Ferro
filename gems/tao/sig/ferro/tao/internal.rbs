@@ -180,6 +180,14 @@ module Ferro
       private def self.from_native: (raw raw) -> KeyCode
     end
 
+    module MouseScrollDelta
+      # The tagged Array the native layer gives for a scroll: the variant's
+      # name and its two amounts, a PixelDelta's position's included.
+      type raw = [Symbol, Float, Float]
+
+      private def self.from_native: (raw raw) -> MouseScrollDelta
+    end
+
     module DeviceEvent
       class Value
         include Variants::Unit
@@ -193,7 +201,7 @@ module Ferro
       # tao's `Debug` text taken when tao hands it over, and only tao builds
       # one, so the module makes each variant's `new` private.
       # What a struct variant's field can hold.
-      type field = Float | Integer | String | ElementState | [Float, Float]
+      type field = Float | Integer | String | ElementState | [Float, Float] | MouseScrollDelta
 
       module Record[T < Hash[Symbol, field]]
         include Variants::Fields[T]
@@ -214,6 +222,10 @@ module Ferro
         private def self.new: ({ delta: [Float, Float] } fields, String debug) -> instance
       end
 
+      class MouseWheel
+        private def self.new: ({ delta: MouseScrollDelta } fields, String debug) -> instance
+      end
+
       class Motion
         private def self.new: ({ axis: Integer, value: Float } fields, String debug) -> instance
       end
@@ -228,9 +240,10 @@ module Ferro
 
       # The tagged Array the native layer gives for a device event: its
       # name, two Floats, an Integer, an ElementState's name, a character,
-      # a RawKeyEvent's key code and state, and tao's `Debug` text, as
-      # `[:Motion, value, 0.0, axis, nil, nil, nil, text]`.
-      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, [KeyCode::raw, Symbol]?, String]
+      # a RawKeyEvent's key code and state, tao's `Debug` text, and a
+      # MouseScrollDelta's, as `[:Motion, value, 0.0, axis, nil, nil, nil,
+      # text, nil]`.
+      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, [KeyCode::raw, Symbol]?, String, MouseScrollDelta::raw?]
 
       private def self.from_native: (raw raw) -> DeviceEvent
       private def self.raw_key_event: ([KeyCode::raw, Symbol] raw) -> RawKeyEvent

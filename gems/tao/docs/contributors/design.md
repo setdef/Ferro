@@ -25,11 +25,10 @@ It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 variants of `Event` that need no window, the device events
 ("Device events"), the `dpi` module ("The dpi module"), and of the
 keyboard `KeyCode`, `NativeKeyCode`, `RawKeyEvent`, and `ModifiersState`
-("The keyboard").
-`EventLoop#run_return` raises `NotImplementedError` when tao hands it
-`WindowEvent`, `RedrawRequested`, `Opened`, or `DeviceEvent`'s
-`MouseWheel`, since no Ruby class stands for them yet; the exception
-ends the loop as any other from the block does.
+("The keyboard"), and `MouseScrollDelta`. `EventLoop#run_return` raises
+`NotImplementedError` when tao hands it `WindowEvent`,
+`RedrawRequested`, or `Opened`, since no Ruby class stands for them
+yet; the exception ends the loop as any other from the block does.
 
 ## Device events
 
@@ -48,8 +47,8 @@ got four `Added` in its first turn.
 So the event-loop slice binds `Event::DeviceEvent`, `DeviceId`,
 `ElementState`, and the variants of `DeviceEvent` that need no other
 type: `Added`, `Removed`, `MouseMotion`, `Motion`, `Button`, and `Text`;
-`Key` came with the keyboard ("The keyboard"), and `MouseWheel` waits
-for `MouseScrollDelta`. These lost:
+`Key` came with the keyboard ("The keyboard"), and `MouseWheel` with
+`MouseScrollDelta`. These lost:
 
 - **`set_device_event_filter` with `DeviceEventFilter::Always`, called
   by a program, or by the tests, before `run_return`.** The filter is a
@@ -75,6 +74,17 @@ tao function is undefined behavior, and no method of the gem passes a
 text, taken when tao hands them over, as `StartCause`'s do, since Rust
 formats an `f64` differently from Ruby, and nothing outside tao can build them
 again.
+
+`MouseScrollDelta::LineDelta` holds two `f32`s, the only `f32` fields
+of tao's events. Its `new` takes Floats and rounds each to an `f32`, as
+magnus converts one (magnus 0.9.4 `src/try_convert.rs:181-186`), so the
+value holds what a Rust `LineDelta` holds, and `==` and `debug` agree
+with Rust's for a value Ruby built and one tao handed over. An Integer
+raises `TypeError`, as the dpi module refuses one where its pixel type is
+a float, since Rust doesn't compile an integer into an `f32` field.
+Keeping the Float unrounded lost: `LineDelta.new(0.1, 0.0)` would then
+differ from the same delta handed over by tao, and its `debug` would
+print digits no `f32` holds.
 
 tao's Cargo features are not yet sorted into built in, dropped, and
 offered ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)),
