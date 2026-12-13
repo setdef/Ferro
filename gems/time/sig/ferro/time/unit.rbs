@@ -42,6 +42,16 @@ module Ferro
     # `debug` leaves `N` out, as Rust's `{:?}` prints it, the crate's `Debug`,
     # derived (generated from the type's definition); `inspect` shows it.
     #
+    # A unit answers `max` and `min` against a unit of the same kind and `N`,
+    # as `Ord::max` and `Ord::min` do. Two such units are equal, so `max`
+    # answers `other` and `min` the receiver, one of the two objects, where
+    # `[a, b].max` answers `a`. Any other unit, a variant of Unit::Unit, and
+    # any other value raise `TypeError`, though `<` and `<=>` compare some of
+    # them: in Rust each unit is a separate type for each `N`, and `Ord::max`
+    # takes only `Self`, so `Unit::Second.max(Unit::Minute)` raises where
+    # `Unit::Second < Unit::Minute` is `true`
+    # ([time-core src/unit.rs:25](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#25)).
+    #
     # ### Examples
     #
     #     unit = Ferro::Time::Unit
@@ -53,6 +63,12 @@ module Ferro
     #     unit::Second[60] < unit::Minute[60] # => true
     #     unit::Second[60] == unit::Second # => false
     #     unit::Second[60].respond_to?(:per) # => false
+    #
+    #     first = unit::Second[60]
+    #     second = unit::Second[60]
+    #     first.max(second).equal?(second) # => true
+    #     first.min(second).equal?(first) # => true
+    #     unit::Second.max(unit::Minute) # raises TypeError: wrong argument type Minute (expected Second)
     module Unit
       type side = [bool, Integer, Integer]
 
