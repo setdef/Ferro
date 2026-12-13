@@ -255,21 +255,27 @@ class TestImageData < Minitest::Test
     true
   end
 
-  # The child's output, ended after a minute. It holds gigabytes, so it takes
-  # the lock that keeps two such children, in any gem's tests, from running at
-  # once (tasks/test_watchdog.rb).
+  # How long a child may run before it is killed, in seconds, before the
+  # lock's allowance: well under the watchdog's limit.
+  CHILD_LIMIT = 40
+
+  # The child's output, ended after the longer limit the lock yields. It
+  # holds gigabytes, so it takes the lock that keeps two such children, in
+  # any gem's tests, from running at once (tasks/test_watchdog.rb), and the
+  # load of the machine stretches its page faults
+  # (docs/contributors/design/gate.md, "Tests that hold gigabytes").
   private def copy_in_child(size, kind, program = CHILD)
-    TestWatchdog.exclusive_memory { run_copy_child(size, kind, program) }
+    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_copy_child(size, kind, program, limit) }
   end
 
-  private def run_copy_child(size, kind, program)
+  private def run_copy_child(size, kind, program, limit)
     lib = File.expand_path("../lib", __dir__)
     Open3.popen2e(RbConfig.ruby, "-I", lib, "-e", program, size.to_s, kind) do |input, output, waiter|
       input.close
-      Timeout.timeout(60) { [output.read.strip, waiter.value] }
+      Timeout.timeout(limit) { [output.read.strip, waiter.value] }
     rescue Timeout::Error
       Process.kill(:KILL, waiter.pid)
-      flunk "the child outlived a minute for #{size} bytes"
+      flunk "the child outlived #{limit} seconds for #{size} bytes"
     end
   end
 

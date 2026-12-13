@@ -135,24 +135,30 @@ class TestWindows < Minitest::Test
     end
   RUBY
 
-  # The child's output and exit status, ended after a minute. A child can
-  # hold gigabytes, so it takes the lock that keeps two such children, in any
-  # gem's tests, from running at once (tasks/test_watchdog.rb).
+  # How long a child may run before it is killed, in seconds, before the
+  # lock's allowance: well under the watchdog's limit.
+  CHILD_LIMIT = 40
+
+  # The child's output and exit status, ended after the longer limit the
+  # lock yields. A child can hold gigabytes, so it takes the lock that keeps
+  # two such children, in any gem's tests, from running at once
+  # (tasks/test_watchdog.rb), and the load of the machine stretches its page
+  # faults (docs/contributors/design/gate.md, "Tests that hold gigabytes").
   private def run_child(*sizes)
-    TestWatchdog.exclusive_memory { run_child_unlocked(*sizes) }
+    TestWatchdog.exclusive_memory(CHILD_LIMIT) { |limit| run_child_unlocked(limit, *sizes) }
   end
 
-  private def run_child_unlocked(*sizes)
+  private def run_child_unlocked(limit, *sizes)
     Dir.mktmpdir("ferro-arboard-child") do |dir|
       script = File.join(dir, "child.rb")
       File.write(script, CHILD)
       lib = File.expand_path("../../lib", __dir__)
       Open3.popen2e(RbConfig.ruby, "-I", lib, script, *sizes.map(&:to_s)) do |input, output, waiter|
         input.close
-        Timeout.timeout(60) { [output.read.strip, waiter.value] }
+        Timeout.timeout(limit) { [output.read.strip, waiter.value] }
       rescue Timeout::Error
         Process.kill(:KILL, waiter.pid)
-        flunk "the child outlived a minute for #{sizes.inspect}"
+        flunk "the child outlived #{limit} seconds for #{sizes.inspect}"
       end
     end
   end
