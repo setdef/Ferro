@@ -284,7 +284,9 @@ module Ferro
   #     ImageData.new without all three fields, a path holding a NUL byte
   #     in the list given to Set#file_list (`path name contains null
   #     byte`), or `clone(freeze: false)` on a LinuxClipboardKind, which is
-  #     always frozen.
+  #     always frozen. Also a read whose text or image is longer than a
+  #     Ruby String can be, which is `2**31` bytes or more on Windows with
+  #     Ruby 4.0 (`string sizes too big`, as `String#<<` raises for one).
   #
   # NoMethodError
   # :   An option of another system, such as SetExtLinux#wait on macOS.
@@ -295,8 +297,17 @@ module Ferro
   #     first. A Get, Set, or Clear cannot be sent at all, frozen clipboard or
   #     not, since the crate's builders are not `Clone`.
   #
-  # Every class here is a StandardError, so a bare `rescue` catches each of
-  # them. Rescue the narrowest class your code can act on.
+  # NoMemoryError
+  # :   Memory ran out for a copy the gem makes of your data or for you:
+  #     ImageData.new's copy of bytes it cannot keep, ImageData#debug's
+  #     text, a write's copy of its text, HTML, image, or paths, or the
+  #     String or Array a read returns. The message is Ruby's, `failed to
+  #     allocate memory`, as for Ruby's own copies, and the clipboard keeps
+  #     what it held.
+  #
+  # Every class here but NoMemoryError is a StandardError, so a bare
+  # `rescue` catches each of them; `rescue NoMemoryError` catches that one.
+  # Rescue the narrowest class your code can act on.
   #
   # ### Rescuing the right class
   #

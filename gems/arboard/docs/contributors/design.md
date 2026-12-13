@@ -154,6 +154,41 @@ system's turn in the child, or making the lock aware of the fork, would
 make one step of something macOS does not support less likely to hang,
 while arboard, AppKit, and CoreFoundation stay unsafe there.
 
+## Running out of memory
+
+Every copy between a Ruby String and Rust goes through `memory.rs`,
+whose comments say how each one raises `NoMemoryError`. Three other
+designs lost:
+
+- **Patching the vendored magnus** so that `str_new` and
+  `str_from_slice` run under `rb_protect` would fix every String magnus
+  makes, in every gem that carries the patch, for a cost per String that
+  nobody has measured. The extension wraps its own calls instead
+  (setdef/Ferro#488 tracks magnus).
+- **Copying into Rust and catching the failure** cannot work: Rust's
+  allocator aborts, and `catch_unwind` catches only a panic that unwinds.
+  So a copy whose result is a Ruby String never passes through a Rust
+  buffer, and a buffer Rust must own, which arboard takes, is reserved
+  with `try_reserve_exact`.
+- **Formatting `ImageData#debug` with `format!`** and copying the text
+  into Ruby would hold the text twice, about eight bytes for each pixel
+  byte, the first copy in a Rust buffer that aborts. The appender gathers
+  arboard's `Debug` output in a buffer on the stack and hands Ruby 8 KiB
+  at a time, since `Debug` calls `write_str` about twice for each pixel
+  byte, and a call into Ruby under `rb_protect` for each would be about 16
+  million of them for 1920 by 1080 pixels.
+
+arboard's own allocations, such as the PNG it encodes for `Set#image`,
+still abort when memory runs out: they are the crate's, and a Rust caller
+meets them the same way.
+
+`test/test_out_of_memory.rb` and `test/desktop/test_out_of_memory.rb`
+run each copy in a child that `MemoryLimit` (`tasks/memory_limit.rb`)
+holds to what it uses plus half the copy. The copies a read makes of what
+arboard returns have no such test, since arboard allocates the text or
+pixels first, and a limit that lets arboard finish and fails the copy
+would depend on how much arboard allocates on each system.
+
 ## Dependencies and Cargo features
 
 arboard 3.7.0 declares six features (`Cargo.toml:32-45`), sorted by

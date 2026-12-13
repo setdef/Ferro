@@ -239,6 +239,9 @@ module Ferro
       # and return what the clipboard held before or raise
       # Error::ContentNotAvailable ([the Platform behavior section of
       # Ferro::Arboard::Clipboard](rdoc-ref:Ferro::Arboard::Clipboard@Platform+behavior)).
+      # The String is a copy of the text the crate read, so for a moment the
+      # read holds the text twice, and when memory runs out for the copy,
+      # this raises `NoMemoryError`.
       #
       # This waits for the program that owns the clipboard, with Ruby's
       # global VM lock released, so other threads run meanwhile. On X11 the
@@ -287,8 +290,11 @@ module Ferro
       # `EncodingError` ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
-      # The crate copies the text once, so the time grows with its size: 10
-      # MB takes milliseconds. On Linux your process then serves the text to
+      # The gem copies the text for the crate, and the crate copies it once
+      # more, so the time grows with its size: 10 MB takes milliseconds.
+      # Each copy takes as much memory as the text, and when memory runs out
+      # for the gem's, this raises `NoMemoryError` and the clipboard keeps
+      # what it held. On Linux your process then serves the text to
       # each program that pastes it, and through Wayland's protocol (a build
       # with `wayland-data-control`, FEATURES) this can return before the
       # compositor has the text, so a read right after it can miss it ([the
@@ -320,8 +326,9 @@ module Ferro
       # returns `nil`.
       #
       # Both arguments are required: pass `nil` as `alt_text` for no plain
-      # text. Each takes what #set_text takes, and raises as it does. The
-      # crate raises only if neither could be stored.
+      # text. Each takes what #set_text takes, costs what it costs, and
+      # raises as it does, `NoMemoryError` included. The crate raises only
+      # if neither could be stored.
       #
       # What a read gets back differs by system. On macOS, Get#html returns
       # `html` inside `<html>`, `<head>`, and `<body>` tags, which the crate
@@ -377,7 +384,10 @@ module Ferro
       # The crate decodes the system's format into pixels: a TIFF on macOS, a
       # PNG on Linux, and a PNG or a bitmap on Windows. Decoding takes time
       # and memory that grow with the image: a 1920 by 1080 image takes
-      # milliseconds and a String of about 8 MB. On Linux the read also waits
+      # milliseconds and a String of about 8 MB. The String is a copy of the
+      # pixels the crate decoded, so for a moment the read holds them twice,
+      # and when memory runs out for the copy, this raises `NoMemoryError`.
+      # On Linux the read also waits
       # for the program that owns the clipboard, as #get_text does. The same
       # as `get.image` (Get#image).
       #
@@ -403,7 +413,10 @@ module Ferro
       # The crate stores it as an NSImage on macOS, as a PNG under the
       # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
       # Windows. Encoding takes time that grows with the image: up to tens
-      # of milliseconds for 1920 by 1080 pixels on Linux.
+      # of milliseconds for 1920 by 1080 pixels on Linux. Before the crate
+      # encodes the image, the gem copies its bytes, about 8 MB for 1920 by
+      # 1080 pixels, and when memory runs out for that copy, this raises
+      # `NoMemoryError` and the clipboard keeps what it held.
       #
       # An image whose bytes do not fit its size raises
       # Error::ConversionFailure: on every system, one with a width or

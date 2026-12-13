@@ -119,7 +119,8 @@ module Ferro
       # the copy frozen, so a later change to your String never reaches the
       # image, and the image's bytes are binary, as the crate's are; the copy
       # takes time and memory in proportion to the bytes, about 8 MB for 1920
-      # by 1080 pixels. Pass a frozen binary plain String, as
+      # by 1080 pixels, and raises `NoMemoryError` when memory runs out for
+      # it, as Ruby's own copy does. Pass a frozen binary plain String, as
       # `[...].pack("C*").freeze` or `bytes.b.freeze` makes one, to keep one
       # copy. `with` builds its image the same way.
       #
@@ -193,7 +194,10 @@ module Ferro
       # crate's `usize` could not hold it
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The text grows
-      # with the image: about four characters for each byte.
+      # with the image: about four characters for each byte, so about 32 MB
+      # for 1920 by 1080 pixels. It reads the bytes where the image holds
+      # them, without a copy, and raises `NoMemoryError` when memory runs out
+      # for the text.
       #
       # Mirrors the crate's derived `Debug`
       # ([src/common.rs:126](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#126)).

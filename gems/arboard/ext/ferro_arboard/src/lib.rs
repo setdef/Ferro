@@ -12,13 +12,15 @@
 //! Beside it, the private module `Ferro::Arboard::Native` formats arboard's
 //! `Debug` texts, so Ruby's `debug` methods cannot drift from the crate.
 //!
-//! Two rules hold for every method:
+//! Three rules hold for every method:
 //!
 //! - An `arboard::Error` raises the matching `Ferro::Arboard::Error`
 //!   subclass with the crate's `Display` text.
 //! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
 //!   `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into arboard
 //!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead.
+//! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
+//!   every copy between a Ruby String and Rust goes through `memory.rs`.
 
 #[cfg(all(
     unix,
@@ -27,6 +29,7 @@
 mod background_drop;
 mod gvl;
 mod lock;
+mod memory;
 #[cfg(all(
     unix,
     not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
@@ -39,6 +42,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use magnus::rb_sys::AsRawValue;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RArray, RClass, RModule,
     RString, Ruby, Symbol, Value,
@@ -310,7 +314,7 @@ fn deadline(now: std::time::Instant, remaining: f64) -> Result<std::time::Instan
     not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
 ))]
 mod platform {
-    use super::{deadline, unavailable, Error, Ruby, SetArgs, Symbol, Value};
+    use super::{deadline, unavailable, Error, RString, Ruby, SetArgs, Symbol, Value};
     use arboard::{ClearExtLinux, GetExtLinux, LinuxClipboardKind, SetExtLinux};
     use magnus::value::ReprValue;
     use magnus::TryConvert;
@@ -367,8 +371,8 @@ mod platform {
 
     /// `LinuxClipboardKind#debug`: the `Debug` arboard derives for it
     /// (`src/platform/linux/mod.rs:104`), formatted by Rust.
-    pub fn linux_clipboard_kind_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-        kind(ruby, name).map(|selection| super::debug_text(&selection))
+    pub fn linux_clipboard_kind_debug(ruby: &Ruby, name: Symbol) -> Result<RString, Error> {
+        crate::memory::debug_str(ruby, &kind(ruby, name)?)
     }
 
     /// `LinuxClipboardKind#to_i`: the variant's integer value, the number
@@ -625,18 +629,16 @@ mod platform {
     }
 }
 
-/// `value`'s `Debug` text, as `{:?}` formats it.
-fn debug_text(value: &impl std::fmt::Debug) -> String {
-    format!("{value:?}")
-}
-
 /// The `arboard::Error` variant `name`, with `description` for `Unknown`.
 /// Ruby's error classes send only their own names.
 fn arboard_error(
     ruby: &Ruby,
     name: Symbol,
-    description: Option<String>,
+    description: Option<RString>,
 ) -> Result<arboard::Error, Error> {
+    let description = description
+        .map(|text| memory::owned_text(ruby, text))
+        .transpose()?;
     match name.name()?.as_ref() {
         "ContentNotAvailable" => Ok(arboard::Error::ContentNotAvailable),
         "ClipboardNotSupported" => Ok(arboard::Error::ClipboardNotSupported),
@@ -654,8 +656,8 @@ fn arboard_error(
 
 /// `Error#debug` for the variant `name`: arboard's hand-written `Debug`
 /// (`src/common.rs:69-90`), formatted by Rust.
-fn error_debug(ruby: &Ruby, name: Symbol, description: Option<String>) -> Result<String, Error> {
-    arboard_error(ruby, name, description).map(|error| debug_text(&error))
+fn error_debug(ruby: &Ruby, name: Symbol, description: Option<RString>) -> Result<RString, Error> {
+    memory::debug_str(ruby, &arboard_error(ruby, name, description)?)
 }
 
 /// What the three methods of std's `Error` answer for `error`, each error
@@ -680,7 +682,7 @@ fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option
 fn error_std(
     ruby: &Ruby,
     name: Option<Symbol>,
-    description: Option<String>,
+    description: Option<RString>,
 ) -> Result<RArray, Error> {
     let error = match name {
         None => arboard::Error::ContentNotAvailable,
@@ -695,22 +697,45 @@ fn error_std(
             format!("arboard's Error answered an error the gem has no Ruby value for: {held}"),
         ));
     }
-    Ok(ruby.ary_new_from_values(&[
-        ruby.str_new(&description).as_value(),
-        ruby.qnil().as_value(),
-        ruby.qnil().as_value(),
-    ]))
+    let description = memory::utf8_str(ruby, &description)?;
+    memory::array(
+        ruby,
+        &[
+            description.as_value(),
+            ruby.qnil().as_value(),
+            ruby.qnil().as_value(),
+        ],
+    )
 }
 
 /// `ImageData#debug`: the `Debug` arboard derives for `ImageData`
-/// (`src/common.rs:126`), formatted by Rust over the same fields.
-fn image_data_debug(width: usize, height: usize, bytes: RString) -> String {
-    let bytes = bytes.to_bytes();
-    debug_text(&arboard::ImageData {
-        width,
-        height,
-        bytes: Cow::Borrowed(&bytes),
-    })
+/// (`src/common.rs:126`), formatted by Rust over the same fields, as Ruby
+/// grows the text (`memory::debug_str`).
+fn image_data_debug(
+    ruby: &Ruby,
+    width: usize,
+    height: usize,
+    bytes: RString,
+) -> Result<RString, Error> {
+    let raw = bytes.as_raw();
+    // SAFETY: magnus asks that Ruby neither free nor change `bytes` while
+    // the slice lives (`RString::as_slice`, magnus 0.9.4
+    // `src/r_string.rs:714-742`). While Rust formats, Ruby only appends to
+    // the text, which doesn't run Ruby code, and a GC an append starts neither
+    // frees nor moves `bytes`, whose VALUE `raw` keeps on this frame's stack
+    // until the guard below (`memory::binary_copy` cites Ruby's source).
+    #[allow(unsafe_code)]
+    let pixels = unsafe { bytes.as_slice() };
+    let text = memory::debug_str(
+        ruby,
+        &arboard::ImageData {
+            width,
+            height,
+            bytes: Cow::Borrowed(pixels),
+        },
+    );
+    rb_sys::rb_gc_guard!(raw);
+    text
 }
 
 /// `ImageData`'s bytes: a new binary String with the bytes of `bytes`, for
@@ -726,22 +751,22 @@ fn image_data_debug(width: usize, height: usize, bytes: RString) -> String {
 /// `rb_str_new` sizes its buffer with `rb_xmalloc_mul_add_mul` in `size_t`
 /// (`str_enc_new`, `string.c:1099-1143` at fa7fcd4952, `:1071-1115` at
 /// v4.0.10), so it copies any length.
-fn binary_copy(ruby: &Ruby, bytes: RString) -> RString {
-    ruby.str_from_slice(&bytes.to_bytes())
+fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
+    memory::binary_copy(ruby, bytes)
 }
 
 /// A path from Ruby, byte for byte, as Unix allows.
 #[cfg(unix)]
-fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
+fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
     use std::os::unix::ffi::OsStringExt;
-    let bytes = RString::try_convert(path)?.to_bytes().to_vec();
+    let bytes = memory::owned_bytes(ruby, RString::try_convert(path)?)?;
     Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
 }
 
 /// A path from Ruby, which Windows takes as UTF-8.
 #[cfg(not(unix))]
-fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
-    String::try_convert(path).map(PathBuf::from)
+fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
+    memory::owned_text(ruby, RString::try_convert(path)?).map(PathBuf::from)
 }
 
 /// What Ruby calls to wake a thread opening a clipboard without the GVL:
@@ -888,9 +913,10 @@ impl Clipboard {
         ruby: &Ruby,
         rb_self: &Self,
         selection: Option<Symbol>,
-    ) -> Result<String, Error> {
+    ) -> Result<RString, Error> {
         let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, |clipboard| options.get(clipboard).text())
+        let text = rb_self.with(ruby, |clipboard| options.get(clipboard).text())?;
+        memory::utf8_str(ruby, &text)
     }
 
     /// `Get#html`: arboard's `Get::html` (`src/lib.rs:204-207`).
@@ -898,9 +924,10 @@ impl Clipboard {
         ruby: &Ruby,
         rb_self: &Self,
         selection: Option<Symbol>,
-    ) -> Result<String, Error> {
+    ) -> Result<RString, Error> {
         let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, |clipboard| options.get(clipboard).html())
+        let html = rb_self.with(ruby, |clipboard| options.get(clipboard).html())?;
+        memory::utf8_str(ruby, &html)
     }
 
     /// `Get#image`: arboard's `Get::image` (`src/lib.rs:193-202`), as
@@ -912,7 +939,8 @@ impl Clipboard {
     ) -> Result<(usize, usize, RString), Error> {
         let options = platform::get_options(ruby, selection)?;
         let image = rb_self.with(ruby, |clipboard| options.get(clipboard).image())?;
-        Ok((image.width, image.height, ruby.str_from_slice(&image.bytes)))
+        let bytes = memory::binary_str(ruby, &image.bytes)?;
+        Ok((image.width, image.height, bytes))
     }
 
     /// `Get#file_list`: arboard's `Get::file_list` (`src/lib.rs:209-212`). The
@@ -926,13 +954,11 @@ impl Clipboard {
         ruby: &Ruby,
         rb_self: &Self,
         selection: Option<Symbol>,
-    ) -> Result<Vec<String>, Error> {
+    ) -> Result<RArray, Error> {
         let options = platform::get_options(ruby, selection)?;
         let paths = rb_self.with(ruby, |clipboard| options.get(clipboard).file_list())?;
-        Ok(paths
-            .iter()
-            .map(|path| path.to_string_lossy().into_owned())
-            .collect())
+        let texts: Vec<Cow<'_, str>> = paths.iter().map(|path| path.to_string_lossy()).collect();
+        memory::utf8_array(ruby, &texts)
     }
 
     /// `Clear#default`, or `ClearExtLinux#clipboard` with a selection
@@ -946,10 +972,11 @@ impl Clipboard {
     fn native_set_text(
         ruby: &Ruby,
         rb_self: &Self,
-        text: String,
+        text: RString,
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
+        let text = memory::owned_text(ruby, text)?;
         rb_self.write(ruby, options, move |set| set.text(text))
     }
 
@@ -957,17 +984,21 @@ impl Clipboard {
     fn native_set_html(
         ruby: &Ruby,
         rb_self: &Self,
-        html: String,
-        alt_text: Option<String>,
+        html: RString,
+        alt_text: Option<RString>,
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
+        let html = memory::owned_text(ruby, html)?;
+        let alt_text = alt_text
+            .map(|text| memory::owned_text(ruby, text))
+            .transpose()?;
         rb_self.write(ruby, options, move |set| set.html(html, alt_text))
     }
 
     /// `Set#image`: arboard's `Set::image` (`src/lib.rs:248-258`), after
     /// refusing a shape this platform's arboard would panic on
-    /// (`arboard_can_draw`).
+    /// (`arboard_can_draw`), before it copies the bytes.
     fn native_set_image(
         ruby: &Ruby,
         rb_self: &Self,
@@ -977,13 +1008,13 @@ impl Clipboard {
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
-        let bytes = bytes.to_bytes();
         if !arboard_can_draw(bytes.len(), width, height) {
             return Err(raise(
                 ruby,
                 &Failure::Arboard(arboard::Error::ConversionFailure),
             ));
         }
+        let bytes = memory::owned_bytes(ruby, bytes)?;
         rb_self.write(ruby, options, move |set| {
             set.image(arboard::ImageData {
                 width,
@@ -1003,7 +1034,7 @@ impl Clipboard {
         let options = platform::set_options(ruby, args)?;
         let paths = paths
             .into_iter()
-            .map(path_from_ruby)
+            .map(|path| path_from_ruby(ruby, path))
             .collect::<Result<Vec<_>, _>>()?;
         rb_self.write(ruby, options, move |set| set.file_list(&paths))
     }
@@ -1042,12 +1073,13 @@ const FEATURES: [(&str, bool); 1] = [(
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
 /// `Ferro::Arboard::FEATURES`.
-fn features() -> Vec<&'static str> {
-    FEATURES
+fn features(ruby: &Ruby) -> Result<RArray, Error> {
+    let built: Vec<&str> = FEATURES
         .iter()
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
-        .collect()
+        .collect();
+    memory::utf8_array(ruby, &built)
 }
 
 /// Has Ruby wait, as its VM is destroyed, for every clipboard still
@@ -1192,8 +1224,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture, class_and_message, deadline, debug_text, dibv5_takes,
-        is_drawable_by_core_graphics, panic_message, png_encoder_takes, std_answers, Failure,
+        capture, class_and_message, deadline, dibv5_takes, is_drawable_by_core_graphics,
+        panic_message, png_encoder_takes, std_answers, Failure,
     };
     use std::borrow::Cow;
     use std::panic::{self, AssertUnwindSafe};
@@ -1497,8 +1529,7 @@ mod tests {
             ),
         ];
         for (error, text) in cases {
-            assert_eq!(debug_text(&error), text);
-            assert_eq!(debug_text(&error), format!("{error:?}"));
+            assert_eq!(format!("{error:?}"), text);
         }
     }
 
@@ -1511,10 +1542,9 @@ mod tests {
             bytes: Cow::Borrowed(&bytes),
         };
         assert_eq!(
-            debug_text(&image),
+            format!("{image:?}"),
             "ImageData { width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255] }"
         );
-        assert_eq!(debug_text(&image), format!("{image:?}"));
     }
 
     #[cfg(all(
@@ -1524,9 +1554,9 @@ mod tests {
     #[test]
     fn linux_clipboard_kind_debug_is_arboards_derived_debug() {
         use arboard::LinuxClipboardKind;
-        assert_eq!(debug_text(&LinuxClipboardKind::Clipboard), "Clipboard");
-        assert_eq!(debug_text(&LinuxClipboardKind::Primary), "Primary");
-        assert_eq!(debug_text(&LinuxClipboardKind::Secondary), "Secondary");
+        assert_eq!(format!("{:?}", LinuxClipboardKind::Clipboard), "Clipboard");
+        assert_eq!(format!("{:?}", LinuxClipboardKind::Primary), "Primary");
+        assert_eq!(format!("{:?}", LinuxClipboardKind::Secondary), "Secondary");
     }
 
     /// `LinuxClipboardKind#to_i` answers what `as u8` gives for each

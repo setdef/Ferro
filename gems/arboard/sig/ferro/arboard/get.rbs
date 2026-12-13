@@ -92,7 +92,9 @@ module Ferro
       # for the program that owns the clipboard, with Ruby's global VM lock
       # released. Clipboard#get_text says how long on each system, what it
       # returns after HTML or a file list, and that through Wayland's
-      # protocol a read right after a write can miss the write.
+      # protocol a read right after a write can miss the write. The String
+      # is a copy of the text the crate read, and when memory runs out for
+      # it, this raises `NoMemoryError`.
       #
       # Mirrors the crate's `Get::text`
       # ([src/lib.rs:188-191](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#188-191)).
@@ -112,8 +114,9 @@ module Ferro
       # one with no image, raises Error::ContentNotAvailable, and a used Get
       # raises `IOError` ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
-      # Decoding costs time and memory that grow with the image, as
-      # Clipboard#get_image says.
+      # Decoding costs time and memory that grow with the image, and the
+      # copy of the pixels may raise `NoMemoryError`, as Clipboard#get_image
+      # says.
       #
       # Mirrors the crate's `Get::image`
       # ([src/lib.rs:193-202](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#193-202)).
@@ -143,7 +146,9 @@ module Ferro
       # A used Get raises `IOError`
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). So to read HTML
-      # that may not be there, on every system, rescue Error.
+      # that may not be there, on every system, rescue Error. The String is
+      # a copy of the HTML the crate read, and when memory runs out for it,
+      # this raises `NoMemoryError`.
       #
       # On macOS the HTML that Set#html wrote comes back inside the
       # `<html>`, `<head>`, and `<body>` tags it adds there. On Windows the
@@ -181,7 +186,8 @@ module Ferro
       # puts there, and returns their absolute paths as Strings.
       #
       # Raises Error::ContentNotAvailable when the clipboard holds no file
-      # list, and `IOError` when this Get was used
+      # list, `IOError` when this Get was used, and `NoMemoryError` when
+      # memory runs out for the Array or a path's String
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)).
       #

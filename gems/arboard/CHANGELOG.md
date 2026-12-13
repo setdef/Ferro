@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
+### Fixed
+
+- A copy the gem makes of your data raises `NoMemoryError` when memory runs out, as Ruby's own copies do, where it ended the process: `ImageData.new`'s copy of bytes it cannot keep, the text of `ImageData#debug`, and the copy a write makes of its text, HTML, image, or paths before the crate sees them. The clipboard keeps what it held.
+- On Windows with Ruby 4.0, a read whose text or image is `2**31` bytes or more raises `ArgumentError` ("string sizes too big"), where it raised another message or returned a String of the wrong length.
+
 ## [0.8.3] - 2026-12-11
 
 ### Fixed

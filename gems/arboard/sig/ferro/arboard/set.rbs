@@ -104,9 +104,10 @@ module Ferro
       # `EncodingError`, and a used Set raises `IOError`
       # ([the Exceptions section of
       # Ferro::Arboard](rdoc-ref:Ferro::Arboard@Exceptions)). The write takes
-      # time that grows with the text, as Clipboard#set_text says, which
-      # also says why, through Wayland's protocol, a read right after it can
-      # miss the text.
+      # time and memory that grow with the text, and raises `NoMemoryError`
+      # when memory runs out for the gem's copy of it, as Clipboard#set_text
+      # says, which also says why, through Wayland's protocol, a read right
+      # after it can miss the text.
       #
       # Mirrors the crate's `Set::text`
       # ([src/lib.rs:227-232](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#227-232)).
@@ -128,8 +129,9 @@ module Ferro
       # programs that paste no HTML get, or `nil` for none, and returns
       # `nil`.
       #
-      # Each argument takes what #text takes, and raises as it does. The
-      # crate raises only if neither could be stored.
+      # Each argument takes what #text takes, costs what it costs, and
+      # raises as it does, `NoMemoryError` included. The crate raises only if
+      # neither could be stored.
       #
       # On macOS the crate wraps `html` in `<html>`, `<head>`, and `<body>`
       # tags with a UTF-8 `meta` tag, since some programs would read it as
@@ -161,7 +163,11 @@ module Ferro
       # The crate stores it as an NSImage on macOS, as a PNG under the
       # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
       # Windows. Encoding takes time that grows with the image, as
-      # Clipboard#set_image says.
+      # Clipboard#set_image says. Before the crate encodes the image, the gem
+      # copies its bytes, and when memory runs out for that copy, this raises
+      # `NoMemoryError` and the clipboard keeps what it held. An image of a
+      # shape that raises Error::ConversionFailure raises it before the
+      # copy.
       #
       # An image whose bytes do not fit its size raises
       # Error::ConversionFailure, and the clipboard keeps what it held,
@@ -256,7 +262,9 @@ module Ferro
       # On Linux and macOS a path passes to the crate byte for byte, in
       # whatever encoding its String has. On Windows a path is converted to
       # UTF-8 first, and one that cannot be, such as a binary String with a
-      # byte over 127, raises `EncodingError`.
+      # byte over 127, raises `EncodingError`. The gem copies each path for
+      # the crate, and when memory runs out for a copy, this raises
+      # `NoMemoryError` and the clipboard keeps what it held.
       #
       # Mirrors the crate's `Set::file_list`
       # ([src/lib.rs:260-263](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#260-263)),

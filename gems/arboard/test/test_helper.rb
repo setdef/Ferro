@@ -14,6 +14,7 @@ require "tmpdir"
 require "tasks/desktop"
 require "tasks/class_lookups"
 require "tasks/data_members"
+require "tasks/memory_limit"
 
 # Fails each test in which magnus looks up a wrapped type's class, which
 # Init_ resolves so that Ractors never race for it.
