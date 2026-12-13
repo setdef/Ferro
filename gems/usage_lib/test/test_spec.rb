@@ -151,6 +151,18 @@ class TestSpec < Minitest::Test
     assert Ractor.shareable?(spec)
   end
 
+  # usage-lib 7.6.0 src/spec/mod.rs:592-604: a program that names a view's bin
+  # or id selects that view, and the spec's own name and bin select none.
+  def test_a_program_name_selects_the_view_it_names
+    spec = spec(%(name "Tool"\nbin "tool"\ncmd "plugin"\nview "plug" root="plugin"\nview "ext" bin="tool-ext" root="plugin"\n))
+
+    assert_equal "plug", spec.view_for_program("plug")
+    assert_equal "plug", spec.view_for_program("/usr/bin/plug")
+    assert_equal "ext", spec.view_for_program("tool-ext")
+    assert_nil spec.view_for_program("tool")
+    assert_nil spec.view_for_program("other")
+  end
+
   def test_no_spec_is_made_but_by_usage
     assert_raises(NoMethodError) { U::Spec.new }
     assert_raises(NoMethodError) { U::Spec.allocate }

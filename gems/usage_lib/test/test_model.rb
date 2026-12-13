@@ -164,6 +164,17 @@ class TestModel < Minitest::Test
     assert_kind_of Enumerator, valued.env_names
   end
 
+  # usage-lib 7.6.0 src/spec/flag.rs:340 and src/spec/arg.rs:219 chain `env`,
+  # `env_fallback`, and `deprecated_env`, in that order.
+  def test_a_flag_and_an_argument_answer_their_env_names_in_precedence_order
+    flag = spec(%(flag "--os <os>" env="EX_OS" env_fallback="EX_OLD_OS" deprecated_env="EX_SYSTEM"\n)).cmd.flags.first
+    arg = spec(%(arg "[dir]" env="EX_DIR" env_fallback="EX_OLD_DIR" deprecated_env="EX_FOLDER"\n)).cmd.args.first
+
+    assert_equal %w[EX_OS EX_OLD_OS EX_SYSTEM], flag.env_names.to_a
+    assert_equal %w[EX_DIR EX_OLD_DIR EX_FOLDER], arg.env_names.to_a
+    assert_equal [], U::SpecArg.from_str("[dir]").env_names.to_a
+  end
+
   def test_an_argument_reads_from_its_spec_form
     arg = U::SpecArg.from_str("[args]...")
 
@@ -324,7 +335,8 @@ class TestModel < Minitest::Test
     assert_same effect::Write, effect.from_str("write")
     assert_equal "write", effect::Write.to_s
     assert_equal "write", effect::Write.as_str
-    assert_kind_of String, effect::Destructive.label
+    assert_equal ["read-only", "modifies state", "destructive"], [effect::Read, effect::Write, effect::Destructive].map(&:label)
+    assert_equal %w[read write destructive], [effect::Read, effect::Write, effect::Destructive].map(&:to_s)
     assert_operator effect::Write, :>, effect::Read
     assert_equal [effect::Read, effect::Write, effect::Destructive], [effect::Destructive, effect::Read, effect::Write].sort
     assert_equal "Write", effect::Write.debug
@@ -339,6 +351,18 @@ class TestModel < Minitest::Test
     assert_same U::Spec::DataTypes::SpecDataTypes::Null, U::Spec::DataTypes::SpecDataTypes.default
     assert_raises(NoMethodError) { effect.new }
     assert_same effect::Write, effect::Write.dup
+  end
+
+  # A fieldless enum's value is one object, so a copy that Ruby was told not to
+  # freeze can't exist.
+  def test_a_fieldless_enum_value_refuses_an_unfrozen_clone
+    effect = U::SpecCommandEffect::Write
+
+    assert_same effect, effect.clone
+    assert_same effect, effect.clone(freeze: true)
+    error = assert_raises(ArgumentError) { effect.clone(freeze: false) }
+
+    assert_equal "can't unfreeze Ferro::UsageLib::SpecCommandEffect", error.message
   end
 
   def test_module_paths_name_the_same_classes
@@ -410,5 +434,28 @@ class TestModel < Minitest::Test
     assert_equal 'SpecChoiceAlias { value: "x", hide: true }', U::SpecChoiceAlias.new("x", true).debug
     assert_equal U::SpecAdmonitionKind::Note, U::SpecAdmonition.note("hi").kind
     assert_equal ["--format", "json"], U::Selector::Value.new("--format", "json").argv
+  end
+
+  # usage-lib 7.6.0 src/spec/admonition.rs:19-31
+  def test_an_admonition_is_made_as_a_note_or_a_warning
+    note = U::SpecAdmonition.note("careful")
+    warning = U::SpecAdmonition.warning("careful")
+
+    assert_same U::SpecAdmonitionKind::Note, note.kind
+    assert_same U::SpecAdmonitionKind::Warning, warning.kind
+    assert_equal "careful", warning.text
+    refute_equal note, warning
+  end
+
+  # usage-lib 7.6.0 src/spec/output.rs:220-232: the output's own flag selects
+  # it by being present, and else the command's select flag selects it by the
+  # output's name.
+  def test_an_output_answers_how_it_is_asked_for
+    plain = spec(%(flag "--json"\noutput "text"\noutput "json" select="--json"\n))
+    chosen = spec(%(cmd "show" {\n    flag "--format <format>"\n    select "--format"\n    output "text"\n}\n)).cmd.find_subcommand("show")
+
+    assert_nil plain.outputs.first.select_argv(plain.cmd)
+    assert_equal U::Selector::Present.new("--json"), plain.outputs.last.select_argv(plain.cmd)
+    assert_equal U::Selector::Value.new("--format", "text"), chosen.outputs.first.select_argv(chosen)
   end
 end
