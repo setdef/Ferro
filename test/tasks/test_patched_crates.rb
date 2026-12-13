@@ -314,7 +314,11 @@ class TestPatchedCrates < Minitest::Test
   # symlinks, and answers their paths.
   private def copy_submodule(name, dir)
     git_dir, commit = submodule_commit(name)
-    tar, status = Open3.capture2("git", "--git-dir", git_dir, "archive", "--format=tar", commit, binmode: true)
+    # git archive converts line endings where the checkout's config has
+    # core.autocrlf true, as a clone on Windows does; Bundler's copy has the
+    # commit's bytes.
+    tar, status = Open3.capture2("git", "-c", "core.autocrlf=false", "--git-dir", git_dir, "archive", "--format=tar", commit,
+      binmode: true)
     assert status.success?
     links = []
     Gem::Package::TarReader.new(StringIO.new(tar)).each do |entry|
