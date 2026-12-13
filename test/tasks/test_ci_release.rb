@@ -170,6 +170,12 @@ class TestCiRelease < Minitest::Test
     assert_equal "url", choose_gems("tag", "ferro-url/v0.11.4")
   end
 
+  def test_a_tag_of_each_gem_with_a_precompiled_build_builds_that_gem_alone
+    %w[url usage_lib kdl dirs].each do |short_name|
+      assert_equal short_name, choose_gems("tag", "ferro-#{short_name}/v0.1.0")
+    end
+  end
+
   def test_a_tag_of_a_gem_with_no_precompiled_build_builds_nothing
     assert_equal "", choose_gems("tag", "ferro-arboard/v0.3.1")
   end

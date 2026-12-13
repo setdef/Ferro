@@ -800,7 +800,7 @@ jobs:
             released="$released ${gem#ferro-}"
           done
           gems=
-          for gem in url usage_lib kdl; do
+          for gem in url usage_lib kdl dirs; do
             case " $BUILT $released " in
               *" $gem "*) gems="${gems:+$gems }$gem" ;;
             esac
