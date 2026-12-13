@@ -167,6 +167,14 @@ mod tests {
         ));
     }
 
+    /// `TeraError` is `#[error(transparent)]` over an error of tera's that
+    /// has no source (`src/error.rs:88-90`), so it keeps the defaults.
+    #[cfg(feature = "cli-help")]
+    #[test]
+    fn a_tera_error_answers_the_defaults() {
+        kept_the_defaults(&UsageErr::TeraError(tera::Error::message("failed")));
+    }
+
     /// `Miette(#[from] MietteError)` is a source (`src/error.rs:68`), the
     /// one a `UsageErr` has.
     #[test]

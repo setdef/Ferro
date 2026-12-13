@@ -282,6 +282,18 @@ mod tests {
         assert_eq!(report(&error).code.as_deref(), Some("usage::file"));
     }
 
+    /// `TeraError` keeps the trait's defaults too (`src/error.rs:88-90`, with
+    /// no `diagnostic` attribute). No call of usage-lib 7.6.0 raises one
+    /// without the Markdown renderer, so the Ruby tests reach it only in a
+    /// build with markdown, and this test, which runs in every build with
+    /// cli-help, answers for the others.
+    #[cfg(feature = "cli-help")]
+    #[test]
+    fn a_tera_error_answers_the_defaults() {
+        let error = UsageErr::TeraError(tera::Error::message("the template failed"));
+        assert_eq!(report(&error), plain(&error.to_string()));
+    }
+
     /// Every other variant keeps the trait's defaults (miette 7.6.0
     /// `src/protocol.rs:26-28`, `:33-35`, `:40-42`, `:47-49`, `:52-54`,
     /// `:57-59`, `:62-64`, `:67-69`).

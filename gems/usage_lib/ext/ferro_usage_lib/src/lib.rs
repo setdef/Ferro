@@ -56,6 +56,11 @@ mod spec;
 mod stack;
 mod std_error;
 
+// The unit tests of cli-help builds make a tera error; others have no use
+// for the crate.
+#[cfg(all(test, not(feature = "cli-help")))]
+use tera as _;
+
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 

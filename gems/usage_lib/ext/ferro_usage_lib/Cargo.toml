@@ -57,6 +57,13 @@ indexmap = "2.14.2"
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
+[dev-dependencies]
+# Rust's unit tests make the error that only usage-lib's Markdown renderer
+# raises, so they check TeraError in every build that has the class
+# (src/diagnostic.rs and src/std_error.rs, "tera"). Cargo takes the version
+# and features usage-lib's cli-help feature already builds.
+tera = "2"
+
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
 [lints.clippy]

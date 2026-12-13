@@ -754,6 +754,23 @@ mod tests {
         assert_eq!(related[0].source, Some(Source::Text("flag {".to_owned())));
     }
 
+    /// A `TeraError` crosses the same way, with the message tera gave. Only
+    /// usage-lib's Markdown renderer returns one, so this test, which runs in
+    /// every build with cli-help, is what reaches the arm in the others.
+    #[cfg(feature = "cli-help")]
+    #[test]
+    fn a_tera_error_crosses_with_its_report() {
+        let error = UsageErr::TeraError(tera::Error::message("the template failed"));
+        let failure = classify(&error);
+        assert_eq!(failure.path, "Error::UsageErr::TeraError");
+        assert_eq!(failure.message, "the template failed");
+        let [Field::Report(report)] = failure.fields.as_slice() else {
+            panic!("no report: {:?}", failure.fields);
+        };
+        assert_eq!(report.message, "the template failed");
+        assert_eq!(report.related, None);
+    }
+
     #[test]
     fn a_field_of_the_wrong_kind_rebuilds_nothing() {
         assert!(rebuild("Error::UsageErr::MissingFlag", &[Field::Int(1)]).is_none());
