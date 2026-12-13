@@ -84,10 +84,10 @@ class TestPlatformGem < Minitest::Test
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
     rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32"),
-    imports: WindowsImports, rust_doc: nil
+    imports: WindowsImports, rust_doc: nil, dependencies: []
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:, dependencies:)
   end
 
   # Lists +dlls+ as the imports of any file it is asked about, as
@@ -250,6 +250,44 @@ class TestPlatformGem < Minitest::Test
       .build(File.join(@root, "pkg")))
 
     assert_includes package.spec.files, "lib/fixture/4.1.0+5/core.dll"
+  end
+
+  # A precompiled gem, for this platform, of a gem whose library the
+  # fixture's extension links, carrying +dlls+ beside its extension for the
+  # ABI 4.1.0+5.
+  private def dependency_gem(*dlls)
+    dir = File.join(@root, "dependency")
+    dlls.each do |name|
+      FileUtils.mkdir_p(File.join(dir, "lib/core/4.1.0+5"))
+      File.write(File.join(dir, "lib/core/4.1.0+5", name), name)
+    end
+    spec = Gem::Specification.new do |each|
+      each.name = "core"
+      each.version = "0.1.0"
+      each.summary = "core"
+      each.authors = ["setdef"]
+      each.platform = Gem::Platform.new("x64-mingw-ucrt")
+      each.files = dlls.map { |name| "lib/core/4.1.0+5/#{name}" }
+    end
+    Dir.chdir(dir) { Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) { Gem::Package.build(spec) } }
+    File.join(dir, spec.file_name)
+  end
+
+  # ferro-url's extension imports ferro-runtime's library and Rust's
+  # standard library, which the runtime's precompiled gem carries, and which
+  # the url gem doesn't.
+  def test_a_windows_extension_may_import_the_dlls_a_dependency_carries
+    extension_with
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll core.dll std-0123abcd.dll])
+    dependencies = [dependency_gem("core.dll", "std-0123abcd.dll")]
+    package = Gem::Package.new(platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, rust_doc:, dependencies:)
+      .build(File.join(@root, "pkg")))
+
+    refute_includes package.spec.files, "lib/fixture/4.1.0+5/core.dll"
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, rust_doc:).build(File.join(@root, "pkg"))
+    end
+    assert_includes error.message, "imports core.dll, std-0123abcd.dll"
   end
 
   def test_a_dll_the_gem_carries_that_imports_gccs_runtime_stops_the_build

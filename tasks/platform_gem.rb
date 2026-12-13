@@ -178,9 +178,18 @@ class PlatformGem
   # [rust_doc] The documentation folder of the Rust toolchain that compiles,
   #   whose notices for Rust's standard library a gem that carries the
   #   library carries too (#add_rust_notices); +nil+ asks rustc for it.
+  # [dependencies] The precompiled gems, for this platform and the same
+  #   Rubies, of the gems whose shared libraries the extension links, as
+  #   ferro-url's links ferro-runtime's
+  #   (gems/runtime/docs/contributors/design.md, "A gem that links the
+  #   library"). Each Ruby's compile finds them installed, as RubyGems
+  #   installs a gem's dependencies before it compiles the gem, and the
+  #   extension may import the DLLs they carry (#verify_imports). None by
+  #   default.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
-    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil,
+    dependencies: []
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -197,6 +206,7 @@ class PlatformGem
     @system_dir = system_dir
     @imports = imports
     @rust_doc = rust_doc
+    @dependencies = dependencies
     @beside = Hash.new { |hash, abi| hash[abi] = [] }
   end
 
@@ -611,7 +621,7 @@ class PlatformGem
     site = File.join(build, "site")
     make = ENV.fetch("MAKE", "make")
     @out.puts "Compiling the extension with Ruby #{ruby.version} (#{ruby.abi}), #{ruby.executable}"
-    env = cargo_target_for(ruby)
+    env = cargo_target_for(ruby).merge(install_dependencies(build, ruby))
     run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build, env:)
     run!(make, chdir: build, env:)
     run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build, env:)
@@ -622,8 +632,9 @@ class PlatformGem
     @beside[ruby.abi] = Dir.children(folder).sort.select do |name|
       name.match?(SHARED_LIBRARY) && name != File.basename(installed)
     end
+    provided = @beside[ruby.abi] + dependency_libraries(ruby.abi)
     [installed, *@beside[ruby.abi].map { |name| File.join(folder, name) }].each do |file|
-      verify_imports(file, ruby, @beside[ruby.abi])
+      verify_imports(file, ruby, provided)
     end
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
     FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
@@ -642,8 +653,9 @@ class PlatformGem
   # names begin with "api-ms-win-" and which its loader maps to DLLs of its
   # own; the "ext-ms-" API sets are left out, since not every edition of
   # Windows has them. Ruby provides its own DLL, Ruby#libruby. The gem
-  # provides the DLLs it carries beside the extension, +carried+, which are
-  # held to the same rule.
+  # provides the DLLs it carries beside the extension, which are held to the
+  # same rule, and the gems it depends on those they carry: +carried+ names
+  # both.
   private def verify_imports(file, ruby, carried = [])
     return unless platform.os == "mingw"
 
@@ -658,6 +670,28 @@ class PlatformGem
       "Windows (#{@system_dir}) nor Ruby (#{ruby.libruby}) provides, so it loads only on a computer that has them"
   rescue WindowsImports::Failure => e
     raise Failure, e.message
+  end
+
+  # Installs the dependencies' precompiled gems with +ruby+ into a gem
+  # folder below +build+, and answers the environment in which extconf.rb
+  # finds them there, as RubyGems runs it with the gem folder it installs
+  # into; none without dependencies.
+  private def install_dependencies(build, ruby)
+    return {} if @dependencies.empty?
+
+    home = File.join(build, "dependencies")
+    run!(ruby.executable, "-S", "gem", "install", "--local", "--no-document", "--ignore-dependencies", "--install-dir", home,
+      *@dependencies.map { |file| File.expand_path(file) }, chdir: build)
+    { "GEM_HOME" => home, "GEM_PATH" => home }
+  end
+
+  # The names of the shared libraries the dependencies' precompiled gems
+  # carry beside their extensions for +abi+, which an extension built
+  # with them may import.
+  private def dependency_libraries(abi)
+    @dependencies.flat_map do |file|
+      Gem::Package.new(file).spec.files.filter_map { |path| File.basename(path) if path.match?(%r{/#{Regexp.escape(abi)}/[^/]+#{SHARED_LIBRARY}}) }
+    end
   end
 
   # The environment that points a compile of +ruby+ at its own folder for

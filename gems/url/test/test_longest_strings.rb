@@ -40,7 +40,7 @@ class TestLongestStrings < Minitest::Test
 
   private def run_long_child(script, limit)
     child = <<~RUBY
-      $LOAD_PATH.unshift(#{LIB.dump})
+      $LOAD_PATH.unshift(#{LIB.dump}, #{RUNTIME_LIB.dump})
       require "ferro/url"
       require "json"
       Warning[:experimental] = false

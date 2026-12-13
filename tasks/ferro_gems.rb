@@ -4,6 +4,7 @@ require "open3"
 require "rbconfig"
 require_relative "package_check"
 require_relative "../vendor/patched_crates"
+require_relative "../gems/runtime/ext/ferro_runtime/build"
 
 # One gem under gems/, and what the root tasks need to know about it.
 #
@@ -48,6 +49,14 @@ require_relative "../vendor/patched_crates"
 #   which gem"). A change to a needed gem checks this gem too, the needed
 #   gems compile before it, and its packaging check builds them with it;
 #   none by default.
+# [shared] The folders of the gem, relative to it, that a gem which links
+#   its shared library holds a copy of at the same path in its own Cargo
+#   workspace, as ferro-runtime's library's crate and its magnus
+#   (gems/runtime/docs/contributors/design.md, "A gem that links the
+#   library"); none by default.
+# [links] The short names of the gems, among those it needs, whose shared
+#   libraries its extension links, as ferro-url's links ferro-runtime's;
+#   none by default.
 # [option_platforms] The platforms where each option set's features change
 #   the code, by the set's name, as the extension names them (+linux+,
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
@@ -71,7 +80,7 @@ require_relative "../vendor/patched_crates"
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
   :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
-  :needs)
+  :needs, :shared, :links)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -84,7 +93,9 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # Creates the description, with no standard libraries, no test hooks, no
   # option sets, and no feature signatures unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], **fields)
+  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [],
+    shared: [], links: [], **fields
+  )
     super
   end
 
@@ -179,6 +190,15 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   def with_needed(all = FERRO_GEMS)
     needed = needs.flat_map { |short| all.find { |gem| gem.short_name == short }.with_needed(all) }
     [*needed, self].uniq
+  end
+
+  # The folders this gem's Cargo workspace takes from other gems of +all+,
+  # by each gem's name: the shared folders (+shared+) of each gem whose
+  # library it links, directly or through a library it links.
+  def takes(all = FERRO_GEMS)
+    linked = links.map { |short| all.find { |gem| gem.short_name == short } }
+    linked.flat_map { |gem| [*gem.takes(all).keys.map { |name| all.find { |each| each.name == name } }, gem] }.uniq
+      .to_h { |gem| [gem.name, gem.shared] }
   end
 
   # The standard libraries RBS loads to read this gem's signatures and
@@ -323,7 +343,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   def package_target
     PackageCheck::Target.new(name:, dir:, packaged:, generated: patched_crates.map { |folder| "#{folder}/**/*" }, crate:,
       extension:, smoke:, reuse: true,
-      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
+      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" }, takes:)
   end
 
   # The platform the compiled extension was built for, read from the
@@ -380,6 +400,7 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Runtime",
     platform_sigs: {},
+    shared: FerroRuntimeBuild::SHARED,
     platform_probe: %(require "ferro/runtime"; print "any"),
     smoke: <<~RUBY),
       require "ferro/runtime"
@@ -653,10 +674,12 @@ FERRO_GEMS = [
     name: "ferro-url",
     crate: "ext/ferro_url",
     extension: "lib/ferro/url/ferro_url",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Url",
     platform_sigs: {},
     rbs_libraries: %w[ipaddr socket],
+    needs: %w[runtime],
+    links: %w[runtime],
     platform_probe: %(require "ferro/url"; print "any"),
     test_hooks: true,
     smoke: <<~RUBY),

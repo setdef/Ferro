@@ -84,14 +84,19 @@ class FerroRuntimeToolchain
   attr_reader :target_libdir
 
   # Raises Refused unless this machine builds the gem as every other Ferro
-  # gem expects: with rustc RUST, and on Windows x64, with Rust's gnullvm
-  # target and llvm-mingw's clang.
-  def check!
+  # gem expects: with rustc RUST, or for a gem that links the runtime's
+  # library, the very rustc +built_with+ names (Ferro::Runtime::RUSTC), and
+  # on Windows x64, with Rust's gnullvm target and llvm-mingw's clang.
+  def check!(built_with = nil)
     release = @rustc_version.to_s[/\Arustc (\S+)/, 1]
     unless release == RUST
       raise Refused, "ferro-runtime builds with rustc #{RUST}, the release every Ferro gem builds with, and " \
         "rustc -V prints #{@rustc_version.inspect}. Install it with: rustup toolchain install #{RUST}, " \
         "and build with RUSTUP_TOOLCHAIN=#{RUST}."
+    end
+    if built_with && @rustc_version != built_with
+      raise Refused, "The installed ferro-runtime was built by #{built_with.inspect}, and rustc -V prints " \
+        "#{@rustc_version.inspect}. A gem that links ferro-runtime's library builds with the rustc that built it."
     end
     return unless @windows_x64
 

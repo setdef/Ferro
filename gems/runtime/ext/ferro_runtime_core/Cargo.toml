@@ -22,8 +22,13 @@ crate-type = ["dylib"]
 test = false
 doctest = false
 
+# magnus with the union of the features every dependent's crate asks of
+# it: ferro-url's bytes and rb-sys. Cargo hashes a crate's features into the
+# names of its symbols, so a dependent that asked magnus for a feature this
+# library lacked would import names the library doesn't export
+# (docs/contributors/adr/007.md, item 5).
 [dependencies]
-magnus = "0.9.4"
+magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

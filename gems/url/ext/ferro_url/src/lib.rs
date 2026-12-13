@@ -25,6 +25,17 @@
 //!   the same lock would then hold up the whole VM.
 //! - Only `socket_addrs` releases the GVL (`gvl.rs`).
 
+// ferro-runtime's shared library holds the magnus and rb-sys this crate
+// calls (docs/contributors/adr/007.md). Rust loads a dependency only where
+// the code names it, and without this line rustc would link copies of
+// magnus and rb-sys into the extension instead; with it, every crate the
+// library holds is linked through the library. The Rust tests leave it
+// out: the library leaves Ruby's C API for the Ruby process that loads it
+// to supply, and a test executable is no Ruby process, so they link
+// magnus and rb-sys as every other gem's tests do and call no Ruby.
+#[cfg(not(test))]
+extern crate ferro_runtime_core;
+
 mod copy;
 mod form;
 mod gvl;

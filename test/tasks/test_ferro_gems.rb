@@ -108,6 +108,43 @@ class TestFerroGems < Minitest::Test
     assert_equal %w[ipaddr socket], pattern.sig_libraries(all)
   end
 
+  # A gem takes the shared folders of each gem it needs, directly or
+  # through another (gems/runtime/docs/contributors/design.md, "A gem that
+  # links the library").
+  def test_a_gem_takes_the_shared_folders_of_the_libraries_it_links
+    runtime = gem(short_name: "runtime", name: "ferro-runtime", shared: %w[ext/core vendor/magnus_runtime])
+    url = gem(short_name: "url", name: "ferro-url", needs: %w[runtime], links: %w[runtime], shared: %w[ext/url_core])
+    pattern = gem(short_name: "urlpattern", name: "ferro-urlpattern", needs: %w[url], links: %w[url])
+    loader = gem(short_name: "loader", name: "ferro-loader", needs: %w[url])
+    all = [runtime, url, pattern, loader]
+
+    assert_empty runtime.takes(all)
+    assert_empty loader.takes(all)
+    assert_equal({ "ferro-runtime" => %w[ext/core vendor/magnus_runtime] }, url.takes(all))
+    assert_equal({ "ferro-runtime" => %w[ext/core vendor/magnus_runtime], "ferro-url" => %w[ext/url_core] }, pattern.takes(all))
+  end
+
+  def test_a_gem_needs_each_gem_whose_library_it_links
+    FERRO_GEMS.each { |each| assert_empty each.links - each.needs, each.name }
+  end
+
+  # Each gem's Cargo workspace takes each folder it takes from another gem
+  # at that folder's path.
+  def test_every_gems_cargo_toml_takes_its_shared_folders_where_they_are_copied
+    FERRO_GEMS.each do |each|
+      manifests = [File.join(each.dir, "Cargo.toml"), File.join(each.dir, each.crate, "Cargo.toml")]
+        .map { |path| File.read(File.join(ROOT, path)) }.join
+      each.takes.each_value.flat_map(&:itself).each do |folder|
+        assert_match(%r{path = "(?:\.\./)*#{Regexp.escape(folder.delete_prefix('ext/'))}"|path = "#{Regexp.escape(folder)}"}, manifests,
+          "#{each.name} takes #{folder}")
+      end
+    end
+  end
+
+  def test_the_runtime_shares_its_library_and_magnus
+    assert_equal FerroRuntimeBuild::SHARED, FERRO_GEMS.find { |each| each.short_name == "runtime" }.shared
+  end
+
   def test_rbs_validate_reads_each_needed_gem_once_before_the_gems_that_need_it
     url = gem(short_name: "url", rbs_libraries: %w[ipaddr])
     pattern = gem(short_name: "urlpattern", needs: %w[url])

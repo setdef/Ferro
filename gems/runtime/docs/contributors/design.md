@@ -50,7 +50,9 @@ crate's `build.rs` sets every link argument, and `extconf.rb` sets
 `use_cargo_build`. rb_sys 0.9.130 then writes a command that has neither
 the manifest path nor `RB_SYS_EXTRA_CARGO_ARGS` (`mkmf.rb:168-181`), so
 `extconf.rb` writes both into the Makefile's command, and fails if rb_sys
-stops writing the line it replaces.
+stops writing the line it replaces. A gem that links the library builds
+its extension the same way, for the same reason, through the same code,
+`ext/ferro_runtime/build.rb`.
 
 ## Where each library is found
 
@@ -111,6 +113,62 @@ own code calls some of them, which makes the linker take the whole
 object; `test/test_fallbacks.rb` fails if one is missing from the
 exports.
 
+## A gem that links the library
+
+A gem whose extension links the shared library, as ferro-url's does,
+compiles its crate against the library's crate, `ferro_runtime_core`. Its
+extension then imports the library's symbols by the names rustc gives
+them, and rustc names each with a hash that Cargo makes of the crate's
+name, version, features, and source, and of the same for each crate below
+it. For a path package, the source in that hash is the package's path
+relative to the workspace's root, or its whole path when it lies outside
+the workspace (Cargo 1.99, `SourceId::stable_hash`). So the names agree
+only where the dependent builds the library's crates from the same
+release, with the same features, at the same relative paths.
+
+So the dependent's workspace holds a copy of the runtime's shared crates
+at the paths they have here, `ext/ferro_runtime_core` and
+`vendor/magnus_runtime` (`FerroRuntimeBuild::SHARED`), and its
+`Cargo.toml` takes them by those paths, magnus by `[patch.crates-io]`.
+Its `extconf.rb` finds the runtime, loads `ext/ferro_runtime/build.rb`
+from it, and copies them from that runtime, so the copy is the source the
+installed library was built from. It finds the runtime given as
+`--with-ferro-runtime-dir`, as the packaging check and the precompiled
+build give it; else beside the gem in a checkout of the repository, as
+Bundler makes of a git source; else installed, at the version a constant
+of the `extconf.rb` names, which Cutter writes with the runtime's version.
+In the repository, the Rakefile copies them as it loads
+(`FerroGem#shared`, `#takes`), and a copy that matches is left with its
+files' times, so the one target folder every gem compiles into builds
+the library's crates once for the runtime and its dependents.
+
+The build of the dependent's crate is the runtime's only if every crate
+below the library is the same release with the same features in both.
+`ferro_runtime_core` asks magnus for the union of the features its
+dependents ask of it (ADR 007, item 5), and each dependent's lockfile
+locks the runtime's versions of them; the dependent's tests compare the
+two builds with `cargo tree` and load its extension with every symbol
+bound at once.
+
+Other ways were weighed:
+
+- **A path dependency on the runtime's own folder,** installed or beside
+  the gem. Cargo hashes a path outside the workspace whole, so the names
+  would change with where the runtime is installed.
+- **The compiled crate, handed to rustc with `--extern`.** Cargo has no
+  way to depend on a compiled crate, so the flag would go through
+  `RUSTFLAGS`, which reaches every crate of the build, and the runtime
+  would ship the metadata of every crate below the library, magnus's
+  procedural macros among them, for each Ruby and rustc.
+- **A copy of the runtime's crates in each dependent's package,** written
+  as the gem is packaged. It would be the runtime's source at the
+  dependent's commit, which need not be the release installed beside it:
+  a change the runtime's CHANGELOG doesn't list keeps its version, and the
+  two would load together without an error (ADR 007, "Consequences").
+- **A registry for the shared crates,** so that their source is no path.
+  The patched magnus inside them is a path package all the same, and each
+  install would need an index of its own.
+
 ## One rustc
 
 Rust's ABI and its symbol names change with the compiler, so the shared
@@ -120,7 +178,9 @@ other; `Ferro::Runtime::RUSTC` is what a gem that compiles at install
 compares its own rustc with. On Windows x64 the build is for
 `x86_64-pc-windows-gnullvm`, whose standard library doesn't import a GCC
 runtime DLL, linked by llvm-mingw's clang, and `extconf.rb` stops a build
-that lacks either.
+that lacks either. A gem that links the library stops a build whose
+`rustc -V` differs from `Ferro::Runtime::RUSTC` at all, its commit
+included.
 
 ## Tests
 
@@ -134,7 +194,6 @@ as values.
 ## What it doesn't do
 
 The extension doesn't mark itself Ractor-safe, since it defines no
-methods; a
-Ferro gem that links the shared library marks its own extension. Nothing
-here keeps a gem from linking a runtime another rustc built: that is the
-dependent gem's exact version requirement and its own `extconf.rb` check.
+methods; a Ferro gem that links the shared library marks its own
+extension. The runtime keeps no list of the gems that link it: each such
+gem requires its exact version, and its `extconf.rb` checks the rustc.

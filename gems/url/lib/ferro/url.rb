@@ -6,6 +6,7 @@
 #++
 
 require_relative "url/version"
+require "ferro/runtime"
 require "ferro/url/ferro_url"
 require_relative "url/internal/arguments"
 require_relative "url/internal/tuple_variant"

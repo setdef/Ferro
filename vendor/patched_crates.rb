@@ -149,10 +149,15 @@ class PatchedCrates
   # Where a patched crate differs from what a submodule alone gives, by the
   # submodule's name: +crate+, the crate's folder within the submodule, by
   # default its root; +folder+, what each gem's folder of it is named before
-  # <tt>_<gem></tt>, by default the submodule's name; and +gems+, the gems
-  # that take it, by default every gem. time-macros is a folder of time's
-  # repository, and only ferro-time runs it.
+  # <tt>_<gem></tt>, by default the submodule's name; +gems+, the gems that
+  # take it, by default every gem; and +except+, gems that don't. time-macros
+  # is a folder of time's repository, and only ferro-time runs it. A gem
+  # whose extension links ferro-runtime's shared library takes the runtime's
+  # magnus, which the runtime's build file copies into it
+  # (gems/runtime/docs/contributors/design.md, "A gem that links the
+  # library").
   SETTINGS = {
+    "magnus" => { except: %w[url] },
     "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
   }.freeze
 
@@ -175,6 +180,8 @@ class PatchedCrates
     def folder_for(gem_dir)
       gem = File.basename(gem_dir)
       gems = @settings[:gems]
+      return if @settings.fetch(:except, []).include?(gem)
+
       "vendor/#{@settings.fetch(:folder, @name)}_#{gem}" if gems.nil? || gems.include?(gem)
     end
 

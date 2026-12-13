@@ -113,7 +113,13 @@ For the same reason, whatever several gems share in their build, each
 carries a copy of: the patched magnus, which the repository holds once
 ("A crate patched in `vendor/`"), the changes to `extconf.rb`, the code
 that reads offered features. A reader who sees the same copy in
-every gem will want one shared file, and none can exist.
+every gem will want one shared file, and none can exist. The one
+exception is a gem whose extension links ferro-runtime's shared library,
+as ferro-url's does: ferro-runtime is installed before it, so its
+`extconf.rb` loads the runtime's build file, and its workspace takes the
+runtime's magnus and library crate, copied from the runtime as it
+builds ([`gems/runtime/docs/contributors/design.md`](../../../gems/runtime/docs/contributors/design.md),
+"A gem that links the library").
 
 ### Exact crate versions
 
@@ -214,6 +220,14 @@ dependencies. A tag's run asks for the same key as
 the trunk run of its commit, so it builds from that cache. A platform
 with no cache
 compiles every dependency in every run.
+
+A gem whose extension links another gem's shared library, as ferro-url's
+links ferro-runtime's, builds on that gem's precompiled gem for the same
+platform: the build installs it for each Ruby before it compiles, as
+RubyGems installs a gem's dependencies, the extension may import the DLLs
+it carries, and the check of the built gem installs it first. So the
+`choose_gems` job lists ferro-runtime before ferro-url whenever it lists
+ferro-url, and the job builds the runtime's first.
 
 A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
 nothing else declares it, since every gem's `FerroGem` already holds what

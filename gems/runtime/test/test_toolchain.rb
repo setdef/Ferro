@@ -33,6 +33,17 @@ class TestToolchain < Minitest::Test
     assert_includes error.message, "rustc 1.99.1"
   end
 
+  # A gem that links the runtime's library builds with the rustc that built
+  # it, commit and all, which Ferro::Runtime::RUSTC names.
+  def test_a_dependent_is_refused_another_build_of_the_pinned_release
+    other = "rustc #{FerroRuntimeToolchain::RUST} (0123456789 2026-11-26)"
+    error = assert_raises(FerroRuntimeToolchain::Refused) { toolchain(rustc_version: other).check!(PINNED) }
+
+    assert_includes error.message, PINNED
+    assert_includes error.message, other
+    assert_nil toolchain.check!(PINNED)
+  end
+
   def test_no_rustc_is_refused
     assert_raises(FerroRuntimeToolchain::Refused) { toolchain(rustc_version: nil).check! }
   end

@@ -73,6 +73,34 @@ class TestVersionFiles < Minitest::Test
       .sub("ferro-demo-0.1.0-x86_64", "ferro-demo-1.0.0.pre.beta.1-x86_64"), read("gems/demo/README.rdoc")
   end
 
+  # A gem that links another gem's shared library requires it exactly, in
+  # the bundle's lockfile and in its extconf.rb, which finds the installed
+  # one by that version, so those lines move with it.
+  def test_a_write_moves_each_dependents_exact_requirement
+    dependent = GEM.with(short_name: "user", name: "ferro-user", crate: "ext/ferro_user", needs: %w[demo], links: %w[demo])
+    write("gems/user/ext/ferro_user/extconf.rb", %(DEMO = "0.1.0"\nOTHER = "0.1.0"\n))
+    write("Gemfile.lock", "PATH\n  remote: gems/demo\n  specs:\n    ferro-demo (0.1.0)\n\nPATH\n  remote: gems/user\n  specs:\n" \
+      "    ferro-user (0.1.0)\n      ferro-demo (= 0.1.0)\n\nCHECKSUMS\n  ferro-demo (0.1.0)\n")
+    shared = GEM.with(shared: %w[ext/ferro_demo_core])
+    linked = VersionFiles.new(root: @root, gem: shared, dependents: VersionFiles.dependents(shared, [shared, dependent]))
+    linked.write!(GemVersion.parse("0.2.0"))
+
+    assert_includes linked.files, "gems/user/ext/ferro_user/extconf.rb"
+    assert_equal %(DEMO = "0.2.0"\nOTHER = "0.1.0"\n), read("gems/user/ext/ferro_user/extconf.rb")
+    assert_equal "PATH\n  remote: gems/demo\n  specs:\n    ferro-demo (0.2.0)\n\nPATH\n  remote: gems/user\n  specs:\n" \
+      "    ferro-user (0.1.0)\n      ferro-demo (= 0.2.0)\n\nCHECKSUMS\n  ferro-demo (0.2.0)\n", read("Gemfile.lock")
+  end
+
+  def test_a_dependent_whose_extconf_names_another_version_fails
+    dependent = GEM.with(short_name: "user", name: "ferro-user", crate: "ext/ferro_user", needs: %w[demo], links: %w[demo])
+    write("gems/user/ext/ferro_user/extconf.rb", %(DEMO = "0.0.9"\n))
+
+    error = assert_raises(VersionFiles::Failure) do
+      VersionFiles.new(root: @root, gem: GEM, dependents: [dependent]).write!(GemVersion.parse("0.2.0"))
+    end
+    assert_includes error.message, "gems/user/ext/ferro_user/extconf.rb"
+  end
+
   # Git writes a checkout's line endings by core.autocrlf, so a file may
   # end its lines with LF or CRLF, and a rewrite changes the version alone.
   def test_a_write_to_files_that_end_lines_with_lf_leaves_no_cr

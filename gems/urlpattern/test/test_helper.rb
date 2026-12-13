@@ -33,12 +33,14 @@ module UrlpatternSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 
-  # The gem's lib directory, and ferro-url's, for child processes, which
-  # load both from where this process did.
+  # The gem's lib directory, ferro-url's, and ferro-runtime's, which
+  # ferro-url requires, for child processes, which load each from where this
+  # process did.
   LIB = File.join(ROOT, "lib")
   URL_LIB = File.expand_path("../..", $LOADED_FEATURES.find { |feature| feature.end_with?("/ferro/url.rb") })
+  RUNTIME_LIB = File.expand_path("../..", $LOADED_FEATURES.find { |feature| feature.end_with?("/ferro/runtime.rb") })
 
-  # A child runs outside Bundler: it needs only the two lib directories.
+  # A child runs outside Bundler: it needs only the three lib directories.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
@@ -108,7 +110,7 @@ module UrlpatternSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-I", URL_LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-I", URL_LIB, "-I", RUNTIME_LIB, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

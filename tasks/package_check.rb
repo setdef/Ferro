@@ -56,11 +56,18 @@ class PackageCheck
   #   arguments that choose it; full mode installs the gem once more with
   #   each, and the smoke script sees the label in FERRO_OPTIONS. None by
   #   default.
+  # [takes] The folders the gem's Cargo workspace takes from the packages of
+  #   other gems it builds on, by each gem's name, as an install copies them
+  #   from the installed gems (gems/runtime/docs/contributors/design.md, "A
+  #   gem that links the library"). Fast mode copies them from those gems'
+  #   packages, and hands extconf.rb each gem's folder as
+  #   <tt>--with-<gem>-dir</tt>. None by default.
   class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild,
-    :option_sets)
+    :option_sets, :takes)
     # Creates the description, copying the repository's extension unless
-    # +rebuild+ is given, and with no option sets unless given.
-    def initialize(rebuild: false, option_sets: {}, **fields)
+    # +rebuild+ is given, and with no option sets or other gems' folders
+    # unless given.
+    def initialize(rebuild: false, option_sets: {}, takes: {}, **fields)
       super
     end
 
@@ -171,9 +178,15 @@ class PackageCheck
       specs = @gems.zip(built).to_h { |gem, (_, _, spec)| [gem.name, spec] }
       each_gem_at_once do |gem|
         verify_files(gem, unpacked[gem.name])
-        verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_licensing(gem, unpacked[gem.name])
-        gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
+        copy_extension(gem, unpacked[gem.name]) unless gem.rebuild
+      end
+      # A gem that builds on another gem's package reads it, its compiled
+      # extension included, once the step above has finished with it.
+      each_gem_at_once do |gem|
+        take(gem, unpacked)
+        verify_crate(gem, unpacked[gem.name], specs[gem.name])
+        build_extension(gem, unpacked[gem.name], specs[gem.name], work, unpacked) if gem.rebuild
       end
       env = isolated_env(File.join(work, "gems"))
       each_gem_at_once do |gem|
@@ -294,9 +307,11 @@ class PackageCheck
   # then, with each Ruby in +rubies+, installs it into an empty GEM_HOME
   # with no directory holding cargo or rustc on PATH, failing if RubyGems
   # built anything, and runs the smoke script against the installed gem.
-  # Its runtime dependencies must already be in each Ruby's own gem
-  # directory: no Ferro gem has any once rb_sys is dropped.
-  def precompiled(gem, package, rubies: [Gem.ruby], abis: nil)
+  # The precompiled gems in +dependencies+, those of the gems whose shared
+  # libraries its extension links, install first, as RubyGems installs a
+  # gem's dependencies; any other runtime dependency must already be in each
+  # Ruby's own gem directory.
+  def precompiled(gem, package, rubies: [Gem.ruby], abis: nil, dependencies: [])
     Dir.mktmpdir("ferro-package") do |work|
       spec = Gem::Package.new(package).spec
       verify_precompiled(gem, spec, abis)
@@ -306,7 +321,7 @@ class PackageCheck
         env = isolated_env(home, ruby)
         @out.puts "Installing #{File.basename(package)} with #{ruby}, with no Rust toolchain on PATH..."
         output = run!(env.merge("PATH" => self.class.path_without_rust), ruby, "-S", "gem", "install", "--local",
-          "--no-document", File.expand_path(package), chdir: work)
+          "--no-document", *dependencies.map { |file| File.expand_path(file) }, File.expand_path(package), chdir: work)
         if output.include?("Building native extensions")
           raise Failure, "#{File.basename(package)} built an extension as it installed:\n#{output}"
         end
@@ -446,6 +461,23 @@ class PackageCheck
     files = listed.split("\x0").select { |path| File.file?(File.join(dir, path)) }
     generated = gem.generated.flat_map { |pattern| Dir.glob(pattern, File::FNM_DOTMATCH, base: dir) }
     files + generated.select { |path| File.file?(File.join(dir, path)) }
+  end
+
+  # Copies into the gem's unpacked package the folders it takes from the
+  # packages of the gems it builds on, as an install copies them from the
+  # installed gems (Target#takes).
+  private def take(gem, unpacked)
+    gem.takes.each do |name, folders|
+      folders.each do |folder|
+        from = File.join(unpacked.fetch(name), folder)
+        raise Failure, "#{gem.name}: #{name}'s package lacks #{folder}" unless File.directory?(from)
+
+        to = File.join(unpacked.fetch(gem.name), folder)
+        FileUtils.rm_rf(to)
+        FileUtils.mkdir_p(File.dirname(to))
+        FileUtils.cp_r(from, to, preserve: true)
+      end
+    end
   end
 
   # Resolves the packaged crate with Cargo on its own: no repository
@@ -600,14 +632,15 @@ class PackageCheck
   # build directory of its own. Cargo keeps the repository's target directory, so the
   # dependencies the repository compiled are reused and only the gem's own
   # crate compiles again.
-  private def build_extension(gem, dir, spec, work)
+  private def build_extension(gem, dir, spec, work, unpacked = {})
     extconf = spec.extensions.first
     raise Failure, "#{gem.name}: rebuild needs an extension and an extconf.rb" unless gem.extension && extconf
 
     build = File.join(work, "build", gem.name)
     FileUtils.mkdir_p(build)
     env = { "RB_SYS_CARGO_PROFILE" => "release" }
-    run!(env, Gem.ruby, File.join(dir, extconf), *chosen_options(gem), chdir: build)
+    taken = gem.takes.keys.map { |name| "--with-#{name}-dir=#{unpacked.fetch(name)}" }
+    run!(env, Gem.ruby, File.join(dir, extconf), *taken, *chosen_options(gem), chdir: build)
     run!(env, ENV.fetch("MAKE", "make"), chdir: build)
     built = File.join(build, File.basename(gem.extension_file))
     raise Failure, "#{gem.name}: make built no #{File.basename(built)}" unless File.exist?(built)

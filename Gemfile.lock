@@ -62,6 +62,7 @@ PATH
   remote: gems/url
   specs:
     ferro-url (0.17.2)
+      ferro-runtime (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH
