@@ -137,7 +137,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v0.1.0",
+  gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v0.1.1",
     glob: "gems/dirs/*.gemspec", submodules: true
 
 --
@@ -175,15 +175,15 @@ same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
 "Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
 checksum:
 
-  shasum -a 256 ferro-dirs-0.1.0.gem
+  shasum -a 256 ferro-dirs-0.1.1.gem
 
 and in PowerShell, this does:
 
-  Get-FileHash ferro-dirs-0.1.0.gem
+  Get-FileHash ferro-dirs-0.1.1.gem
 
 Then install:
 
-  gem install ./ferro-dirs-0.1.0.gem
+  gem install ./ferro-dirs-0.1.1.gem
 
 With either, require it:
 
