@@ -30,6 +30,12 @@ class TestCiBadge < Minitest::Test
   end
 
   def test_the_count_follows_each_jobs_matrix
+    split = {
+      "os" => %w[a b],
+      "ruby" => %w[1 2],
+      "exclude" => [{ "os" => "a", "ruby" => "1" }],
+      "include" => [{ "os" => "a", "ruby" => "1", "part" => 0 }, { "os" => "a", "ruby" => "1", "part" => 1 }],
+    }
     workflow = {
       "jobs" => {
         "plain" => {},
@@ -37,10 +43,11 @@ class TestCiBadge < Minitest::Test
         "merged" => { "strategy" => { "matrix" => { "os" => %w[a b], "include" => [{ "os" => "a", "extra" => 1 }] } } },
         "added" => { "strategy" => { "matrix" => { "os" => %w[a], "include" => [{ "os" => "y" }, { "os" => "z" }] } } },
         "listed" => { "strategy" => { "matrix" => { "include" => [{ "p" => 1 }, { "p" => 2 }] } } },
+        "split" => { "strategy" => { "matrix" => split } },
       },
     }
 
-    assert_equal 1 + 6 + 2 + 3 + 2, check_runs(workflow)
+    assert_equal 1 + 6 + 2 + 3 + 2 + 5, check_runs(workflow)
   end
 
   # Each job is one check run for each combination its matrix makes. A job
@@ -50,16 +57,21 @@ class TestCiBadge < Minitest::Test
     workflow.fetch("jobs").each_value.sum { |job| combinations(job.dig("strategy", "matrix") || {}) }
   end
 
-  # GitHub adds an include entry's keys to each combination whose values for
-  # the matrix's own axes it matches, and makes a combination of its own
-  # when it matches none.
+  # GitHub leaves out each combination an exclude entry matches, then adds
+  # an include entry's keys to each combination whose values for the
+  # matrix's own axes it matches, and makes a combination of its own when
+  # it matches none (actions/runner, MatrixBuilder.cs).
   private def combinations(matrix)
     axes = matrix.except("include", "exclude")
     product = axes.values.inject([[]]) { |rows, values| rows.product(values).map { |row, value| row + [value] } }
     product = [] if axes.empty?
-    own = matrix.fetch("include", []).count do |entry|
-      product.none? { |row| axes.keys.zip(row).all? { |key, value| !entry.key?(key) || entry[key] == value } }
-    end
+    product.reject! { |row| matrix.fetch("exclude", []).any? { |entry| matches?(entry, axes.keys.zip(row).to_h) } }
+    own = matrix.fetch("include", []).count { |entry| product.none? { |row| matches?(entry.slice(*axes.keys), axes.keys.zip(row).to_h) } }
     [product.size + own, 1].max
+  end
+
+  # Whether every key of +entry+ has +row+'s value.
+  private def matches?(entry, row)
+    entry.all? { |key, value| row[key] == value }
   end
 end
