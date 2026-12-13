@@ -57,13 +57,22 @@ is.
 
 == Compatibility
 
-  Needed        When         What
-  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
-  Rust, Cargo   to install   exactly 1.100.1
-  libclang      to install   a package or tool for each system, below
-  llvm-mingw    to install   20261202, on Windows x64 only
+ferro-runtime needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds the extension and both shared libraries for Ruby
+4.0 and for a build of Ruby 4.1, and needs nothing else. This is what each
+way of installing needs:
 
-Installing the gem compiles its extension. The build stops with an error
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  ---------------------------------
+  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.100.1 exactly, libclang,
+                                                                                                          and on Windows x64, llvm-mingw
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+                                                     macOS on arm64
+  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
+                   Ruby's master of 2026-12-08
+                   (commit fa7fcd4952)
+
+Installing the source gem compiles its extension. The build stops with an error
 unless +rustc+ is release 1.100.1, which every Ferro gem builds with; with
 another release, a gem that links ferro-runtime would fail to load. Get
 Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
@@ -203,10 +212,15 @@ cover the folder:
 [CC0-1.0]
   The lockfile and the license metadata that go with the vendored code.
 
-When you install the gem, Cargo downloads the crates the extension is
-built from, each under its license, and the build copies Rust's standard
-library from your Rust installation beside the extension, under Rust's
-licenses.
+When you install the source gem, Cargo downloads the crates the
+extension is built from, each under its license, and the build copies
+Rust's standard library from your Rust installation beside the extension,
+under Rust's licenses. A precompiled gem carries those crates' code in its
+shared library, and Rust's standard library beside it. It lists each
+crate with its license and notices in <tt>LICENSE-DEPENDENCIES.md</tt>, and
+carries the Rust toolchain's own notices for the standard library, which
+list each part of the library and each crate it is built from, as
+<tt>LICENSE-RUST-STANDARD-LIBRARY.html</tt>.
 
 == How ferro-runtime is made
 

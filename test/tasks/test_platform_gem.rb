@@ -84,10 +84,10 @@ class TestPlatformGem < Minitest::Test
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
     rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32"),
-    imports: WindowsImports
+    imports: WindowsImports, rust_doc: nil
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:)
   end
 
   # Lists +dlls+ as the imports of any file it is asked about, as
@@ -208,6 +208,88 @@ class TestPlatformGem < Minitest::Test
     # REUSE-IgnoreStart
     assert_includes read_file(package, "lib/fixture/fixture.rb"), "# SPDX-License-Identifier: MIT\n"
     # REUSE-IgnoreEnd
+  end
+
+  # The fixture's extension, with the shared libraries +beside+ that make
+  # install puts beside it, as ferro-runtime's build puts its shared library
+  # and Rust's standard library, each holding its own name.
+  private def extension_with(*beside)
+    copies = beside.map { |name| "\\tprintf #{name} > \#{installed}/#{name}\\n" }.join
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      File.write("payload", "compiled")
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp payload \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n#{copies}")
+    RUBY
+    git("add", ".")
+  end
+
+  # ferro-runtime's extension loads its shared libraries from its own
+  # folder, so each Ruby's are carried in the folder of its ABI, beside its
+  # extension.
+  def test_the_gem_carries_the_shared_libraries_make_install_puts_beside_each_extension
+    extension_with("libcore.so", "libstd-0123abcd.dylib")
+    rubies = [ruby("4.0.10", "4.0.0"), ruby("4.1.0.preview1", "4.1.0+5")]
+    package = Gem::Package.new(platform_gem(rubies:, rust_doc:).build(File.join(@root, "pkg")))
+
+    %w[4.0.0 4.1.0+5].each do |abi|
+      assert_equal "libcore.so", read_file(package, "lib/fixture/#{abi}/libcore.so")
+      assert_equal "libstd-0123abcd.dylib", read_file(package, "lib/fixture/#{abi}/libstd-0123abcd.dylib")
+    end
+  end
+
+  # A Windows extension may import the DLLs the gem carries beside it, and
+  # those DLLs are held to what Windows and Ruby provide, as the extension
+  # is.
+  def test_a_windows_extension_may_import_the_dlls_the_gem_carries_beside_it
+    extension_with("core.dll", "std-0123abcd.dll")
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll core.dll std-0123abcd.dll])
+    package = Gem::Package.new(platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, rust_doc:)
+      .build(File.join(@root, "pkg")))
+
+    assert_includes package.spec.files, "lib/fixture/4.1.0+5/core.dll"
+  end
+
+  def test_a_dll_the_gem_carries_that_imports_gccs_runtime_stops_the_build
+    extension_with("std-0123abcd.dll")
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll std-0123abcd.dll libgcc_s_seh-1.dll])
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, rust_doc:).build(File.join(@root, "pkg"))
+    end
+
+    assert_includes error.message, "imports libgcc_s_seh-1.dll, which neither Windows"
+  end
+
+  # The documentation folder of a Rust toolchain, as rustc's component
+  # installs it: the standard library's notices, and the license texts.
+  private def rust_doc
+    write("rust-doc/COPYRIGHT-library.html", "<p>Copyright notices for The Rust Standard Library</p>\n")
+    write("rust-doc/licenses/Unicode-3.0.txt", "UNICODE LICENSE V3\n")
+    write("rust-doc/licenses/LLVM-exception.txt", "LLVM Exceptions to the Apache 2.0 License\n")
+    File.join(@root, "rust-doc")
+  end
+
+  # A gem that carries Rust's standard library carries the notices Rust
+  # ships for it, and the license texts of the parts of it that are not
+  # Rust's own license, Unicode's tables and the LLVM code of
+  # compiler-builtins.
+  def test_a_gem_that_carries_rusts_standard_library_carries_rusts_notices_for_it
+    extension_with("libstd-0123abcd.so")
+    package = Gem::Package.new(platform_gem(rust_doc:).build(File.join(@root, "pkg")))
+
+    assert_equal "<p>Copyright notices for The Rust Standard Library</p>\n", read_file(package, PlatformGem::RUST_NOTICES)
+    assert_equal "UNICODE LICENSE V3\n", read_file(package, "LICENSES/Unicode-3.0.txt")
+    assert_equal "LLVM Exceptions to the Apache 2.0 License\n", read_file(package, "LICENSES/LLVM-exception.txt")
+    assert_includes read_file(package, PlatformGem::NOTICES), "Rust's standard library"
+    assert_includes read_file(package, PlatformGem::NOTICES), PlatformGem::RUST_NOTICES
+  end
+
+  def test_a_gem_without_rusts_standard_library_carries_none_of_its_notices
+    package = Gem::Package.new(platform_gem(rust_doc:).build(File.join(@root, "pkg")))
+
+    refute_includes package.spec.files, PlatformGem::RUST_NOTICES
   end
 
   # One gem holds Ruby 4.0's extension and two 4.1 prereleases', so its
@@ -997,6 +1079,31 @@ class TestPlatformGem < Minitest::Test
     license_fixture(dependency: "MPL-2.0")
     loadable_extension(licensed("", "MIT"))
     package = local_gem
+    target = checked_target
+
+    PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, package)
+
+    assert_includes @out.string, "no copyleft file"
+  end
+
+  # The shared libraries a gem carries beside its extension, and Rust's
+  # notices for its standard library, keep their own licenses, as the
+  # compiled extension does.
+  def test_delivery_passes_a_gem_with_shared_libraries_and_rusts_notices
+    skip "the REUSE tool is not installed" unless system("reuse", "--version", out: File::NULL, err: File::NULL)
+
+    license_fixture
+    loadable_extension(licensed("", "MIT"))
+    extconf = File.read(File.join(@root, "fixture/ext/fixture/extconf.rb"))
+    write("fixture/ext/fixture/extconf.rb", extconf + <<~'RUBY')
+      File.open("Makefile", "a") do |makefile|
+        makefile.puts "install-so: beside", "beside:", "\t$(MAKEDIRS) $(RUBYARCHDIR)"
+        %w[libcore.so libstd-0123abcd.so].each { |name| makefile.puts "\tprintf #{name} > $(RUBYARCHDIR)/#{name}" }
+      end
+    RUBY
+    git("add", ".")
+    package = PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out, imports: ListedImports.new([]),
+      rust_doc:).build(File.join(@root, "pkg"))
     target = checked_target
 
     PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, package)
