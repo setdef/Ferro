@@ -331,7 +331,8 @@ Two other sources for the needed gem's precompiled gem lost:
   from one commit, as Bundler does from the gem's release tag, the
   install its README shows, and a run that releases both has no such tag
   yet. So it would be a second way to build beside the first, for one
-  kind of fault.
+  kind of fault, which a test finds with no build ("A gem another gem
+  requires at its exact version").
 
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
@@ -376,9 +377,12 @@ CHANGELOG by its markers alone, so judging that an entry breaks something
 is the writer's job, when the entry is written. A change that is not
 ready to release lands with no CHANGELOG entry, or behind a flag that is
 off, since Cutter releases every commit whose run passes and whose
-CHANGELOG lists something new. A check that holds a release back, such as
-a failed job, leaves its entries under Unreleased for the next passing
-run, and makes no tag, so no version is used up.
+CHANGELOG lists something new. A gem that another gem requires at its
+exact version, once released, can't hold a change to its code back that
+way ("A gem another gem requires at its exact version"). A check that
+holds a release back, such as a failed job, leaves its entries under
+Unreleased for the next passing run, and makes no tag, so no version is
+used up.
 
 Cutter never picks 1.0.0. From a `0.X.Y` release, a breaking entry gives
 `0.(X+1).0` and any other entry `0.X.(Y+1)` (Cutter's
@@ -440,6 +444,79 @@ release job, refuses a pull request's run and the scheduled run, so those
 runs skip it, and the jobs after it say in their conditions which jobs
 they wait for: GitHub skips a job below a skipped one, not only a job
 that needs it, unless its condition calls a status function.
+
+### A gem another gem requires at its exact version
+
+The gate checks a gem against the files in the working tree of each gem
+it requires at its exact version, as ferro-rb_sys requires ferro-std,
+while the gem's users install that gem's release. Cutter releases a gem
+only when its CHANGELOG lists something new, and in its version commit
+it writes the version it releases into the `needs.yml` of each gem that
+requires it, and nothing into that gem's CHANGELOG. So a change to
+ferro-std that ferro-rb_sys came to rely on could land with no entry,
+and ferro-rb_sys's next release would then run on the ferro-std release
+before the change; and a release of ferro-std would move ferro-rb_sys's
+requirement with no entry in ferro-rb_sys's CHANGELOG to say so (#546).
+
+`test/tasks/test_needed_releases.rb` fails in three cases, each with a
+message that says which entry to add (`tasks/needed_releases.rb`):
+
+- **A gem another gem requires has changed since its latest release,**
+  or its next release would require other releases than its latest did,
+  and its CHANGELOG lists nothing new. Its code is its gemspec, `lib/`,
+  `ext/` but `needs.yml`, its `Cargo.toml` and `Cargo.lock`, and the
+  patched crates it takes; its README, CHANGELOG, signatures, and license
+  texts are documents, which its release needn't wait for. A change that
+  no Rubyist sees, such as one to ferro-std's `DllFolders`, needs an
+  entry too, since the gems that require the gem run on it. The test
+  leaves a gem with no release yet alone, since no release of it exists
+  that a gem could run on in place of the working tree's.
+- **A gem whose CHANGELOG lists something new would require a version
+  of another gem that has no release,** and none to come, since that
+  gem's CHANGELOG lists nothing new either.
+- **A gem whose CHANGELOG lists something new would require another
+  release of a gem than its latest release did,** and no new entry says
+  so, as "Requires ferro-std 0.1.1." does.
+
+The test takes a gem's latest release from the clone's tags, and its next
+version from its CHANGELOG by Cutter's rules (Cutter's
+`docs/explanation/versions.md`, "The rules"), so an entry written before
+Cutter's version commit can already say which version that commit writes.
+So once ferro-std's CHANGELOG lists something new, the test fails until
+ferro-rb_sys's lists an entry for the move too, since ferro-bytes
+requires both at their exact versions, and a ferro-rb_sys that still
+required the ferro-std before would leave ferro-bytes requiring two
+versions of ferro-std. A gem that no other gem requires, such as
+ferro-magnus, needs an entry for the move only at its next release.
+
+Other ways lost:
+
+- **Building and testing a gem against the release tag of each gem it
+  requires.** It would need a second build of each needed gem, a run
+  that releases both gems has no such tag yet, and it is the second way
+  to build that "Precompiled gems" turns down.
+- **A list of what each gem uses of another,** such as `DllFolders` and
+  `FerroStdToolchain`. A gem loads the whole of each gem it requires, so
+  a list leaves out what nobody thought to add, and has to change with
+  both gems' code.
+- **Failing only once the gem that requires the changed gem would
+  release.** The change would land with nothing to release it, and the
+  failure would fall on whoever next writes an entry for the other gem.
+- **Releasing every gem that requires a gem whenever that gem
+  releases.** A gem that no other gem requires gains nothing from a
+  release that changes nothing but its requirement, and the entry for the
+  move can wait for its next release.
+- **An entry that a record command writes into the requiring gem's
+  CHANGELOG after a release.** Cutter deprecates `record-command`
+  (Cutter's `docs/reference/release.md`, "`record-command`"), and a gem
+  that released in the same run would release again, for an entry that
+  its release in that run left out.
+- **A line of the requiring gem's CHANGELOG among the needed gem's
+  version files,** for Cutter to write the version into. Cutter holds the
+  needed gem's release whenever that line is missing, and would write
+  into the line after the requiring gem's release had dated it.
+- **An entry that Cutter's version commit writes.** That is a change to
+  Cutter, not to this repository.
 
 ### Watching the crates
 

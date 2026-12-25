@@ -447,6 +447,16 @@ class TestPatchedCrates < Minitest::Test
     assert_equal ["vendor/magnus_url"], crates.folders("gems/url")
   end
 
+  # A gem's patched crates are written from each crate's submodule and
+  # patch, which a release of the gem ships as code too.
+  def test_a_gems_patched_crates_come_from_their_submodules_and_patches
+    crates = PatchedCrates.new(root: ROOT)
+
+    assert_empty crates.sources("gems/rb_sys")
+    assert_equal %w[vendor/magnus vendor/magnus.patch], crates.sources("gems/url")
+    assert_equal %w[vendor/magnus vendor/magnus.patch vendor/time vendor/time.patch], crates.sources("gems/time")
+  end
+
   # ferro-time locks time-macros from crates.io, as time's macros take it,
   # and runs the submodule's patched time-macros beside it, so the two must
   # be one release.

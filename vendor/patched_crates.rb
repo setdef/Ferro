@@ -378,6 +378,12 @@ class PatchedCrates
     @crates.filter_map { |crate| crate.folder_for(gem_dir) }
   end
 
+  # The submodule and the patch of each crate the gem at +gem_dir+ takes,
+  # relative to the root: what its folders are written from.
+  def sources(gem_dir)
+    @crates.select { |crate| crate.folder_for(gem_dir) }.flat_map { |crate| [crate.submodule, crate.patch] }
+  end
+
   # Brings each patched crate's folder in the gem at +gem_dir+ up to date,
   # and answers the folders it wrote, leaving out those whose stamp matched.
   def write(gem_dir)
