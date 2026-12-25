@@ -39,7 +39,7 @@ leave it unoffered is one of these only:
   which gem"), and Cargo hashes the crate's features into the names of
   the symbols they import from it, so a choice at one gem's install would
   change the names every other gem's extension imports. So no feature of
-  rb-sys, bytes, magnus, percent-encoding, or writeable is offered
+  rb-sys, bytes, magnus, percent-encoding, writeable, or yoke is offered
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
   "rb-sys's features";
   [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
@@ -49,7 +49,9 @@ leave it unoffered is one of these only:
   [`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
   "percent-encoding's features";
   [`gems/writeable/docs/contributors/design.md`](../../../gems/writeable/docs/contributors/design.md),
-  "writeable's features").
+  "writeable's features";
+  [`gems/yoke/docs/contributors/design.md`](../../../gems/yoke/docs/contributors/design.md),
+  "yoke's features").
 - The gem holds a crate that compiles to no code, such as
   stable_deref_trait, zerofrom, or litemap, as such a library. A gem that
   uses the library compiles the crate from a copy of the library crate,

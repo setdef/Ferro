@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The Ferro gems whose copies of a crate ferro-yoke's extension and library
+# use, each with the exact version the gem requires of it
+# (docs/contributors/adr/008.md). The gemspec makes each a dependency at
+# that version, and extconf.rb builds with that ferro-std's toolchain and
+# with the library crates of the others. tasks/version_files.rb moves a
+# version here with that gem's own.
+ferro-std: "0.1.0"
+ferro-rb_sys: "0.1.0"
+ferro-bytes: "0.1.0"
+ferro-magnus: "0.1.0"
+ferro-stable_deref_trait: "0.1.0"
+ferro-zerofrom: "0.1.0"

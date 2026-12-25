@@ -142,6 +142,18 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/yoke
+  specs:
+    ferro-yoke (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-stable_deref_trait (= 0.1.0)
+      ferro-std (= 0.1.0)
+      ferro-zerofrom (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/zerofrom
   specs:
     ferro-zerofrom (0.1.0)
@@ -295,6 +307,7 @@ DEPENDENCIES
   ferro-urlpattern!
   ferro-usage_lib!
   ferro-writeable!
+  ferro-yoke!
   ferro-zerofrom!
   fiddle
   irb
@@ -333,6 +346,7 @@ CHECKSUMS
   ferro-urlpattern (0.3.0)
   ferro-usage_lib (0.12.1)
   ferro-writeable (0.1.0)
+  ferro-yoke (0.1.0)
   ferro-zerofrom (0.1.0)
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df

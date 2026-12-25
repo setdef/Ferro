@@ -117,6 +117,13 @@ packages:
         below: 'remote: gems/litemap'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -301,6 +308,13 @@ packages:
         below: 'remote: gems/litemap'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -440,6 +454,13 @@ packages:
         below: 'remote: gems/litemap'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -481,6 +502,13 @@ packages:
       - path: gems/stable_deref_trait/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-stable_deref_trait/v'
         after: '",'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
   - prefix: ferro-std/
     changelog: gems/std/CHANGELOG.md
     version-files:
@@ -572,6 +600,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/litemap'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -773,6 +808,13 @@ packages:
       - path: gems/zerofrom/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v'
         after: '",'
+      - path: gems/yoke/ext/ferro_yoke/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/yoke'
+        before: '      ferro-zerofrom (= '
+        after: ')'
   - prefix: ferro-litemap/
     changelog: gems/litemap/CHANGELOG.md
     version-files:
@@ -788,4 +830,20 @@ packages:
         name: ferro-litemap
       - path: gems/litemap/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v'
+        after: '",'
+  - prefix: ferro-yoke/
+    changelog: gems/yoke/CHANGELOG.md
+    version-files:
+      - path: gems/yoke/lib/ferro/yoke/version.rb
+        kind: version.rb
+      - path: gems/yoke/ext/ferro_yoke/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/yoke/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_yoke
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-yoke
+      - path: gems/yoke/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v'
         after: '",'

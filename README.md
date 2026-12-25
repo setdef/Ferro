@@ -123,6 +123,11 @@ install the gem, what it runs on, and how to use it.
   [litemap](https://docs.rs/litemap), a key-value map kept in one sorted
   vector: it carries litemap as a shared library, which Ferro gems build
   against. You can't make or read a map from Ruby with it yet.
+- [ferro-yoke](gems/yoke/README.rdoc) binds
+  [yoke](https://docs.rs/yoke), which keeps data that borrows from a buffer
+  together with that buffer: it carries yoke as a shared library, which
+  Ferro gems build against. You can't make or read a yoke from Ruby with it
+  yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.

@@ -633,6 +633,31 @@ FERRO_GEMS = [
       puts "ferro-litemap \#{Ferro::Litemap::VERSION} carries litemap, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "yoke",
+    name: "ferro-yoke",
+    crate: "ext/ferro_yoke",
+    extension: "lib/ferro/yoke/ferro_yoke",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Yoke",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/yoke"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/yoke/docs/contributors/design.md, "A gem that uses ferro-yoke").
+    library_crates: { "ext/ferro_yoke_dylib" => "ext/ferro_yoke_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/yoke"
+      # Loading the extension loaded yoke's library from beside it, or the
+      # require above would have failed (gems/yoke/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_yoke.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_yoke_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of yoke beside \#{extension}" unless dylib
+      puts "ferro-yoke \#{Ferro::Yoke::VERSION} loads yoke's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

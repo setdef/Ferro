@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without yoke's shared library, so it loads only where ferro-yoke has put
+# the library in the process. It is a workspace of its own, as another gem's
+# is (gems/yoke/docs/contributors/design.md, "A gem that uses ferro-yoke").
+
+[package]
+name = "dependent"
+version = "0.1.0"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# yoke with the features zerovec asks for, without its default, alloc;
+# rb-sys by name, with no feature its library lacks; and the dylib crates, so
+# that rustc takes each crate from its shared library. zerofrom's and
+# stable_deref_trait's are here because a gem that uses yoke's library uses
+# those too.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+ferro_stable_deref_trait_dylib = { path = "../../../ext/ferro_stable_deref_trait_dylib" }
+ferro_yoke_dylib = { path = "../../../ext/ferro_yoke_dylib" }
+ferro_zerofrom_dylib = { path = "../../../ext/ferro_zerofrom_dylib" }
+rb-sys = "=0.9.130"
+yoke = { version = "=0.8.4", default-features = false, features = ["derive", "zerofrom"] }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# yoke's symbols.
+[profile.release]
+debug = false
+strip = false
