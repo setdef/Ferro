@@ -16,12 +16,12 @@ require "test_helper"
 # both are left out: an Array of 2**31 - 1 Strings holds tens of
 # gigabytes.
 #
-# The child holds one domain of lowercase letters, which idna passes
-# through unchanged, and calls each function on it in turn, so that the
-# tests pay for the domain once. A function that ends the process takes the
-# calls after it with it, so the child prints the name of each call on
-# standard error before it makes the call, and the failure shows the last
-# name.
+# Each test calls one function, in a child that holds a domain of
+# lowercase letters, which idna passes through unchanged. On GitHub's
+# macOS runners the 14 calls in one child took 145 and 151 s, against the
+# child's limit of 160 s, so a child for each call gives each call the
+# whole limit, at the cost of making the domain 14 times. A failing test
+# then has the name of the function that was slow or ended the process.
 class TestLongestDomains < Minitest::Test
   include IdnaSuite
 
@@ -44,11 +44,9 @@ class TestLongestDomains < Minitest::Test
     "Punycode.encode_str" => "Ferro::Idna::Punycode.encode_str(domain)",
   }.freeze
 
-  # What a child answers for each call: the class and size of what it
-  # answers, or of what it raises.
-  private def answers
-    size = longest_string_size
-    calls = CALLS.map { |name, call| "[#{name.dump}, -> { #{call} }]" }.join(",\n")
+  # What a child answers for +call+ on a domain of +size+ bytes: the class
+  # and size of what it answers, or of what it raises.
+  private def answered(call, size)
     in_long_child(<<~RUBY)
       size = #{size}
       domain = "a" * size
@@ -63,16 +61,10 @@ class TestLongestDomains < Minitest::Test
         else [value.class.name]
         end
       end
-      [#{calls}].to_h do |name, call|
-        $stderr.puts("calling \#{name}")
-        $stderr.flush
-        answer = begin
-          summary.call(call.call)
-        rescue => error
-          [error.class.name, error.message]
-        end
-        GC.start
-        [name, answer]
+      begin
+        summary.call(#{call})
+      rescue => error
+        [error.class.name, error.message]
       end
     RUBY
   end
@@ -90,27 +82,31 @@ class TestLongestDomains < Minitest::Test
     end
   end
 
-  def test_every_function_that_takes_a_domain_answers_for_the_longest_one
-    size = longest_string_size
+  # What each function answers for the longest domain, of +size+ bytes.
+  private def answers(size)
+    {
+      "Idna.domain_to_ascii_cow" => ["String", size],
+      "Idna.domain_to_ascii_from_cow" => ["String", size],
+      "Idna.domain_to_ascii" => ["String", size],
+      "Idna.domain_to_ascii_strict" => ["Ferro::Idna::Errors", "Errors"],
+      "Idna.domain_to_unicode" => ["Array", [["String", size], ["NilClass"]]],
+      "Config#to_ascii" => ["String", size],
+      "Config#to_unicode" => ["Array", [["String", size], ["NilClass"]]],
+      "Uts46#to_ascii" => ["String", size],
+      "Uts46#to_unicode" => ["Array", [["String", size], ["NilClass"]]],
+      "Uts46#to_user_interface" => ["Array", [["String", size], ["NilClass"]]],
+      "Uts46#process" => ["Ferro::Idna::Uts46::ProcessingSuccess"],
+      "Uts46.verify_dns_length" => ["FalseClass"],
+      "Punycode.decode_to_string" => ["String", size - 1],
+      "Punycode.encode_str" => encode_str_answer(size),
+    }
+  end
 
-    assert_equal(
-      {
-        "Idna.domain_to_ascii_cow" => ["String", size],
-        "Idna.domain_to_ascii_from_cow" => ["String", size],
-        "Idna.domain_to_ascii" => ["String", size],
-        "Idna.domain_to_ascii_strict" => ["Ferro::Idna::Errors", "Errors"],
-        "Idna.domain_to_unicode" => ["Array", [["String", size], ["NilClass"]]],
-        "Config#to_ascii" => ["String", size],
-        "Config#to_unicode" => ["Array", [["String", size], ["NilClass"]]],
-        "Uts46#to_ascii" => ["String", size],
-        "Uts46#to_unicode" => ["Array", [["String", size], ["NilClass"]]],
-        "Uts46#to_user_interface" => ["Array", [["String", size], ["NilClass"]]],
-        "Uts46#process" => ["Ferro::Idna::Uts46::ProcessingSuccess"],
-        "Uts46.verify_dns_length" => ["FalseClass"],
-        "Punycode.decode_to_string" => ["String", size - 1],
-        "Punycode.encode_str" => encode_str_answer(size),
-      },
-      answers
-    )
+  CALLS.each do |function, call|
+    define_method("test_#{function.downcase.gsub(/\W+/, '_')}_answers_for_the_longest_domain") do
+      size = longest_string_size
+
+      assert_equal answers(size).fetch(function), answered(call, size)
+    end
   end
 end
