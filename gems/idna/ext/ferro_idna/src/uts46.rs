@@ -4,29 +4,18 @@
 //! idna's crate-level functions, its `punycode` module, and its `uts46`
 //! module (idna 1.1.0 `src/lib.rs`, `src/punycode.rs`, `src/uts46.rs`).
 
+use ferro_idna_dylib::idna;
+use ferro_idna_dylib::DenyList;
+use ferro_magnus_dylib::magnus::{Error, RString, Ruby, Symbol, Value};
 use idna::uts46::{
     AsciiDenyList, DnsLength, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
 };
-use magnus::{Error, RString, Ruby, Symbol, Value};
 
 use crate::callback::{Failure, OutputAsUnicode, Sink};
 use ferro_idna_core::uts46::{from_fmt_error, outcome_name, refusal, FAILED_PUNYCODE_WRITE};
 use ferro_idna_core::{debug_text, equal, quietly};
 
 use crate::{errors, guarded, panic_error};
-
-/// The Ruby `Ferro::Idna::Native::AsciiDenyList`, which
-/// `Ferro::Idna::Uts46::AsciiDenyList` holds. idna's `AsciiDenyList` keeps
-/// its bits private (`src/uts46.rs:269-274`), so Ruby holds the value
-/// itself. It is `Copy` and nothing changes it, so a frozen one is
-/// shareable.
-#[magnus::wrap(
-    class = "Ferro::Idna::Native::AsciiDenyList",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct DenyList(pub AsciiDenyList);
 
 /// `AsciiDenyList::new(deny_glyphless, deny_list)` (`src/uts46.rs:277-322`),
 /// refusing with `ArgumentError` and idna's message what it would panic on.

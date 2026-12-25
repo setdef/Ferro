@@ -9,6 +9,85 @@ require "mkmf"
 require "rb_sys/mkmf"
 require "digest"
 require "tmpdir"
+require "yaml"
+
+# The extension and idna's shared library run on the shared library of std
+# that ferro-std carries, so they build with ferro-std's toolchain. Both
+# reach Ruby through magnus, whose shared library ferro-magnus carries, on
+# the shared libraries of rb-sys and bytes that ferro-rb_sys and ferro-bytes
+# carry. idna's library takes utf8_iter, icu_properties, icu_collections,
+# icu_provider, and zerovec, and the crates below them, from the shared
+# libraries that their gems carry. So they compile against the library
+# crates of those gems and the patched magnus that ferro-magnus holds
+# (gems/idna/docs/contributors/design.md, "The crates"). Each gem needs.yml lists
+# is the release it lists, beside this gem in a checkout of the repository,
+# as Bundler makes of a git source, or else installed, as RubyGems installs
+# a dependency before the gem that needs it. ferro-std's FerroStdNeeds finds
+# a needed gem by that rule, so extconf.rb finds ferro-std by it first, to
+# load the class (gems/std/docs/contributors/design.md, "Finding the gems a
+# gem needs").
+ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+require File.join(std_dir, "ext", "ferro_std", "toolchain")
+require File.join(std_dir, "ext", "ferro_std", "needs")
+needs = FerroStdNeeds.new("ferro-idna", __dir__)
+begin
+  rb_sys_dir = needs.dir("ferro-rb_sys")
+  bytes_dir = needs.dir("ferro-bytes")
+  magnus_dir = needs.dir("ferro-magnus")
+  stable_deref_trait_dir = needs.dir("ferro-stable_deref_trait")
+  zerofrom_dir = needs.dir("ferro-zerofrom")
+  yoke_dir = needs.dir("ferro-yoke")
+  zerovec_dir = needs.dir("ferro-zerovec")
+  tinystr_dir = needs.dir("ferro-tinystr")
+  litemap_dir = needs.dir("ferro-litemap")
+  writeable_dir = needs.dir("ferro-writeable")
+  zerotrie_dir = needs.dir("ferro-zerotrie")
+  icu_locale_core_dir = needs.dir("ferro-icu_locale_core")
+  potential_utf_dir = needs.dir("ferro-potential_utf")
+  utf8_iter_dir = needs.dir("ferro-utf8_iter")
+  icu_collections_dir = needs.dir("ferro-icu_collections")
+  icu_provider_dir = needs.dir("ferro-icu_provider")
+  icu_properties_data_dir = needs.dir("ferro-icu_properties_data")
+  icu_properties_dir = needs.dir("ferro-icu_properties")
+rescue FerroStdNeeds::Missing => e
+  abort e.message
+end
+
+toolchain = FerroStdToolchain.of
+begin
+  toolchain.check!
+rescue FerroStdToolchain::Refused => e
+  abort "ferro-idna builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
+end
+
+# magnus's path in this workspace is hashed into the names of its symbols,
+# so the patched magnus goes where ferro-magnus holds it
+# (gems/magnus/docs/contributors/design.md, "magnus's path").
+gem_dir = File.expand_path("../..", __dir__)
+require File.join(rb_sys_dir, "ext", "ferro_rb_sys", "library_crate")
+FerroRbSysLibraryCrate.new.write(gem_dir)
+{
+  File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
+  File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
+  File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+  File.join(stable_deref_trait_dir, "ext", "ferro_stable_deref_trait_dylib") => "ext/ferro_stable_deref_trait_dylib",
+  File.join(zerofrom_dir, "ext", "ferro_zerofrom_dylib") => "ext/ferro_zerofrom_dylib",
+  File.join(yoke_dir, "ext", "ferro_yoke_dylib") => "ext/ferro_yoke_dylib",
+  File.join(zerovec_dir, "ext", "ferro_zerovec_dylib") => "ext/ferro_zerovec_dylib",
+  File.join(tinystr_dir, "ext", "ferro_tinystr_dylib") => "ext/ferro_tinystr_dylib",
+  File.join(litemap_dir, "ext", "ferro_litemap_dylib") => "ext/ferro_litemap_dylib",
+  File.join(writeable_dir, "ext", "ferro_writeable_dylib") => "ext/ferro_writeable_dylib",
+  File.join(zerotrie_dir, "ext", "ferro_zerotrie_dylib") => "ext/ferro_zerotrie_dylib",
+  File.join(icu_locale_core_dir, "ext", "ferro_icu_locale_core_dylib") => "ext/ferro_icu_locale_core_dylib",
+  File.join(potential_utf_dir, "ext", "ferro_potential_utf_dylib") => "ext/ferro_potential_utf_dylib",
+  File.join(utf8_iter_dir, "ext", "ferro_utf8_iter_dylib") => "ext/ferro_utf8_iter_dylib",
+  File.join(icu_collections_dir, "ext", "ferro_icu_collections_dylib") => "ext/ferro_icu_collections_dylib",
+  File.join(icu_provider_dir, "ext", "ferro_icu_provider_dylib") => "ext/ferro_icu_provider_dylib",
+  File.join(icu_properties_data_dir, "ext", "ferro_icu_properties_data_dylib") => "ext/ferro_icu_properties_data_dylib",
+  File.join(icu_properties_dir, "ext", "ferro_icu_properties_dylib") => "ext/ferro_icu_properties_dylib",
+}.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
@@ -28,42 +107,62 @@ if Gem.win_platform?
 end
 # gcc-ar, which archives the C code that rb-sys's build script compiles,
 # fails on a path of 260 characters or more, as MinGW's tools have no
-# long-path support (Git and Rust do). The longest path it gets is 79
-# characters below ./target (target/release/build/rb-sys-<hash>/out/cc/
-# libcompiled-<hash>.a), so a folder as deep as Bundler's for a git source
-# can fail with "unable to copy file" (setdef/Ferro #300). rb_sys's
-# Makefile builds in ./target unless RB_SYS_CARGO_TARGET_DIR names
-# another folder (rb_sys 0.9.130, mkmf.rb). So where ./target is more than
-# 100 characters, which leaves twice that room, and the installer named
-# no folder, Cargo builds in a short folder of the temporary folder named
-# for the build folder, which the install removes with its other
-# artifacts (rubygems_clean_dirs)
-# (docs/contributors/design/repository.md, "Long paths on Windows").
+# long-path support. So where ./target is more than 100 characters and
+# the installer named no folder, Cargo builds in a short folder of the
+# temporary folder named for the build folder, which the install removes
+# with its other artifacts (docs/contributors/design/repository.md, "Long
+# paths on Windows"; ferro-dirs's extconf.rb says more).
 short_target = nil
 if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pwd, "target").size > 100
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
   short_target = candidate if candidate.size <= 100 && candidate.match?(%r{\A[\w:/.~-]+\z})
 end
-# Cargo takes each crate Ferro patches from the gem's vendor folder,
-# which a packaged gem ships. In a checkout of the repository, as
-# Bundler makes of a git source, vendor/patched_crates.rb writes the
-# folder from the submodules and patches at the checkout's root
-# (docs/contributors/design/repository.md, "A crate patched in vendor/").
-checkout = File.expand_path("../../../..", __dir__)
-patched_crates = File.join(checkout, "vendor", "patched_crates.rb")
-if File.file?(File.join(checkout, ".gitmodules")) && File.file?(patched_crates)
-  require patched_crates
-  begin
-    PatchedCrates.new(root: checkout).write(File.expand_path("../..", __dir__))
-  rescue PatchedCrates::Failure => e
-    abort "#{e.message}\nA Gemfile line that installs the gem from git needs submodules: true."
-  end
-end
 create_rust_makefile("ferro/idna/ferro_idna") do |r|
   r.extra_cargo_args += ["--locked"]
+  # rb_sys passes these after its own, to the extension's crate alone,
+  # since they follow `cargo rustc --`.
+  r.extra_rustc_args += toolchain.rustc_args
+  # The shared libraries' crates are crates the extension depends on, which
+  # those arguments don't reach, and rustc links a dylib with std as a
+  # shared library only when told to
+  # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
+  # linked").
+  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.target = toolchain.target if toolchain.target
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The system's loader looks for idna's shared library in the
+# extension's folder, so make copies the library beside the extension, and
+# make install puts it where it puts the extension, in a RubyGems install
+# and in the repository's lib/ alike. The copy is in the build folder,
+# which a RubyGems install's clean of Cargo's folders leaves alone. Cargo
+# leaves the library where it leaves the extension, under the name Cargo
+# gives a dylib, since the crate is a path package. rb-sys's library stays
+# where ferro-rb_sys put it.
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # idna as a shared library, beside the extension
+    # (extconf.rb).
+    FERRO_IDNA_DYLIB_NAME = $(SOEXT_PREFIX)ferro_idna_dylib.$(SOEXT)
+    FERRO_IDNA_DYLIB = $(RUSTLIBDIR)/$(FERRO_IDNA_DYLIB_NAME)
+
+    ferro-idna-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_IDNA_DYLIB)" .
+
+    install-so: ferro-idna-dylib
+
+    install-ferro-idna-dylib: install-so
+    \t$(ECHO) installing $(FERRO_IDNA_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_IDNA_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-idna-dylib
+    install: install-ferro-idna-dylib
+  MAKE
 end

@@ -1,0 +1,3 @@
+# git ignores every gem's copies of other gems' library crates, by the
+# repository's .gitignore, and tracks this gem's library crate.
+!/ext/ferro_idna_dylib/

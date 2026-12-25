@@ -1205,10 +1205,12 @@ FERRO_GEMS = [
     name: "ferro-idna",
     crate: "ext/ferro_idna",
     extension: "lib/ferro/idna/ferro_idna",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Idna",
     platform_sigs: {},
     platform_probe: %(require "ferro/idna"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties],
+    library_crates: { "ext/ferro_idna_dylib" => "ext/ferro_idna_dylib" },
     smoke: <<~RUBY),
       require "ferro/idna"
       # idna is pure computation over Unicode tables compiled into the

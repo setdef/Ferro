@@ -482,7 +482,7 @@ class TestValues < Minitest::Test
   # Rust's panic hook prints the panic it caught to standard error, so the
   # child's own standard error is read.
   def test_a_write_that_raises_inside_a_labels_punycode_prints_nothing
-    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: <<~RUBY)
+    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-", stdin_data: <<~RUBY)
       require "ferro/idna"
       uts46 = Ferro::Idna::Uts46
       sink = Object.new

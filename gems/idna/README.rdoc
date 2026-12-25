@@ -129,21 +129,41 @@ simpleidn's +to_unicode+ decodes to the control character U+0080.
 
 == Compatibility
 
-  Needed        When         What
-  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
-  Rust, Cargo   to install   1.88 or newer
-  libclang      to install   a package or tool for each system, below
+ferro-idna needs Ruby 4.0 or newer, on Linux, macOS, and Windows on x64.
+It installs from source, and this is what the install needs:
 
-On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
-Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
-<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
-macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
-build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-toolchain, which "Installation" installs. There is no precompiled
-ferro-idna: every install compiles the extension.
+  System          Also needs
+  --------------  ---------------------------------------------------------------
+  Linux, macOS    rustc 1.100.1, and libclang
+  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
+                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
+                  and libclang
 
-Running ferro-idna needs no system library, such as ICU. The idna crate's
-Unicode data, for Unicode 18.0.0, is compiled into the extension.
+The install stops with an error for any rustc but 1.100.1, before it
+builds anything: every Ferro gem is built with that one release, since a
+Rust library built by one release of rustc can't be used by code another
+release built.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
+MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-idna builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
+there, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
+links it. There is no precompiled ferro-idna: every install compiles the
+extension.
+
+ferro-idna runs on nineteen other Ferro gems, and requires each at one
+exact version. Each carries one Rust crate as a shared library, which
+every Ferro gem in a Ruby process uses: Rust's standard library, the
+crates through which Rust code reaches Ruby, and the crates below the
+idna crate, most of them from {ICU4X}[https://github.com/unicode-org/icu4x],
+Unicode's Rust libraries. ferro-idna carries the idna crate the same way,
+so that another Ferro gem, such as one that parses URLs, can use it.
+
+Running ferro-idna needs no system library, such as ICU. Unicode's data,
+for Unicode 18.0.0, is compiled into the shared libraries that ferro-idna
+and ferro-icu_properties carry.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -154,8 +174,25 @@ collection, with or without any gem loaded. Ruby bug
 == Installation
 
 ferro-idna is not on RubyGems.org, so <tt>gem install ferro-idna</tt>
-does not find it. Bundler installs it from its release tag on GitHub. Add
-this to your Gemfile:
+does not find it. Bundler installs it from its release tag on GitHub, and
+the nineteen gems it runs on from the same tag, which holds the releases of
+them that release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -163,55 +200,65 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.5.1",
-    glob: "gems/idna/*.gemspec", submodules: true
+  git "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.5.1",
+    glob: "gems/{bytes,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,potential_utf,rb_sys,stable_deref_trait,std,tinystr,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    gem "ferro-bytes"
+    gem "ferro-icu_collections"
+    gem "ferro-icu_locale_core"
+    gem "ferro-icu_properties"
+    gem "ferro-icu_properties_data"
+    gem "ferro-icu_provider"
+    gem "ferro-idna"
+    gem "ferro-litemap"
+    gem "ferro-magnus"
+    gem "ferro-potential_utf"
+    gem "ferro-rb_sys"
+    gem "ferro-stable_deref_trait"
+    gem "ferro-std"
+    gem "ferro-tinystr"
+    gem "ferro-utf8_iter"
+    gem "ferro-writeable"
+    gem "ferro-yoke"
+    gem "ferro-zerofrom"
+    gem "ferro-zerotrie"
+    gem "ferro-zerovec"
+  end
 
 --
 SPDX-SnippetEnd
 ++
 
-On Windows only, once Rust is installed ("Compatibility" lists what
-compiling needs) and before you run <tt>bundle install</tt> or
-<tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
-needs, in PowerShell:
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
 
-  rustup toolchain install stable-x86_64-pc-windows-gnu
-  rustup default stable-x86_64-pc-windows-gnu
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
-Then run <tt>bundle install</tt>. Bundler checks out the tag and compiles
-the gem's Rust extension from source with <tt>cargo --locked</tt>, so
-the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>,
-Unicode's data among them. The +tag+ is the release to install. The
-repository holds several gems, and Bundler looks for a gemspec no more
-than one folder down, so +glob+ gives the path to this gem's gemspec.
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>, Unicode's data among them. It builds the
+other nineteen gems before ferro-idna, whose build then checks for the
+rustc ferro-std builds with, and compiles against the copies of the crates
+that their gems carry, so the libraries can link. The build puts the
+shared library of idna in the gem's folder, beside the extension. The
++tag+ is the release to install. The repository holds several gems, and
+Bundler looks for a gemspec no more than one folder down, so +glob+ gives
+the path to each gemspec.
+
+Keep the twenty gems in one +git+ block. Given two of them on +gem+ lines
+of their own, with the same repository and tag, Bundler 4.1.2 compiles
+the extension of only one, and the other raises +LoadError+ when it
+loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
 
-Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, and the "Gems" table in the release notes gives
-its SHA-256. To install from the file, check that SHA-256 and run
-<tt>gem install</tt> on it, which compiles the extension from source the
-same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
-"Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
-checksum:
-
-  shasum -a 256 ferro-idna-0.5.1.gem
-
-and in PowerShell, this does:
-
-  Get-FileHash ferro-idna-0.5.1.gem
-
-Then install:
-
-  gem install ./ferro-idna-0.5.1.gem
-
-With either, require it:
+With Bundler or without it, require the gem:
 
   require "ferro/idna"
 
@@ -799,19 +846,15 @@ cover the folder:
 [MIT or Apache-2.0]
   ferro-idna's code, and the reference in its signature files, at your
   choice, as the idna crate is.
-[MIT]
-  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
-  library for writing Ruby extensions, in the +vendor+ folder, as magnus
-  is.
 [CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.
 [CC0-1.0]
-  The lockfile and the license metadata that go with the vendored code.
+  The lockfile.
 
-When you install the gem, Cargo downloads the crates the extension is
-built from, each under its license. The
+When you install the gem, Cargo downloads the crates the extension and
+idna's shared library are built from, each under its license. The
 {ICU4X}[https://github.com/unicode-org/icu4x] crates, which hold the
 Unicode data the idna crate uses, are under the Unicode License v3.
 

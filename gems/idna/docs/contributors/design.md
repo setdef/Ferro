@@ -37,13 +37,102 @@ lock is a change to ferro-url's, in the same commit.
 
 ## The crates
 
-`ext/ferro_idna` is the extension Ruby loads. The part of its native
-layer that calls nothing in Ruby is a crate of its own,
-`ext/ferro_idna_core`, which the extension links: it catches idna's
+`ext/ferro_idna_dylib` is a Rust `dylib` that depends on idna from
+crates.io, re-exports it, and defines the Ruby object that stands for its
+`AsciiDenyList` ("Wrapped types"). rustc links idna into it with the
+crates that only idna uses, `idna_adapter`, `icu_normalizer`,
+`icu_normalizer_data`, and smallvec, so a process holds one copy of idna
+for every Ferro gem whose Rust uses it, as ferro-url's will (#528).
+`ext/ferro_idna` is the extension Ruby loads, a `cdylib`, for the reasons
+ferro-rb_sys's design document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates").
+
+The part of the native layer that calls nothing in Ruby is a third crate,
+`ext/ferro_idna_core`, an rlib the extension links: it catches idna's
 panics, and holds the refusals of the inputs idna would panic on and the
 names of idna's outcomes. Its unit tests drive idna's real panics and
 compare each refusal with them, and `cargo test` builds them into a test
-binary that links idna and nothing of Ruby's.
+binary that links idna and nothing of Ruby's. Neither of the other two
+crates can have such a test: the extension and the library link magnus's
+shared library, which leaves Ruby's C API for the process to supply
+(#554), and Cargo gives the library's link arguments, such as its install
+name, to a test binary too. In the extension's build, the rlib's calls
+into idna go to the copy in the library, since rustc links a crate once
+and takes it from the shared library that holds it.
+
+Test hooks inside the shipped extension, as ferro-percent_encoding pins
+its one refusal with, lost: each of the crate's unit tests would be a
+native function behind a feature, with a Ruby test to call it.
+
+### The crates below it
+
+idna uses utf8_iter, idna_adapter uses icu_properties, and icu_normalizer
+uses icu_collections, icu_provider, and zerovec, whose gems hold them as
+shared libraries. rustc refuses to build a crate that uses two shared
+libraries which both contain a third (#470, "Facts"), so
+`ferro_idna_dylib` takes each of the five from its gem's library, by
+depending on that library's crate and referring to it, and the crates
+below those come from their gems' libraries through them. `extconf.rb`
+copies the library crates of every gem `needs.yml` lists into `ext/`, and
+the patched magnus into `vendor/magnus_magnus`, and the gem carries none
+of their libraries. `lib/ferro/idna.rb` requires those gems before the
+extension, on every system.
+
+## Wrapped types
+
+`DenyList`, the type behind `Ferro::Idna::Native::AsciiDenyList`, is
+defined in `ferro_idna_dylib`, not in the extension, so that a process
+holds one type record for it and every Ferro gem's extension that uses the
+library takes the deny lists this gem makes as idna's `AsciiDenyList`
+([ADR 010](../../../../docs/contributors/adr/010.md)).
+`test/test_sharing.rb` builds another extension against the library and
+passes deny lists both ways. The library calls Ruby's C API through magnus
+as it wraps one: on macOS it leaves that API for the process to supply, as
+an extension does, and on Windows it links Ruby's DLL, which rb-sys's
+build script reports to a crate that depends on rb-sys by name, as
+ferro-percent_encoding's library does
+([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
+"How the libraries are linked").
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives
+  it, and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is `@rpath/libferro_idna_dylib.dylib`,
+  and the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/idna.rb` adds the extension's folder to the DLL
+  search, with ferro-std's `DllFolders`, before it requires the
+  extension.
+
+The extension imports idna's code from the library, so every system's
+linker records it there.
+
+## A gem that uses ferro-idna
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-idna and without
+it. It asks idna for `alloc` and `compiled_data` without the default, as
+url does. Such a gem uses every gem `needs.yml` lists, and does for each
+what its design document lists. For idna it:
+
+- holds `ferro_idna_dylib` at `ext/ferro_idna_dylib`, the path it has
+  here, since Cargo hashes that path into the names of the wrapped type's
+  symbols
+  ([`repository.md`](../../../../docs/contributors/design/repository.md),
+  "A gem that depends on another gem"), copied from the ferro-idna it
+  requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_idna_dylib` and refers to it in its code;
+- takes and makes a deny list as `ferro_idna_dylib::DenyList`, and freezes
+  each one it makes, as this gem does;
+- asks idna for no feature the library lacks;
+- locks idna and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain; and
+- requires ferro-idna at its exact version, and requires `ferro/idna`
+  before its extension.
 
 ## Strings and encodings
 
@@ -82,8 +171,8 @@ output after the code that raised. A `throw` or a `break` is held the same
 way, and nothing else touches Ruby's error state before magnus resumes it.
 
 A failed write among a label's Punycode letters panics in idna 1.1.0
-(`FAILED_PUNYCODE_WRITE` in `ferro_idna_core`), where any other failed write is
-`SinkError`. No Ruby frame lies between idna and `catch_unwind`, since
+(`FAILED_PUNYCODE_WRITE` in `ferro_idna_core`), where any other failed
+write is `SinkError`. No Ruby frame lies between idna and `catch_unwind`, since
 each call into Ruby has returned through `rb_protect` before idna sees
 the failure, so the panic unwinds only Rust frames. The gem raises the
 sink's exception for it, the `SinkError` of any other failed write, as the
@@ -91,6 +180,12 @@ error rule has a caught panic known by its whole message raise the crate's
 variant. A sink calls `hush` as
 it fails a write, so the hook prints nothing for that panic, and no Ruby
 code runs after it that could panic quietly in its place.
+
+Every Ferro gem on ferro-std's `std` shares one panic hook, so the hook
+this gem installs as it loads hands each panic to the hook before it,
+whichever gem installed that one, and stays silent only on a thread where
+`hush` came first. Another gem that installs a hook after this one wraps
+it the same way, so each gem silences only its own expected panics.
 
 Ruby code may run beneath idna's frames because none of them holds a
 Ruby object, on the heap or anywhere else: idna keeps the domain's bytes
@@ -122,11 +217,14 @@ section measures.
 
 ## Dependencies
 
-The extension depends on idna, magnus, rb-sys, and `ferro_idna_core`,
-which depends on idna alone. The extension turns on
-magnus's `bytes` feature for `RString::to_bytes`, which reads a String's
-bytes whatever its encoding (magnus 0.9.4 `src/r_string.rs:1327-1332`),
-for the functions that take bytes.
+The extension depends on `ferro_idna_dylib`, `ferro_idna_core`, and the
+library crates of ferro-magnus and ferro-rb_sys, and reaches Ruby through
+magnus from ferro-magnus's library
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus"). It reads a String's bytes whatever its
+encoding with magnus's `RString::to_bytes` (magnus 0.9.4
+`src/r_string.rs:1327-1332`), for the functions that take bytes, which
+magnus's `bytes` feature adds, and ferro-magnus's library is built with it.
 
 ### Cargo features
 
@@ -137,6 +235,11 @@ builds all three in and offers none
 does not compile without `compiled_data` or `alloc` (`src/lib.rs:42-43`,
 `:48-49`), and `std` only chooses which `Error` trait `Errors`
 implements (`src/lib.rs:74-78`), which Ruby code cannot see.
+The library is built with them, and Cargo hashes a crate's features into
+the names of its symbols, so a workspace that depends on
+`ferro_idna_dylib` builds idna with all three even where its other crates
+ask for fewer, as url asks for `alloc` and `compiled_data`
+(url 2.5.9 `Cargo.toml`, `[dependencies.idna]`).
 
 ## What the gem leaves unbound
 

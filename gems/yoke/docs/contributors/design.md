@@ -143,5 +143,5 @@ does for each what its design document lists. For yoke it:
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-idna, ferro-url, and ferro-urlpattern still link copies of yoke of
-  their own (#527, #528, #529).
+- ferro-url and ferro-urlpattern still link copies of yoke of their own
+  (#528, #529).

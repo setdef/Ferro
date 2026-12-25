@@ -204,6 +204,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-bytes: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-bytes (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-bytes (= '
@@ -287,17 +294,8 @@ packages:
         kind: Gemfile.lock
         name: ferro-idna
       - path: gems/idna/README.rdoc
-        before: 'gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v'
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-idna/v'
         after: '",'
-      - path: gems/idna/README.rdoc
-        before: 'shasum -a 256 ferro-idna-'
-        after: '.gem'
-      - path: gems/idna/README.rdoc
-        before: 'Get-FileHash ferro-idna-'
-        after: '.gem'
-      - path: gems/idna/README.rdoc
-        before: 'gem install ./ferro-idna-'
-        after: '.gem'
   - prefix: ferro-kdl/
     changelog: gems/kdl/CHANGELOG.md
     version-files:
@@ -479,6 +477,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-magnus: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-magnus (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-magnus (= '
@@ -716,6 +721,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-rb_sys: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-rb_sys (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-rb_sys (= '
@@ -820,6 +832,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-stable_deref_trait: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-stable_deref_trait (= '
@@ -1004,6 +1023,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-std: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-std (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-std (= '
@@ -1222,6 +1248,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-writeable: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-writeable: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-writeable (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-writeable (= '
@@ -1301,6 +1334,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-zerofrom: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-zerofrom (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-zerofrom (= '
@@ -1345,6 +1385,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-litemap: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-litemap: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-litemap (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-litemap (= '
@@ -1417,6 +1464,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-yoke: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-yoke (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-yoke (= '
@@ -1463,6 +1517,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-utf8_iter: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-utf8_iter: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-utf8_iter (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-utf8_iter (= '
@@ -1486,6 +1547,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-icu_properties_data: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-icu_properties_data: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-icu_properties_data (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-icu_properties_data (= '
@@ -1551,6 +1619,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-zerovec: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-zerovec: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-zerovec (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-zerovec (= '
@@ -1581,6 +1656,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-zerotrie: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-zerotrie: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-zerotrie (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-zerotrie (= '
@@ -1618,6 +1700,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-tinystr: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-tinystr: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-tinystr (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-tinystr (= '
@@ -1648,6 +1737,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-potential_utf: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-potential_utf: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-potential_utf (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-potential_utf (= '
@@ -1678,6 +1774,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-icu_locale_core: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-icu_locale_core: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-icu_locale_core (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-icu_locale_core (= '
@@ -1717,6 +1820,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-icu_collections: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-icu_collections: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-icu_collections (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-icu_collections (= '
@@ -1740,6 +1850,13 @@ packages:
       - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
         before: 'ferro-icu_provider: "'
         after: '"'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-icu_provider: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-icu_provider (= '
+        after: ')'
       - path: Gemfile.lock
         below: 'ferro-icu_properties ('
         before: '      ferro-icu_provider (= '
@@ -1760,3 +1877,10 @@ packages:
       - path: gems/icu_properties/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties/v'
         after: '",'
+      - path: gems/idna/ext/ferro_idna/needs.yml
+        before: 'ferro-icu_properties: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/idna'
+        before: '      ferro-icu_properties (= '
+        after: ')'

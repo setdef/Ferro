@@ -137,5 +137,5 @@ lists. For tinystr it:
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-idna, ferro-url, and ferro-urlpattern still link copies of tinystr
-  of their own (#527, #528, #529), and ferro-tao's does too (#564).
+- ferro-url and ferro-urlpattern still link copies of tinystr of their
+  own (#528, #529), and ferro-tao's does too (#564).

@@ -23,11 +23,14 @@ class TestGem < Minitest::Test
   end
 
   # idna's defaults, std and compiled_data, build all three of its features
-  # (gems/idna/docs/contributors/design.md, "Cargo features").
-  def test_the_manifest_pins_that_idna_with_its_default_features
-    manifest = File.read(File.join(ROOT, "ext/ferro_idna/Cargo.toml"))
+  # (gems/idna/docs/contributors/design.md, "Cargo features"). The library
+  # holds idna, and ferro_idna_core's tests build it as the library does.
+  def test_the_manifests_pin_that_idna_with_its_default_features
+    %w[ferro_idna_dylib ferro_idna_core].each do |crate|
+      manifest = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
 
-    assert_includes manifest, %(idna = "=#{locked('idna')}")
+      assert_includes manifest, %(\nidna = "=#{locked('idna')}"\n), crate
+    end
   end
 
   def test_the_readme_names_that_idna

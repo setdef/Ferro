@@ -59,7 +59,7 @@ require "tmpdir"
 # crates into each gem folder it is given, or into every gem's, with
 # nothing beyond Ruby's standard library:
 #
-#   ruby vendor/patched_crates.rb gems/url gems/idna
+#   ruby vendor/patched_crates.rb gems/url gems/kdl
 #
 # === Example
 #

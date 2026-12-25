@@ -22,7 +22,10 @@ mod uts46;
 use ferro_idna_core::{
     capture, defaulted, errors_debug_text, panic_exception, std_answers, Panic, PANIC_CLASS,
 };
-use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, Ruby, Value};
+use ferro_idna_dylib::idna;
+use ferro_magnus_dylib::magnus::{
+    self, function, prelude::*, Error, ExceptionClass, RArray, RModule, Ruby, Value,
+};
 
 /// The `Error` that `panic` raises, as "idna panicked: <message>".
 pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
@@ -113,7 +116,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // plain flag, called from `Init_` as extension.rdoc:2218-2220 asks.
     #[allow(unsafe_code)]
     unsafe {
-        rb_sys::rb_ext_ractor_safe(true);
+        ferro_rb_sys_dylib::rb_sys::rb_ext_ractor_safe(true);
     }
 
     ferro_idna_core::install_quiet_hook();
@@ -132,7 +135,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // Ractor's GVL, while the winner looks the class up, which allocates and
     // may wait at a GC barrier for that same Ractor
     // (docs/contributors/design/translation.md, "Ractors").
-    let _ = <uts46::DenyList as magnus::TypedData>::class(ruby);
+    let _ = <ferro_idna_dylib::DenyList as magnus::TypedData>::class(ruby);
     native.define_singleton_method(
         "ascii_deny_list_new",
         function!(uts46::ascii_deny_list_new, 2),

@@ -18,7 +18,7 @@
 use std::cell::RefCell;
 use std::fmt;
 
-use magnus::{prelude::*, Error, RArray, Ruby, Value};
+use ferro_magnus_dylib::magnus::{prelude::*, Error, RArray, Ruby, Value};
 
 /// The first exception the callback or a sink raised during one call into
 /// idna. It lives in that call's frame, on the stack, where Ruby's garbage

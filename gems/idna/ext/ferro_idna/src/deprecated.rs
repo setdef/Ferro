@@ -9,8 +9,9 @@
 #![allow(deprecated)]
 
 use ferro_idna_core::deprecated::{config, Flags, IDNA_2008};
+use ferro_idna_dylib::idna;
+use ferro_magnus_dylib::magnus::{Error, Ruby};
 use idna::{Config, Idna};
-use magnus::{Error, Ruby};
 
 use crate::{errors, guarded};
 

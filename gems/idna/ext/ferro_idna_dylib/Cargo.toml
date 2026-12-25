@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_idna_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# idna as a Rust dylib: the one copy every Ferro gem's extension links,
+# which the gem carries beside its extension, with idna_adapter,
+# icu_normalizer, icu_normalizer_data, and smallvec, which only idna uses
+# (gems/idna/docs/contributors/design.md, "The crates"). A dylib carries
+# Rust's metadata, so a crate that depends on it compiles against the
+# idna inside it and imports idna's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: ferro_idna_core's tests and the gem's Ruby tests
+# check what it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# idna's defaults, std and compiled_data, build all three of its features,
+# since std turns on alloc (gems/idna/docs/contributors/design.md, "Cargo
+# features").
+#
+# The crates below idna that other Ferro gems hold as shared libraries
+# come from those libraries, through the library crates of their gems,
+# which extconf.rb, and the Rakefile in the repository, copy from those
+# gems into ext/: utf8_iter, which idna uses, icu_properties, which
+# idna_adapter uses, and icu_collections, icu_provider, and zerovec, which
+# icu_normalizer uses. The crates below those come from their gems'
+# libraries through them.
+#
+# The library wraps idna's AsciiDenyList as a Ruby object with magnus, from
+# ferro-magnus's library (gems/idna/docs/contributors/design.md, "Wrapped
+# types"). Cargo hands rb-sys's report of Ruby's library to the build
+# script of each crate that depends on rb-sys by name, so this one does,
+# with the features ferro-rb_sys's library asks for, and build.rs links
+# Ruby's library on Windows, as ferro-magnus's library does.
+[dependencies]
+idna = "=1.1.0"
+ferro_icu_collections_dylib = { path = "../ferro_icu_collections_dylib" }
+ferro_icu_properties_dylib = { path = "../ferro_icu_properties_dylib" }
+ferro_icu_provider_dylib = { path = "../ferro_icu_provider_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_utf8_iter_dylib = { path = "../ferro_utf8_iter_dylib" }
+ferro_zerovec_dylib = { path = "../ferro_zerovec_dylib" }
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"
