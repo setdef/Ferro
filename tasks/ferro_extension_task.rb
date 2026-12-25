@@ -65,6 +65,14 @@ class FerroExtensionTask < RbSys::ExtensionTask
     end
   end
 
+  # Every build copies what Cargo leaves in the target folder to the
+  # extension in the build folder, by removing the extension an earlier
+  # build left there. rb_sys's Makefile alone copies only a library newer
+  # than the extension (rb_sys 0.9.130, mkmf.rb). Cargo puts a build it
+  # compiled before back with its old time, as when a checkout moves to a
+  # lockfile it has built with, and the extension kept then imports symbols
+  # that the libraries copied beside it don't export (#571).
+  #
   # compile:assume:<gem>, which a rake runs once the gem's extension is
   # compiled at the commit it checks, by itself or by the rake that started
   # it, and which leaves every later compile of the gem in that rake
@@ -79,6 +87,10 @@ class FerroExtensionTask < RbSys::ExtensionTask
   def define_compile_tasks(for_platform = nil, ruby_ver = RUBY_VERSION)
     super
     return if for_platform
+
+    built = "#{tmp_dir}/#{platform}/#{@name}/#{ruby_ver}/#{binary(platform)}"
+    remove = task("compile:remove:#{@ferro_gem.short_name}") { rm_f built }
+    file built => remove.name
 
     compile = "compile:#{@name}:#{platform}"
     task "compile:assume:#{@ferro_gem.short_name}" do
