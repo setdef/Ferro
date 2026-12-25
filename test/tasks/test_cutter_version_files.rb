@@ -26,6 +26,10 @@ class TestCutterVersionFiles < Minitest::Test
   # A version no gem has, to write.
   TARGET = "9.8.7"
 
+  # The most bytes of a settings file Cutter reads; it stops every run for
+  # a larger one (its docs/reference/release.md, "The settings file").
+  LARGEST_SETTINGS = 64 * 1024
+
   # One line a declaration describes: the first line, within the section
   # below +below+ when there is one, that holds +before+, then a version,
   # then +after+.
@@ -178,6 +182,14 @@ class TestCutterVersionFiles < Minitest::Test
   def test_each_package_declares_its_version_files
     assert_equal FERRO_GEMS.map { |ferro_gem| ferro_gem.tag_prefix.delete_suffix("v") }.sort, self.class.packages.keys.sort
     self.class.packages.each_value { |package| refute_empty package.fetch("version-files"), package.fetch("prefix") }
+  end
+
+  # Cutter reads the file as git holds it, with LF line endings, whatever
+  # endings a Windows checkout gives it.
+  def test_cutter_reads_a_settings_file_of_this_size
+    size = File.binread(File.join(ROOT, ".config/cutter.yml")).gsub("\r\n", "\n").bytesize
+
+    assert_operator size, :<=, LARGEST_SETTINGS, ".config/cutter.yml is larger than Cutter reads"
   end
 
   # Cutter writes the declared files before the release, and the record

@@ -21,1866 +21,667 @@
 # test/tasks/test_cutter_version_files.rb fails when a line that states a
 # gem's version has no declaration here, or a declaration finds another
 # line.
+
+# Cutter refuses a settings file over 64 KiB, so each declaration takes one
+# line, as a flow mapping, and the lists aren't indented.
 packages:
-  - prefix: ferro-arboard/
-    changelog: gems/arboard/CHANGELOG.md
-    version-files:
-      - path: gems/arboard/lib/ferro/arboard/version.rb
-        kind: version.rb
-      - path: gems/arboard/ext/ferro_arboard/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/arboard/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_arboard
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-arboard
-      - path: gems/arboard/README.rdoc
-        before: 'gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v'
-        after: '",'
-      - path: gems/arboard/README.rdoc
-        before: 'releases/tag/ferro-arboard/v'
-        after: ']'
-      - path: gems/arboard/README.rdoc
-        before: '<tt>ferro-arboard-'
-        after: '.gem</tt>'
-      - path: gems/arboard/README.rdoc
-        before: 'shasum -a 256 ferro-arboard-'
-        after: '.gem'
-      - path: gems/arboard/README.rdoc
-        before: 'Get-FileHash ferro-arboard-'
-        after: '.gem -Algorithm SHA256'
-      - path: gems/arboard/README.rdoc
-        before: 'gem install ferro-arboard-'
-        after: '.gem'
-      - path: gems/arboard/README.rdoc
-        before: 'gem install --no-document ferro-arboard-'
-        after: '.gem'
-      - path: gems/arboard/README.rdoc
-        before: 'gem install ferro-arboard-'
-        after: '.gem -- --features=wayland-data-control'
-  - prefix: ferro-bytes/
-    changelog: gems/bytes/CHANGELOG.md
-    version-files:
-      - path: gems/bytes/lib/ferro/bytes/version.rb
-        kind: version.rb
-      - path: gems/bytes/ext/ferro_bytes/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/bytes/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_bytes
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-bytes
-      - path: gems/bytes/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-bytes/v'
-        after: '",'
-      - path: gems/magnus/ext/ferro_magnus/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/magnus'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/percent_encoding'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/stable_deref_trait'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/writeable/ext/ferro_writeable/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/writeable'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerofrom'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/litemap/ext/ferro_litemap/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/litemap'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/utf8_iter'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_properties_data'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/form_urlencoded'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/regex/ext/ferro_regex/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/regex'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-bytes: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-bytes (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-bytes (= '
-        after: ')'
-  - prefix: ferro-dirs/
-    changelog: gems/dirs/CHANGELOG.md
-    version-files:
-      - path: gems/dirs/lib/ferro/dirs/version.rb
-        kind: version.rb
-      - path: gems/dirs/ext/ferro_dirs/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/dirs/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_dirs
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-dirs
-      - path: gems/dirs/README.rdoc
-        before: 'gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v'
-        after: '",'
-      - path: gems/dirs/README.rdoc
-        before: 'releases/tag/ferro-dirs/v'
-        after: ']'
-      - path: gems/dirs/README.rdoc
-        before: 'sha256sum ferro-dirs-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/dirs/README.rdoc
-        before: 'sha256sum ferro-dirs-'
-        after: '-aarch64-linux-gnu.gem'
-      - path: gems/dirs/README.rdoc
-        before: 'shasum -a 256 ferro-dirs-'
-        after: '-arm64-darwin.gem'
-      - path: gems/dirs/README.rdoc
-        before: 'certutil -hashfile ferro-dirs-'
-        after: '-x64-mingw-ucrt.gem SHA256'
-      - path: gems/dirs/README.rdoc
-        before: 'gem install ./ferro-dirs-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/dirs/README.rdoc
-        before: 'gem install --no-document ./ferro-dirs-'
-        after: '.gem'
-  - prefix: ferro-global_hotkey/
-    changelog: gems/global_hotkey/CHANGELOG.md
-    version-files:
-      - path: gems/global_hotkey/lib/ferro/global_hotkey/version.rb
-        kind: version.rb
-      - path: gems/global_hotkey/ext/ferro_global_hotkey/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/global_hotkey/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_global_hotkey
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-global_hotkey
-      - path: gems/global_hotkey/README.rdoc
-        before: 'gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v'
-        after: '",'
-      - path: gems/global_hotkey/README.rdoc
-        before: 'shasum -a 256 ferro-global_hotkey-'
-        after: '.gem'
-      - path: gems/global_hotkey/README.rdoc
-        before: 'Get-FileHash ferro-global_hotkey-'
-        after: '.gem'
-      - path: gems/global_hotkey/README.rdoc
-        before: 'gem install ferro-global_hotkey-'
-        after: '.gem'
-      - path: gems/global_hotkey/README.rdoc
-        before: 'gem install --no-document ferro-global_hotkey-'
-        after: '.gem'
-  - prefix: ferro-idna/
-    changelog: gems/idna/CHANGELOG.md
-    version-files:
-      - path: gems/idna/lib/ferro/idna/version.rb
-        kind: version.rb
-      - path: gems/idna/ext/ferro_idna/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/idna/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_idna
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-idna
-      - path: gems/idna/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-idna/v'
-        after: '",'
-  - prefix: ferro-kdl/
-    changelog: gems/kdl/CHANGELOG.md
-    version-files:
-      - path: gems/kdl/lib/ferro/kdl/version.rb
-        kind: version.rb
-      - path: gems/kdl/ext/ferro_kdl/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/kdl/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_kdl
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-kdl
-      - path: gems/kdl/README.rdoc
-        before: 'gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v'
-        after: '",'
-      - path: gems/kdl/README.rdoc
-        before: 'releases/tag/ferro-kdl/v'
-        after: ']'
-      - path: gems/kdl/README.rdoc
-        before: 'sha256sum ferro-kdl-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/kdl/README.rdoc
-        before: 'sha256sum ferro-kdl-'
-        after: '-aarch64-linux-gnu.gem'
-      - path: gems/kdl/README.rdoc
-        before: 'shasum -a 256 ferro-kdl-'
-        after: '-arm64-darwin.gem'
-      - path: gems/kdl/README.rdoc
-        before: 'certutil -hashfile ferro-kdl-'
-        after: '-x64-mingw-ucrt.gem SHA256'
-      - path: gems/kdl/README.rdoc
-        before: 'gem install ./ferro-kdl-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/kdl/README.rdoc
-        before: 'gem install --no-document ./ferro-kdl-'
-        after: '.gem'
-      - path: gems/kdl/README.rdoc
-        before: 'gem install ferro-kdl-'
-        after: '.gem -- --features=v1'
-      - path: gems/kdl/README.rdoc
-        before: 'gem install ferro-kdl-'
-        after: '.gem -- --features=v1-fallback'
-  - prefix: ferro-magnus/
-    changelog: gems/magnus/CHANGELOG.md
-    version-files:
-      - path: gems/magnus/lib/ferro/magnus/version.rb
-        kind: version.rb
-      - path: gems/magnus/ext/ferro_magnus/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/magnus/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_magnus
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-magnus
-      - path: gems/magnus/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-magnus/v'
-        after: '",'
-      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/percent_encoding'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/stable_deref_trait'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/writeable/ext/ferro_writeable/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/writeable'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerofrom'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/litemap/ext/ferro_litemap/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/litemap'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/utf8_iter'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_properties_data'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/form_urlencoded'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/regex/ext/ferro_regex/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/regex'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-magnus: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-magnus (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-magnus (= '
-        after: ')'
-  - prefix: ferro-notify_rust/
-    changelog: gems/notify_rust/CHANGELOG.md
-    version-files:
-      - path: gems/notify_rust/lib/ferro/notify_rust/version.rb
-        kind: version.rb
-      - path: gems/notify_rust/ext/ferro_notify_rust/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/notify_rust/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_notify_rust
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-notify_rust
-      - path: gems/notify_rust/README.rdoc
-        before: 'gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v'
-        after: '",'
-      - path: gems/notify_rust/README.rdoc
-        before: 'releases/tag/ferro-notify_rust/v'
-        after: ']'
-      - path: gems/notify_rust/README.rdoc
-        before: '<tt>ferro-notify_rust-'
-        after: '.gem</tt>'
-      - path: gems/notify_rust/README.rdoc
-        before: 'shasum -a 256 ferro-notify_rust-'
-        after: '.gem'
-      - path: gems/notify_rust/README.rdoc
-        before: 'Get-FileHash ferro-notify_rust-'
-        after: '.gem -Algorithm SHA256'
-      - path: gems/notify_rust/README.rdoc
-        before: 'gem install --no-document --local ferro-notify_rust-'
-        after: '.gem'
-      - path: gems/notify_rust/README.rdoc
-        before: 'gem install --local ferro-notify_rust-'
-        after: '.gem -- --features=preview-macos-un'
-      - path: gems/notify_rust/README.rdoc
-        before: 'gem install --local ferro-notify_rust-'
-        after: '.gem -- --no-default-features --features=d'
-  - prefix: ferro-percent_encoding/
-    changelog: gems/percent_encoding/CHANGELOG.md
-    version-files:
-      - path: gems/percent_encoding/lib/ferro/percent_encoding/version.rb
-        kind: version.rb
-      - path: gems/percent_encoding/ext/ferro_percent_encoding/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/percent_encoding/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_percent_encoding
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-percent_encoding
-      - path: gems/percent_encoding/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-percent_encoding/v'
-        after: '",'
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
-        before: 'ferro-percent_encoding: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/form_urlencoded'
-        before: '      ferro-percent_encoding (= '
-        after: ')'
-  - prefix: ferro-rb_sys/
-    changelog: gems/rb_sys/CHANGELOG.md
-    version-files:
-      - path: gems/rb_sys/lib/ferro/rb_sys/version.rb
-        kind: version.rb
-      - path: gems/rb_sys/ext/ferro_rb_sys/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/rb_sys/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_rb_sys
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-rb_sys
-      - path: gems/rb_sys/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v'
-        after: '",'
-      - path: gems/bytes/ext/ferro_bytes/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/bytes'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/rb_sys/README.rdoc
-        before: 'releases/tag/ferro-rb_sys/v'
-        after: ']'
-      - path: gems/rb_sys/README.rdoc
-        before: 'sha256sum ferro-rb_sys-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/rb_sys/README.rdoc
-        before: 'sha256sum ferro-rb_sys-'
-        after: '-aarch64-linux-gnu.gem'
-      - path: gems/rb_sys/README.rdoc
-        before: 'shasum -a 256 ferro-rb_sys-'
-        after: '-arm64-darwin.gem'
-      - path: gems/rb_sys/README.rdoc
-        before: 'certutil -hashfile ferro-rb_sys-'
-        after: '-x64-mingw-ucrt.gem SHA256'
-      - path: gems/rb_sys/README.rdoc
-        before: "runtime_dependencies' ferro-rb_sys-"
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/rb_sys/README.rdoc
-        before: 'gem install --local ./ferro-rb_sys-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/magnus/ext/ferro_magnus/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/magnus'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/percent_encoding'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/stable_deref_trait'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/writeable/ext/ferro_writeable/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/writeable'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerofrom'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/litemap/ext/ferro_litemap/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/litemap'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/utf8_iter'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_properties_data'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/form_urlencoded'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/regex/ext/ferro_regex/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/regex'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-rb_sys: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-rb_sys (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-rb_sys (= '
-        after: ')'
-  - prefix: ferro-rfd/
-    changelog: gems/rfd/CHANGELOG.md
-    version-files:
-      - path: gems/rfd/lib/ferro/rfd/version.rb
-        kind: version.rb
-      - path: gems/rfd/ext/ferro_rfd/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/rfd/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_rfd
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-rfd
-      - path: gems/rfd/README.rdoc
-        before: 'gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v'
-        after: '",'
-      - path: gems/rfd/README.rdoc
-        before: 'gem install ferro-rfd-'
-        after: '.gem'
-      - path: gems/rfd/README.rdoc
-        before: 'gem install --no-document ferro-rfd-'
-        after: '.gem'
-      - path: gems/rfd/README.rdoc
-        before: 'gem install ferro-rfd-'
-        after: '.gem -- --no-default-features --features=gtk3'
-  - prefix: ferro-stable_deref_trait/
-    changelog: gems/stable_deref_trait/CHANGELOG.md
-    version-files:
-      - path: gems/stable_deref_trait/lib/ferro/stable_deref_trait/version.rb
-        kind: version.rb
-      - path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/stable_deref_trait/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_stable_deref_trait
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-stable_deref_trait
-      - path: gems/stable_deref_trait/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-stable_deref_trait/v'
-        after: '",'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-stable_deref_trait: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-stable_deref_trait (= '
-        after: ')'
-  - prefix: ferro-std/
-    changelog: gems/std/CHANGELOG.md
-    version-files:
-      - path: gems/std/lib/ferro/std/version.rb
-        kind: version.rb
-      - path: gems/std/ext/ferro_std/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/std/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_std
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-std
-      - path: gems/std/README.rdoc
-        before: 'gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v'
-        after: '",'
-      - path: gems/std/README.rdoc
-        before: 'releases/tag/ferro-std/v'
-        after: ']'
-      - path: gems/std/README.rdoc
-        before: 'sha256sum ferro-std-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/std/README.rdoc
-        before: 'sha256sum ferro-std-'
-        after: '-aarch64-linux-gnu.gem'
-      - path: gems/std/README.rdoc
-        before: 'shasum -a 256 ferro-std-'
-        after: '-arm64-darwin.gem'
-      - path: gems/std/README.rdoc
-        before: 'certutil -hashfile ferro-std-'
-        after: '-x64-mingw-ucrt.gem SHA256'
-      - path: gems/std/README.rdoc
-        before: 'gem install ./ferro-std-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/std/README.rdoc
-        before: 'gem install --no-document ./ferro-std-'
-        after: '.gem'
-      - path: gems/rb_sys/ext/ferro_rb_sys/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/rb_sys'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/bytes/ext/ferro_bytes/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/bytes'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/magnus/ext/ferro_magnus/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/magnus'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/percent_encoding'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/stable_deref_trait'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/writeable/ext/ferro_writeable/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/writeable'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerofrom'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/litemap/ext/ferro_litemap/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/litemap'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/utf8_iter'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_properties_data'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/form_urlencoded'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/regex/ext/ferro_regex/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/regex'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-std: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-std (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-std (= '
-        after: ')'
-  - prefix: ferro-tao/
-    changelog: gems/tao/CHANGELOG.md
-    version-files:
-      - path: gems/tao/lib/ferro/tao/version.rb
-        kind: version.rb
-      - path: gems/tao/ext/ferro_tao/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/tao/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_tao
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-tao
-      - path: gems/tao/README.rdoc
-        before: 'gem "ferro-tao", git: "https://github.com/setdef/Ferro", tag: "ferro-tao/v'
-        after: '",'
-      - path: gems/tao/README.rdoc
-        before: 'shasum -a 256 ferro-tao-'
-        after: '.gem'
-      - path: gems/tao/README.rdoc
-        before: 'Get-FileHash ferro-tao-'
-        after: '.gem'
-      - path: gems/tao/README.rdoc
-        before: 'gem install ./ferro-tao-'
-        after: '.gem'
-  - prefix: ferro-time/
-    changelog: gems/time/CHANGELOG.md
-    version-files:
-      - path: gems/time/lib/ferro/time/version.rb
-        kind: version.rb
-      - path: gems/time/ext/ferro_time/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/time/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_time
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-time
-      - path: gems/time/README.rdoc
-        before: 'gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v'
-        after: '",'
-      - path: gems/time/README.rdoc
-        before: '<tt>ferro-time-'
-        after: '.gem</tt>'
-      - path: gems/time/README.rdoc
-        before: 'releases/tag/ferro-time/v'
-        after: ']'
-      - path: gems/time/README.rdoc
-        before: '<tt>shasum -a 256 ferro-time-'
-        after: '.gem</tt>'
-      - path: gems/time/README.rdoc
-        before: '<tt>Get-FileHash ferro-time-'
-        after: '.gem</tt>'
-      - path: gems/time/README.rdoc
-        before: 'gem install ferro-time-'
-        after: '.gem'
-      - path: gems/time/README.rdoc
-        before: 'gem install --no-document ferro-time-'
-        after: '.gem'
-      - path: gems/time/README.rdoc
-        before: 'gem install ferro-time-'
-        after: '.gem -- --features=large-dates'
-  - prefix: ferro-url/
-    changelog: gems/url/CHANGELOG.md
-    version-files:
-      - path: gems/url/lib/ferro/url/version.rb
-        kind: version.rb
-      - path: gems/url/ext/ferro_url/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/url/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_url
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-url
-      - path: gems/url/README.rdoc
-        before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v'
-        after: '",'
-      - path: gems/url/README.rdoc
-        before: 'releases/tag/ferro-url/v'
-        after: ']'
-      - path: gems/url/README.rdoc
-        before: 'Linux on x86_64, with glibc  ferro-url-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/url/README.rdoc
-        before: 'Linux on arm64, with glibc   ferro-url-'
-        after: '-aarch64-linux-gnu.gem'
-      - path: gems/url/README.rdoc
-        before: 'macOS on arm64               ferro-url-'
-        after: '-arm64-darwin.gem'
-      - path: gems/url/README.rdoc
-        before: 'Windows on x64               ferro-url-'
-        after: '-x64-mingw-ucrt.gem'
-      - path: gems/url/README.rdoc
-        before: 'Windows on arm64             ferro-url-'
-        after: '-aarch64-mingw-ucrt.gem'
-      - path: gems/url/README.rdoc
-        before: 'sha256sum ferro-url-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/url/README.rdoc
-        before: 'shasum -a 256 ferro-url-'
-        after: '-arm64-darwin.gem'
-      - path: gems/url/README.rdoc
-        before: 'certutil -hashfile ferro-url-'
-        after: '-x64-mingw-ucrt.gem SHA256'
-      - path: gems/url/README.rdoc
-        before: 'gem install ./ferro-url-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/url/README.rdoc
-        before: '<tt>ferro-url-'
-        after: '.gem</tt>'
-      - path: gems/url/README.rdoc
-        before: 'gem install --no-document ./ferro-url-'
-        after: '.gem'
-  - prefix: ferro-urlpattern/
-    changelog: gems/urlpattern/CHANGELOG.md
-    version-files:
-      - path: gems/urlpattern/lib/ferro/urlpattern/version.rb
-        kind: version.rb
-      - path: gems/urlpattern/ext/ferro_urlpattern/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/urlpattern/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_urlpattern
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-urlpattern
-      - path: gems/urlpattern/README.rdoc
-        before: 'gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
-        after: '",'
-      - path: gems/urlpattern/README.rdoc
-        before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
-        after: '",'
-      - path: gems/urlpattern/README.rdoc
-        before: 'shasum -a 256 ferro-urlpattern-'
-        after: '.gem'
-      - path: gems/urlpattern/README.rdoc
-        before: 'Get-FileHash ferro-urlpattern-'
-        after: '.gem'
-      - path: gems/urlpattern/README.rdoc
-        before: 'gem install ./ferro-urlpattern-'
-        after: '.gem'
-  - prefix: ferro-usage_lib/
-    changelog: gems/usage_lib/CHANGELOG.md
-    version-files:
-      - path: gems/usage_lib/lib/ferro/usage_lib/version.rb
-        kind: version.rb
-      - path: gems/usage_lib/ext/ferro_usage_lib/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/usage_lib/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_usage_lib
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-usage_lib
-      - path: gems/usage_lib/README.rdoc
-        before: 'gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v'
-        after: '",'
-      - path: gems/usage_lib/README.rdoc
-        before: 'gem install ferro-usage_lib-'
-        after: '-x86_64-linux-gnu.gem'
-      - path: gems/usage_lib/README.rdoc
-        before: 'gem install --no-document ferro-usage_lib-'
-        after: '.gem'
-      - path: gems/usage_lib/README.rdoc
-        before: 'gem install ferro-usage_lib-'
-        after: '.gem -- --features=validation,unstable_choices_env'
-  - prefix: ferro-writeable/
-    changelog: gems/writeable/CHANGELOG.md
-    version-files:
-      - path: gems/writeable/lib/ferro/writeable/version.rb
-        kind: version.rb
-      - path: gems/writeable/ext/ferro_writeable/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/writeable/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_writeable
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-writeable
-      - path: gems/writeable/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v'
-        after: '",'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-writeable (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-writeable (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-writeable (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-writeable (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-writeable: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-writeable (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-writeable (= '
-        after: ')'
-  - prefix: ferro-zerofrom/
-    changelog: gems/zerofrom/CHANGELOG.md
-    version-files:
-      - path: gems/zerofrom/lib/ferro/zerofrom/version.rb
-        kind: version.rb
-      - path: gems/zerofrom/ext/ferro_zerofrom/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/zerofrom/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_zerofrom
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-zerofrom
-      - path: gems/zerofrom/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v'
-        after: '",'
-      - path: gems/yoke/ext/ferro_yoke/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/yoke'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-zerofrom: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-zerofrom (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-zerofrom (= '
-        after: ')'
-  - prefix: ferro-litemap/
-    changelog: gems/litemap/CHANGELOG.md
-    version-files:
-      - path: gems/litemap/lib/ferro/litemap/version.rb
-        kind: version.rb
-      - path: gems/litemap/ext/ferro_litemap/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/litemap/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_litemap
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-litemap
-      - path: gems/litemap/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v'
-        after: '",'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-litemap: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-litemap (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-litemap: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-litemap (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-litemap: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-litemap (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-litemap: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-litemap: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-litemap (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-litemap (= '
-        after: ')'
-  - prefix: ferro-yoke/
-    changelog: gems/yoke/CHANGELOG.md
-    version-files:
-      - path: gems/yoke/lib/ferro/yoke/version.rb
-        kind: version.rb
-      - path: gems/yoke/ext/ferro_yoke/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/yoke/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_yoke
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-yoke
-      - path: gems/yoke/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v'
-        after: '",'
-      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerovec'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-yoke: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-yoke (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-yoke (= '
-        after: ')'
-  - prefix: ferro-form_urlencoded/
-    changelog: gems/form_urlencoded/CHANGELOG.md
-    version-files:
-      - path: gems/form_urlencoded/lib/ferro/form_urlencoded/version.rb
-        kind: version.rb
-      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/form_urlencoded/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_form_urlencoded
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-form_urlencoded
-      - path: gems/form_urlencoded/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-form_urlencoded/v'
-        after: '",'
-  - prefix: ferro-utf8_iter/
-    changelog: gems/utf8_iter/CHANGELOG.md
-    version-files:
-      - path: gems/utf8_iter/lib/ferro/utf8_iter/version.rb
-        kind: version.rb
-      - path: gems/utf8_iter/ext/ferro_utf8_iter/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/utf8_iter/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_utf8_iter
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-utf8_iter
-      - path: gems/utf8_iter/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v'
-        after: '",'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-utf8_iter: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-utf8_iter (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-utf8_iter: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-utf8_iter: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-utf8_iter (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-utf8_iter (= '
-        after: ')'
-  - prefix: ferro-icu_properties_data/
-    changelog: gems/icu_properties_data/CHANGELOG.md
-    version-files:
-      - path: gems/icu_properties_data/lib/ferro/icu_properties_data/version.rb
-        kind: version.rb
-      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/icu_properties_data/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_icu_properties_data
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-icu_properties_data
-      - path: gems/icu_properties_data/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties_data/v'
-        after: '",'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-icu_properties_data: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-icu_properties_data: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-icu_properties_data (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-icu_properties_data (= '
-        after: ')'
-  - prefix: ferro-zerovec/
-    changelog: gems/zerovec/CHANGELOG.md
-    version-files:
-      - path: gems/zerovec/lib/ferro/zerovec/version.rb
-        kind: version.rb
-      - path: gems/zerovec/ext/ferro_zerovec/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/zerovec/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_zerovec
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-zerovec
-      - path: gems/zerovec/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerovec/v'
-        after: '",'
-      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/zerotrie'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/tinystr'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/potential_utf'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-zerovec: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-zerovec (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-zerovec (= '
-        after: ')'
-  - prefix: ferro-zerotrie/
-    changelog: gems/zerotrie/CHANGELOG.md
-    version-files:
-      - path: gems/zerotrie/lib/ferro/zerotrie/version.rb
-        kind: version.rb
-      - path: gems/zerotrie/ext/ferro_zerotrie/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/zerotrie/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_zerotrie
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-zerotrie
-      - path: gems/zerotrie/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v'
-        after: '",'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-zerotrie: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-zerotrie (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-zerotrie: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-zerotrie: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-zerotrie (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-zerotrie (= '
-        after: ')'
-  - prefix: ferro-tinystr/
-    changelog: gems/tinystr/CHANGELOG.md
-    version-files:
-      - path: gems/tinystr/lib/ferro/tinystr/version.rb
-        kind: version.rb
-      - path: gems/tinystr/ext/ferro_tinystr/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/tinystr/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_tinystr
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-tinystr
-      - path: gems/tinystr/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-tinystr/v'
-        after: '",'
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml
-        before: 'ferro-tinystr: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_locale_core'
-        before: '      ferro-tinystr (= '
-        after: ')'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-tinystr: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-tinystr (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-tinystr: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-tinystr: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-tinystr (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-tinystr (= '
-        after: ')'
-  - prefix: ferro-potential_utf/
-    changelog: gems/potential_utf/CHANGELOG.md
-    version-files:
-      - path: gems/potential_utf/lib/ferro/potential_utf/version.rb
-        kind: version.rb
-      - path: gems/potential_utf/ext/ferro_potential_utf/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/potential_utf/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_potential_utf
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-potential_utf
-      - path: gems/potential_utf/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-potential_utf/v'
-        after: '",'
-      - path: gems/icu_collections/ext/ferro_icu_collections/needs.yml
-        before: 'ferro-potential_utf: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_collections'
-        before: '      ferro-potential_utf (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-potential_utf: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-potential_utf: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-potential_utf (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-potential_utf (= '
-        after: ')'
-  - prefix: ferro-icu_locale_core/
-    changelog: gems/icu_locale_core/CHANGELOG.md
-    version-files:
-      - path: gems/icu_locale_core/lib/ferro/icu_locale_core/version.rb
-        kind: version.rb
-      - path: gems/icu_locale_core/ext/ferro_icu_locale_core/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/icu_locale_core/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_icu_locale_core
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-icu_locale_core
-      - path: gems/icu_locale_core/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_locale_core/v'
-        after: '",'
-      - path: gems/icu_provider/ext/ferro_icu_provider/needs.yml
-        before: 'ferro-icu_locale_core: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/icu_provider'
-        before: '      ferro-icu_locale_core (= '
-        after: ')'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-icu_locale_core: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-icu_locale_core: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-icu_locale_core (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-icu_locale_core (= '
-        after: ')'
-  - prefix: ferro-regex/
-    changelog: gems/regex/CHANGELOG.md
-    version-files:
-      - path: gems/regex/lib/ferro/regex/version.rb
-        kind: version.rb
-      - path: gems/regex/ext/ferro_regex/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/regex/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_regex
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-regex
-      - path: gems/regex/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-regex/v'
-        after: '",'
-  - prefix: ferro-icu_collections/
-    changelog: gems/icu_collections/CHANGELOG.md
-    version-files:
-      - path: gems/icu_collections/lib/ferro/icu_collections/version.rb
-        kind: version.rb
-      - path: gems/icu_collections/ext/ferro_icu_collections/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/icu_collections/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_icu_collections
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-icu_collections
-      - path: gems/icu_collections/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_collections/v'
-        after: '",'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-icu_collections: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-icu_collections: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-icu_collections (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-icu_collections (= '
-        after: ')'
-  - prefix: ferro-icu_provider/
-    changelog: gems/icu_provider/CHANGELOG.md
-    version-files:
-      - path: gems/icu_provider/lib/ferro/icu_provider/version.rb
-        kind: version.rb
-      - path: gems/icu_provider/ext/ferro_icu_provider/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/icu_provider/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_icu_provider
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-icu_provider
-      - path: gems/icu_provider/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_provider/v'
-        after: '",'
-      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
-        before: 'ferro-icu_provider: "'
-        after: '"'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-icu_provider: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-icu_provider (= '
-        after: ')'
-      - path: Gemfile.lock
-        below: 'ferro-icu_properties ('
-        before: '      ferro-icu_provider (= '
-        after: ')'
-  - prefix: ferro-icu_properties/
-    changelog: gems/icu_properties/CHANGELOG.md
-    version-files:
-      - path: gems/icu_properties/lib/ferro/icu_properties/version.rb
-        kind: version.rb
-      - path: gems/icu_properties/ext/ferro_icu_properties/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/icu_properties/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_icu_properties
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-icu_properties
-      - path: gems/icu_properties/README.rdoc
-        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties/v'
-        after: '",'
-      - path: gems/idna/ext/ferro_idna/needs.yml
-        before: 'ferro-icu_properties: "'
-        after: '"'
-      - path: Gemfile.lock
-        below: 'remote: gems/idna'
-        before: '      ferro-icu_properties (= '
-        after: ')'
+- prefix: ferro-arboard/
+  changelog: gems/arboard/CHANGELOG.md
+  version-files:
+  - {path: gems/arboard/lib/ferro/arboard/version.rb, kind: version.rb}
+  - {path: gems/arboard/ext/ferro_arboard/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/arboard/Cargo.lock, kind: Cargo.lock, name: ferro_arboard}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-arboard}
+  - {path: gems/arboard/README.rdoc, before: 'gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v', after: '",'}
+  - {path: gems/arboard/README.rdoc, before: 'releases/tag/ferro-arboard/v', after: ']'}
+  - {path: gems/arboard/README.rdoc, before: '<tt>ferro-arboard-', after: '.gem</tt>'}
+  - {path: gems/arboard/README.rdoc, before: 'shasum -a 256 ferro-arboard-', after: '.gem'}
+  - {path: gems/arboard/README.rdoc, before: 'Get-FileHash ferro-arboard-', after: '.gem -Algorithm SHA256'}
+  - {path: gems/arboard/README.rdoc, before: 'gem install ferro-arboard-', after: '.gem'}
+  - {path: gems/arboard/README.rdoc, before: 'gem install --no-document ferro-arboard-', after: '.gem'}
+  - {path: gems/arboard/README.rdoc, before: 'gem install ferro-arboard-', after: '.gem -- --features=wayland-data-control'}
+- prefix: ferro-bytes/
+  changelog: gems/bytes/CHANGELOG.md
+  version-files:
+  - {path: gems/bytes/lib/ferro/bytes/version.rb, kind: version.rb}
+  - {path: gems/bytes/ext/ferro_bytes/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/bytes/Cargo.lock, kind: Cargo.lock, name: ferro_bytes}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-bytes}
+  - {path: gems/bytes/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-bytes/v', after: '",'}
+  - {path: gems/magnus/ext/ferro_magnus/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/magnus', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/percent_encoding', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/stable_deref_trait', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/writeable/ext/ferro_writeable/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/writeable', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/zerofrom/ext/ferro_zerofrom/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerofrom', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/litemap/ext/ferro_litemap/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/litemap', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/utf8_iter', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_properties_data', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-bytes (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-bytes (= ', after: ')'}
+- prefix: ferro-dirs/
+  changelog: gems/dirs/CHANGELOG.md
+  version-files:
+  - {path: gems/dirs/lib/ferro/dirs/version.rb, kind: version.rb}
+  - {path: gems/dirs/ext/ferro_dirs/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/dirs/Cargo.lock, kind: Cargo.lock, name: ferro_dirs}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-dirs}
+  - {path: gems/dirs/README.rdoc, before: 'gem "ferro-dirs", git: "https://github.com/setdef/Ferro", tag: "ferro-dirs/v', after: '",'}
+  - {path: gems/dirs/README.rdoc, before: 'releases/tag/ferro-dirs/v', after: ']'}
+  - {path: gems/dirs/README.rdoc, before: 'sha256sum ferro-dirs-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/dirs/README.rdoc, before: 'sha256sum ferro-dirs-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/dirs/README.rdoc, before: 'shasum -a 256 ferro-dirs-', after: '-arm64-darwin.gem'}
+  - {path: gems/dirs/README.rdoc, before: 'certutil -hashfile ferro-dirs-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/dirs/README.rdoc, before: 'gem install ./ferro-dirs-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/dirs/README.rdoc, before: 'gem install --no-document ./ferro-dirs-', after: '.gem'}
+- prefix: ferro-global_hotkey/
+  changelog: gems/global_hotkey/CHANGELOG.md
+  version-files:
+  - {path: gems/global_hotkey/lib/ferro/global_hotkey/version.rb, kind: version.rb}
+  - {path: gems/global_hotkey/ext/ferro_global_hotkey/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/global_hotkey/Cargo.lock, kind: Cargo.lock, name: ferro_global_hotkey}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-global_hotkey}
+  - {path: gems/global_hotkey/README.rdoc, before: 'gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v', after: '",'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'shasum -a 256 ferro-global_hotkey-', after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'Get-FileHash ferro-global_hotkey-', after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'gem install ferro-global_hotkey-', after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'gem install --no-document ferro-global_hotkey-', after: '.gem'}
+- prefix: ferro-idna/
+  changelog: gems/idna/CHANGELOG.md
+  version-files:
+  - {path: gems/idna/lib/ferro/idna/version.rb, kind: version.rb}
+  - {path: gems/idna/ext/ferro_idna/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/idna/Cargo.lock, kind: Cargo.lock, name: ferro_idna}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-idna}
+  - {path: gems/idna/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-idna/v', after: '",'}
+- prefix: ferro-kdl/
+  changelog: gems/kdl/CHANGELOG.md
+  version-files:
+  - {path: gems/kdl/lib/ferro/kdl/version.rb, kind: version.rb}
+  - {path: gems/kdl/ext/ferro_kdl/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/kdl/Cargo.lock, kind: Cargo.lock, name: ferro_kdl}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-kdl}
+  - {path: gems/kdl/README.rdoc, before: 'gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v', after: '",'}
+  - {path: gems/kdl/README.rdoc, before: 'releases/tag/ferro-kdl/v', after: ']'}
+  - {path: gems/kdl/README.rdoc, before: 'sha256sum ferro-kdl-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/kdl/README.rdoc, before: 'sha256sum ferro-kdl-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/kdl/README.rdoc, before: 'shasum -a 256 ferro-kdl-', after: '-arm64-darwin.gem'}
+  - {path: gems/kdl/README.rdoc, before: 'certutil -hashfile ferro-kdl-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/kdl/README.rdoc, before: 'gem install ./ferro-kdl-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/kdl/README.rdoc, before: 'gem install --no-document ./ferro-kdl-', after: '.gem'}
+  - {path: gems/kdl/README.rdoc, before: 'gem install ferro-kdl-', after: '.gem -- --features=v1'}
+  - {path: gems/kdl/README.rdoc, before: 'gem install ferro-kdl-', after: '.gem -- --features=v1-fallback'}
+- prefix: ferro-magnus/
+  changelog: gems/magnus/CHANGELOG.md
+  version-files:
+  - {path: gems/magnus/lib/ferro/magnus/version.rb, kind: version.rb}
+  - {path: gems/magnus/ext/ferro_magnus/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/magnus/Cargo.lock, kind: Cargo.lock, name: ferro_magnus}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-magnus}
+  - {path: gems/magnus/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-magnus/v', after: '",'}
+  - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/percent_encoding', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/stable_deref_trait', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/writeable/ext/ferro_writeable/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/writeable', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/zerofrom/ext/ferro_zerofrom/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerofrom', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/litemap/ext/ferro_litemap/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/litemap', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/utf8_iter', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_properties_data', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-magnus (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-magnus (= ', after: ')'}
+- prefix: ferro-notify_rust/
+  changelog: gems/notify_rust/CHANGELOG.md
+  version-files:
+  - {path: gems/notify_rust/lib/ferro/notify_rust/version.rb, kind: version.rb}
+  - {path: gems/notify_rust/ext/ferro_notify_rust/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/notify_rust/Cargo.lock, kind: Cargo.lock, name: ferro_notify_rust}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-notify_rust}
+  - {path: gems/notify_rust/README.rdoc, before: 'gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v', after: '",'}
+  - {path: gems/notify_rust/README.rdoc, before: 'releases/tag/ferro-notify_rust/v', after: ']'}
+  - {path: gems/notify_rust/README.rdoc, before: '<tt>ferro-notify_rust-', after: '.gem</tt>'}
+  - {path: gems/notify_rust/README.rdoc, before: 'shasum -a 256 ferro-notify_rust-', after: '.gem'}
+  - {path: gems/notify_rust/README.rdoc, before: 'Get-FileHash ferro-notify_rust-', after: '.gem -Algorithm SHA256'}
+  - {path: gems/notify_rust/README.rdoc, before: 'gem install --no-document --local ferro-notify_rust-', after: '.gem'}
+  - {path: gems/notify_rust/README.rdoc, before: 'gem install --local ferro-notify_rust-', after: '.gem -- --features=preview-macos-un'}
+  - {path: gems/notify_rust/README.rdoc, before: 'gem install --local ferro-notify_rust-', after: '.gem -- --no-default-features --features=d'}
+- prefix: ferro-percent_encoding/
+  changelog: gems/percent_encoding/CHANGELOG.md
+  version-files:
+  - {path: gems/percent_encoding/lib/ferro/percent_encoding/version.rb, kind: version.rb}
+  - {path: gems/percent_encoding/ext/ferro_percent_encoding/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/percent_encoding/Cargo.lock, kind: Cargo.lock, name: ferro_percent_encoding}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-percent_encoding}
+  - {path: gems/percent_encoding/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-percent_encoding/v', after: '",'}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-percent_encoding: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-percent_encoding (= ', after: ')'}
+- prefix: ferro-rb_sys/
+  changelog: gems/rb_sys/CHANGELOG.md
+  version-files:
+  - {path: gems/rb_sys/lib/ferro/rb_sys/version.rb, kind: version.rb}
+  - {path: gems/rb_sys/ext/ferro_rb_sys/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/rb_sys/Cargo.lock, kind: Cargo.lock, name: ferro_rb_sys}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-rb_sys}
+  - {path: gems/rb_sys/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v', after: '",'}
+  - {path: gems/bytes/ext/ferro_bytes/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/bytes', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/rb_sys/README.rdoc, before: 'releases/tag/ferro-rb_sys/v', after: ']'}
+  - {path: gems/rb_sys/README.rdoc, before: 'sha256sum ferro-rb_sys-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/rb_sys/README.rdoc, before: 'sha256sum ferro-rb_sys-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/rb_sys/README.rdoc, before: 'shasum -a 256 ferro-rb_sys-', after: '-arm64-darwin.gem'}
+  - {path: gems/rb_sys/README.rdoc, before: 'certutil -hashfile ferro-rb_sys-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/rb_sys/README.rdoc, before: "runtime_dependencies' ferro-rb_sys-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/rb_sys/README.rdoc, before: 'gem install --local ./ferro-rb_sys-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/magnus/ext/ferro_magnus/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/magnus', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/percent_encoding', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/stable_deref_trait', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/writeable/ext/ferro_writeable/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/writeable', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/zerofrom/ext/ferro_zerofrom/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerofrom', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/litemap/ext/ferro_litemap/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/litemap', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/utf8_iter', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_properties_data', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-rb_sys (= ', after: ')'}
+- prefix: ferro-rfd/
+  changelog: gems/rfd/CHANGELOG.md
+  version-files:
+  - {path: gems/rfd/lib/ferro/rfd/version.rb, kind: version.rb}
+  - {path: gems/rfd/ext/ferro_rfd/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/rfd/Cargo.lock, kind: Cargo.lock, name: ferro_rfd}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-rfd}
+  - {path: gems/rfd/README.rdoc, before: 'gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v', after: '",'}
+  - {path: gems/rfd/README.rdoc, before: 'gem install ferro-rfd-', after: '.gem'}
+  - {path: gems/rfd/README.rdoc, before: 'gem install --no-document ferro-rfd-', after: '.gem'}
+  - {path: gems/rfd/README.rdoc, before: 'gem install ferro-rfd-', after: '.gem -- --no-default-features --features=gtk3'}
+- prefix: ferro-stable_deref_trait/
+  changelog: gems/stable_deref_trait/CHANGELOG.md
+  version-files:
+  - {path: gems/stable_deref_trait/lib/ferro/stable_deref_trait/version.rb, kind: version.rb}
+  - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/stable_deref_trait/Cargo.lock, kind: Cargo.lock, name: ferro_stable_deref_trait}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-stable_deref_trait}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-stable_deref_trait/v', after: '",'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-stable_deref_trait (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-stable_deref_trait (= ', after: ')'}
+- prefix: ferro-std/
+  changelog: gems/std/CHANGELOG.md
+  version-files:
+  - {path: gems/std/lib/ferro/std/version.rb, kind: version.rb}
+  - {path: gems/std/ext/ferro_std/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/std/Cargo.lock, kind: Cargo.lock, name: ferro_std}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-std}
+  - {path: gems/std/README.rdoc, before: 'gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v', after: '",'}
+  - {path: gems/std/README.rdoc, before: 'releases/tag/ferro-std/v', after: ']'}
+  - {path: gems/std/README.rdoc, before: 'sha256sum ferro-std-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/std/README.rdoc, before: 'sha256sum ferro-std-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/std/README.rdoc, before: 'shasum -a 256 ferro-std-', after: '-arm64-darwin.gem'}
+  - {path: gems/std/README.rdoc, before: 'certutil -hashfile ferro-std-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/std/README.rdoc, before: 'gem install ./ferro-std-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/std/README.rdoc, before: 'gem install --no-document ./ferro-std-', after: '.gem'}
+  - {path: gems/rb_sys/ext/ferro_rb_sys/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/rb_sys', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/bytes/ext/ferro_bytes/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/bytes', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/magnus/ext/ferro_magnus/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/magnus', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/percent_encoding', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/stable_deref_trait', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/writeable/ext/ferro_writeable/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/writeable', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/zerofrom/ext/ferro_zerofrom/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerofrom', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/litemap/ext/ferro_litemap/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/litemap', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/utf8_iter', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_properties_data', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-std (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-std (= ', after: ')'}
+- prefix: ferro-tao/
+  changelog: gems/tao/CHANGELOG.md
+  version-files:
+  - {path: gems/tao/lib/ferro/tao/version.rb, kind: version.rb}
+  - {path: gems/tao/ext/ferro_tao/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/tao/Cargo.lock, kind: Cargo.lock, name: ferro_tao}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-tao}
+  - {path: gems/tao/README.rdoc, before: 'gem "ferro-tao", git: "https://github.com/setdef/Ferro", tag: "ferro-tao/v', after: '",'}
+  - {path: gems/tao/README.rdoc, before: 'shasum -a 256 ferro-tao-', after: '.gem'}
+  - {path: gems/tao/README.rdoc, before: 'Get-FileHash ferro-tao-', after: '.gem'}
+  - {path: gems/tao/README.rdoc, before: 'gem install ./ferro-tao-', after: '.gem'}
+- prefix: ferro-time/
+  changelog: gems/time/CHANGELOG.md
+  version-files:
+  - {path: gems/time/lib/ferro/time/version.rb, kind: version.rb}
+  - {path: gems/time/ext/ferro_time/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/time/Cargo.lock, kind: Cargo.lock, name: ferro_time}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-time}
+  - {path: gems/time/README.rdoc, before: 'gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v', after: '",'}
+  - {path: gems/time/README.rdoc, before: '<tt>ferro-time-', after: '.gem</tt>'}
+  - {path: gems/time/README.rdoc, before: 'releases/tag/ferro-time/v', after: ']'}
+  - {path: gems/time/README.rdoc, before: '<tt>shasum -a 256 ferro-time-', after: '.gem</tt>'}
+  - {path: gems/time/README.rdoc, before: '<tt>Get-FileHash ferro-time-', after: '.gem</tt>'}
+  - {path: gems/time/README.rdoc, before: 'gem install ferro-time-', after: '.gem'}
+  - {path: gems/time/README.rdoc, before: 'gem install --no-document ferro-time-', after: '.gem'}
+  - {path: gems/time/README.rdoc, before: 'gem install ferro-time-', after: '.gem -- --features=large-dates'}
+- prefix: ferro-url/
+  changelog: gems/url/CHANGELOG.md
+  version-files:
+  - {path: gems/url/lib/ferro/url/version.rb, kind: version.rb}
+  - {path: gems/url/ext/ferro_url/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/url/Cargo.lock, kind: Cargo.lock, name: ferro_url}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-url}
+  - {path: gems/url/README.rdoc, before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v', after: '",'}
+  - {path: gems/url/README.rdoc, before: 'releases/tag/ferro-url/v', after: ']'}
+  - {path: gems/url/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-url-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/url/README.rdoc, before: 'Linux on arm64, with glibc   ferro-url-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/url/README.rdoc, before: 'macOS on arm64               ferro-url-', after: '-arm64-darwin.gem'}
+  - {path: gems/url/README.rdoc, before: 'Windows on x64               ferro-url-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/url/README.rdoc, before: 'Windows on arm64             ferro-url-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/url/README.rdoc, before: 'sha256sum ferro-url-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/url/README.rdoc, before: 'shasum -a 256 ferro-url-', after: '-arm64-darwin.gem'}
+  - {path: gems/url/README.rdoc, before: 'certutil -hashfile ferro-url-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/url/README.rdoc, before: 'gem install ./ferro-url-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/url/README.rdoc, before: '<tt>ferro-url-', after: '.gem</tt>'}
+  - {path: gems/url/README.rdoc, before: 'gem install --no-document ./ferro-url-', after: '.gem'}
+- prefix: ferro-urlpattern/
+  changelog: gems/urlpattern/CHANGELOG.md
+  version-files:
+  - {path: gems/urlpattern/lib/ferro/urlpattern/version.rb, kind: version.rb}
+  - {path: gems/urlpattern/ext/ferro_urlpattern/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/urlpattern/Cargo.lock, kind: Cargo.lock, name: ferro_urlpattern}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-urlpattern}
+  - {path: gems/urlpattern/README.rdoc, before: 'gem "ferro-urlpattern", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v', after: '",'}
+  - {path: gems/urlpattern/README.rdoc, before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v', after: '",'}
+  - {path: gems/urlpattern/README.rdoc, before: 'shasum -a 256 ferro-urlpattern-', after: '.gem'}
+  - {path: gems/urlpattern/README.rdoc, before: 'Get-FileHash ferro-urlpattern-', after: '.gem'}
+  - {path: gems/urlpattern/README.rdoc, before: 'gem install ./ferro-urlpattern-', after: '.gem'}
+- prefix: ferro-usage_lib/
+  changelog: gems/usage_lib/CHANGELOG.md
+  version-files:
+  - {path: gems/usage_lib/lib/ferro/usage_lib/version.rb, kind: version.rb}
+  - {path: gems/usage_lib/ext/ferro_usage_lib/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/usage_lib/Cargo.lock, kind: Cargo.lock, name: ferro_usage_lib}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-usage_lib}
+  - {path: gems/usage_lib/README.rdoc, before: 'gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v', after: '",'}
+  - {path: gems/usage_lib/README.rdoc, before: 'gem install ferro-usage_lib-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/usage_lib/README.rdoc, before: 'gem install --no-document ferro-usage_lib-', after: '.gem'}
+  - {path: gems/usage_lib/README.rdoc, before: 'gem install ferro-usage_lib-', after: '.gem -- --features=validation,unstable_choices_env'}
+- prefix: ferro-writeable/
+  changelog: gems/writeable/CHANGELOG.md
+  version-files:
+  - {path: gems/writeable/lib/ferro/writeable/version.rb, kind: version.rb}
+  - {path: gems/writeable/ext/ferro_writeable/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/writeable/Cargo.lock, kind: Cargo.lock, name: ferro_writeable}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-writeable}
+  - {path: gems/writeable/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v', after: '",'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-writeable (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-writeable (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-writeable (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-writeable (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-writeable: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-writeable (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-writeable (= ', after: ')'}
+- prefix: ferro-zerofrom/
+  changelog: gems/zerofrom/CHANGELOG.md
+  version-files:
+  - {path: gems/zerofrom/lib/ferro/zerofrom/version.rb, kind: version.rb}
+  - {path: gems/zerofrom/ext/ferro_zerofrom/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/zerofrom/Cargo.lock, kind: Cargo.lock, name: ferro_zerofrom}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerofrom}
+  - {path: gems/zerofrom/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v', after: '",'}
+  - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-zerofrom (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-zerofrom (= ', after: ')'}
+- prefix: ferro-litemap/
+  changelog: gems/litemap/CHANGELOG.md
+  version-files:
+  - {path: gems/litemap/lib/ferro/litemap/version.rb, kind: version.rb}
+  - {path: gems/litemap/ext/ferro_litemap/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/litemap/Cargo.lock, kind: Cargo.lock, name: ferro_litemap}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-litemap}
+  - {path: gems/litemap/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v', after: '",'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-litemap: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-litemap (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-litemap: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-litemap (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-litemap: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-litemap (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-litemap: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-litemap: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-litemap (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-litemap (= ', after: ')'}
+- prefix: ferro-yoke/
+  changelog: gems/yoke/CHANGELOG.md
+  version-files:
+  - {path: gems/yoke/lib/ferro/yoke/version.rb, kind: version.rb}
+  - {path: gems/yoke/ext/ferro_yoke/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/yoke/Cargo.lock, kind: Cargo.lock, name: ferro_yoke}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-yoke}
+  - {path: gems/yoke/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v', after: '",'}
+  - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-yoke (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-yoke: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-yoke (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-yoke (= ', after: ')'}
+- prefix: ferro-form_urlencoded/
+  changelog: gems/form_urlencoded/CHANGELOG.md
+  version-files:
+  - {path: gems/form_urlencoded/lib/ferro/form_urlencoded/version.rb, kind: version.rb}
+  - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/form_urlencoded/Cargo.lock, kind: Cargo.lock, name: ferro_form_urlencoded}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-form_urlencoded}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-form_urlencoded/v', after: '",'}
+- prefix: ferro-utf8_iter/
+  changelog: gems/utf8_iter/CHANGELOG.md
+  version-files:
+  - {path: gems/utf8_iter/lib/ferro/utf8_iter/version.rb, kind: version.rb}
+  - {path: gems/utf8_iter/ext/ferro_utf8_iter/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/utf8_iter/Cargo.lock, kind: Cargo.lock, name: ferro_utf8_iter}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-utf8_iter}
+  - {path: gems/utf8_iter/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v', after: '",'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-utf8_iter: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-utf8_iter (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-utf8_iter: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-utf8_iter: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-utf8_iter (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-utf8_iter (= ', after: ')'}
+- prefix: ferro-icu_properties_data/
+  changelog: gems/icu_properties_data/CHANGELOG.md
+  version-files:
+  - {path: gems/icu_properties_data/lib/ferro/icu_properties_data/version.rb, kind: version.rb}
+  - {path: gems/icu_properties_data/ext/ferro_icu_properties_data/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/icu_properties_data/Cargo.lock, kind: Cargo.lock, name: ferro_icu_properties_data}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_properties_data}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties_data/v', after: '",'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_properties_data: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_properties_data: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_properties_data (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-icu_properties_data (= ', after: ')'}
+- prefix: ferro-zerovec/
+  changelog: gems/zerovec/CHANGELOG.md
+  version-files:
+  - {path: gems/zerovec/lib/ferro/zerovec/version.rb, kind: version.rb}
+  - {path: gems/zerovec/ext/ferro_zerovec/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/zerovec/Cargo.lock, kind: Cargo.lock, name: ferro_zerovec}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerovec}
+  - {path: gems/zerovec/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerovec/v', after: '",'}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/tinystr', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-zerovec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-zerovec (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-zerovec (= ', after: ')'}
+- prefix: ferro-zerotrie/
+  changelog: gems/zerotrie/CHANGELOG.md
+  version-files:
+  - {path: gems/zerotrie/lib/ferro/zerotrie/version.rb, kind: version.rb}
+  - {path: gems/zerotrie/ext/ferro_zerotrie/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/zerotrie/Cargo.lock, kind: Cargo.lock, name: ferro_zerotrie}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerotrie}
+  - {path: gems/zerotrie/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v', after: '",'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-zerotrie: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-zerotrie (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-zerotrie: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-zerotrie: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-zerotrie (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-zerotrie (= ', after: ')'}
+- prefix: ferro-tinystr/
+  changelog: gems/tinystr/CHANGELOG.md
+  version-files:
+  - {path: gems/tinystr/lib/ferro/tinystr/version.rb, kind: version.rb}
+  - {path: gems/tinystr/ext/ferro_tinystr/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/tinystr/Cargo.lock, kind: Cargo.lock, name: ferro_tinystr}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-tinystr}
+  - {path: gems/tinystr/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-tinystr/v', after: '",'}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-tinystr: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-tinystr (= ', after: ')'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-tinystr: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-tinystr (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-tinystr: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-tinystr: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-tinystr (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-tinystr (= ', after: ')'}
+- prefix: ferro-potential_utf/
+  changelog: gems/potential_utf/CHANGELOG.md
+  version-files:
+  - {path: gems/potential_utf/lib/ferro/potential_utf/version.rb, kind: version.rb}
+  - {path: gems/potential_utf/ext/ferro_potential_utf/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/potential_utf/Cargo.lock, kind: Cargo.lock, name: ferro_potential_utf}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-potential_utf}
+  - {path: gems/potential_utf/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-potential_utf/v', after: '",'}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-potential_utf: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-potential_utf (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-potential_utf: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-potential_utf: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-potential_utf (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-potential_utf (= ', after: ')'}
+- prefix: ferro-icu_locale_core/
+  changelog: gems/icu_locale_core/CHANGELOG.md
+  version-files:
+  - {path: gems/icu_locale_core/lib/ferro/icu_locale_core/version.rb, kind: version.rb}
+  - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/icu_locale_core/Cargo.lock, kind: Cargo.lock, name: ferro_icu_locale_core}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_locale_core}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_locale_core/v', after: '",'}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-icu_locale_core: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-icu_locale_core (= ', after: ')'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_locale_core: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_locale_core: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_locale_core (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-icu_locale_core (= ', after: ')'}
+- prefix: ferro-regex/
+  changelog: gems/regex/CHANGELOG.md
+  version-files:
+  - {path: gems/regex/lib/ferro/regex/version.rb, kind: version.rb}
+  - {path: gems/regex/ext/ferro_regex/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/regex/Cargo.lock, kind: Cargo.lock, name: ferro_regex}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-regex}
+  - {path: gems/regex/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-regex/v', after: '",'}
+- prefix: ferro-icu_collections/
+  changelog: gems/icu_collections/CHANGELOG.md
+  version-files:
+  - {path: gems/icu_collections/lib/ferro/icu_collections/version.rb, kind: version.rb}
+  - {path: gems/icu_collections/ext/ferro_icu_collections/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/icu_collections/Cargo.lock, kind: Cargo.lock, name: ferro_icu_collections}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_collections}
+  - {path: gems/icu_collections/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_collections/v', after: '",'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_collections: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_collections: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_collections (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-icu_collections (= ', after: ')'}
+- prefix: ferro-icu_provider/
+  changelog: gems/icu_provider/CHANGELOG.md
+  version-files:
+  - {path: gems/icu_provider/lib/ferro/icu_provider/version.rb, kind: version.rb}
+  - {path: gems/icu_provider/ext/ferro_icu_provider/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/icu_provider/Cargo.lock, kind: Cargo.lock, name: ferro_icu_provider}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_provider}
+  - {path: gems/icu_provider/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_provider/v', after: '",'}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_provider: "', after: '"'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_provider: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_provider (= ', after: ')'}
+  - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-icu_provider (= ', after: ')'}
+- prefix: ferro-icu_properties/
+  changelog: gems/icu_properties/CHANGELOG.md
+  version-files:
+  - {path: gems/icu_properties/lib/ferro/icu_properties/version.rb, kind: version.rb}
+  - {path: gems/icu_properties/ext/ferro_icu_properties/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/icu_properties/Cargo.lock, kind: Cargo.lock, name: ferro_icu_properties}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_properties}
+  - {path: gems/icu_properties/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties/v', after: '",'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_properties: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_properties (= ', after: ')'}
