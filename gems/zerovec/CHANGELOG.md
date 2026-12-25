@@ -12,4 +12,9 @@ its own API. Releases are tagged `ferro-zerovec/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `require "ferro/zerovec"`, which loads zerovec 0.11.9, the Rust crate of vectors and maps that read their items from bytes without copying them, as one shared library that the gem carries beside its extension. ferro-zerovec loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-stable_deref_trait, ferro-zerofrom, and ferro-yoke. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of zerovec once ferro-zerovec is loaded. The gem doesn't bind any item of zerovec yet.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/zerovec

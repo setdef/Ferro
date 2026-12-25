@@ -12,4 +12,9 @@ its own API. Releases are tagged `ferro-zerotrie/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `require "ferro/zerotrie"`, which loads zerotrie 0.2.5, Rust's tries that map byte strings to numbers, as one shared library that the gem carries beside its extension. ferro-zerotrie loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-stable_deref_trait, ferro-zerofrom, ferro-litemap, ferro-yoke, and ferro-zerovec. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of zerotrie once ferro-zerotrie is loaded. The gem doesn't bind any item of zerotrie yet.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/zerotrie
