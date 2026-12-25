@@ -8,8 +8,8 @@ module Ferro
     # folder of the extension that imports it, and Ruby's two Windows builds
     # search differently: RubyInstaller's searches only the folders added
     # with `RubyInstaller::Runtime.add_dll_directory`, and not `PATH`, while
-    # the Ruby 4.1 Ferro builds from Fledge's pins has no RubyInstaller and
-    # searches `PATH`. Elsewhere it adds nothing, since each library records
+    # Outfit's build of Ruby 4.1, which Ferro's gate runs on, has no
+    # RubyInstaller and searches `PATH`. Elsewhere it adds nothing, since each library records
     # where its dependencies are.
     class DllFolders
       # RubyInstaller::Runtime, as far as the class uses it.

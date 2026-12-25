@@ -67,7 +67,7 @@ class FerroStdToolchain
   end
 
   # Whether the Ruby running this is a Windows x64 one: RubyInstaller's and
-  # the Ruby 4.1 Ferro builds both name their platform x64-mingw-ucrt.
+  # Outfit's build of Ruby 4.1 both name their platform x64-mingw-ucrt.
   def self.windows_x64?(arch = RbConfig::CONFIG["arch"])
     arch.start_with?("x64-mingw")
   end

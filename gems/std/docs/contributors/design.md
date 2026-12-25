@@ -60,9 +60,9 @@ system's loader finds it there by a rule of its own:
   doesn't search the folder of the DLL that imports one, so
   `lib/ferro/std.rb` adds the extension's folder to the DLL search before
   it requires the extension (`DllFolders`). RubyInstaller's Ruby searches
-  only the folders `RubyInstaller::Runtime.add_dll_directory` adds; the
-  Ruby 4.1 that `tasks/windows_ruby.rb` builds has no RubyInstaller and
-  searches `PATH`.
+  only the folders `RubyInstaller::Runtime.add_dll_directory` adds;
+  Outfit's build of Ruby 4.1, which the gate runs on there, has no
+  RubyInstaller and searches `PATH`.
 
 The folder to add is found beside `lib/ferro/std.rb` first, and through
 `$LOAD_PATH` only after: a file required by its full path, before
