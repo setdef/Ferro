@@ -96,9 +96,9 @@ gems with one toolchain. On Windows x64, ferro-std, and ferro-rb_sys,
 ferro-bytes, ferro-magnus, ferro-percent_encoding,
 ferro-form_urlencoded, ferro-stable_deref_trait, ferro-writeable,
 ferro-zerofrom, ferro-litemap, ferro-yoke, ferro-utf8_iter,
-ferro-zerovec, ferro-icu_properties_data, and ferro-zerotrie, which use
-ferro-std's `std`, build for Rust's gnullvm target, which that MSYS2's
-GCC can't link for, so the llvm-mingw `mise.toml` pins links their
-libraries
+ferro-zerovec, ferro-icu_properties_data, ferro-zerotrie, and
+ferro-tinystr, which use ferro-std's `std`, build for Rust's gnullvm
+target, which that MSYS2's GCC can't link for, so the llvm-mingw
+`mise.toml` pins links their libraries
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Windows x64").

@@ -34,13 +34,13 @@ leave it unoffered is one of these only:
 - Building it is impossible, as url's `debugger_visualizer` is from the
   published crate.
 - It has no meaning outside what the crate's test harness does.
-- The gem holds the crate as a shared library for other gems'
-  extensions to use ([repository.md](repository.md), "Which crates, in
-  which gem"), and Cargo hashes the crate's features into the names of
-  the symbols they import from it, so a choice at one gem's install would
-  change the names every other gem's extension imports. So no feature of
-  rb-sys, bytes, magnus, percent-encoding, form_urlencoded, writeable, yoke,
-  zerovec, or zerotrie is offered
+- The gem holds the crate as a shared library for other gems' extensions
+  to use ([repository.md](repository.md), "Which crates, in which gem"),
+  and Cargo hashes the crate's features into the names of the symbols
+  they import from it, so a choice at one gem's install would change the
+  names every other gem's extension imports. So no feature of rb-sys,
+  bytes, magnus, percent-encoding, form_urlencoded, writeable, yoke,
+  zerovec, zerotrie, or tinystr is offered
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
   "rb-sys's features";
   [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
@@ -58,7 +58,9 @@ leave it unoffered is one of these only:
   [`gems/zerovec/docs/contributors/design.md`](../../../gems/zerovec/docs/contributors/design.md),
   "zerovec's features";
   [`gems/zerotrie/docs/contributors/design.md`](../../../gems/zerotrie/docs/contributors/design.md),
-  "zerotrie's features").
+  "zerotrie's features";
+  [`gems/tinystr/docs/contributors/design.md`](../../../gems/tinystr/docs/contributors/design.md),
+  "tinystr's features").
 - The gem holds a crate that compiles to no code, such as
   stable_deref_trait, zerofrom, or litemap, as such a library. A gem that
   uses the library compiles the crate from a copy of the library crate,

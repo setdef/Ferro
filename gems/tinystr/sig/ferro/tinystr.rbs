@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-tinystr.
+#
+# ferro-tinystr adds one module to it, Ferro::Tinystr.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # [tinystr](https://docs.rs/tinystr/0.8.5/tinystr/) 0.8.5, the Rust crate of
+  # ASCII strings whose length has a fixed upper bound, as a shared library
+  # that other Ferro gems build against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain tinystr, so the Ferro gems whose Rust uses tinystr take it from
+  # this one. `require "ferro/tinystr"` loads the gem after ferro-std,
+  # ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-zerovec.
+  #
+  # The gem doesn't bind any item of tinystr yet, so you can't make or read a
+  # tinystr string from Ruby. It is to bind the whole crate.
+  module Tinystr
+    # The version of the gem. The version of tinystr it carries is in the
+    # gemspec's metadata, as `tinystr_version`.
+    VERSION: String
+  end
+end

@@ -104,6 +104,10 @@ install the gem, what it runs on, and how to use it.
 - [ferro-time](gems/time/README.rdoc) binds
   [time](https://docs.rs/time): parse, format, and compute dates, times
   of day, UTC offsets, and durations by the time crate's rules.
+- [ferro-tinystr](gems/tinystr/README.rdoc) binds
+  [tinystr](https://docs.rs/tinystr), ASCII strings whose length has a fixed
+  upper bound: it carries tinystr as a shared library, which Ferro gems
+  build against. You can't make or read one from Ruby with it yet.
 - [ferro-form_urlencoded](gems/form_urlencoded/README.rdoc) binds
   [form_urlencoded](https://docs.rs/form_urlencoded), which parses and
   writes the `application/x-www-form-urlencoded` syntax of HTML forms and

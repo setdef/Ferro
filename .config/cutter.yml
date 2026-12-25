@@ -152,6 +152,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
+        before: '      ferro-bytes (= '
+        after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
         before: 'ferro-bytes: "'
         after: '"'
@@ -378,6 +385,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
+        before: '      ferro-magnus (= '
+        after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
         before: 'ferro-magnus: "'
         after: '"'
@@ -566,6 +580,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
+        before: '      ferro-rb_sys (= '
+        after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
         before: 'ferro-rb_sys: "'
         after: '"'
@@ -626,6 +647,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
         before: '      ferro-stable_deref_trait (= '
         after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
@@ -761,6 +789,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
         before: '      ferro-std (= '
         after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
@@ -983,6 +1018,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-zerofrom (= '
         after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
+        before: '      ferro-zerofrom (= '
+        after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
         before: 'ferro-zerofrom: "'
         after: '"'
@@ -1034,6 +1076,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-yoke (= '
+        after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
         before: '      ferro-yoke (= '
         after: ')'
       - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
@@ -1114,6 +1163,13 @@ packages:
         below: 'remote: gems/zerotrie'
         before: '      ferro-zerovec (= '
         after: ')'
+      - path: gems/tinystr/ext/ferro_tinystr/needs.yml
+        before: 'ferro-zerovec: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/tinystr'
+        before: '      ferro-zerovec (= '
+        after: ')'
   - prefix: ferro-zerotrie/
     changelog: gems/zerotrie/CHANGELOG.md
     version-files:
@@ -1129,4 +1185,20 @@ packages:
         name: ferro-zerotrie
       - path: gems/zerotrie/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v'
+        after: '",'
+  - prefix: ferro-tinystr/
+    changelog: gems/tinystr/CHANGELOG.md
+    version-files:
+      - path: gems/tinystr/lib/ferro/tinystr/version.rb
+        kind: version.rb
+      - path: gems/tinystr/ext/ferro_tinystr/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/tinystr/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_tinystr
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-tinystr
+      - path: gems/tinystr/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-tinystr/v'
         after: '",'

@@ -790,6 +790,31 @@ FERRO_GEMS = [
       puts "ferro-zerotrie \#{Ferro::Zerotrie::VERSION} loads zerotrie's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "tinystr",
+    name: "ferro-tinystr",
+    crate: "ext/ferro_tinystr",
+    extension: "lib/ferro/tinystr/ferro_tinystr",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Tinystr",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/tinystr"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/tinystr/docs/contributors/design.md, "A gem that uses ferro-tinystr").
+    library_crates: { "ext/ferro_tinystr_dylib" => "ext/ferro_tinystr_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/tinystr"
+      # Loading the extension loaded tinystr's library from beside it, or the
+      # require above would have failed (gems/tinystr/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_tinystr.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_tinystr_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of tinystr beside \#{extension}" unless dylib
+      puts "ferro-tinystr \#{Ferro::Tinystr::VERSION} loads tinystr's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",
