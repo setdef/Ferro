@@ -33,7 +33,15 @@ class TestGem < Minitest::Test
   def test_the_gem_requires_the_gems_beside_it_exactly
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_percent_encoding", "needs.yml"))
 
-    assert_equal({ "ferro-std" => Ferro::Std::VERSION, "ferro-rb_sys" => Ferro::RbSys::VERSION }, needs)
+    assert_equal(
+      {
+        "ferro-std" => Ferro::Std::VERSION,
+        "ferro-rb_sys" => Ferro::RbSys::VERSION,
+        "ferro-bytes" => Ferro::Bytes::VERSION,
+        "ferro-magnus" => Ferro::Magnus::VERSION,
+      },
+      needs
+    )
     needs.each do |name, version|
       assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
     end

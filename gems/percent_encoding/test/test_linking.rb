@@ -9,8 +9,9 @@ require "test_helper"
 
 # rustc links the extension with percent-encoding's shared library, which
 # the gem carries beside it, rather than with a copy of percent-encoding
-# inside the extension, and with the shared libraries of rb-sys and std
-# that ferro-rb_sys and ferro-std carry.
+# inside the extension, and with the shared libraries of magnus, bytes,
+# rb-sys, and std that ferro-magnus, ferro-bytes, ferro-rb_sys, and
+# ferro-std carry.
 class TestLinking < Minitest::Test
   include PercentEncodingSuite
 
@@ -47,9 +48,21 @@ class TestLinking < Minitest::Test
     end
   end
 
-  # The extension imports std's and rb-sys's shared libraries by name, which
-  # ferro-std and ferro-rb_sys carry and the gem doesn't.
-  def test_the_gem_carries_no_std_and_no_rb_sys
-    refute(Dir.children(NATIVE).any? { |name| name.match?(/\A(?:lib)?(?:std-\h+|ferro_rb_sys_dylib)\./) })
+  # The extension imports the shared libraries of std, rb-sys, bytes, and
+  # magnus by name, which ferro-std, ferro-rb_sys, ferro-bytes, and
+  # ferro-magnus carry and the gem doesn't.
+  def test_the_gem_carries_no_std_rb_sys_bytes_or_magnus
+    refute(Dir.children(NATIVE).any? do |name|
+      name.match?(/\A(?:lib)?(?:std-\h+|ferro_rb_sys_dylib|ferro_bytes_dylib|ferro_magnus_dylib)\./)
+    end)
+  end
+
+  # The extension reaches Ruby through magnus, whose code it imports from
+  # ferro-magnus's library, by that library's file name
+  # (gems/percent_encoding/docs/contributors/design.md, "Reaching Ruby").
+  def test_the_extension_imports_the_library_of_magnus_ferro_magnus_carries
+    extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_percent_encoding.") }
+
+    assert_match(/(?:lib)?ferro_magnus_dylib\.(?:so|dylib|dll)/, File.binread(extension))
   end
 end

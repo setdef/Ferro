@@ -7,3 +7,5 @@
 dependencies:
   - name: ferro-std
   - name: ferro-rb_sys
+  - name: ferro-bytes
+  - name: ferro-magnus

@@ -10,21 +10,23 @@ publish = false
 build = "build.rs"
 
 # The extension Ruby loads. It links percent-encoding's shared library,
-# ferro_percent_encoding_dylib, rb-sys's, ferro_rb_sys_dylib, and Rust's
-# standard library as shared libraries: the gem carries the first beside
-# it, ferro-rb_sys carries the second, and ferro-std the third
-# (gems/percent_encoding/docs/contributors/design.md). It has nothing of
-# its own to test in Rust: the gem's Ruby tests load it as built.
+# ferro_percent_encoding_dylib, and the shared libraries of magnus, bytes,
+# rb-sys, and Rust's standard library: the gem carries the first beside
+# it, and ferro-magnus, ferro-bytes, ferro-rb_sys, and ferro-std carry the
+# others (gems/percent_encoding/docs/contributors/design.md). It has
+# nothing of its own to test in Rust: the gem's Ruby tests load it as
+# built.
 [lib]
 crate-type = ["cdylib"]
 test = false
 doctest = false
 
-# ferro_rb_sys_dylib is ferro-rb_sys's library crate, which extconf.rb,
-# and the Rakefile in the repository, copy from that gem into vendor/.
+# ferro_magnus_dylib is ferro-magnus's library crate, which extconf.rb,
+# and the Rakefile in the repository, copy from that gem into vendor/,
+# with the library crates of ferro-rb_sys and ferro-bytes, which it uses.
 [dependencies]
+ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
-ferro_rb_sys_dylib = { path = "../../vendor/ferro_rb_sys_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

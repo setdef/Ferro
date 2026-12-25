@@ -8,8 +8,9 @@
 //! folder to the DLL search
 //! (`gems/percent_encoding/docs/contributors/design.md`, "Where the
 //! library is found"). On macOS it also binds every symbol as Ruby loads
-//! the extension, so that a name rb-sys's shared library doesn't export
-//! is a `LoadError` there, rather than a crash at the first call
+//! the extension, so that a name one of the shared libraries it links
+//! doesn't export is a `LoadError` there, rather than a crash at the
+//! first call
 //! (`gems/rb_sys/docs/contributors/design.md`, "A gem that uses
 //! ferro-rb_sys").
 

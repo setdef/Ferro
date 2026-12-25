@@ -12,16 +12,20 @@
 
 # Each patched crate, as vendor/patched_crates.rb writes it into a gem,
 # with the stamp it writes beside it
-# (docs/contributors/design/repository.md, "A crate patched in vendor/").
+# (docs/contributors/design/repository.md, "A crate patched in vendor/"),
+# and ferro-magnus's patched magnus, as a gem that uses magnus's library
+# holds a copy of it (gems/magnus/docs/contributors/design.md, "magnus's
+# path").
 /gems/*/vendor/magnus_*
 /gems/time/vendor/time_macros_time*
 
-# The library crates of ferro-rb_sys, ferro-bytes, and
+# The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus, and
 # ferro-percent_encoding, as a gem that uses their libraries holds them
 # (gems/rb_sys/docs/contributors/design.md, "A gem that uses
 # ferro-rb_sys").
 /gems/*/vendor/ferro_rb_sys_dylib/
 /gems/*/vendor/ferro_bytes_dylib/
+/gems/*/vendor/ferro_magnus_dylib/
 /gems/*/vendor/ferro_percent_encoding_dylib/
 
 # Packages

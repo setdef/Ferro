@@ -13,7 +13,8 @@ that a process holds one copy of it
 holds what spans its files: what the shared library is, how the extension
 reaches Ruby, how each system's loader finds the library, and what another
 gem's build has to match to use it. Citations are to percent-encoding
-2.3.2, rustc 1.100.1, and Cargo 1.100.1, the versions the gem builds with.
+2.3.2, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions the
+gem builds with.
 
 ## Two crates
 
@@ -36,12 +37,35 @@ extension and leave the library out.
 
 ## Reaching Ruby
 
-The extension calls Ruby's C API to define its modules, through
-ferro-rb_sys's shared library, by the means ferro-bytes does
-([`gems/bytes/docs/contributors/design.md`](../../../bytes/docs/contributors/design.md),
-"Reaching Ruby", which records the ways that lost). Its `extconf.rb`
-copies ferro-rb_sys's library crate into `vendor/ferro_rb_sys_dylib`, from
-the ferro-rb_sys that `needs.yml` lists.
+The extension reaches Ruby through magnus, as every Ferro gem's native
+layer does ([ADR 003](../../../../docs/contributors/adr/003.md)), and
+takes magnus from ferro-magnus's shared library, which runs on the
+libraries of rb-sys and bytes that ferro-rb_sys and ferro-bytes carry.
+It is a gem that uses ferro-magnus, and builds as ferro-magnus's design
+document lists for one
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus"). Its `extconf.rb` copies four crates
+into `vendor/`, each from the release `needs.yml` lists, with
+ferro-rb_sys's `FerroRbSysLibraryCrate`: the library crates of
+ferro-rb_sys, ferro-bytes, and ferro-magnus, and the patched magnus that
+ferro-magnus holds, at `vendor/magnus_magnus`, its path there, since
+Cargo hashes that path into the names of magnus's symbols. In the
+repository the Rakefile writes them too, before any Cargo command, and the
+packaging check writes them into the unpacked gem.
+
+ferro-std, ferro-rb_sys, and ferro-bytes reach Ruby without magnus,
+because ferro-magnus's library is built on their crates and needs their
+gems. magnus uses nothing of percent-encoding, so ferro-magnus doesn't
+need this gem, and this gem can need ferro-magnus. Two other ways lost:
+
+- **rb-sys alone, through ferro-rb_sys's library,** as ferro-bytes's
+  extension reaches Ruby. It leaves the native layer off magnus, where
+  ADR 003 puts every gem, and the items to bind would need by hand what
+  magnus already does: wrapping a Rust value in a Ruby object, converting
+  values, and raising Ruby's exceptions.
+- **A copy of magnus linked into the extension,** as the gems built before
+  ferro-magnus hold. It puts a second magnus in a process, where Ferro
+  holds each crate once (#470).
 
 ## How the libraries are linked
 
@@ -51,7 +75,8 @@ As ferro-rb_sys's are
 `-C prefer-dynamic` through `RUSTFLAGS`, and `extconf.rb` takes the rustc
 check, target, and `rustc_args` from the ferro-std that `needs.yml` lists.
 `make` copies the library of percent-encoding beside the extension, and
-`make install` installs it there. rb-sys's library stays in ferro-rb_sys.
+`make install` installs it there. The libraries of rb-sys, bytes, and
+magnus stay in their gems.
 
 ## Where the library is found
 
@@ -64,9 +89,9 @@ check, target, and `rustc_args` from the ferro-std that `needs.yml` lists.
   the DLL search, with ferro-std's `DllFolders`, before it requires the
   extension.
 
-`lib/ferro/percent_encoding.rb` requires `ferro/std` and `ferro/rb_sys`
-first, so each system's loader answers the requests for their libraries
-with the copies those gems loaded.
+`lib/ferro/percent_encoding.rb` requires `ferro/std`, `ferro/rb_sys`,
+`ferro/bytes`, and `ferro/magnus` first, so each system's loader answers
+the requests for their libraries with the copies those gems loaded.
 
 ## percent-encoding's features
 

@@ -82,6 +82,13 @@ packages:
         below: 'remote: gems/magnus'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/percent_encoding'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -231,6 +238,13 @@ packages:
       - path: gems/magnus/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-magnus/v'
         after: '",'
+      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/percent_encoding'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:

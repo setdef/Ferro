@@ -150,7 +150,8 @@ those the gem builds in and those it drops.
 ## A gem that uses ferro-magnus
 
 Another gem's extension uses this library when its build matches the
-library's. `test/fixtures/dependent` stands for such an extension, and
+library's, as ferro-percent_encoding's does. `test/fixtures/dependent`
+stands for such an extension, and
 `test/test_sharing.rb` copies it into a folder of its own, writes the
 four library crates into its `vendor/`, builds it, and loads it with
 ferro-magnus and without it. Such a gem uses ferro-rb_sys and ferro-bytes

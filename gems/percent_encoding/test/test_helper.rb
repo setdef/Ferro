@@ -32,7 +32,7 @@ module PercentEncodingSuite
   # processes.
   LIBS = [
     File.join(ROOT, "lib"),
-    *%w[ferro/rb_sys ferro/std].map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+    *%w[ferro/magnus ferro/bytes ferro/rb_sys ferro/std].map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
   ].freeze
 
   # The folder the extension and percent-encoding's shared library loaded

@@ -13,11 +13,13 @@ require "yaml"
 
 # The extension and percent-encoding's shared library run on the shared
 # library of std that ferro-std carries, so they build with ferro-std's
-# toolchain, and the extension calls Ruby through rb-sys's shared library,
-# which ferro-rb_sys carries, so it compiles against ferro-rb_sys's
-# library crate (gems/percent_encoding/docs/contributors/design.md). Each
-# of the two gems is the release needs.yml lists, beside this gem in a
-# checkout of the repository, as Bundler makes of a git source, or else
+# toolchain, and the extension reaches Ruby through magnus, whose shared
+# library ferro-magnus carries, on the shared libraries of rb-sys and bytes
+# that ferro-rb_sys and ferro-bytes carry, so it compiles against the
+# library crates of those three gems and the patched magnus that
+# ferro-magnus holds (gems/percent_encoding/docs/contributors/design.md).
+# Each of the four gems is the release needs.yml lists, beside this gem in
+# a checkout of the repository, as Bundler makes of a git source, or else
 # installed, as RubyGems installs a dependency before the gem that needs
 # it. ferro-std's FerroStdNeeds finds a needed gem by that rule, so
 # extconf.rb finds ferro-std by it first, to load the class
@@ -30,6 +32,8 @@ require File.join(std_dir, "ext", "ferro_std", "needs")
 needs = FerroStdNeeds.new("ferro-percent_encoding", __dir__)
 begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
+  bytes_dir = needs.dir("ferro-bytes")
+  magnus_dir = needs.dir("ferro-magnus")
 rescue FerroStdNeeds::Missing => e
   abort e.message
 end
@@ -41,8 +45,17 @@ rescue FerroStdToolchain::Refused => e
   abort "ferro-percent_encoding builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
 end
 
+# magnus's path in this workspace is hashed into the names of its symbols,
+# so the patched magnus goes where ferro-magnus holds it
+# (gems/magnus/docs/contributors/design.md, "magnus's path").
+gem_dir = File.expand_path("../..", __dir__)
 require File.join(rb_sys_dir, "ext", "ferro_rb_sys", "library_crate")
-FerroRbSysLibraryCrate.new.write(File.expand_path("../..", __dir__))
+FerroRbSysLibraryCrate.new.write(gem_dir)
+{
+  File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "vendor/ferro_bytes_dylib",
+  File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "vendor/ferro_magnus_dylib",
+  File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+}.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.

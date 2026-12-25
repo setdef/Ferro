@@ -7,9 +7,12 @@
 
 # The extension and percent-encoding's shared library run on the shared
 # library of std that ferro-std puts in the process, and the extension on
-# the one of rb-sys that ferro-rb_sys puts there.
+# the ones of rb-sys, bytes, and magnus that ferro-rb_sys, ferro-bytes, and
+# ferro-magnus put there.
 require "ferro/std"
 require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
 require_relative "percent_encoding/version"
 
 module Ferro

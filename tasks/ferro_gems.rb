@@ -511,7 +511,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::PercentEncoding",
     platform_sigs: {},
     platform_probe: %(require "ferro/percent_encoding"; print "any"),
-    needs: %w[std rb_sys],
+    needs: %w[std rb_sys bytes magnus],
     library_crates: { "ext/ferro_percent_encoding_dylib" => "vendor/ferro_percent_encoding_dylib" },
     smoke: <<~RUBY),
       require "ferro/percent_encoding"

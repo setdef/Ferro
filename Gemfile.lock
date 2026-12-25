@@ -55,6 +55,8 @@ PATH
   remote: gems/percent_encoding
   specs:
     ferro-percent_encoding (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
       ferro-rb_sys (= 0.1.0)
       ferro-std (= 0.1.0)
       rb_sys (~> 0.9.129)

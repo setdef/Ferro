@@ -35,9 +35,9 @@ ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding hold
 their crates as Rust shared libraries beside their extensions instead, and
 another gem's extension can use such a library in place of a copy of its
 own: ferro-rb_sys's extension and its library of rb-sys use ferro-std's
-`std`, ferro-bytes's and ferro-percent_encoding's use that `std` and
-ferro-rb_sys's rb-sys, and ferro-magnus's use those two and ferro-bytes's
-bytes. Every other crate is linked into each extension that uses it, so
+`std`, ferro-bytes's use that `std` and ferro-rb_sys's rb-sys,
+ferro-magnus's use those two and ferro-bytes's bytes, and
+ferro-percent_encoding's use those three and ferro-magnus's magnus. Every other crate is linked into each extension that uses it, so
 every gem but ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and
 ferro-percent_encoding holds its own copy of `std`, rb-sys, and magnus.
 ferro-std's extension holds neither rb-sys nor magnus, and calls Ruby's C
@@ -249,11 +249,12 @@ the Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
 comments explain it. Every gem that links magnus carries both, and they
 go together there: with only the Makefile fixed, magnus does not
 compile, and with only magnus fixed, a gem passes Ruby 32-bit lengths
-where it reads 64. ferro-rb_sys, ferro-bytes, and ferro-percent_encoding
-call Ruby's C API through rb-sys alone, so they carry only the Makefile's
-half, which rb-sys's bindings need in every gem. ferro-std builds neither
-crate, and needs neither half. Both go when magnus and rb-sys release the
-fix.
+where it reads 64. ferro-percent_encoding takes the patched magnus from
+ferro-magnus, and carries the Makefile's half. ferro-rb_sys and
+ferro-bytes call Ruby's C API through rb-sys alone, so they carry only
+the Makefile's half, which rb-sys's bindings need in every gem. ferro-std
+builds neither crate, and needs neither half. Both go when magnus and
+rb-sys release the fix.
 
 ### Long paths on Windows
 
