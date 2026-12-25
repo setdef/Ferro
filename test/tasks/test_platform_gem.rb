@@ -910,8 +910,8 @@ class TestPlatformGem < Minitest::Test
   # A Ruby whose ABI the gem holds no extension for, such as a later
   # preview, installs the gem, since its requirement admits every
   # prerelease of a release it serves, and the loader raises what Ruby
-  # raises for an extension it cannot load, saying what to install.
-  def test_the_loader_on_a_ruby_the_gem_holds_no_extension_for_names_the_source_gem
+  # raises for an extension it cannot load, saying how to install.
+  def test_the_loader_on_a_ruby_the_gem_holds_no_extension_for_says_to_install_from_source_with_bundler
     loadable_extension
     package = PlatformGem.new(source:, extension: "lib/fixture/fixture", out: @out,
       rubies: [ruby(Gem.ruby_version.to_s, "0.0.0+1")], imports: ListedImports.new([])).build(File.join(@root, "pkg"))
@@ -924,8 +924,8 @@ class TestPlatformGem < Minitest::Test
     assert status.success?
     assert_equal "fixture 0.0.1 for #{PrecompiledRubies.platform} has its extension compiled for the Ruby ABIs " \
       "0.0.0+1, and this Ruby's ABI (RbConfig::CONFIG[\"ruby_version\"]) is #{RbConfig::CONFIG['ruby_version']}. " \
-      "Install the source gem, which compiles its extension for this Ruby: gem install fixture --platform ruby, " \
-      "or in a Gemfile, gem \"fixture\", force_ruby_platform: true", message
+      "Install from source with Bundler, which compiles the extension for this Ruby, as \"Installation\" in the " \
+      "README at https://example.com shows.", message
   end
 
   def test_the_abis_a_precompiled_gem_holds_are_the_folders_of_its_extension

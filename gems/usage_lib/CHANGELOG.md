@@ -14,11 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On a Ruby whose ABI a precompiled gem lacks an extension for, the `LoadError` that `require` raises says to install from source with Bundler, and gives the address of the README that shows how. It said to run `gem install ferro-usage_lib --platform ruby` or to add `force_ruby_platform: true` to the Gemfile. The gem is not on RubyGems.org, so that `gem install` doesn't find it.
 - `rbs -r ferro-usage_lib validate` loads the gem's signatures, where it stopped with `RBS::DuplicatedMethodDefinitionError` on `SpecChoices#env`. The method is typed `() -> String?` in every build, and `ri` shows one description of it, for builds with and without `unstable_choices_env`, where it showed two that disagreed.
 
 ### Changed
 
-- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds 0.5.0), the Ruby Fledge's Windows apps run on, where it held one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). Both report the ABI `4.1.0+8`, but Outfit's build passes String and Array lengths as 64-bit numbers, where Fledge's passed 32-bit ones. On Outfit's build the extension reads them right, where it read wrong ones; on Fledge's build of Ruby's master it now reads them wrong. There, install the source gem, which compiles its extension for the Ruby that installs it: `gem install ferro-usage_lib --platform ruby`, or in a Gemfile, `gem "ferro-usage_lib", force_ruby_platform: true`.
+- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds 0.5.0), the Ruby Fledge's Windows apps run on, where it held one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). Both report the ABI `4.1.0+8`, but Outfit's build passes String and Array lengths as 64-bit numbers, where Fledge's passed 32-bit ones. On Outfit's build the extension reads them right, where it read wrong ones; on Fledge's build of Ruby's master it now reads them wrong. There, install from source with Bundler, as "Installation" in the README shows, which compiles the extension for the Ruby that installs it.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
 ## [0.12.0] - 2026-12-12

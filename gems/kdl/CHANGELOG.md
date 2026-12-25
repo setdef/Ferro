@@ -14,8 +14,12 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Changed
 
-- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds 0.5.0), the Ruby Fledge's Windows apps run on, where it held one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). Both report the ABI `4.1.0+8`, but Outfit's build passes String and Array lengths as 64-bit numbers, where Fledge's passed 32-bit ones. On Outfit's build the extension reads them right, where it read wrong ones; on Fledge's build of Ruby's master it now reads them wrong. There, install the source gem, which compiles its extension for the Ruby that installs it: `gem install ferro-kdl --platform ruby`, or in a Gemfile, `gem "ferro-kdl", force_ruby_platform: true`.
+- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds 0.5.0), the Ruby Fledge's Windows apps run on, where it held one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). Both report the ABI `4.1.0+8`, but Outfit's build passes String and Array lengths as 64-bit numbers, where Fledge's passed 32-bit ones. On Outfit's build the extension reads them right, where it read wrong ones; on Fledge's build of Ruby's master it now reads them wrong. There, install from source with Bundler, as "Installation" in the README shows, which compiles the extension for the Ruby that installs it.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
+
+### Fixed
+
+- On a Ruby whose ABI a precompiled gem lacks an extension for, the `LoadError` that `require` raises says to install from source with Bundler, and gives the address of the README that shows how. It said to run `gem install ferro-kdl --platform ruby` or to add `force_ruby_platform: true` to the Gemfile. The gem is not on RubyGems.org, so that `gem install` doesn't find it.
 
 ## [0.6.0] - 2026-12-12
 

@@ -229,7 +229,7 @@ class PlatformGem
   # never share one lockfile, and an app locked on a Mac would compile on
   # Windows. A Ruby inside the range that the gem holds no extension for,
   # such as a later preview, installs the gem, and its loader raises
-  # LoadError (LOADER), which says to take the source gem.
+  # LoadError (LOADER), which says to install from source.
   def required_ruby_version(source = source_spec.required_ruby_version)
     served = @rubies.map(&:served)
     narrowed = [">= #{served.map(&:first).min}", "< #{served.map(&:last).max}"]
@@ -557,8 +557,10 @@ class PlatformGem
   # The loader: the Ruby file the gem's require of its extension finds,
   # which requires the extension compiled for the running Ruby's ABI, or,
   # where the gem holds none, raises LoadError, the error Ruby raises for an
-  # extension it cannot load, saying to install the source gem. Its license
-  # is the gem's own files', and its copyright LOADER_COPYRIGHT.
+  # extension it cannot load, saying to install from source with Bundler: the
+  # gem is not on RubyGems.org, and an installed precompiled gem still loads
+  # after gem install of its release's source gem file (setdef/Ferro#538).
+  # Its license is the gem's own files', and its copyright LOADER_COPYRIGHT.
   LOADER = <<~'TEMPLATE'
     # frozen_string_literal: true
 
@@ -574,8 +576,8 @@ class PlatformGem
     unless abis.include?(abi)
       raise LoadError, "%<gem>s for %<platform>s has its extension compiled for the Ruby ABIs " \
         "#{abis.join(", ")}, and this Ruby's ABI (RbConfig::CONFIG[\"ruby_version\"]) is #{abi}. " \
-        "Install the source gem, which compiles its extension for this Ruby: " \
-        "gem install %<name>s --platform ruby, or in a Gemfile, gem \"%<name>s\", force_ruby_platform: true"
+        "Install from source with Bundler, which compiles the extension for this Ruby, " \
+        "as \"Installation\" in the README at %<homepage>s shows."
     end
     require "%<feature>s/#{abi}/%<base>s"
   TEMPLATE
@@ -587,7 +589,7 @@ class PlatformGem
   def loader
     spec = source_spec
     format(LOADER, copyright: LOADER_COPYRIGHT, license: spec.licenses.join(" OR "), abis: "%w[#{abis.join(' ')}]",
-      gem: "#{spec.name} #{spec.version}", platform:, name: spec.name,
+      gem: "#{spec.name} #{spec.version}", platform:, homepage: spec.homepage,
       feature: File.dirname(@extension).delete_prefix("#{spec.raw_require_paths.first}/"), base: File.basename(@extension))
   end
 
