@@ -85,6 +85,19 @@ class TestFerroGems < Minitest::Test
     end
   end
 
+  # A gem's extconf.rb has to find ferro-std before it can load ferro-std's
+  # FerroStdNeeds, which finds the other gems, so each extconf.rb beside a
+  # needs.yml contains a copy of the lines that do
+  # (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
+  def test_every_gems_extconf_finds_ferro_std_by_the_same_lines
+    crates = FERRO_GEMS.to_h { |ferro_gem| [ferro_gem.name, File.join(ROOT, ferro_gem.dir, ferro_gem.crate)] }
+    lines = crates.select { |_, crate| File.file?(File.join(crate, "needs.yml")) }
+      .transform_values { |crate| File.read(File.join(crate, "extconf.rb"))[/^ferro_std = .*?(?=^require )/m] }
+
+    assert lines.values.all?, "extconf.rb without the lines: #{lines.select { |_, found| found.nil? }.keys}"
+    assert_equal 1, lines.values.uniq.size, "gems by their lines: #{lines.keys.group_by { |name| lines[name] }.values}"
+  end
+
   # A gem that loads another gem, as ferro-urlpattern loads ferro-url,
   # names it, and the name must be one of the registered gems.
   def test_a_gem_needs_no_other_gem_unless_it_says_so
