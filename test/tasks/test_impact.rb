@@ -164,6 +164,18 @@ class TestImpact < Minitest::Test
     assert_equal Impact::WHOLE, result.tasks
   end
 
+  # Only test:tooling, which every push runs, runs the tooling's tests,
+  # and GitHub runs the crate watch apart from CI (TestGateAffected holds
+  # both to that).
+  def test_tooling_tests_and_a_workflow_ci_does_not_run_select_no_gem_and_run_only_the_repository_s_checks
+    result = impact("test/tasks/test_impact.rb", "test/test_helper.rb", "test/skills/test_skills.rb",
+      ".github/workflows/crate-watch.yml")
+
+    refute_predicate result, :full?
+    assert_empty result.gems
+    assert_equal Impact::WHOLE, result.tasks
+  end
+
   # The tooling and everything else every gem's checks run on, and any
   # path no rule names.
   def test_shared_tooling_and_unknown_paths_run_every_check
@@ -177,8 +189,9 @@ class TestImpact < Minitest::Test
       mise.ruby40.toml
       .githooks/pre-push
       .github/workflows/ci.yml
-      test/tasks/test_impact.rb
-      test/test_helper.rb
+      .github/workflows/new.yml
+      .github/scripts/windows-ruby-env.sh
+      test/.rubocop.yml
       bin/setup
       .rubocop.yml
       vendor/goodcop/base.yml

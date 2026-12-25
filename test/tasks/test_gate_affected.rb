@@ -178,6 +178,14 @@ class TestGateAffected < Minitest::Test
       same = gem.absent_sigs(check.env) == gem.absent_sigs({}) && gem.absent_code(check.env) == gem.absent_code({})
       [check.label, { "env" => check.env.slice("FERRO_OPTIONS"), "tasks" => check.tasks, "default_files" => same }]
     end
+    # The test tasks that run or load a file in the tooling's test folder:
+    # those whose globs find one, or whose load path includes the folder.
+    tooling_folder = File.join(Dir.pwd, "test")
+    answers["tooling_folder_tasks"] = ObjectSpace.each_object(Minitest::TestTask).filter_map do |task|
+      found = task.test_globs.flat_map { |glob| Dir[glob] }.map { |path| File.expand_path(path) }
+      loads = task.libs.map { |lib| File.expand_path(lib) }
+      task.name.to_s if loads.include?(tooling_folder) || found.any? { |path| path.start_with?("#{tooling_folder}/") }
+    end.uniq.sort
     # What test:<gem> stands for, before the tasks lose their prerequisites.
     answers["test_tasks"] = FERRO_GEMS.to_h { |gem| [gem.short_name, Rake::Task["test:#{gem.short_name}"].prerequisites.dup] }
 
@@ -497,6 +505,35 @@ class TestGateAffected < Minitest::Test
     assert_includes answers.fetch("exception_checks").fetch("rbs_exceptions.rb"), "lint:rbs"
   end
 
+  # A change to a tooling test reaches only the checks every push runs
+  # (Impact::REPOSITORY_ONLY): no test task but the tooling's runs a file
+  # in its folder or puts the folder on its load path, and no Ruby file
+  # outside it requires or loads one there.
+  def test_only_the_tooling_s_tests_load_a_file_in_their_folder
+    assert_equal %w[tooling], answers.fetch("tooling_folder_tasks")
+    assert_empty Loads.new(ROOT).into("test/"), "these files load a tooling test, which Impact::REPOSITORY_ONLY leaves out"
+  end
+
+  # A change to a workflow Impact::REPOSITORY_ONLY lists reaches only the
+  # checks every push runs: outside the paths on that list, only a task
+  # file with an empty entry in Impact::TASK_FILES contains its name on a
+  # line that is not a comment, so GitHub runs it apart from CI, and
+  # neither the hook nor any check reads it.
+  def test_each_workflow_only_the_repository_s_checks_read_is_named_by_no_check
+    workflows = Tracked.files(ROOT, ".github/workflows/*").select { |path| repository_only?(path) }
+    refute_empty workflows
+
+    workflows.each do |workflow|
+      named = Tracked.files(ROOT, "**").reject { |path| path == workflow || repository_only?(path) }.select do |path|
+        full = File.join(ROOT, path)
+        File.file?(full) && File.binread(full).each_line.any? { |line| !line.lstrip.start_with?("#") && line.include?(File.basename(workflow)) }
+      end
+      readers = named.reject { |path| Impact::TASK_FILES[path]&.empty? }
+
+      assert_empty readers, "these files contain #{workflow}'s name outside a comment, though Impact::REPOSITORY_ONLY lists it"
+    end
+  end
+
   # The derivation finds what it should: compile.rake's extension tasks
   # are what the tests compile, and the helpers reach through a constant,
   # a method, a require, or a path in a string.
@@ -679,6 +716,38 @@ class TestGateAffected < Minitest::Test
       ensure
         @depth -= 1
       end
+    end
+  end
+
+  private def repository_only?(path)
+    Impact::REPOSITORY_ONLY.any? { |pattern| pattern.match?(path) }
+  end
+
+  # The files each Ruby file git tracks loads by a string: a
+  # require_relative from the file's folder, and a require or load from the
+  # repository's root, which each gem's tests have on their load path. A
+  # gem's vendor folder contains a crate's files, which no check runs as
+  # Ruby.
+  class Loads
+    # [root] The repository.
+    def initialize(root)
+      @root = root
+      ruby = Tracked.files(root, "**/*.rb", "**/*.rake", "**/*.gemspec", "Rakefile", "Steepfile", "bin/*")
+      @loads = ruby.reject { |path| path.match?(%r{\Agems/[^/]+/vendor/}) }.to_h do |path|
+        text = File.read(File.join(root, path))
+        [path, text.scan(/^[^#\n]*\b(require_relative|require|load)\b\s*\(?\s*["']([^"'#]+)["']/).map { |call, name| resolve(path, call, name) }]
+      end
+    end
+
+    # The files outside +folder+, relative to the repository, that load a
+    # file in it.
+    def into(folder)
+      @loads.reject { |path, _| path.start_with?(folder) }.select { |_, loaded| loaded.any? { |name| name.start_with?(folder) } }.keys
+    end
+
+    private def resolve(path, call, name)
+      base = (call == "require_relative") ? File.dirname(File.join(@root, path)) : @root
+      File.expand_path(name, base).delete_prefix("#{@root}/")
     end
   end
 

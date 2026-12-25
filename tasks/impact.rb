@@ -17,9 +17,11 @@ require "open3"
 # whose code it holds (TASK_FILES), and a gem Gemfile.lock locks reaches
 # the checks that load it: one of these gems its own, a lint tool's those
 # that run the tool (TOOL_GEMS), and an exception file those that load it
-# (EXCEPTION_FILES). The rest of the tooling, the bundle, the
-# pins, and CI are what every check runs on, so a change to any of them,
-# or to a path no rule here names, runs every check.
+# (EXCEPTION_FILES). The documents, the tooling's tests, and a workflow
+# CI does not run reach only the checks every push runs (REPOSITORY_ONLY).
+# The rest of the tooling, the bundle, the pins, and CI are what every
+# check runs on, so a change to any of them, or to a path no rule here
+# names, runs every check.
 #
 # CI's run on trunk makes the same choice for each gem from that gem's own
 # base, the newest commit on which CI checked it and passed, and a
@@ -63,14 +65,23 @@ class Impact
 
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
-  # skills, and Cutter's settings, which only Cutter's jobs in CI read
-  # besides.
+  # skills, Cutter's settings, which only Cutter's jobs in CI read besides,
+  # the tooling's tests, which only test:tooling runs, and the crate watch,
+  # which GitHub runs apart from CI. TestGateAffected holds the last two to
+  # that.
   REPOSITORY_ONLY = [
     %r{\Adocs/},
     %r{\A\.agents/},
     %r{\A\.claude/},
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
     %r{\A\.config/cutter\.yml\z},
+    # Only Ruby files: RuboCop reads a configuration in test/ for every file
+    # below it, and rubocop:changed inspects only the files a push changes.
+    %r{\Atest/.*\.rb\z},
+    # ci.yml is not here: CI runs every check by it, and on Linux the hook
+    # runs the gate through bin/linux-env, which brings the packages ci.yml
+    # lists.
+    %r{\A\.github/workflows/crate-watch\.yml\z},
   ].freeze
 
   # The checks a change to each file in tasks/ reaches, which then run for
