@@ -48,8 +48,9 @@ and load, holding nothing.
 ## Where the library is found
 
 `make install` puts the library beside the extension in every place a
-build lands: a RubyGems install and the repository's `lib/`. Each
-system's loader finds it there by a rule of its own:
+build lands: a RubyGems install, the repository's `lib/`, and the folder
+of each Ruby ABI in a precompiled gem. Each system's loader finds it
+there by a rule of its own:
 
 - Linux: the extension carries a run-time search path of `$ORIGIN`, the
   folder it is in, which `build.rs` gives it.
@@ -66,7 +67,32 @@ system's loader finds it there by a rule of its own:
 
 The folder to add is found beside `lib/ferro/std.rb` first, and through
 `$LOAD_PATH` only after: a file required by its full path, before
-RubyGems activates the gem, leaves the gem off `$LOAD_PATH`.
+RubyGems activates the gem, as a precompiled gem's delivery check
+requires each file, leaves the gem off `$LOAD_PATH`.
+
+## Precompiled gems
+
+A precompiled gem carries `std`'s shared library beside the extension of
+each Ruby ABI it holds, where the build's `make install` put it, so each
+extension finds it by the rules of "Where the library is found". The
+library is the same file for both ABIs, and the gem holds a copy for
+each: about 5.6 MB on Windows, and 1.5 MB on macOS. Keeping one copy in
+`lib/ferro/std` instead would take a search path of `$ORIGIN/..` or
+`@loader_path/..` in each extension, and a second folder in Windows' DLL
+search, to save that much disk space.
+
+`tasks/platform_gem.rb` takes every shared library `make install` puts
+beside the extension, whatever its name, and holds each to the rule a
+Windows extension's imports follow, so a DLL the gem carries may
+be imported and may not itself import GCC's runtime. A gem that carries
+`std` also carries Rust's notices for it: the toolchain's
+`COPYRIGHT-library.html`, as `LICENSE-RUST-STANDARD-LIBRARY.html`, which
+lists each part of the library and each crate it is built from with its
+license and notices, and the texts of the two licenses it lists beyond
+Rust's own, Unicode-3.0 and LLVM-exception, from the same toolchain.
+Copying the toolchain's file keeps the notices in step with the rustc
+that built the library, where a list of the repository's would have to
+be redone for every rustc.
 
 ## A gem that uses ferro-std
 
@@ -81,10 +107,11 @@ extension from `test/fixtures/dependent` and loads it in a child Ruby,
 with ferro-std and without it.
 
 An extension that another rustc built imports a library of another
-hash, and fails to load with `LoadError` even after ferro-std. So the rustc check is what
-keeps an install from building something that can't load: ferro-std's
-`extconf.rb` refuses any rustc but `FerroStdToolchain::RUST`, which a
-test holds to `mise.toml`'s pin and to the gemspec's `std_version`.
+hash, and fails to load with `LoadError` even after ferro-std. So the
+rustc check is what keeps an install from building something that can't
+load: ferro-std's `extconf.rb` refuses any rustc but
+`FerroStdToolchain::RUST`, which a test holds to `mise.toml`'s pin and to
+the gemspec's `std_version`.
 
 Other ways for a gem to find the library lost:
 

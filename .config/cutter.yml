@@ -270,6 +270,27 @@ packages:
       - path: gems/std/README.rdoc
         before: 'gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v'
         after: '",'
+      - path: gems/std/README.rdoc
+        before: 'releases/tag/ferro-std/v'
+        after: ']'
+      - path: gems/std/README.rdoc
+        before: 'sha256sum ferro-std-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/std/README.rdoc
+        before: 'sha256sum ferro-std-'
+        after: '-aarch64-linux-gnu.gem'
+      - path: gems/std/README.rdoc
+        before: 'shasum -a 256 ferro-std-'
+        after: '-arm64-darwin.gem'
+      - path: gems/std/README.rdoc
+        before: 'certutil -hashfile ferro-std-'
+        after: '-x64-mingw-ucrt.gem SHA256'
+      - path: gems/std/README.rdoc
+        before: 'gem install ./ferro-std-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/std/README.rdoc
+        before: 'gem install --no-document ./ferro-std-'
+        after: '.gem'
   - prefix: ferro-tao/
     changelog: gems/tao/CHANGELOG.md
     version-files:
