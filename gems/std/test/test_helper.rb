@@ -33,7 +33,7 @@ module StdSuite
 
   # The folder the extension and std's shared library loaded from.
   NATIVE = Ferro::Std.const_get(:DllFolders)
-    .native_folder(File.join(LIB, "ferro", "std"), $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std"))
+    .native_folder(File.join(LIB, "ferro", "std"), "ferro_std", $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std"))
 
   # A child runs outside Bundler: it needs only the gem's lib directory.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

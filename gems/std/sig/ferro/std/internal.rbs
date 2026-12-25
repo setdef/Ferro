@@ -26,15 +26,19 @@ module Ferro
       # The one for this process.
       def self.for_this_process: () -> DllFolders
 
-      # The folder the extension loads from, or `nil` where none is found:
-      # in `own`, the gem's folder beside `lib/ferro/std.rb`, the folder
-      # of the Ruby's ABI beside a precompiled gem's loader, or else `own`
-      # where the extension is there; otherwise the folder of what
+      # The folder the extension named `name`, such as `ferro_std`, loads
+      # from, or `nil` where none is found: in `own`, the gem's folder
+      # beside its Ruby file, such as `lib/ferro/std` beside
+      # `lib/ferro/std.rb`, the folder of the Ruby's ABI beside a
+      # precompiled gem's loader, or else `own` where the extension is
+      # there; otherwise the folder of what
       # `$LOAD_PATH.resolve_feature_path` answers for it, `resolved`, as for
       # a gem whose extension RubyGems kept out of its `lib`. `own` comes
       # first because a file the loader requires by its full path, before
       # RubyGems activates the gem, leaves `$LOAD_PATH` without the gem.
-      def self.native_folder: (String own, [Symbol, String]? resolved, ?abi: String, ?dlext: String) -> String?
+      # Each Ferro gem that carries a shared library beside its extension
+      # asks it for its own folder.
+      def self.native_folder: (String own, String name, [Symbol, String]? resolved, ?abi: String, ?dlext: String) -> String?
 
       # `windows`, whether the process is a Windows one; `ruby_installer`,
       # RubyInstaller::Runtime where the Ruby is RubyInstaller's, or `nil`;

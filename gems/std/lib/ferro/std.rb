@@ -19,7 +19,7 @@ module Ferro
     # "Where the library is found").
     DllFolders.for_this_process.add(
       DllFolders.native_folder(
-        File.join(File.dirname(File.expand_path(__FILE__)), "std"), $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std")
+        File.join(File.dirname(File.expand_path(__FILE__)), "std"), "ferro_std", $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std")
       )
     )
   end

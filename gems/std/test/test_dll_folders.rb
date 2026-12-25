@@ -100,7 +100,7 @@ class TestDllFolders < Minitest::Test
   def test_an_extension_loads_from_the_gems_own_folder
     own = own_folder("ferro_std.so")
 
-    assert_equal own, DllFolders.native_folder(own, nil, abi: "4.0.0", dlext: "so")
+    assert_equal own, DllFolders.native_folder(own, "ferro_std", nil, abi: "4.0.0", dlext: "so")
   ensure
     FileUtils.remove_entry(own)
   end
@@ -108,7 +108,7 @@ class TestDllFolders < Minitest::Test
   def test_a_precompiled_gems_extension_loads_from_the_folder_of_its_ruby_abi
     own = own_folder("ferro_std.rb")
 
-    assert_equal File.join(own, "4.0.0"), DllFolders.native_folder(own, [:rb, File.join(own, "ferro_std.rb")], abi: "4.0.0", dlext: "so")
+    assert_equal File.join(own, "4.0.0"), DllFolders.native_folder(own, "ferro_std", [:rb, File.join(own, "ferro_std.rb")], abi: "4.0.0", dlext: "so")
   ensure
     FileUtils.remove_entry(own)
   end
@@ -119,7 +119,7 @@ class TestDllFolders < Minitest::Test
   def test_an_extension_out_of_the_gems_folder_loads_from_where_ruby_finds_it
     own = own_folder
 
-    assert_equal "/gems/extensions/ferro/std", DllFolders.native_folder(own, [:so, "/gems/extensions/ferro/std/ferro_std.so"], abi: "4.0.0", dlext: "so")
+    assert_equal "/gems/extensions/ferro/std", DllFolders.native_folder(own, "ferro_std", [:so, "/gems/extensions/ferro/std/ferro_std.so"], abi: "4.0.0", dlext: "so")
   ensure
     FileUtils.remove_entry(own)
   end
@@ -127,7 +127,7 @@ class TestDllFolders < Minitest::Test
   def test_an_extension_ruby_cannot_find_has_no_folder
     own = own_folder
 
-    assert_nil DllFolders.native_folder(own, nil, abi: "4.0.0", dlext: "so")
+    assert_nil DllFolders.native_folder(own, "ferro_std", nil, abi: "4.0.0", dlext: "so")
   ensure
     FileUtils.remove_entry(own)
   end
