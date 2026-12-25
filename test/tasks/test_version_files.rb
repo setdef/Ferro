@@ -130,6 +130,43 @@ class TestVersionFiles < Minitest::Test
     assert_equal "lib/ferro/demo/version.rb has no VERSION", error.message
   end
 
+  # A gem whose extension uses ferro-demo's copy of a crate, and requires
+  # ferro-demo at exactly its version (docs/contributors/adr/008.md).
+  NEEDING = GEM.with(short_name: "needing", name: "ferro-needing", crate: "ext/ferro_needing", needs: %w[demo])
+
+  private def write_needing(listed: "0.1.0")
+    write("gems/needing/ext/ferro_needing/needs.yml", %(# The gems it needs.\nferro-demo: "#{listed}"\nferro-other: "0.1.0"\n))
+    write("Gemfile.lock", "PATH\n  remote: gems/demo\n  specs:\n    ferro-demo (0.1.0)\n\nPATH\n  remote: gems/needing\n" \
+      "  specs:\n    ferro-needing (0.3.0)\n      ferro-demo (= 0.1.0)\n      ferro-other (= 0.1.0)\n\nCHECKSUMS\n  ferro-demo (0.1.0)\n")
+  end
+
+  def test_a_write_moves_the_version_a_gem_that_needs_it_requires
+    write_needing
+    needing = VersionFiles.new(root: @root, gem: GEM, gems: [GEM, NEEDING])
+    needing.write!(GemVersion.parse("1.0.0-beta.1"))
+
+    assert_equal %(# The gems it needs.\nferro-demo: "1.0.0-beta.1"\nferro-other: "0.1.0"\n), read("gems/needing/ext/ferro_needing/needs.yml")
+    assert_equal "PATH\n  remote: gems/demo\n  specs:\n    ferro-demo (1.0.0.pre.beta.1)\n\nPATH\n  remote: gems/needing\n" \
+      "  specs:\n    ferro-needing (0.3.0)\n      ferro-demo (= 1.0.0.pre.beta.1)\n      ferro-other (= 0.1.0)\n\n" \
+      "CHECKSUMS\n  ferro-demo (1.0.0.pre.beta.1)\n", read("Gemfile.lock")
+    assert_includes needing.files, "gems/needing/ext/ferro_needing/needs.yml"
+  end
+
+  def test_a_needs_yml_out_of_step_with_the_gem_is_refused
+    write_needing(listed: "0.0.9")
+
+    error = assert_raises(VersionFiles::Failure) do
+      VersionFiles.new(root: @root, gem: GEM, gems: [GEM, NEEDING]).write!(GemVersion.parse("0.1.1"))
+    end
+
+    assert_equal %(gems/needing/ext/ferro_needing/needs.yml has no ferro-demo: "0.1.0"; keep it equal to the gem's version), error.message
+  end
+
+  # ferro-urlpattern needs ferro-url, and requires it at no exact version.
+  def test_a_gem_that_needs_it_without_a_needs_yml_has_no_file_to_move
+    assert_equal files.files, VersionFiles.new(root: @root, gem: GEM, gems: [GEM, NEEDING]).files
+  end
+
   def test_a_tag_finds_its_gem_and_its_version
     files, version = VersionFiles.for_tag(root: @root, tag: "ferro-demo/v0.2.0", gems: [LONGER, GEM])
 

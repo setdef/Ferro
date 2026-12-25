@@ -155,7 +155,7 @@ class TestCutterVersionFiles < Minitest::Test
 
     define_method("test_#{name}_s_declared_lines_are_the_lines_version_files_rewrites") do
       declarations = self.class.declarations(ferro_gem)
-      version_files = VersionFiles.new(root: ROOT, gem: ferro_gem)
+      version_files = VersionFiles.new(root: ROOT, gem: ferro_gem, gems: FERRO_GEMS)
 
       Dir.mktmpdir("cutter-version-files") do |dir|
         by_cutter = File.join(dir, "cutter")
@@ -165,7 +165,7 @@ class TestCutterVersionFiles < Minitest::Test
           file = File.join(by_cutter, declaration.path)
           File.binwrite(file, declaration.written(File.binread(file), TARGET))
         end
-        VersionFiles.new(root: by_ferro, gem: ferro_gem).write!(GemVersion.parse(TARGET))
+        VersionFiles.new(root: by_ferro, gem: ferro_gem, gems: FERRO_GEMS).write!(GemVersion.parse(TARGET))
 
         version_files.files.each do |path|
           assert_equal File.binread(File.join(by_ferro, path)), File.binread(File.join(by_cutter, path)),

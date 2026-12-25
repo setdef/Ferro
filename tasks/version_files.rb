@@ -9,8 +9,12 @@ require_relative "gem_version"
 # reads; the crate's Cargo.toml and the gem's Cargo.lock, which spell it
 # Cargo's way; the root Gemfile.lock, which records the path gem; and the
 # gem's README, whose install line names the release tag and whose
-# install steps name the gem's files. Edited by hand, one is always
-# missed, so every task that moves the version moves all five here.
+# install steps name the gem's files. A gem that uses another gem's copy
+# of a crate requires that gem at its exact version
+# (docs/contributors/adr/008.md), which its needs.yml lists and the root
+# Gemfile.lock records, so the version lives there too. Edited by hand,
+# one is always missed, so every task that moves the version moves them
+# all here.
 #
 # Versions are written as SemVer, <tt>1.0.0-beta.1</tt>, in version.rb and
 # the tag; Gemfile.lock and a gem file's name hold RubyGems' form,
@@ -44,14 +48,17 @@ class VersionFiles
     gem = gems.select { |each| tag.start_with?(each.tag_prefix) }.max_by { |each| each.tag_prefix.size }
     raise Failure, "#{tag} is the release tag of no gem; a tag is a gem's name, /v, and a version, such as ferro-url/v0.11.4" unless gem
 
-    [new(root:, gem:), GemVersion.parse(tag.delete_prefix(gem.tag_prefix))]
+    [new(root:, gem:, gems:), GemVersion.parse(tag.delete_prefix(gem.tag_prefix))]
   end
 
   # [root] The repository root.
   # [gem] The FerroGem whose files these are.
-  def initialize(root:, gem:)
+  # [gems] The gems of the repository, among which those that need +gem+
+  #   (FerroGem#needs) list its version in their needs.yml.
+  def initialize(root:, gem:, gems: [])
     @root = root
     @gem = gem
+    @dependents = gems.select { |each| each.needs.include?(gem.short_name) }
   end
 
   # The version the gem has now, as version.rb writes it.
@@ -62,7 +69,13 @@ class VersionFiles
   # The files #write! rewrites, relative to the repository root.
   def files
     [@gem.version_file, @gem.readme, File.join(@gem.crate, "Cargo.toml"), "Cargo.lock"]
-      .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"]
+      .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"] + needs_files
+  end
+
+  # The needs.yml of each gem that needs this one and lists the version it
+  # requires there, relative to the repository root.
+  def needs_files
+    @dependents.map { |each| File.join(each.dir, each.crate, "needs.yml") }.select { |path| File.file?(File.join(@root, path)) }
   end
 
   # Rewrites every file from the version the gem has now to +target+, a
@@ -77,15 +90,33 @@ class VersionFiles
       %(\\1"#{target.cargo}"), "#{@gem.extension_name} #{from.cargo}")
     write_gemfile_lock(from, target)
     write_readme(target)
+    write_needs(from, target)
   end
 
+  # The gem's own lines, and each line of a gem that requires it at exactly
+  # its version, as <tt>ferro-std (= 0.1.0)</tt>.
   private def write_gemfile_lock(from, target)
     gemfile_lock = File.join(@root, "Gemfile.lock")
     text = read(gemfile_lock)
     pattern = /^(\s+#{Regexp.escape(@gem.name)}) \(#{Regexp.escape(from.rubygems)}\)(?=#{LINE_END})/
     raise Failure, "Gemfile.lock does not list #{@gem.name} #{from.rubygems}" unless text.match?(pattern)
 
-    write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
+    exact = /^(\s+#{Regexp.escape(@gem.name)}) \(= #{Regexp.escape(from.rubygems)}\)(?=#{LINE_END})/
+    write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})").gsub(exact, "\\1 (= #{target.rubygems})"))
+  end
+
+  # Moves the version each needs.yml lists for this gem, failing when one
+  # lists another, which would require a release of the gem that the
+  # repository no longer builds.
+  private def write_needs(from, target)
+    needs_files.each do |relative|
+      file = File.join(@root, relative)
+      text = read(file)
+      pattern = /^(#{Regexp.escape(@gem.name)}: )"#{Regexp.escape(from.to_s)}"(?=#{LINE_END})/
+      raise Failure, "#{relative} has no #{@gem.name}: \"#{from}\"; keep it equal to the gem's version" unless text.match?(pattern)
+
+      write(file, text.sub(pattern, %(\\1"#{target}")))
+    end
   end
 
   # Points each of the gem's own release tags in its README, the install
