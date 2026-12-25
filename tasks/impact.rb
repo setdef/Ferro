@@ -61,10 +61,11 @@ class Impact
   # The tasks every push runs, whichever gems it changes.
   WHOLE = CHECKS.values.flatten.uniq.grep_v(/%s/).freeze
 
-  # Paths that no check reads but the tooling's tests, RuboCop, and REUSE,
-  # which every push runs: the documents, the agents' skills, and Cutter's
-  # settings, which only Cutter's jobs in CI read besides.
-  DOCUMENTS = [
+  # Paths that only the repository's checks read, the tasks every push runs
+  # (WHOLE), so a change to one selects no gem: the documents, the agents'
+  # skills, and Cutter's settings, which only Cutter's jobs in CI read
+  # besides.
+  REPOSITORY_ONLY = [
     %r{\Adocs/},
     %r{\A\.agents/},
     %r{\A\.claude/},
@@ -435,7 +436,7 @@ class Impact
       nil
     elsif path == Lockfile::PATH
       sort_lockfile(lockfiles)
-    elsif DOCUMENTS.none? { |pattern| pattern.match?(path) }
+    elsif REPOSITORY_ONLY.none? { |pattern| pattern.match?(path) }
       "#{path} changed, and it is in no gem's folder"
     end
   end
