@@ -218,6 +218,15 @@ gem, and its design document records the other ways that lost
 ([`gems/bytes/docs/contributors/design.md`](../../../bytes/docs/contributors/design.md),
 "Reaching Ruby").
 
+Every gem whose Rust uses another Ferro gem's shared library uses this
+one too, since its Rust reaches Ruby through rb-sys, so it requires
+ferro-rb_sys at its exact version. So `FerroRbSysLibraryCrate` copies the
+crate of any such library, given the crate's folder and the folder it
+goes to, and no gem carries a copy of the class. In the repository,
+`FerroGem#library_crates` lists the crates each gem carries for others,
+from which the Rakefile and the packaging check copy them as `extconf.rb`
+does in an installed gem.
+
 ## Precompiled gems
 
 A precompiled gem carries rb-sys's library beside the extension of each

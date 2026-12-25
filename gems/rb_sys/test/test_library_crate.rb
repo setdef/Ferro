@@ -46,6 +46,19 @@ class TestLibraryCrate < Minitest::Test
     end
   end
 
+  # As a gem that uses bytes's shared library takes ferro-bytes's crate.
+  def test_it_writes_another_crate_into_the_folder_it_is_given
+    in_gem do |gem, _|
+      Dir.mktmpdir("ferro-rb_sys-other-crate") do |source|
+        File.write(File.join(source, "Cargo.toml"), "[package]\n")
+
+        assert FerroRbSysLibraryCrate.new(source:, folder: "vendor/other_dylib").write(gem)
+        assert_equal files(source), files(File.join(gem, "vendor", "other_dylib"))
+        refute_path_exists File.join(gem, FerroRbSysLibraryCrate::FOLDER)
+      end
+    end
+  end
+
   # As after a release of ferro-rb_sys that changed or removed a file.
   def test_it_replaces_a_crate_that_differs
     in_gem do |gem, folder|

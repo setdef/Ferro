@@ -23,12 +23,14 @@ FERRO_GEMS.each do |gem|
   patched_crates.write(File.join(__dir__, gem.dir)).each { |folder| warn "Wrote #{folder}" }
 end
 
-# Each gem that uses rb-sys's shared library compiles against ferro-rb_sys's
-# library crate, which its extconf.rb copies in as it builds, and which
-# Cargo has to find for every other cargo command too.
-library_crate = FerroRbSysLibraryCrate.new
-FERRO_GEMS.select { |gem| gem.needs.include?("rb_sys") }.each do |gem|
-  warn "Wrote #{gem.dir}/#{FerroRbSysLibraryCrate::FOLDER}" if library_crate.write(File.join(__dir__, gem.dir))
+# Each gem that uses another gem's shared library compiles against that
+# gem's library crates, which its extconf.rb copies in as it builds, and
+# which Cargo has to find for every other cargo command too.
+FERRO_GEMS.each do |gem|
+  gem.needed_library_crates.each do |needed, source, folder|
+    library_crate = FerroRbSysLibraryCrate.new(source: File.join(__dir__, needed.dir, source), folder:)
+    warn "Wrote #{gem.dir}/#{folder}" if library_crate.write(File.join(__dir__, gem.dir))
+  end
 end
 
 Dir.glob("tasks/*.rake").each { |file| import file }

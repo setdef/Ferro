@@ -102,6 +102,28 @@ class TestFerroGems < Minitest::Test
     end
   end
 
+  # A gem whose Rust uses another gem's shared library compiles against the
+  # crates that gem lists, copied into its own folder, and its package is
+  # checked with them there.
+  def test_a_gem_takes_the_library_crates_of_the_gems_it_needs
+    rb_sys = gem(short_name: "rb_sys", name: "ferro-rb_sys",
+      library_crates: { "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" })
+    std = gem(short_name: "std", name: "ferro-std")
+    user = gem(short_name: "user", needs: %w[std rb_sys])
+
+    assert_empty std.needed_library_crates([std, rb_sys, user])
+    assert_equal [[rb_sys, "ext/ferro_rb_sys_dylib", "vendor/ferro_rb_sys_dylib"]],
+      user.needed_library_crates([std, rb_sys, user])
+    assert_empty gem.package_target.library_crates
+  end
+
+  def test_the_package_of_a_gem_that_uses_rb_sys_s_library_is_checked_with_its_crate
+    bytes = FERRO_GEMS.find { |ferro_gem| ferro_gem.short_name == "bytes" }
+
+    assert_includes bytes.package_target.library_crates,
+      ["ferro-rb_sys", "ext/ferro_rb_sys_dylib", "vendor/ferro_rb_sys_dylib"]
+  end
+
   # A gem's signatures name the types of the gems it needs, as
   # ferro-urlpattern's name Ferro::Url::Url, so RBS reads theirs first.
   def test_a_gem_reads_the_signatures_of_the_gems_it_needs_first

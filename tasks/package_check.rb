@@ -59,11 +59,17 @@ class PackageCheck
   #   arguments that choose it; full mode installs the gem once more with
   #   each, and the smoke script sees the label in FERRO_OPTIONS. None by
   #   default.
+  # [library_crates] The crates of other gems' shared libraries that the
+  #   gem's Cargo.toml names, which its extconf.rb copies in as it installs:
+  #   each the other gem's name, the crate's folder in that gem, and the
+  #   folder of this gem it goes in (FerroGem#needed_library_crates). None
+  #   by default.
   class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild,
-    :option_sets)
+    :option_sets, :library_crates)
     # Creates the description, copying the repository's extension unless
-    # +rebuild+ is given, and with no option sets unless given.
-    def initialize(rebuild: false, option_sets: {}, **fields)
+    # +rebuild+ is given, and with no option sets and no library crates
+    # unless given.
+    def initialize(rebuild: false, option_sets: {}, library_crates: [], **fields)
       super
     end
 
@@ -175,7 +181,7 @@ class PackageCheck
       each_gem_at_once do |gem|
         verify_files(gem, unpacked[gem.name])
         verify_licensing(gem, unpacked[gem.name])
-        write_library_crate(specs[gem.name], unpacked)
+        write_library_crates(gem, unpacked)
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_signatures(gem, specs, unpacked, work)
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
@@ -218,15 +224,13 @@ class PackageCheck
     results.map(&:first)
   end
 
-  # Writes ferro-rb_sys's library crate into the unpacked gem of +spec+
-  # where it uses rb-sys's shared library, from the unpacked ferro-rb_sys,
-  # as its extconf.rb does when it installs, so that Cargo finds the crate
-  # the packaged Cargo.toml names.
-  private def write_library_crate(spec, unpacked)
-    return unless spec.runtime_dependencies.any? { |dependency| dependency.name == "ferro-rb_sys" }
-
-    source = File.join(unpacked.fetch("ferro-rb_sys"), "ext", "ferro_rb_sys_dylib")
-    FerroRbSysLibraryCrate.new(source:).write(unpacked.fetch(spec.name))
+  # Writes each library crate of +gem+ into its unpacked gem, from the
+  # unpacked gem that carries it, as its extconf.rb does when it installs,
+  # so that Cargo finds the crates the packaged Cargo.toml names.
+  private def write_library_crates(gem, unpacked)
+    gem.library_crates.each do |name, source, folder|
+      FerroRbSysLibraryCrate.new(source: File.join(unpacked.fetch(name), source), folder:).write(unpacked.fetch(gem.name))
+    end
   end
 
   # Where this thread prints: its gem's StringIO in #each_gem_at_once, or

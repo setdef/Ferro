@@ -50,6 +50,13 @@ require_relative "../vendor/patched_crates"
 #   which gem"). A change to a needed gem checks this gem too, the needed
 #   gems compile before it, and its packaging check builds them with it;
 #   none by default.
+# [library_crates] The crates a gem that needs this one compiles against,
+#   where this gem carries a shared library of its crate for other gems'
+#   extensions to use: each folder of this gem, relative to it, by the
+#   folder of the needing gem it is copied to, as
+#   <tt>{ "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" }</tt>
+#   (gems/rb_sys/docs/contributors/design.md, "A gem that uses
+#   ferro-rb_sys"); none by default.
 # [option_platforms] The platforms where each option set's features change
 #   the code, by the set's name, as the extension names them (+linux+,
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
@@ -73,7 +80,7 @@ require_relative "../vendor/patched_crates"
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
   :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
-  :needs)
+  :needs, :library_crates)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -85,10 +92,10 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   PLATFORMS = %w[linux macos windows].freeze
 
   # Creates the description, with the standard libraries of the gem's
-  # manifest, and no test hooks, no option sets, and no feature signatures
-  # unless given.
+  # manifest, and no test hooks, no option sets, no feature signatures, and
+  # no library crates unless given.
   def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
-    option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], **fields
+    option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, **fields
   )
     super
   end
@@ -195,6 +202,16 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   def with_needed(all = FERRO_GEMS)
     needed = needs.flat_map { |short| all.find { |gem| gem.short_name == short }.with_needed(all) }
     [*needed, self].uniq
+  end
+
+  # The library crates of the gems this gem needs, of +all+, which it
+  # compiles against: each needed gem's name, the crate's folder in that
+  # gem, and the folder of this gem it is copied to (library_crates).
+  def needed_library_crates(all = FERRO_GEMS)
+    needs.flat_map do |short|
+      needed = all.find { |gem| gem.short_name == short }
+      needed.library_crates.map { |source, folder| [needed, source, folder] }
+    end
   end
 
   # The standard libraries RBS loads to read this gem's signatures and
@@ -339,7 +356,8 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   def package_target
     PackageCheck::Target.new(name:, dir:, packaged:, generated: patched_crates.map { |folder| "#{folder}/**/*" }, crate:,
       extension:, smoke:, reuse: true,
-      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
+      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" },
+      library_crates: needed_library_crates.map { |needed, source, folder| [needed.name, source, folder] })
   end
 
   # The platform the compiled extension was built for, read from the
@@ -418,6 +436,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/rb_sys"; print "any"),
     needs: %w[std],
+    library_crates: { "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" },
     smoke: <<~RUBY),
       require "ferro/rb_sys"
       # The extension loads only with rb-sys's shared library beside it
