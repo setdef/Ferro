@@ -98,6 +98,40 @@ module Ferro
       # `SpecChoices::strict`
       # ([src/spec/choices.rs:25](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#25)).
       attr_accessor strict: bool
+      # The environment variable the choices read values from, a String, or
+      # `nil`. A build with `unstable_choices_env` (FEATURES) has the field:
+      # a spec gives it with `choices env="..."`, and SpecChoices#values and
+      # SpecChoices#matches take each word of the variable's value, split at
+      # commas and whitespace, as one more value. Mirrors the field
+      # `SpecChoices::env`
+      # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#26-28)).
+      #
+      # A build without the feature always answers `nil`, as usage-lib's
+      # method `SpecChoices::env` answers `None` there
+      # ([src/spec/choices.rs:92-96](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#92-96)).
+      # Such a build has no `env=` or `set_env`, and Spec.from_str refuses
+      # `env=` in a `choices` node.
+      #
+      # ### Examples
+      #
+      # Choices made in Ruby name no variable, in either build:
+      #
+      #     Ferro::UsageLib::SpecChoices.new(["staging"]).env # => nil
+      #
+      # In a build with `unstable_choices_env`, a spec names one:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(%(arg "<env>" { choices "staging" env="DEPLOY_ENVS"; }))
+      #     choices = spec.cmd.args.first.choices
+      #     choices.env # => "DEPLOY_ENVS"
+      #
+      #     ENV["DEPLOY_ENVS"] = "production, canary"
+      #     choices.values # => ["staging", "production", "canary"]
+      #     ENV.delete("DEPLOY_ENVS")
+      #
+      # In a build without it, there is no writer:
+      #
+      #     Ferro::UsageLib::SpecChoices.new(["staging"]).respond_to?(:env=) # => false
+      def env: () -> String?
       # A shell command whose output lists further values, one per line, or
       # `nil`. A parse runs it to check a value, as SpecChoices#values_from_run
       # does ([the Specs that run commands section of

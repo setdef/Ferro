@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `rbs -r ferro-usage_lib validate` loads the gem's signatures, where it stopped with `RBS::DuplicatedMethodDefinitionError` on `SpecChoices#env`. The method is typed `() -> String?` in every build, and `ri` shows one description of it, for builds with and without `unstable_choices_env`, where it showed two that disagreed.
+
 ### Changed
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.

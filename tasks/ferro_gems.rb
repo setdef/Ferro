@@ -26,11 +26,11 @@ require_relative "../vendor/patched_crates"
 # [feature_sigs] Signature files that only a build with an option set has,
 #   by the set's name: a Hash with +with+, the files only a build with the
 #   set has, and +without+, the files only a build lacking it has, each a
-#   path or an Array of them. RBS cannot declare one method in two files
-#   of a build, so a signature that differs between the builds, such as a
-#   return type, lives in one file for each side. RBS validation, Steep,
-#   and rbs:parity read a build's files and leave the others out; none by
-#   default.
+#   path or an Array of them. RBS validation, Steep, and rbs:parity read a
+#   build's files and leave the others out; none by default. The gem ships
+#   every file, and a user's RBS reads them all, so no two declare one
+#   method: a signature that differs between the builds, such as a return
+#   type, is declared once, with a type that covers both.
 # [platform_probe] Ruby source that prints the extension's platform name.
 # [smoke] Ruby source the packaging check runs against the built gem.
 # [rbs_libraries] The standard libraries whose types the gem's signatures
@@ -734,17 +734,15 @@ FERRO_GEMS = [
       "manpage" => %w[--no-default-features --features=manpage],
     },
     option_platforms: %w[validation unstable_choices_env no-default-features cli-help markdown manpage].to_h { |set| [set, FerroGem::PLATFORMS] },
-    # SpecChoices#env answers +nil+ in the default build and a String or
-    # +nil+ in this one, which also defines #env=, #set_env, and
-    # SpecArgBuilder#choices_env. A build without usage-lib's defaults has
-    # no renderers, and one with cli-help alone has Docs::Cli and
-    # UsageErr::TeraError but neither the Markdown nor the man page one. A
-    # build with markdown or manpage alone has cli-help's too, and its own
-    # renderer, but not the other.
+    # The unstable_choices_env build also defines SpecChoices#env=,
+    # #set_env, SpecChoices.env, and SpecArgBuilder#choices_env. A build
+    # without usage-lib's defaults has no renderers, and one with cli-help
+    # alone has Docs::Cli and UsageErr::TeraError but neither the Markdown
+    # nor the man page one. A build with markdown or manpage alone has
+    # cli-help's too, and its own renderer, but not the other.
     feature_sigs: {
       "unstable_choices_env" => {
         with: "sig/ferro/usage_lib/spec/choices_with_env.rbs",
-        without: "sig/ferro/usage_lib/spec/choices_without_env.rbs",
       },
       "no-default-features" => {
         without: %w[

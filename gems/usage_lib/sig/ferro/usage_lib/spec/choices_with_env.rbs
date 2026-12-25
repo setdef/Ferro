@@ -11,23 +11,6 @@ module Ferro
       # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.6.0 src/spec/choices.rs:10-270
       #++
 
-      # The environment variable the choices read values from, or `nil`.
-      # SpecChoices#values and SpecChoices#matches take each word of its
-      # value, split at commas and whitespace, as one more value. A spec
-      # gives it with `choices env="..."`. Mirrors the field
-      # `SpecChoices::env`
-      # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#26-28)).
-      #
-      # ### Example
-      #
-      #     spec = Ferro::UsageLib::Spec.from_str(%(arg "<env>" { choices "staging" env="DEPLOY_ENVS"; }))
-      #     choices = spec.cmd.args.first.choices
-      #     choices.env # => "DEPLOY_ENVS"
-      #
-      #     ENV["DEPLOY_ENVS"] = "production, canary"
-      #     choices.values # => ["staging", "production", "canary"]
-      #     ENV.delete("DEPLOY_ENVS")
-      def env: () -> String?
       # The environment variable the choices read values from, or `nil`:
       # usage-lib's method `SpecChoices::env`
       # ([src/spec/choices.rs:85-90](https://docs.rs/crate/usage-lib/7.6.0/source/src/spec/choices.rs#85-90)),

@@ -167,10 +167,9 @@ class TestFeatureSigs < Minitest::Test
     end
   end
 
-  # The point of a file per side: in every build, RBS reads one declaration
-  # of each method, so validation passes where a default and a feature
-  # build would otherwise declare +env+ twice. Each build is a test of its
-  # own, so each has its own time limit and its own shard
+  # In every build, RBS reads one declaration of each method from the files
+  # that build has, and finds every type they name. Each build is a test of
+  # its own, so each has its own time limit and its own shard
   # (docs/contributors/design/gate.md, "Tests under the hook's load").
   FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }.each do |ferro_gem|
     [nil, *ferro_gem.feature_sigs.keys].each do |set|
@@ -182,17 +181,6 @@ class TestFeatureSigs < Minitest::Test
         assert_nil rbs_problem(arguments, ferro_gem), "#{ferro_gem.name} #{set || 'by default'}"
       end
     end
-  end
-
-  # Left in together, the two sides declare one method twice: the failure
-  # this mechanism exists to prevent.
-  def test_rbs_refuses_both_sides_of_a_method_in_one_build
-    ferro_gem = FERRO_GEMS.find { |each| each.feature_sigs.any? }
-    both = ferro_gem.feature_sigs.values.flat_map { |sides| Array(sides[:with]) + Array(sides[:without]) }
-      .flat_map { |path| ["-I", File.join(ferro_gem.dir, path)] }
-    arguments = ["-I", File.join(ferro_gem.dir, "sig"), *both, "validate"]
-
-    assert_match(/duplicated definitions/, rbs_problem(arguments, ferro_gem))
   end
 
   def test_steep_and_parity_leave_out_what_the_build_lacks
