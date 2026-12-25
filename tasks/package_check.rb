@@ -636,10 +636,17 @@ class PackageCheck
     source = File.join(@root, gem.dir, gem.extension_file)
     raise Failure, "#{gem.name}: #{source} is missing; compile first" unless File.exist?(source)
 
-    folder = File.dirname(source)
-    beside = Dir.glob(SHARED_LIBRARIES, base: folder).map { |name| File.join(folder, name) }
-    FileUtils.mkdir_p(File.dirname(File.join(dir, gem.extension_file)))
-    FileUtils.cp([source, *beside].uniq, File.dirname(File.join(dir, gem.extension_file)))
+    copy_with_libraries(source, File.dirname(File.join(dir, gem.extension_file)))
+  end
+
+  # Copies the extension at +source+ into +folder+, with the shared
+  # libraries beside it, which an extension that links them loads from its
+  # own folder.
+  private def copy_with_libraries(source, folder)
+    built = File.dirname(source)
+    beside = Dir.glob(SHARED_LIBRARIES, base: built).map { |name| File.join(built, name) }
+    FileUtils.mkdir_p(folder)
+    FileUtils.cp([source, *beside].uniq, folder)
   end
 
   # The names of the shared libraries a build can put beside an extension.
@@ -656,7 +663,8 @@ class PackageCheck
 
   # Compiles the extension from the unpacked package as RubyGems does: its
   # extconf.rb with the options of the chosen set, if any, then make, in a
-  # build directory of its own. Cargo keeps the repository's target directory, so the
+  # build directory of its own, and copies it into the package with the
+  # shared libraries make put beside it. Cargo keeps the repository's target directory, so the
   # dependencies the repository compiled are reused and only the gem's own
   # crate compiles again.
   private def build_extension(gem, dir, spec, work)
@@ -671,8 +679,7 @@ class PackageCheck
     built = File.join(build, File.basename(gem.extension_file))
     raise Failure, "#{gem.name}: make built no #{File.basename(built)}" unless File.exist?(built)
 
-    FileUtils.mkdir_p(File.dirname(File.join(dir, gem.extension_file)))
-    FileUtils.cp(built, File.join(dir, gem.extension_file))
+    copy_with_libraries(built, File.dirname(File.join(dir, gem.extension_file)))
     out.puts "✅ #{gem.name}: the extension compiles from the package"
   end
 

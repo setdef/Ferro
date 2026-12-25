@@ -439,6 +439,25 @@ class TestPackageCheck < Minitest::Test
     assert_includes @out.string, "✅ fixture: rebuilt with []"
   end
 
+  # A rebuild leaves the shared libraries the extension links beside it in
+  # the build folder, where the Makefile of a gem that carries one copies
+  # them, so they are copied with the rebuilt extension.
+  def test_a_rebuilt_extension_comes_with_the_shared_libraries_make_put_beside_it
+    skip "make is not installed" unless system("make", "--version", out: File::NULL, err: File::NULL)
+
+    rebuilt_fixture
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      File.write("libcore.so", "core\n")
+      File.write("Makefile", "all:\n\ttouch native.#{RbConfig::CONFIG['DLEXT']}\n")
+    RUBY
+    git("add", ".")
+    smoke = %(puts File.read(File.join(ARGV[0], "lib/fixture/libcore.so")))
+
+    check(target(packaged: %w[lib ext], extension: "lib/fixture/native", smoke:, rebuild: true))
+
+    assert_includes @out.string, "✅ fixture: core"
+  end
+
   # An option set that FERRO_OPTIONS chooses is built as an installer
   # choosing it builds it: the rebuild gives extconf.rb the set's arguments,
   # as <tt>gem install -- --features=big</tt> does, so the smoke script that
