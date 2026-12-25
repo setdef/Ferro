@@ -157,7 +157,7 @@ class PatchedCrates
   # (gems/rb_sys/docs/contributors/design.md, "Two crates").
   SETTINGS = {
     "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
-    "magnus" => { except: %w[rb_sys] },
+    "magnus" => { except: %w[bytes rb_sys] },
   }.freeze
 
   # One patched crate: its submodule, its patch, and where its source

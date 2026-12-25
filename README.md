@@ -49,6 +49,10 @@ install the gem, what it runs on, and how to use it.
 - [ferro-arboard](gems/arboard/README.rdoc) binds
   [arboard](https://docs.rs/arboard): read and write the system
   clipboard's text, HTML, images, and lists of files.
+- [ferro-bytes](gems/bytes/README.rdoc) binds
+  [bytes](https://docs.rs/bytes), Rust's types for working with bytes: it
+  carries bytes as one shared library, which every Ferro gem a Ruby
+  process loads can use.
 - [ferro-dirs](gems/dirs/README.rdoc) binds [dirs](https://docs.rs/dirs):
   find where the user's configuration, cache, data, and other files
   belong on Linux, macOS, and Windows.

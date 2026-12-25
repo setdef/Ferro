@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_bytes_dylib"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# bytes as a Rust dylib: the one copy every Ferro gem's extension links,
+# which the gem carries beside its extension
+# (gems/bytes/docs/contributors/design.md). A dylib carries Rust's
+# metadata, so a crate that depends on it compiles against the bytes inside
+# it and imports bytes's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# bytes with its default feature, std, which magnus 0.9.4 asks for. Cargo
+# hashes a crate's features into the names of its symbols, so another gem
+# whose build asked bytes for another feature would import names the
+# library doesn't export (gems/bytes/docs/contributors/design.md,
+# "bytes's features").
+[dependencies]
+bytes = "=1.12.2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

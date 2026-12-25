@@ -9,6 +9,7 @@ source "https://rubygems.org"
 # raises NameError there.
 gemspec path: "gems/std"
 gemspec path: "gems/rb_sys"
+gemspec path: "gems/bytes"
 gemspec path: "gems/arboard"
 gemspec path: "gems/rfd"
 gemspec path: "gems/notify_rust"

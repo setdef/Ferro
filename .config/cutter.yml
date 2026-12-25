@@ -59,6 +59,22 @@ packages:
       - path: gems/arboard/README.rdoc
         before: 'gem install ferro-arboard-'
         after: '.gem -- --features=wayland-data-control'
+  - prefix: ferro-bytes/
+    changelog: gems/bytes/CHANGELOG.md
+    version-files:
+      - path: gems/bytes/lib/ferro/bytes/version.rb
+        kind: version.rb
+      - path: gems/bytes/ext/ferro_bytes/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/bytes/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_bytes
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-bytes
+      - path: gems/bytes/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-bytes/v'
+        after: '",'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -245,6 +261,13 @@ packages:
       - path: gems/rb_sys/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v'
         after: '",'
+      - path: gems/bytes/ext/ferro_bytes/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/bytes'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -312,6 +335,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/rb_sys'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/bytes/ext/ferro_bytes/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/bytes'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/

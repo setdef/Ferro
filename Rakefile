@@ -3,6 +3,7 @@
 require_relative "tasks/ferro_gems"
 require_relative "tasks/impact"
 require_relative "vendor/patched_crates"
+require_relative "gems/rb_sys/ext/ferro_rb_sys/library_crate"
 
 # Every gem compiles into one target directory during development, so a
 # shared dependency such as magnus compiles once
@@ -20,6 +21,14 @@ ENV["CARGO_TARGET_DIR"] ||= ENV.fetch("RB_SYS_CARGO_TARGET_DIR")
 patched_crates = PatchedCrates.new(root: __dir__)
 FERRO_GEMS.each do |gem|
   patched_crates.write(File.join(__dir__, gem.dir)).each { |folder| warn "Wrote #{folder}" }
+end
+
+# Each gem that uses rb-sys's shared library compiles against ferro-rb_sys's
+# library crate, which its extconf.rb copies in as it builds, and which
+# Cargo has to find for every other cargo command too.
+library_crate = FerroRbSysLibraryCrate.new
+FERRO_GEMS.select { |gem| gem.needs.include?("rb_sys") }.each do |gem|
+  warn "Wrote #{gem.dir}/#{FerroRbSysLibraryCrate::FOLDER}" if library_crate.write(File.join(__dir__, gem.dir))
 end
 
 Dir.glob("tasks/*.rake").each { |file| import file }

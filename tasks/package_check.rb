@@ -7,6 +7,7 @@ require "rbconfig"
 require "rubygems/package"
 require "stringio"
 require "tmpdir"
+require_relative "../gems/rb_sys/ext/ferro_rb_sys/library_crate"
 
 # Checks that each gem works once packaged, not just in the repository.
 #
@@ -173,8 +174,9 @@ class PackageCheck
       specs = @gems.zip(built).to_h { |gem, (_, _, spec)| [gem.name, spec] }
       each_gem_at_once do |gem|
         verify_files(gem, unpacked[gem.name])
-        verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_licensing(gem, unpacked[gem.name])
+        write_library_crate(specs[gem.name], unpacked)
+        verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_signatures(gem, specs, unpacked, work)
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
       end
@@ -214,6 +216,17 @@ class PackageCheck
     raise error if error
 
     results.map(&:first)
+  end
+
+  # Writes ferro-rb_sys's library crate into the unpacked gem of +spec+
+  # where it uses rb-sys's shared library, from the unpacked ferro-rb_sys,
+  # as its extconf.rb does when it installs, so that Cargo finds the crate
+  # the packaged Cargo.toml names.
+  private def write_library_crate(spec, unpacked)
+    return unless spec.runtime_dependencies.any? { |dependency| dependency.name == "ferro-rb_sys" }
+
+    source = File.join(unpacked.fetch("ferro-rb_sys"), "ext", "ferro_rb_sys_dylib")
+    FerroRbSysLibraryCrate.new(source:).write(unpacked.fetch(spec.name))
   end
 
   # Where this thread prints: its gem's StringIO in #each_gem_at_once, or

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The ferro-bytes gem's Cargo workspace. It ships in the gem beside
+# Cargo.lock, so an installed gem compiles against exactly the dependency
+# versions this repository tests (docs/contributors/design/repository.md).
+# ext/ferro_bytes_dylib is bytes as a shared library, and ext/ferro_bytes
+# the extension Ruby loads, which links it
+# (gems/bytes/docs/contributors/design.md).
+
+[workspace]
+members = ["ext/ferro_bytes", "ext/ferro_bytes_dylib"]
+# vendor/ holds ferro-rb_sys's library crate, which extconf.rb writes there.
+exclude = ["vendor", "test"]
+resolver = "2"
+
+# Keep symbols in released builds, as the other gems do, so a crash or panic
+# backtrace from an installed gem names Ferro's functions. Debug info stays
+# off (docs/contributors/design/repository.md, "Builds"). Profiles take
+# effect only at the workspace root, so this lives here, beside the
+# lockfile the gem ships. Cargo hashes a profile into the names of the
+# symbols of rb-sys and bytes, so this is ferro-rb_sys's profile, and
+# another gem's workspace that uses either shared library has it too
+# (gems/bytes/docs/contributors/design.md, "A gem that uses ferro-bytes").
+[profile.release]
+debug = false
+strip = false

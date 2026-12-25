@@ -16,6 +16,11 @@
 /gems/*/vendor/magnus_*
 /gems/time/vendor/time_macros_time*
 
+# ferro-rb_sys's library crate, as a gem that uses the library holds it
+# (gems/rb_sys/docs/contributors/design.md, "A gem that uses
+# ferro-rb_sys").
+/gems/*/vendor/ferro_rb_sys_dylib/
+
 # Packages
 /pkg/
 /gems/*/pkg/
