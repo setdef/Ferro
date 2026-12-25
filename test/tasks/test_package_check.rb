@@ -67,10 +67,15 @@ class TestPackageCheck < Minitest::Test
   end
 
   private def target(name: "fixture", smoke: %(require "fixture"\nputs Fixture::PART\n), packaged: ["lib"],
-    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false, option_sets: {}
+    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false, option_sets: {}, rbs_libraries: []
   )
     PackageCheck::Target.new(name:, dir: name, packaged:, generated:, crate:, extension:, smoke:, reuse:, rebuild:,
-      option_sets:)
+      option_sets:, rbs_libraries:)
+  end
+
+  private def signed(name, signatures, dependencies: [])
+    signatures.each { |file, rbs| write("#{name}/sig/#{file}", rbs) }
+    write("#{name}/#{name}.gemspec", gemspec(name, dependencies:, extra: signatures.keys.map { |file| "sig/#{file}" }))
   end
 
   private def check(*gems, env: {})
@@ -263,6 +268,31 @@ class TestPackageCheck < Minitest::Test
     error = assert_raises(PackageCheck::Failure) { check }
 
     assert_includes error.message, "cannot load such file"
+  end
+
+  # A user's RBS reads a gem's whole sig/, whichever build the gem is, so a
+  # method that two of its files declare stops the load.
+  def test_a_package_whose_signatures_declare_a_method_twice_fails
+    declaration = "module Fixture\n  def self.part: () -> Integer\nend\n"
+    signed("fixture", { "default.rbs" => declaration, "feature.rbs" => declaration })
+    git("add", ".")
+
+    error = assert_raises(PackageCheck::Failure) { check(target(packaged: %w[lib sig])) }
+
+    assert_includes error.message, "duplicated definitions"
+  end
+
+  def test_a_package_s_signatures_load_with_those_and_the_libraries_of_the_gems_it_declares
+    write("needed/lib/needed.rb", "module Needed; end\n")
+    signed("needed", { "needed.rbs" => "module Needed\n  def self.address: () -> IPAddr\nend\n" })
+    signed("fixture", { "fixture.rbs" => "module Fixture\n  def self.needed: () -> singleton(Needed)\nend\n" },
+      dependencies: ["needed"])
+    git("add", ".")
+
+    check(target(name: "needed", packaged: %w[lib sig], smoke: %(require "needed"\nputs "needed"\n), rbs_libraries: ["ipaddr"]),
+      target(packaged: %w[lib sig]))
+
+    assert_includes @out.string, "✅ fixture: RBS loads every signature the package ships"
   end
 
   def test_a_failing_smoke_script_fails

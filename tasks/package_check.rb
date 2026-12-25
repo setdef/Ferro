@@ -17,7 +17,8 @@ require "tmpdir"
 # https://github.com/setdef/Tokra/commit/3f6d791). This check builds each
 # gem with gem build, then proves the package on its own: its files, its
 # Cargo workspace and lockfile, and a smoke script that loads it in a fresh
-# process that sees only the gem and the gems it declares.
+# process that sees only the gem and the gems it declares. RBS also loads
+# every signature the package ships, as a user's Steep or rbs does.
 #
 # Fast mode (the default gate) unpacks each gem and loads it with the
 # native extension the repository already compiled, or, for a gem whose
@@ -56,11 +57,14 @@ class PackageCheck
   #   arguments that choose it; full mode installs the gem once more with
   #   each, and the smoke script sees the label in FERRO_OPTIONS. None by
   #   default.
+  # [rbs_libraries] The standard libraries whose types the gem's signatures
+  #   name. None by default.
   class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild,
-    :option_sets)
+    :option_sets, :rbs_libraries)
     # Creates the description, copying the repository's extension unless
-    # +rebuild+ is given, and with no option sets unless given.
-    def initialize(rebuild: false, option_sets: {}, **fields)
+    # +rebuild+ is given, and with no option sets or standard libraries
+    # unless given.
+    def initialize(rebuild: false, option_sets: {}, rbs_libraries: [], **fields)
       super
     end
 
@@ -173,6 +177,7 @@ class PackageCheck
         verify_files(gem, unpacked[gem.name])
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_licensing(gem, unpacked[gem.name])
+        verify_signatures(gem, dependency_closure(gem.name, specs), unpacked)
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
       end
       env = isolated_env(File.join(work, "gems"))
@@ -231,7 +236,11 @@ class PackageCheck
       home = File.join(work, "gems")
       packages = @gems.to_h { |gem| [gem.name, build(gem, work)] }
       specs = packages.transform_values { |package| Gem::Package.new(package).spec }
-      @gems.each { |gem| verify_files(gem, unpack(packages[gem.name], work)) }
+      unpacked = packages.transform_values { |package| unpack(package, work) }
+      @gems.each do |gem|
+        verify_files(gem, unpacked[gem.name])
+        verify_signatures(gem, dependency_closure(gem.name, specs), unpacked)
+      end
       env = isolated_env(home).merge(OPTIONS => nil)
       install_dependencies(@gems.flat_map { |gem| dependency_closure(gem.name, specs) }.uniq, home, env, work)
       packages.each_value do |package|
@@ -562,6 +571,21 @@ class PackageCheck
 
     raise Failure, "#{gem.name}: Cargo.lock pins rb-sys #{crate.fetch('version')}, but the gem requires rb_sys " \
       "#{requirement}; run cargo update -p rb-sys --precise <a version that satisfies both>"
+  end
+
+  # Validates the whole sig/ of the unpacked gem, with those of the gems in
+  # +closure+, whose types its signatures may name. The repository's RBS
+  # checks leave out the files the build at hand lacks
+  # (FerroGem#sig_inputs), but a package ships them all, and a user's RBS
+  # reads them all. A gem with no sig/ has nothing to load.
+  private def verify_signatures(gem, closure, unpacked)
+    signed = @gems.select { |each| closure.include?(each.name) && Dir.exist?(File.join(unpacked[each.name], "sig")) }
+    return unless signed.include?(gem)
+
+    libraries = signed.flat_map(&:rbs_libraries).uniq.flat_map { |library| ["-r", library] }
+    folders = signed.flat_map { |each| ["-I", File.join(unpacked[each.name], "sig")] }
+    run!({}, Gem.ruby, "-S", "rbs", *libraries, *folders, "validate", chdir: unpacked[gem.name])
+    out.puts "✅ #{gem.name}: RBS loads every signature the package ships"
   end
 
   # Copies the repository's compiled extension into the package, with the
