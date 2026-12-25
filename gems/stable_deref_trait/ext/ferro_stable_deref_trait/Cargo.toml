@@ -22,10 +22,10 @@ test = false
 doctest = false
 
 # ferro_magnus_dylib is ferro-magnus's library crate, which extconf.rb,
-# and the Rakefile in the repository, copy from that gem into vendor/,
+# and the Rakefile in the repository, copy from that gem into ext/,
 # with the library crates of ferro-rb_sys and ferro-bytes, which it uses.
 [dependencies]
-ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_stable_deref_trait_dylib = { path = "../ferro_stable_deref_trait_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with

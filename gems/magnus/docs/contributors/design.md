@@ -53,7 +53,7 @@ and ferro-bytes carry: a dylib that held its own copy of either would put
 a second one in the process, and an extension that used both libraries
 would fail to build (#470, "Facts"). So `ferro_magnus_dylib` depends on
 the library crates of both gems, which `extconf.rb` copies into
-`vendor/` with ferro-rb_sys's `FerroRbSysLibraryCrate`, from the
+`ext/` with ferro-rb_sys's `FerroRbSysLibraryCrate`, from the
 releases `needs.yml` lists, as ferro-bytes's `extconf.rb` copies
 ferro-rb_sys's. Every gem whose Rust uses magnus's library uses
 ferro-rb_sys's too, so the class is one each such gem can load at the
@@ -85,18 +85,12 @@ folder for those gems to copy, beside `ext/ferro_magnus_dylib`. magnus
 0.9.4 takes magnus-macros from a folder of the same repository, so the
 same holds for `vendor/magnus_magnus/magnus-macros`.
 
-`ferro_magnus_dylib` defines none of its own symbols, so its path doesn't
-matter, and a gem that uses the library holds it at
-`vendor/ferro_magnus_dylib`. Cargo reads a crate's dependencies' paths
-from the crate's folder, and `../../vendor/` from either folder is the
-gem's `vendor/`.
-
 Each copy keeps its files' times, so in the repository, where every gem
 compiles into one target folder, the gems that hold magnus at
 `vendor/magnus_magnus` share one unit there, and each finds it fresh
 (`test/tasks/test_shared_target.rb`). The copies of ferro-rb_sys's and
-ferro-bytes's library crates are shared the same way between this gem and
-ferro-bytes.
+ferro-bytes's library crates are shared the same way, with each other and
+with the gems that own them.
 
 Other ways lost:
 
@@ -158,7 +152,7 @@ ferro-magnus and without it. Such a gem uses ferro-rb_sys and ferro-bytes
 too, and does for each what their design documents list. For magnus it:
 
 - holds the patched magnus at `vendor/magnus_magnus` and
-  `ferro_magnus_dylib` at `vendor/ferro_magnus_dylib`, each copied from
+  `ferro_magnus_dylib` at `ext/ferro_magnus_dylib`, each copied from
   the ferro-magnus it requires with `FerroRbSysLibraryCrate`, and takes
   magnus by name with `[patch.crates-io]` from that path;
 - depends on `ferro_magnus_dylib` and refers to it in its code;

@@ -120,12 +120,12 @@ class TestFerroGems < Minitest::Test
   # checked with them there.
   def test_a_gem_takes_the_library_crates_of_the_gems_it_needs
     rb_sys = gem(short_name: "rb_sys", name: "ferro-rb_sys",
-      library_crates: { "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" })
+      library_crates: { "ext/ferro_rb_sys_dylib" => "ext/ferro_rb_sys_dylib" })
     std = gem(short_name: "std", name: "ferro-std")
     user = gem(short_name: "user", needs: %w[std rb_sys])
 
     assert_empty std.needed_library_crates([std, rb_sys, user])
-    assert_equal [[rb_sys, "ext/ferro_rb_sys_dylib", "vendor/ferro_rb_sys_dylib"]],
+    assert_equal [[rb_sys, "ext/ferro_rb_sys_dylib", "ext/ferro_rb_sys_dylib"]],
       user.needed_library_crates([std, rb_sys, user])
     assert_empty gem.package_target.library_crates
   end
@@ -134,7 +134,7 @@ class TestFerroGems < Minitest::Test
     bytes = FERRO_GEMS.find { |ferro_gem| ferro_gem.short_name == "bytes" }
 
     assert_includes bytes.package_target.library_crates,
-      ["ferro-rb_sys", "ext/ferro_rb_sys_dylib", "vendor/ferro_rb_sys_dylib"]
+      ["ferro-rb_sys", "ext/ferro_rb_sys_dylib", "ext/ferro_rb_sys_dylib"]
   end
 
   # A gem's signatures name the types of the gems it needs, as

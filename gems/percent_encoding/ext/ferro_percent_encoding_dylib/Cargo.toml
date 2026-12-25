@@ -32,13 +32,13 @@ doctest = false
 #
 # The library wraps percent-encoding's AsciiSet as a Ruby object with
 # magnus, from ferro-magnus's library, whose crate extconf.rb copies into
-# vendor/ (gems/percent_encoding/docs/contributors/design.md, "Wrapped
+# ext/ (gems/percent_encoding/docs/contributors/design.md, "Wrapped
 # types"). Cargo hands rb-sys's report of Ruby's library to the build
 # script of each crate that depends on rb-sys by name, so this one does,
 # with the features ferro-rb_sys's library asks for, and build.rs links
 # Ruby's library on Windows, as ferro-magnus's library does.
 [dependencies]
-ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 percent-encoding = "=2.3.2"
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 

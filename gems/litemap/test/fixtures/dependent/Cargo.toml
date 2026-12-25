@@ -27,7 +27,7 @@ doctest = false
 # crate from its shared library.
 [dependencies]
 ferro_litemap_dylib = { path = "../../../ext/ferro_litemap_dylib" }
-ferro_rb_sys_dylib = { path = "../../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
 litemap = { version = "=0.8.3", default-features = false }
 rb-sys = "=0.9.130"
 

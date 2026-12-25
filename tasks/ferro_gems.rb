@@ -53,8 +53,8 @@ require_relative "../vendor/patched_crates"
 # [library_crates] The crates a gem that needs this one compiles against,
 #   where this gem carries a shared library of its crate for other gems'
 #   extensions to use: each folder of this gem, relative to it, by the
-#   folder of the needing gem it is copied to, as
-#   <tt>{ "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" }</tt>
+#   folder of the needing gem it is copied to, which is the same path, as
+#   <tt>{ "ext/ferro_rb_sys_dylib" => "ext/ferro_rb_sys_dylib" }</tt>
 #   (gems/rb_sys/docs/contributors/design.md, "A gem that uses
 #   ferro-rb_sys"); none by default.
 # [option_platforms] The platforms where each option set's features change
@@ -436,7 +436,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/rb_sys"; print "any"),
     needs: %w[std],
-    library_crates: { "ext/ferro_rb_sys_dylib" => "vendor/ferro_rb_sys_dylib" },
+    library_crates: { "ext/ferro_rb_sys_dylib" => "ext/ferro_rb_sys_dylib" },
     smoke: <<~RUBY),
       require "ferro/rb_sys"
       # The extension loads only with rb-sys's shared library beside it
@@ -462,7 +462,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/bytes"; print "any"),
     needs: %w[std rb_sys],
-    library_crates: { "ext/ferro_bytes_dylib" => "vendor/ferro_bytes_dylib" },
+    library_crates: { "ext/ferro_bytes_dylib" => "ext/ferro_bytes_dylib" },
     smoke: <<~RUBY),
       require "ferro/bytes"
       # The extension loads only with the shared library of bytes beside it
@@ -488,7 +488,7 @@ FERRO_GEMS = [
     # gem that uses the library holds the patched magnus at the path it has
     # here (gems/magnus/docs/contributors/design.md, "magnus's path").
     library_crates: {
-      "ext/ferro_magnus_dylib" => "vendor/ferro_magnus_dylib",
+      "ext/ferro_magnus_dylib" => "ext/ferro_magnus_dylib",
       "vendor/magnus_magnus" => "vendor/magnus_magnus",
     },
     smoke: <<~RUBY),

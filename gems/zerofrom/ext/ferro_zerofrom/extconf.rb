@@ -52,8 +52,8 @@ gem_dir = File.expand_path("../..", __dir__)
 require File.join(rb_sys_dir, "ext", "ferro_rb_sys", "library_crate")
 FerroRbSysLibraryCrate.new.write(gem_dir)
 {
-  File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "vendor/ferro_bytes_dylib",
-  File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "vendor/ferro_magnus_dylib",
+  File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
+  File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
   File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
 }.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 

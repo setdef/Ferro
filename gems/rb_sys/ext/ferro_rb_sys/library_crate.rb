@@ -19,7 +19,7 @@ require "fileutils"
 class FerroRbSysLibraryCrate
   # Where rb-sys's crate goes in a gem: the path the gem's Cargo.toml gives,
   # in a folder git ignores.
-  FOLDER = "vendor/ferro_rb_sys_dylib"
+  FOLDER = "ext/ferro_rb_sys_dylib"
 
   # [source] The crate to copy: by default rb-sys's, of the ferro-rb_sys
   #   this file is in.

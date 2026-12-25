@@ -36,7 +36,7 @@ The bytes crate doesn't use rb-sys, but the extension calls Ruby's C API
 to define its modules, and it does so through ferro-rb_sys's shared
 library, as ferro-rb_sys's extension does. Cargo compiles against a
 crate's source, so `extconf.rb` copies ferro-rb_sys's library crate into
-`vendor/ferro_rb_sys_dylib`, the path `ext/ferro_bytes/Cargo.toml` gives,
+`ext/ferro_rb_sys_dylib`, the path `ext/ferro_bytes/Cargo.toml` gives,
 with that gem's `FerroRbSysLibraryCrate`, from the ferro-rb_sys that
 `needs.yml` lists. ferro-rb_sys's design document says how the copy works
 ("A gem that uses ferro-rb_sys"). In the repository the Rakefile writes it
@@ -98,13 +98,13 @@ Another gem's extension uses this library when its build matches the
 library's. `test/fixtures/dependent` stands for such an extension, and
 `test/test_sharing.rb` builds it and loads it with ferro-bytes and
 without it. Such a gem uses ferro-rb_sys too, and does for bytes what
-ferro-rb_sys's design document lists for rb-sys: it depends on
-`ferro_bytes_dylib` and refers to it in its code, asks bytes for no
-feature the library lacks, locks bytes at this gem's version, builds with
-this gem's release profile, requires ferro-bytes at its exact version,
-and requires `ferro/bytes` before its extension. How a gem installed from
-source gets the files of `ferro_bytes_dylib` is the first such gem's to
-decide (#511).
+ferro-rb_sys's design document lists for rb-sys: it holds
+`ferro_bytes_dylib` at `ext/ferro_bytes_dylib`, copied from the
+ferro-bytes it requires with ferro-rb_sys's `FerroRbSysLibraryCrate`,
+depends on it and refers to it in its code, asks bytes for no feature the
+library lacks, locks bytes at this gem's version, builds with this gem's
+release profile, requires ferro-bytes at its exact version, and requires
+`ferro/bytes` before its extension.
 
 ## What it doesn't do
 

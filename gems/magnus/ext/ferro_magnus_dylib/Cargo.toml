@@ -30,13 +30,13 @@ doctest = false
 # doesn't export (gems/magnus/docs/contributors/design.md, "magnus's
 # features"). magnus takes rb-sys and bytes from the shared libraries of
 # ferro-rb_sys and ferro-bytes, whose crates extconf.rb copies into
-# vendor/. Cargo hands rb-sys's report of Ruby's library to the build
+# ext/. Cargo hands rb-sys's report of Ruby's library to the build
 # script of each crate that depends on rb-sys by name, so this one does,
 # with the features ferro-rb_sys's library asks for, and build.rs links
 # Ruby's library on Windows.
 [dependencies]
-ferro_bytes_dylib = { path = "../../vendor/ferro_bytes_dylib" }
-ferro_rb_sys_dylib = { path = "../../vendor/ferro_rb_sys_dylib" }
+ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 

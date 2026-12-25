@@ -29,9 +29,9 @@ doctest = false
 # with no feature their libraries lack; and the dylib crates, so that rustc
 # takes each from its shared library.
 [dependencies]
-ferro_bytes_dylib = { path = "vendor/ferro_bytes_dylib" }
-ferro_magnus_dylib = { path = "vendor/ferro_magnus_dylib" }
-ferro_rb_sys_dylib = { path = "vendor/ferro_rb_sys_dylib" }
+ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
+ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 ferro_stable_deref_trait_dylib = { path = "vendor/ferro_stable_deref_trait_dylib" }
 first = { path = "first" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
@@ -41,7 +41,7 @@ stable_deref_trait = { version = "=1.2.1", default-features = false }
 
 [workspace]
 members = ["first", "second"]
-exclude = ["vendor"]
+exclude = ["vendor", "ext"]
 
 # The patched magnus, at the path it has in ferro-magnus's workspace, which
 # Cargo hashes into the names of magnus's symbols.

@@ -147,6 +147,16 @@ build code, beside the gem in a checkout or else installed
 but not the gemspec, and a version written into both files would be two
 lines to keep equal.
 
+Such a gem holds each library crate it copies at the path the crate has
+in the gem that owns it, `ext/ferro_<name>_dylib`, and the patched magnus
+at `vendor/magnus_magnus`. Cargo hashes a path package's path within its
+workspace into the names of its symbols, and a type that magnus wraps in a
+library gives the library crate symbols of its own
+([`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
+"Wrapped types"). With one rule for every library, a wrapped type added to
+a library later moves no dependent's copy. Each workspace excludes its
+copies, so Clippy checks a library crate in the gem that owns it.
+
 The dependent's README installs both gems from the dependent's own
 release tag, since a tag's tree holds the dependency at the version the
 release was made with, and Cutter writes only a gem's own tag into the

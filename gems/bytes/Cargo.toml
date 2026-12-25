@@ -10,8 +10,9 @@
 
 [workspace]
 members = ["ext/ferro_bytes", "ext/ferro_bytes_dylib"]
-# vendor/ holds ferro-rb_sys's library crate, which extconf.rb writes there.
-exclude = ["vendor", "test"]
+# The library crate of ferro-rb_sys, which extconf.rb copies into ext/, is
+# checked in that gem, so it is no member here.
+exclude = ["vendor", "test", "ext/ferro_rb_sys_dylib"]
 resolver = "2"
 
 # Keep symbols in released builds, as the other gems do, so a crash or panic

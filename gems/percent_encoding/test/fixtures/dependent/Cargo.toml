@@ -30,10 +30,10 @@ doctest = false
 # asks for them, with no feature their libraries lack; and the dylib
 # crates, so that rustc takes each from its shared library.
 [dependencies]
-ferro_bytes_dylib = { path = "vendor/ferro_bytes_dylib" }
-ferro_magnus_dylib = { path = "vendor/ferro_magnus_dylib" }
+ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
+ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "ext/ferro_percent_encoding_dylib" }
-ferro_rb_sys_dylib = { path = "vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
 percent-encoding = { version = "=2.3.2", default-features = false, features = ["alloc"] }
 rb-sys = "=0.9.130"

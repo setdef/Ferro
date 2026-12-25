@@ -48,7 +48,7 @@ class TestGem < Minitest::Test
   def test_the_gem_ships_the_patched_magnus
     assert_includes SPEC.files, "vendor/magnus_magnus/Cargo.toml"
     assert_includes SPEC.files, "vendor/magnus_magnus/magnus-macros/Cargo.toml"
-    refute(SPEC.files.any? { |file| file.start_with?("vendor/ferro_") })
+    refute(SPEC.files.any? { |file| file.start_with?("ext/ferro_rb_sys_dylib/", "ext/ferro_bytes_dylib/") })
   end
 
   def test_the_gem_takes_magnus_s_license_and_ruby_4

@@ -45,7 +45,7 @@ end
 gem_dir = File.expand_path("../..", __dir__)
 require File.join(rb_sys_dir, "ext", "ferro_rb_sys", "library_crate")
 FerroRbSysLibraryCrate.new.write(gem_dir)
-FerroRbSysLibraryCrate.new(source: File.join(bytes_dir, "ext", "ferro_bytes_dylib"), folder: "vendor/ferro_bytes_dylib")
+FerroRbSysLibraryCrate.new(source: File.join(bytes_dir, "ext", "ferro_bytes_dylib"), folder: "ext/ferro_bytes_dylib")
   .write(gem_dir)
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions

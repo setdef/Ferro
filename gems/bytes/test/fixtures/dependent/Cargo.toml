@@ -27,7 +27,7 @@ doctest = false
 [dependencies]
 bytes = "=1.12.2"
 ferro_bytes_dylib = { path = "../../../ext/ferro_bytes_dylib" }
-ferro_rb_sys_dylib = { path = "../../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
 rb-sys = "=0.9.130"
 
 [workspace]

@@ -23,13 +23,13 @@ doctest = false
 
 # ferro_magnus_dylib and ferro_rb_sys_dylib are the library crates of
 # ferro-magnus and ferro-rb_sys, which extconf.rb, and the Rakefile in the
-# repository, copy from those gems into vendor/, with ferro-bytes's, which
+# repository, copy from those gems into ext/, with ferro-bytes's, which
 # magnus's library uses. The extension calls rb-sys for
 # rb_ext_ractor_safe, which magnus doesn't wrap.
 [dependencies]
-ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
-ferro_rb_sys_dylib = { path = "../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 
 [features]
 # Hooks the gem's tests read inside the native layer: what the crate itself

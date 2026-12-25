@@ -46,11 +46,12 @@ It is a gem that uses ferro-magnus, and builds as ferro-magnus's design
 document lists for one
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "A gem that uses ferro-magnus"). Its `extconf.rb` copies four crates
-into `vendor/`, each from the release `needs.yml` lists, with
+into the gem, each from the release `needs.yml` lists, with
 ferro-rb_sys's `FerroRbSysLibraryCrate`: the library crates of
-ferro-rb_sys, ferro-bytes, and ferro-magnus, and the patched magnus that
-ferro-magnus holds, at `vendor/magnus_magnus`, its path there, since
-Cargo hashes that path into the names of magnus's symbols. In the
+ferro-rb_sys, ferro-bytes, and ferro-magnus into `ext/`, and the patched
+magnus that ferro-magnus holds into `vendor/magnus_magnus`, its path
+there, since Cargo hashes that path into the names of magnus's symbols.
+In the
 repository the Rakefile writes them too, before any Cargo command, and the
 packaging check writes them into the unpacked gem.
 

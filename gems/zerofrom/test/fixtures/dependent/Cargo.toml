@@ -25,7 +25,7 @@ doctest = false
 # library's zerofrom; rb-sys by name, with no feature its library lacks; and
 # the dylib crates, so that rustc takes each from its shared library.
 [dependencies]
-ferro_rb_sys_dylib = { path = "../../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
 ferro_zerofrom_dylib = { path = "../../../ext/ferro_zerofrom_dylib" }
 rb-sys = "=0.9.130"
 zerofrom = { version = "=0.1.8", default-features = false, features = ["derive"] }

@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   # "A crate patched in vendor/"). A gem that uses magnus's shared library
   # copies the folder from here (gems/magnus/docs/contributors/design.md,
   # "magnus's path"). The library crates of ferro-rb_sys and ferro-bytes
-  # that extconf.rb writes into vendor/ come from those gems, so the gem
+  # that extconf.rb writes into ext/ come from those gems, so the gem
   # leaves them out.
   packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
   patched = Dir.glob("vendor/magnus_magnus/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|

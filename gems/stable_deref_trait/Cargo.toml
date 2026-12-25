@@ -11,10 +11,17 @@
 
 [workspace]
 members = ["ext/ferro_stable_deref_trait", "ext/ferro_stable_deref_trait_dylib"]
-# vendor/ holds the library crates of ferro-rb_sys, ferro-bytes, and
-# ferro-magnus, and ferro-magnus's patched magnus, which extconf.rb copies
-# there.
-exclude = ["vendor", "test"]
+# vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
+# there. The library crates of ferro-rb_sys, ferro-bytes, and
+# ferro-magnus, which it copies into ext/, are checked in those gems, so
+# they are no members here.
+exclude = [
+  "vendor",
+  "test",
+  "ext/ferro_rb_sys_dylib",
+  "ext/ferro_bytes_dylib",
+  "ext/ferro_magnus_dylib",
+]
 resolver = "2"
 
 # magnus 0.9.4 with Ferro's change for Ruby 4.1

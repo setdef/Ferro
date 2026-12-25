@@ -28,7 +28,7 @@ doctest = false
 # dylib crates, so that rustc takes each from its shared library.
 [dependencies]
 ferro_writeable_dylib = { path = "../../../ext/ferro_writeable_dylib" }
-ferro_rb_sys_dylib = { path = "../../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
 writeable = { version = "=0.6.4", default-features = false }
 rb-sys = "=0.9.130"
 

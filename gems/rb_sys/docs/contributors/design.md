@@ -190,10 +190,12 @@ arm64). So such a gem's build:
 - requires ferro-rb_sys at its exact version, and requires
   `ferro/rb_sys` before its extension.
 
-The dylib crate's path doesn't matter: Cargo hashes it into the crate's
-own symbols, and the crate defines none. The fixture takes it from
-another path than it has here, as `test/fixtures/dependent/Cargo.toml`
-says.
+The dylib crate's path is in no name such a gem imports: Cargo hashes it
+into the crate's own symbols, and the crate defines none. Such a gem holds
+the crate at `ext/ferro_rb_sys_dylib` all the same, the path it has here
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"A gem that depends on another gem"). The fixture takes it from another
+path, as `test/fixtures/dependent/Cargo.toml` says.
 
 A build that misses one of these still compiles, and its extension then
 imports names the library doesn't export. On Linux, where rustc links
@@ -209,7 +211,7 @@ than the library has.
 
 Cargo compiles such a gem against the dylib crate's source, which this
 gem ships in `ext/ferro_rb_sys_dylib`. The gem's `extconf.rb` copies it
-into the gem's `vendor/ferro_rb_sys_dylib` with `FerroRbSysLibraryCrate`,
+into the gem's `ext/ferro_rb_sys_dylib` with `FerroRbSysLibraryCrate`,
 from `library_crate.rb` in this gem, found beside it in a checkout or else
 installed, so the gem's `Cargo.toml` gives one path for both. The copy
 keeps each file's time and is left alone while it matches, so that Cargo

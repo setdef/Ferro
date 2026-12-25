@@ -28,9 +28,9 @@ class TestSharing < Minitest::Test
   # its folder, as its extconf.rb writes them, each from the gem that
   # carries it: the crate's folder there, and the folder it goes to.
   LIBRARY_CRATES = {
-    File.join(File.dirname(LIBS[3]), "ext", "ferro_rb_sys_dylib") => "vendor/ferro_rb_sys_dylib",
-    File.join(File.dirname(LIBS[2]), "ext", "ferro_bytes_dylib") => "vendor/ferro_bytes_dylib",
-    File.join(File.dirname(LIBS[1]), "ext", "ferro_magnus_dylib") => "vendor/ferro_magnus_dylib",
+    File.join(File.dirname(LIBS[3]), "ext", "ferro_rb_sys_dylib") => "ext/ferro_rb_sys_dylib",
+    File.join(File.dirname(LIBS[2]), "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
+    File.join(File.dirname(LIBS[1]), "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
     File.join(File.dirname(LIBS[1]), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
     File.join(ROOT, "ext", "ferro_percent_encoding_dylib") => "ext/ferro_percent_encoding_dylib",
   }.freeze

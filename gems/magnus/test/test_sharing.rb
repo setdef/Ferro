@@ -20,12 +20,12 @@ class TestSharing < Minitest::Test
   FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # The library crates a gem that uses ferro-magnus writes into its
-  # vendor/, as its extconf.rb writes them, each from the gem that carries
+  # folder, as its extconf.rb writes them, each from the gem that carries
   # it: the crate's folder there, and the folder it goes to.
   LIBRARY_CRATES = {
-    File.join(File.dirname(LIBS[2]), "ext", "ferro_rb_sys_dylib") => "vendor/ferro_rb_sys_dylib",
-    File.join(File.dirname(LIBS[1]), "ext", "ferro_bytes_dylib") => "vendor/ferro_bytes_dylib",
-    File.join(ROOT, "ext", "ferro_magnus_dylib") => "vendor/ferro_magnus_dylib",
+    File.join(File.dirname(LIBS[2]), "ext", "ferro_rb_sys_dylib") => "ext/ferro_rb_sys_dylib",
+    File.join(File.dirname(LIBS[1]), "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
+    File.join(ROOT, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
     File.join(ROOT, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
   }.freeze
 
@@ -35,7 +35,7 @@ class TestSharing < Minitest::Test
     @extension ||= build_extension(Dir.mktmpdir("ferro-magnus-dependent"))
   end
 
-  # Copies the fixture into +dir+ with the library crates in its vendor/,
+  # Copies the fixture into +dir+ with the library crates in it,
   # and builds it there as extconf.rb builds the gem's extension: with
   # ferro-std's toolchain, and with std as a shared library in every crate,
   # the dylibs of rb-sys, bytes, and magnus among them. rb-sys's build

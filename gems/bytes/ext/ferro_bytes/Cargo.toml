@@ -21,10 +21,10 @@ test = false
 doctest = false
 
 # ferro_rb_sys_dylib is ferro-rb_sys's library crate, which extconf.rb,
-# and the Rakefile in the repository, copy from that gem into vendor/.
+# and the Rakefile in the repository, copy from that gem into ext/.
 [dependencies]
 ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
-ferro_rb_sys_dylib = { path = "../../vendor/ferro_rb_sys_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

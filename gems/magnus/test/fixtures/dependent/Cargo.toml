@@ -3,8 +3,8 @@
 
 # A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
 # copies it into a folder of its own, writes the library crates of
-# ferro-rb_sys, ferro-bytes, and ferro-magnus into its vendor/ as such a
-# gem's extconf.rb writes them, builds it as such a gem would build its
+# ferro-rb_sys, ferro-bytes, and ferro-magnus into it as such a gem's
+# extconf.rb writes them, builds it as such a gem would build its
 # own, and loads it from a folder without magnus's shared library, so it
 # loads only where ferro-magnus has put the library in the process. It is a
 # workspace of its own, as another gem's is
@@ -28,14 +28,14 @@ doctest = false
 # either library lacks, and the dylib crates, so that rustc takes each
 # from its shared library.
 [dependencies]
-ferro_bytes_dylib = { path = "vendor/ferro_bytes_dylib" }
-ferro_magnus_dylib = { path = "vendor/ferro_magnus_dylib" }
-ferro_rb_sys_dylib = { path = "vendor/ferro_rb_sys_dylib" }
+ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
+ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"
 
 [workspace]
-exclude = ["vendor"]
+exclude = ["vendor", "ext"]
 
 # The patched magnus, at the path it has in ferro-magnus's workspace, which
 # Cargo hashes into the names of magnus's symbols.
