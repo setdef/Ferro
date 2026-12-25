@@ -2,7 +2,6 @@
 
 require_relative "clang_headers"
 require_relative "setup"
-require_relative "windows_ruby"
 
 # Runs a command on Windows on Ruby 4.1, with what Rust needs to build
 # Ferro's gems for it, as CI's Windows job sets it
@@ -11,8 +10,8 @@ require_relative "windows_ruby"
 # (docs/contributors/design/setup.md). Adapted from Tokra's
 # tasks/windows_env.rb (setdef/Tokra, plan 074).
 #
-# mise.toml names the folder of Ruby 4.1, which tasks/windows_ruby.rb
-# builds, in FERRO_WINDOWS_RUBY, and the command runs with it first on
+# mise.toml names the folder of Ruby 4.1, which mise installs, in
+# FERRO_WINDOWS_RUBY, and the command runs with it first on
 # PATH, and then the MSYS2 the gems compile with, its compiler's folder
 # and its usr/bin, where make is. Where FERRO_WINDOWS_RUBY is empty, as
 # under mise.ruby40.toml, the command runs on mise's Ruby 4.0, which runs
@@ -172,11 +171,11 @@ class WindowsEnv
   end
 
   # The folder of Ruby 4.1 that FERRO_WINDOWS_RUBY names, or nil where it
-  # names none. Raises Failure where its build has not finished.
+  # names none. Raises Failure where it holds no bin/ruby.exe.
   private def ruby41
     folder = @env["FERRO_WINDOWS_RUBY"].to_s.tr("\\", "/")
     return if folder.empty?
-    raise Failure, "Ruby 4.1 is not built in #{folder}; run bin/setup." unless File.file?(File.join(folder, WindowsRuby::DONE))
+    raise Failure, "Ruby 4.1 is not installed in #{folder}; run bin/setup." unless File.file?(File.join(folder, "bin", "ruby.exe"))
 
     folder
   end

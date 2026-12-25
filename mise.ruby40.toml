@@ -17,5 +17,7 @@
 ruby = { version = "4.0.10", os = ["linux", "macos"] }
 
 [env]
-# No Ruby 4.1 on Windows: bin/windows-env runs a command on Ruby 4.0.
-FERRO_WINDOWS_RUBY = ""
+# No Ruby 4.1 on Windows: bin/windows-env runs a command on Ruby 4.0. mise
+# sets mise.toml's FERRO_WINDOWS_RUBY, which reads a tool's path, after
+# every plain value, so this one reads tools too, to take its place.
+FERRO_WINDOWS_RUBY = { value = "", tools = true }

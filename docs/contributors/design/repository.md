@@ -158,8 +158,9 @@ Cargo's registry copy would need the network and escape `--locked`.
 
 ### magnus and rb-sys on Ruby 4.1
 
-Ruby 4.1 types the C API's lengths as `rb_len_t`, which RubyInstaller's
-builds make 64 bits wide where `long` is 32. The fix has two halves in
+Ruby 4.1 types the C API's lengths as `rb_len_t`, which Outfit's Windows
+builds, Ferro's Ruby 4.1 there ([`setup.md`](setup.md), "Ruby 4.1 on
+Windows"), make 64 bits wide where `long` is 32. The fix has two halves in
 every gem: the patched magnus passes and reads lengths as `rb_len_t`,
 and `extconf.rb` keeps RbConfig's case-only duplicate keys out of the
 Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
@@ -186,9 +187,9 @@ from source tarballs checked against a SHA-256, because one container
 has to hold every Ruby a Linux gem compiles with, and the ready-made
 builds would arrive unchecked: setup-ruby downloads its builds with no
 checksum, and mise checks nothing of the build `mise.toml` gives it. On
-Windows the Ruby 4.1 the build runs on is built from source as well,
-from the files Fledge builds its Windows runtimes' Ruby from
-([`setup.md`](setup.md), "Ruby 4.1 on Windows").
+Windows the Ruby 4.1 the build runs on is Outfit's build, which mise
+checks against the SHA-256 `mise.toml` pins ([`setup.md`](setup.md),
+"Ruby 4.1 on Windows").
 
 The builds of two platforms, x64 and ARM64 Windows, keep Cargo's output
 between runs (the matrix's `cargo_cache`), so a run whose lockfiles are

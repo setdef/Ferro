@@ -479,26 +479,6 @@ class TestSetup < Minitest::Test
     assert_equal ["mise x -- ruby bin/windows-env bundle install"], printed
   end
 
-  # mise has no Ruby 4.1 for Windows, so setup builds the one mise.toml
-  # names in FERRO_WINDOWS_RUBY, before the bundle, which bin/windows-env
-  # installs on it.
-  def test_on_windows_it_builds_ruby_4_1_where_mise_toml_names_a_folder_with_no_finished_build
-    as_windows
-    ruby = File.join(@dir, "windows-ruby")
-    status = run_setup(WINDOWS.merge("FERRO_WINDOWS_RUBY" => ruby), "--gate", host_os: "mingw-ucrt")
-
-    assert_equal 0, status, @err.string
-    assert_equal ["mise x -- ruby bin/clang-headers", "mise x -- ruby tasks/windows_ruby.rb build", "mise x -- ruby bin/windows-env bundle check"],
-      calls.drop_while { |call| call != "mise x -- ruby bin/clang-headers" }.first(3)
-
-    FileUtils.mkdir_p(ruby)
-    File.write(File.join(ruby, WindowsRuby::DONE), "")
-    recorder.calls.clear
-    run_setup(WINDOWS.merge("FERRO_WINDOWS_RUBY" => ruby), "--gate", host_os: "mingw-ucrt")
-
-    refute_includes calls, "mise x -- ruby tasks/windows_ruby.rb build"
-  end
-
   # A toolchain installed without the gnullvm target's standard library,
   # which ferro-std builds for, is installed again.
   def test_on_windows_a_toolchain_without_the_gnullvm_standard_library_is_installed_again
@@ -742,13 +722,13 @@ class TestSetup < Minitest::Test
     mise = File.read(File.join(ROOT, "mise.toml"))
 
     assert_match(/^ruby = \{ version = "4\.0\.10", os = \["linux", "macos"\] \}$/, overlay)
-    assert_match(/^FERRO_WINDOWS_RUBY = ""$/, overlay)
+    assert_match(/^FERRO_WINDOWS_RUBY = \{ value = "", tools = true \}$/, overlay)
     refute_match(/^(python|rust|pre-commit) /, overlay)
     assert_match(/^ruby = \{ version = "4\.1\.0-preview1", os = \["linux", "macos"\] \}$/, mise, "the gate's own Ruby stays 4.1")
     windows = mise[/^\[tools\."http:rubyinstaller"\]\nversion = "([^"]*)"\nos = \["windows"\]$/, 1]
 
     assert_equal "4.0.10-1", windows, "Windows' Ruby 4.0 is RubyInstaller's build of the overlay's 4.0.10"
-    assert_match(/^FERRO_WINDOWS_RUBY = '\{% if os\(\) == "windows" %\}/, mise)
+    assert_match(/^FERRO_WINDOWS_RUBY = \{ value = '\{% if os\(\) == "windows" %\}\{\{ tools\["http:outfit-ruby"\]\.path \}\}\{% endif %\}', tools = true \}$/, mise)
   end
 
   # What mise.ruby40.toml says Ruby 4.0 is, CI's matrix runs too.

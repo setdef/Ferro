@@ -572,14 +572,11 @@ unreliable too.
 | `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 7 | 330 to 490 MB |
 | `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
-| `windows-ruby` | Ruby 4.1 for Windows, built from source ([`setup.md`](setup.md), "Ruby 4.1 on Windows") | processor, `tasks/windows_ruby.rb`, `tasks/windows_ruby.yml` | 2 | 72 MB unpacked on x64 |
 | `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 6 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
-CI"), so none is in the table. Together the caches are about 4.4 GB,
-and about 4.6 GB with the two Rubies of `windows-ruby`, whose size each
-is a hit's unpacked folder, not the cache's compressed one. These
-counts take the seventh `v0-rust` entry, which the parts of the Windows
+CI"), so none is in the table. Together the caches are about 4.4 GB.
+That count takes the seventh `v0-rust` entry, which the parts of the Windows
 Ruby 4.0 gate keep ("Parts of the gate"), at the largest size in its
 row.
 A lockfile change replaces the first two rows and the bundles, about 4.0
@@ -587,8 +584,7 @@ GB, so a run that changes one brings the total to about 8.4 GB. A cache
 or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job
-to restore and save it, and by enough for its size. `windows-ruby` saves the
-build of Ruby, which takes more than 10 minutes. A hit's saving is the
+to restore and save it, and by enough for its size. A hit's saving is the
 sum of the times Cargo prints when each build finishes in a job's log,
 compared with the same job's miss, or the time of the step that makes
 what the cache holds. The caches that were left out saved too little:

@@ -8,8 +8,8 @@
 # On Windows, Process.kill(:KILL, pid) does not: Ruby's kill() ends the
 # process with TerminateProcess(handle, 0), and its waitpid() reports exit
 # code 0 as a process that exited with status 0 (win32/win32.c, kill() and
-# poll_child_status(), in Ruby 4.0.10 and in the 4.1 that
-# tasks/windows_ruby.yml pins). taskkill /F ends it with exit code 1
+# poll_child_status(), in Ruby 4.0.10 and in the 4.1.0-preview2 that
+# mise.toml pins on Windows). taskkill /F ends it with exit code 1
 # instead (setdef/Ferro#405).
 module Termination
   # The command that ends the process +pid+, on Windows when +windows+. A

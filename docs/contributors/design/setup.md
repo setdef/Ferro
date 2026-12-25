@@ -57,66 +57,43 @@ since only the hook's second run asks for it.
 
 ## Ruby 4.1 on Windows
 
-mise has no Ruby 4.1 to install on Windows. RubyInstaller's only build
-of it is its head build, which RubyInstaller replaces every day, so no
-SHA-256 can pin it, and Fledge doesn't publish the Ruby its Windows
-runtimes carry. So `tasks/windows_ruby.rb` builds that Ruby from the
-files Fledge pins for it, whose pins `tasks/windows_ruby.yml` copies,
-and `bin/windows-env` runs the bundle and the gate on it. Setup builds
-it the first time, which takes more than 10 minutes; CI keeps it in a
-cache ([`gate.md`](gate.md), "The Actions caches").
+mise's core Ruby has no Ruby 4.1 for Windows: there it installs
+RubyInstaller's builds, and RubyInstaller's only build of 4.1 is its head
+build, which it replaces every day, so no SHA-256 can pin it. Ferro's
+Windows Ruby 4.1 is the one Fledge's Windows runtimes carry, Outfit's
+default build from a release of outfit-rb/builds, which mise's http
+backend installs from the URL and SHA-256 that `mise.toml` pins, the same
+release Fledge pins, and moves with Fledge's pin. Keeping every release
+with all its files is an approved requirement of Outfit's
+(outfit-rb/builds#2), so the pin goes on resolving after newer releases.
+The build is the default one, which Fledge's default runtimes take.
 
-The Ruby goes in a folder of mise's cache, whose path mise exports as
-`FERRO_WINDOWS_RUBY`, so every checkout on a computer shares one build.
-The folder's name is a digest of the builder and its pins, so a change
-to either builds a second Ruby beside the first, rather than over a Ruby
-another checkout may be running. Two builds of one folder take turns
-under a lock.
+mise installs each release of the Ruby into a separate folder, which
+`mise.toml` exports as `FERRO_WINDOWS_RUBY`, and `bin/windows-env` puts
+that folder's `bin` first on `PATH` for the command it runs. The entry's
+`bin_path` keeps the folder off mise's `PATH`, so `mise x -- ruby` is
+RubyInstaller's Ruby 4.0 under either environment: it runs
+`tasks/setup.rb` and `bin/windows-env`. `mise.ruby40.toml` keeps
+`mise.toml`'s tools, so were Ruby 4.1 on mise's `PATH`, the hook's run on
+Ruby 4.0 would have it there beside RubyInstaller's. Under
+`mise.ruby40.toml`, `FERRO_WINDOWS_RUBY` is empty, and `bin/windows-env`
+runs the tests on Ruby 4.0. That empty value reads tools, as
+`mise.toml`'s does, because mise sets the values that read tools after the
+plain ones: on mise 2026.12.2 on Windows, a plain empty value there left
+`mise.toml`'s path in place.
 
-`mise x -- ruby` is RubyInstaller's Ruby 4.0 on Windows, under either
-environment: it runs `tasks/setup.rb` and the builder, which run before
-Ruby 4.1 exists, and `bin/windows-env`, which puts Ruby 4.1 first on
-`PATH` for the command it runs. Under `mise.ruby40.toml`,
-`FERRO_WINDOWS_RUBY` is empty, and `bin/windows-env` runs the tests on
-Ruby 4.0. With the folder on mise's `PATH` (`_.path`), `mise x -- ruby`
-would be Ruby 4.1, but mise adds the `_.path` entries of every file it
-reads, so the hook's run on Ruby 4.0 would get Ruby 4.1 too, and mise
-turns an empty entry into the checkout's root.
+Outfit's Windows rubies type a String's and an Array's lengths,
+`rb_len_t`, as 64 bits, through a patch to Ruby's headers. A Ruby 4.1
+that GCC or Clang builds with Ruby's defaults takes a 32-bit `long`
+instead (`include/ruby/internal/value.h`), and both report the ABI
+`4.1.0+8`. Ruby loads an extension compiled for one in the other without
+an error, and the extension then reads wrong lengths. So a Windows
+precompiled gem's Ruby 4.1 extension is for Outfit's build alone.
 
-Two MSYS2s take part. The builder unpacks one from Fledge's pinned base
-system and packages, each checked against its SHA-256 and its
-signature, compiles Ruby in it, and deletes it. The gems compile with
-the MSYS2 `mise.toml` pins, as a Fledge developer compiles gems against
-Fledge's Ruby with an MSYS2 other than the one that built it, and that
-MSYS2's bash, zstd, tar, and gpgv unpack and check the first. So the
-cache holds the Ruby alone, and Ruby 4.0 and 4.1 compile gems with one
-toolchain. On Windows x64, ferro-std's extension builds for Rust's gnullvm
-target, which that MSYS2's GCC can't link for, so the llvm-mingw
-`mise.toml` pins links it
+The gems compile with the MSYS2 `mise.toml` pins, as Fledge's developers
+compile gems for Outfit's Ruby with theirs, so Ruby 4.0 and 4.1 compile
+gems with one toolchain. On Windows x64, ferro-std's extension builds for
+Rust's gnullvm target, which that MSYS2's GCC can't link for, so the
+llvm-mingw `mise.toml` pins links it
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Windows x64").
-
-The Ruby carries no CA bundle, which Fledge adds for the apps it
-packages. The gems the gate tests make no HTTPS request, and the ABI a
-precompiled gem loads against does not depend on a bundle, so carrying
-one would add licenses (curl.se's bundle is MPL-2.0, and Fledge's way of
-pointing OpenSSL at it is BSD-2-Clause code) for nothing the gate
-proves. RubyGems bundles certificates for rubygems.org, so `bundle
-install` works on it, and a download from any other host, such as
-GitHub, fails with "certificate verify failed". So a step that
-downloads, such as `tasks/precompiled_rubies.rb install`, runs on
-mise's Ruby 4.0, before CI puts Ruby 4.1 first on `PATH`.
-
-The build deletes the folder it builds the libraries in, so it removes
-the `--with-*-dir` options that name it from the `configure_args` in
-`rbconfig.rb`, as Fledge's builder does: mkmf reads them back for every
-extension's `dir_config`, and a gem that called `dir_config("openssl")`
-would otherwise look in a folder that no longer exists.
-
-The builder follows Fledge's `RuntimeBuilder::WindowsRuby`, with the
-same configure options and libraries, and leaves out what only an app
-needs: Fledge's edits of Ruby's source, except the one that lets OpenSSL
-reach Winsock on ARM64, the `ruby.exe` Fledge compiles, and its
-pruning. Fledge's builder is one part of the build of a whole
-runtime, so Ferro's is separate code, with the pieces adapted from
-Fledge marked in the source.

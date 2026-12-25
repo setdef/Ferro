@@ -134,8 +134,8 @@ also needs a C compiler.
 
 A precompiled gem doesn't need a compiler. It holds an extension for Ruby 4.0
 and one for a build of Ruby 4.1: Ruby 4.1.0-preview1 on macOS and Linux,
-and on Windows Fledge's build of Ruby's master of 2026-12-08 (commit
-fa7fcd4952). RubyGems offers each precompiled gem to Ruby 4.0 and to every
+and on Windows Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds
+0.5.0). RubyGems offers each precompiled gem to Ruby 4.0 and to every
 prerelease of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease
 that the gem has no extension for, on macOS or Linux,
 <tt>require "ferro/usage_lib"</tt> raises +LoadError+

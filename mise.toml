@@ -29,10 +29,9 @@ ruby.compile = false
 [tools]
 # The Ruby Fledge builds with, so Ferro's gems are tested on the Ruby
 # Fledge packages apps with (docs/contributors/design/setup.md, "The Ruby
-# pins"): 4.1.0-preview1 on Linux and macOS. On Windows mise has no Ruby
-# 4.1 to install, so there tasks/windows_ruby.rb builds the Ruby Fledge's
-# Windows runtimes have from the files tasks/windows_ruby.yml pins, into
-# the folder FERRO_WINDOWS_RUBY names, below ("Ruby 4.1 on Windows").
+# pins"): 4.1.0-preview1 on Linux and macOS. On Windows it is the Ruby
+# Fledge's Windows runtimes carry, Outfit's build of Ruby 4.1.0-preview2,
+# below, in the folder FERRO_WINDOWS_RUBY names ("Ruby 4.1 on Windows").
 # Ferro supports Ruby 4.0 too, and CI runs it on every system. The
 # precompiled gems' build runs on exactly this version, which CI's
 # precompiled job reads from here, and tasks/precompiled_rubies.yml lists
@@ -48,6 +47,29 @@ rust = "1.100.1"
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT
 # SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-SnippetComment: Adapted from Fledge's mise.toml at 9b60215f
+#   (setdef/Fledge), its table http:outfit-ruby.
+#
+# On Windows, Ruby 4.1: Outfit's default build of Ruby 4.1.0-preview2 from
+# outfit-rb/builds v0.5.0, the release whose rubies Fledge's runtimes
+# carry (Fledge's runtime/sources.yml, outfit), by the SHA-256s the
+# release's SHA256SUMS lists, which Fledge pins too. Move it with
+# Fledge's pin. mise's http backend refuses a download whose SHA-256
+# differs and unpacks the archive's one folder. bin_path keeps its bin/
+# off PATH, so mise x -- ruby stays RubyInstaller's Ruby 4.0, and
+# bin/windows-env puts it first for the command it runs.
+[tools."http:outfit-ruby"]
+version = "0.5.0"
+os = ["windows"]
+strip_components = 1
+bin_path = "."
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.0/ruby-4.1.0-preview2.x86_64_windows.tar.gz", checksum = "sha256:04abff39863096bff1913e5cd9db43cca8e05837faef86d132c2e40fe14c38ca" }
+platforms.windows-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.0/ruby-4.1.0-preview2.arm64_windows.tar.gz", checksum = "sha256:7ef1d574a6813f5d993ebaf499ac2a411204819a4d43ce9bf0e4022bc7499616" }
+# SPDX-SnippetEnd
+
+# SPDX-SnippetBegin
+# SPDX-License-Identifier: MIT
+# SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-SnippetComment: Adapted from Fledge's mise.toml at d48f365f
 #   (setdef/Fledge), its tables http:rubyinstaller-head and http:msys2,
 #   and its [env]'s MSYS2_PATH and RI_DEVKIT, by way of Tokra's mise.toml,
@@ -55,8 +77,7 @@ rust = "1.100.1"
 #
 # On Windows, RubyInstaller's build of Ruby 4.0.10, RubyInstaller-4.0.10-1,
 # by the SHA-256 GitHub records for each asset, which
-# tasks/precompiled_rubies.yml pins too. It runs the tooling that comes
-# before Ruby 4.1 is there, tasks/setup.rb and tasks/windows_ruby.rb, and
+# tasks/precompiled_rubies.yml pins too. It runs tasks/setup.rb and
 # bin/windows-env, which runs a command on Ruby 4.1; it is the Ruby 4.0 of
 # mise.ruby40.toml on Windows. mise's http backend refuses a download whose
 # SHA-256 differs, unpacks the 7-Zip archive, and puts its bin/ on PATH.
@@ -67,9 +88,8 @@ platforms.windows-x64 = { url = "https://github.com/oneclick/rubyinstaller2/rele
 platforms.windows-arm64 = { url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.0.10-1/rubyinstaller-4.0.10-1-arm.7z", checksum = "sha256:ddb276f02e9b5e9c8226ee78b2cd11d8475acd6132347da7ea918fb6c674d5cb" }
 
 # MSYS2 with its UCRT64 compiler (CLANGARM64 on ARM64) and make, which
-# compile a gem's C and the gems' extensions for Ruby 4.0 and 4.1, and
-# whose bash, zstd, tar, and gpgv unpack and check the MSYS2 that builds
-# Ruby 4.1 (tasks/windows_ruby.rb): the build ruby/setup-msys2-gcc made on
+# compile a gem's C and the gems' extensions for Ruby 4.0 and 4.1: the
+# build ruby/setup-msys2-gcc made on
 # 2026-11-12, pinned to that day's release and the SHA-256 GitHub records
 # for it. MSYS2_PATH points RubyInstaller at it before any other MSYS2
 # (RubyInstaller::Runtime::Msys2Installation), and its compiler's folder
@@ -85,20 +105,16 @@ platforms.windows-arm64 = { url = "https://github.com/ruby/setup-msys2-gcc/relea
 # On Windows, what `ridk enable` sets for that MSYS2: RI_DEVKIT here, and
 # the variables of its UCRT64 (CLANGARM64 on ARM64) environment in
 # .config/mise/windows-ARCH.env (no file exists for another system, and
-# mise reads none). Elsewhere mise sets the two variables below empty,
-# and only RubyInstaller and tasks/windows_ruby.rb read them.
+# mise reads none). Elsewhere mise sets the two variables below empty.
 _.file = { path = ".config/mise/{{ os() }}-{{ arch() }}.env", tools = true }
 MSYS2_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
 RI_DEVKIT = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
 # SPDX-SnippetEnd
 
-# On Windows, the folder tasks/windows_ruby.rb builds Ruby 4.1 into, and
-# bin/windows-env runs a command with first on PATH: in mise's cache, so
-# every checkout on the computer shares one build, and named for the
-# builder and its pins, so a change to either builds a Ruby of its own and
-# leaves the one other checkouts may be running. Elsewhere it is empty, and
-# so is it under mise.ruby40.toml.
-FERRO_WINDOWS_RUBY = '{% if os() == "windows" %}{{ xdg_cache_home }}/ferro/windows-ruby-{{ (config_root ~ "/tasks/windows_ruby.rb") | hash_file(len=8) }}{{ (config_root ~ "/tasks/windows_ruby.yml") | hash_file(len=8) }}{% endif %}'
+# On Windows, the folder of Ruby 4.1, which bin/windows-env runs a command
+# with first on PATH. Elsewhere it is empty, and so is it under
+# mise.ruby40.toml.
+FERRO_WINDOWS_RUBY = { value = '{% if os() == "windows" %}{{ tools["http:outfit-ruby"].path }}{% endif %}', tools = true }
 
 # llvm-mingw 20261202, LLVM 23.1.7 for MinGW with the UCRT, by the SHA-256
 # GitHub records for its asset: the clang that links for Rust's

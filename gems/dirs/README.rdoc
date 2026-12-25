@@ -112,9 +112,9 @@ Ruby 4.1. This is what each way of installing needs:
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.88 or newer, libclang
   Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
                                                      macOS on arm64
-  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
-                   Ruby's master of 2026-12-08
-                   (commit fa7fcd4952)
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              nothing
+                   Ruby 4.1.0-preview2
+                   (outfit-rb/builds 0.5.0)
 
 To install from source, on Windows use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby and get Rust and Cargo
@@ -129,6 +129,12 @@ of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
 of Ruby's master that the gem holds no extension for, <tt>require
 "ferro/dirs"</tt> raises +LoadError+, which says to install the source
 gem. Every other Ruby installs from source.
+
+On Windows, use the precompiled gem's Ruby 4.1 extension only on
+Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0+8</tt>, such
+as one compiled with GCC from Ruby's source, loads it without an error,
+and the extension then reads wrong String and Array lengths. Install the
+source gem there: <tt>gem install ferro-dirs --platform ruby</tt>.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" row lists.

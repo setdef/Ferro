@@ -16,6 +16,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ### Changed
 
+- **Breaking:** on Windows, each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds 0.5.0), the Ruby Fledge's Windows apps run on, where it held one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). Both report the ABI `4.1.0+8`, but Outfit's build passes String and Array lengths as 64-bit numbers, where Fledge's passed 32-bit ones. On Outfit's build the extension reads them right, where it read wrong ones; on Fledge's build of Ruby's master it now reads them wrong. There, install the source gem, which compiles its extension for the Ruby that installs it: `gem install ferro-url --platform ruby`, or in a Gemfile, `gem "ferro-url", force_ruby_platform: true`.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
 ### Fixed

@@ -6,7 +6,6 @@ require "shellwords"
 require "timeout"
 require "yaml"
 require_relative "../vendor/patched_crates"
-require_relative "windows_ruby"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
 # (docs/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
@@ -301,19 +300,6 @@ class Setup
     # clang source release of the same version (bin/clang-headers).
     install_python_package("libclang", "libclang==#{LIBCLANG_VERSION}", LIBCLANG_VERSION)
     mise("ruby", "bin/clang-headers") unless File.exist?(File.join(clang_headers_dir, "include", "stddef.h"))
-    install_windows_ruby
-  end
-
-  # Ruby 4.1, which mise has none of for Windows: tasks/windows_ruby.rb
-  # builds it into the folder mise.toml names in FERRO_WINDOWS_RUBY, in
-  # tens of minutes, once for every checkout on the computer, and
-  # bin/windows-env runs the bundle and the gate on it. Under
-  # mise.ruby40.toml the folder is empty, and nothing is built.
-  private def install_windows_ruby
-    folder = @env["FERRO_WINDOWS_RUBY"].to_s
-    return if folder.empty? || File.file?(File.join(folder, WindowsRuby::DONE))
-
-    mise("ruby", "tasks/windows_ruby.rb", "build")
   end
 
   # On Windows, both Rubies are MinGW builds, which rb-sys builds only with
