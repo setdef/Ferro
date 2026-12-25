@@ -163,11 +163,10 @@ too, and does for each what their design documents list. For magnus it:
 - requires ferro-magnus at its exact version, and requires
   `ferro/magnus` before its extension.
 
-A gem that still holds its own magnus takes it from
-`vendor/magnus_<gem>`, which `vendor/patched_crates.rb` writes. Once the
-gem uses this library, `PatchedCrates::SETTINGS` lists it among the gems
-that don't take magnus from the script, as it lists ferro-rb_sys and
-ferro-bytes.
+`vendor/patched_crates.rb` writes a gem a patched magnus of its own,
+`vendor/magnus_<gem>`, only where the gem's Cargo manifests list that
+folder as a path. The manifests of a gem that uses this library list
+`vendor/magnus_magnus` instead, so the script writes it none.
 
 ## What it doesn't do
 
