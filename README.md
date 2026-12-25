@@ -119,6 +119,10 @@ install the gem, what it runs on, and how to use it.
   that borrows from another instead of copying it: it carries zerofrom as
   one shared library, which Ferro gems build against. It converts nothing
   from Ruby yet.
+- [ferro-litemap](gems/litemap/README.rdoc) binds
+  [litemap](https://docs.rs/litemap), a key-value map kept in one sorted
+  vector: it carries litemap as a shared library, which Ferro gems build
+  against. You can't make or read a map from Ruby with it yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.

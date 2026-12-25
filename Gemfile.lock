@@ -37,6 +37,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/litemap
+  specs:
+    ferro-litemap (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/magnus
   specs:
     ferro-magnus (0.1.0)
@@ -271,6 +281,7 @@ DEPENDENCIES
   ferro-global_hotkey!
   ferro-idna!
   ferro-kdl!
+  ferro-litemap!
   ferro-magnus!
   ferro-notify_rust!
   ferro-percent_encoding!
@@ -308,6 +319,7 @@ CHECKSUMS
   ferro-global_hotkey (0.11.5)
   ferro-idna (0.5.1)
   ferro-kdl (0.6.1)
+  ferro-litemap (0.1.0)
   ferro-magnus (0.1.0)
   ferro-notify_rust (0.11.6)
   ferro-percent_encoding (0.1.0)

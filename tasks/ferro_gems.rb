@@ -606,6 +606,33 @@ FERRO_GEMS = [
       puts "ferro-zerofrom \#{Ferro::Zerofrom::VERSION} loads, with zerofrom's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "litemap",
+    name: "ferro-litemap",
+    crate: "ext/ferro_litemap",
+    extension: "lib/ferro/litemap/ferro_litemap",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Litemap",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/litemap"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/litemap/docs/contributors/design.md, "A gem that uses
+    # ferro-litemap").
+    library_crates: { "ext/ferro_litemap_dylib" => "ext/ferro_litemap_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/litemap"
+      # The package carries the library of litemap beside the extension on
+      # every system, and macOS loads it from there
+      # (gems/litemap/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_litemap.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_litemap_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of litemap beside \#{extension}" unless dylib
+      puts "ferro-litemap \#{Ferro::Litemap::VERSION} carries litemap, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

@@ -29,23 +29,23 @@ contain, so that a process holds one copy of it: ferro-std binds Rust's
 standard library, `std`, ferro-rb_sys binds rb-sys, ferro-bytes binds
 bytes, ferro-magnus binds magnus, ferro-percent_encoding binds
 percent-encoding, ferro-stable_deref_trait binds stable_deref_trait,
-ferro-writeable binds writeable, and ferro-zerofrom binds zerofrom
-([ADR 008](../adr/008.md)).
+ferro-writeable binds writeable, ferro-zerofrom binds zerofrom, and
+ferro-litemap binds litemap ([ADR 008](../adr/008.md)).
 
 A gem's extension holds a copy of each crate it links. ferro-std,
 ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-percent_encoding,
-ferro-stable_deref_trait, ferro-writeable, and ferro-zerofrom hold their
-crates as Rust shared libraries beside their extensions instead, and
+ferro-stable_deref_trait, ferro-writeable, ferro-zerofrom, and
+ferro-litemap hold their crates as Rust shared libraries beside their extensions instead, and
 another gem's extension can use such a library in place of a copy of its
 own: ferro-rb_sys's extension and its library of rb-sys use ferro-std's
 `std`, ferro-bytes's use that `std` and ferro-rb_sys's rb-sys,
 ferro-magnus's use those two and ferro-bytes's bytes, and those of
-ferro-percent_encoding, ferro-writeable, and ferro-zerofrom use those
-three and ferro-magnus's magnus, as ferro-stable_deref_trait's extension
+ferro-percent_encoding, ferro-writeable, ferro-zerofrom, and
+ferro-litemap use those three and ferro-magnus's magnus, as ferro-stable_deref_trait's extension
 does. Every other crate is linked into each extension that uses it, so
 every gem but ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus,
-ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable, and
-ferro-zerofrom holds its own copy of `std`, rb-sys, and magnus.
+ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable,
+ferro-zerofrom, and ferro-litemap holds its own copy of `std`, rb-sys, and magnus.
 ferro-std's extension holds neither rb-sys nor magnus, and calls Ruby's C
 API through declarations of its own, since the gems that hold them need
 ferro-std
@@ -69,15 +69,20 @@ what else another gem's build has to match to use its copy
 [`gems/zerofrom/docs/contributors/design.md`](../../../gems/zerofrom/docs/contributors/design.md),
 "A gem that uses ferro-zerofrom";
 [`gems/stable_deref_trait/docs/contributors/design.md`](../../../gems/stable_deref_trait/docs/contributors/design.md),
-"A gem that uses ferro-stable_deref_trait").
+"A gem that uses ferro-stable_deref_trait";
+[`gems/litemap/docs/contributors/design.md`](../../../gems/litemap/docs/contributors/design.md),
+"A gem that uses ferro-litemap").
 
-A crate with no compiled code, such as stable_deref_trait or zerofrom, has
+A crate with no compiled code, such as stable_deref_trait, zerofrom, or
+litemap, has
 a shared library all the same, since Rust refuses to build a crate that
 uses two shared libraries which both contain a third (#470, "Facts"). No
 process on Linux or Windows loads it
 ([`gems/stable_deref_trait/docs/contributors/design.md`](../../../gems/stable_deref_trait/docs/contributors/design.md),
 "What each system loads";
 [`gems/zerofrom/docs/contributors/design.md`](../../../gems/zerofrom/docs/contributors/design.md),
+"Where the library is found";
+[`gems/litemap/docs/contributors/design.md`](../../../gems/litemap/docs/contributors/design.md),
 "Where the library is found").
 
 A crate's wrapped types, the Rust types magnus makes Ruby objects of, live
@@ -199,15 +204,15 @@ extension, use another gem's code only where the gem requires that gem
 at its exact version, so that the code is the release the gem was built
 with ("A gem that depends on another gem"). ferro-rb_sys, ferro-bytes,
 ferro-magnus, ferro-percent_encoding, ferro-stable_deref_trait,
-ferro-writeable, and ferro-zerofrom build with ferro-std's
+ferro-writeable, ferro-zerofrom, and ferro-litemap build with ferro-std's
 `FerroStdToolchain` in their `extconf.rb`, and each of them but
-ferro-stable_deref_trait, whose library no DLL imports, adds its
-extension's folder to Windows' DLL search in its Ruby with ferro-std's
+ferro-stable_deref_trait and ferro-litemap, whose libraries no DLL
+imports, adds its extension's folder to Windows' DLL search in its Ruby with ferro-std's
 `DllFolders`
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "A gem that uses ferro-std"). ferro-bytes, ferro-magnus,
-ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable, and
-ferro-zerofrom also find the other gems they need with ferro-std's
+ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable,
+ferro-zerofrom, and ferro-litemap also find the other gems they need with ferro-std's
 `FerroStdNeeds`, and copy the library crates of those gems with
 ferro-rb_sys's `FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
@@ -216,8 +221,8 @@ build, each carries a copy of: the patched magnus, which the repository
 holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
 and the code that reads offered features. The `extconf.rb` of
 ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-percent_encoding,
-ferro-stable_deref_trait, ferro-writeable, and ferro-zerofrom contain a
-copy of those changes too, beside what they take from ferro-std. A reader
+ferro-stable_deref_trait, ferro-writeable, ferro-zerofrom, and
+ferro-litemap contain a copy of those changes too, beside what they take from ferro-std. A reader
 who sees the same copy in every gem will want one shared file, and one can
 be shared only from a gem that each of them requires at its exact version.
 
@@ -285,8 +290,8 @@ comments explain it. Every gem that links magnus carries both, and they
 go together there: with only the Makefile fixed, magnus does not
 compile, and with only magnus fixed, a gem passes Ruby 32-bit lengths
 where it reads 64. ferro-percent_encoding, ferro-stable_deref_trait,
-ferro-writeable, and ferro-zerofrom take the patched magnus from
-ferro-magnus, and carry the Makefile's half.
+ferro-writeable, ferro-zerofrom, and ferro-litemap take the patched magnus
+from ferro-magnus, and carry the Makefile's half.
 ferro-rb_sys and ferro-bytes call Ruby's C API through rb-sys alone, so
 they carry only the Makefile's half, which rb-sys's bindings need in every
 gem. ferro-std builds neither crate, and needs neither half. Both go when

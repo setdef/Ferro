@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+module Ferro
+  module Litemap
+    # What the extension defines: nothing yet, since the gem binds no item
+    # of litemap yet.
+    module Native
+    end
+  end
+end

@@ -110,6 +110,13 @@ packages:
         below: 'remote: gems/zerofrom'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/litemap/ext/ferro_litemap/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/litemap'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -287,6 +294,13 @@ packages:
         below: 'remote: gems/zerofrom'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/litemap/ext/ferro_litemap/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/litemap'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -419,6 +433,13 @@ packages:
         below: 'remote: gems/zerofrom'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/litemap/ext/ferro_litemap/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/litemap'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -544,6 +565,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerofrom'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/litemap/ext/ferro_litemap/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/litemap'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -744,4 +772,20 @@ packages:
         name: ferro-zerofrom
       - path: gems/zerofrom/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v'
+        after: '",'
+  - prefix: ferro-litemap/
+    changelog: gems/litemap/CHANGELOG.md
+    version-files:
+      - path: gems/litemap/lib/ferro/litemap/version.rb
+        kind: version.rb
+      - path: gems/litemap/ext/ferro_litemap/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/litemap/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_litemap
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-litemap
+      - path: gems/litemap/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v'
         after: '",'
