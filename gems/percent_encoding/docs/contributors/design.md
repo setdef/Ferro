@@ -140,7 +140,7 @@ reference (`src/lib.rs:117`, `:136`, `:142-145`). A Rust caller builds a
 set as a constant, which lives as long as the program. A set a Ruby caller
 builds lives as long as Ruby's garbage collector keeps it, and so does the
 input String, which the iterator borrows too. So the native iterator,
-`Encoding` in `encode.rs`, owns a copy of the input and of the set, in an
+`Owned` in `owned.rs`, owns a copy of the input and of the set, in an
 `Arc`, and lends both to the crate's iterator as `'static`, through one
 `unsafe` block whose `SAFETY` comment says why the borrow can't outlive
 them. ferro-url's iterators hold their bytes the same way. A set is 16

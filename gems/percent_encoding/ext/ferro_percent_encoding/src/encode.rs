@@ -5,23 +5,18 @@
 //! `PercentEncode` iterator they return (`src/lib.rs:99-209`), which the
 //! Ruby `Ferro::PercentEncoding::PercentEncode` Enumerator holds.
 //!
-//! Both functions take the set as `&'static AsciiSet`, and `PercentEncode`
-//! keeps that reference and a borrow of the input (`src/lib.rs:117`,
-//! `:136`, `:142-145`). A Ruby set and a Ruby String live only as long as
-//! Ruby's garbage collector keeps them, so neither is `'static`, and the
-//! gems' clippy.toml refuses `Box::leak`, the way to make one so. So the
-//! iterator travels with a copy of the input and of the set that it alone
-//! owns, in `Encoding`, and borrows them for as long as it lives
-//! (`gems/percent_encoding/docs/contributors/design.md`, "Sets a caller
-//! builds").
+//! Both functions take the set as `&'static AsciiSet`, and the iterator
+//! keeps it and a borrow of the input, so the native iterator owns a copy
+//! of both (`owned.rs`).
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use ferro_magnus_dylib::magnus::{self, function, prelude::*, Error, RModule, RString, Ruby};
 use ferro_percent_encoding_dylib::percent_encoding::{self, AsciiSet, PercentEncode};
 
 use crate::ascii_set::{copy, NativeAsciiSet};
-use crate::{capture, guarded, Panic};
+use crate::guarded;
+use crate::owned::Owned;
 
 /// The input of an encoding: bytes for `percent_encode`, text for
 /// `utf8_percent_encode`.
@@ -37,52 +32,7 @@ struct Source {
 }
 
 /// A `PercentEncode` together with the `Source` it borrows from.
-///
-/// `iter` is declared first, so it is dropped before `source`.
-pub struct Encoding {
-    iter: PercentEncode<'static>,
-    source: Arc<Source>,
-}
-
-impl Encoding {
-    /// The `PercentEncode` that `percent_encode` or `utf8_percent_encode`
-    /// returns for `source`, kept with `source`, or the panic it raised.
-    fn new(source: Source) -> Result<Self, Panic> {
-        let source = Arc::new(source);
-        // SAFETY: `Arc::as_ptr` points at the value inside the `Arc`'s
-        // allocation, which neither moves nor is freed while a strong count
-        // remains (std's `Arc::as_ptr` docs: "The pointer is valid as long
-        // as there are strong counts"). `Encoding` keeps a strong count in
-        // `source` for as long as `iter` exists, and drops `iter` first,
-        // since fields drop in declaration order; a clone of `Encoding`
-        // clones the `Arc` with the iterator. Nothing changes the `Source`:
-        // an `Arc` gives only shared access, and neither the input nor the
-        // `AsciiSet` has interior mutability. The `'static` borrows never
-        // leave `Encoding`: `percent_encode` and `utf8_percent_encode` keep
-        // them in the `PercentEncode` alone (percent-encoding 2.3.2
-        // src/lib.rs:117-145), whose `next` hands out `&str` slices of the
-        // input, and every function here copies a slice into a `String`
-        // before it returns.
-        #[allow(unsafe_code)]
-        let borrowed: &'static Source = unsafe { &*Arc::as_ptr(&source) };
-        let iter = capture(|| match &borrowed.input {
-            Input::Bytes(bytes) => percent_encoding::percent_encode(bytes, &borrowed.set),
-            Input::Text(text) => percent_encoding::utf8_percent_encode(text, &borrowed.set),
-        })?;
-        Ok(Self { iter, source })
-    }
-}
-
-impl Clone for Encoding {
-    /// A copy that shares the source and starts where this one is, as the
-    /// crate's derived `Clone` copies a `PercentEncode`.
-    fn clone(&self) -> Self {
-        Self {
-            iter: self.iter.clone(),
-            source: Arc::clone(&self.source),
-        }
-    }
-}
+type Encoding = Owned<PercentEncode<'static>, Source>;
 
 /// The Ruby `Ferro::PercentEncoding::Native::PercentEncode`, which
 /// `Ferro::PercentEncoding::PercentEncode` holds. The lock is held only
@@ -106,10 +56,15 @@ impl NativePercentEncode {
     }
 }
 
+/// The `PercentEncode` that `percent_encode` or `utf8_percent_encode`
+/// returns for `source`, wrapped.
 fn wrap(ruby: &Ruby, source: Source) -> Result<NativePercentEncode, Error> {
-    Encoding::new(source)
-        .map(|encoding| NativePercentEncode(Mutex::new(encoding)))
-        .map_err(|panic| panic.into_error(ruby))
+    Encoding::new(source, |source| match &source.input {
+        Input::Bytes(bytes) => percent_encoding::percent_encode(bytes, &source.set),
+        Input::Text(text) => percent_encoding::utf8_percent_encode(text, &source.set),
+    })
+    .map(|encoding| NativePercentEncode(Mutex::new(encoding)))
+    .map_err(|panic| panic.into_error(ruby))
 }
 
 /// `Native.percent_encode`: `percent_encode(input, ascii_set)`

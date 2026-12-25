@@ -22,6 +22,7 @@
 
 mod ascii_set;
 mod encode;
+mod owned;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
