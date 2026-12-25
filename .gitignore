@@ -20,9 +20,9 @@
 /gems/time/vendor/time_macros_time*
 
 # The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
-# ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable,
-# ferro-zerofrom, ferro-litemap, and ferro-yoke, as a gem that uses their
-# libraries holds them, each where its own gem does
+# ferro-percent_encoding, ferro-form_urlencoded, ferro-stable_deref_trait,
+# ferro-writeable, ferro-zerofrom, ferro-litemap, and ferro-yoke, as a gem
+# that uses their libraries holds them, each where its own gem does
 # (docs/contributors/design/repository.md, "A gem that depends on another
 # gem").
 /gems/*/ext/ferro_rb_sys_dylib/
@@ -37,6 +37,8 @@
 !/gems/zerofrom/ext/ferro_zerofrom_dylib/
 /gems/*/ext/ferro_percent_encoding_dylib/
 !/gems/percent_encoding/ext/ferro_percent_encoding_dylib/
+/gems/*/ext/ferro_form_urlencoded_dylib/
+!/gems/form_urlencoded/ext/ferro_form_urlencoded_dylib/
 /gems/*/ext/ferro_writeable_dylib/
 !/gems/writeable/ext/ferro_writeable_dylib/
 /gems/*/ext/ferro_litemap_dylib/

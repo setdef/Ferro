@@ -124,6 +124,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/form_urlencoded'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -315,6 +322,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/form_urlencoded'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -368,6 +382,13 @@ packages:
       - path: gems/percent_encoding/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-percent_encoding/v'
         after: '",'
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
+        before: 'ferro-percent_encoding: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/form_urlencoded'
+        before: '      ferro-percent_encoding (= '
+        after: ')'
   - prefix: ferro-rb_sys/
     changelog: gems/rb_sys/CHANGELOG.md
     version-files:
@@ -459,6 +480,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/yoke'
+        before: '      ferro-rb_sys (= '
+        after: ')'
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/form_urlencoded'
         before: '      ferro-rb_sys (= '
         after: ')'
   - prefix: ferro-rfd/
@@ -607,6 +635,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/yoke'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/form_urlencoded'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -846,4 +881,20 @@ packages:
         name: ferro-yoke
       - path: gems/yoke/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v'
+        after: '",'
+  - prefix: ferro-form_urlencoded/
+    changelog: gems/form_urlencoded/CHANGELOG.md
+    version-files:
+      - path: gems/form_urlencoded/lib/ferro/form_urlencoded/version.rb
+        kind: version.rb
+      - path: gems/form_urlencoded/ext/ferro_form_urlencoded/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/form_urlencoded/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_form_urlencoded
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-form_urlencoded
+      - path: gems/form_urlencoded/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-form_urlencoded/v'
         after: '",'

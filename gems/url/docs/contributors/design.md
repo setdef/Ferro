@@ -18,8 +18,10 @@ url 2.5.9, or in form_urlencoded 1.2.3 where they start with `fu:`.
 url re-exports the whole of form_urlencoded (`src/lib.rs:151`), and
 url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
 `query_pairs_mut` a `Serializer`. So form_urlencoded is part of url's
-public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`
-rather than leaving it to a separate gem. url re-exports neither idna
+public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`, from
+a copy of its own. ferro-form_urlencoded carries the crate as a shared
+library for other gems' extensions and binds no item yet (#528 moves
+ferro-url onto it). url re-exports neither idna
 nor percent-encoding, so neither has API here; idna has ferro-idna.
 
 ## How the halves divide the work

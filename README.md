@@ -99,6 +99,11 @@ install the gem, what it runs on, and how to use it.
 - [ferro-time](gems/time/README.rdoc) binds
   [time](https://docs.rs/time): parse, format, and compute dates, times
   of day, UTC offsets, and durations by the time crate's rules.
+- [ferro-form_urlencoded](gems/form_urlencoded/README.rdoc) binds
+  [form_urlencoded](https://docs.rs/form_urlencoded), which parses and
+  writes the `application/x-www-form-urlencoded` syntax of HTML forms and
+  URL query strings: it carries form_urlencoded as one shared library,
+  which Ferro gems can use. It parses nothing from Ruby yet.
 - [ferro-url](gems/url/README.rdoc) binds [url](https://docs.rs/url):
   parse, resolve, change, and serialize URLs by the
   [WHATWG URL Standard](https://url.spec.whatwg.org/), as browsers do.

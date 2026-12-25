@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-form_urlencoded.
+#
+# ferro-form_urlencoded adds one module to it, Ferro::FormUrlencoded.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # form_urlencoded, the Rust crate that parses and writes the
+  # `application/x-www-form-urlencoded` syntax of HTML forms and URL query
+  # strings, as one shared library that Ferro gems in the process can use.
+  #
+  # When each gem holds a copy of form_urlencoded inside it, a process holds
+  # one copy for each gem, and a value of one of its types passes from one
+  # gem's Rust to another's only as plain Ruby data.
+  # ferro-form_urlencoded carries form_urlencoded 1.2.3 as a shared library:
+  # `require "ferro/form_urlencoded"` loads it, after ferro-std,
+  # ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding.
+  #
+  # The gem doesn't bind any item of form_urlencoded yet, so it parses and
+  # writes nothing from Ruby. It is to bind the whole crate.
+  module FormUrlencoded
+    # The version of the gem. The version of form_urlencoded it carries is
+    # in the gemspec's metadata, as `form_urlencoded_version`.
+    VERSION: String
+  end
+end

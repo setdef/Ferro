@@ -19,6 +19,17 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/form_urlencoded
+  specs:
+    ferro-form_urlencoded (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-percent_encoding (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/global_hotkey
   specs:
     ferro-global_hotkey (0.11.5)
@@ -290,6 +301,7 @@ DEPENDENCIES
   ferro-arboard!
   ferro-bytes!
   ferro-dirs!
+  ferro-form_urlencoded!
   ferro-global_hotkey!
   ferro-idna!
   ferro-kdl!
@@ -329,6 +341,7 @@ CHECKSUMS
   ferro-arboard (0.8.4)
   ferro-bytes (0.1.0)
   ferro-dirs (0.1.1)
+  ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.11.5)
   ferro-idna (0.5.1)
   ferro-kdl (0.6.1)

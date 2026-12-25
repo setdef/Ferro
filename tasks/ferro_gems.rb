@@ -535,6 +535,33 @@ FERRO_GEMS = [
       puts "ferro-percent_encoding \#{Ferro::PercentEncoding::VERSION} loads percent-encoding, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "form_urlencoded",
+    name: "ferro-form_urlencoded",
+    crate: "ext/ferro_form_urlencoded",
+    extension: "lib/ferro/form_urlencoded/ferro_form_urlencoded",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::FormUrlencoded",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/form_urlencoded"; print "any"),
+    needs: %w[std rb_sys bytes magnus percent_encoding],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/form_urlencoded/docs/contributors/design.md, "A gem that uses
+    # ferro-form_urlencoded").
+    library_crates: { "ext/ferro_form_urlencoded_dylib" => "ext/ferro_form_urlencoded_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/form_urlencoded"
+      # The extension loads only with the shared library of form_urlencoded
+      # beside it (gems/form_urlencoded/test/test_linking.rb), so the package
+      # carries the library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_form_urlencoded.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_form_urlencoded_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of form_urlencoded beside \#{extension}" unless dylib
+      puts "ferro-form_urlencoded \#{Ferro::FormUrlencoded::VERSION} loads form_urlencoded, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "stable_deref_trait",
     name: "ferro-stable_deref_trait",
     crate: "ext/ferro_stable_deref_trait",
