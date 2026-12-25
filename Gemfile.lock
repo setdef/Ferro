@@ -36,6 +36,23 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/icu_collections
+  specs:
+    ferro-icu_collections (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-potential_utf (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-stable_deref_trait (= 0.1.0)
+      ferro-std (= 0.1.0)
+      ferro-utf8_iter (= 0.1.0)
+      ferro-writeable (= 0.1.0)
+      ferro-yoke (= 0.1.0)
+      ferro-zerofrom (= 0.1.0)
+      ferro-zerovec (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/icu_locale_core
   specs:
     ferro-icu_locale_core (0.1.0)
@@ -407,6 +424,7 @@ DEPENDENCIES
   ferro-dirs!
   ferro-form_urlencoded!
   ferro-global_hotkey!
+  ferro-icu_collections!
   ferro-icu_locale_core!
   ferro-icu_properties_data!
   ferro-idna!
@@ -455,6 +473,7 @@ CHECKSUMS
   ferro-dirs (0.1.1)
   ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.11.5)
+  ferro-icu_collections (0.1.0)
   ferro-icu_locale_core (0.1.0)
   ferro-icu_properties_data (0.1.0)
   ferro-idna (0.5.1)

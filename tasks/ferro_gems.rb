@@ -890,6 +890,31 @@ FERRO_GEMS = [
       puts "ferro-icu_locale_core \#{Ferro::IcuLocaleCore::VERSION} loads icu_locale_core's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "icu_collections",
+    name: "ferro-icu_collections",
+    crate: "ext/ferro_icu_collections",
+    extension: "lib/ferro/icu_collections/ferro_icu_collections",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::IcuCollections",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/icu_collections"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec writeable potential_utf utf8_iter],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/icu_collections/docs/contributors/design.md, "A gem that uses ferro-icu_collections").
+    library_crates: { "ext/ferro_icu_collections_dylib" => "ext/ferro_icu_collections_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/icu_collections"
+      # Loading the extension loaded icu_collections's library from beside it, or the
+      # require above would have failed (gems/icu_collections/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_icu_collections.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_icu_collections_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of icu_collections beside \#{extension}" unless dylib
+      puts "ferro-icu_collections \#{Ferro::IcuCollections::VERSION} loads icu_collections's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

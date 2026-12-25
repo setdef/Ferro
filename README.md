@@ -170,6 +170,12 @@ install the gem, what it runs on, and how to use it.
   [zerotrie](https://docs.rs/zerotrie), whose tries map byte strings to
   numbers: it carries zerotrie as a shared library, which Ferro gems build
   against. You can't make or read a trie from Ruby with it yet.
+- [ferro-icu_collections](gems/icu_collections/README.rdoc) binds
+  [icu_collections](https://docs.rs/icu_collections), ICU4X's sets of
+  Unicode code points, and tries that map code points and sequences of
+  16-bit units to values: it carries icu_collections as a shared library,
+  which Ferro gems build against. You can't make or read a set or trie from
+  Ruby with it yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.

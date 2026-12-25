@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+module Ferro
+  module IcuCollections
+    # What the extension defines: nothing yet, since the gem doesn't bind any
+    # item of icu_collections yet.
+    module Native
+    end
+  end
+end
