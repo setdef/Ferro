@@ -17,7 +17,7 @@ ferro-percent_encoding binds percent-encoding 2.3.2, the
 text and bytes, and carries it as one shared library, which it loads into
 your Ruby process when you require it. From Ruby, you percent encode text
 or bytes with a set of ASCII characters you build for where the text
-goes, as the crate does. The crate's decoding isn't bound yet.
+goes, as the crate does, and decode them again.
 
 Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust
 crates inside Ruby, and more than one of those crates uses
@@ -35,9 +35,7 @@ some characters stand for something, with the set that place calls for;
 for Ferro gems, whose extensions use percent-encoding as a shared library
 and need ferro-percent_encoding loaded first; and for the apps that
 install them. Ruby's standard library encodes with fixed sets, as
-<tt>URI.encode_uri_component</tt> does, and decodes with
-<tt>URI.decode_uri_component</tt>, which you use to decode until this gem
-binds the crate's decoding.
+<tt>URI.encode_uri_component</tt> does.
 
 ferro-percent_encoding runs on four gems that carry what it uses the same
 way, and loads all four first:
@@ -210,6 +208,32 @@ Both return a +PercentEncode+, an Enumerator of the encoding's pieces,
 which you can write out one at a time; +to_s+ joins them. A set is frozen,
 so you can keep one in a constant and share it between Ractors.
 
+=== Decode it again
+
++percent_decode_str+ decodes each <tt>%</tt> escape, and
++decode_utf8+ returns the text:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/percent_encoding"
+
+  Ferro::PercentEncoding.percent_decode_str("foo%20%3Cbar%3E").decode_utf8
+  # => "foo <bar>"
+
+--
+SPDX-SnippetEnd
+++
+
++decode_utf8+ raises <tt>Encoding::InvalidByteSequenceError</tt> when the
+decoded bytes aren't UTF-8; +decode_utf8_lossy+ puts U+FFFD in their
+place instead, and +to_s+ returns the bytes as a binary String. Taking
+the text with either +decode_utf8+ method uses the decoding up, as the
+crate's methods do, so call it once and keep what it returns.
+
 === Load it before an extension that uses it
 
 Loading ferro-percent_encoding puts the shared library of
@@ -264,8 +288,9 @@ page.
   the functions that do it, and says which percent-encoding the gem
   carries.
 - Ferro::PercentEncoding::AsciiSet is the set of characters to encode,
-  and Ferro::PercentEncoding::PercentEncode what the encoding functions
-  return.
+  Ferro::PercentEncoding::PercentEncode what the encoding functions
+  return, and Ferro::PercentEncoding::PercentDecode what the decoding
+  functions return.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The
   {documentation of percent-encoding}[https://docs.rs/percent-encoding/2.3.2/percent_encoding/]

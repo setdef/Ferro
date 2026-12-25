@@ -8,5 +8,9 @@ module Ferro
       # The crate's iterator, for #== on another PercentEncode.
       def native: () -> Native::PercentEncode
     end
+
+    class PercentDecode
+      def initialize: (Native::PercentDecode native) -> void
+    end
   end
 end

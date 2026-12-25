@@ -125,10 +125,10 @@ Ruby holds the public API, and the extension a private `Native` module of
 functions, one for each call into the crate. `AsciiSet` is the wrapped
 type itself, made only by the functions that build a set, and frozen as
 each is made: no method of the crate's changes a set, so a set is a value
-that Ractors share. `PercentEncode` is an Enumerator that holds a native
-`Native::PercentEncode`, as ferro-url's iterators hold theirs
+that Ractors share. `PercentEncode` and `PercentDecode` are Enumerators
+that each hold a native iterator, as ferro-url's iterators hold theirs
 ([`gems/url/docs/contributors/design.md`](../../../url/docs/contributors/design.md)).
-Its `peek` reads a copy of the crate's iterator, which is `Clone`, so the
+Each one's `peek` reads a copy of the crate's iterator, which is `Clone`, so the
 Ruby object holds nothing but the native iterator and the copy of it that
 `rewind` starts again from, taken when it was made.
 
@@ -143,7 +143,8 @@ input String, which the iterator borrows too. So the native iterator,
 `Owned` in `owned.rs`, owns a copy of the input and of the set, in an
 `Arc`, and lends both to the crate's iterator as `'static`, through one
 `unsafe` block whose `SAFETY` comment says why the borrow can't outlive
-them. ferro-url's iterators hold their bytes the same way. A set is 16
+them. ferro-url's iterators hold their bytes the same way, and so does
+`PercentDecode`, with its input alone. A set is 16
 bytes, and the crate's type has no `Clone`, so the copy is the union with
 `AsciiSet::EMPTY`, a new set the crate makes with the same bytes.
 
@@ -191,17 +192,31 @@ runs under `catch_unwind` too, and a panic there raises `RuntimeError`, as
 
 The extension is Ractor-safe: the crate's only state is its constant
 tables. A set is frozen and wrapped with magnus's `frozen_shareable`, so
-Ractors share it. A `PercentEncode` is `Send` and `Clone`, so another
-Ractor should get a copy of it; Ruby 4.0 can't copy an Enumerator, and Ruby
-4.1 refuses the native object it holds, since that object has no
-`_dump_data` and `_load_data`, so both refuse it.
+Ractors share it. A `PercentEncode` or `PercentDecode` is `Send` and
+`Clone`, so another Ractor should get a copy of it; Ruby 4.0 can't copy
+an Enumerator, and Ruby 4.1 refuses the native object it holds, since that
+object has no `_dump_data` and `_load_data`, so both refuse it.
+
+## Methods that use a decoding up
+
+`PercentDecode::decode_utf8` and `decode_utf8_lossy` take the iterator by
+value (`src/lib.rs:308-332`), so the Ruby methods use it up, as the
+translation table's consumed-value row has it, and later calls raise
+`IOError`, as ferro-url's `Url#into_string` and ferro-kdl's builders do.
+The native layer runs each on a copy of the crate's iterator, so the
+`From` that `to_s` binds can read the same bytes without using anything
+up. `decode_utf8`'s `Utf8Error` is an error of Rust's standard library,
+so it raises the class Ruby raises for bytes that aren't valid in their
+encoding, `Encoding::InvalidByteSequenceError`, with Rust's text. Ruby
+also raises `ArgumentError` for such bytes, from a regular expression's
+match; transcoding is the failure decoding as UTF-8 stands for. The
+error's `valid_up_to` and `error_len` are in its text, not in methods,
+since the class is Ruby's.
 
 ## What it doesn't do
 
-- It doesn't bind the crate's decoding yet: `percent_decode`,
-  `percent_decode_str`, and `PercentDecode`.
-- It doesn't copy a `PercentEncode` to another Ractor on Ruby 4.1, as the
-  translation table's `Send` row asks.
+- It doesn't copy a `PercentEncode` or `PercentDecode` to another Ractor
+  on Ruby 4.1, as the translation table's `Send` row asks.
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.

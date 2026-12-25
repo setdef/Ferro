@@ -25,8 +25,23 @@ module Ferro
       def self.percent_encode_equal: (PercentEncode left, PercentEncode right) -> bool
       def self.percent_encode_clone: (PercentEncode encode) -> PercentEncode
 
+      def self.percent_decode: (String input) -> PercentDecode
+      def self.percent_decode_str: (String input) -> PercentDecode
+      def self.percent_decode_next: (PercentDecode decode) -> Integer?
+      def self.percent_decode_peek: (PercentDecode decode) -> Integer?
+      def self.percent_decode_size_hint: (PercentDecode decode) -> [Integer, Integer?]
+      def self.percent_decode_debug: (PercentDecode decode) -> String
+      def self.percent_decode_clone: (PercentDecode decode) -> PercentDecode
+      def self.percent_decode_bytes: (PercentDecode decode) -> String
+      def self.percent_decode_utf8: (PercentDecode decode) -> String
+      def self.percent_decode_utf8_lossy: (PercentDecode decode) -> String
+
       # The crate's PercentEncode, with the input and the set it borrows.
       class PercentEncode
+      end
+
+      # The crate's PercentDecode, with the input it borrows.
+      class PercentDecode
       end
     end
   end

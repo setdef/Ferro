@@ -1,0 +1,150 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+
+#--
+# SPDX-SnippetBegin
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+# SPDX-SnippetComment: Tests and examples ported from percent-encoding
+#   2.3.2 src/lib.rs:232-238, :421-480
+#++
+
+# percent-encoding's percent_decode and percent_decode_str, with the
+# crate's own tests and examples.
+class TestPercentDecode < Minitest::Test
+  PE = Ferro::PercentEncoding
+
+  def test_percent_decode
+    assert_equal "foo bar?", PE.percent_decode("foo%20bar%3f").decode_utf8
+  end
+
+  def test_percent_decode_str
+    assert_equal "foo bar?", PE.percent_decode_str("foo%20bar%3f").decode_utf8
+  end
+
+  def test_percent_decode_collect
+    assert_equal "foo bar?".bytes, PE.percent_decode("foo%20bar%3f").to_a
+  end
+
+  def test_percent_decode_cow
+    assert_equal "foo bar?".b, PE.percent_decode("foo%20bar%3f").to_s
+    assert_equal "foo bar?".b, PE.percent_decode("foo bar?").to_s
+  end
+
+  # The crate's test reads the Utf8Error's valid_up_to, 1, and error_len,
+  # Some(1), which its Display text gives.
+  def test_percent_decode_invalid_utf8
+    error = assert_raises(Encoding::InvalidByteSequenceError) { PE.percent_decode("%00%9F%92%96").decode_utf8 }
+    assert_equal "invalid utf-8 sequence of 1 bytes from index 1", error.message
+  end
+
+  def test_percent_decode_utf8_lossy
+    assert_equal "💖", PE.percent_decode("%F0%9F%92%96").decode_utf8_lossy
+  end
+
+  def test_percent_decode_utf8_lossy_invalid_utf8
+    assert_equal "\u0000\uFFFD\uFFFD\uFFFD", PE.percent_decode("%00%9F%92%96").decode_utf8_lossy
+  end
+end
+
+#--
+# SPDX-SnippetEnd
+#++
+
+# What the gem adds around the crate's iterator: Enumerator's protocol, the
+# input it copies, the methods that use it up, and Ruby's copies.
+class TestPercentDecodeInRuby < Minitest::Test
+  include PercentEncodingSuite
+
+  PE = Ferro::PercentEncoding
+
+  def test_next_peek_size_hint_and_debug
+    bytes = PE.percent_decode("%41b%")
+
+    assert_equal [2, 5], bytes.size_hint
+    assert_equal "PercentDecode { bytes: Iter([37, 52, 49, 98, 37]) }", bytes.debug
+    assert_equal 0x41, bytes.next
+    assert_equal "b".ord, bytes.peek
+    assert_equal ["b".ord], bytes.peek_values
+    assert_equal "b%".b, bytes.to_s
+    assert_equal ["b".ord, "%".ord], bytes.to_a
+    assert_raises(StopIteration) { bytes.next }
+    assert_equal [0, 0], bytes.size_hint
+    assert_equal [0x41], bytes.rewind.next_values
+  end
+
+  def test_decoding_reads_bytes_as_they_are_and_text_as_utf8
+    assert_equal "\xE9".b, PE.percent_decode("%E9").to_s
+    assert_equal Encoding::BINARY, PE.percent_decode("a").to_s.encoding
+    assert_equal "é", PE.percent_decode_str("é".encode("ISO-8859-1")).decode_utf8
+    assert_equal Encoding::UTF_8, PE.percent_decode("a").decode_utf8.encoding
+  end
+
+  def test_the_iterator_reads_a_copy_of_its_input
+    input = +"a%20b"
+    bytes = PE.percent_decode(input)
+    input.replace("zzz")
+    GC.start
+
+    assert_equal "a b".b, bytes.to_s
+  end
+
+  def test_decode_utf8_uses_the_iterator_up
+    bytes = PE.percent_decode("a%20b")
+    bytes.next
+
+    assert_equal " b", bytes.decode_utf8
+    error = assert_raises(IOError) { bytes.next }
+    assert_equal "Ferro::PercentEncoding::PercentDecode consumed by decode_utf8", error.message
+    assert_raises(IOError) { bytes.to_s }
+    assert_raises(IOError) { bytes.decode_utf8_lossy }
+    assert_raises(IOError) { bytes.dup }
+
+    lossy = PE.percent_decode("a")
+    lossy.decode_utf8_lossy
+    assert_raises(IOError) { lossy.size_hint }
+  end
+
+  def test_a_frozen_iterator_is_not_used_up_and_refuses_to_move
+    bytes = PE.percent_decode("a%20b").freeze
+
+    assert_equal "a b", bytes.decode_utf8
+    assert_equal "a b", bytes.decode_utf8_lossy
+    assert_equal "a".ord, bytes.peek
+    assert_raises(FrozenError) { bytes.next }
+    assert_raises(FrozenError) { bytes.to_a }
+    assert_raises(FrozenError) { bytes.rewind }
+  end
+
+  def test_a_copy_moves_on_its_own
+    bytes = PE.percent_decode("ab")
+    copy = bytes.dup
+
+    assert_equal "a".ord, copy.next
+    assert_equal "a".ord, bytes.next
+    refute_equal bytes, copy
+  end
+
+  def test_wrong_arguments_raise_type_error
+    assert_raises(TypeError) { PE.percent_decode(nil) }
+    assert_raises(TypeError) { PE.percent_decode_str(1) }
+    assert_raises(EncodingError) { PE.percent_decode_str("\xFF".dup.force_encoding("UTF-8")) }
+    assert_raises(NoMethodError) { PE::PercentDecode.new }
+  end
+
+  def test_another_ractor_decodes
+    printed, errors, status = in_child(<<~RUBY)
+      require "ferro/percent_encoding"
+      print Ractor.new { Ferro::PercentEncoding.percent_decode_str("a%20b").decode_utf8 }.value
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal "a b", printed
+  end
+end

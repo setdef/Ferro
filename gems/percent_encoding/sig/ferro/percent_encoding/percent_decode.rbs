@@ -1,0 +1,208 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module PercentEncoding
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+    # SPDX-SnippetComment: PercentDecode's docs from percent-encoding 2.3.2
+    #   src/lib.rs:211-365
+    #++
+
+    # What PercentEncoding.percent_decode and
+    # PercentEncoding.percent_decode_str return: an Enumerator of the
+    # decoded bytes, each an Integer.
+    #
+    # Most callers want the decoded text, which #decode_utf8 returns, or
+    # #decode_utf8_lossy where the bytes may not be UTF-8. #to_s returns the
+    # decoded bytes as a binary String, for input that isn't text. Each `%`
+    # followed by two hexadecimal digits decodes to the byte they stand
+    # for; any other byte, a `%` without two digits after it included,
+    # stays as it is.
+    #
+    # It is an Enumerator, with `peek` and `rewind`, and #next raises
+    # `StopIteration` at the end. #next moves it, and so does a walk with
+    # `each`, `to_a`, or any other Enumerable method, which yields the bytes
+    # that remain and leaves it at the end, as a Rust `for` loop takes this
+    # iterator. #rewind starts again from the first byte. #to_s, #size_hint,
+    # #peek, and #debug describe the iterator where it stands, and change
+    # nothing.
+    #
+    # #decode_utf8 and #decode_utf8_lossy use it up, as the crate's methods
+    # take the iterator by value: afterward every method raises `IOError`,
+    # as a closed IO does, and so do `dup` and `clone`. A frozen one is not
+    # used up, and raises `FrozenError` from #next, #rewind, and a walk,
+    # which move it. `dup` and `clone` copy it where it stands, as the
+    # crate's `Clone` does, and each moves without the other. `==`, `eql?`,
+    # and `hash` are Ruby's, by identity, since the crate's type has no
+    # `PartialEq`. Sending one to another Ractor raises: `TypeError` on
+    # Ruby 4.0, which can't copy an Enumerator, and `Ractor::Error` on Ruby
+    # 4.1.
+    #
+    # It reads a copy of the input taken when it was made, so a later change
+    # to the String does not reach it.
+    #
+    # Mirrors the crate's `PercentDecode`
+    # ([src/lib.rs:246-333](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#246-333)).
+    #
+    # ### Examples
+    #
+    #     Ferro::PercentEncoding.percent_decode("foo%20bar%3f").decode_utf8 # => "foo bar?"
+    #
+    #     bytes = Ferro::PercentEncoding.percent_decode("%41b")
+    #     bytes.next # => 65
+    #     bytes.to_s # => "b"
+    #     bytes.to_a # => [98]
+    #
+    # A decoding is used up once you take its text:
+    #
+    #     decoded = Ferro::PercentEncoding.percent_decode("a%20b")
+    #     decoded.decode_utf8 # => "a b"
+    #     # Wrong: decode_utf8 used the iterator up.
+    #     decoded.decode_utf8
+    #     # raises IOError: Ferro::PercentEncoding::PercentDecode consumed by decode_utf8
+    class PercentDecode < Enumerator[Integer, nil]
+      @start: Native::PercentDecode
+      @native: Native::PercentDecode
+      @consumed_by: String?
+
+      # Makes the Enumerator. Use PercentEncoding.percent_decode or
+      # PercentEncoding.percent_decode_str.
+      private def self.new: (Native::PercentDecode native) -> instance
+
+      # The next decoded byte, which moves the iterator past it, or
+      # `StopIteration` at the end. Mirrors `PercentDecode`'s
+      # `Iterator::next`
+      # ([src/lib.rs:260-271](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#260-271)),
+      # which returns `None` there.
+      #
+      # ### Example
+      #
+      #     bytes = Ferro::PercentEncoding.percent_decode("%41b")
+      #     bytes.next # => 65
+      #     bytes.next # => 98
+      def next: () -> Integer
+
+      # The byte #next would return, which stays to come, or
+      # `StopIteration` at the end, as Enumerator#peek does.
+      #
+      # ### Example
+      #
+      #     bytes = Ferro::PercentEncoding.percent_decode("%41")
+      #     bytes.peek # => 65
+      #     bytes.next # => 65
+      def peek: () -> Integer
+
+      # #next, in an Array, as Enumerator#next_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_decode("a").next_values # => [97]
+      def next_values: () -> [Integer]
+
+      # #peek, in an Array, as Enumerator#peek_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_decode("a").peek_values # => [97]
+      def peek_values: () -> [Integer]
+
+      # Starts again from the first byte, and returns `self`. A Rust caller
+      # calls the crate's function again for that.
+      #
+      # ### Example
+      #
+      #     bytes = Ferro::PercentEncoding.percent_decode("ab")
+      #     bytes.to_a # => [97, 98]
+      #     bytes.rewind.next # => 97
+      def rewind: () -> self
+
+      # The bounds on the number of bytes that remain, as `[lower, upper]`:
+      # at least a third of the input bytes left, rounded up, and at most
+      # all of them. These are Rust's `Iterator::size_hint`, an estimate a
+      # caller may use to reserve room, never a count. Mirrors
+      # `PercentDecode`'s `Iterator::size_hint`
+      # ([src/lib.rs:273-276](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#273-276)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_decode("%41b%").size_hint # => [2, 5]
+      def size_hint: () -> [Integer, Integer?]
+
+      # The bytes that remain, decoded, as a binary String. It moves
+      # nothing. Mirrors the crate's `From<PercentDecode> for Cow<[u8]>`
+      # ([src/lib.rs:279-287](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#279-287)),
+      # which takes the iterator by value in Rust; `to_s` leaves it as it
+      # was.
+      #
+      # ### Examples
+      #
+      #     Ferro::PercentEncoding.percent_decode("foo%20bar%3f").to_s # => "foo bar?"
+      #     Ferro::PercentEncoding.percent_decode("%E9").to_s # => "\xE9"
+      def to_s: () -> String
+
+      # The bytes that remain, decoded, as a UTF-8 String, which uses the
+      # iterator up. Bytes that are not well-formed UTF-8 raise
+      # `Encoding::InvalidByteSequenceError`, with the text of Rust's
+      # `Utf8Error`, such as "invalid utf-8 sequence of 1 bytes from index
+      # 1", which says how many bytes from the start are valid; Ruby raises
+      # that class for bytes not valid in their encoding. Mirrors the
+      # crate's `PercentDecode::decode_utf8`
+      # ([src/lib.rs:308-323](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#308-323)).
+      #
+      # ### Examples
+      #
+      #     Ferro::PercentEncoding.percent_decode("foo%20bar%3f").decode_utf8 # => "foo bar?"
+      #     Ferro::PercentEncoding.percent_decode("%00%9F%92%96").decode_utf8
+      #     # raises Encoding::InvalidByteSequenceError: invalid utf-8 sequence of 1 bytes from index 1
+      def decode_utf8: () -> String
+
+      # The bytes that remain, decoded, as a UTF-8 String in which each
+      # sequence that is not well-formed UTF-8 becomes U+FFFD, the
+      # replacement character, which uses the iterator up. Mirrors the
+      # crate's `PercentDecode::decode_utf8_lossy`
+      # ([src/lib.rs:325-332](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#325-332)).
+      #
+      # ### Examples
+      #
+      #     Ferro::PercentEncoding.percent_decode("%F0%9F%92%96").decode_utf8_lossy # => "💖"
+      #     Ferro::PercentEncoding.percent_decode("%00%9F%92%96").decode_utf8_lossy # => "\u0000\uFFFD\uFFFD\uFFFD"
+      def decode_utf8_lossy: () -> String
+
+      # The crate's `Debug` text for the iterator where it stands: the input
+      # bytes left to decode, as Rust's `{:?}` formatting prints them,
+      # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
+      # derived `Debug`
+      # ([src/lib.rs:247](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#247)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_decode("%41").debug # => "PercentDecode { bytes: Iter([37, 52, 49]) }"
+      def debug: () -> String
+
+      # Yields to `bytes` each byte that remains, for `each`.
+      private def walk: (Enumerator::Yielder bytes) -> nil
+
+      # Uses the iterator up, unless it is frozen, once the block answers,
+      # and answers what the block answers. `method` is the name of the
+      # method that uses it up, for the message of later calls.
+      private def consume: [T] (String method) { () -> T } -> T
+
+      # Raises `IOError` when a method used the iterator up.
+      private def unconsumed!: () -> void
+
+      # Raises `IOError` when the iterator is used up, and `FrozenError`
+      # when it is frozen.
+      private def modifiable!: () -> void
+
+      # Copies the crate's iterator where it stands, as its `Clone` does.
+      private def initialize_copy: (PercentDecode source) -> void
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

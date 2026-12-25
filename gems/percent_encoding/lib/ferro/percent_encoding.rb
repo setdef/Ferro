@@ -35,6 +35,7 @@ end
 require "ferro/percent_encoding/ferro_percent_encoding"
 require_relative "percent_encoding/ascii_set"
 require_relative "percent_encoding/percent_encode"
+require_relative "percent_encoding/percent_decode"
 
 module Ferro
   module PercentEncoding
@@ -50,6 +51,14 @@ module Ferro
 
     def self.utf8_percent_encode(input, ascii_set)
       PercentEncode.__send__(:new, Native.utf8_percent_encode(input, ascii_set))
+    end
+
+    def self.percent_decode(input)
+      PercentDecode.__send__(:new, Native.percent_decode(input))
+    end
+
+    def self.percent_decode_str(input)
+      PercentDecode.__send__(:new, Native.percent_decode_str(input))
     end
   end
 end

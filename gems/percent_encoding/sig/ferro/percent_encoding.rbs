@@ -12,11 +12,12 @@ module Ferro
   # SPDX-License-Identifier: MIT OR Apache-2.0
   # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
   # SPDX-SnippetComment: The crate's docs from percent-encoding 2.3.2
-  #   src/lib.rs:9-38, :60-138, and src/ascii_set.rs:102-136
+  #   src/lib.rs:9-38, :60-138, :211-244, and src/ascii_set.rs:102-136
   #++
 
-  # percent-encoding 2.3.2, the Rust crate that percent encodes text and
-  # bytes, as one shared library that Ferro gems in the process use.
+  # percent-encoding 2.3.2, the Rust crate that percent encodes and decodes
+  # text and bytes, as one shared library that Ferro gems in the process
+  # use.
   #
   # URLs use special characters to mark the parts of a request: a `?` ends
   # a path and starts a query string. For such a character to stand for
@@ -34,9 +35,9 @@ module Ferro
   # relevant specifications, and define their own set", with AsciiSet#add
   # on a set it defines.
   #
-  # The gem doesn't bind the crate's decoding yet: `percent_decode` and
-  # `percent_decode_str` are still to come. Ruby's `URI.decode_uri_component`
-  # decodes in the meantime.
+  # PercentEncoding.percent_decode and PercentEncoding.percent_decode_str
+  # decode: each `%` followed by two hexadecimal digits becomes the byte
+  # they stand for.
   #
   # When each gem holds a copy of percent-encoding inside it, a process
   # holds one copy for each gem. ferro-percent_encoding carries the crate as
@@ -53,8 +54,11 @@ module Ferro
   # `TypeError` for an argument of the wrong class, `RangeError` for an
   # Integer no byte holds, and `IndexError` for a byte past ASCII that
   # AsciiSet#add or AsciiSet#remove takes, where the crate would panic.
-  # PercentEncoding.utf8_percent_encode raises `EncodingError` for a String
-  # that isn't valid in its encoding. Any other panic in the crate raises `RuntimeError`, as
+  # PercentEncoding.utf8_percent_encode and
+  # PercentEncoding.percent_decode_str raise `EncodingError` for a String
+  # that isn't valid in its encoding, and PercentDecode#decode_utf8 raises
+  # `Encoding::InvalidByteSequenceError` for decoded bytes that are not
+  # UTF-8. A PercentDecode that a method used up raises `IOError`. Any other panic in the crate raises `RuntimeError`, as
   # "percent-encoding panicked: <message>".
   #
   # ### Examples
@@ -164,6 +168,47 @@ module Ferro
     #     Ferro::PercentEncoding.utf8_percent_encode("foo bar?", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s # => "foo%20bar%3F"
     #     Ferro::PercentEncoding.utf8_percent_encode("é".encode("ISO-8859-1"), Ferro::PercentEncoding::AsciiSet::EMPTY).to_s # => "%C3%A9"
     def self.utf8_percent_encode: (String input, AsciiSet ascii_set) -> PercentEncode
+
+    # The percent decoding of `input`'s bytes: each `%` followed by two
+    # hexadecimal digits, in either case, decodes to the byte they stand
+    # for, and every other byte stays as it is. It returns a PercentDecode,
+    # an Enumerator of the decoded bytes, whose PercentDecode#decode_utf8
+    # returns them as text. This is the WHATWG URL Standard's [percent
+    # decode](https://url.spec.whatwg.org/#percent-decode). Mirrors the
+    # crate's `percent_decode`
+    # ([src/lib.rs:221-244](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#221-244)).
+    #
+    # It reads the String's bytes as they are, whatever its encoding, and
+    # copies them once, in time and memory in proportion to the input's
+    # length, with Ruby's global VM lock held.
+    #
+    # input
+    # :   String, read as bytes, or an object that responds to `to_str`.
+    #     `nil` and other objects raise `TypeError`.
+    #
+    # ### Examples
+    #
+    #     Ferro::PercentEncoding.percent_decode("foo%20bar%3f").decode_utf8 # => "foo bar?"
+    #     Ferro::PercentEncoding.percent_decode("100%").to_s # => "100%"
+    def self.percent_decode: (String input) -> PercentDecode
+
+    # The percent decoding of `input`'s UTF-8 text, as percent_decode
+    # decodes bytes. This is the WHATWG URL Standard's [string percent
+    # decode](https://url.spec.whatwg.org/#string-percent-decode). Mirrors
+    # the crate's `percent_decode_str`
+    # ([src/lib.rs:211-219](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#211-219)).
+    #
+    # The crate takes a Rust `&str`, which is always UTF-8. A String in
+    # another encoding is converted to UTF-8 first, and a String that isn't
+    # valid in its encoding raises `EncodingError`.
+    #
+    # input
+    # :   String. `nil` and other objects raise `TypeError`.
+    #
+    # ### Example
+    #
+    #     Ferro::PercentEncoding.percent_decode_str("foo%20bar%3f").decode_utf8 # => "foo bar?"
+    def self.percent_decode_str: (String input) -> PercentDecode
   end
 
   #--

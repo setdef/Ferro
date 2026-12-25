@@ -15,12 +15,13 @@
 //! Ruby owns the public API (`lib/ferro/percent_encoding`). The functions
 //! here live on `Ferro::PercentEncoding::Native`, a private module, and
 //! `Ferro::PercentEncoding::AsciiSet` wraps the crate's `AsciiSet`
-//! (`ascii_set.rs`), and `Native::PercentEncode` its `PercentEncode`
-//! (`encode.rs`). A panic never reaches magnus, which would turn it
+//! (`ascii_set.rs`), and `Native::PercentEncode` and
+//! `Native::PercentDecode` its iterators (`encode.rs`, `decode.rs`). A panic never reaches magnus, which would turn it
 //! into Ruby's uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-307`):
 //! every call into the crate runs under `catch_unwind`.
 
 mod ascii_set;
+mod decode;
 mod encode;
 mod owned;
 
@@ -86,8 +87,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // shareable. percent-encoding has no state of its own beyond constant
     // tables (src/lib.rs:74-91, src/ascii_set.rs:107-170). An AsciiSet is a
     // set no method changes, frozen as it is made, so sharing it is sound.
-    // A PercentEncode sits behind a Mutex and is never shared, since Ruby
-    // shares no typed object without the frozen_shareable flag. Every other value a function touches is an
+    // A PercentEncode or PercentDecode sits behind a Mutex and is never
+    // shared, since Ruby shares no typed object without the
+    // frozen_shareable flag. Every other value a function touches is an
     // argument, which Ruby guarantees is the calling Ractor's own or
     // shareable. `rb_ext_ractor_safe` takes a plain flag, called from
     // Init_ as the same appendix asks.
@@ -103,6 +105,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("percent_encode_byte", function!(percent_encode_byte, 1))?;
     ascii_set::define(ruby, gem, native)?;
     encode::define(ruby, native)?;
+    decode::define(ruby, native)?;
 
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;
@@ -112,6 +115,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // (docs/contributors/design/translation.md, "Ractors").
     let _ = <ascii_set::NativeAsciiSet as magnus::TypedData>::class(ruby);
     let _ = <encode::NativePercentEncode as magnus::TypedData>::class(ruby);
+    let _ = <decode::NativePercentDecode as magnus::TypedData>::class(ruby);
     Ok(())
 }
 

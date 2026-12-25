@@ -20,7 +20,7 @@ Gem::Specification.new do |spec|
     percent encodes and decodes text and bytes, and carries it as a shared
     library, so Ferro gems a Ruby process loads can run on one copy of it.
     It percent encodes text and bytes with a set of ASCII characters the
-    caller builds; the crate's decoding is not bound yet.
+    caller builds, and decodes them.
   DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/percent_encoding"
