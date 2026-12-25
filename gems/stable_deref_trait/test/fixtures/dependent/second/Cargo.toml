@@ -17,5 +17,5 @@ test = false
 doctest = false
 
 [dependencies]
-ferro_stable_deref_trait_dylib = { path = "../vendor/ferro_stable_deref_trait_dylib" }
+ferro_stable_deref_trait_dylib = { path = "../ext/ferro_stable_deref_trait_dylib" }
 stable_deref_trait = { version = "=1.2.1", default-features = false }

@@ -109,9 +109,11 @@ Another gem's Rust uses this library when its build matches the library's.
 `test/test_sharing.rb` builds it and loads it with ferro-zerofrom and
 without it. Such a gem:
 
-- holds `ferro_zerofrom_dylib` at `vendor/ferro_zerofrom_dylib`, copied
-  from the ferro-zerofrom it requires with ferro-rb_sys's
-  `FerroRbSysLibraryCrate`;
+- holds `ferro_zerofrom_dylib` at `ext/ferro_zerofrom_dylib`, the path it
+  has here
+  ([`repository.md`](../../../../docs/contributors/design/repository.md),
+  "A gem that depends on another gem"), copied from the ferro-zerofrom it
+  requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
 - depends on `ferro_zerofrom_dylib` and refers to it in its code, since
   rustc links a crate only where code refers to it;
 - asks zerofrom for no feature the library lacks;

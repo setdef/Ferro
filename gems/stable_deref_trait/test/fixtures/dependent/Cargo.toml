@@ -32,7 +32,7 @@ doctest = false
 ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
-ferro_stable_deref_trait_dylib = { path = "vendor/ferro_stable_deref_trait_dylib" }
+ferro_stable_deref_trait_dylib = { path = "ext/ferro_stable_deref_trait_dylib" }
 first = { path = "first" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"

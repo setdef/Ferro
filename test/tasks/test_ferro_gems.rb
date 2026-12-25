@@ -137,6 +137,16 @@ class TestFerroGems < Minitest::Test
       ["ferro-rb_sys", "ext/ferro_rb_sys_dylib", "ext/ferro_rb_sys_dylib"]
   end
 
+  # A wrapped type added to a library later then moves no dependent's copy
+  # (docs/contributors/design/repository.md, "A gem that depends on another
+  # gem").
+  def test_each_library_crate_goes_where_its_own_gem_holds_it
+    held = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.library_crates.to_a }
+
+    refute_empty held
+    held.each { |source, folder| assert_equal source, folder }
+  end
+
   # A gem's signatures name the types of the gems it needs, as
   # ferro-urlpattern's name Ferro::Url::Url, so RBS reads theirs first.
   def test_a_gem_reads_the_signatures_of_the_gems_it_needs_first

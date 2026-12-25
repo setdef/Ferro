@@ -544,7 +544,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/stable_deref_trait"; print "any"),
     needs: %w[std rb_sys bytes magnus],
-    library_crates: { "ext/ferro_stable_deref_trait_dylib" => "vendor/ferro_stable_deref_trait_dylib" },
+    library_crates: { "ext/ferro_stable_deref_trait_dylib" => "ext/ferro_stable_deref_trait_dylib" },
     smoke: <<~RUBY),
       require "ferro/stable_deref_trait"
       # The package carries the shared library of stable_deref_trait beside
@@ -593,7 +593,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/zerofrom"; print "any"),
     needs: %w[std rb_sys bytes magnus],
-    library_crates: { "ext/ferro_zerofrom_dylib" => "vendor/ferro_zerofrom_dylib" },
+    library_crates: { "ext/ferro_zerofrom_dylib" => "ext/ferro_zerofrom_dylib" },
     smoke: <<~RUBY),
       require "ferro/zerofrom"
       # A gem that uses zerofrom's shared library records it on macOS

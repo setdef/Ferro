@@ -28,7 +28,7 @@ class TestSharing < Minitest::Test
     File.join(File.dirname(LIBS[2]), "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
     File.join(File.dirname(LIBS[1]), "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
     File.join(File.dirname(LIBS[1]), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
-    File.join(ROOT, "ext", "ferro_stable_deref_trait_dylib") => "vendor/ferro_stable_deref_trait_dylib",
+    File.join(ROOT, "ext", "ferro_stable_deref_trait_dylib") => "ext/ferro_stable_deref_trait_dylib",
   }.freeze
 
   # The fixture's extension, built once for the whole class into a folder of

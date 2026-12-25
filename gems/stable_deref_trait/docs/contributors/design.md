@@ -96,8 +96,8 @@ Another gem's build uses this library when each of its shared libraries and
 its extension takes stable_deref_trait from it. Such a gem:
 
 - holds `ferro_stable_deref_trait_dylib` at
-  `vendor/ferro_stable_deref_trait_dylib`, copied from the
-  ferro-stable_deref_trait it requires with ferro-rb_sys's
+  `ext/ferro_stable_deref_trait_dylib`, the path it has here, copied from
+  the ferro-stable_deref_trait it requires with ferro-rb_sys's
   `FerroRbSysLibraryCrate`;
 - depends on `ferro_stable_deref_trait_dylib` in each crate that uses
   stable_deref_trait, and refers to it in that crate's code, since rustc
@@ -108,8 +108,11 @@ its extension takes stable_deref_trait from it. Such a gem:
   `ferro/stable_deref_trait` before its extension, which on macOS records
   the library.
 
-The library's path doesn't matter: Cargo hashes a path into the names of a
-crate's symbols, and neither the library nor the crate has any.
+Neither the library nor the crate has a symbol whose name Cargo's hash of
+that path would change. The path is the one every library crate takes, so
+that a symbol added to the library later moves no dependent's copy
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"A gem that depends on another gem").
 `test/fixtures/dependent` stands for such a gem.
 
 ## What it doesn't do
