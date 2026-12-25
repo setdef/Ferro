@@ -98,7 +98,7 @@ class Release
     raise Failure, "commit or stash your changes first" unless git("status", "--porcelain").empty?
     raise Failure, "#{tag} already exists" if tagged?
 
-    changelog = Changelog.new(File.join(@root, @dir, "CHANGELOG.md"))
+    changelog = Changelog.read(File.join(@root, @dir, "CHANGELOG.md"))
     raise Failure, "#{@dir}/CHANGELOG.md has no section for #{@version}" unless changelog.released?(@version)
   end
 

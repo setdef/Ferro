@@ -20,7 +20,7 @@ class TestChangelog < Minitest::Test
 
   def test_released_finds_a_versions_section
     File.write(@path, "#{HEAD}## [Unreleased]\n\n## [0.1.0.pre.2] - 2026-10-25\n\n- A thing.\n")
-    changelog = Changelog.new(@path)
+    changelog = Changelog.read(@path)
 
     assert changelog.released?("0.1.0.pre.2")
     refute changelog.released?("0.1.0")

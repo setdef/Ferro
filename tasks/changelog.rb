@@ -13,13 +13,18 @@ class Changelog
   # without one cannot be released.
   UNRELEASED_LINK = %r{^\[Unreleased\]: (https://github\.com/[^/\s]+/[^/\s]+)/\S*$}
 
-  # [path] The CHANGELOG.md to read.
-  def initialize(path)
-    @path = path
+  # The CHANGELOG.md at +path+.
+  def self.read(path)
+    new(File.read(path))
+  end
+
+  # [text] The file's text, from the working tree or from a commit.
+  def initialize(text)
+    @text = text
   end
 
   # Whether the file has a section for +version+.
   def released?(version)
-    File.read(@path).match?(/^## \[#{Regexp.escape(version.to_s)}\]/)
+    @text.match?(/^## \[#{Regexp.escape(version.to_s)}\]/)
   end
 end
