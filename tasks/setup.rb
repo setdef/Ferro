@@ -130,6 +130,11 @@ class Setup
   # Ruby is a MinGW build.
   GNU_TARGET = "x86_64-pc-windows-gnu"
 
+  # The target ferro-std builds for on Windows x64, whose shared library of
+  # std needs no DLL of GCC's runtime (gems/std/docs/contributors/design.md),
+  # which the GNU toolchain gets too.
+  GNULLVM_TARGET = "x86_64-pc-windows-gnullvm"
+
   # What the stub in a clone's hooks folder says about itself. A hook of
   # anyone else's has no such line.
   MARKER = "# ferro pre-push stub, written by bin/setup"
@@ -313,7 +318,8 @@ class Setup
 
   # On Windows, both Rubies are MinGW builds, which rb-sys builds only with
   # Rust's GNU target, so Cargo runs the GNU host toolchain of mise.toml's
-  # Rust, with CI's components (ci.yml, "Read the toolchain pins").
+  # Rust, with CI's components (ci.yml, "Read the toolchain pins"), and the
+  # standard library of the gnullvm target, which ferro-std builds for.
   # bin/windows-env selects it.
   private def install_gnu_toolchain
     rust = File.read(File.join(@root, "mise.toml"))[/^rust = "([^"]*)"/, 1]
@@ -322,7 +328,7 @@ class Setup
     return if listed.include?(toolchain) && components_installed?(toolchain)
 
     args = COMPONENTS.flat_map { |name| ["--component", name] }
-    mise("rustup", "toolchain", "install", toolchain, "--profile", "minimal", *args)
+    mise("rustup", "toolchain", "install", toolchain, "--profile", "minimal", *args, "--target", GNULLVM_TARGET)
   end
 
   # rustup names an installed component by its target, with no version:
@@ -330,7 +336,8 @@ class Setup
   # 1.99.1-x86_64-pc-windows-gnu.
   private def components_installed?(toolchain)
     installed = probe("mise", "x", "--", "rustup", "component", "list", "--installed", "--toolchain", toolchain).lines.map(&:strip)
-    COMPONENTS.all? { |name| installed.include?("#{name}-#{GNU_TARGET}") }
+    COMPONENTS.all? { |name| installed.include?("#{name}-#{GNU_TARGET}") } &&
+      installed.include?("rust-std-#{GNULLVM_TARGET}")
   end
 
   private def install_python_package(name, requirement, version)

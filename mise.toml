@@ -99,3 +99,17 @@ RI_DEVKIT = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{
 # leaves the one other checkouts may be running. Elsewhere it is empty, and
 # so is it under mise.ruby40.toml.
 FERRO_WINDOWS_RUBY = '{% if os() == "windows" %}{{ xdg_cache_home }}/ferro/windows-ruby-{{ (config_root ~ "/tasks/windows_ruby.rb") | hash_file(len=8) }}{{ (config_root ~ "/tasks/windows_ruby.yml") | hash_file(len=8) }}{% endif %}'
+
+# llvm-mingw 20261202, LLVM 23.1.7 for MinGW with the UCRT, by the SHA-256
+# GitHub records for its asset: the clang that links for Rust's
+# x86_64-pc-windows-gnullvm target, which ferro-std builds for on Windows
+# x64, since the shared library of std for Rust's GNU target imports GCC's
+# runtime DLL and msvcrt.dll (gems/std/docs/contributors/design.md). mise
+# puts its bin/ on PATH after MSYS2's, in the order of this file, so a
+# build that runs gcc, ar, or objdump, which llvm-mingw's bin/ holds too,
+# runs MSYS2's. ferro-std's toolchain.rb names this version, and
+# gems/std/test/test_gem.rb holds the two together.
+[tools."http:llvm-mingw"]
+version = "20261202"
+os = ["windows"]
+platforms.windows-x64 = { url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip", checksum = "sha256:89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158" }
