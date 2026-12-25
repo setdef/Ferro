@@ -611,6 +611,10 @@ class TestGateAffected < Minitest::Test
       @uses = Dir[File.join(root, "tasks/*.{rb,rake}")].to_h do |path|
         [path.delete_prefix("#{root}/"), Names.new.tap { |names| Prism.parse_file(path).value.accept(names) }]
       end
+      # Each file's needs are found once, for all the checks. Found again for
+      # each check, they make a test that builds this slow enough to pass the
+      # watchdog's limit under the gate's load (setdef/Ferro#369).
+      @needs = @uses.transform_values { |names| used(names) }
       tests = loaded_by(root, "gems/*/test/**/*.rb")
       code = loaded_by(root, "gems/*/{lib,ext}/**/*.rb")
       @reached = check_files.to_h { |check, files| [check, close(files + code + ((check == "test") ? tests : []))] }
@@ -630,9 +634,7 @@ class TestGateAffected < Minitest::Test
       reached = Set.new(files)
       queue = files.dup
       until queue.empty?
-        @uses.fetch(queue.shift, nil)&.then do |names|
-          used(names).each { |file| queue << file if reached.add?(file) }
-        end
+        @needs.fetch(queue.shift, []).each { |file| queue << file if reached.add?(file) }
       end
       reached
     end
@@ -640,10 +642,11 @@ class TestGateAffected < Minitest::Test
     private def used(names)
       @uses.select do |file, defined|
         base = File.basename(file, ".*")
+        loading = %r{\brequire ["']tasks/#{base}["']|\A#{base}\.(?:rb|rake)\z}
         names.constants.intersect?(defined.defines) ||
           names.calls.intersect?(defined.methods) ||
           names.relatives.include?(File.basename(file)) ||
-          names.strings.any? { |text| text.match?(%r{\brequire ["']tasks/#{base}["']|\A#{base}\.(?:rb|rake)\z}) }
+          names.strings.any? { |text| text.match?(loading) }
       end.keys
     end
 
