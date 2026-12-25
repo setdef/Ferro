@@ -36,47 +36,22 @@ leave it unoffered is one of these only:
 - It has no meaning outside what the crate's test harness does.
 - The gem holds the crate as a shared library for other gems' extensions
   to use ([repository.md](repository.md), "Which crates, in which gem"),
-  and Cargo hashes the crate's features into the names of the symbols
-  they import from it, so a choice at one gem's install would change the
-  names every other gem's extension imports. So no feature of rb-sys,
-  bytes, magnus, percent-encoding, form_urlencoded, writeable, yoke,
-  zerovec, zerotrie, tinystr, or potential_utf is offered
+  and Cargo hashes the crate's features into the names of the symbols they
+  import from it, so a choice at one gem's install would change the names
+  every other gem's extension imports. So no feature of such a crate is
+  offered, and where the crate has features, the gem's design document
+  says which ones its library is built with, as ferro-rb_sys's does
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
-  "rb-sys's features";
-  [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
-  "bytes's features";
-  [`gems/magnus/docs/contributors/design.md`](../../../gems/magnus/docs/contributors/design.md),
-  "magnus's features";
-  [`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
-  "percent-encoding's features";
-  [`gems/form_urlencoded/docs/contributors/design.md`](../../../gems/form_urlencoded/docs/contributors/design.md),
-  "form_urlencoded's features";
-  [`gems/writeable/docs/contributors/design.md`](../../../gems/writeable/docs/contributors/design.md),
-  "writeable's features";
-  [`gems/yoke/docs/contributors/design.md`](../../../gems/yoke/docs/contributors/design.md),
-  "yoke's features";
-  [`gems/zerovec/docs/contributors/design.md`](../../../gems/zerovec/docs/contributors/design.md),
-  "zerovec's features";
-  [`gems/zerotrie/docs/contributors/design.md`](../../../gems/zerotrie/docs/contributors/design.md),
-  "zerotrie's features";
-  [`gems/tinystr/docs/contributors/design.md`](../../../gems/tinystr/docs/contributors/design.md),
-  "tinystr's features";
-  [`gems/potential_utf/docs/contributors/design.md`](../../../gems/potential_utf/docs/contributors/design.md),
-  "potential_utf's features").
-- The gem holds a crate that compiles to no code, such as
-  stable_deref_trait, zerofrom, or litemap, as such a library. A gem that
-  uses the library compiles the crate from a copy of the library crate,
-  with the owning gem's features, which a choice at the owning gem's
-  install doesn't reach. Nor can it put a build of its own in a second
-  shared library: Rust refuses to build a crate that uses two shared
-  libraries which both contain a third (#470, "Facts"). So no feature of
-  the three is offered
-  ([`gems/stable_deref_trait/docs/contributors/design.md`](../../../gems/stable_deref_trait/docs/contributors/design.md),
-  "stable_deref_trait's features";
-  [`gems/zerofrom/docs/contributors/design.md`](../../../gems/zerofrom/docs/contributors/design.md),
-  "zerofrom's features";
-  [`gems/litemap/docs/contributors/design.md`](../../../gems/litemap/docs/contributors/design.md),
-  "litemap's features").
+  "rb-sys's features").
+- The gem holds a crate that compiles to no code, such as zerofrom, as
+  such a library. A gem that uses the library compiles the crate from a
+  copy of the library crate, with the owning gem's features, which a
+  choice at the owning gem's install doesn't reach. Nor can it put a
+  build of its own in a second shared library: Rust refuses to build a
+  crate that uses two shared libraries which both contain a third (#470,
+  "Facts"). So no feature of such a crate is offered
+  ([`gems/zerofrom/docs/contributors/design.md`](../../../gems/zerofrom/docs/contributors/design.md),
+  "zerofrom's features").
 
 These are not reasons:
 
