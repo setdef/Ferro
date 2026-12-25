@@ -193,8 +193,7 @@ arm64). So such a gem's build:
 The dylib crate's path doesn't matter: Cargo hashes it into the crate's
 own symbols, and the crate defines none. The fixture takes it from
 another path than it has here, as `test/fixtures/dependent/Cargo.toml`
-says. How a gem installed from
-source gets the crate's files is the first such gem's to decide (#511).
+says.
 
 A build that misses one of these still compiles, and its extension then
 imports names the library doesn't export. On Linux, where rustc links
@@ -207,6 +206,17 @@ segmentation fault at that call; with `-bind_at_load`, dyld binds them
 all as Ruby loads the extension, and a missing one raises `LoadError`.
 Each was checked with a fixture that asked rb-sys for one feature more
 than the library has.
+
+Cargo compiles such a gem against the dylib crate's source, which this
+gem ships in `ext/ferro_rb_sys_dylib`. The gem's `extconf.rb` copies it
+into the gem's `vendor/ferro_rb_sys_dylib` with `FerroRbSysLibraryCrate`,
+from `library_crate.rb` in this gem, found beside it in a checkout or else
+installed, so the gem's `Cargo.toml` names one path in both. The copy
+keeps each file's time and is left alone while it matches, so that Cargo
+compiles it again only when it changes. ferro-bytes is the first such
+gem, and its design document records the other ways that lost
+([`gems/bytes/docs/contributors/design.md`](../../../bytes/docs/contributors/design.md),
+"Reaching Ruby").
 
 ## What it doesn't do
 
