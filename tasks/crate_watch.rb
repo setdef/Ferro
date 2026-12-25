@@ -215,7 +215,7 @@ class CrateWatch
       locked = packages(File.read(lockfile))
       bound = (short == STD) ? [STD, pinned_rustc(root)] : locked_crate(short, locked)
 
-      [bound, *locked.select { |name, _| RUBY_LIBRARIES.include?(name) }].map do |crate, version|
+      [bound, *locked.select { |name, _| RUBY_LIBRARIES.include?(name) }].uniq.map do |crate, version|
         Pin.new(gem: short, crate:, version:)
       end
     end

@@ -132,6 +132,14 @@ class TestCrateWatch < Minitest::Test
     assert_includes error.message, "mise.toml"
   end
 
+  # rb-sys is both the crate ferro-rb_sys binds and one every gem links.
+  def test_a_gem_that_binds_rb_sys_pins_it_once
+    FileUtils.mkdir_p(File.join(@root, "gems", "rb_sys"))
+    File.write(File.join(@root, "gems", "rb_sys", "Cargo.lock"), lock(["rb-sys", "0.9.130", REGISTRY]))
+
+    assert_equal [%w[rb_sys rb-sys 0.9.130]], CrateWatch.pins(@root).map { |pin| [pin.gem, pin.crate, pin.version] }
+  end
+
   # A gem whose crate the watch cannot find stops it for every gem.
   def test_every_gem_of_this_repository_has_pins
     root = File.expand_path("../..", __dir__)
