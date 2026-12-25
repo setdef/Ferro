@@ -27,22 +27,25 @@ duplicate the standard library or a popular gem, such as `serde_json`.
 It also binds a crate that several gems' extensions would otherwise each
 contain, so that a process holds one copy of it: ferro-std binds Rust's
 standard library, `std`, ferro-rb_sys binds rb-sys, ferro-bytes binds
-bytes, and ferro-magnus binds magnus ([ADR 008](../adr/008.md)).
+bytes, ferro-magnus binds magnus, and ferro-percent_encoding binds
+percent-encoding ([ADR 008](../adr/008.md)).
 
 A gem's extension holds a copy of each crate it links. ferro-std,
-ferro-rb_sys, ferro-bytes, and ferro-magnus hold their crates as Rust
-shared libraries beside their extensions instead, and another gem's
-extension can use such a library in place of a copy of its own:
-ferro-rb_sys's extension and its library of rb-sys use ferro-std's `std`,
-ferro-bytes's use that `std` and ferro-rb_sys's rb-sys, and
-ferro-magnus's use those and ferro-bytes's bytes. Every other crate is
-linked into each extension that uses it, so every gem but those four
-holds its own copy of `std`, rb-sys, and magnus. ferro-std's extension
-holds neither rb-sys nor magnus, and calls Ruby's C API through
-declarations of its own, since the gems that hold them need ferro-std
+ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding hold
+their crates as Rust shared libraries beside their extensions instead, and
+another gem's extension can use such a library in place of a copy of its
+own: ferro-rb_sys's extension and its library of rb-sys use ferro-std's
+`std`, ferro-bytes's and ferro-percent_encoding's use that `std` and
+ferro-rb_sys's rb-sys, and ferro-magnus's use those two and ferro-bytes's
+bytes. Every other crate is linked into each extension that uses it, so
+every gem but ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and
+ferro-percent_encoding holds its own copy of `std`, rb-sys, and magnus.
+ferro-std's extension holds neither rb-sys nor magnus, and calls Ruby's C
+API through declarations of its own, since the gems that hold them need
+ferro-std
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-"How the extension reaches Ruby"). Gems share a copy only
-when one rustc builds them all
+"How the extension reaches Ruby"). Gems share a copy only when one rustc
+builds them all
 ([ADR 008](../adr/008.md)), and each sharing gem's design document says
 what else another gem's build has to match to use its copy
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
@@ -52,7 +55,9 @@ what else another gem's build has to match to use its copy
 [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
 "A gem that uses ferro-bytes";
 [`gems/magnus/docs/contributors/design.md`](../../../gems/magnus/docs/contributors/design.md),
-"A gem that uses ferro-magnus").
+"A gem that uses ferro-magnus";
+[`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
+"A gem that uses ferro-percent_encoding").
 
 Between gems that each hold their own copy of a crate, two technical
 limits constrain what can be split between them.
@@ -162,22 +167,22 @@ For the same reason, a gem's build, and the Ruby that loads its
 extension, use another gem's code only where the gem requires that gem
 at its exact version, so that the code is the release the gem was built
 with ("A gem that depends on another gem"). ferro-rb_sys, ferro-bytes,
-and ferro-magnus take two things from ferro-std that way: their
-`extconf.rb` builds with ferro-std's `FerroStdToolchain`, and their Ruby
-adds the extension's folder to Windows' DLL search with ferro-std's
-`DllFolders`
+ferro-magnus, and ferro-percent_encoding take two things from ferro-std
+that way: their `extconf.rb` builds with ferro-std's `FerroStdToolchain`,
+and their Ruby adds the extension's folder to Windows' DLL search with
+ferro-std's `DllFolders`
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-"A gem that uses ferro-std"). ferro-bytes and ferro-magnus also find the
-other gems they need with ferro-std's `FerroStdNeeds`, and copy the
-library crates of those gems with ferro-rb_sys's
-`FerroRbSysLibraryCrate`
+"A gem that uses ferro-std"). ferro-bytes, ferro-magnus, and
+ferro-percent_encoding also find the other gems they need with ferro-std's
+`FerroStdNeeds`, and copy the library crates of those gems with
+ferro-rb_sys's `FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "A gem that uses ferro-rb_sys"). Whatever else several gems share in their
 build, each carries a copy of: the patched magnus, which the repository
 holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
 and the code that reads offered features. The `extconf.rb` of
-ferro-rb_sys, ferro-bytes, and ferro-magnus contain a copy of those
-changes too, beside what they take from ferro-std. A reader who sees the same copy in every
+ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding
+contain a copy of those changes too, beside what they take from ferro-std. A reader who sees the same copy in every
 gem will want one shared file, and one can be shared only from a gem
 that each of them requires at its exact version.
 
@@ -244,10 +249,11 @@ the Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
 comments explain it. Every gem that links magnus carries both, and they
 go together there: with only the Makefile fixed, magnus does not
 compile, and with only magnus fixed, a gem passes Ruby 32-bit lengths
-where it reads 64. ferro-rb_sys and ferro-bytes call Ruby's C API through
-rb-sys alone, so they carry only the Makefile's half, which rb-sys's
-bindings need in every gem. ferro-std builds neither crate, and needs
-neither half. Both go when magnus and rb-sys release the fix.
+where it reads 64. ferro-rb_sys, ferro-bytes, and ferro-percent_encoding
+call Ruby's C API through rb-sys alone, so they carry only the Makefile's
+half, which rb-sys's bindings need in every gem. ferro-std builds neither
+crate, and needs neither half. Both go when magnus and rb-sys release the
+fix.
 
 ### Long paths on Windows
 

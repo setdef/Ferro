@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The ferro-percent_encoding gem's Cargo workspace. It ships in the gem
+# beside Cargo.lock, so an installed gem compiles against exactly the
+# dependency versions this repository tests
+# (docs/contributors/design/repository.md).
+# ext/ferro_percent_encoding_dylib is percent-encoding as a shared library,
+# and ext/ferro_percent_encoding the extension Ruby loads, which links it
+# (gems/percent_encoding/docs/contributors/design.md).
+
+[workspace]
+members = ["ext/ferro_percent_encoding", "ext/ferro_percent_encoding_dylib"]
+# vendor/ holds ferro-rb_sys's library crate, which extconf.rb writes there.
+exclude = ["vendor", "test"]
+resolver = "2"
+
+# Keep symbols in released builds, as the other gems do, so a crash or panic
+# backtrace from an installed gem names Ferro's functions. Debug info stays
+# off (docs/contributors/design/repository.md, "Builds"). Profiles take
+# effect only at the workspace root, so this lives here, beside the
+# lockfile the gem ships. Cargo hashes a profile into the names of the
+# symbols of rb-sys and percent-encoding, so this is ferro-rb_sys's
+# profile, and another gem's workspace that uses either shared library has
+# it too (gems/percent_encoding/docs/contributors/design.md, "A gem that
+# uses ferro-percent_encoding").
+[profile.release]
+debug = false
+strip = false

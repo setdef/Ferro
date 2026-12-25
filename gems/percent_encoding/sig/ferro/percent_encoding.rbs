@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-percent_encoding.
+#
+# ferro-percent_encoding adds one module to it, Ferro::PercentEncoding.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # percent-encoding, the Rust crate that percent encodes and decodes text
+  # and bytes, as one shared library that Ferro gems in the process can use.
+  #
+  # When each gem holds a copy of percent-encoding inside it, a process
+  # holds one copy for each gem, and a value of one of its types passes from
+  # one gem's Rust to another's only as plain Ruby data.
+  # ferro-percent_encoding carries percent-encoding 2.3.2 as a shared
+  # library: `require "ferro/percent_encoding"` loads it, after ferro-std
+  # and ferro-rb_sys.
+  #
+  # The gem doesn't bind any item of percent-encoding yet, so it encodes
+  # nothing from Ruby. It is to bind the whole crate.
+  module PercentEncoding
+    # The version of the gem. The version of percent-encoding it carries is
+    # in the gemspec's metadata, as `percent_encoding_version`.
+    VERSION: String
+  end
+end

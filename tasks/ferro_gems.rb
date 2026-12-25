@@ -503,6 +503,28 @@ FERRO_GEMS = [
       puts "ferro-magnus \#{Ferro::Magnus::VERSION} loads magnus, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "percent_encoding",
+    name: "ferro-percent_encoding",
+    crate: "ext/ferro_percent_encoding",
+    extension: "lib/ferro/percent_encoding/ferro_percent_encoding",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::PercentEncoding",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/percent_encoding"; print "any"),
+    needs: %w[std rb_sys],
+    library_crates: { "ext/ferro_percent_encoding_dylib" => "vendor/ferro_percent_encoding_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/percent_encoding"
+      # The extension loads only with the shared library of percent-encoding
+      # beside it (gems/percent_encoding/test/test_linking.rb), so the
+      # package carries the library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_percent_encoding.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_percent_encoding_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of percent-encoding beside \#{extension}" unless dylib
+      puts "ferro-percent_encoding \#{Ferro::PercentEncoding::VERSION} loads percent-encoding, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

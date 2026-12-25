@@ -268,6 +268,22 @@ packages:
       - path: gems/notify_rust/README.rdoc
         before: 'gem install --local ferro-notify_rust-'
         after: '.gem -- --no-default-features --features=d'
+  - prefix: ferro-percent_encoding/
+    changelog: gems/percent_encoding/CHANGELOG.md
+    version-files:
+      - path: gems/percent_encoding/lib/ferro/percent_encoding/version.rb
+        kind: version.rb
+      - path: gems/percent_encoding/ext/ferro_percent_encoding/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/percent_encoding/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_percent_encoding
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-percent_encoding
+      - path: gems/percent_encoding/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-percent_encoding/v'
+        after: '",'
   - prefix: ferro-rb_sys/
     changelog: gems/rb_sys/CHANGELOG.md
     version-files:
@@ -317,6 +333,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/magnus'
+        before: '      ferro-rb_sys (= '
+        after: ')'
+      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/percent_encoding'
         before: '      ferro-rb_sys (= '
         after: ')'
   - prefix: ferro-rfd/
@@ -400,6 +423,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/magnus'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/percent_encoding'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
