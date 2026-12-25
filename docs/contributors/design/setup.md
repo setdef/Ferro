@@ -93,9 +93,9 @@ precompiled gem's Ruby 4.1 extension is for Outfit's build alone.
 The gems compile with the MSYS2 `mise.toml` pins, as Fledge's developers
 compile gems for Outfit's Ruby with theirs, so Ruby 4.0 and 4.1 compile
 gems with one toolchain. On Windows x64, ferro-std, and ferro-rb_sys,
-ferro-bytes, ferro-magnus, ferro-percent_encoding, ferro-writeable, and
-ferro-zerofrom, which use ferro-std's `std`, build for Rust's gnullvm
-target, which that MSYS2's GCC can't link for, so the llvm-mingw
-`mise.toml` pins links their libraries
+ferro-bytes, ferro-magnus, ferro-percent_encoding,
+ferro-stable_deref_trait, ferro-writeable, and ferro-zerofrom, which use
+ferro-std's `std`, build for Rust's gnullvm target, which that MSYS2's GCC
+can't link for, so the llvm-mingw `mise.toml` pins links their libraries
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Windows x64").

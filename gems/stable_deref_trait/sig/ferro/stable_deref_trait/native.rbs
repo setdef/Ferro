@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module StableDerefTrait
+    # What the extension defines: nothing yet, since the gem binds no item
+    # of stable_deref_trait yet.
+    module Native
+    end
+  end
+end

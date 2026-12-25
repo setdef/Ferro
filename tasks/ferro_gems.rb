@@ -535,6 +535,28 @@ FERRO_GEMS = [
       puts "ferro-percent_encoding \#{Ferro::PercentEncoding::VERSION} loads percent-encoding, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "stable_deref_trait",
+    name: "ferro-stable_deref_trait",
+    crate: "ext/ferro_stable_deref_trait",
+    extension: "lib/ferro/stable_deref_trait/ferro_stable_deref_trait",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::StableDerefTrait",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/stable_deref_trait"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_stable_deref_trait_dylib" => "vendor/ferro_stable_deref_trait_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/stable_deref_trait"
+      # The package carries the shared library of stable_deref_trait beside
+      # the extension, which names it on macOS
+      # (gems/stable_deref_trait/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_stable_deref_trait.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_stable_deref_trait_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of stable_deref_trait beside \#{extension}" unless dylib
+      puts "ferro-stable_deref_trait \#{Ferro::StableDerefTrait::VERSION} carries stable_deref_trait, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "writeable",
     name: "ferro-writeable",
     crate: "ext/ferro_writeable",

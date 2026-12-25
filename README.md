@@ -85,6 +85,11 @@ install the gem, what it runs on, and how to use it.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.
+- [ferro-stable_deref_trait](gems/stable_deref_trait/README.rdoc) binds
+  [stable_deref_trait](https://docs.rs/stable_deref_trait), Rust's marker
+  traits for types whose dereferenced address stays put when they move: it
+  carries stable_deref_trait as one shared library, which Ferro gems can
+  build against. It binds none of the crate's items to Ruby yet.
 - [ferro-std](gems/std/README.rdoc) binds Rust's standard library,
   [std](https://doc.rust-lang.org/std/): it carries std as one shared
   library, which every Ferro gem a Ruby process loads can use.

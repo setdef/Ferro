@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-stable_deref_trait.
+#
+# ferro-stable_deref_trait adds one module to it, Ferro::StableDerefTrait.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # stable_deref_trait, the Rust crate whose traits mark the types whose
+  # dereferenced address stays put when they move, as one shared library
+  # that Ferro gems can build against.
+  #
+  # Rust refuses to build a crate that uses two shared libraries which both
+  # contain a third crate, so Ferro gems whose Rust uses stable_deref_trait
+  # take it from the one library ferro-stable_deref_trait carries.
+  #
+  # The gem doesn't bind any item of stable_deref_trait yet, so there is
+  # nothing to call from Ruby. It is to bind the whole crate.
+  module StableDerefTrait
+    # The version of the gem. The version of stable_deref_trait it carries
+    # is in the gemspec's metadata, as `stable_deref_trait_version`.
+    VERSION: String
+  end
+end

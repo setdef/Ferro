@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_stable_deref_trait"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# The extension Ruby loads. It depends on stable_deref_trait's shared
+# library, ferro_stable_deref_trait_dylib, which the gem carries beside it,
+# and on the shared libraries of magnus, bytes, rb-sys, and Rust's standard
+# library, which ferro-magnus, ferro-bytes, ferro-rb_sys, and ferro-std
+# carry (gems/stable_deref_trait/docs/contributors/design.md). It has
+# nothing of its own to test in Rust: the gem's Ruby tests load it as
+# built.
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# ferro_magnus_dylib is ferro-magnus's library crate, which extconf.rb,
+# and the Rakefile in the repository, copy from that gem into vendor/,
+# with the library crates of ferro-rb_sys and ferro-bytes, which it uses.
+[dependencies]
+ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
+ferro_stable_deref_trait_dylib = { path = "../ferro_stable_deref_trait_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

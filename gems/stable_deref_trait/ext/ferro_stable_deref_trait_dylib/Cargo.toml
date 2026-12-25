@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_stable_deref_trait_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# stable_deref_trait as a Rust dylib: the one copy every Ferro gem's Rust
+# libraries and extensions compile against, which the gem carries beside
+# its extension (gems/stable_deref_trait/docs/contributors/design.md).
+# Rust refuses to build a crate that uses two shared libraries which both
+# contain a third, so stable_deref_trait is in a shared library of its own.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# stable_deref_trait with its default feature, std, which turns on its
+# other one, alloc, so that every gem that uses the library gets the
+# crate's impls for the types of std and alloc
+# (gems/stable_deref_trait/docs/contributors/design.md,
+# "stable_deref_trait's features").
+[dependencies]
+stable_deref_trait = "=1.2.1"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

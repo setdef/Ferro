@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# A shared library that uses stable_deref_trait, as the library of a
+# crate such as yoke does (../Cargo.toml).
+
+[package]
+name = "second"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+[dependencies]
+ferro_stable_deref_trait_dylib = { path = "../vendor/ferro_stable_deref_trait_dylib" }
+stable_deref_trait = { version = "=1.2.1", default-features = false }
