@@ -21,7 +21,9 @@ require "tmpdir"
 # crate's release tag, <tt>vendor/<crate></tt>, with Ferro's change beside
 # it as <tt>vendor/<crate>.patch</tt>. #write puts the patched crate in a
 # gem's <tt>vendor/<crate>_<gem></tt>, which git ignores and the gemspec
-# packages. The folder is named for the gem because every gem compiles
+# packages, for each gem whose Cargo manifests list that folder as a path,
+# so which crates a gem takes is written once, where Cargo reads it. The folder is
+# named for the gem because every gem compiles
 # into one target directory during development, where Cargo tells path
 # packages apart by their path within the workspace
 # (test/tasks/test_shared_target.rb).
@@ -148,27 +150,11 @@ class PatchedCrates
 
   # Where a patched crate differs from what a submodule alone gives, by the
   # submodule's name: +crate+, the crate's folder within the submodule, by
-  # default its root; +folder+, what each gem's folder of it is named before
-  # <tt>_<gem></tt>, by default the submodule's name; +gems+, the gems that
-  # take it, by default every gem; and +except+, the gems that don't, by
-  # default none. time-macros is a folder of time's repository, and only
-  # ferro-time runs it. ferro-rb_sys's and ferro-bytes's extensions call
-  # Ruby's C API through rb-sys alone, since magnus is the crate of a gem of
-  # its own (gems/rb_sys/docs/contributors/design.md, "Two crates");
-  # ferro-percent_encoding's, ferro-form_urlencoded's,
-  # ferro-stable_deref_trait's, ferro-writeable's, ferro-zerofrom's,
-  # ferro-litemap's, ferro-yoke's, ferro-utf8_iter's, ferro-zerovec's,
-  # ferro-icu_properties_data's, ferro-zerotrie's, ferro-tinystr's, and
-  # ferro-potential_utf's take the patched magnus that ferro-magnus
-  # carries, at the path ferro-magnus has it
-  # (gems/magnus/docs/contributors/design.md, "A gem that uses
-  # ferro-magnus"); and ferro-std's calls it through declarations of its
-  # own, since ferro-magnus needs ferro-std
-  # (gems/std/docs/contributors/design.md, "How the extension reaches
-  # Ruby").
+  # default its root, and +folder+, what each gem's folder of it is named
+  # before <tt>_<gem></tt>, by default the submodule's name. time-macros is
+  # a folder of time's repository.
   SETTINGS = {
-    "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
-    "magnus" => { except: %w[bytes form_urlencoded icu_properties_data litemap percent_encoding potential_utf rb_sys stable_deref_trait std tinystr utf8_iter writeable yoke zerofrom zerotrie zerovec] },
+    "time" => { crate: "time-macros", folder: "time_macros" },
   }.freeze
 
   # One patched crate: its submodule, its patch, and where its source
@@ -185,14 +171,21 @@ class PatchedCrates
       @settings = SETTINGS.fetch(name, {})
     end
 
-    # The folder a gem at +gem_dir+ takes the crate from, relative to the
-    # gem, or +nil+ for a gem that doesn't take it.
+    # The folder a gem at +gem_dir+, relative to the root or absolute,
+    # takes the crate from, relative to the gem, or +nil+ for a gem that
+    # doesn't take it: one whose Cargo manifests, the workspace's and each
+    # extension crate's, list no such path. The manifests of a gem that
+    # uses another gem's copy list that gem's folder instead, as those of a
+    # gem on ferro-magnus's library list <tt>vendor/magnus_magnus</tt>
+    # (gems/magnus/docs/contributors/design.md, "magnus's path").
     def folder_for(gem_dir)
-      gem = File.basename(gem_dir)
-      gems = @settings[:gems]
-      return if @settings.fetch(:except, []).include?(gem)
-
-      "vendor/#{@settings.fetch(:folder, @name)}_#{gem}" if gems.nil? || gems.include?(gem)
+      dir = File.expand_path(gem_dir, @root)
+      folder = "vendor/#{@settings.fetch(:folder, @name)}_#{File.basename(dir)}"
+      path = %r{^[^#\n]*\bpath\s*=\s*"(?:\.\./)*#{Regexp.escape(folder)}"}
+      named = Dir.glob(%w[Cargo.toml ext/*/Cargo.toml], base: dir).any? do |manifest|
+        File.read(File.join(dir, manifest)).match?(path)
+      end
+      folder if named
     end
 
     # The crate's folder within its submodule, or +nil+ for its root.

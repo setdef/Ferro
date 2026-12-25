@@ -32,6 +32,14 @@ class TestPatchedCrates < Minitest::Test
     +deux
   DIFF
 
+  # A gem's manifest that takes demo, patched, from the folder the writer
+  # writes for ferro-url.
+  MANIFEST = <<~TOML
+    # vendor/patched_crates.rb writes vendor/demo_url.
+    [patch.crates-io]
+    demo = { path = "vendor/demo_url" }
+  TOML
+
   # The fixture's superproject, made once for every test, which each test
   # copies: git links a submodule to its git folder by relative paths, so
   # a copy works on its own.
@@ -54,6 +62,8 @@ class TestPatchedCrates < Minitest::Test
       git(tmp, "init", "--quiet", root)
       git(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", upstream, "vendor/demo")
       write(root, "vendor/demo.patch", PATCH)
+      # ferro-url's manifest lists the folder it takes demo from.
+      write(root, "gems/url/Cargo.toml", MANIFEST)
       # As the repository's .gitattributes keeps its patches, so a Windows
       # checkout with core.autocrlf true, such as a linked worktree's, gets
       # the patch as committed.
@@ -348,7 +358,7 @@ class TestPatchedCrates < Minitest::Test
     # ferro-time takes every patched crate.
     with_git = File.join(@tmp, "git", "time")
     without = File.join(copy, "gems", "time")
-    FileUtils.mkdir_p([with_git, without])
+    [with_git, without].each { |gem| copy_time_manifests(gem) }
 
     PatchedCrates.new(root: ROOT).write(with_git)
     PatchedCrates.new(root: copy).write(without)
@@ -438,13 +448,44 @@ class TestPatchedCrates < Minitest::Test
     end
   end
 
-  # A crate's settings may leave a gem out: ferro-rb_sys takes no magnus,
-  # and every other gem does.
-  def test_a_gem_a_crate_leaves_out_takes_no_folder_of_it
+  # A gem takes a patched crate when its Cargo manifests list the folder
+  # the writer writes for it: ferro-rb_sys takes no magnus, and
+  # ferro-zerovec takes ferro-magnus's, from vendor/magnus_magnus.
+  def test_a_gem_takes_the_patched_crates_its_manifests_list
     crates = PatchedCrates.new(root: ROOT)
 
     assert_empty crates.folders("gems/rb_sys")
+    assert_empty crates.folders("gems/zerovec")
+    assert_equal ["vendor/magnus_magnus"], crates.folders("gems/magnus")
     assert_equal ["vendor/magnus_url"], crates.folders("gems/url")
+    assert_equal %w[vendor/magnus_time vendor/time_macros_time], crates.folders("gems/time")
+  end
+
+  def test_a_gem_whose_manifests_list_no_folder_of_a_crate_takes_none
+    gem = File.join(@root, "gems", "rb_sys")
+    write(gem, "Cargo.toml", "# vendor/demo_rb_sys would be the folder.\n[workspace]\n")
+
+    assert_empty PatchedCrates.new(root: @root).folders(gem)
+    assert_empty PatchedCrates.new(root: @root).write(gem)
+    refute_path_exists File.join(gem, "vendor")
+  end
+
+  # ferro-time's extension crate takes time-macros from the gem's vendor
+  # folder, two folders up.
+  def test_a_gem_takes_a_crate_its_extension_crates_manifest_lists
+    gem = File.join(@root, "gems", "time")
+    write(gem, "ext/ferro_time/Cargo.toml", %(demo = { package = "demo", path = "../../vendor/demo_time" }\n))
+
+    assert_equal ["vendor/demo_time"], PatchedCrates.new(root: @root).folders(gem)
+  end
+
+  # Another gem's folder is not this gem's: a gem on ferro-magnus's
+  # library lists ferro-magnus's folder of the patched magnus.
+  def test_a_folder_named_for_another_gem_is_not_this_gems
+    gem = File.join(@root, "gems", "zerovec")
+    write(gem, "Cargo.toml", %(demo = { path = "vendor/demo_magnus" }\n))
+
+    assert_empty PatchedCrates.new(root: @root).folders(gem)
   end
 
   # A gem's patched crates are written from each crate's submodule and
@@ -474,7 +515,7 @@ class TestPatchedCrates < Minitest::Test
   # stops applying to its submodule's commit.
   def test_every_patch_of_this_repository_applies_to_its_submodule
     gem = File.join(@tmp, "time")
-    FileUtils.mkdir_p(gem)
+    copy_time_manifests(gem)
     folders = PatchedCrates.new(root: ROOT).folders(gem)
 
     output, status = Open3.capture2e(RbConfig.ruby, File.join(ROOT, "vendor", "patched_crates.rb"), gem)
@@ -491,6 +532,14 @@ class TestPatchedCrates < Minitest::Test
       attributes = git(ROOT, "check-attr", "text", "--", "vendor/#{name}.patch")
 
       assert_equal "vendor/#{name}.patch: text: unset\n", attributes
+    end
+  end
+
+  # Copies ferro-time's Cargo manifests into +gem+, which then takes every
+  # patched crate, as ferro-time does.
+  private def copy_time_manifests(gem)
+    %w[Cargo.toml ext/ferro_time/Cargo.toml].each do |path|
+      write(gem, path, File.binread(File.join(ROOT, "gems", "time", path)))
     end
   end
 

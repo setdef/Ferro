@@ -68,6 +68,7 @@ class TestNeededReleases < Minitest::Test
   def test_a_change_to_the_gemspec_a_crate_or_a_patched_crate_is_a_change_to_the_code
     write("vendor/demo.patch", "one\n")
     std = add_gem("std", entry: "Loads std.")
+    write("gems/std/Cargo.toml", %(demo = { path = "vendor/demo_std" }\n))
     rb_sys = add_gem("rb_sys", needs: [std], entry: "Loads rb-sys.")
     release(std => "0.1.0", rb_sys => "0.1.0")
     %w[vendor/demo.patch gems/std/ferro-std.gemspec gems/std/ext/ferro_std/extconf.rb gems/std/Cargo.lock].each { |path| write(path, "two\n") }
