@@ -201,6 +201,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -469,6 +476,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -699,6 +713,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -794,6 +815,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_provider'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
         before: '      ferro-stable_deref_trait (= '
         after: ')'
   - prefix: ferro-std/
@@ -971,6 +999,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_provider'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -1184,6 +1219,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-writeable (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-writeable: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-writeable (= '
+        after: ')'
   - prefix: ferro-zerofrom/
     changelog: gems/zerofrom/CHANGELOG.md
     version-files:
@@ -1256,6 +1298,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-zerofrom (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-zerofrom (= '
+        after: ')'
   - prefix: ferro-litemap/
     changelog: gems/litemap/CHANGELOG.md
     version-files:
@@ -1291,6 +1340,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_provider'
+        before: '      ferro-litemap (= '
+        after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-litemap: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
         before: '      ferro-litemap (= '
         after: ')'
   - prefix: ferro-yoke/
@@ -1358,6 +1414,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-yoke (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-yoke (= '
+        after: ')'
   - prefix: ferro-form_urlencoded/
     changelog: gems/form_urlencoded/CHANGELOG.md
     version-files:
@@ -1397,6 +1460,13 @@ packages:
         below: 'remote: gems/icu_collections'
         before: '      ferro-utf8_iter (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-utf8_iter: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-utf8_iter (= '
+        after: ')'
   - prefix: ferro-icu_properties_data/
     changelog: gems/icu_properties_data/CHANGELOG.md
     version-files:
@@ -1413,6 +1483,13 @@ packages:
       - path: gems/icu_properties_data/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties_data/v'
         after: '",'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-icu_properties_data: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-icu_properties_data (= '
+        after: ')'
   - prefix: ferro-zerovec/
     changelog: gems/zerovec/CHANGELOG.md
     version-files:
@@ -1471,6 +1548,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-zerovec (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-zerovec: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-zerovec (= '
+        after: ')'
   - prefix: ferro-zerotrie/
     changelog: gems/zerotrie/CHANGELOG.md
     version-files:
@@ -1492,6 +1576,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_provider'
+        before: '      ferro-zerotrie (= '
+        after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-zerotrie: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
         before: '      ferro-zerotrie (= '
         after: ')'
   - prefix: ferro-tinystr/
@@ -1524,6 +1615,13 @@ packages:
         below: 'remote: gems/icu_provider'
         before: '      ferro-tinystr (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-tinystr: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-tinystr (= '
+        after: ')'
   - prefix: ferro-potential_utf/
     changelog: gems/potential_utf/CHANGELOG.md
     version-files:
@@ -1547,6 +1645,13 @@ packages:
         below: 'remote: gems/icu_collections'
         before: '      ferro-potential_utf (= '
         after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-potential_utf: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-potential_utf (= '
+        after: ')'
   - prefix: ferro-icu_locale_core/
     changelog: gems/icu_locale_core/CHANGELOG.md
     version-files:
@@ -1568,6 +1673,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_provider'
+        before: '      ferro-icu_locale_core (= '
+        after: ')'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-icu_locale_core: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
         before: '      ferro-icu_locale_core (= '
         after: ')'
   - prefix: ferro-regex/
@@ -1602,6 +1714,13 @@ packages:
       - path: gems/icu_collections/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_collections/v'
         after: '",'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-icu_collections: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-icu_collections (= '
+        after: ')'
   - prefix: ferro-icu_provider/
     changelog: gems/icu_provider/CHANGELOG.md
     version-files:
@@ -1617,4 +1736,27 @@ packages:
         name: ferro-icu_provider
       - path: gems/icu_provider/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_provider/v'
+        after: '",'
+      - path: gems/icu_properties/ext/ferro_icu_properties/needs.yml
+        before: 'ferro-icu_provider: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'ferro-icu_properties ('
+        before: '      ferro-icu_provider (= '
+        after: ')'
+  - prefix: ferro-icu_properties/
+    changelog: gems/icu_properties/CHANGELOG.md
+    version-files:
+      - path: gems/icu_properties/lib/ferro/icu_properties/version.rb
+        kind: version.rb
+      - path: gems/icu_properties/ext/ferro_icu_properties/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/icu_properties/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_icu_properties
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-icu_properties
+      - path: gems/icu_properties/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties/v'
         after: '",'

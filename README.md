@@ -123,6 +123,11 @@ install the gem, what it runs on, and how to use it.
   libraries load Unicode and locale data: it carries icu_provider as a shared
   library, which Ferro gems build against. You can't load data with it from
   Ruby yet.
+- [ferro-icu_properties](gems/icu_properties/README.rdoc) binds
+  [icu_properties](https://docs.rs/icu_properties), ICU4X's Unicode
+  character properties: it carries icu_properties as a shared library, which
+  Ferro gems build against. You can't
+  look up a property with it from Ruby yet.
 - [ferro-regex](gems/regex/README.rdoc) binds
   [regex](https://docs.rs/regex), Rust's regular expressions: it carries
   regex as a shared library, which Ferro gems can build against. You can't

@@ -31,8 +31,12 @@ trait's implementation, with the static data it answers from, into the
 crate that calls it. So rustc compiles none of the crate into the library,
 which holds Rust's metadata alone, and the data is in the code of the crate
 that calls the macros: `icu_properties` calls them for its `Baked`
-provider (`src/provider.rs`, at 2.4.0). So the gems that share that data
-share it through a library of `icu_properties`, not through this one.
+provider (`src/provider.rs`, at 2.4.0). So a gem that uses that data takes
+it from ferro-icu_properties's library of `icu_properties`, or compiles it
+into its own code where it calls a generic item, and gets none of it from
+this library
+([`gems/icu_properties/docs/contributors/design.md`](../../../icu_properties/docs/contributors/design.md),
+"The property data").
 
 The library is there for rustc all the same: it refuses to build a crate
 that uses two shared libraries which both contain icu_properties_data

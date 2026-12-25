@@ -940,6 +940,32 @@ FERRO_GEMS = [
       puts "ferro-icu_provider \#{Ferro::IcuProvider::VERSION} loads icu_provider's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "icu_properties",
+    name: "ferro-icu_properties",
+    crate: "ext/ferro_icu_properties",
+    extension: "lib/ferro/icu_properties/ferro_icu_properties",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::IcuProperties",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/icu_properties"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/icu_properties/docs/contributors/design.md, "A gem that uses
+    # ferro-icu_properties").
+    library_crates: { "ext/ferro_icu_properties_dylib" => "ext/ferro_icu_properties_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/icu_properties"
+      # Loading the extension loaded icu_properties's library from beside it, or the
+      # require above would have failed (gems/icu_properties/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_icu_properties.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_icu_properties_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of icu_properties beside \#{extension}" unless dylib
+      puts "ferro-icu_properties \#{Ferro::IcuProperties::VERSION} loads icu_properties's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",
