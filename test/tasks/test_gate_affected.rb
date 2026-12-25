@@ -142,6 +142,8 @@ class TestGateAffected < Minitest::Test
       [gem.short_name, mine.call(whole, gem) - mine.call(selection, gem)]
     end
 
+    # Each gem and the gems it needs, which compile before it.
+    answers["with_needed"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.with_needed.map(&:short_name)] }
     # Each gem's tests that leave the desktop alone, which the hook's runs
     # start in a rake of their own: what starts that rake, by the gem.
     answers["core_lanes"] = ObjectSpace.each_object(Beside).filter_map do |beside|
@@ -358,10 +360,15 @@ class TestGateAffected < Minitest::Test
   end
 
   # Each gem's tests that leave the desktop alone run in a rake of their
-  # own, which takes the gem's extension as compiled, since the rake that
-  # starts it compiled it.
-  def test_each_gem_s_core_tests_run_in_a_rake_that_takes_its_extension_as_compiled
-    expected = answers.fetch("gems").to_h { |gem| [gem, ["compile:assume:#{gem}", "test:core:#{gem}"]] }
+  # own, which takes as compiled the gem's extension and those of the gems
+  # it needs, since the rake that starts it compiled them. Two such rakes
+  # that compiled a gem both need would each run its extconf.rb and make
+  # in the one build folder, and one make found the Makefile the other's
+  # extconf.rb was writing ("No targets").
+  def test_each_gem_s_core_tests_run_in_a_rake_that_takes_its_extension_and_those_it_needs_as_compiled
+    expected = answers.fetch("gems").to_h do |gem|
+      [gem, [*answers.fetch("with_needed").fetch(gem).map { |each| "compile:assume:#{each}" }, "test:core:#{gem}"]]
+    end
 
     assert_equal expected, answers.fetch("core_lanes")
   end

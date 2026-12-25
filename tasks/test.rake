@@ -123,12 +123,16 @@ namespace :test do
   # the other checks, the desktop tests among them, meanwhile
   # (docs/contributors/design/gate.md, "Checks that run beside the others").
   # The child takes the extension as compiled, and so does this rake from
-  # then on, so neither writes it while the other has it loaded.
+  # then on, so neither writes it while the other has it loaded. Both take
+  # the extensions of the gems it needs as compiled too, since compiling the
+  # gem compiled them, and two children that compiled one needed gem each
+  # would run its extconf.rb and make in one build folder at once.
   core = FERRO_GEMS.to_h do |gem|
     name = gem.short_name
+    assumed = gem.with_needed.map { |each| "compile:assume:#{each.short_name}" }
     beside = Beside.new(Rake::Task["test:core:#{name}"], log: "tmp/test-core-#{name}.log",
-      command: [Gem.ruby, "-S", "rake", "compile:assume:#{name}", "test:core:#{name}"])
-    task "core:#{name}:beside" => ["compile:#{name}", "compile:assume:#{name}"] do
+      command: [Gem.ruby, "-S", "rake", *assumed, "test:core:#{name}"])
+    task "core:#{name}:beside" => ["compile:#{name}", *assumed] do
       beside.start
     end
     [name, beside]
