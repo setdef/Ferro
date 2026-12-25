@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+[package]
+name = "ferro_icu_provider_dylib"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+# icu_provider as a Rust dylib, which every Ferro gem's Rust that uses
+# icu_provider is compiled against, and which the gem carries beside its
+# extension. rustc refuses to build a crate that uses two dylibs which each
+# contain icu_provider, so icu_provider is a dylib of its own
+# (gems/icu_provider/docs/contributors/design.md).
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# icu_provider with alloc and std, which add items the gem is to bind, and
+# baked, which ICU4X's crates ask for
+# (gems/icu_provider/docs/contributors/design.md, "icu_provider's features").
+#
+# icu_provider uses icu_locale_core, stable_deref_trait, writeable, yoke,
+# zerofrom, zerotrie, and zerovec, each of which has a shared library of its
+# own, so this library takes each from that one, through the library crate of
+# its gem, which extconf.rb, and the Rakefile in the repository, copy from
+# that gem into ext/.
+[dependencies]
+icu_provider = { version = "=2.4.0", features = ["alloc", "baked", "std"] }
+ferro_icu_locale_core_dylib = { path = "../ferro_icu_locale_core_dylib" }
+ferro_stable_deref_trait_dylib = { path = "../ferro_stable_deref_trait_dylib" }
+ferro_writeable_dylib = { path = "../ferro_writeable_dylib" }
+ferro_yoke_dylib = { path = "../ferro_yoke_dylib" }
+ferro_zerofrom_dylib = { path = "../ferro_zerofrom_dylib" }
+ferro_zerotrie_dylib = { path = "../ferro_zerotrie_dylib" }
+ferro_zerovec_dylib = { path = "../ferro_zerovec_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

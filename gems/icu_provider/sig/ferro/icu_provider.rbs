@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-icu_provider.
+#
+# ferro-icu_provider adds one module to it, Ferro::IcuProvider.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # [icu_provider](https://docs.rs/icu_provider/2.4.0/icu_provider/) 2.4.0,
+  # the Rust crate of the traits and types through which the
+  # [ICU4X](https://github.com/unicode-org/icu4x) libraries load the Unicode
+  # and locale data they work with, as a shared library that other Ferro gems
+  # build against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain icu_provider, so the Ferro gems whose Rust uses icu_provider take
+  # it from this one. `require "ferro/icu_provider"` loads the gem after
+  # ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus,
+  # ferro-stable_deref_trait, ferro-zerofrom, ferro-yoke, ferro-zerovec,
+  # ferro-writeable, ferro-zerotrie, and ferro-icu_locale_core.
+  #
+  # The gem doesn't bind any item of icu_provider yet, so you can't load data
+  # with it from Ruby. It is to bind the whole crate.
+  module IcuProvider
+    # The version of the gem. The version of icu_provider it carries is in
+    # the gemspec's metadata, as `icu_provider_version`.
+    VERSION: String
+  end
+end

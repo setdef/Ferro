@@ -118,6 +118,11 @@ install the gem, what it runs on, and how to use it.
   writes Unicode language and locale identifiers: it carries icu_locale_core
   as a shared library, which Ferro gems build against. You can't parse a
   locale from Ruby with it yet.
+- [ferro-icu_provider](gems/icu_provider/README.rdoc) binds
+  [icu_provider](https://docs.rs/icu_provider), through which ICU4X's
+  libraries load Unicode and locale data: it carries icu_provider as a shared
+  library, which Ferro gems build against. You can't load data with it from
+  Ruby yet.
 - [ferro-regex](gems/regex/README.rdoc) binds
   [regex](https://docs.rs/regex), Rust's regular expressions: it carries
   regex as a shared library, which Ferro gems can build against. You can't
