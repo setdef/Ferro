@@ -111,6 +111,25 @@ class TestOptionSets < Minitest::Test
     assert_equal ["choose_gems"], Array(job.fetch("needs"))
   end
 
+  # The most option sets one of a system's options jobs may take, from the
+  # times gate.md's "Option sets in CI" gives. A set added past them fails
+  # the test below, and the system takes one more part.
+  MOST_SETS = { "linux" => 9, "macos" => 5, "windows" => 4 }.freeze
+
+  def test_no_options_job_takes_more_sets_than_its_system_allows
+    job = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "options")
+    systems = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
+    jobs = job.dig("strategy", "matrix", "include").group_by { |entry| systems.fetch(entry.fetch("os")) }
+
+    assert_equal MOST_SETS.keys.sort, jobs.keys.sort
+    jobs.each do |system, entries|
+      sets = FERRO_GEMS.sum { |ferro_gem| ferro_gem.option_platforms.values.count { |platforms| platforms.include?(system) } }
+
+      assert_operator sets.fdiv(entries.size).ceil, :<=, MOST_SETS.fetch(system),
+        "#{system}'s #{entries.size} options jobs take #{sets} sets: add a part (docs/contributors/design/gate.md, \"Option sets in CI\")"
+    end
+  end
+
   # The pre-push hook checks a set on each platform where its features
   # change the code, and CI's job for that platform checks it too.
   def test_each_set_names_the_platforms_where_it_changes_the_code

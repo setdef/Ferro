@@ -67,7 +67,7 @@ jobs:
   # once the choose_gems job passed, whether or not Cutter's version job
   # before it ran (the version job says why that takes an if).
   gate:
-    name: ${{ matrix.os }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
+    name: ${{ format('{0}, Ruby {1}, part {2}/{3}', matrix.os, matrix.ruby, matrix.part, matrix.parts) }}
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
@@ -95,23 +95,33 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
-        # Windows with Ruby 4.0 takes the gate in two parts, which share
-        # the gems and the repository's checks between them, so that
-        # neither passes the gate step's limit on a slow runner
-        # (docs/contributors/design/gate.md, "Parts of the gate"). An
-        # include entry that matches a combination only adds its keys to
-        # it, so that combination is excluded and each part is an entry
-        # of its own, which GitHub appends after the excludes.
+        # Each job takes one part of the gate, which deals the
+        # repository's checks and the gems out among a system's jobs on one
+        # Ruby, and gives each job a shard of the tooling's tests, so that
+        # no job passes its limits on a runner 1.7 times slower than usual
+        # (docs/contributors/design/gate.md, "Parts of the gate"). part is
+        # a job's index; parts, how many of them each system's jobs on one
+        # Ruby take, which an include entry that names only the system adds
+        # to each of its combinations; the excludes drop the indexes past a
+        # system's count. test/tasks/test_ci_gate_parts.rb fails when a
+        # gem added gives a system's parts more than gate.md allows.
+        part: [0, 1, 2, 3, 4]
         exclude:
-          - os: windows-latest
-            ruby: "4.0"
+          - os: ubuntu-latest
+            part: 3
+          - os: ubuntu-latest
+            part: 4
+          - os: macos-latest
+            part: 3
+          - os: macos-latest
+            part: 4
         include:
+          - os: ubuntu-latest
+            parts: 3
+          - os: macos-latest
+            parts: 3
           - os: windows-latest
-            ruby: "4.0"
-            part: 0/2
-          - os: windows-latest
-            ruby: "4.0"
-            part: 1/2
+            parts: 5
           # A Linux gem needs at least the glibc of the system it was built
           # on, so it is built in PyPA's manylinux_2_28 image (AlmaLinux 8,
           # glibc 2.28), the image and digest Fledge builds its glibc
@@ -119,21 +129,24 @@ jobs:
           # wherever those do. The job runs the image with docker.
           - os: ubuntu-latest
             ruby: "4.0"
+            part: 2
             precompiled: x86_64-linux-gnu
             image: quay.io/pypa/manylinux_2_28_x86_64@sha256:55a36963bc0504cdf004011001c1072306402f0b8b83be5a5eba7068f93eec53
           # The jobs that build a platform's precompiled gems, on the
           # runner and architecture they would build on in a job of their
           # own (docs/contributors/design/repository.md, "Precompiled
-          # gems"). On a tag's run they build the tagged gem's, on their own
-          # system's runner. cargo_cache marks the platforms whose build
-          # keeps Cargo's output in a cache; the others save too little for
-          # their size (docs/contributors/design/gate.md, "The Actions
-          # caches").
+          # gems"), each in the last part of its system and Ruby. On a tag's
+          # run they build the tagged gem's, on their own system's runner.
+          # cargo_cache marks the platforms whose build keeps Cargo's output
+          # in a cache; the others save too little for their size
+          # (docs/contributors/design/gate.md, "The Actions caches").
           - os: macos-latest
             ruby: "4.1"
+            part: 2
             precompiled: arm64-darwin
           - os: windows-latest
             ruby: "4.1"
+            part: 4
             precompiled: x64-mingw-ucrt
             cargo_cache: true
     defaults:
@@ -202,7 +215,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: github.ref_type != 'tag'
         with:
-          key: ruby-${{ matrix.ruby }}${{ matrix.part && format('-part-{0}', matrix.part) || '' }}
+          key: ${{ format('ruby-{0}-part-{1}/{2}', matrix.ruby, matrix.part, matrix.parts) }}
           workspaces: ${{ steps.pins.outputs.workspaces }}
 
       # The REUSE tool checks licensing, for the repository and for each
@@ -384,23 +397,20 @@ jobs:
       # Minitest prints each test's name and time (A is Minitest::TestTask's
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
       # by name, so a stuck run fails within minutes, not at the job's limit.
-      # The gate's limit leaves room for a slow runner and a Rust cache that
-      # misses, which builds every crate afresh. Windows gates take 23 to 27
-      # minutes, and one on a slower runner ran past 30 with every test
-      # passing. A job that fails saves no cache, so the next run could miss
-      # it again. 45 minutes leaves the job's 60 for its setup.
+      # The gate's limit leaves room for a runner 1.7 times slower than
+      # usual: the parts keep each job's share of the gate under 45 / 1.7
+      # minutes (docs/contributors/design/gate.md, "Parts of the gate"). 45
+      # minutes leaves the job's 60 for its setup and the steps after it.
       #
       # rake gate:since runs the checks for what changed since each gem's
       # base, which the choose_gems job found, and the whole gate when no
-      # gem has one. Where the matrix gives a part, only that part of them
-      # (the second argument; docs/contributors/design/gate.md, "Parts of
-      # the gate").
+      # gem has one, the part of them the job takes (the second argument).
       - name: Run the gate under X11
         if: github.ref_type != 'tag' && runner.os == 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('gate:since[{0},{1}]', needs.choose_gems.outputs.bases, matrix.part) }}
+          GATE: ${{ format('gate:since[{0},{1}/{2}]', needs.choose_gems.outputs.bases, matrix.part, matrix.parts) }}
         run: xvfb-run --auto-servernum bundle exec rake "$GATE"
 
       # The gate ran the gems' tests against X11. This runs them again on
@@ -422,12 +432,17 @@ jobs:
         timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, "The tasks and the variable").
-        # TESTED names the gems whose tests the gate ran.
+        # TESTED names the gems whose tests the run's gate jobs ran, and the
+        # step takes those of its part (tasks/gate_part.rb).
         env:
           A: --verbose
           FERRO_DESKTOP: "1"
           TESTED: ${{ needs.choose_gems.outputs.tested }}
+          PART: ${{ format('{0}/{1}', matrix.part, matrix.parts) }}
         run: |
+          TESTED=$(bundle exec ruby tasks/gate_part.rb "$PART" $TESTED)
+          [ -n "$TESTED" ] || { echo "No gem of part $PART had its tests run"; exit 0; }
+
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
           echo "xwayland disable" > "$RUNNER_TEMP/sway.conf"
@@ -470,7 +485,7 @@ jobs:
         timeout-minutes: 45
         env:
           A: --verbose
-          GATE: ${{ format('gate:since[{0},{1}]', needs.choose_gems.outputs.bases, matrix.part) }}
+          GATE: ${{ format('gate:since[{0},{1}/{2}]', needs.choose_gems.outputs.bases, matrix.part, matrix.parts) }}
         run: bundle exec rake "$GATE"
 
       # Where the build keeps Cargo's output between builds, the folder the
@@ -574,10 +589,12 @@ jobs:
   # each system takes the sets that change the code there of each gem whose
   # sets what changed since the gem's base can affect
   # (rake gate:option_sets, which runs the OptionSetCheck the pre-push hook
-  # runs for the gems a push changes), one set after another, and on
-  # Windows two jobs take every second set each, the part PART names
-  # (docs/contributors/design/gate.md, "Option sets in CI", "What a trunk
-  # run checks"). The gate's
+  # runs for the gems a push changes), one set after another, in parts:
+  # each of a system's jobs takes every COUNT-th set from the INDEX-th, by
+  # its PART, so that none passes its limit on a runner 1.7 times slower
+  # than usual (docs/contributors/design/gate.md, "Option sets in CI",
+  # "What a trunk run checks"). test/tasks/test_option_sets.rb fails when a
+  # set added gives a system's parts more than gate.md allows. The gate's
   # Clippy already lints every set on every system. Linux and macOS take the
   # newest Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
   # pins"), and Windows 4.0, which setup-ruby installs there with the MSYS2
@@ -599,14 +616,25 @@ jobs:
         include:
           - os: ubuntu-latest
             ruby: "4.1"
+            part: 0/2
+          - os: ubuntu-latest
+            ruby: "4.1"
+            part: 1/2
           - os: macos-latest
             ruby: "4.1"
-          - os: windows-latest
-            ruby: "4.0"
             part: 0/2
+          - os: macos-latest
+            ruby: "4.1"
+            part: 1/2
           - os: windows-latest
             ruby: "4.0"
-            part: 1/2
+            part: 0/3
+          - os: windows-latest
+            ruby: "4.0"
+            part: 1/3
+          - os: windows-latest
+            ruby: "4.0"
+            part: 2/3
     defaults:
       run:
         shell: bash

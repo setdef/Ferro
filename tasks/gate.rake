@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require_relative "gate_part"
 require_relative "option_set_check"
 require_relative "test_shard"
 
@@ -68,10 +69,8 @@ end
 # the default task runs them, since a CI runner has the gate alone to run.
 # A job that takes a part of the gate (PART, INDEX/COUNT) runs the checks
 # of its share of the gems, and the repository's own checks if it has the
-# first share ("Parts of the gate"): OptionSetCheck.part deals the
-# repository's checks and each gem out, in that order, as it deals out
-# option sets. Each part runs its shard of the tooling's tests, the one
-# its PART names (Impact::SHARDED, TestShard).
+# first share ("Parts of the gate"; GatePart). Each part runs the shard of
+# the tooling's tests with its index and count (Impact::SHARDED, TestShard).
 namespace :gate do
   desc "Run the gate's checks for what changed since each gem's base (BASES), or every check, " \
     "or the part of them PART (INDEX/COUNT) names"
@@ -81,10 +80,10 @@ namespace :gate do
     tasks = if args[:part].to_s.empty?
       impact.tasks
     else
-      share = OptionSetCheck.part([:repository, *FERRO_GEMS], args[:part])
-      names = share.map { |unit| (unit == :repository) ? "the repository" : unit.short_name }
+      part = GatePart.new(args[:part], gems: FERRO_GEMS)
+      names = [*("the repository" if part.repository?), *part.gems.map(&:short_name)]
       puts "gate:since: part #{args[:part]}: #{names.join(' ')}"
-      impact.tasks_for(share - [:repository], repository: share.include?(:repository))
+      impact.tasks_for(part.gems, repository: part.repository?)
     end
     tasks.each do |name|
       shard = (Impact::SHARDED.include?(name) && !args[:part].to_s.empty?) ? { TestShard::VARIABLE => args[:part] } : {}

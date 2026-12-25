@@ -442,18 +442,23 @@ and a set's tests, its signature checks, and then its desktop tests run
 in turn. A set that fails does not stop the others, so one run reports
 every failed set.
 
-Linux and macOS each have one job. Windows has two, and each takes every
-second set (`OptionSetCheck.part`, the `part` of each matrix entry), so
-that one gem's sets, which take about as long as each other, go to both.
-In the scheduled run that checked every set
-([48701569887](https://github.com/setdef/Ferro/actions/runs/48701569887)),
-Windows' ten sets took 44.6 minutes of the step's 45 in one job: from 2.2
-minutes for rfd's set to 5.7 for one of ferro-usage_lib's six, against
-27.7 minutes for macOS's ten sets and 32.2 for Linux's seventeen. The
-next run that checked them all ran past the limit
-([#421](https://github.com/setdef/Ferro/issues/421)). By those times,
-the two parts take 21.5 and 23.1 minutes. The hook takes no part: it
-checks the sets of the gems a push changes, beside the gate.
+Each system's sets are dealt among its jobs, two on Linux, two on
+macOS, and three on Windows: each job takes every COUNT-th set from the
+INDEX-th (`OptionSetCheck.part`, the `part` of each matrix entry), so
+that one gem's sets, which take about as long as each other, go to
+different jobs. In the runs that checked every set
+([51817178966](https://github.com/setdef/Ferro/actions/runs/51817178966),
+[51824353862](https://github.com/setdef/Ferro/actions/runs/51824353862),
+[51831816398](https://github.com/setdef/Ferro/actions/runs/51831816398), and
+[51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)), Linux's 17
+sets took 36.7 to 42.4 minutes in one job, macOS's 10 took 38.2 to 42.5,
+and Windows' 10 took 38.3 to 50.8 between two jobs: up to 2.5, 4.3, and
+5.1 minutes a set. So `test/tasks/test_option_sets.rb` lets a job take
+at most 9 sets on Linux, 5 on macOS, and 4 on Windows, under the 26.5
+minutes a part has ("Parts of the gate"), and fails when a set added
+gives a system's jobs more. That system then takes one more part. The
+hook takes no part: it checks the sets of the gems a push changes,
+beside the gate.
 
 Five other layouts lost. Three failed on GitHub's runners:
 
@@ -482,76 +487,96 @@ sets that run together. Two more lost for making room on Windows:
   with a folder each: a set's own crates, which no other set can share,
   its tests, and its signature checks took nearly all of its time.
 - **A longer limit** would leave the job's time growing with each set a
-  gem offers, toward any limit, where two parts halve it.
-
-A second Windows job costs one more of the organization's jobs at once
-in a run that checks Windows' sets. A third
-part comes only when the two pass their limit again; it does not grow
-with each set, as a job for each set did.
+  gem offers, toward any limit, where parts divide it.
 
 The jobs keep no cache of the sets' builds: each set has a target folder
 of its own, so a cache would hold each gem's dependencies once per set.
 
 ## Parts of the gate
 
-The gate job for Windows and Ruby 4.0 takes the gate in two parts,
-`part: 0/2` and `part: 1/2` in `ci.yml`'s matrix, and every other gate job
-takes all of it. `rake gate:since[BASES,PART]` runs one part when it has
-a `PART` (`INDEX/COUNT`), and the whole gate when it has none, so the
-pre-push hook and the other jobs run the whole gate.
+Each gate job takes one part of the gate. In `ci.yml`'s matrix, `part`
+is a job's index and `parts` how many jobs a system takes on one Ruby:
+three on Linux and macOS, and five on Windows. `rake
+gate:since[BASES,PART]` runs one part when it has a `PART`
+(`INDEX/COUNT`), and the whole gate when it has none, as the pre-push
+hook runs it.
 
-Its "Run the gate" step passed its 45-minute limit in two runs on
-`trunk` in a row with no check failed
-([#490](https://github.com/setdef/Ferro/issues/490)). Before them the
-step took 31 and 37 minutes, and the job's phases in the run that timed
-out (c1c97b8d) took 1.4 to 1.7 times as long as in the 31-minute run
-(d082a03e, [run 49119822813](https://github.com/setdef/Ferro/actions/runs/49119822813)).
-A part therefore has room for such a runner when it takes under 26
-minutes at the 31-minute run's speed, 45 divided by 1.7. In that run the
-tooling's tests, which no gem owns, took 6.5 minutes and REUSE 0.7.
+Every job of a run that checks every gem has to finish within its limits
+on a runner 1.7 times slower than usual
+([#490](https://github.com/setdef/Ferro/issues/490)): in two runs on
+`trunk` in a row, the phases of the Windows Ruby 4.0 job took 1.4 to 1.7
+times as long as in a run before them (c1c97b8d against d082a03e,
+[run 49119822813](https://github.com/setdef/Ferro/actions/runs/49119822813)). So a part's
+share of the gate takes under 26.5 minutes, 45 divided by 1.7, at the
+speed of the runs below, and the steps after it leave the job's 60
+minutes the same room.
 
-`OptionSetCheck.part` deals the work out as it deals out option sets,
-every COUNT-th unit from the INDEX-th, over the repository's checks as
-one unit and then each gem in `FERRO_GEMS`. The repository's checks are
-the first unit, so part 0 has them and every second gem after the first,
-and part 1 has the rest: with n gems and n odd, part 0 has the
-repository and (n-1)/2 gems, and part 1 the other (n+1)/2. The
-tooling's tests are the exception: each part runs the shard of them
-with its index and count, its `PART` as `FERRO_TEST_SHARD`
-(`Impact::SHARDED`, `TestShard`). On Windows with Ruby 4.1 they took 12.7 minutes in one job
-([run 51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)),
-more than any gem's checks, and in one part they would make it the
-longest by that much.
+With 34 gems, the gate passed that in every job of the runs that checked
+every gem ([51831816398](https://github.com/setdef/Ferro/actions/runs/51831816398) at
+0c60cad2 and [51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733) at
+51222be0):
+
+| Job | The gate step |
+| - | - |
+| Linux, Ruby 4.0 | 42.0 and 43.4 minutes, then 15.1 for the Wayland pass |
+| Linux, Ruby 4.1 | 32.5 minutes in one run, and past 45 in the other |
+| macOS, Ruby 4.0 | Steep at 37.8 minutes, which Linux reached at 29.1, and past 45 |
+| Windows, Ruby 4.0 | 42.8 minutes for 17 gems in one part, and past 45 in the part with the repository's checks |
+| Windows, Ruby 4.1 | 30.1 minutes before the first gem's tests, 12.7 of them the tooling's tests, and past 45 |
+
+A gem's share of a job, the time the job spent on its gems divided by
+their number, is about 1.2 minutes on Linux, 1.5 on macOS, judged by how
+far its job got, and 2.5 on Windows; the Wayland pass adds about 0.45 a
+gem on Linux. So `test/tasks/test_ci_gate_parts.rb` lets a part take at
+most 12 units on Linux and macOS and 8 on Windows, a unit being the
+repository's checks or one gem, and fails when a gem added gives a
+system's parts more. That system then takes one more part: one more
+index in `part` that its excludes leave, and its `parts` one higher.
+Linux stays at 12 units, though its gate step would have room for more,
+since its Ruby 4.0 job runs the Wayland pass and the x86_64-linux-gnu
+build in the same 60 minutes.
+
+`GatePart` deals the work out as `OptionSetCheck.part` deals out option
+sets, every COUNT-th unit from the INDEX-th, over the repository's checks
+as one unit and then each gem in `FERRO_GEMS`, so part 0 has the
+repository's checks. The tooling's tests are the exception: each part
+runs the shard of them with its index and count, its `PART` as
+`FERRO_TEST_SHARD` (`Impact::SHARDED`, `TestShard`), since in one part
+they would make that part the longest by up to 12.7 minutes.
 `Impact#tasks_for` turns a part into tasks: each check's per-gem task
 for each gem of the part that the check runs for, which is every gem of
 the part where the check runs whole and a full impact runs every check,
 and the tasks that read the whole repository once, in part 0. The parts
 of one impact, over every gem, run what `Impact#tasks` runs and no task
 twice but the tooling's tests, each part its shard
-(`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`),
-so a new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml`
-doesn't need a list of gems. `test/tasks/test_ci_gate_parts.rb` fails
-when the matrix's parts are not `0/N` to `(N-1)/N`, when a job other
-than Windows with Ruby 4.0 has a part, or when a gate step does not hand
-its part to the task.
+(`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`), so a
+new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml` doesn't
+need a list of gems. The Wayland pass on Linux runs the tests of the
+gems of its part that the run tests (`tasks/gate_part.rb`), and each
+precompiled build runs in the last part of its system and Ruby.
 
 A part runs each check's per-gem form, as the hook does for a selection,
 where the whole gate runs one RBS validation and one Steep for every
-gem, so each loads the core signatures once for each gem.
-
-Run on Windows with Ruby 4.0.10 against the bases of a full run, with
-the desktop tests left out because the clipboard is not available on its
-private desktop, each part run alone took 19.7 minutes (part 0) and 21.1
-minutes (part 1).
+gem, so each loads the core signatures once for each gem. Each part also
+repeats the job's setup, and compiles the gems its gems need, such as
+ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
+of a system compiles again. A run holds 22 gate jobs and 7 options jobs,
+more than the 20 jobs at once, 5 of them on macOS, that GitHub runs for
+the organization
+([#338](https://github.com/setdef/Ferro/issues/338)), so some wait for
+others to end; a job's limits count from its start. A run that checks
+one gem holds every part too, and the parts without that gem end after
+their setup.
 
 Each part keeps a separate cache of Cargo's output, since it compiles
-the gems it takes ("The Actions caches"). A matrix has no way to split
-one combination in two with `include` alone: an entry that matches a
-combination adds its keys to it, so the combination is `exclude`d and
-each part is a separate entry, which GitHub appends after the excludes
-(actions/runner, `MatrixBuilder.cs`).
+the gems it takes ("The Actions caches"). The matrix gives every system
+five indexes and excludes those past its count. GitHub adds the keys of
+an include entry with only an `os` to each of that system's jobs, which
+gives each its `parts`, and those of an entry with an index too to that
+one job, which gives it a precompiled build (actions/runner,
+`MatrixBuilder.cs`).
 
-Three other layouts lost:
+Five other layouts lost:
 
 - **A longer limit** than 45 minutes. It would leave the step's time
   growing with every gem and check added, toward any limit.
@@ -561,11 +586,20 @@ Three other layouts lost:
 - **A job for each gem.** It multiplies the setup of each job, the
   checkout, the toolchains, and the bundle, as a job for each option
   set did.
+- **Parts counted from the gems a run checks,** in a matrix the
+  `choose_gems` job writes. A run that checks one gem would hold one job
+  for each system and Ruby, where it holds 22. But each run's jobs, their
+  names, and their caches would follow from code in that job, with none
+  of them in `ci.yml`, and a cache for each count of parts.
+- **Each gem weighed by its time,** where each counts as one unit.
+  A gem's time doesn't follow from the size of its files: ferro-time has
+  the most test code, about 19,000 lines, and its tests took 55 s on
+  Linux, while ferro-idna's 3,600 lines took 163 s. Times that earlier runs recorded
+  would need a record of each gem kept and read back, as each gem's base
+  is.
 
 A list of gem names in `ci.yml` also lost: a gem added to `FERRO_GEMS`
-would fall out of both parts until someone added it there. A third part
-comes only when two parts pass their limit again, since the parts divide
-every gem and a gem added makes both parts a little longer.
+would fall out of every part until someone added it there.
 
 ## The Actions caches
 
@@ -580,18 +614,16 @@ unreliable too.
 
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
-| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 7 | 330 to 490 MB |
+| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 22 | 85 to 86 MB |
 | `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
 | `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 6 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
-CI"), so none is in the table. Together the caches are about 4.4 GB.
-That count takes the seventh `v0-rust` entry, which the parts of the Windows
-Ruby 4.0 gate keep ("Parts of the gate"), at the largest size in its
-row.
-A lockfile change replaces the first two rows and the bundles, about 4.0
-GB, so a run that changes one brings the total to about 8.4 GB. A cache
+CI"), so none is in the table. Together the caches are about 2.9 GB,
+each row at the largest size it gives. A lockfile change replaces the
+first two rows and the bundles, about 2.5 GB, so a run that changes one
+brings the total to about 5.4 GB. A cache
 or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job
