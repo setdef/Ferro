@@ -26,19 +26,21 @@ Ferro binds crates that add something Ruby lacks, and skips crates that
 duplicate the standard library or a popular gem, such as `serde_json`.
 It also binds a crate that several gems' extensions would otherwise each
 contain, so that a process holds one copy of it: ferro-std binds Rust's
-standard library, `std`, ferro-rb_sys binds rb-sys, and ferro-bytes binds
-bytes ([ADR 008](../adr/008.md)).
+standard library, `std`, ferro-rb_sys binds rb-sys, ferro-bytes binds
+bytes, and ferro-magnus binds magnus ([ADR 008](../adr/008.md)).
 
 A gem's extension holds a copy of each crate it links. ferro-std,
-ferro-rb_sys, and ferro-bytes hold their crates as Rust shared libraries
-beside their extensions instead, and another gem's extension can use such
-a library in place of a copy of its own: ferro-rb_sys's extension and its
-library of rb-sys use ferro-std's `std`, and ferro-bytes's use that
-`std` and ferro-rb_sys's rb-sys. Every other crate is linked into each
-extension that uses it, so every gem but ferro-rb_sys and ferro-bytes
-holds its own copy of rb-sys, and every gem but ferro-std, ferro-rb_sys,
-and ferro-bytes its own `std`. Gems share a copy only when one rustc
-builds them all
+ferro-rb_sys, ferro-bytes, and ferro-magnus hold their crates as Rust
+shared libraries beside their extensions instead, and another gem's
+extension can use such a library in place of a copy of its own:
+ferro-rb_sys's extension and its library of rb-sys use ferro-std's `std`,
+ferro-bytes's use that `std` and ferro-rb_sys's rb-sys, and
+ferro-magnus's use those and ferro-bytes's bytes. Every other crate is
+linked into each extension that uses it, so every gem but ferro-rb_sys,
+ferro-bytes, and ferro-magnus holds its own copy of rb-sys, every gem but
+those and ferro-std its own `std`, and every gem but ferro-rb_sys,
+ferro-bytes, and ferro-magnus its own magnus. Gems share a copy only
+when one rustc builds them all
 ([ADR 008](../adr/008.md)), and each sharing gem's design document says
 what else another gem's build has to match to use its copy
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
@@ -46,7 +48,9 @@ what else another gem's build has to match to use its copy
 [`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "A gem that uses ferro-rb_sys";
 [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
-"A gem that uses ferro-bytes").
+"A gem that uses ferro-bytes";
+[`gems/magnus/docs/contributors/design.md`](../../../gems/magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus").
 
 Between gems that each hold their own copy of a crate, two technical
 limits constrain what can be split between them.
@@ -152,20 +156,22 @@ would not ship.
 For the same reason, a gem's build, and the Ruby that loads its
 extension, use another gem's code only where the gem requires that gem
 at its exact version, so that the code is the release the gem was built
-with ("A gem that depends on another gem"). ferro-rb_sys and ferro-bytes
-take two things from ferro-std that way: their `extconf.rb` builds with
-ferro-std's `FerroStdToolchain`, and their Ruby adds the extension's
-folder to Windows' DLL search with ferro-std's `DllFolders`
+with ("A gem that depends on another gem"). ferro-rb_sys, ferro-bytes,
+and ferro-magnus take two things from ferro-std that way: their
+`extconf.rb` builds with ferro-std's `FerroStdToolchain`, and their Ruby
+adds the extension's folder to Windows' DLL search with ferro-std's
+`DllFolders`
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-"A gem that uses ferro-std"). ferro-bytes also takes ferro-rb_sys's
-library crate with ferro-rb_sys's `FerroRbSysLibraryCrate`
+"A gem that uses ferro-std"). ferro-bytes and ferro-magnus also copy the
+library crates of the gems they need with ferro-rb_sys's
+`FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "A gem that uses ferro-rb_sys"). Whatever else several gems share in their
 build, each carries a copy of: the patched magnus, which the repository
 holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
-and the code that reads offered features. ferro-rb_sys's and
-ferro-bytes's `extconf.rb` contain a copy of those changes too, beside
-what they take from ferro-std. A reader who sees the same copy in every
+and the code that reads offered features. The `extconf.rb` of
+ferro-rb_sys, ferro-bytes, and ferro-magnus contain a copy of those
+changes too, beside what they take from ferro-std. A reader who sees the same copy in every
 gem will want one shared file, and one can be shared only from a gem
 that each of them requires at its exact version.
 
@@ -196,7 +202,12 @@ submodule of the crate's repository at its release tag,
 `vendor/<submodule>.patch`, so the change reads as one diff against the
 release. `vendor/patched_crates.rb` writes each patched crate into the
 `vendor/` folder of each gem that takes it, and its comments say how and
-why each folder is named for its gem.
+why each folder is named for its gem. ferro-magnus carries its patched
+magnus as a shared library for other gems, and a gem that uses that
+library copies the folder from ferro-magnus to the path it has there,
+since Cargo hashes the path into the names of magnus's symbols
+([`gems/magnus/docs/contributors/design.md`](../../../gems/magnus/docs/contributors/design.md),
+"magnus's path").
 
 Cargo reads a path package only from a folder, and an installed source
 gem compiles from its packaged files, not the repository's. So whatever

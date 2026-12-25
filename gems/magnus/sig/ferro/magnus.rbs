@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The top-level namespace of ferro-magnus.
+#
+# ferro-magnus adds one module to it, Ferro::Magnus. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # magnus, the Rust crate of high-level bindings to Ruby, as one shared
+  # library that every Ferro gem in the process uses.
+  #
+  # When each gem holds a copy of magnus inside it, a process holds one
+  # copy for each gem, and a value of one of magnus's types passes from one
+  # gem's Rust to another's only as plain Ruby data. ferro-magnus carries
+  # magnus 0.9.4 as a shared library: `require "ferro/magnus"` loads it,
+  # after ferro-std, ferro-rb_sys, and ferro-bytes, and every Ferro gem that
+  # uses it loads this gem first.
+  #
+  # The gem doesn't bind any item of magnus yet. It binds each as other
+  # Ferro gems come to need it, until it binds the whole crate.
+  module Magnus
+    # The version of the gem. The version of magnus it carries is in the
+    # gemspec's metadata, as `magnus_version`.
+    VERSION: String
+  end
+end

@@ -1,0 +1,69 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+#++
+
+require "yaml"
+require_relative "lib/ferro/magnus/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "ferro-magnus"
+  spec.version = Ferro::Magnus::VERSION
+  spec.authors = ["Kerrick Long"]
+  spec.email = ["me@kerricklong.com"]
+
+  spec.summary = "magnus, Rust's bindings to Ruby, as one shared library for every Ferro gem"
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-magnus carries magnus, the Rust crate of high-level bindings to
+    Ruby, as a shared library, so every Ferro gem a Ruby process loads runs
+    on one copy of it. It binds magnus's items as other Ferro gems come to
+    need them.
+  DESCRIPTION
+  spec.licenses = ["MIT"]
+  spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/magnus"
+  spec.required_ruby_version = ">= 4.0"
+  spec.required_rubygems_version = ">= 3.3.11"
+
+  spec.metadata["allowed_push_host"] = "https://rubygems.org"
+  spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/magnus"
+  spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/magnus/CHANGELOG.md"
+  spec.metadata["rubygems_mfa_required"] = "true"
+  spec.metadata["magnus_version"] = "0.9.4"
+
+  # Ship what an installed app loads, what compiles the native extension
+  # against its pinned dependencies, and the license texts. The patched
+  # magnus that Cargo.toml and Cargo.lock name is in vendor/magnus_magnus,
+  # which vendor/patched_crates.rb writes and git ignores, so the gemspec
+  # adds its files, and adds its Cargo.toml even when nothing wrote it, so
+  # gem build fails without it (docs/contributors/design/repository.md,
+  # "A crate patched in vendor/"). A gem that uses magnus's shared library
+  # copies the folder from here (gems/magnus/docs/contributors/design.md,
+  # "magnus's path"). The library crates of ferro-rb_sys and ferro-bytes
+  # that extconf.rb writes into vendor/ come from those gems, so the gem
+  # leaves them out.
+  packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  patched = Dir.glob("vendor/magnus_magnus/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
+    File.file?(File.join(__dir__, file))
+  end
+  listed = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
+    ls.readlines("\x0", chomp: true)
+  end
+  spec.files = listed | ["vendor/magnus_magnus/Cargo.toml", *patched]
+  spec.require_paths = ["lib"]
+  spec.rdoc_options = ["--main", "README.rdoc"]
+  # RDoc 8.1 reads the doc comments on the signatures, all but those of
+  # what Ruby keeps internal.
+  spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md] +
+    spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
+  spec.extensions = ["ext/ferro_magnus/extconf.rb"]
+
+  # Each Ferro gem whose copy of a crate the extension uses, at the exact
+  # version needs.yml lists, which extconf.rb builds against
+  # (docs/contributors/adr/008.md).
+  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_magnus", "needs.yml")).each do |name, version|
+    spec.add_dependency name, "= #{version}"
+  end
+  spec.add_dependency "rb_sys", "~> 0.9.129"
+end

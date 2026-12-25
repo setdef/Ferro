@@ -75,6 +75,13 @@ packages:
       - path: gems/bytes/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-bytes/v'
         after: '",'
+      - path: gems/magnus/ext/ferro_magnus/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/magnus'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -208,6 +215,22 @@ packages:
       - path: gems/kdl/README.rdoc
         before: 'gem install ferro-kdl-'
         after: '.gem -- --features=v1-fallback'
+  - prefix: ferro-magnus/
+    changelog: gems/magnus/CHANGELOG.md
+    version-files:
+      - path: gems/magnus/lib/ferro/magnus/version.rb
+        kind: version.rb
+      - path: gems/magnus/ext/ferro_magnus/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/magnus/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_magnus
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-magnus
+      - path: gems/magnus/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-magnus/v'
+        after: '",'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -289,6 +312,13 @@ packages:
       - path: gems/rb_sys/README.rdoc
         before: 'gem install --local ./ferro-rb_sys-'
         after: '-x86_64-linux-gnu.gem'
+      - path: gems/magnus/ext/ferro_magnus/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/magnus'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -363,6 +393,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/bytes'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/magnus/ext/ferro_magnus/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/magnus'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/

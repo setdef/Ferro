@@ -462,6 +462,7 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/bytes"; print "any"),
     needs: %w[std rb_sys],
+    library_crates: { "ext/ferro_bytes_dylib" => "vendor/ferro_bytes_dylib" },
     smoke: <<~RUBY),
       require "ferro/bytes"
       # The extension loads only with the shared library of bytes beside it
@@ -472,6 +473,34 @@ FERRO_GEMS = [
       dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_bytes_dylib\\.(?:so|dylib|dll)\\z/) }
       abort "no shared library of bytes beside \#{extension}" unless dylib
       puts "ferro-bytes \#{Ferro::Bytes::VERSION} loads bytes, \#{dylib}"
+    RUBY
+  FerroGem.new(
+    short_name: "magnus",
+    name: "ferro-magnus",
+    crate: "ext/ferro_magnus",
+    extension: "lib/ferro/magnus/ferro_magnus",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Magnus",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/magnus"; print "any"),
+    needs: %w[std rb_sys bytes],
+    # magnus's path in a workspace is hashed into its symbols' names, so a
+    # gem that uses the library holds the patched magnus at the path it has
+    # here (gems/magnus/docs/contributors/design.md, "magnus's path").
+    library_crates: {
+      "ext/ferro_magnus_dylib" => "vendor/ferro_magnus_dylib",
+      "vendor/magnus_magnus" => "vendor/magnus_magnus",
+    },
+    smoke: <<~RUBY),
+      require "ferro/magnus"
+      # The extension loads only with the shared library of magnus beside it
+      # (gems/magnus/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_magnus.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_magnus_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of magnus beside \#{extension}" unless dylib
+      puts "ferro-magnus \#{Ferro::Magnus::VERSION} loads magnus, \#{dylib}"
     RUBY
   FerroGem.new(
     short_name: "arboard",

@@ -14,13 +14,23 @@ require_relative "../../tasks/ferro_gems"
 # stale, and a whole rake compile with nothing changed rebuilt magnus and
 # five gems' crates (docs/contributors/design/repository.md, "A crate
 # patched in vendor/").
+#
+# A library crate that a gem copies from a gem it needs is the exception
+# (FerroGem#library_crates): each copy keeps the files and their times of
+# the one it was copied from, so every gem that holds the crate at that
+# path finds the unit fresh, and magnus's copy has to be at the path it has
+# in ferro-magnus (gems/magnus/docs/contributors/design.md, "magnus's
+# path").
 class TestSharedTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def test_no_two_gems_have_a_path_package_at_the_same_relative_path
     owners = Hash.new { |hash, path| hash[path] = [] }
     FERRO_GEMS.each do |gem|
-      path_packages(File.join(ROOT, gem.dir)).each { |path| owners[path] << gem.name }
+      copies = gem.needed_library_crates.map { |_, _, folder| folder }
+      path_packages(File.join(ROOT, gem.dir)).each do |path|
+        owners[path] << gem.name unless copies.any? { |folder| path == folder || path.start_with?("#{folder}/") }
+      end
     end
 
     refute_empty owners

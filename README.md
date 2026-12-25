@@ -66,6 +66,10 @@ install the gem, what it runs on, and how to use it.
 - [ferro-kdl](gems/kdl/README.rdoc) binds [kdl](https://docs.rs/kdl):
   read a KDL document, keep its comments and spacing when you print it,
   and get the position of each fault in a bad one.
+- [ferro-magnus](gems/magnus/README.rdoc) binds
+  [magnus](https://docs.rs/magnus), the crate every Ferro gem's Rust
+  calls Ruby through: it carries magnus as one shared library, which
+  every Ferro gem a Ruby process loads can use.
 - [ferro-notify_rust](gems/notify_rust/README.rdoc) binds
   [notify-rust](https://docs.rs/notify-rust): show a desktop
   notification, with buttons, and wait for the one the person clicks.

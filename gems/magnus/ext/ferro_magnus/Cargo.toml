@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_magnus"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# The extension Ruby loads. It links magnus's shared library,
+# ferro_magnus_dylib, and the shared libraries of rb-sys, bytes, and Rust's
+# standard library: the gem carries the first beside it, and ferro-rb_sys,
+# ferro-bytes, and ferro-std carry the others
+# (gems/magnus/docs/contributors/design.md). It has nothing of its own to
+# test in Rust: the gem's Ruby tests load it as built.
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

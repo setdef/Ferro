@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# RBS's docs/gem.md says you don't have to list a gemspec's dependencies
+# here, but rbs 4.2.0 does not load them for `rbs -r ferro-magnus`.
+dependencies:
+  - name: ferro-std
+  - name: ferro-rb_sys
+  - name: ferro-bytes

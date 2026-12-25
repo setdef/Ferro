@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Magnus
+    # What the extension defines: nothing yet, since the gem binds no item
+    # of magnus yet.
+    module Native
+    end
+  end
+end
