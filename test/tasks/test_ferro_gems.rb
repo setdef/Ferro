@@ -26,6 +26,14 @@ class TestFerroGems < Minitest::Test
     assert_equal %w[ipaddr socket], FERRO_GEMS.find { |ferro_gem| ferro_gem.short_name == "url" }.rbs_libraries
   end
 
+  # A gem's sig/manifest.yaml is the one list of its libraries: rbs -I reads
+  # no manifest, so the checks that pass -I take the list from it. A Ferro
+  # gem listed there is no standard library, and needs names it.
+  def test_a_gem_s_libraries_are_those_its_manifest_lists
+    assert_equal %w[ipaddr socket], gem(short_name: "url").rbs_libraries
+    assert_empty gem(short_name: "urlpattern").rbs_libraries
+  end
+
   # rbs validate loads each standard library once, before the gems'
   # signature directories, so a gem's IPAddr resolves.
   def test_rbs_validate_loads_the_libraries_the_gems_name

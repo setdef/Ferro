@@ -2,6 +2,7 @@
 
 require "open3"
 require "rbconfig"
+require "yaml"
 require_relative "package_check"
 require_relative "../vendor/patched_crates"
 
@@ -34,7 +35,8 @@ require_relative "../vendor/patched_crates"
 # [platform_probe] Ruby source that prints the extension's platform name.
 # [smoke] Ruby source the packaging check runs against the built gem.
 # [rbs_libraries] The standard libraries whose types the gem's signatures
-#   name, such as +ipaddr+ for ferro-url's IPAddr; none by default.
+#   name, such as +ipaddr+ for ferro-url's IPAddr; by default those its
+#   sig/manifest.yaml lists (FerroGem.manifest_libraries).
 # [test_hooks] Whether the crate has the TEST_HOOKS feature, the hooks its
 #   tests read inside the native layer; false by default.
 # [option_sets] The Cargo features the gem offers at install
@@ -82,10 +84,24 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # The platforms a gem builds for, as its extension names them.
   PLATFORMS = %w[linux macos windows].freeze
 
-  # Creates the description, with no standard libraries, no test hooks, no
-  # option sets, and no feature signatures unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], **fields)
+  # Creates the description, with the standard libraries of the gem's
+  # manifest, and no test hooks, no option sets, and no feature signatures
+  # unless given.
+  def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
+    option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], **fields
+  )
     super
+  end
+
+  # The standard libraries that the sig/manifest.yaml of the gem in
+  # <tt>gems/short_name</tt> lists, or none for a gem with no manifest. A
+  # manifest also lists each Ferro gem that <tt>rbs -r</tt> has to load,
+  # which is no standard library.
+  def self.manifest_libraries(short_name)
+    manifest = File.expand_path("../gems/#{short_name}/sig/manifest.yaml", __dir__)
+    return [] unless File.file?(manifest)
+
+    YAML.safe_load_file(manifest).fetch("dependencies").map { |dependency| dependency.fetch("name") }.grep_v(/\Aferro-/)
   end
 
   # The platform of PLATFORMS that Ruby's +host_os+ names, or +nil+ for
@@ -659,7 +675,6 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Url",
     platform_sigs: {},
-    rbs_libraries: %w[ipaddr socket],
     platform_probe: %(require "ferro/url"; print "any"),
     test_hooks: true,
     smoke: <<~RUBY),
