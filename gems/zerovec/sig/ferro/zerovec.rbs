@@ -7,9 +7,9 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # zerovec, the Rust crate of vectors and maps that read their items from a
-  # byte buffer without copying them, as a shared library that other Ferro
-  # gems build against.
+  # [zerovec](https://docs.rs/zerovec/0.11.9/zerovec/) 0.11.9, the Rust crate
+  # of vectors and maps that read their items from a byte buffer without
+  # copying them, as a shared library that other Ferro gems build against.
   #
   # Rust can't build an extension that uses two shared libraries which each
   # contain zerovec, so the Ferro gems whose Rust uses zerovec take it from
