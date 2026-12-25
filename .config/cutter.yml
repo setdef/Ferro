@@ -96,6 +96,13 @@ packages:
         below: 'remote: gems/writeable'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerofrom'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -259,6 +266,13 @@ packages:
         below: 'remote: gems/writeable'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerofrom'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -377,6 +391,13 @@ packages:
         below: 'remote: gems/writeable'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerofrom'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -472,6 +493,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/writeable'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/zerofrom/ext/ferro_zerofrom/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerofrom'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -656,4 +684,20 @@ packages:
         name: ferro-writeable
       - path: gems/writeable/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v'
+        after: '",'
+  - prefix: ferro-zerofrom/
+    changelog: gems/zerofrom/CHANGELOG.md
+    version-files:
+      - path: gems/zerofrom/lib/ferro/zerofrom/version.rb
+        kind: version.rb
+      - path: gems/zerofrom/ext/ferro_zerofrom/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/zerofrom/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_zerofrom
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-zerofrom
+      - path: gems/zerofrom/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v'
         after: '",'

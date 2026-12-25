@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-zerofrom.
+#
+# ferro-zerofrom adds one module to it, Ferro::Zerofrom. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # zerofrom, the Rust crate whose `ZeroFrom` trait makes a value that
+  # borrows from another instead of copying it, as one shared library that
+  # Ferro gems build against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain zerofrom. Ferro's gems whose crates use
+  # zerofrom take it
+  # from ferro-zerofrom, which carries zerofrom 0.1.8 as a shared library:
+  # `require "ferro/zerofrom"` loads the gem, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of zerofrom yet, so Ruby code converts
+  # nothing with it. It is to bind the whole crate.
+  module Zerofrom
+    # The version of the gem. The version of zerofrom it carries is in the
+    # gemspec's metadata, as `zerofrom_version`.
+    VERSION: String
+  end
+end

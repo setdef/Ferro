@@ -109,6 +109,11 @@ install the gem, what it runs on, and how to use it.
   [writeable](https://docs.rs/writeable), whose `Writeable` trait writes a
   value as text: it carries writeable as one shared library, which Ferro
   gems can use. It writes nothing from Ruby yet.
+- [ferro-zerofrom](gems/zerofrom/README.rdoc) binds
+  [zerofrom](https://docs.rs/zerofrom), Rust's trait for making a value
+  that borrows from another instead of copying it: it carries zerofrom as
+  one shared library, which Ferro gems build against. It converts nothing
+  from Ruby yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.

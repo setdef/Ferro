@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without zerofrom's shared library. It is a workspace of its own, as another
+# gem's is (gems/zerofrom/docs/contributors/design.md, "A gem that uses
+# ferro-zerofrom").
+
+[package]
+name = "dependent"
+version = "0.1.0"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# zerofrom as ICU4X's crates ask for it, with derive and without its default
+# feature, so that the test shows that such a crate builds against the
+# library's zerofrom; rb-sys by name, with no feature its library lacks; and
+# the dylib crates, so that rustc takes each from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../vendor/ferro_rb_sys_dylib" }
+ferro_zerofrom_dylib = { path = "../../../ext/ferro_zerofrom_dylib" }
+rb-sys = "=0.9.130"
+zerofrom = { version = "=0.1.8", default-features = false, features = ["derive"] }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's
+# symbols.
+[profile.release]
+debug = false
+strip = false

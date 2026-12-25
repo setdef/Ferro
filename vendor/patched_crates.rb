@@ -155,8 +155,9 @@ class PatchedCrates
   # ferro-time runs it. ferro-rb_sys's and ferro-bytes's extensions call
   # Ruby's C API through rb-sys alone, since magnus is the crate of a gem of
   # its own (gems/rb_sys/docs/contributors/design.md, "Two crates");
-  # ferro-percent_encoding's and ferro-writeable's take the patched magnus
-  # that ferro-magnus carries, at the path ferro-magnus has it
+  # ferro-percent_encoding's, ferro-writeable's, and ferro-zerofrom's take
+  # the patched magnus that ferro-magnus carries, at the path ferro-magnus
+  # has it
   # (gems/magnus/docs/contributors/design.md, "A gem that uses
   # ferro-magnus"); and ferro-std's calls it through declarations of its
   # own, since ferro-magnus needs ferro-std
@@ -164,7 +165,7 @@ class PatchedCrates
   # Ruby").
   SETTINGS = {
     "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
-    "magnus" => { except: %w[bytes percent_encoding rb_sys std writeable] },
+    "magnus" => { except: %w[bytes percent_encoding rb_sys std writeable zerofrom] },
   }.freeze
 
   # One patched crate: its submodule, its patch, and where its source

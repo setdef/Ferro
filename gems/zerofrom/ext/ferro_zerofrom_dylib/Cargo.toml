@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+[package]
+name = "ferro_zerofrom_dylib"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+# zerofrom as a Rust dylib: the one zerofrom every Ferro gem's Rust is
+# compiled against, which the gem carries beside its extension
+# (gems/zerofrom/docs/contributors/design.md). rustc refuses to build a
+# crate that uses two dylibs which each contain zerofrom, so zerofrom is a
+# dylib of its own.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# zerofrom with alloc, its default feature, and derive, which ICU4X's
+# crates ask for. A gem that uses this library builds zerofrom with these
+# features (gems/zerofrom/docs/contributors/design.md, "zerofrom's
+# features").
+[dependencies]
+zerofrom = { version = "=0.1.8", features = ["derive"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

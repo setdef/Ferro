@@ -562,6 +562,28 @@ FERRO_GEMS = [
       puts "ferro-writeable \#{Ferro::Writeable::VERSION} loads writeable, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "zerofrom",
+    name: "ferro-zerofrom",
+    crate: "ext/ferro_zerofrom",
+    extension: "lib/ferro/zerofrom/ferro_zerofrom",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Zerofrom",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/zerofrom"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_zerofrom_dylib" => "vendor/ferro_zerofrom_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/zerofrom"
+      # A gem that uses zerofrom's shared library records it on macOS
+      # (gems/zerofrom/docs/contributors/design.md, "Where the library is
+      # found"), so the package carries it beside the extension.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_zerofrom.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_zerofrom_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of zerofrom beside \#{extension}" unless dylib
+      puts "ferro-zerofrom \#{Ferro::Zerofrom::VERSION} loads, with zerofrom's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",
