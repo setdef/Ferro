@@ -135,9 +135,9 @@ Other ways for a gem to find the library lost:
 ## Windows x64
 
 On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm`
-target, where every other gem builds for `x86_64-pc-windows-gnu`. The
-GNU target's `std-<hash>.dll` imports `libgcc_s_seh-1.dll`, GCC's
-runtime, under GPL-3.0-or-later with the GCC Runtime Library Exception,
+target, where every gem that doesn't use ferro-std builds for
+`x86_64-pc-windows-gnu`. The GNU target's `std-<hash>.dll` imports
+`libgcc_s_seh-1.dll`, GCC's runtime, under GPL-3.0-or-later with the GCC Runtime Library Exception,
 and `msvcrt.dll`, where Ruby's x64 builds use the UCRT; the gnullvm
 target's imports only Windows' DLLs and the UCRT's API sets (both
 checked with `objdump -p` on rustc 1.100.1's libraries). Windows has no
