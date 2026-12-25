@@ -19,47 +19,12 @@
 /gems/*/vendor/magnus_*
 /gems/time/vendor/time_macros_time*
 
-# The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
-# ferro-percent_encoding, ferro-form_urlencoded,
-# ferro-stable_deref_trait, ferro-writeable, ferro-zerofrom,
-# ferro-litemap, ferro-yoke, ferro-utf8_iter, ferro-zerovec,
-# ferro-icu_properties_data, ferro-zerotrie, ferro-tinystr, and
-# ferro-potential_utf, as a gem that uses their libraries holds them,
-# each where its own gem does
+# The copy of a library crate that a gem holds of each gem it needs, at
+# the path the crate has in its own gem
 # (docs/contributors/design/repository.md, "A gem that depends on another
-# gem").
-/gems/*/ext/ferro_rb_sys_dylib/
-!/gems/rb_sys/ext/ferro_rb_sys_dylib/
-/gems/*/ext/ferro_bytes_dylib/
-!/gems/bytes/ext/ferro_bytes_dylib/
-/gems/*/ext/ferro_magnus_dylib/
-!/gems/magnus/ext/ferro_magnus_dylib/
-/gems/*/ext/ferro_stable_deref_trait_dylib/
-!/gems/stable_deref_trait/ext/ferro_stable_deref_trait_dylib/
-/gems/*/ext/ferro_zerofrom_dylib/
-!/gems/zerofrom/ext/ferro_zerofrom_dylib/
-/gems/*/ext/ferro_percent_encoding_dylib/
-!/gems/percent_encoding/ext/ferro_percent_encoding_dylib/
-/gems/*/ext/ferro_form_urlencoded_dylib/
-!/gems/form_urlencoded/ext/ferro_form_urlencoded_dylib/
-/gems/*/ext/ferro_writeable_dylib/
-!/gems/writeable/ext/ferro_writeable_dylib/
-/gems/*/ext/ferro_litemap_dylib/
-!/gems/litemap/ext/ferro_litemap_dylib/
-/gems/*/ext/ferro_yoke_dylib/
-!/gems/yoke/ext/ferro_yoke_dylib/
-/gems/*/ext/ferro_utf8_iter_dylib/
-!/gems/utf8_iter/ext/ferro_utf8_iter_dylib/
-/gems/*/ext/ferro_zerovec_dylib/
-!/gems/zerovec/ext/ferro_zerovec_dylib/
-/gems/*/ext/ferro_icu_properties_data_dylib/
-!/gems/icu_properties_data/ext/ferro_icu_properties_data_dylib/
-/gems/*/ext/ferro_zerotrie_dylib/
-!/gems/zerotrie/ext/ferro_zerotrie_dylib/
-/gems/*/ext/ferro_tinystr_dylib/
-!/gems/tinystr/ext/ferro_tinystr_dylib/
-/gems/*/ext/ferro_potential_utf_dylib/
-!/gems/potential_utf/ext/ferro_potential_utf_dylib/
+# gem"). The .gitignore of each gem that holds a library crate lists that
+# crate behind a !, so git tracks it there.
+/gems/*/ext/ferro_*_dylib/
 
 # Packages
 /pkg/

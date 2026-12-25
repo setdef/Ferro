@@ -47,7 +47,7 @@ path = [
   "Gemfile", "Rakefile", "Steepfile", "clippy_exceptions.rb", "rbs_exceptions.rb", "rustfmt.toml",
   "mise.toml", "mise.ruby40.toml", ".gitattributes", ".gitignore", ".gitmodules", ".rubocop.yml",
   ".config/cutter.yml", ".githooks/**", ".github/scripts/**", ".github/workflows/**",
-  "bin/**", "tasks/**", "test/**", "gems/kdl/.rubocop.yml",
+  "bin/**", "tasks/**", "test/**", "gems/kdl/.rubocop.yml", "gems/*/.gitignore",
 ]
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "MIT"

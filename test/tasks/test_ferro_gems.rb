@@ -3,6 +3,7 @@
 require "test_helper"
 require_relative "../../tasks/changelog"
 require "fileutils"
+require "open3"
 require "tmpdir"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/gem_version"
@@ -145,6 +146,42 @@ class TestFerroGems < Minitest::Test
 
     refute_empty held
     held.each { |source, folder| assert_equal source, folder }
+  end
+
+  # git ignores the copy of a library crate in each gem that needs the gem
+  # holding it, which extconf.rb and the Rakefile write, whatever the gem,
+  # and tracks the crate where its own gem holds it: the repository's
+  # .gitignore ignores every copy, and the gem's .gitignore takes its own
+  # crate back (docs/contributors/design/repository.md, "A gem that depends
+  # on another gem").
+  def test_git_ignores_every_copy_of_a_library_crate_and_tracks_each_where_its_gem_holds_it
+    held = FERRO_GEMS.flat_map do |ferro_gem|
+      ferro_gem.library_crates.keys.map { |source| File.join(ferro_gem.dir, source) }
+    end.select { |folder| !git("ls-files", "--", folder).empty? }
+    copies = FERRO_GEMS.flat_map do |ferro_gem|
+      ferro_gem.needed_library_crates.map { |_, _, folder| File.join(ferro_gem.dir, folder) }
+    end
+    unregistered = "gems/a_gem/ext/ferro_a_later_gem_dylib"
+
+    refute_empty held
+    assert_empty ignored(held.map { |folder| "#{folder}/src/a_new_file.rs" })
+    assert_equal [*copies, unregistered].map { |folder| "#{folder}/Cargo.toml" }.sort,
+      ignored([*copies, unregistered].map { |folder| "#{folder}/Cargo.toml" }).sort
+  end
+
+  # The paths of +paths+ that git ignores by the repository's ignore files,
+  # whether or not git tracks them.
+  private def ignored(paths)
+    output, = Open3.capture2("git", "check-ignore", "--no-index", "--stdin", "-z",
+      stdin_data: paths.map { |path| "#{path}\0" }.join, chdir: ROOT)
+    output.split("\0")
+  end
+
+  private def git(*arguments)
+    output, status = Open3.capture2("git", *arguments, chdir: ROOT)
+    raise "git #{arguments.join(' ')} failed" unless status.success?
+
+    output
   end
 
   # A gem's signatures name the types of the gems it needs, as
