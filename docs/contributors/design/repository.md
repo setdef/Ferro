@@ -246,15 +246,15 @@ go together there: with only the Makefile fixed, magnus does not
 compile, and with only magnus fixed, a gem passes Ruby 32-bit lengths
 where it reads 64. ferro-rb_sys and ferro-bytes call Ruby's C API through
 rb-sys alone, so they carry only the Makefile's half, which rb-sys's
-bindings need in every gem. Both go when magnus and rb-sys release the
-fix.
+bindings need in every gem. ferro-std builds neither crate, and needs
+neither half. Both go when magnus and rb-sys release the fix.
 
 ### Long paths on Windows
 
 Each gem's `extconf.rb` moves the build to a short folder when its
 target folder is long, as its comment explains, because rb-sys's MinGW
-archiver fails on long paths. Each gem holds a copy of the change
-("Builds").
+archiver fails on long paths, and Windows doesn't start Cargo's build
+script from one. Each gem holds a copy of the change ("Builds").
 
 ### Precompiled gems
 

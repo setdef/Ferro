@@ -22,29 +22,15 @@ rescue FerroStdToolchain::Refused => e
   abort e.message
 end
 
-# --locked: build against the Cargo.lock shipped with the gem, the versions
-# the repository tested, and fail rather than resolve newer ones.
-#
-# rb_sys's Makefile hands every RbConfig::CONFIG entry to rb-sys's build
-# script as RBCONFIG_<key> (rb_sys 0.9.130, cargo_builder.rb,
-# rb_config_env), which reads one before RbConfig itself. Windows' names
-# for environment variables ignore case, so keys that differ only in case,
-# as CPPFLAGS and cppflags do, arrive as one variable with either value.
-# There bindgen got an empty CPPFLAGS and lost RubyInstaller's
-# -DSIZEOF_RB_LEN_T=8, binding Ruby 4.1's 64-bit lengths as 32 bits
-# (docs/contributors/design/repository.md, "Builds"). rb_sys writes no
-# Makefile line for a nil value (mkmf.rb, env_line), and an entry the
-# Makefile leaves out, rb-sys reads from RbConfig.
-if Gem.win_platform?
-  ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
-end
-# gcc-ar, which archives the C code that rb-sys's build script compiles,
-# fails on a path of 260 characters or more, as MinGW's tools have no
-# long-path support. So where ./target is more than 100 characters and
-# the installer named no folder, Cargo builds in a short folder of the
-# temporary folder named for the build folder, which the install removes
-# with its other artifacts (docs/contributors/design/repository.md, "Long
-# paths on Windows"; ferro-dirs's extconf.rb says more).
+# Windows doesn't start a program at a path of 260 characters or more,
+# and Cargo starts the extension's build script from below ./target: with
+# a ./target of 227 characters, Cargo 1.100.1 failed to run it, "The
+# system cannot find the path specified." So where ./target is more than
+# 100 characters and the installer named no folder, Cargo builds in a
+# short folder of the temporary folder named for the build folder, which
+# the install removes with its other artifacts
+# (docs/contributors/design/repository.md, "Long paths on Windows";
+# ferro-dirs's extconf.rb says more).
 short_target = nil
 if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pwd, "target").size > 100
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
@@ -58,13 +44,14 @@ end
 config_h = File.join(RbConfig::CONFIG["rubyarchhdrdir"], "ruby", "config.h")
 abi_version = File.read(config_h)[/^#define RUBY_ABI_VERSION (\d+)$/, 1]
 create_rust_makefile("ferro/std/ferro_std") do |r|
+  # --locked: build against the Cargo.lock shipped with the gem, and fail
+  # rather than resolve a lock of its own.
   r.extra_cargo_args += ["--locked"]
   # rb_sys passes these after its own, to the extension's crate alone,
   # since they follow `cargo rustc --`.
   r.extra_rustc_args += toolchain.rustc_args
   r.target = toolchain.target if toolchain.target
   r.env["FERRO_STD_RUBY_ABI_VERSION"] = abi_version if abi_version
-  ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]

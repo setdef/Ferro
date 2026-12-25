@@ -36,9 +36,21 @@ class TestRbconfigEnv < Minitest::Test
     refute_empty ambiguous, "RbConfig has no keys that differ only in case, so these tests check nothing"
   end
 
+  # The gems whose build runs rb-sys's build script: every gem but
+  # ferro-std, whose extension declares the few functions of Ruby's C API
+  # it calls itself (gems/std/docs/contributors/design.md, "How the
+  # extension reaches Ruby").
+  RB_SYS_GEMS = FERRO_GEMS.select do |gem|
+    File.read(File.join(ROOT, gem.dir, "Cargo.lock")).include?(%(name = "rb-sys"\n))
+  end
+
+  def test_every_gem_but_ferro_std_builds_rb_sys
+    assert_equal FERRO_GEMS.map(&:name) - ["ferro-std"], RB_SYS_GEMS.map(&:name)
+  end
+
   # Each gem is a test of its own, since each writes a Makefile with mkmf,
   # which takes seconds on Windows.
-  FERRO_GEMS.map(&:short_name).each do |gem|
+  RB_SYS_GEMS.map(&:short_name).each do |gem|
     name = gem.tr("-", "_")
     define_method("test_on_windows_no_two_keys_#{name}_exports_differ_only_in_case") do
       names = exported(gem, windows: true)
