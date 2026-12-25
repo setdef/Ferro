@@ -340,6 +340,10 @@ class PackageCheck
   # extension links asks to travel with a binary (PlatformGem).
   DEPENDENCY_NOTICES = "LICENSE-DEPENDENCIES.md"
 
+  # Rust's notices for its standard library, at the root of a precompiled
+  # gem that carries the library (PlatformGem::RUST_NOTICES).
+  RUST_NOTICES = "LICENSE-RUST-STANDARD-LIBRARY.html"
+
   # Checks the licensing of a precompiled gem's own files with
   # PackageCheck.verify_licensing, the check the source gem passes. The
   # gem's own files are its files but the compiled extension and the
@@ -348,11 +352,12 @@ class PackageCheck
   # texts that go with the notices stay, and are told from the gem's own
   # texts by the lint, which calls a text no file names unused. It checks
   # a copy of the gem unpacked in +work+, with those removed: the
-  # +extension_files+, one for each Ruby ABI it holds, and the notices.
+  # +extension_files+, each compiled file it holds for each Ruby ABI, and
+  # the notices, Rust's for its standard library among them.
   def self.verify_own_licensing(name, package, extension_files, work)
     dir = File.join(work, "own", File.basename(package, ".gem"))
     Gem::Package.new(package).extract_files(dir)
-    [*extension_files, DEPENDENCY_NOTICES].each { |path| FileUtils.rm_f(File.join(dir, path)) }
+    [*extension_files, DEPENDENCY_NOTICES, RUST_NOTICES].each { |path| FileUtils.rm_f(File.join(dir, path)) }
     verify_licensing(name, dir, unused_texts: true)
   end
 
@@ -391,9 +396,8 @@ class PackageCheck
   private def verify_own_licensing(gem, package, work, spec)
     return unless gem.reuse
 
-    extension_files = spec.files.select do |file|
-      self.class.precompiled_abis(gem.extension, [file]).any? && File.extname(file) != ".rb"
-    end
+    folders = self.class.precompiled_abis(gem.extension, spec.files).map { |abi| "#{File.dirname(gem.extension)}/#{abi}" }
+    extension_files = spec.files.select { |file| folders.include?(File.dirname(file)) && File.extname(file) != ".rb" }
     self.class.verify_own_licensing(gem.name, package, extension_files, work)
     out.puts "✅ #{gem.name}: the gem's own files are REUSE-compliant, with no copyleft file"
   end

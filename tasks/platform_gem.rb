@@ -175,9 +175,12 @@ class PlatformGem
   #   answers +of+ with the names in the table of the file at a path, as
   #   WindowsImports does, which is the default. A test whose fixture
   #   extension is no DLL gives it a list of its own.
+  # [rust_doc] The documentation folder of the Rust toolchain that compiles,
+  #   whose notices for Rust's standard library a gem that carries the
+  #   library carries too (#add_rust_notices); +nil+ asks rustc for it.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
-    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -193,6 +196,8 @@ class PlatformGem
     @out = out
     @system_dir = system_dir
     @imports = imports
+    @rust_doc = rust_doc
+    @beside = Hash.new { |hash, abi| hash[abi] = [] }
   end
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
@@ -239,7 +244,7 @@ class PlatformGem
       spec.platform = platform
       spec.required_ruby_version = required_ruby_version(spec.required_ruby_version)
       spec.extensions = []
-      spec.files = (spec.files + abis.map { |abi| compiled(abi) } + [loader_file] + notices).uniq
+      spec.files = (spec.files + abis.flat_map { |abi| [compiled(abi), *beside(abi)] } + [loader_file] + notices).uniq
       spec.dependencies.reject! { |dependency| dependency.name == "rb_sys" }
     end
   end
@@ -507,6 +512,31 @@ class PlatformGem
     "#{File.dirname(@extension)}/#{abi}/#{File.basename(@extension)}.#{@dlext}"
   end
 
+  # The paths inside the gem of the shared libraries make install put beside
+  # the extension compiled for +abi+, which the gem carries beside it there:
+  # ferro-std's extension loads Rust's standard library from its own folder
+  # (gems/std/docs/contributors/design.md).
+  def beside(abi)
+    @beside[abi].map { |name| "#{File.dirname(compiled(abi))}/#{name}" }
+  end
+
+  # The names of shared libraries, which make install may put beside an
+  # extension.
+  SHARED_LIBRARY = /\.(so|dylib|dll)\z/
+
+  # The file name of Rust's standard library as a shared library.
+  RUST_STD = /\A(lib)?std-\h+\.(so|dylib|dll)\z/
+
+  # Rust's notices for its standard library, which rustc's component
+  # installs in a toolchain's documentation folder, and the name a gem that
+  # carries the library gives them, at its root beside NOTICES.
+  RUST_NOTICES = PackageCheck::RUST_NOTICES
+
+  # The license texts of the parts of Rust's standard library that Rust's
+  # own license, Apache-2.0 or MIT, doesn't cover, as its notices name
+  # them: Unicode's tables in core, and compiler-builtins' code from LLVM.
+  RUST_LICENSES = %w[Unicode-3.0 LLVM-exception].freeze
+
   # The loader's path inside the gem: the extension's, as a Ruby file, so
   # that the gem's <tt>require</tt> of its extension finds it.
   def loader_file
@@ -588,9 +618,16 @@ class PlatformGem
     installed = File.join(site, loaded)
     raise Failure, "make install put no #{loaded} in #{site}" unless File.file?(installed)
 
-    verify_imports(installed, ruby)
+    folder = File.dirname(installed)
+    @beside[ruby.abi] = Dir.children(folder).sort.select do |name|
+      name.match?(SHARED_LIBRARY) && name != File.basename(installed)
+    end
+    [installed, *@beside[ruby.abi].map { |name| File.join(folder, name) }].each do |file|
+      verify_imports(file, ruby, @beside[ruby.abi])
+    end
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
     FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
+    @beside[ruby.abi].zip(beside(ruby.abi)).each { |name, path| FileUtils.cp(File.join(folder, name), File.join(unpacked, path)) }
   end
 
   # Fails the build when the Windows extension at +file+, compiled with
@@ -604,17 +641,20 @@ class PlatformGem
   # Windows provides the DLLs in its system folder, and the API sets, whose
   # names begin with "api-ms-win-" and which its loader maps to DLLs of its
   # own; the "ext-ms-" API sets are left out, since not every edition of
-  # Windows has them. Ruby provides its own DLL, Ruby#libruby. No gem
-  # carries a DLL of its own.
-  private def verify_imports(file, ruby)
+  # Windows has them. Ruby provides its own DLL, Ruby#libruby. The gem
+  # provides the DLLs it carries beside the extension, +carried+, which are
+  # held to the same rule.
+  private def verify_imports(file, ruby, carried = [])
     return unless platform.os == "mingw"
 
     missing = @imports.of(file).reject do |dll|
-      dll.casecmp?(ruby.libruby) || dll.downcase.start_with?("api-ms-win-") || File.file?(File.join(@system_dir, dll))
+      dll.casecmp?(ruby.libruby) || dll.downcase.start_with?("api-ms-win-") || File.file?(File.join(@system_dir, dll)) ||
+        carried.any? { |name| name.casecmp?(dll) }
     end
     return if missing.empty?
 
-    raise Failure, "#{loaded}, compiled with Ruby #{ruby.version}, imports #{missing.join(', ')}, which neither " \
+    shown = (File.basename(file) == File.basename(loaded)) ? loaded : "#{File.dirname(loaded)}/#{File.basename(file)}"
+    raise Failure, "#{shown}, compiled with Ruby #{ruby.version}, imports #{missing.join(', ')}, which neither " \
       "Windows (#{@system_dir}) nor Ruby (#{ruby.libruby}) provides, so it loads only on a computer that has them"
   rescue WindowsImports::Failure => e
     raise Failure, e.message
@@ -658,10 +698,22 @@ class PlatformGem
   # gem whose extension has no Cargo manifest beside its extconf.rb needs
   # none.
   private def add_notices(unpacked)
-    manifest = File.join(unpacked, File.dirname(source_spec.extensions.first), "Cargo.toml")
-    return [] unless File.file?(manifest)
-
     shipped = source_spec.files.grep(%r{\ALICENSES/.+\.txt\z}).map { |file| File.basename(file, ".txt") }
+    manifest = File.join(unpacked, File.dirname(source_spec.extensions.first), "Cargo.toml")
+    licenses, text = File.file?(manifest) ? add_crate_notices(unpacked, manifest, shipped) : [[], nil]
+    rust = add_rust_notices(unpacked, shipped + licenses.map { |file| File.basename(file, ".txt") })
+    return licenses if text.nil? && rust.empty?
+
+    text ||= +"# Third-party notices\n"
+    text << rust_notices_section unless rust.empty?
+    File.write(File.join(unpacked, NOTICES), text)
+    licenses + rust + [NOTICES]
+  end
+
+  # Writes the license texts the crates the extension at +manifest+ links
+  # need and +shipped+ lacks, and returns their files and the text of
+  # NOTICES for those crates.
+  private def add_crate_notices(unpacked, manifest, shipped)
     metadata = self.class.cargo_metadata(File.dirname(manifest))
     licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crates|
       crate, text = self.class.license_source(crates, license)
@@ -671,10 +723,56 @@ class PlatformGem
       @out.puts "Added #{file}, from #{crate['name']} #{crate['version']}"
       file
     end
-    text = self.class.notices(metadata, manifest)
-    File.write(File.join(unpacked, NOTICES), text)
     @out.puts "Added #{NOTICES}, for #{self.class.linked_packages(metadata, manifest).size} crates"
-    licenses + [NOTICES]
+    [licenses, self.class.notices(metadata, manifest)]
+  end
+
+  # Where the gem carries Rust's standard library, copies Rust's notices for
+  # it (RUST_NOTICES), and the texts of RUST_LICENSES that +shipped+ lacks,
+  # from the toolchain's documentation folder into the gem, and returns the
+  # files it wrote: Rust ships the notices with every toolchain, and they
+  # list each crate the library is built from with its license and its
+  # notices.
+  private def add_rust_notices(unpacked, shipped)
+    return [] unless @beside.values.flatten.any? { |name| name.match?(RUST_STD) }
+
+    doc = @rust_doc || self.class.rust_doc
+    FileUtils.cp(File.join(doc, "COPYRIGHT-library.html"), File.join(unpacked, RUST_NOTICES))
+    texts = (RUST_LICENSES - shipped).map do |license|
+      file = "LICENSES/#{license}.txt"
+      FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
+      FileUtils.cp(File.join(doc, "licenses", "#{license}.txt"), File.join(unpacked, file))
+      file
+    end
+    @out.puts "Added #{RUST_NOTICES}, for Rust's standard library"
+    [RUST_NOTICES, *texts]
+  rescue SystemCallError => e
+    raise Failure, "Rust's notices for its standard library could not be copied: #{e.message}"
+  end
+
+  # The section of NOTICES for Rust's standard library.
+  private def rust_notices_section
+    <<~MARKDOWN
+
+      ## Rust's standard library
+
+      License: Apache-2.0 OR MIT, with the exceptions #{RUST_NOTICES} lists
+
+      The gem carries Rust's standard library beside each extension, as the
+      Rust toolchain that compiled the extension holds it. #{RUST_NOTICES},
+      beside this file, is that toolchain's own notices for the library:
+      the license of each part of it, and each crate it is built from with
+      its license, authors, and notices.
+    MARKDOWN
+  end
+
+  # The documentation folder of the Rust toolchain rustc names, which holds
+  # COPYRIGHT-library.html and the license texts.
+  def self.rust_doc
+    output, errors, status = Open3.capture3("rustc", "--print", "sysroot")
+    raise Failure, "rustc --print sysroot failed:\n#{errors}" unless status.success?
+
+    File.join(output.strip, "share", "doc", "rust")
   end
 
   # Fails the build when a file of the gem's own is available only under a
@@ -684,7 +782,7 @@ class PlatformGem
   private def verify_licensing(built, work)
     return unless @reuse
 
-    PackageCheck.verify_own_licensing(source_spec.name, built, abis.map { |abi| compiled(abi) }, work)
+    PackageCheck.verify_own_licensing(source_spec.name, built, abis.flat_map { |abi| [compiled(abi), *beside(abi)] }, work)
     @out.puts "The gem's own files are REUSE-compliant, with no copyleft file"
   rescue PackageCheck::Failure => e
     raise Failure, e.message
