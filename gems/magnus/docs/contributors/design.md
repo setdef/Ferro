@@ -109,7 +109,7 @@ Other ways lost:
   path is outside the gem's workspace, where Cargo hashes the whole path,
   and an installed gem's folder has its version in its name.
 - **magnus from crates.io.** magnus 0.9.4 doesn't compile against
-  Outfit's Ruby 4.1 for Windows (ADR 003).
+  Outfit's Ruby 4.1 for Windows (ADR 009).
 
 ## How the libraries are linked
 

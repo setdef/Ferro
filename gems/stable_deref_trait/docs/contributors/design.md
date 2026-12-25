@@ -66,7 +66,7 @@ system's linker records its library
 ## Reaching Ruby
 
 The extension reaches Ruby through magnus, as every Ferro gem's native
-layer does ([ADR 003](../../../../docs/contributors/adr/003.md)), and takes
+layer does ([ADR 009](../../../../docs/contributors/adr/009.md)), and takes
 magnus from ferro-magnus's shared library, which runs on the libraries of
 rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It is a gem that
 uses ferro-magnus, and builds as ferro-magnus's design document lists for

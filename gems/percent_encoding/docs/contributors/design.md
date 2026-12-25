@@ -39,7 +39,7 @@ extension's calls to them make it depend on the library.
 ## Reaching Ruby
 
 The extension reaches Ruby through magnus, as every Ferro gem's native
-layer does ([ADR 003](../../../../docs/contributors/adr/003.md)), and
+layer does ([ADR 009](../../../../docs/contributors/adr/009.md)), and
 takes magnus from ferro-magnus's shared library, which runs on the
 libraries of rb-sys and bytes that ferro-rb_sys and ferro-bytes carry.
 It is a gem that uses ferro-magnus, and builds as ferro-magnus's design
@@ -61,7 +61,7 @@ need this gem, and this gem can need ferro-magnus. Two other ways lost:
 
 - **rb-sys alone, through ferro-rb_sys's library,** as ferro-bytes's
   extension reaches Ruby. It leaves the native layer off magnus, where
-  ADR 003 puts every gem, and the items to bind would need by hand what
+  ADR 009 puts every gem, and the items to bind would need by hand what
   magnus already does: wrapping a Rust value in a Ruby object, converting
   values, and raising Ruby's exceptions.
 - **A copy of magnus linked into the extension,** as the gems built before

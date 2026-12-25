@@ -11,7 +11,7 @@
 # the collector can free an object that block holds, and the next use reads
 # freed memory. magnus's README says so under "Safety": Ruby objects stay on
 # the stack, never in a +Vec+, +HashMap+, or +Box+, and nothing in Rust's
-# type system enforces it. ADR 003 lists the rule among its consequences.
+# type system enforces it. ADR 009 lists the rule among its consequences.
 #
 # Clippy's disallowed-types and disallowed-methods (each crate's clippy.toml)
 # refuse magnus's +BoxValue+ by the item it resolves to, so this leaves it

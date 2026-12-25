@@ -91,7 +91,7 @@ fn guarded<T>(ruby: &Ruby, operation: impl FnOnce() -> T) -> Result<T, Error> {
 
 /// An Array of what `values` yields, each pushed as it is made: a Ruby
 /// value kept only in a `Vec` is invisible to Ruby's garbage collector, which
-/// scans the stack and the registers (ADR 003, "Consequences"), so an
+/// scans the stack and the registers (ADR 009, "Consequences"), so an
 /// allocation while the `Vec` is filled could free it.
 fn collect_array(ruby: &Ruby, values: impl Iterator<Item = Value>) -> RArray {
     let array = ruby.ary_new();

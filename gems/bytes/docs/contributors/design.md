@@ -54,7 +54,7 @@ Three other ways to reach Ruby, and one other way to reach the crate, lost:
 - **Declarations of the few functions by hand, with `extern "C"`.** They
   are binding code that rb-sys already holds (CONTRIBUTING.md, "Reuse
   before you build"), and they leave the extension off the stack every
-  gem is built on ([ADR 003](../../../../docs/contributors/adr/003.md)).
+  gem is built on ([ADR 009](../../../../docs/contributors/adr/009.md)).
 - **magnus.** It is a gem of its own (#511), which uses ferro-bytes, so a
   magnus linked into this extension would be a second copy beside it.
 

@@ -173,7 +173,7 @@ Other ways for a gem to find the library lost:
   `GEM_HOME` and every new version, and Windows has no such path.
 - **Loading the library by its path from Ruby, with Fiddle,** and no
   extension in ferro-std. ferro-std binds `std`'s items as other gems need
-  them, which takes an extension (ADR 003), and Fiddle is a bundled gem
+  them, which takes an extension (ADR 009), and Fiddle is a bundled gem
   from Ruby 4.0 on, which a Gemfile would have to list.
 
 ## Finding the gems a gem needs

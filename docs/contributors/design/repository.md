@@ -101,7 +101,7 @@ limits constrain what can be split between them.
 1. **A Rust value cannot enter another gem's Rust API.** magnus checks
    every wrapped object against the type record of the gem that wrapped
    it, so handing one gem's wrapped object to another gem's method
-   raises `TypeError` ([ADR 003](../adr/003.md)). Plain Ruby values
+   raises `TypeError` ([ADR 010](../adr/010.md)). Plain Ruby values
    cross freely.
 2. **Some crates keep process-wide state.** Each extension keeps its Rust
    symbols private, so two copies of a crate never share code, but state
@@ -128,7 +128,7 @@ crate. urlpattern's API takes and answers url's `Url` and `ParseError`, so
 ferro-urlpattern depends on ferro-url in its gemspec, takes a
 `Ferro::Url::Url` through its public interface, and answers
 `Ferro::Url::ParseError`. The two native layers still share nothing, since
-a wrapped value never crosses ([ADR 003](../adr/003.md)): a `Url` crosses
+a wrapped value never crosses ([ADR 010](../adr/010.md)): a `Url` crosses
 as its text, which url parses back exactly. The gem locks url at the
 version ferro-url binds, and a test fails when the two locks differ, so
 that the text means one thing on both sides.

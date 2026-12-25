@@ -67,7 +67,7 @@ ferro-percent_encoding does for them
 ## Reaching Ruby
 
 The extension reaches Ruby through magnus, as every Ferro gem's native
-layer does ([ADR 003](../../../../docs/contributors/adr/003.md)), and
+layer does ([ADR 009](../../../../docs/contributors/adr/009.md)), and
 takes magnus from ferro-magnus's shared library, as
 ferro-percent_encoding's extension does
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),

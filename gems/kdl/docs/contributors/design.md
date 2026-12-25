@@ -20,7 +20,7 @@ leaves unbound. Citations are `file:line` in the kdl release
 A build with `v1` has six `From` impls from kdl 4.7.1's types, such as
 `From<kdlv1::KdlDocument>` (`src/document.rs:458`). kdl does not
 re-export kdl 4.7.1, no Ferro gem binds it, and magnus raises
-`TypeError` for a value another extension wraps (ADR 003), so no Ruby
+`TypeError` for a value another extension wraps (ADR 010), so no Ruby
 value can hold one of those types, and each impl is impossible to bind.
 `parse_v1` is the parse and the conversion in one call, which is how a
 Ruby caller gets the same tree.

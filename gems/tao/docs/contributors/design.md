@@ -371,7 +371,7 @@ an `Instant` built again from its time.
 
 - tao `=0.38.0`, the crate the gem binds.
 - magnus 0.9.4 and rb-sys 0.9.130, as every gem
-  ([ADR 003](../../../../docs/contributors/adr/003.md)).
+  ([ADR 009](../../../../docs/contributors/adr/009.md)).
 - objc2 0.6.5, on macOS only, which tao already locks, for the test of
   the main thread ("Threads").
 - bitflags `=2.13.2`, the version tao locks, as a dev-dependency only. A
