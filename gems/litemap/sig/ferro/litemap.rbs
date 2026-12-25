@@ -7,8 +7,8 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # litemap, the Rust crate whose `LiteMap` is a key-value map kept in one
-  # sorted vector, as a shared library that other Ferro gems build against.
+  # litemap 0.8.3, the Rust crate whose `LiteMap` is a key-value map kept in
+  # one sorted vector, as a shared library that other Ferro gems build against.
   #
   # Rust can't build an extension that uses two shared libraries which each
   # contain litemap, so the Ferro gems whose Rust uses litemap take it from

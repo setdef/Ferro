@@ -7,9 +7,9 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # icu_properties_data, the Rust crate of the Unicode character property
-  # data that ICU4X's `icu_properties` compiles in, as a shared library that
-  # other Ferro gems build against.
+  # icu_properties_data 2.4.0, the Rust crate of the Unicode character
+  # property data that ICU4X's `icu_properties` compiles in, as a shared
+  # library that other Ferro gems build against.
   #
   # Rust can't build an extension that uses two shared libraries which each
   # contain icu_properties_data, so the Ferro gems whose Rust uses

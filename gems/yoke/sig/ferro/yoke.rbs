@@ -7,9 +7,9 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # yoke, the Rust crate whose `Yoke` keeps data that borrows from a buffer
-  # together with that buffer, as a shared library that other Ferro gems
-  # build against.
+  # yoke 0.8.4, the Rust crate whose `Yoke` keeps data that borrows from a
+  # buffer together with that buffer, as a shared library that other Ferro
+  # gems build against.
   #
   # Rust can't build an extension that uses two shared libraries which each
   # contain yoke, so the Ferro gems whose Rust uses yoke take it from this

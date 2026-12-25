@@ -7,9 +7,9 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # stable_deref_trait, the Rust crate whose traits mark the types whose
-  # dereferenced address stays put when they move, as one shared library
-  # that Ferro gems can build against.
+  # stable_deref_trait 1.2.1, the Rust crate whose traits mark the types
+  # whose dereferenced address stays put when they move, as one shared
+  # library that Ferro gems can build against.
   #
   # Rust refuses to build a crate that uses two shared libraries which both
   # contain a third crate, so Ferro gems whose Rust uses stable_deref_trait

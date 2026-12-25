@@ -7,8 +7,8 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # zerotrie, the Rust crate whose tries map byte strings to numbers, as a
-  # shared library that other Ferro gems build against.
+  # zerotrie 0.2.5, the Rust crate whose tries map byte strings to numbers,
+  # as a shared library that other Ferro gems build against.
   #
   # Rust can't build an extension that uses two shared libraries which each
   # contain zerotrie, so the Ferro gems whose Rust uses zerotrie take it from
