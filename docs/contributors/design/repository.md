@@ -517,7 +517,7 @@ ferro-rb_sys's lists an entry for the move too, since ferro-bytes
 requires both at their exact versions, and a ferro-rb_sys that still
 required the ferro-std before would leave ferro-bytes requiring two
 versions of ferro-std. A gem that no other gem requires, such as
-ferro-magnus, needs an entry for the move only at its next release.
+ferro-regex, needs an entry for the move only at its next release.
 
 Other ways lost:
 
