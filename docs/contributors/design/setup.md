@@ -90,7 +90,11 @@ the MSYS2 `mise.toml` pins, as a Fledge developer compiles gems against
 Fledge's Ruby with an MSYS2 other than the one that built it, and that
 MSYS2's bash, zstd, tar, and gpgv unpack and check the first. So the
 cache holds the Ruby alone, and Ruby 4.0 and 4.1 compile gems with one
-toolchain.
+toolchain. On Windows x64, ferro-std's extension builds for Rust's gnullvm
+target, which that MSYS2's GCC can't link for, so the llvm-mingw
+`mise.toml` pins links it
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"Windows x64").
 
 The Ruby carries no CA bundle, which Fledge adds for the apps it
 packages. The gems the gate tests make no HTTPS request, and the ABI a

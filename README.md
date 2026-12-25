@@ -68,6 +68,9 @@ install the gem, what it runs on, and how to use it.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.
+- [ferro-std](gems/std/README.rdoc) binds Rust's standard library,
+  [std](https://doc.rust-lang.org/std/): it carries std as one shared
+  library, which every Ferro gem a Ruby process loads can use.
 - [ferro-tao](gems/tao/README.rdoc) binds [tao](https://docs.rs/tao):
   open windows on Linux, macOS, and Windows, and run the event loop that
   delivers what happens to them.

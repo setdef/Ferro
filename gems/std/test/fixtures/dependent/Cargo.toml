@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# has rustc link it with Rust's standard library as a shared library, as
+# such a gem's extconf.rb would, and gives it no search path, so it loads
+# only where the library is already in the process. It reaches Ruby's C
+# API for nothing, so it needs no crate, and it is a workspace of its own.
+
+[package]
+name = "dependent"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[workspace]

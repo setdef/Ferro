@@ -41,6 +41,12 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/std
+  specs:
+    ferro-std (0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/tao
   specs:
     ferro-tao (0.1.0)
@@ -202,6 +208,7 @@ DEPENDENCIES
   ferro-kdl!
   ferro-notify_rust!
   ferro-rfd!
+  ferro-std!
   ferro-tao!
   ferro-time!
   ferro-url!
@@ -220,6 +227,7 @@ DEPENDENCIES
 
 CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
+  bundler (4.1.0.beta2) sha256=ffd80c244e3c080cbc403b194e7b386668c69275561f81b7a801f08772a6e2d6
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   csv (3.3.6) sha256=aba61e7e507a66f03d45cb1f3c4b6359861c3504038b422962875dce099e4456
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
@@ -230,6 +238,7 @@ CHECKSUMS
   ferro-kdl (0.6.1)
   ferro-notify_rust (0.11.6)
   ferro-rfd (0.7.10)
+  ferro-std (0.1.0)
   ferro-tao (0.1.0)
   ferro-time (0.6.4)
   ferro-url (0.17.2)

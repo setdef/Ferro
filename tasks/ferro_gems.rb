@@ -373,6 +373,26 @@ end
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [
   FerroGem.new(
+    short_name: "std",
+    name: "ferro-std",
+    crate: "ext/ferro_std",
+    extension: "lib/ferro/std/ferro_std",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Std",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/std"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/std"
+      # The extension loads only with std's shared library beside it
+      # (gems/std/test/test_linking.rb), so the package carries the library
+      # there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_std.") }
+      abort "the extension did not load" unless extension
+      std = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?std-\\h+\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of std beside \#{extension}" unless std
+      puts "ferro-std \#{Ferro::Std::VERSION} loads Rust's standard library, \#{std}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

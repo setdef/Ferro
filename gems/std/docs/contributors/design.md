@@ -1,0 +1,147 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# ferro-std
+
+ferro-std binds Rust's standard library, `std`, the crate every Ferro
+gem's Rust runs on, so that a process holds one copy of it
+([ADR 008](../../../../docs/contributors/adr/008.md), #494). It is the
+first gem whose copy of its crate other gems use. This document holds
+what spans its files: where its copy of `std` comes from, how the
+extension links it, how each system's loader finds it, and how another
+gem's extension comes to use it. Citations are to rb_sys 0.9.130 and
+rustc 1.100.1, the versions the gem builds with.
+
+## The copy of std
+
+ferro-std builds no `std`. Every rustc toolchain holds `std` as a shared
+library for each target it has, in the folder
+`rustc --print target-libdir` prints: `libstd-<hash>.so` on Linux,
+`libstd-<hash>.dylib` on macOS, and `std-<hash>.dll` on Windows. That
+file is the one rustc links an extension against when the extension asks
+for `std` as a shared library, so it is the one the gem carries:
+`extconf.rb` has `make` copy it beside the extension, and `make install`
+installs it where it installs the extension. The hash stands for the
+rustc build and the target, so the file's name says which rustc made it.
+
+Building `std` from source would take Cargo's `-Z build-std`, which only
+a nightly rustc accepts, and would give a library of another name than
+the one every other gem's rustc links against.
+
+## How the extension links it
+
+`extconf.rb` gives rustc `-C prefer-dynamic` through rb_sys's
+`extra_rustc_args`, which rb_sys puts after `cargo rustc --`
+(`cargo_builder.rb:68-88`), so the flag reaches the extension's crate
+alone. The crates it depends on, magnus and rb-sys, stay rlibs linked
+into the extension, and the extension imports `std` from its shared
+library. Every other argument is rb_sys's, as for every other gem.
+
+A Rust `dylib` crate between the extension and `std` would do nothing
+the flag doesn't: rustc links a `dylib` with `std` as a shared library
+whatever the flags, so the `dylib` would be a second library to carry
+and load, holding nothing.
+
+## Where the library is found
+
+`make install` puts the library beside the extension in every place a
+build lands: a RubyGems install and the repository's `lib/`. Each
+system's loader finds it there by a rule of its own:
+
+- Linux: the extension carries a run-time search path of `$ORIGIN`, the
+  folder it is in, which `build.rs` gives it.
+- macOS: the library's install name is `@rpath/libstd-<hash>.dylib`, and
+  the extension carries an rpath of `@loader_path`, which `build.rs`
+  gives it.
+- Windows: nothing in a DLL says where its imports are, and Windows
+  doesn't search the folder of the DLL that imports one, so
+  `lib/ferro/std.rb` adds the extension's folder to the DLL search before
+  it requires the extension (`DllFolders`). RubyInstaller's Ruby searches
+  only the folders `RubyInstaller::Runtime.add_dll_directory` adds; the
+  Ruby 4.1 that `tasks/windows_ruby.rb` builds has no RubyInstaller and
+  searches `PATH`.
+
+The folder to add is found beside `lib/ferro/std.rb` first, and through
+`$LOAD_PATH` only after: a file required by its full path, before
+RubyGems activates the gem, leaves the gem off `$LOAD_PATH`.
+
+## A gem that uses ferro-std
+
+Another gem's extension uses ferro-std's copy when rustc 1.100.1 links
+it with `-C prefer-dynamic` for the same target, and the gem's Ruby
+requires `ferro/std` before the extension. The extension then imports
+`std`'s library by its file name, with no search path to it. Once
+ferro-std is loaded, each system's loader answers a request for a
+library it already holds with that one: dyld by install name, glibc by
+soname, and Windows by module name. `test/test_sharing.rb` builds such an
+extension from `test/fixtures/dependent` and loads it in a child Ruby,
+with ferro-std and without it.
+
+An extension that another rustc built imports a library of another
+hash, and fails to load with `LoadError` even after ferro-std. So the rustc check is what
+keeps an install from building something that can't load: ferro-std's
+`extconf.rb` refuses any rustc but `FerroStdToolchain::RUST`, which a
+test holds to `mise.toml`'s pin and to the gemspec's `std_version`.
+
+Other ways for a gem to find the library lost:
+
+- **A run-time search path into ferro-std's installed folder.** The
+  folder isn't known when a precompiled gem is built, it moves with
+  `GEM_HOME` and every new version, and Windows has no such path.
+- **Loading the library by its path from Ruby, with Fiddle,** and no
+  extension in ferro-std. ferro-std binds `std`'s items as other gems need
+  them, which takes an extension (ADR 003), and Fiddle is a bundled gem
+  from Ruby 4.0 on, which a Gemfile would have to list.
+
+## Windows x64
+
+On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm`
+target, where every other gem builds for `x86_64-pc-windows-gnu`. The
+GNU target's `std-<hash>.dll` imports `libgcc_s_seh-1.dll`, GCC's
+runtime, under GPL-3.0-or-later with the GCC Runtime Library Exception,
+and `msvcrt.dll`, where Ruby's x64 builds use the UCRT; the gnullvm
+target's imports only Windows' DLLs and the UCRT's API sets (both
+checked with `objdump -p` on rustc 1.100.1's libraries). Windows has no
+`libgcc_s_seh-1.dll`, and neither has RubyInstaller 4.0.10-1, whose
+`ruby_builtin_dlls` folder holds `libgmp-10.dll` and
+`libwinpthread-1.dll`, so a gem built for the GNU target would have to
+carry GCC's runtime. On ARM64, rb-sys already picks gnullvm, Rust's only
+MinGW target there.
+
+The C compiler Ruby was built with on Windows x64, the UCRT64 GCC that
+rb_sys passes to rustc as the linker, can't link for gnullvm, and
+[llvm-mingw](https://github.com/mstorsjo/llvm-mingw)'s clang can, so
+`mise.toml` pins llvm-mingw and the extension's rustc arguments end with
+`-C linker=x86_64-w64-mingw32-clang`. rustc runs the last linker it is
+given, and clang takes the arguments rb_sys writes for GCC, so rb_sys's
+`cargo rustc` command stays as it is. Two other ways lost:
+
+- **rb_sys's `cargo build` mode, with a build script that sets every link
+  argument.** It works, but rb_sys then writes a `cargo build` command
+  without the manifest's path or `RB_SYS_EXTRA_CARGO_ARGS`
+  (`mkmf.rb:167-182`), which `extconf.rb` would have to write back into
+  the Makefile, and the build script would carry what rb_sys already
+  works out.
+- **MSYS2's CLANG64 packages** in place of llvm-mingw. They take about
+  eight pins, each unpacked by a task of the repository's, where
+  llvm-mingw's release is one archive with clang, LLD, and a UCRT
+  mingw-w64.
+
+A gem that uses ferro-std on Windows x64 builds for gnullvm with
+llvm-mingw too, since the GNU target's `std` is another file with another
+name.
+
+## What it doesn't do
+
+- It doesn't bind any item of `std` yet, so `Ferro::Std::Native` is empty. A gem
+  whose crate takes a type of `std` has the gem bind it when it needs it
+  (#494).
+- Its extension doesn't mark itself Ractor-safe, since it defines no
+  methods.
+- Nothing in it lists the gems that use it. Each such gem requires it at
+  an exact version.
+- It doesn't stop another gem from holding a copy of `std` inside its
+  extension, as every gem built before ferro-std does.

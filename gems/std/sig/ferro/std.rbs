@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-std.
+#
+# ferro-std adds one module to it, Ferro::Std. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # Rust's standard library, the crate `std`, as one shared library that
+  # every Ferro gem in the process uses.
+  #
+  # A Ferro gem runs Rust code, and Rust code runs on `std`. When each gem
+  # holds a copy of `std` inside it, a value passes from one gem's Rust to
+  # another's only as plain Ruby data, such as text. ferro-std carries `std` as a shared
+  # library, from the rustc release every Ferro gem builds with, 1.100.1:
+  # `require "ferro/std"` loads it, and every Ferro gem that uses it loads
+  # this gem first.
+  #
+  # The gem doesn't bind any item of `std` yet. It binds each as other Ferro gems
+  # come to need it, until it binds the whole crate.
+  module Std
+    # The version of the gem. The version of `std` it carries is rustc's,
+    # which the gemspec's metadata gives as `std_version`.
+    VERSION: String
+  end
+end

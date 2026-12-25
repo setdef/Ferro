@@ -1,0 +1,365 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-std
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-std%2F*&label=ferro-std}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/std/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs-std%201.100.1-blue}[https://doc.rust-lang.org/1.100.1/std/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Rust's standard library for the Ferro gems: ferro-std carries
+std 1.100.1, the standard library of the {Rust}[https://www.rust-lang.org/]
+release every Ferro gem is built with, as one shared library, and loads
+it into your Ruby process when you require it.
+
+Each gem of the {Ferro project}[https://github.com/setdef/Ferro] runs a
+Rust crate inside Ruby, and Rust code runs on std, the crate that holds
+Rust's strings, collections, threads, and input and output. A Ruby
+extension written in Rust usually holds a copy of std inside it, so a
+process that loads three such gems holds three copies, and a value
+passes from one gem's Rust to another's only as plain Ruby data, such as
+text. An extension built to use std as a shared library doesn't hold a
+copy: it finds the library already loaded, by its name, and runs on it.
+ferro-std is where that library comes from.
+
+It is for Ferro gems, and for the apps that install them: a Ferro gem
+whose extension uses std as a shared library needs ferro-std loaded
+first. Ruby code that requires ferro-std alone gets nothing to call. The
+gem binds std's items one by one, as other Ferro gems come to need them.
+
+== Load it
+
+This script loads the gem and asks RubyGems which std it carries:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/std"
+
+  Gem.loaded_specs.fetch("ferro-std").metadata.fetch("std_version")
+  # => "1.100.1"
+
+--
+SPDX-SnippetEnd
+++
+
+std's version is the version of the Rust compiler, rustc, that it came
+with. Once <tt>require "ferro/std"</tt> returns, std's shared library is
+in the process.
+
+== Compatibility
+
+ferro-std needs Ruby 4.0 or newer, on Linux, macOS, and Windows on x64.
+It installs from source, and this is what the install needs:
+
+  System          Also needs
+  --------------  ---------------------------------------------------------------
+  Linux, macOS    rustc 1.100.1, and libclang
+  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
+                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
+                  and libclang
+
+The install stops with an error for any rustc but 1.100.1, before it
+builds anything: every Ferro gem is built with that one release, since a
+Rust library built by one release of rustc can't be used by code another
+release built.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
+MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-std builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
+there, whose std doesn't import GCC's runtime DLL, and
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
+
+== Installation
+
+ferro-std is not on RubyGems.org, so <tt>gem install ferro-std</tt>
+does not find it. Install it from source with Bundler.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this line to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v0.1.0",
+    glob: "gems/std/*.gemspec", submodules: true
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles the gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+the gem's <tt>Cargo.lock</tt>, and copies std's shared library from the
+toolchain into the gem's folder, beside the extension. The +tag+ is the
+release you want. The repository holds several gems, and Bundler looks
+for gemspecs at most one folder down, so the +glob+ points it at this
+gem's folder.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules. The extension is built on
+{magnus}[https://github.com/matsadler/magnus], a Rust library for
+writing Ruby extensions, and the build takes magnus from a submodule of
+the repository, with a change for Ruby 4.1 applied. Without it,
+<tt>bundle install</tt> stops, saying the Gemfile line needs
+<tt>submodules: true</tt>.
+
+== Usage
+
+=== Load it before an extension that uses it
+
+Loading ferro-std puts std's shared library in the process. An extension
+that rustc 1.100.1 linked with std as a shared library, for the same
+target, then loads, and runs on ferro-std's copy:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/std"
+  require "my_extension" # its Rust uses std as a shared library
+
+--
+SPDX-SnippetEnd
+++
+
+Without ferro-std loaded first, Ruby can't load such an extension, and
+raises +LoadError+. On Linux and macOS its message gives the file name of
+std's library, <tt>libstd-</tt> and a hash; on Windows it says "The
+specified module could not be found." The hash stands for the rustc that
+built the library and the system it is for, so an extension that another
+rustc built imports a file ferro-std doesn't carry, and raises the same
++LoadError+.
+
+=== Upgrading
+
+Each release of Rust brings a release of std, and of every Ferro gem,
+since they are all built with one rustc. Read CHANGELOG.md for what
+changed, then change the +tag+ in your Gemfile, install the rustc the
+new release's Compatibility section lists, and run
+<tt>bundle install</tt>. The gem's version follows its Ruby API, not
+std's version. Before 1.0.0, a minor release can break the API; the
+CHANGELOG marks each such change *Breaking*.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::Std, the overview, says which std the gem carries.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- std's {documentation}[https://doc.rust-lang.org/1.100.1/std/] for Rust
+  1.100.1 describes the crate.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::Std
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads
+as it installs the gem. Bundler builds none, and neither does
+<tt>gem install --no-document</tt>; "Build the pages for ri and HTML"
+says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+On Ruby 4.1 or later, <tt>gem rdoc ferro-std --rdoc</tt> builds the
+HTML of a gem installed with <tt>gem install</tt>, into the
+<tt>doc/ferro-std-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints. On any Ruby, "Build the pages for ri and
+HTML" builds it into <tt>ferro-std-doc</tt> in your home folder; open
+its +index.html+ afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell. The first of each pair is for
+a gem installed with <tt>gem install</tt>, the second for Bundler. They
+ask RubyGems for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-std --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-std --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); exec RbConfig.ruby, *%w[-S rdoc], *ARGV' ferro-std --main README.rdoc --op "$HOME/ferro-std-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-std --main README.rdoc --op "$HOME/ferro-std-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+. Where RDoc 8.1 goes
+into the gem folder that holds RDoc 7.0.4, which is the default, it also
+lets <tt>gem install</tt> of the gem and <tt>gem rdoc</tt> work on Ruby
+4.0. With <tt>--user-install</tt> or a different <tt>GEM_HOME</tt> it
+does not, and those two end with an error, so install the gem with
+<tt>gem install --no-document</tt>.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-std and its version, and include your operating system, the output
+of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what you
+expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-std lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+Each file's SPDX header gives the license that covers it, and the
++LICENSES+ folder holds the text of every license a header gives. These
+cover the folder:
+
+[MIT or Apache-2.0]
+  ferro-std's code, and the reference in its signature files, at your
+  choice, as std is.
+[MIT]
+  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
+  library for writing Ruby extensions, in the +vendor+ folder, as magnus
+  is.
+[CC-BY-4.0]
+  This README and the CHANGELOG, which are prose.
+[MIT-0]
+  The code examples in this README, so you can paste them with no notice.
+[CC0-1.0]
+  The lockfile and the license metadata that go with the vendored code.
+
+When you install from source, Cargo downloads the crates the extension
+is built from, each under its license, and the build copies std's
+shared library from your Rust toolchain. std is under MIT or Apache-2.0,
+with parts under other licenses, which the toolchain's
+<tt>share/doc/rust/COPYRIGHT-library.html</tt> lists.
+
+== How ferro-std is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-std is rushed: AI agents built its code, tests, and documentation,
+this README included, with little or no feedback from me, under the
+rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that load the extension with and without std's shared library and
+load another extension against it, RuboCop, Steep, RBS, RDoc coverage,
+Clippy, REUSE, and a check that installs the packaged gem outside the
+repository. The Certified Shovelware badge links to Justin Searls's
+definition of the term: software that works, that an AI coding agent
+wrote for the most part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

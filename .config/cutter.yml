@@ -254,6 +254,22 @@ packages:
       - path: gems/rfd/README.rdoc
         before: 'gem install ferro-rfd-'
         after: '.gem -- --no-default-features --features=gtk3'
+  - prefix: ferro-std/
+    changelog: gems/std/CHANGELOG.md
+    version-files:
+      - path: gems/std/lib/ferro/std/version.rb
+        kind: version.rb
+      - path: gems/std/ext/ferro_std/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/std/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_std
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-std
+      - path: gems/std/README.rdoc
+        before: 'gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v'
+        after: '",'
   - prefix: ferro-tao/
     changelog: gems/tao/CHANGELOG.md
     version-files:
