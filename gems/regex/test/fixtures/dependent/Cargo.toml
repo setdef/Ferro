@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# copies it into a folder of its own, writes the library crates of
+# ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-regex into it as such a
+# gem's extconf.rb writes them, builds it as such a gem would build its own,
+# and loads it from a folder without regex's shared library, so it loads
+# only where ferro-regex has put the library in the process. It is a
+# workspace of its own, as another gem's is
+# (gems/regex/docs/contributors/design.md, "A gem that uses ferro-regex").
+
+[package]
+name = "dependent"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# memchr, which regex uses and the library holds, as a gem's other crates use
+# it, without its default feature, which the library's memchr lacks; regex
+# with its std feature alone, without its default ones, so that the
+# test shows that such a crate still gets the library's build of regex;
+# magnus and rb-sys by name, as a gem asks for them, with no feature their
+# libraries lack; and the dylib crates, so that rustc takes each from its
+# shared library.
+[dependencies]
+ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
+ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
+ferro_regex_dylib = { path = "ext/ferro_regex_dylib" }
+ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
+magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+memchr = { version = "=2.8.3", default-features = false, features = ["std"] }
+rb-sys = "=0.9.130"
+regex = { version = "=1.13.2", default-features = false, features = ["std"] }
+
+[workspace]
+exclude = ["vendor", "ext"]
+
+# The patched magnus, at the path it has in ferro-magnus's workspace, which
+# Cargo hashes into the names of magnus's symbols.
+[patch.crates-io]
+magnus = { path = "vendor/magnus_magnus" }
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of the symbols
+# of rb-sys, bytes, magnus, and regex.
+[profile.release]
+debug = false
+strip = false

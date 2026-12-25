@@ -118,6 +118,10 @@ install the gem, what it runs on, and how to use it.
   writes Unicode language and locale identifiers: it carries icu_locale_core
   as a shared library, which Ferro gems build against. You can't parse a
   locale from Ruby with it yet.
+- [ferro-regex](gems/regex/README.rdoc) binds
+  [regex](https://docs.rs/regex), Rust's regular expressions: it carries
+  regex as a shared library, which Ferro gems can build against. You can't
+  build or run a regex from Ruby with it yet.
 - [ferro-form_urlencoded](gems/form_urlencoded/README.rdoc) binds
   [form_urlencoded](https://docs.rs/form_urlencoded), which parses and
   writes the `application/x-www-form-urlencoded` syntax of HTML forms and

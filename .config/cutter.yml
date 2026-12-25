@@ -180,6 +180,13 @@ packages:
         below: 'remote: gems/icu_locale_core'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/regex/ext/ferro_regex/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/regex'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -427,6 +434,13 @@ packages:
         below: 'remote: gems/icu_locale_core'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/regex/ext/ferro_regex/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/regex'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -634,6 +648,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_locale_core'
+        before: '      ferro-rb_sys (= '
+        after: ')'
+      - path: gems/regex/ext/ferro_regex/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/regex'
         before: '      ferro-rb_sys (= '
         after: ')'
   - prefix: ferro-rfd/
@@ -873,6 +894,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/icu_locale_core'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/regex/ext/ferro_regex/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/regex'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -1373,4 +1401,20 @@ packages:
         name: ferro-icu_locale_core
       - path: gems/icu_locale_core/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_locale_core/v'
+        after: '",'
+  - prefix: ferro-regex/
+    changelog: gems/regex/CHANGELOG.md
+    version-files:
+      - path: gems/regex/lib/ferro/regex/version.rb
+        kind: version.rb
+      - path: gems/regex/ext/ferro_regex/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/regex/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_regex
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-regex
+      - path: gems/regex/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-regex/v'
         after: '",'

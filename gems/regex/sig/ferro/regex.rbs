@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-regex.
+#
+# ferro-regex adds one module to it, Ferro::Regex. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # [regex](https://docs.rs/regex/1.13.2/regex/) 1.13.2, the Rust crate of
+  # regular expressions, as a shared library that other Ferro gems build
+  # against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain regex, so a Ferro gem whose Rust takes regex from a shared
+  # library takes it from this one. `require "ferro/regex"` loads the gem
+  # after ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of regex yet, so you can't build or run a
+  # `Regex` from Ruby with it. It is to bind the whole crate.
+  module Regex
+    # The version of the gem. The version of regex it carries is in the
+    # gemspec's metadata, as `regex_version`.
+    VERSION: String
+  end
+end

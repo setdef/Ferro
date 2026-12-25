@@ -840,6 +840,31 @@ FERRO_GEMS = [
       puts "ferro-potential_utf \#{Ferro::PotentialUtf::VERSION} loads potential_utf's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "regex",
+    name: "ferro-regex",
+    crate: "ext/ferro_regex",
+    extension: "lib/ferro/regex/ferro_regex",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Regex",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/regex"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/regex/docs/contributors/design.md, "A gem that uses ferro-regex").
+    library_crates: { "ext/ferro_regex_dylib" => "ext/ferro_regex_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/regex"
+      # Loading the extension loaded regex's library from beside it, or the
+      # require above would have failed (gems/regex/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_regex.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_regex_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of regex beside \#{extension}" unless dylib
+      puts "ferro-regex \#{Ferro::Regex::VERSION} loads regex's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "icu_locale_core",
     name: "ferro-icu_locale_core",
     crate: "ext/ferro_icu_locale_core",

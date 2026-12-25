@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Regex
+    # What the extension defines: nothing yet, since the gem doesn't bind any
+    # item of regex yet.
+    module Native
+    end
+  end
+end
