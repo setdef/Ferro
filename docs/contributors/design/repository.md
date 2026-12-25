@@ -24,7 +24,29 @@ its crate alone, and a project that builds on it carries no Rust.
 
 Ferro binds crates that add something Ruby lacks, and skips crates that
 duplicate the standard library or a popular gem, such as `serde_json`.
-Two technical limits decide what can be split between gems.
+It also binds a crate that several gems' extensions would otherwise each
+contain, so that a process holds one copy of it: ferro-std binds Rust's
+standard library, `std`, and ferro-rb_sys binds rb-sys
+([ADR 008](../adr/008.md)).
+
+A gem's extension holds a copy of each crate it links. ferro-std and
+ferro-rb_sys hold their crates as Rust shared libraries beside their
+extensions instead, and another gem's extension can use such a library
+in place of a copy of its own: ferro-rb_sys's extension and its library
+of rb-sys use ferro-std's `std`, and no other gem's extension uses
+ferro-rb_sys's rb-sys. Every other crate is linked into each extension
+that uses it, so every gem but ferro-rb_sys holds its own copy of
+rb-sys, and every gem but ferro-std and ferro-rb_sys its own `std`. Gems
+share a copy only when one rustc builds them all
+([ADR 008](../adr/008.md)), and each sharing gem's design document says
+what else another gem's build has to match to use its copy
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"A gem that uses ferro-std";
+[`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
+"A gem that uses ferro-rb_sys").
+
+Between gems that each hold their own copy of a crate, two technical
+limits constrain what can be split between them.
 
 1. **A Rust value cannot enter another gem's Rust API.** magnus checks
    every wrapped object against the type record of the gem that wrapped
@@ -48,6 +70,8 @@ plain Ruby value.
 
 ### A gem that depends on another gem
 
+A gem depends on another Ferro gem for one of two reasons.
+
 A crate whose own API names another crate's types has that crate's gem
 as a dependency, since a Rust caller of the crate always has the other
 crate. urlpattern's API takes and answers url's `Url` and `ParseError`, so
@@ -59,22 +83,34 @@ as its text, which url parses back exactly. The gem locks url at the
 version ferro-url binds, and a test fails when the two locks differ, so
 that the text means one thing on both sides.
 
+A gem whose extension uses another gem's copy of a crate has that gem as
+a dependency too, as ferro-rb_sys has ferro-std, and requires it at its
+exact version, since the gem's libraries are built to match that
+release's ([ADR 008](../adr/008.md)). Its Ruby requires the other gem
+before it requires its extension, so the copy is in the process first.
+The gem lists each such gem and its version in its extension crate's
+`needs.yml`, as `ext/ferro_rb_sys/needs.yml`, which the gemspec reads to
+declare the dependency and `extconf.rb` reads to find that release's
+build code. An installed gem contains `needs.yml` but not the gemspec,
+and a version written into both files would be two lines to keep equal.
+
 The dependent's README installs both gems from the dependent's own
 release tag, since a tag's tree holds the dependency at the version the
 release was made with, and Cutter writes only a gem's own tag into the
 lines that hold it ("Releasing through Cutter"). A line that named the
 dependency's own tag would stay where it was as the dependency releases,
 and could install a ferro-url that the dependent's lock of url doesn't
-match. Cutter's settings declare both lines under the dependent's
-package, and a test fails when the README names two tags.
+match, or a ferro-std other than the one ferro-rb_sys requires. Cutter's
+settings declare each such line under the dependent's package, and a
+test fails when two tags appear in the README.
 
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem checks the gems that need it, the needed
 gem compiles first, RBS and Steep read its signatures with the gem's own,
-which name its types, and the packaging check builds the two together
+which can name its types, and the packaging check builds the two together
 ([`gate.md`](gate.md), "What a push can affect"). A gem takes a dependency
-only for this reason: where two crates merely work together, each gem
-takes the other's value as a plain Ruby value.
+only for these two reasons: where two crates merely work together, each
+gem takes the other's value as a plain Ruby value.
 
 ### Window handles between gems
 
@@ -106,14 +142,26 @@ both folders reads its whole history.
 ## Builds
 
 Each gem is its own Cargo workspace with a committed `Cargo.lock`,
-because an installed source gem compiles from its packaged files alone,
-so `workspace = true` inheritance and a root lockfile would not ship.
+because an installed source gem compiles from its packaged files, not
+the repository's, so `workspace = true` inheritance and a root lockfile
+would not ship.
 
-For the same reason, whatever several gems share in their build, each
-carries a copy of: the patched magnus, which the repository holds once
-("A crate patched in `vendor/`"), the changes to `extconf.rb`, the code
-that reads offered features. A reader who sees the same copy in
-every gem will want one shared file, and none can exist.
+For the same reason, a gem's build, and the Ruby that loads its
+extension, use another gem's code only where the gem requires that gem
+at its exact version, so that the code is the release the gem was built
+with ("A gem that depends on another gem"). ferro-rb_sys takes two
+things from ferro-std that way: its `extconf.rb` builds with ferro-std's
+`FerroStdToolchain`, and its Ruby adds its extension's folder to
+Windows' DLL search with ferro-std's `DllFolders`
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"A gem that uses ferro-std"). Whatever else several gems share in their
+build, each carries a copy of: the patched magnus, which the repository
+holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
+and the code that reads offered features. ferro-rb_sys's `extconf.rb`
+contains a copy of those changes too, beside what it takes from
+ferro-std. A reader who sees the same copy in every gem will want one
+shared file, and one can be shared only from a gem that each of them
+requires at its exact version.
 
 ### Exact crate versions
 
@@ -125,6 +173,12 @@ lockfile holds the version only while the build passes `--locked`, so
 without the `=`, a `cargo update`, or an install that replaces
 `--locked` (`RB_SYS_EXTRA_CARGO_ARGS`, in each gem's README), would
 bind a release nobody has read.
+
+ferro-std's crate, `std`, comes with rustc, not from crates.io, so no
+gem's `Cargo.toml` lists it. Its version is rustc's, and ferro-std's
+`extconf.rb` refuses any rustc but `mise.toml`'s pin
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"A gem that uses ferro-std").
 
 ### A crate patched in `vendor/`
 
@@ -139,9 +193,9 @@ release. `vendor/patched_crates.rb` writes each patched crate into the
 why each folder is named for its gem.
 
 Cargo reads a path package only from a folder, and an installed source
-gem compiles from its packaged files alone. So whatever builds a gem in
-a checkout writes the folder before Cargo runs, and every package
-includes it. Each place that does, among them the Rakefile, each gem's
+gem compiles from its packaged files, not the repository's. So whatever
+builds a gem in a checkout writes the folder before Cargo runs, and
+every package includes it. Each place that does, among them the Rakefile, each gem's
 `extconf.rb` and gemspec, the tasks that build a gem in a worktree of
 another commit, and CI's job that builds the source gems, says so in a
 comment.
@@ -160,21 +214,23 @@ Cargo's registry copy would need the network and escape `--locked`.
 
 Ruby 4.1 types the C API's lengths as `rb_len_t`, which Outfit's Windows
 builds, Ferro's Ruby 4.1 there ([`setup.md`](setup.md), "Ruby 4.1 on
-Windows"), make 64 bits wide where `long` is 32. The fix has two halves in
-every gem: the patched magnus passes and reads lengths as `rb_len_t`,
-and `extconf.rb` keeps RbConfig's case-only duplicate keys out of the
-Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
-comments explain it. They go together: with only the Makefile fixed,
-magnus does not compile, and with only magnus fixed, a gem passes Ruby
-32-bit lengths where it reads 64. Both go when magnus and rb-sys release
-the fix.
+Windows"), make 64 bits wide where `long` is 32. The fix has two
+halves: the patched magnus passes and reads lengths as `rb_len_t`, and
+each gem's `extconf.rb` keeps RbConfig's case-only duplicate keys out of
+the Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
+comments explain it. Every gem that links magnus carries both, and they
+go together there: with only the Makefile fixed, magnus does not
+compile, and with only magnus fixed, a gem passes Ruby 32-bit lengths
+where it reads 64. ferro-rb_sys calls Ruby's C API through rb-sys alone,
+so it carries only the Makefile's half, which rb-sys's bindings need in
+every gem. Both go when magnus and rb-sys release the fix.
 
 ### Long paths on Windows
 
 Each gem's `extconf.rb` moves the build to a short folder when its
 target folder is long, as its comment explains, because rb-sys's MinGW
-archiver fails on long paths. Each gem holds a copy of the change,
-since an installed gem holds only the gem's files.
+archiver fails on long paths. Each gem holds a copy of the change
+("Builds").
 
 ### Precompiled gems
 
@@ -284,8 +340,10 @@ person's").
 
 A tag's tree states the version it is tagged as, on every line that
 states the gem's version: in `version.rb`, the crate's `Cargo.toml`, the
-gem's entries in its `Cargo.lock` and in the root `Gemfile.lock`, and
-each line of the README that holds the release's tag or gem file.
+gem's entries in its `Cargo.lock` and in the root `Gemfile.lock`, each
+line of the README that holds the release's tag or gem file, and, where
+another gem requires it at its exact version, that gem's `needs.yml` and
+the requirement in that gem's entry in `Gemfile.lock`.
 Bundler installs a gem from its tag as a git source, the way each
 README's install line shows, and the gem it installs reports the version
 its `version.rb` states

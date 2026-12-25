@@ -374,8 +374,8 @@ An impl, field, parameter, or variant with another crate's type is bound
 where another gem binds that crate, because a Rust caller finds it there. It works through the other
 gem's public Ruby interface, recognizing its value by class name, since
 magnus refuses a wrapped object another extension made
-([ADR 003](../adr/003.md)), so no two gems' native layers depend on each
-other. The Ruby gems may depend on each other, as ferro-urlpattern depends
+([ADR 003](../adr/003.md)), so the two gems' native layers don't depend
+on each other. The Ruby gems may depend on each other, as ferro-urlpattern depends
 on ferro-url ([`repository.md`](repository.md), "Which crates, in which
 gem").
 

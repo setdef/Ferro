@@ -34,6 +34,14 @@ leave it unoffered is one of these only:
 - Building it is impossible, as url's `debugger_visualizer` is from the
   published crate.
 - It has no meaning outside what the crate's test harness does.
+- The gem holds the crate as a shared library for other gems'
+  extensions to use ([repository.md](repository.md), "Which crates, in
+  which gem"), and Cargo hashes the crate's features into the names of
+  the symbols they import from it, so a choice at one gem's install would
+  change the names every other gem's extension imports. So no feature of
+  rb-sys is offered
+  ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
+  "rb-sys's features").
 
 These are not reasons:
 

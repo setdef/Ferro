@@ -313,12 +313,16 @@ record or a version commit, cuts its work by the hook's rules: a gem's checks, i
 sets, its precompiled builds, and its tests under Wayland run when what
 changed can affect them, and everything runs for each gem when what
 changed is shared ([#324](https://github.com/setdef/Ferro/issues/324)).
-No gem's native code reaches another's at run time ([ADR 003](../adr/003.md)),
-and `Impact` sorts each file into one gem's or everyone's, with a gem that
-loads another (`FerroGem#needs`) checked when the other changes, so a
-run for a push that changes one gem, for a release record, which changes
-one gem's CHANGELOG, or for Cutter's version commit, which changes the
-version files of the gems it raises, holds no runner for the others.
+A gem's native code reaches another gem's at run time only where it uses
+that gem's copy of a crate, as ferro-rb_sys's uses ferro-std's `std`
+([`repository.md`](repository.md), "Which crates, in which gem"), and
+each gem whose copy a gem uses is among the gems it needs
+(`FerroGem#needs`). `Impact` sorts each file into one gem's or
+everyone's, with a gem that loads another checked when the other
+changes, so a run for a push that changes one gem, for a release record,
+which changes one gem's CHANGELOG, or for Cutter's version commit, which
+changes the version files of the gems it raises, holds no runner for the
+others.
 
 ### Each gem's base
 
