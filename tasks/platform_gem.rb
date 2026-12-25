@@ -772,9 +772,12 @@ class PlatformGem
 
   # Writes the license texts the crates the extension at +manifest+ links
   # need and +shipped+ lacks, and returns their files and the text of
-  # NOTICES for those crates.
+  # NOTICES for those crates, or +nil+ where it links none, as ferro-std's
+  # links nothing but std.
   private def add_crate_notices(unpacked, manifest, shipped)
     metadata = self.class.cargo_metadata(File.dirname(manifest))
+    return [[], nil] if self.class.linked_packages(metadata, manifest).empty?
+
     licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crates|
       crate, text = self.class.license_source(crates, license)
       file = "LICENSES/#{license}.txt"

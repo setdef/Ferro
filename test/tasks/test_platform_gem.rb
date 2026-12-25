@@ -382,6 +382,36 @@ class TestPlatformGem < Minitest::Test
     assert_includes read_file(package, PlatformGem::NOTICES), PlatformGem::RUST_NOTICES
   end
 
+  # ferro-std's extension links no crate but std, which comes with the
+  # toolchain, so its notices are Rust's alone.
+  def test_a_gem_whose_extension_links_no_crate_lists_none
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+    TOML
+    extension_with("libstd-0123abcd.so")
+    package = Gem::Package.new(platform_gem(rust_doc:).build(File.join(@root, "pkg")))
+    notices = read_file(package, PlatformGem::NOTICES)
+
+    assert_includes notices, "Rust's standard library"
+    refute_includes notices, "crates below"
+    refute_includes @out.string, "Added #{PlatformGem::NOTICES}, for 0 crates"
+  end
+
   def test_a_gem_without_rusts_standard_library_carries_none_of_its_notices
     package = Gem::Package.new(platform_gem(rust_doc:).build(File.join(@root, "pkg")))
 
