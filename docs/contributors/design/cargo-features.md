@@ -39,8 +39,7 @@ leave it unoffered is one of these only:
   which gem"), and Cargo hashes the crate's features into the names of
   the symbols they import from it, so a choice at one gem's install would
   change the names every other gem's extension imports. So no feature of
-  rb-sys, bytes, magnus, percent-encoding, writeable, zerofrom, or litemap
-  is offered
+  rb-sys, bytes, magnus, percent-encoding, or writeable is offered
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
   "rb-sys's features";
   [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
@@ -50,7 +49,17 @@ leave it unoffered is one of these only:
   [`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
   "percent-encoding's features";
   [`gems/writeable/docs/contributors/design.md`](../../../gems/writeable/docs/contributors/design.md),
-  "writeable's features";
+  "writeable's features").
+- The gem holds a crate that compiles to no code, such as
+  stable_deref_trait, zerofrom, or litemap, as such a library. A gem that
+  uses the library compiles the crate from a copy of the library crate,
+  with the owning gem's features, which a choice at the owning gem's
+  install doesn't reach. Nor can it put a build of its own in a second
+  shared library: Rust refuses to build a crate that uses two shared
+  libraries which both contain a third (#470, "Facts"). So no feature of
+  the three is offered
+  ([`gems/stable_deref_trait/docs/contributors/design.md`](../../../gems/stable_deref_trait/docs/contributors/design.md),
+  "stable_deref_trait's features";
   [`gems/zerofrom/docs/contributors/design.md`](../../../gems/zerofrom/docs/contributors/design.md),
   "zerofrom's features";
   [`gems/litemap/docs/contributors/design.md`](../../../gems/litemap/docs/contributors/design.md),
