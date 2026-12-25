@@ -513,8 +513,12 @@ FERRO_GEMS = [
     platform_probe: %(require "ferro/percent_encoding"; print "any"),
     needs: %w[std rb_sys bytes magnus],
     library_crates: { "ext/ferro_percent_encoding_dylib" => "vendor/ferro_percent_encoding_dylib" },
+    test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/percent_encoding"
+      # The package is built without the hooks the repository's tests
+      # read; a build with them defines Native::TEST_HOOKS.
+      abort "the package has test hooks" if Ferro::PercentEncoding.const_get(:Native).const_defined?(:TEST_HOOKS)
       # The extension loads only with the shared library of percent-encoding
       # beside it (gems/percent_encoding/test/test_linking.rb), so the
       # package carries the library there.
@@ -522,6 +526,8 @@ FERRO_GEMS = [
       abort "the extension did not load" unless extension
       dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_percent_encoding_dylib\\.(?:so|dylib|dll)\\z/) }
       abort "no shared library of percent-encoding beside \#{extension}" unless dylib
+      encoded = Ferro::PercentEncoding.utf8_percent_encode("a b", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s
+      abort "a b encodes as \#{encoded.inspect}" unless encoded == "a%20b"
       puts "ferro-percent_encoding \#{Ferro::PercentEncoding::VERSION} loads percent-encoding, \#{dylib}"
     RUBY
   FerroGem.new(

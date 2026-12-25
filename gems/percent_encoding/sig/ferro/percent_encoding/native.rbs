@@ -3,9 +3,31 @@
 
 module Ferro
   module PercentEncoding
-    # What the extension defines: nothing yet, since the gem binds no item
-    # of percent-encoding yet.
+    # What the extension defines: a private function for each call into
+    # percent-encoding that the gem's Ruby makes.
     module Native
+      def self.percent_encode_byte: (Integer byte) -> String
+      def self.ascii_set_add: (AsciiSet set, Integer byte) -> AsciiSet
+      def self.ascii_set_remove: (AsciiSet set, Integer byte) -> AsciiSet
+      def self.ascii_set_union: (AsciiSet set, AsciiSet other) -> AsciiSet
+      def self.ascii_set_add_op: (AsciiSet set, AsciiSet other) -> AsciiSet
+      def self.ascii_set_complement: (AsciiSet set) -> AsciiSet
+      def self.ascii_set_not: (AsciiSet set) -> AsciiSet
+      def self.ascii_set_equal: (AsciiSet set, AsciiSet other) -> bool
+      def self.ascii_set_debug: (AsciiSet set) -> String
+      def self.percent_encode: (String input, AsciiSet ascii_set) -> PercentEncode
+      def self.utf8_percent_encode: (String input, AsciiSet ascii_set) -> PercentEncode
+      def self.percent_encode_next: (PercentEncode encode) -> String?
+      def self.percent_encode_peek: (PercentEncode encode) -> String?
+      def self.percent_encode_size_hint: (PercentEncode encode) -> [Integer, Integer?]
+      def self.percent_encode_to_s: (PercentEncode encode) -> String
+      def self.percent_encode_debug: (PercentEncode encode) -> String
+      def self.percent_encode_equal: (PercentEncode left, PercentEncode right) -> bool
+      def self.percent_encode_clone: (PercentEncode encode) -> PercentEncode
+
+      # The crate's PercentEncode, with the input and the set it borrows.
+      class PercentEncode
+      end
     end
   end
 end

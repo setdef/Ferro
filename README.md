@@ -75,9 +75,9 @@ install the gem, what it runs on, and how to use it.
   notification, with buttons, and wait for the one the person clicks.
 - [ferro-percent_encoding](gems/percent_encoding/README.rdoc) binds
   [percent-encoding](https://docs.rs/percent-encoding), which percent
-  encodes and decodes text and bytes: it carries percent-encoding as one
-  shared library, which Ferro gems can use. It encodes and decodes nothing
-  from Ruby yet.
+  encodes and decodes text and bytes: percent encode text with a set of
+  characters you build for where it goes. It carries percent-encoding as
+  one shared library, which Ferro gems can use, and doesn't decode yet.
 - [ferro-rb_sys](gems/rb_sys/README.rdoc) binds
   [rb-sys](https://docs.rs/rb-sys), Rust's bindings to Ruby's C API: it
   carries rb-sys as one shared library, which every Ferro gem a Ruby

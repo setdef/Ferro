@@ -96,6 +96,7 @@ version = "0.1.0"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_percent_encoding_dylib",
+ "ferro_rb_sys_dylib",
 ]
 
 [[package]]

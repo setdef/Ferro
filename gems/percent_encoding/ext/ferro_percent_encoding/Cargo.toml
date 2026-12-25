@@ -21,12 +21,26 @@ crate-type = ["cdylib"]
 test = false
 doctest = false
 
-# ferro_magnus_dylib is ferro-magnus's library crate, which extconf.rb,
-# and the Rakefile in the repository, copy from that gem into vendor/,
-# with the library crates of ferro-rb_sys and ferro-bytes, which it uses.
+# ferro_magnus_dylib and ferro_rb_sys_dylib are the library crates of
+# ferro-magnus and ferro-rb_sys, which extconf.rb, and the Rakefile in the
+# repository, copy from those gems into vendor/, with ferro-bytes's, which
+# magnus's library uses. The extension calls rb-sys for
+# rb_ext_ractor_safe, which magnus doesn't wrap.
 [dependencies]
 ferro_magnus_dylib = { path = "../../vendor/ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
+ferro_rb_sys_dylib = { path = "../../vendor/ferro_rb_sys_dylib" }
+
+[features]
+# Hooks the gem's tests read inside the native layer: what the crate itself
+# panics with for a byte the gem refuses first. percent-encoding has no
+# such method, and a gem adds nothing its crate lacks, so only the
+# repository's development and test builds turn this on
+# (.agents/skills/bind-crate/SKILL.md, Test hooks). The hooks are off
+# unless the installer passes `--enable-test-hooks` to extconf.rb, which
+# only the repository's own build does, and it is no option an app chooses
+# (docs/contributors/design/cargo-features.md).
+test-hooks = []
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

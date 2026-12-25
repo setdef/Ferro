@@ -14,12 +14,13 @@ Gem::Specification.new do |spec|
   spec.authors = ["Kerrick Long"]
   spec.email = ["me@kerricklong.com"]
 
-  spec.summary = "percent-encoding, Rust's percent encoding and decoding, as one shared library for every Ferro gem"
+  spec.summary = "percent-encoding, Rust's percent encoding and decoding, for Ruby and as one shared library for every Ferro gem"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    ferro-percent_encoding carries percent-encoding, the Rust crate that
-    percent encodes and decodes text and bytes, as a shared library, so
-    Ferro gems a Ruby process loads can run on one copy of it. It does not
-    yet bind any of percent-encoding's items.
+    ferro-percent_encoding binds percent-encoding, the Rust crate that
+    percent encodes and decodes text and bytes, and carries it as a shared
+    library, so Ferro gems a Ruby process loads can run on one copy of it.
+    It percent encodes text and bytes with a set of ASCII characters the
+    caller builds; the crate's decoding is not bound yet.
   DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/percent_encoding"

@@ -28,12 +28,11 @@ so it is in the process before any other Ferro gem's extension that uses
 it.
 
 The linker records the library only where the extension refers to one of
-its symbols, and the extension doesn't bind any item of percent-encoding
-yet, so it refers to `PercentEncode`'s `Display`, which is neither generic
-nor marked `#[inline]` (`src/lib.rs`, at 2.3.2) and so is compiled into
-the library. The crate's encoding and decoding functions are marked
-`#[inline]`, so a reference to one of them would compile a copy into the
-extension and leave the library out.
+its symbols. The crate's functions are marked `#[inline]`, so a call to one
+compiles a copy into the extension. `PercentEncode`'s `Iterator::next` and
+`Display` are neither generic nor marked `#[inline]` (`src/lib.rs:147-191`,
+at 2.3.2), so they are compiled into the library alone, and the
+extension's calls to them make it depend on the library.
 
 ## Reaching Ruby
 
@@ -120,14 +119,94 @@ requires `ferro/percent_encoding` before its extension. It copies
 `vendor/ferro_percent_encoding_dylib` with ferro-rb_sys's
 `FerroRbSysLibraryCrate`, from the ferro-percent_encoding it requires.
 
+## How the halves divide the work
+
+Ruby holds the public API, and the extension a private `Native` module of
+functions, one for each call into the crate. `AsciiSet` is the wrapped
+type itself, made only by the functions that build a set, and frozen as
+each is made: no method of the crate's changes a set, so a set is a value
+that Ractors share. `PercentEncode` is an Enumerator that holds a native
+`Native::PercentEncode`, as ferro-url's iterators hold theirs
+([`gems/url/docs/contributors/design.md`](../../../url/docs/contributors/design.md)).
+Its `peek` reads a copy of the crate's iterator, which is `Clone`, so the
+Ruby object holds nothing but the native iterator and the copy of it that
+`rewind` starts again from, taken when it was made.
+
+## Sets a caller builds
+
+`percent_encode` and `utf8_percent_encode` take the set as
+`&'static AsciiSet`, and the `PercentEncode` they return keeps that
+reference (`src/lib.rs:117`, `:136`, `:142-145`). A Rust caller builds a
+set as a constant, which lives as long as the program. A set a Ruby caller
+builds lives as long as Ruby's garbage collector keeps it, and so does the
+input String, which the iterator borrows too. So the native iterator,
+`Encoding` in `encode.rs`, owns a copy of the input and of the set, in an
+`Arc`, and lends both to the crate's iterator as `'static`, through one
+`unsafe` block whose `SAFETY` comment says why the borrow can't outlive
+them. ferro-url's iterators hold their bytes the same way. A set is 16
+bytes, and the crate's type has no `Clone`, so the copy is the union with
+`AsciiSet::EMPTY`, a new set the crate makes with the same bytes.
+
+Other ways lost:
+
+- **`Box::leak` of each set,** which makes a `&'static AsciiSet` with no
+  `unsafe`. Every set a caller builds would stay in memory until the
+  process ends, so code that builds a set in a loop grows without end, and
+  each gem's `clippy.toml` refuses `Box::leak` for that reason.
+- **A table of leaked sets, one for each distinct set,** which bounds the
+  leak by the sets a process uses. It still leaks, through `Box::leak`,
+  and needs a lock that every Ractor takes.
+- **A borrow from the Ruby set itself,** with the iterator marking the
+  set's object for the garbage collector. It saves copying 16 bytes, and
+  puts a Ruby object inside a native value, with a mark function to keep
+  right (`docs/contributors/design/gate.md`, "Ruby objects on the heap").
+- **Only the crate's own sets, `CONTROLS`, `NON_ALPHANUMERIC`, and
+  `EMPTY`, which are `'static` already.** A set a caller builds could not
+  encode anything, where the crate's documentation tells every caller to
+  build their own ([ADR 006](../../../../docs/contributors/adr/006.md)).
+- **Encoding in the gem, with `percent_encode_byte` and the set's bits.**
+  The bits are private to the crate (`contains` and
+  `should_percent_encode` are `pub(crate)`), and the encoding would be the
+  gem's code, not the crate's.
+
+## Inputs the crate panics on
+
+`AsciiSet::add` and `remove` index the set's four `u32` chunks by
+`byte / 32`, so a byte from 128 to 255 panics with Rust's bounds check
+(`src/ascii_set.rs:56-66`). The gem refuses such a byte first, with
+`IndexError` and the panic's text, as the error rule has it for an index
+the receiver lacks
+([`translation.md`](../../../../docs/contributors/design/translation.md),
+"The error rule"). The text is Rust's, not the crate's, so a test compares
+the refusal with what the crate's own call panics with. A Rust unit test
+can't call the crate here: a test binary of the extension would link
+magnus's library, which leaves Ruby's C API for the process to supply. So
+a test hook, `Native.ascii_set_panic`, calls the crate with no check under
+`catch_unwind` and answers the message, in the repository's build alone
+(`.agents/skills/bind-crate/SKILL.md`, "Test hooks"). Every other call
+runs under `catch_unwind` too, and a panic there raises `RuntimeError`, as
+"percent-encoding panicked: <message>", since the crate has no error type.
+
+## Ractors
+
+The extension is Ractor-safe: the crate's only state is its constant
+tables. A set is frozen and wrapped with magnus's `frozen_shareable`, so
+Ractors share it. A `PercentEncode` is `Send` and `Clone`, so another
+Ractor should get a copy of it; Ruby 4.0 can't copy an Enumerator, and Ruby
+4.1 refuses the native object it holds, since that object has no
+`_dump_data` and `_load_data`, so both refuse it.
+
 ## What it doesn't do
 
-- It doesn't bind any item of percent-encoding yet, so
-  `Ferro::PercentEncoding::Native` is empty.
-- Its extension doesn't mark itself Ractor-safe, since it defines no
-  methods.
+- It doesn't bind the crate's decoding yet: `percent_decode`,
+  `percent_decode_str`, and `PercentDecode`.
+- It doesn't copy a `PercentEncode` to another Ractor on Ruby 4.1, as the
+  translation table's `Send` row asks.
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
+- Another gem's extension can't take its `AsciiSet` as the crate's value,
+  since magnus checks a wrapped object against the type record of the
+  extension that made it.
 - ferro-url and ferro-urlpattern still link copies of percent-encoding of
   their own (#528, #529).

@@ -7,21 +7,166 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # percent-encoding, the Rust crate that percent encodes and decodes text
-  # and bytes, as one shared library that Ferro gems in the process can use.
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+  # SPDX-SnippetComment: The crate's docs from percent-encoding 2.3.2
+  #   src/lib.rs:9-38, :60-138, and src/ascii_set.rs:102-136
+  #++
+
+  # percent-encoding 2.3.2, the Rust crate that percent encodes text and
+  # bytes, as one shared library that Ferro gems in the process use.
+  #
+  # URLs use special characters to mark the parts of a request: a `?` ends
+  # a path and starts a query string. For such a character to stand for
+  # itself inside a path, it has to be written another way. Percent
+  # encoding writes a byte as the `%` escape character followed by its
+  # value in two hexadecimal digits, so an ASCII space becomes `%20`.
+  #
+  # Which characters an encoding may leave alone, and should, so that the
+  # result stays readable, depends on where the encoded text goes: a `?`
+  # inside a query string is no separator, and doesn't need encoding there.
+  # An AsciiSet says which ASCII bytes to encode, and
+  # PercentEncoding.percent_encode and PercentEncoding.utf8_percent_encode
+  # take one. The crate defines few sets on purpose; in its words, "Users
+  # should consider in what context the encoded string will be used, read
+  # relevant specifications, and define their own set", with AsciiSet#add
+  # on a set it defines.
+  #
+  # The gem doesn't bind the crate's decoding yet: `percent_decode` and
+  # `percent_decode_str` are still to come. Ruby's `URI.decode_uri_component`
+  # decodes in the meantime.
   #
   # When each gem holds a copy of percent-encoding inside it, a process
-  # holds one copy for each gem, and a value of one of its types passes from
-  # one gem's Rust to another's only as plain Ruby data.
-  # ferro-percent_encoding carries percent-encoding 2.3.2 as a shared
-  # library: `require "ferro/percent_encoding"` loads it, after ferro-std
-  # and ferro-rb_sys.
+  # holds one copy for each gem. ferro-percent_encoding carries the crate as
+  # a shared library, and loads it after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus, whose libraries it runs on; a Ferro gem
+  # whose extension uses percent-encoding runs on this copy.
   #
-  # The gem doesn't bind any item of percent-encoding yet, so it encodes
-  # nothing from Ruby. It is to bind the whole crate.
+  # Mirrors the crate's root
+  # ([src/lib.rs:9-58](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#9-58)).
+  #
+  # ### Exceptions
+  #
+  # The crate doesn't define an error type, so the gem raises Ruby's classes:
+  # `TypeError` for an argument of the wrong class, `RangeError` for an
+  # Integer no byte holds, and `IndexError` for a byte past ASCII that
+  # AsciiSet#add or AsciiSet#remove takes, where the crate would panic.
+  # PercentEncoding.utf8_percent_encode raises `EncodingError` for a String
+  # that isn't valid in its encoding. Any other panic in the crate raises `RuntimeError`, as
+  # "percent-encoding panicked: <message>".
+  #
+  # ### Examples
+  #
+  # The WHATWG URL Standard's [fragment percent-encode
+  # set](https://url.spec.whatwg.org/#fragment-percent-encode-set), as the
+  # crate's documentation builds it:
+  #
+  #     FRAGMENT = Ferro::PercentEncoding::CONTROLS.add(" ".ord).add('"'.ord).add("<".ord).add(">".ord).add("`".ord)
+  #     Ferro::PercentEncoding.utf8_percent_encode("foo <bar>", FRAGMENT).to_s # => "foo%20%3Cbar%3E"
   module PercentEncoding
     # The version of the gem. The version of percent-encoding it carries is
     # in the gemspec's metadata, as `percent_encoding_version`.
     VERSION: String
+
+    # The C0 control bytes, 0x00 to 0x1F, and DEL, 0x7F. It holds the
+    # newline and the tab, and not the space, 0x20. It is the WHATWG URL
+    # Standard's [C0 control percent-encode
+    # set](https://url.spec.whatwg.org/#c0-control-percent-encode-set).
+    # Mirrors the crate's `CONTROLS`
+    # ([src/ascii_set.rs:102-114](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#102-114)).
+    #
+    # ### Example
+    #
+    #     Ferro::PercentEncoding.percent_encode("a\tb c", Ferro::PercentEncoding::CONTROLS).to_s # => "a%09b c"
+    CONTROLS: AsciiSet
+
+    # Every ASCII byte that is not a letter or a digit. In the crate's
+    # words, "This is probably more eager than necessary in any context."
+    # Mirrors the crate's `NON_ALPHANUMERIC`
+    # ([src/ascii_set.rs:134-170](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#134-170)).
+    #
+    # ### Example
+    #
+    #     Ferro::PercentEncoding.percent_encode("a-b_c", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s # => "a%2Db%5Fc"
+    NON_ALPHANUMERIC: AsciiSet
+
+    # The percent encoding of one byte, whatever it is: `%` and its value
+    # in two upper-case hexadecimal digits. Unlike percent_encode, it takes
+    # no set. Mirrors the crate's `percent_encode_byte`
+    # ([src/lib.rs:60-97](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#60-97)).
+    #
+    # An Integer outside 0 to 255 raises `RangeError`, and anything else
+    # `TypeError`.
+    #
+    # byte
+    # :   Integer, the byte.
+    #
+    # ### Examples
+    #
+    #     Ferro::PercentEncoding.percent_encode_byte(" ".ord) # => "%20"
+    #     "foo bar".bytes.map { |byte| Ferro::PercentEncoding.percent_encode_byte(byte) }.join # => "%66%6F%6F%20%62%61%72"
+    def self.percent_encode_byte: (Integer byte) -> String
+
+    # The percent encoding of `input`'s bytes with `ascii_set`: each byte
+    # past ASCII, and each byte the set holds, becomes its `%` escape, and
+    # every other byte stays as it is. It returns a PercentEncode, an
+    # Enumerator of the encoding's slices; #to_s on it joins them. Mirrors
+    # the crate's `percent_encode`
+    # ([src/lib.rs:99-122](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#99-122)).
+    #
+    # It reads the String's bytes as they are, whatever its encoding, so an
+    # ISO-8859-1 `"é"` becomes `%E9` and a UTF-8 one `%C3%A9`. It copies the
+    # input and the set once, in time and memory in proportion to the
+    # input's length, with Ruby's global VM lock held; the PercentEncode
+    # encodes later, one slice each time it is asked.
+    #
+    # The crate takes the set as a reference that lasts as long as the
+    # program, `&'static AsciiSet`, and Rust code builds one as a constant.
+    # A Ruby set lasts only as long as Ruby keeps it, so the gem takes any
+    # set, and the PercentEncode reads a copy of it.
+    #
+    # input
+    # :   String, read as bytes, or an object that responds to `to_str`.
+    #     `nil` and other objects raise `TypeError`.
+    #
+    # ascii_set
+    # :   AsciiSet, the ASCII bytes to encode. Anything else raises
+    #     `TypeError`.
+    #
+    # ### Examples
+    #
+    #     Ferro::PercentEncoding.percent_encode("foo bar?", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s # => "foo%20bar%3F"
+    #     Ferro::PercentEncoding.percent_encode("\x00\x01\x02\x03", Ferro::PercentEncoding::CONTROLS).to_s # => "%00%01%02%03"
+    #     Ferro::PercentEncoding.percent_encode("é".encode("ISO-8859-1"), Ferro::PercentEncoding::AsciiSet::EMPTY).to_s # => "%E9"
+    def self.percent_encode: (String input, AsciiSet ascii_set) -> PercentEncode
+
+    # The percent encoding of `input`'s UTF-8 text with `ascii_set`, as
+    # percent_encode encodes bytes. Mirrors the crate's
+    # `utf8_percent_encode`
+    # ([src/lib.rs:124-138](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#124-138)).
+    #
+    # The crate takes a Rust `&str`, which is always UTF-8. A String in
+    # another encoding is converted to UTF-8 first, so an ISO-8859-1 `"é"`
+    # becomes `%C3%A9`. A String that isn't valid in its encoding raises
+    # `EncodingError`. The set is copied as percent_encode copies it.
+    #
+    # input
+    # :   String. `nil` and other objects raise `TypeError`.
+    #
+    # ascii_set
+    # :   AsciiSet, the ASCII bytes to encode. Anything else raises
+    #     `TypeError`.
+    #
+    # ### Examples
+    #
+    #     Ferro::PercentEncoding.utf8_percent_encode("foo bar?", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s # => "foo%20bar%3F"
+    #     Ferro::PercentEncoding.utf8_percent_encode("é".encode("ISO-8859-1"), Ferro::PercentEncoding::AsciiSet::EMPTY).to_s # => "%C3%A9"
+    def self.utf8_percent_encode: (String input, AsciiSet ascii_set) -> PercentEncode
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

@@ -1,0 +1,190 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module PercentEncoding
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+    # SPDX-SnippetComment: PercentEncode's docs from percent-encoding 2.3.2
+    #   src/lib.rs:99-209
+    #++
+
+    # What PercentEncoding.percent_encode and
+    # PercentEncoding.utf8_percent_encode return: an Enumerator of String
+    # slices, which join into the percent encoding of the input.
+    #
+    # Most callers want the whole encoding, which #to_s returns. The slices
+    # are for a caller who writes a long input out piece by piece: each is
+    # either a run of bytes left as they are, or one byte's `%` escape, such
+    # as `"%20"`, and the iterator encodes one each time you ask.
+    #
+    # It is an Enumerator, with `peek` and `rewind`, and #next raises
+    # `StopIteration` at the end. #next moves it, and so does a walk with
+    # `each`, `to_a`, or any other Enumerable method, which yields the
+    # slices that remain and leaves it at the end, as a Rust `for` loop
+    # takes this iterator. #rewind starts again from the first slice.
+    # #to_s, #size_hint, #debug, and #== describe the iterator where it
+    # stands, and change nothing.
+    #
+    # `dup` and `clone` copy it where it stands, as the crate's `Clone`
+    # does, and the copy moves on its own. Two are `==` when the crate's
+    # `PartialEq` finds the same bytes left to encode and the same set;
+    # `eql?` and `hash` are Ruby's, by identity, since the crate's type has
+    # no `Hash`. A frozen one raises `FrozenError` from #next, #rewind, and
+    # a walk, which move it. Sending one to another Ractor raises:
+    # `TypeError` on Ruby 4.0, which can't copy an Enumerator, and
+    # `Ractor::Error` on Ruby 4.1.
+    #
+    # It reads copies of the input and of the set taken when it was made,
+    # so a later change to the String does not reach it. Each slice is one
+    # new String, made with Ruby's global VM lock held.
+    #
+    # Mirrors the crate's `PercentEncode`
+    # ([src/lib.rs:140-209](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#140-209)).
+    #
+    # ### Examples
+    #
+    #     slices = Ferro::PercentEncoding.utf8_percent_encode("foo bar?", Ferro::PercentEncoding::NON_ALPHANUMERIC)
+    #     slices.next # => "foo"
+    #     slices.peek # => "%20"
+    #     slices.to_s # => "%20bar%3F"
+    #     slices.to_a # => ["%20", "bar", "%3F"]
+    #     slices.next
+    #     # raises StopIteration: iteration reached an end
+    #
+    # A walk leaves the iterator at its end, so a second one finds nothing:
+    #
+    #     encoded = Ferro::PercentEncoding.utf8_percent_encode("a b", Ferro::PercentEncoding::CONTROLS.add(" ".ord))
+    #     encoded.to_a.join # => "a%20b"
+    #     # Wrong: the first walk took the iterator to its end.
+    #     encoded.to_a.join # => ""
+    #     encoded.rewind.to_s # => "a%20b"
+    class PercentEncode < Enumerator[String, nil]
+      @start: Native::PercentEncode
+      @native: Native::PercentEncode
+
+      # Makes the Enumerator. Use PercentEncoding.percent_encode or
+      # PercentEncoding.utf8_percent_encode.
+      private def self.new: (Native::PercentEncode native) -> instance
+
+      # The next slice, which moves the iterator past it, or
+      # `StopIteration` at the end. Mirrors `PercentEncode`'s
+      # `Iterator::next`
+      # ([src/lib.rs:150-173](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#150-173)),
+      # which returns `None` there.
+      #
+      # ### Example
+      #
+      #     slices = Ferro::PercentEncoding.percent_encode("a b", Ferro::PercentEncoding::NON_ALPHANUMERIC)
+      #     slices.next # => "a"
+      #     slices.next # => "%20"
+      def next: () -> String
+
+      # The slice #next would return, which stays to come, or
+      # `StopIteration` at the end, as Enumerator#peek does.
+      #
+      # ### Example
+      #
+      #     slices = Ferro::PercentEncoding.percent_encode("a b", Ferro::PercentEncoding::NON_ALPHANUMERIC)
+      #     slices.peek # => "a"
+      #     slices.next # => "a"
+      def peek: () -> String
+
+      # #next, in an Array, as Enumerator#next_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_encode("a", Ferro::PercentEncoding::CONTROLS).next_values # => ["a"]
+      def next_values: () -> [String]
+
+      # #peek, in an Array, as Enumerator#peek_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_encode("a", Ferro::PercentEncoding::CONTROLS).peek_values # => ["a"]
+      def peek_values: () -> [String]
+
+      # Starts again from the first slice, and returns `self`. A Rust caller
+      # calls the crate's function again for that.
+      #
+      # ### Example
+      #
+      #     slices = Ferro::PercentEncoding.percent_encode("a b", Ferro::PercentEncoding::NON_ALPHANUMERIC)
+      #     slices.to_a # => ["a", "%20", "b"]
+      #     slices.rewind.next # => "a"
+      def rewind: () -> self
+
+      # The bounds on the number of slices that remain, as `[lower, upper]`:
+      # `[0, 0]` at the end, and otherwise at least one and at most one per
+      # byte left. These are Rust's `Iterator::size_hint`, an estimate a
+      # caller may use to reserve room, never a count. Mirrors
+      # `PercentEncode`'s `Iterator::size_hint`
+      # ([src/lib.rs:175-181](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#175-181)).
+      #
+      # ### Example
+      #
+      #     slices = Ferro::PercentEncoding.percent_encode("a b", Ferro::PercentEncoding::NON_ALPHANUMERIC)
+      #     slices.size_hint # => [1, 3]
+      #     slices.to_a
+      #     slices.size_hint # => [0, 0]
+      def size_hint: () -> [Integer, Integer?]
+
+      # The slices that remain, joined: the percent encoding, when nothing
+      # has moved the iterator. It moves nothing. Mirrors `PercentEncode`'s
+      # `Display`
+      # ([src/lib.rs:184-191](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#184-191)),
+      # and its `From<PercentEncode> for Cow<str>`
+      # ([src/lib.rs:193-209](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#193-209)),
+      # which joins the same slices into the same text. That `From` takes
+      # the iterator by value in Rust; `to_s` leaves it as it was.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_encode("foo bar?", Ferro::PercentEncoding::NON_ALPHANUMERIC).to_s
+      #     # => "foo%20bar%3F"
+      def to_s: () -> String
+
+      # The crate's `Debug` text for the iterator where it stands: the bytes
+      # left to encode and the set, as Rust's `{:?}` formatting prints them,
+      # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
+      # derived `Debug`
+      # ([src/lib.rs:141](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#141)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding.percent_encode("a", Ferro::PercentEncoding::AsciiSet::EMPTY).debug
+      #     # => "PercentEncode { bytes: [97], ascii_set: AsciiSet { mask: [0, 0, 0, 0] } }"
+      def debug: () -> String
+
+      # Whether `other` is a PercentEncode with the same bytes left to
+      # encode and a set with the same bytes. Mirrors the crate's derived
+      # `PartialEq`
+      # ([src/lib.rs:141](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#141)).
+      # Anything else answers `false`.
+      #
+      # other
+      # :   Any object.
+      #
+      # ### Example
+      #
+      #     set = Ferro::PercentEncoding::NON_ALPHANUMERIC
+      #     Ferro::PercentEncoding.utf8_percent_encode("foo bar?", set) == Ferro::PercentEncoding.percent_encode("foo bar?", set) # => true
+      def ==: (Object other) -> bool
+
+      # Yields to `slices` each slice that remains, for `each`.
+      private def walk: (Enumerator::Yielder slices) -> nil
+
+      # Raises `FrozenError` when the iterator is frozen.
+      private def modifiable!: () -> void
+
+      # Copies the crate's iterator where it stands, as its `Clone` does.
+      private def initialize_copy: (PercentEncode source) -> void
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

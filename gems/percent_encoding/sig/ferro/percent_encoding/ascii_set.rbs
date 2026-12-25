@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module PercentEncoding
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+    # SPDX-SnippetComment: AsciiSet's docs from percent-encoding 2.3.2
+    #   src/ascii_set.rs:11-26, :39-42, :68-83, and src/lib.rs:17-27
+    #++
+
+    # A set of bytes in the ASCII range, 0 to 127: the bytes that
+    # PercentEncoding.percent_encode and PercentEncoding.utf8_percent_encode
+    # encode, beside every byte past ASCII, which they always encode.
+    #
+    # Which characters a percent encoding may leave alone depends on where
+    # the encoded text goes: a `?` ends a URL's path, so it has to be
+    # encoded there, and is plain text inside a query string. No one set
+    # fits every place. In the crate's words, "Users should consider in
+    # what context the encoded string will be used, read relevant
+    # specifications, and define their own set." An AsciiSet is that set.
+    # This is similar to the WHATWG URL Standard's [percent-encode
+    # sets](https://url.spec.whatwg.org/#percent-encoded-bytes).
+    #
+    # Build one from a set the crate defines, CONTROLS, NON_ALPHANUMERIC,
+    # or EMPTY, with #add, #remove, #union (or #+), and #complement (or
+    # #!). Each answers a new set and leaves its receiver as it was. Every
+    # set is frozen, and Ractors share it as it is.
+    #
+    # A set has no method that tells whether it holds a byte: the crate
+    # keeps that one to itself. Two sets are `==` when they hold the same
+    # bytes, and #debug shows the bytes a set holds, as the crate's `Debug`
+    # text, a mask of 32 bits for each quarter of the range. `eql?` and
+    # `hash` are Ruby's, by identity, since the crate's type has no `Hash`.
+    # `dup` and `clone` raise `TypeError`, since the crate's type has
+    # neither `Copy` (a bit-for-bit copy wherever it is passed) nor `Clone`
+    # (a copy on request, as `dup` is Ruby's); a set is frozen, so a copy
+    # would be the same set anyway. `AsciiSet.new` raises `NoMethodError`:
+    # the crate makes sets only from other sets.
+    #
+    # Mirrors the crate's `AsciiSet`
+    # ([src/ascii_set.rs:11-100](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#11-100)).
+    #
+    # ### Examples
+    #
+    # The WHATWG URL Standard's [fragment percent-encode
+    # set](https://url.spec.whatwg.org/#fragment-percent-encode-set), as the
+    # crate's documentation builds it:
+    #
+    #     FRAGMENT = Ferro::PercentEncoding::CONTROLS.add(" ".ord).add('"'.ord).add("<".ord).add(">".ord).add("`".ord)
+    #     Ferro::PercentEncoding.utf8_percent_encode("foo <bar>", FRAGMENT).to_s # => "foo%20%3Cbar%3E"
+    #
+    # Sets are values:
+    #
+    #     set = Ferro::PercentEncoding::AsciiSet::EMPTY.add("A".ord)
+    #     set == Ferro::PercentEncoding::AsciiSet::EMPTY.add("A".ord) # => true
+    #     set.frozen? # => true
+    class AsciiSet
+      # An empty set. Mirrors the crate's `AsciiSet::EMPTY`
+      # ([src/ascii_set.rs:39-42](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#39-42)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding::AsciiSet::EMPTY.debug # => "AsciiSet { mask: [0, 0, 0, 0] }"
+      EMPTY: AsciiSet
+
+      # A new set with the bytes of this one and `byte`. Mirrors the crate's
+      # `AsciiSet::add`
+      # ([src/ascii_set.rs:56-60](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#56-60)).
+      #
+      # A byte from 128 to 255 is past the range a set holds, where the
+      # crate panics, and raises `IndexError` with the crate's panic text
+      # instead, as "index out of bounds: the len is 4 but the index is 4".
+      # An Integer outside 0 to 255 raises `RangeError`, and anything else
+      # `TypeError`.
+      #
+      # byte
+      # :   Integer, the byte: `"?".ord`, for a character.
+      #
+      # ### Examples
+      #
+      #     Ferro::PercentEncoding::AsciiSet::EMPTY.add("?".ord).debug # => "AsciiSet { mask: [0, 2147483648, 0, 0] }"
+      #     Ferro::PercentEncoding::AsciiSet::EMPTY.add(0xE9)
+      #     # raises IndexError: index out of bounds: the len is 4 but the index is 7
+      def add: (Integer byte) -> AsciiSet
+
+      # A new set with the bytes of this one but `byte`. Mirrors the crate's
+      # `AsciiSet::remove`
+      # ([src/ascii_set.rs:62-66](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#62-66)).
+      # A byte past ASCII raises as it does for #add.
+      #
+      # byte
+      # :   Integer, the byte.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding::NON_ALPHANUMERIC.remove("-".ord) == Ferro::PercentEncoding::NON_ALPHANUMERIC # => false
+      def remove: (Integer byte) -> AsciiSet
+
+      # A new set with the bytes of this one and of `other`. Mirrors the
+      # crate's `AsciiSet::union`
+      # ([src/ascii_set.rs:68-77](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#68-77)),
+      # which uses up `other` in Rust; in Ruby a set is never used up.
+      #
+      # other
+      # :   AsciiSet. Anything else raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     a = Ferro::PercentEncoding::AsciiSet::EMPTY.add("A".ord)
+      #     b = Ferro::PercentEncoding::AsciiSet::EMPTY.add("B".ord)
+      #     a.union(b) == a.add("B".ord) # => true
+      def union: (AsciiSet other) -> AsciiSet
+
+      # A new set with every ASCII byte this one lacks, and none it holds.
+      # Mirrors the crate's `AsciiSet::complement`
+      # ([src/ascii_set.rs:79-83](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#79-83)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding::AsciiSet::EMPTY.complement.debug
+      #     # => "AsciiSet { mask: [4294967295, 4294967295, 4294967295, 4294967295] }"
+      def complement: () -> AsciiSet
+
+      # #union, as Rust's `+` operator: `a + b`. Mirrors the crate's
+      # `impl Add for AsciiSet`
+      # ([src/ascii_set.rs:86-92](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#86-92)),
+      # which uses up both sets in Rust; in Ruby neither is used up.
+      #
+      # other
+      # :   AsciiSet. Anything else raises `TypeError`.
+      #
+      # ### Example
+      #
+      #     a = Ferro::PercentEncoding::AsciiSet::EMPTY.add("A".ord)
+      #     (a + Ferro::PercentEncoding::AsciiSet::EMPTY.add("B".ord)) == a.add("B".ord) # => true
+      def +: (AsciiSet other) -> AsciiSet
+
+      # #complement, as Rust's `!` operator: `!set`. Mirrors the crate's
+      # `impl Not for AsciiSet`
+      # ([src/ascii_set.rs:94-100](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#94-100)),
+      # which uses up the set in Rust; in Ruby it is never used up.
+      #
+      # Ruby's `!` answers `true` or `false` for any other object; for a set
+      # it answers a set, which is truthy, so `!set` in an `if` always
+      # holds. `if` and `unless` read the set itself, which is truthy too.
+      #
+      # ### Example
+      #
+      #     (!Ferro::PercentEncoding::CONTROLS) == Ferro::PercentEncoding::CONTROLS.complement # => true
+      def !: () -> AsciiSet
+
+      # Whether `other` is a set with the same bytes. Mirrors the crate's
+      # derived `PartialEq`
+      # ([src/ascii_set.rs:27](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#27)).
+      # Anything that isn't an AsciiSet answers `false`.
+      #
+      # other
+      # :   Any object.
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding::AsciiSet::EMPTY.union(Ferro::PercentEncoding::CONTROLS) == Ferro::PercentEncoding::CONTROLS # => true
+      def ==: (Object other) -> bool
+
+      # The crate's `Debug` text for the set: what Rust's `{:?}` formatting
+      # prints, formatted by Rust. The mask holds a bit for each byte, 32
+      # bytes to a number, the lowest byte in the lowest bit. `inspect`
+      # stays Ruby's. Mirrors the crate's derived `Debug`
+      # ([src/ascii_set.rs:27](https://docs.rs/crate/percent-encoding/2.3.2/source/src/ascii_set.rs#27)).
+      #
+      # ### Example
+      #
+      #     Ferro::PercentEncoding::CONTROLS.debug # => "AsciiSet { mask: [4294967295, 0, 0, 2147483648] }"
+      def debug: () -> String
+
+      # Refuses a copy, as the crate's type has neither `Copy` nor `Clone`.
+      private def initialize_copy: (AsciiSet source) -> void
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end
