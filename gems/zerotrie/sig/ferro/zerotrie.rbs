@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-zerotrie.
+#
+# ferro-zerotrie adds one module to it, Ferro::Zerotrie.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # zerotrie, the Rust crate whose tries map byte strings to numbers, as a
+  # shared library that other Ferro gems build against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain zerotrie, so the Ferro gems whose Rust uses zerotrie take it from
+  # this one. `require "ferro/zerotrie"` loads the gem after ferro-std,
+  # ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-stable_deref_trait,
+  # ferro-zerofrom, ferro-litemap, ferro-yoke, and ferro-zerovec.
+  #
+  # The gem doesn't bind any item of zerotrie yet, so you can't make or read
+  # a trie from Ruby. It is to bind the whole crate.
+  module Zerotrie
+    # The version of the gem. The version of zerotrie it carries is in the
+    # gemspec's metadata, as `zerotrie_version`.
+    VERSION: String
+  end
+end

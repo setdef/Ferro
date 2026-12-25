@@ -764,6 +764,32 @@ FERRO_GEMS = [
       puts "ferro-zerovec \#{Ferro::Zerovec::VERSION} loads zerovec's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "zerotrie",
+    name: "ferro-zerotrie",
+    crate: "ext/ferro_zerotrie",
+    extension: "lib/ferro/zerotrie/ferro_zerotrie",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Zerotrie",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/zerotrie"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom litemap yoke zerovec],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/zerotrie/docs/contributors/design.md, "A gem that uses
+    # ferro-zerotrie").
+    library_crates: { "ext/ferro_zerotrie_dylib" => "ext/ferro_zerotrie_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/zerotrie"
+      # Loading the extension loaded zerotrie's library from beside it, or the
+      # require above would have failed (gems/zerotrie/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_zerotrie.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_zerotrie_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of zerotrie beside \#{extension}" unless dylib
+      puts "ferro-zerotrie \#{Ferro::Zerotrie::VERSION} loads zerotrie's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

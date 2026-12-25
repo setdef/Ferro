@@ -152,6 +152,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -371,6 +378,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -552,6 +566,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -605,6 +626,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
         before: '      ferro-stable_deref_trait (= '
         after: ')'
   - prefix: ferro-std/
@@ -733,6 +761,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -948,6 +983,13 @@ packages:
         below: 'remote: gems/zerovec'
         before: '      ferro-zerofrom (= '
         after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-zerofrom (= '
+        after: ')'
   - prefix: ferro-litemap/
     changelog: gems/litemap/CHANGELOG.md
     version-files:
@@ -964,6 +1006,13 @@ packages:
       - path: gems/litemap/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v'
         after: '",'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-litemap: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-litemap (= '
+        after: ')'
   - prefix: ferro-yoke/
     changelog: gems/yoke/CHANGELOG.md
     version-files:
@@ -985,6 +1034,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerovec'
+        before: '      ferro-yoke (= '
+        after: ')'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
         before: '      ferro-yoke (= '
         after: ')'
   - prefix: ferro-form_urlencoded/
@@ -1050,4 +1106,27 @@ packages:
         name: ferro-zerovec
       - path: gems/zerovec/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerovec/v'
+        after: '",'
+      - path: gems/zerotrie/ext/ferro_zerotrie/needs.yml
+        before: 'ferro-zerovec: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerotrie'
+        before: '      ferro-zerovec (= '
+        after: ')'
+  - prefix: ferro-zerotrie/
+    changelog: gems/zerotrie/CHANGELOG.md
+    version-files:
+      - path: gems/zerotrie/lib/ferro/zerotrie/version.rb
+        kind: version.rb
+      - path: gems/zerotrie/ext/ferro_zerotrie/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/zerotrie/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_zerotrie
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-zerotrie
+      - path: gems/zerotrie/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v'
         after: '",'

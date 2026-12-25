@@ -1,0 +1,383 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-zerotrie
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-zerotrie%2F*&label=ferro-zerotrie}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-Unicode--3.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/zerotrie/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-zerotrie%200.2.5-blue}[https://docs.rs/zerotrie/0.2.5/zerotrie/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Rust's +zerotrie+ for the Ferro gems: ferro-zerotrie carries
+zerotrie 0.2.5, the {Rust}[https://www.rust-lang.org/] crate whose tries
+map byte strings to numbers in one block of bytes, as a shared library
+that other Ferro gems build against. You can't make or read a trie from Ruby with it
+yet: it binds none of the crate's items.
+
+Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust
+crates inside Ruby, and the {ICU4X}[https://github.com/unicode-org/icu4x]
+libraries for Unicode and locales, which some of those crates use, look
+up their data with
+{zerotrie}[https://github.com/unicode-org/icu4x/tree/main/utils/zerotrie].
+Rust can't build an extension that uses two shared libraries which each
+contain zerotrie, so the Ferro gems whose libraries use zerotrie take it
+from ferro-zerotrie.
+
+It is for Ferro gems, and for the apps that install them: a Ferro gem
+whose extension uses zerotrie from this library requires ferro-zerotrie.
+
+ferro-zerotrie runs on nine gems that carry what it uses the same way,
+and loads all nine first:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+with rb-sys, the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
+with bytes, which magnus uses;
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+with magnus, through which its extension reaches Ruby;
+{ferro-litemap}[https://github.com/setdef/Ferro/tree/trunk/gems/litemap],
+with litemap;
+{ferro-yoke}[https://github.com/setdef/Ferro/tree/trunk/gems/yoke], with
+yoke;
+{ferro-zerofrom}[https://github.com/setdef/Ferro/tree/trunk/gems/zerofrom],
+with zerofrom;
+{ferro-zerovec}[https://github.com/setdef/Ferro/tree/trunk/gems/zerovec],
+with zerovec; and
+{ferro-stable_deref_trait}[https://github.com/setdef/Ferro/tree/trunk/gems/stable_deref_trait],
+with stable_deref_trait. zerotrie uses types and traits of litemap, yoke,
+zerofrom, and zerovec, and yoke uses traits of zerofrom and
+stable_deref_trait.
+
+== Load it
+
+This script loads the gem and asks RubyGems which zerotrie it carries:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/zerotrie"
+
+  Gem.loaded_specs.fetch("ferro-zerotrie").metadata.fetch("zerotrie_version")
+  # => "0.2.5"
+
+--
+SPDX-SnippetEnd
+++
+
+Once <tt>require "ferro/zerotrie"</tt> returns, the shared libraries of
+zerotrie, magnus, bytes, rb-sys, and Rust's standard library are in the
+process.
+
+== Compatibility
+
+ferro-zerotrie needs Ruby 4.0 or newer, on Linux, macOS, and Windows on
+x64. It installs from source, and this is what the install needs:
+
+  System          Also needs
+  --------------  ---------------------------------------------------------------
+  Linux, macOS    rustc 1.100.1, and libclang
+  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
+                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
+                  and libclang
+
+The install stops with an error for any rustc but 1.100.1, before it
+builds anything: every Ferro gem is built with that one release, since a
+Rust library built by one release of rustc can't be used by code another
+release built.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
+MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-zerotrie builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
+there, as ferro-std does, and
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
+
+== Installation
+
+ferro-zerotrie is not on RubyGems.org, so <tt>gem install ferro-zerotrie</tt>
+does not find it. Bundler installs it from its release tag on GitHub,
+and the nine gems it runs on from the same tag, which holds the releases
+of them that release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v0.1.0",
+    glob: "gems/{bytes,litemap,magnus,rb_sys,stable_deref_trait,std,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    gem "ferro-bytes"
+    gem "ferro-litemap"
+    gem "ferro-magnus"
+    gem "ferro-rb_sys"
+    gem "ferro-stable_deref_trait"
+    gem "ferro-std"
+    gem "ferro-yoke"
+    gem "ferro-zerofrom"
+    gem "ferro-zerotrie"
+    gem "ferro-zerovec"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the other nine gems before
+ferro-zerotrie, whose build then checks for the rustc ferro-std builds
+with, and compiles against the copies of rb-sys, bytes, magnus, litemap, yoke,
+zerofrom, zerovec, and stable_deref_trait that their gems carry, so the
+libraries can link. The build puts the shared library of zerotrie in the gem's
+folder, beside the extension. The +tag+ is the release to install.
+The repository holds several gems, and Bundler looks for a gemspec no
+more than one folder down, so +glob+ gives the path to each gemspec.
+
+Keep the ten gems in one +git+ block. Given two of them on +gem+ lines
+of their own, with the same repository and tag, Bundler 4.1.2 compiles
+the extension of only one, and the other raises +LoadError+ when it
+loads.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
+
+== Usage
+
+=== Require it before an extension that uses it
+
+An extension that rustc 1.100.1 linked with the shared library of
+zerotrie, for the same target, needs ferro-zerotrie required first:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/zerotrie"
+  require "my_extension" # its Rust uses zerotrie from the shared library
+
+--
+SPDX-SnippetEnd
+++
+
+On macOS, Ruby can't load such an extension without ferro-zerotrie loaded
+first. On Linux and Windows the same holds for an extension that calls
+code the library holds, such as the text of a +ZeroTrieBuildError+. In
+both cases Ruby raises +LoadError+.
+
+=== Upgrading
+
+A release of zerotrie, litemap, yoke, zerofrom, zerovec,
+stable_deref_trait, magnus, bytes, rb-sys, or Rust brings a release of ferro-zerotrie, and of every
+Ferro gem that uses it, since each requires the others at exact
+versions. Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile, install the rustc that
+release's Compatibility section lists, and run <tt>bundle install</tt>.
+The gem's version follows its Ruby API, not the version of
+zerotrie. Before 1.0.0, a minor release can break the API; the
+CHANGELOG marks each such change *Breaking*.
+
+== Cargo features
+
+zerotrie has the features +alloc+, +databake+, +dense+, +litemap+,
++serde+, +yoke+, +zerofrom+, and +zerovec+, none of them on by default.
+The library is built with +alloc+, +dense+, +litemap+, +yoke+, and
++zerofrom+, and you can't choose features at install.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::Zerotrie, the overview, says which zerotrie
+  the gem carries.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The
+  {documentation of zerotrie}[https://docs.rs/zerotrie/0.2.5/zerotrie/]
+  for 0.2.5 describes the crate.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::Zerotrie
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+Bundler doesn't build the pages +ri+ reads; "Build the pages for ri and
+HTML" says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+"Build the pages for ri and HTML" builds the HTML into
+<tt>ferro-zerotrie-doc</tt> in your home folder; open its +index.html+
+afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in your app's folder. They
+ask Bundler for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-zerotrie --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-zerotrie --main README.rdoc --op "$HOME/ferro-zerotrie-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-zerotrie and its version, and include your operating system, the
+output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
+you expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-zerotrie lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-zerotrie's code is under the Unicode License v3, as the zerotrie
+crate is. Its +LICENSES+ folder holds that text, with the texts of the
+licenses of its other files: this README and the CHANGELOG are CC-BY-4.0,
+the code examples in this README are MIT-0, so you can paste them with no
+notice, and the lockfile is CC0-1.0.
+
+When you install from source, Cargo downloads the crates the extension
+is built from, each under its license, and the build compiles
+zerotrie with the shared library the gem carries.
+
+== How ferro-zerotrie is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-zerotrie is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that load the extension with and without the shared library of
+zerotrie and load another extension against it, RuboCop, Steep,
+RBS, RDoc coverage, Clippy, REUSE, and a check that installs the packaged gem
+outside the repository. The Certified Shovelware badge links to Justin
+Searls's definition of the term: software that works, that an AI coding
+agent wrote for the most part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

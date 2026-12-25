@@ -148,6 +148,10 @@ install the gem, what it runs on, and how to use it.
   from a byte buffer without copying them: it carries zerovec as a shared
   library, which Ferro gems build against. You can't make or read one from
   Ruby with it yet.
+- [ferro-zerotrie](gems/zerotrie/README.rdoc) binds
+  [zerotrie](https://docs.rs/zerotrie), whose tries map byte strings to
+  numbers: it carries zerotrie as a shared library, which Ferro gems build
+  against. You can't make or read a trie from Ruby with it yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.
