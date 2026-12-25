@@ -108,9 +108,9 @@ impl<'r> Sink<'r> {
 
 /// Fails the write that idna is making, which idna reports as `SinkError`
 /// or, inside a Punycode label, as a panic
-/// (`crate::uts46::FAILED_PUNYCODE_WRITE`), which the hook keeps quiet.
+/// (`ferro_idna_core::uts46::FAILED_PUNYCODE_WRITE`), which the hook keeps quiet.
 fn failed_write() -> fmt::Result {
-    crate::hush();
+    ferro_idna_core::hush();
     Err(fmt::Error)
 }
 

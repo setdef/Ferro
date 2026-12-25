@@ -16,6 +16,7 @@ crate-type = ["cdylib"]
 # since std turns on alloc (gems/idna/docs/contributors/design.md, "Cargo
 # features").
 idna = "=1.1.0"
+ferro_idna_core = { path = "../ferro_idna_core" }
 magnus = { version = "0.9.4", features = ["bytes"] }
 rb-sys = "0.9.130"
 

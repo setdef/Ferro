@@ -90,8 +90,8 @@ class TestValues < Minitest::Test
   # A Rust caller reads a fieldless enum's integer value with `as`, which
   # counts the variants from 0 in the order idna declares them; `to_i` is
   # Ruby's name for it (docs/contributors/design/translation.md, the
-  # fieldless enum row). The Rust tests in ext/ferro_idna/src pin each
-  # number against idna's own `as`.
+  # fieldless enum row). The Rust tests in ext/ferro_idna_core/src pin
+  # each number against idna's own `as`.
   def test_each_enum_value_has_idnas_integer_value
     {
       Uts46::Hyphens::Allow => 0,
@@ -213,7 +213,7 @@ class TestValues < Minitest::Test
   end
 
   # Each of these is the crate's Debug text, computed by Rust (the Rust
-  # tests in ext/ferro_idna/src pin the same strings against idna).
+  # tests in ext/ferro_idna_core/src pin the same strings against idna).
   def test_debug_is_idnas_debug_text
     assert_equal "Errors", Idna::Errors.new.debug
     assert_equal "Errors", Idna::Errors.new("other").debug

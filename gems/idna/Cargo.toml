@@ -4,9 +4,12 @@
 # The ferro-idna gem's Cargo workspace. It ships in the gem beside
 # Cargo.lock, so an installed gem compiles against exactly the dependency
 # versions this repository tests (docs/contributors/design/repository.md).
+# ext/ferro_idna is the extension Ruby loads, and ext/ferro_idna_core the
+# Rust it links that calls nothing in Ruby
+# (gems/idna/docs/contributors/design.md, "The crates").
 
 [workspace]
-members = ["ext/ferro_idna"]
+members = ["ext/ferro_idna", "ext/ferro_idna_core"]
 exclude = ["vendor"]
 resolver = "2"
 

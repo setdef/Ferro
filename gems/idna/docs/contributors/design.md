@@ -35,6 +35,16 @@ the Unicode data under it, so ferro-url's
 name the same release of every package they share. A change to idna's
 lock is a change to ferro-url's, in the same commit.
 
+## The crates
+
+`ext/ferro_idna` is the extension Ruby loads. The part of its native
+layer that calls nothing in Ruby is a crate of its own,
+`ext/ferro_idna_core`, which the extension links: it catches idna's
+panics, and holds the refusals of the inputs idna would panic on and the
+names of idna's outcomes. Its unit tests drive idna's real panics and
+compare each refusal with them, and `cargo test` builds them into a test
+binary that links idna and nothing of Ruby's.
+
 ## Strings and encodings
 
 idna takes a domain as bytes (`&[u8]`) in `domain_to_ascii_cow`,
@@ -72,7 +82,7 @@ output after the code that raised. A `throw` or a `break` is held the same
 way, and nothing else touches Ruby's error state before magnus resumes it.
 
 A failed write among a label's Punycode letters panics in idna 1.1.0
-(`FAILED_PUNYCODE_WRITE` in `uts46.rs`), where any other failed write is
+(`FAILED_PUNYCODE_WRITE` in `ferro_idna_core`), where any other failed write is
 `SinkError`. No Ruby frame lies between idna and `catch_unwind`, since
 each call into Ruby has returned through `rb_protect` before idna sees
 the failure, so the panic unwinds only Rust frames. The gem raises the
@@ -112,7 +122,8 @@ section measures.
 
 ## Dependencies
 
-The extension depends on idna, magnus, and rb-sys alone. It turns on
+The extension depends on idna, magnus, rb-sys, and `ferro_idna_core`,
+which depends on idna alone. The extension turns on
 magnus's `bytes` feature for `RString::to_bytes`, which reads a String's
 bytes whatever its encoding (magnus 0.9.4 `src/r_string.rs:1327-1332`),
 for the functions that take bytes.

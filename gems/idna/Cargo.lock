@@ -88,9 +88,17 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 name = "ferro_idna"
 version = "0.5.1"
 dependencies = [
+ "ferro_idna_core",
  "idna",
  "magnus",
  "rb-sys",
+]
+
+[[package]]
+name = "ferro_idna_core"
+version = "0.0.0"
+dependencies = [
+ "idna",
 ]
 
 [[package]]
