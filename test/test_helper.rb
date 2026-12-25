@@ -56,6 +56,28 @@ module Tracked
   end
 end
 
+# The tags of a clone, which tests that read the gems' releases compare the
+# working tree with. The pre-push hook fetches the tags before the tests
+# (tasks/setup.rb), and CI's checkout fetches them, so a run there with no
+# tags is an error, where a clone of one's own may have none and skips.
+module ReleaseTags
+  # The tags of the repository at +root+. It raises when git cannot answer,
+  # so that a run which could not list the tags says why, and is never taken
+  # for a clone that has none.
+  def self.of(root)
+    output, error, status = Open3.capture3("git", "tag", "--list", chdir: root)
+    raise "git tag --list in #{root} failed (#{status.exitstatus}): #{error.strip}" unless status.success?
+
+    output.split
+  end
+
+  # Whether a run with no tags is an error, not a skip: the pre-push hook's
+  # and CI's. A skip there would hide the check.
+  def self.required?(env)
+    env["CI"] == "true" || !env["FERRO_PRE_PUSH"].to_s.empty?
+  end
+end
+
 # Cargo holds a lock on the package cache in CARGO_HOME for every command it
 # runs, `cargo metadata --offline` of a crate that depends on nothing from a
 # registry included, and waits for each other Cargo process that holds it.

@@ -40,31 +40,14 @@ class TestChangelogLinks < Minitest::Test
   # One git call for every gem's test, so a hook run that starts everything at
   # once asks git once, not once per gem.
   def self.clone_tags
-    @clone_tags ||= tags_in(ROOT)
-  end
-
-  # The tags of the repository at +root+. It raises when git cannot answer, so
-  # that a run which could not list the tags says why, and is never taken for
-  # a clone that has none.
-  def self.tags_in(root)
-    output, error, status = Open3.capture3("git", "tag", "--list", chdir: root)
-    raise "git tag --list in #{root} failed (#{status.exitstatus}): #{error.strip}" unless status.success?
-
-    output.split
-  end
-
-  # Whether a run with no tags is an error, not a skip: the pre-push hook's
-  # (it fetches the tags before the tests, tasks/setup.rb) and CI's (its
-  # checkout fetches them). A skip there would hide the check again.
-  def self.tags_required?(env)
-    env["CI"] == "true" || !env["FERRO_PRE_PUSH"].to_s.empty?
+    @clone_tags ||= ReleaseTags.of(ROOT)
   end
 
   FERRO_GEMS.each do |ferro_gem|
     define_method("test_#{ferro_gem.short_name.tr('-', '_')}_changelog_links_only_tags_that_exist") do
       tags = self.class.clone_tags
       if tags.empty?
-        flunk "this run has no tags to check the CHANGELOG links against, and the pre-push hook and CI have them" if self.class.tags_required?(ENV)
+        flunk "this run has no tags to check the CHANGELOG links against, and the pre-push hook and CI have them" if ReleaseTags.required?(ENV)
         skip "this clone has no tags to check the CHANGELOG links against"
       end
 
@@ -122,19 +105,19 @@ class TestChangelogLinks < Minitest::Test
   end
 
   def test_a_run_under_the_hook_or_ci_needs_tags_and_a_clone_need_not_have_them
-    assert self.class.tags_required?({ "FERRO_PRE_PUSH" => "1" })
-    assert self.class.tags_required?({ "CI" => "true" })
-    refute self.class.tags_required?({})
-    refute self.class.tags_required?({ "CI" => "false", "FERRO_PRE_PUSH" => "" })
+    assert ReleaseTags.required?({ "FERRO_PRE_PUSH" => "1" })
+    assert ReleaseTags.required?({ "CI" => "true" })
+    refute ReleaseTags.required?({})
+    refute ReleaseTags.required?({ "CI" => "false", "FERRO_PRE_PUSH" => "" })
   end
 
-  def test_tags_in_lists_the_tags_of_a_repository
+  def test_release_tags_lists_the_tags_of_a_repository
     Dir.mktmpdir("tags") do |dir|
       git(dir, "init", "--quiet")
       git(dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--allow-empty", "--message", "m")
       git(dir, "tag", "ferro-demo/v0.1.0")
 
-      assert_equal %w[ferro-demo/v0.1.0], self.class.tags_in(dir)
+      assert_equal %w[ferro-demo/v0.1.0], ReleaseTags.of(dir)
     end
   end
 
@@ -142,13 +125,13 @@ class TestChangelogLinks < Minitest::Test
     Dir.mktmpdir("tags") do |dir|
       git(dir, "init", "--quiet")
 
-      assert_empty self.class.tags_in(dir)
+      assert_empty ReleaseTags.of(dir)
     end
   end
 
   # A git that fails is not a clone with no tags. Taking it for one lets a run
   # that could not look pass or fail by chance.
-  def test_tags_in_raises_with_gits_message_when_git_fails
+  def test_release_tags_raise_with_gits_message_when_git_fails
     Dir.mktmpdir("tags") do |dir|
       File.write(File.join(dir, ".git"), "gitdir: #{File.join(dir, 'missing')}\n")
 
@@ -156,15 +139,15 @@ class TestChangelogLinks < Minitest::Test
       refute status.success?
       refute_empty gits_message.strip
 
-      error = assert_raises(RuntimeError) { self.class.tags_in(dir) }
+      error = assert_raises(RuntimeError) { ReleaseTags.of(dir) }
 
       assert_includes error.message, "git tag --list in #{dir} failed (128)"
       assert_includes error.message, gits_message.strip
     end
   end
 
-  def test_tags_in_raises_when_git_cannot_start_in_the_folder
-    assert_raises(SystemCallError) { self.class.tags_in(File.join(ROOT, "no", "such", "folder")) }
+  def test_release_tags_raise_when_git_cannot_start_in_the_folder
+    assert_raises(SystemCallError) { ReleaseTags.of(File.join(ROOT, "no", "such", "folder")) }
   end
 
   def test_a_changelog_with_no_release_has_nothing_to_link
