@@ -113,14 +113,18 @@ load: ferro-std's `extconf.rb` refuses any rustc but
 `FerroStdToolchain::RUST`, which a test holds to `mise.toml`'s pin and to
 the gemspec's `std_version`.
 
-A Ferro gem that uses ferro-std takes both from it, from the release it
-requires: its `extconf.rb` loads `ext/ferro_std/toolchain.rb` from that
-ferro-std and builds with `FerroStdToolchain`, and, where the gem
-carries a library beside its extension, its Ruby asks `DllFolders` for
-its extension's folder, by the extension's name. ferro-rb_sys is the
-first ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
-So a change to either is a change to every such gem, and the gate checks
-each gem that needs ferro-std when ferro-std changes (`FerroGem#needs`).
+A Ferro gem that uses ferro-std takes code from the release of it that the
+gem requires: its `extconf.rb` loads
+`ext/ferro_std/toolchain.rb` from that ferro-std and builds with
+`FerroStdToolchain`. Where the gem carries a library beside its
+extension, its Ruby asks `DllFolders` for its extension's folder, by the
+extension's name, and where it needs other gems besides ferro-std, its
+`extconf.rb` finds them with `FerroStdNeeds` ("Finding the gems a gem
+needs"). ferro-rb_sys is the first
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
+So a change to any of the three is a change to every such gem, and the
+gate checks each gem that needs ferro-std when ferro-std changes
+(`FerroGem#needs`).
 
 Other ways for a gem to find the library lost:
 
@@ -131,6 +135,45 @@ Other ways for a gem to find the library lost:
   extension in ferro-std. ferro-std binds `std`'s items as other gems need
   them, which takes an extension (ADR 003), and Fiddle is a bundled gem
   from Ruby 4.0 on, which a Gemfile would have to list.
+
+## Finding the gems a gem needs
+
+A gem's `extconf.rb` builds with code from the gems its `needs.yml`
+lists, each at the version listed there: beside the gem when the gem is
+in a checkout of the repository, as Bundler makes of a git source, or
+else installed, as RubyGems installs a dependency before the gem that
+needs it. `FerroStdNeeds`, in `ext/ferro_std/needs.rb`, finds each one
+that way, and raises an error that says what to install where a gem is
+neither beside nor installed.
+
+The class can't find itself, so each `extconf.rb` that uses it finds
+ferro-std first, with three lines that follow the same rule,
+and then loads `FerroStdToolchain` and `FerroStdNeeds` from that
+ferro-std. Those lines are where the rule is written outside the class,
+and a change to how ferro-std is found is a change to each of them.
+Without the class, each `extconf.rb` would need them all the same, since
+every gem that needs another builds with ferro-std's toolchain.
+ferro-rb_sys needs only ferro-std, so its `extconf.rb` has the three
+lines and doesn't load the class. Where ferro-std is neither beside the
+gem nor installed at the version `needs.yml` lists, `extconf.rb` stops
+with RubyGems' `Gem::MissingSpecError`, whose message says which gem and
+version RubyGems looked for.
+
+Other places for the class lost:
+
+- **ferro-rb_sys,** beside `FerroRbSysLibraryCrate`, which the same gems
+  load. Each `extconf.rb` would then find two gems by the rule before it
+  could load the class, ferro-std for the toolchain and ferro-rb_sys for
+  the class, where it finds one here.
+- **Each gem's package, written there from one file in the repository,**
+  as `vendor/patched_crates.rb` writes each patched crate. `extconf.rb`
+  would load the class from the gem's folder, or from the root of the
+  checkout, without finding a gem first. But each gem's package would
+  carry the repository's tooling beside the crate's code, under that
+  file's license where a gem's code takes its crate's, and each gem would
+  need the file in its gemspec, `.gitignore`, and packaging check.
+- **A gem for the build code alone.** Each Ferro gem binds one crate
+  (CONTRIBUTING.md, "What the project is"), and this one would bind none.
 
 ## Windows x64
 

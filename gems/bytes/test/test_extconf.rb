@@ -11,7 +11,9 @@ require "test_helper"
 # lists, against the library crate of the ferro-rb_sys it lists: each
 # beside the gem in a checkout, which every compile in the repository takes,
 # or else installed. An installed gem with no such gem installed stops
-# before anything builds, and says what to install.
+# before anything builds: without ferro-std, with RubyGems' message, since
+# FerroStdNeeds comes from ferro-std, and without ferro-rb_sys, saying what
+# to install.
 class TestExtconf < Minitest::Test
   include BytesSuite
 
@@ -29,12 +31,12 @@ class TestExtconf < Minitest::Test
     Open3.capture2e(UNBUNDLED.merge(gems), RbConfig.ruby, File.join(ext, "extconf.rb"), chdir: dir)
   end
 
-  def test_an_installed_gem_without_its_ferro_std_says_to_install_it
+  def test_an_installed_gem_without_its_ferro_std_says_which_ferro_std_rubygems_finds_no
     Dir.mktmpdir("ferro-bytes-installed") do |dir|
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-std -v #{Ferro::Std::VERSION}"
+      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
     end
   end
 
@@ -42,7 +44,9 @@ class TestExtconf < Minitest::Test
     Dir.mktmpdir("ferro-bytes-installed") do |dir|
       std = File.join(dir, "std")
       FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
-      FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", "toolchain.rb"), File.join(std, "ext", "ferro_std"))
+      %w[toolchain.rb needs.rb].each do |file|
+        FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", file), File.join(std, "ext", "ferro_std"))
+      end
       File.write(File.join(std, "ferro-std.gemspec"), "")
 
       output, status = configure(dir)

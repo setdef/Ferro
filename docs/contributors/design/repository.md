@@ -98,8 +98,11 @@ before it requires its extension, so the copy is in the process first.
 The gem lists each such gem and its version in its extension crate's
 `needs.yml`, as `ext/ferro_rb_sys/needs.yml`, which the gemspec reads to
 declare the dependency and `extconf.rb` reads to find that release's
-build code. An installed gem contains `needs.yml` but not the gemspec,
-and a version written into both files would be two lines to keep equal.
+build code, beside the gem in a checkout or else installed
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"Finding the gems a gem needs"). An installed gem contains `needs.yml`
+but not the gemspec, and a version written into both files would be two
+lines to keep equal.
 
 The dependent's README installs both gems from the dependent's own
 release tag, since a tag's tree holds the dependency at the version the
@@ -162,8 +165,9 @@ and ferro-magnus take two things from ferro-std that way: their
 adds the extension's folder to Windows' DLL search with ferro-std's
 `DllFolders`
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-"A gem that uses ferro-std"). ferro-bytes and ferro-magnus also copy the
-library crates of the gems they need with ferro-rb_sys's
+"A gem that uses ferro-std"). ferro-bytes and ferro-magnus also find the
+other gems they need with ferro-std's `FerroStdNeeds`, and copy the
+library crates of those gems with ferro-rb_sys's
 `FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "A gem that uses ferro-rb_sys"). Whatever else several gems share in their

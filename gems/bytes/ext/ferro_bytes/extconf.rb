@@ -16,30 +16,29 @@ require "yaml"
 # the extension calls Ruby through rb-sys's shared library, which
 # ferro-rb_sys carries, so it compiles against ferro-rb_sys's library crate
 # (gems/bytes/docs/contributors/design.md). Each of the two gems is the
-# release needs.yml names, beside this gem in a checkout of the repository,
+# release needs.yml lists, beside this gem in a checkout of the repository,
 # as Bundler makes of a git source, or else installed, as RubyGems installs
-# a dependency before the gem that needs it.
-needs = YAML.safe_load_file(File.join(__dir__, "needs.yml"))
-needed_gem_dir = lambda do |name|
-  version = needs.fetch(name)
-  beside = File.expand_path("../../../#{name.delete_prefix('ferro-')}", __dir__)
-  next beside if File.file?(File.join(beside, "#{name}.gemspec"))
-
-  begin
-    Gem::Specification.find_by_name(name, "= #{version}").gem_dir
-  rescue Gem::MissingSpecError
-    abort "ferro-bytes builds with #{name} #{version}, and RubyGems finds no #{name} #{version}. " \
-      "Install it first: gem install #{name} -v #{version}"
-  end
+# a dependency before the gem that needs it. ferro-std's FerroStdNeeds
+# finds a needed gem by that rule, so extconf.rb finds ferro-std by it
+# first, to load the class (gems/std/docs/contributors/design.md, "Finding
+# the gems a gem needs").
+ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+require File.join(std_dir, "ext", "ferro_std", "toolchain")
+require File.join(std_dir, "ext", "ferro_std", "needs")
+needs = FerroStdNeeds.new("ferro-bytes", __dir__)
+begin
+  rb_sys_dir = needs.dir("ferro-rb_sys")
+rescue FerroStdNeeds::Missing => e
+  abort e.message
 end
-require File.join(needed_gem_dir.call("ferro-std"), "ext", "ferro_std", "toolchain")
-rb_sys_dir = needed_gem_dir.call("ferro-rb_sys")
 
 toolchain = FerroStdToolchain.of
 begin
   toolchain.check!
 rescue FerroStdToolchain::Refused => e
-  abort "ferro-bytes builds with ferro-std #{needs.fetch('ferro-std')}'s toolchain. #{e.message}"
+  abort "ferro-bytes builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
 end
 
 require File.join(rb_sys_dir, "ext", "ferro_rb_sys", "library_crate")

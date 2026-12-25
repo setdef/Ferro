@@ -16,21 +16,15 @@ require "yaml"
 # the one rustc release every Ferro gem builds with, and on Windows x64,
 # Rust's gnullvm target and llvm-mingw's clang
 # (gems/std/docs/contributors/design.md, "A gem that uses ferro-std").
-# ferro-std is the release needs.yml names, beside this gem in a checkout
+# ferro-std is the release needs.yml lists, beside this gem in a checkout
 # of the repository, as Bundler makes of a git source, or else installed,
-# as RubyGems installs a dependency before the gem that needs it.
+# as RubyGems installs a dependency before the gem that needs it. A gem
+# that needs more gems than ferro-std finds the others with ferro-std's
+# FerroStdNeeds, which follows the same rule, after it finds ferro-std as
+# this one does.
 ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
-beside = File.expand_path("../../../std", __dir__)
-std_dir = if File.file?(File.join(beside, "ferro-std.gemspec"))
-  beside
-else
-  begin
-    Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir
-  rescue Gem::MissingSpecError
-    abort "ferro-rb_sys builds with ferro-std #{ferro_std}'s toolchain, and RubyGems finds no ferro-std #{ferro_std}. " \
-      "Install it first: gem install ferro-std -v #{ferro_std}"
-  end
-end
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 
 toolchain = FerroStdToolchain.of

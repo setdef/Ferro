@@ -16,31 +16,30 @@ require "yaml"
 # magnus runs on the shared libraries of rb-sys and bytes that ferro-rb_sys
 # and ferro-bytes carry, so the library compiles against their library
 # crates (gems/magnus/docs/contributors/design.md). Each of the three gems
-# is the release needs.yml names, beside this gem in a checkout of the
+# is the release needs.yml lists, beside this gem in a checkout of the
 # repository, as Bundler makes of a git source, or else installed, as
-# RubyGems installs a dependency before the gem that needs it.
-needs = YAML.safe_load_file(File.join(__dir__, "needs.yml"))
-needed_gem_dir = lambda do |name|
-  version = needs.fetch(name)
-  beside = File.expand_path("../../../#{name.delete_prefix('ferro-')}", __dir__)
-  next beside if File.file?(File.join(beside, "#{name}.gemspec"))
-
-  begin
-    Gem::Specification.find_by_name(name, "= #{version}").gem_dir
-  rescue Gem::MissingSpecError
-    abort "ferro-magnus builds with #{name} #{version}, and RubyGems finds no #{name} #{version}. " \
-      "Install it first: gem install #{name} -v #{version}"
-  end
+# RubyGems installs a dependency before the gem that needs it. ferro-std's
+# FerroStdNeeds finds a needed gem by that rule, so extconf.rb finds
+# ferro-std by it first, to load the class
+# (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
+ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+require File.join(std_dir, "ext", "ferro_std", "toolchain")
+require File.join(std_dir, "ext", "ferro_std", "needs")
+needs = FerroStdNeeds.new("ferro-magnus", __dir__)
+begin
+  rb_sys_dir = needs.dir("ferro-rb_sys")
+  bytes_dir = needs.dir("ferro-bytes")
+rescue FerroStdNeeds::Missing => e
+  abort e.message
 end
-require File.join(needed_gem_dir.call("ferro-std"), "ext", "ferro_std", "toolchain")
-rb_sys_dir = needed_gem_dir.call("ferro-rb_sys")
-bytes_dir = needed_gem_dir.call("ferro-bytes")
 
 toolchain = FerroStdToolchain.of
 begin
   toolchain.check!
 rescue FerroStdToolchain::Refused => e
-  abort "ferro-magnus builds with ferro-std #{needs.fetch('ferro-std')}'s toolchain. #{e.message}"
+  abort "ferro-magnus builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
 end
 
 gem_dir = File.expand_path("../..", __dir__)

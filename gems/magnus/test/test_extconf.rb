@@ -11,7 +11,9 @@ require "test_helper"
 # lists, against the library crates of the ferro-rb_sys and the ferro-bytes
 # it lists: each beside the gem in a checkout, which every compile in the
 # repository takes, or else installed. An installed gem with one of them
-# missing stops before anything builds, and says what to install.
+# missing stops before anything builds: without ferro-std, with RubyGems'
+# message, since FerroStdNeeds comes from ferro-std, and without another,
+# saying what to install.
 class TestExtconf < Minitest::Test
   include MagnusSuite
 
@@ -40,15 +42,17 @@ class TestExtconf < Minitest::Test
     return unless short == "std"
 
     FileUtils.mkdir_p(File.join(gem, "ext", "ferro_std"))
-    FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", "toolchain.rb"), File.join(gem, "ext", "ferro_std"))
+    %w[toolchain.rb needs.rb].each do |file|
+      FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", file), File.join(gem, "ext", "ferro_std"))
+    end
   end
 
-  def test_an_installed_gem_without_its_ferro_std_says_to_install_it
+  def test_an_installed_gem_without_its_ferro_std_says_which_ferro_std_rubygems_finds_no
     Dir.mktmpdir("ferro-magnus-installed") do |dir|
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-std -v #{Ferro::Std::VERSION}"
+      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
     end
   end
 
