@@ -21,8 +21,9 @@
 
 # The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
 # ferro-percent_encoding, ferro-form_urlencoded, ferro-stable_deref_trait,
-# ferro-writeable, ferro-zerofrom, ferro-litemap, and ferro-yoke, as a gem
-# that uses their libraries holds them, each where its own gem does
+# ferro-writeable, ferro-zerofrom, ferro-litemap, ferro-yoke, and
+# ferro-utf8_iter, as a gem that uses their libraries holds them, each where
+# its own gem does
 # (docs/contributors/design/repository.md, "A gem that depends on another
 # gem").
 /gems/*/ext/ferro_rb_sys_dylib/
@@ -45,6 +46,8 @@
 !/gems/litemap/ext/ferro_litemap_dylib/
 /gems/*/ext/ferro_yoke_dylib/
 !/gems/yoke/ext/ferro_yoke_dylib/
+/gems/*/ext/ferro_utf8_iter_dylib/
+!/gems/utf8_iter/ext/ferro_utf8_iter_dylib/
 
 # Packages
 /pkg/

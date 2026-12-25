@@ -124,6 +124,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/utf8_iter'
+        before: '      ferro-bytes (= '
+        after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
         before: 'ferro-bytes: "'
         after: '"'
@@ -322,6 +329,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/utf8_iter'
+        before: '      ferro-magnus (= '
+        after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
         before: 'ferro-magnus: "'
         after: '"'
@@ -482,6 +496,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/utf8_iter'
+        before: '      ferro-rb_sys (= '
+        after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
         before: 'ferro-rb_sys: "'
         after: '"'
@@ -635,6 +656,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/yoke'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/utf8_iter/ext/ferro_utf8_iter/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/utf8_iter'
         before: '      ferro-std (= '
         after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
@@ -897,4 +925,20 @@ packages:
         name: ferro-form_urlencoded
       - path: gems/form_urlencoded/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-form_urlencoded/v'
+        after: '",'
+  - prefix: ferro-utf8_iter/
+    changelog: gems/utf8_iter/CHANGELOG.md
+    version-files:
+      - path: gems/utf8_iter/lib/ferro/utf8_iter/version.rb
+        kind: version.rb
+      - path: gems/utf8_iter/ext/ferro_utf8_iter/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/utf8_iter/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_utf8_iter
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-utf8_iter
+      - path: gems/utf8_iter/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v'
         after: '",'

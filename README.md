@@ -115,6 +115,11 @@ install the gem, what it runs on, and how to use it.
   [usage-lib](https://docs.rs/usage-lib): parse a program's command line
   by a [usage](https://usage.jdx.dev) spec, show its help, and write its
   man page and shell completions.
+- [ferro-utf8_iter](gems/utf8_iter/README.rdoc) binds
+  [utf8_iter](https://docs.rs/utf8_iter), which iterates over the
+  characters of bytes that may be invalid UTF-8: it carries utf8_iter as
+  one shared library, which Ferro gems can use. You can't decode anything
+  from Ruby with it yet.
 - [ferro-writeable](gems/writeable/README.rdoc) binds
   [writeable](https://docs.rs/writeable), whose `Writeable` trait writes a
   value as text: it carries writeable as one shared library, which Ferro

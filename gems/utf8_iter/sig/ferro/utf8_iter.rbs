@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-utf8_iter.
+#
+# ferro-utf8_iter adds one module to it, Ferro::Utf8Iter.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # utf8_iter, the Rust crate that iterates over the characters of bytes that
+  # may be invalid UTF-8, as one shared library that Ferro gems in the process
+  # can use.
+  #
+  # When each gem holds a copy of utf8_iter inside it, a process holds one
+  # copy for each gem, and a value of one of its types passes from one gem's
+  # Rust to another's only as plain Ruby data. ferro-utf8_iter carries
+  # utf8_iter 1.1.0 as a shared library: `require "ferro/utf8_iter"` loads
+  # it, after ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of utf8_iter yet, so it decodes nothing
+  # from Ruby. It is to bind the whole crate.
+  module Utf8Iter
+    # The version of the gem. The version of utf8_iter it carries is in the
+    # gemspec's metadata, as `utf8_iter_version`.
+    VERSION: String
+  end
+end

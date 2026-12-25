@@ -685,6 +685,33 @@ FERRO_GEMS = [
       puts "ferro-yoke \#{Ferro::Yoke::VERSION} loads yoke's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "utf8_iter",
+    name: "ferro-utf8_iter",
+    crate: "ext/ferro_utf8_iter",
+    extension: "lib/ferro/utf8_iter/ferro_utf8_iter",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Utf8Iter",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/utf8_iter"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/utf8_iter/docs/contributors/design.md, "A gem that uses
+    # ferro-utf8_iter").
+    library_crates: { "ext/ferro_utf8_iter_dylib" => "ext/ferro_utf8_iter_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/utf8_iter"
+      # The extension loads only with the shared library of utf8_iter beside
+      # it (gems/utf8_iter/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_utf8_iter.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_utf8_iter_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of utf8_iter beside \#{extension}" unless dylib
+      puts "ferro-utf8_iter \#{Ferro::Utf8Iter::VERSION} loads utf8_iter, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",
