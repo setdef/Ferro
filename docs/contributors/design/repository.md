@@ -36,10 +36,12 @@ extension can use such a library in place of a copy of its own:
 ferro-rb_sys's extension and its library of rb-sys use ferro-std's `std`,
 ferro-bytes's use that `std` and ferro-rb_sys's rb-sys, and
 ferro-magnus's use those and ferro-bytes's bytes. Every other crate is
-linked into each extension that uses it, so every gem but ferro-rb_sys,
-ferro-bytes, and ferro-magnus holds its own copy of rb-sys, every gem but
-those and ferro-std its own `std`, and every gem but ferro-rb_sys,
-ferro-bytes, and ferro-magnus its own magnus. Gems share a copy only
+linked into each extension that uses it, so every gem but those four
+holds its own copy of `std`, rb-sys, and magnus. ferro-std's extension
+holds neither rb-sys nor magnus, and calls Ruby's C API through
+declarations of its own, since the gems that hold them need ferro-std
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"How the extension reaches Ruby"). Gems share a copy only
 when one rustc builds them all
 ([ADR 008](../adr/008.md)), and each sharing gem's design document says
 what else another gem's build has to match to use its copy

@@ -411,7 +411,7 @@ FERRO_GEMS = [
     name: "ferro-std",
     crate: "ext/ferro_std",
     extension: "lib/ferro/std/ferro_std",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Std",
     platform_sigs: {},
     platform_probe: %(require "ferro/std"; print "any"),

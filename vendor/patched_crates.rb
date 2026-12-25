@@ -152,12 +152,15 @@ class PatchedCrates
   # <tt>_<gem></tt>, by default the submodule's name; +gems+, the gems that
   # take it, by default every gem; and +except+, the gems that don't, by
   # default none. time-macros is a folder of time's repository, and only
-  # ferro-time runs it. ferro-rb_sys's extension calls Ruby's C API
-  # through rb-sys alone, since magnus is the crate of a gem of its own
-  # (gems/rb_sys/docs/contributors/design.md, "Two crates").
+  # ferro-time runs it. ferro-rb_sys's and ferro-bytes's extensions call
+  # Ruby's C API through rb-sys alone, since magnus is the crate of a gem
+  # of its own (gems/rb_sys/docs/contributors/design.md, "Two crates"),
+  # and ferro-std's through declarations of its own, since ferro-magnus
+  # needs ferro-std (gems/std/docs/contributors/design.md, "How the
+  # extension reaches Ruby").
   SETTINGS = {
     "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
-    "magnus" => { except: %w[bytes rb_sys] },
+    "magnus" => { except: %w[bytes rb_sys std] },
   }.freeze
 
   # One patched crate: its submodule, its patch, and where its source

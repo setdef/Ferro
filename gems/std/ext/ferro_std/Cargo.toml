@@ -12,16 +12,14 @@ build = "build.rs"
 # The extension Ruby loads. extconf.rb has rustc link it with Rust's
 # standard library as a shared library, which the gem carries beside it,
 # so loading it puts that library in the process for every other Ferro
-# gem (gems/std/docs/contributors/design.md). It has nothing of its own
-# to test in Rust: the gem's Ruby tests load it as built.
+# gem (gems/std/docs/contributors/design.md). It depends on no crate:
+# rb-sys and magnus are crates of gems that need this one, so it declares
+# the few functions of Ruby's C API it calls itself. It has nothing of its
+# own to test in Rust: the gem's Ruby tests load it as built.
 [lib]
 crate-type = ["cdylib"]
 test = false
 doctest = false
-
-[dependencies]
-magnus = "0.9.4"
-rb-sys = "0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

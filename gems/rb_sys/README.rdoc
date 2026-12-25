@@ -142,7 +142,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v0.1.0",
-    glob: "gems/{rb_sys,std}/*.gemspec", submodules: true do
+    glob: "gems/{rb_sys,std}/*.gemspec" do
     gem "ferro-rb_sys"
     gem "ferro-std"
   end
@@ -174,11 +174,6 @@ Keep the two gems in one +git+ block. Given each gem on a +gem+ line of
 its own, with the same repository and tag, Bundler 4.1.2 compiles the
 extension of only one of them, and the other raises +LoadError+ when it
 loads.
-
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which ferro-std's build takes a Rust library from; ferro-std's
-README says which. Without it, <tt>bundle install</tt> stops, saying the
-Gemfile line needs <tt>submodules: true</tt>.
 
 === A precompiled gem
 

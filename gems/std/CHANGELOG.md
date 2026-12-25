@@ -16,6 +16,6 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 - `require "ferro/std"`, which loads std 1.100.1, Rust's standard library, as one shared library that the gem carries beside its extension. An extension that rustc 1.100.1 linked with std as a shared library, for the same target, loads once ferro-std is loaded, and runs on its copy. The gem doesn't bind any item of std yet.
 - Installing from source needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for a build of Ruby 4.1, with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
+- Precompiled gems, which install without Rust: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for a build of Ruby 4.1, with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
 
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/std

@@ -48,9 +48,9 @@ Three other ways to reach Ruby, and one other way to reach the crate, lost:
 - **A path from `Cargo.toml` to the ferro-rb_sys gem's folder.** It holds
   in a checkout, and not for an installed gem, whose folder has its
   version in its name.
-- **A copy of rb-sys linked into the extension,** as ferro-std's extension
-  holds. It puts a second rb-sys in a process, where Ferro holds each
-  crate once (#470).
+- **A copy of rb-sys linked into the extension,** as the gems built before
+  ferro-rb_sys hold. It puts a second rb-sys in a process, where Ferro
+  holds each crate once (#470).
 - **Declarations of the few functions by hand, with `extern "C"`.** They
   are binding code that rb-sys already holds (CONTRIBUTING.md, "Reuse
   before you build"), and they leave the extension off the stack every

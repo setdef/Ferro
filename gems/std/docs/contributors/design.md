@@ -11,8 +11,8 @@ gem's Rust runs on, so that a process holds one copy of it
 ([ADR 008](../../../../docs/contributors/adr/008.md), #494). It is the
 first gem whose copy of its crate other gems use. This document holds
 what spans its files: where its copy of `std` comes from, how the
-extension links it, how each system's loader finds it, and how another
-gem's extension comes to use it. Citations are to rb_sys 0.9.130 and
+extension links it and reaches Ruby, how each system's loader finds it,
+and how another gem's extension comes to use it. Citations are to rb_sys 0.9.130 and
 rustc 1.100.1, the versions the gem builds with.
 
 ## The copy of std
@@ -35,15 +35,55 @@ the one every other gem's rustc links against.
 
 `extconf.rb` gives rustc `-C prefer-dynamic` through rb_sys's
 `extra_rustc_args`, which rb_sys puts after `cargo rustc --`
-(`cargo_builder.rb:68-88`), so the flag reaches the extension's crate
-alone. The crates it depends on, magnus and rb-sys, stay rlibs linked
-into the extension, and the extension imports `std` from its shared
-library. Every other argument is rb_sys's, as for every other gem.
+(`cargo_builder.rb:68-88`), so the flag reaches the extension's crate,
+which depends on no other crate, and the extension imports `std` from its
+shared library. Every other argument is rb_sys's, as for every other gem.
 
 A Rust `dylib` crate between the extension and `std` would do nothing
 the flag doesn't: rustc links a `dylib` with `std` as a shared library
 whatever the flags, so the `dylib` would be a second library to carry
 and load, holding nothing.
+
+## How the extension reaches Ruby
+
+The extension declares the two functions of Ruby's C API it calls,
+`rb_define_module` and `rb_define_module_under`, with `extern "C"`, as
+Ruby's headers declare them, and defines `ruby_abi_version`, which a
+Ruby that isn't a release asks every extension for before it initializes
+it. Every other Ferro gem's extension reaches Ruby through rb-sys, most
+of them through magnus too, and rb-sys defines `ruby_abi_version` for
+each. ferro-std can use neither: ferro-rb_sys's library of rb-sys, and
+ferro-magnus's of magnus, run on the `std` that ferro-std carries and
+build with its toolchain, and both gems require ferro-std at an exact
+version. And a copy of either crate inside this extension would be a
+second one in a process that loads those gems (#547).
+
+`extconf.rb` reads the ABI version from the `config.h` of the Ruby it
+builds for, where Ruby's `configure` writes it on a Ruby that isn't a
+release, and the extension answers 0 where it finds none, as `abi.h`'s
+function does. `RbConfig`'s `ruby_version` holds the ABI version too,
+but only for a Ruby configured with the default
+`--with-ruby-version=full`. Ruby on Windows doesn't ask for it.
+
+Other ways lost:
+
+- **rb-sys's declarations, from a copy of rb-sys linked into the
+  extension.** It is still a copy of rb-sys in the gem, which Cargo
+  lists, and rb-sys's build script runs bindgen, which needs libclang.
+- **ferro-rb_sys's library.** ferro-std would need ferro-rb_sys, which
+  needs ferro-std: the library can't build before ferro-std, and Bundler
+  refuses a bundle whose gems depend on each other
+  (`Bundler::CyclicDependencyError`).
+- **An extension that calls nothing in Ruby,** with no `Native` module.
+  It declares nothing, but it leaves ferro-std the one gem whose
+  extension has no `Native` module
+  ([ADR 005](../../../../docs/contributors/adr/005.md)), and the first
+  item of `std` the gem binds would need the declarations all the same.
+- **A C extension,** which takes the declarations and `ruby_abi_version`
+  from Ruby's headers. A Windows DLL imports a library only for a symbol
+  it refers to, and C can refer to one of `std`'s symbols only by its
+  mangled name, which holds a hash of the rustc build. The items of `std`
+  the gem binds would be Rust all the same.
 
 ## Where the library is found
 

@@ -183,5 +183,3 @@ ferro-bytes.
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-std's extension still links a copy of magnus of its own, since
-  ferro-magnus needs ferro-std and so ferro-std can't need it.

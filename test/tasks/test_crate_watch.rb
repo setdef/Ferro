@@ -42,13 +42,11 @@ class TestCrateWatch < Minitest::Test
     ))
   end
 
-  # ferro-std's folder, whose lockfile locks magnus and rb-sys and no std,
-  # which comes with rustc, beside the mise.toml that pins rustc.
+  # ferro-std's folder, whose lockfile locks the extension's crate alone and
+  # no std, which comes with rustc, beside the mise.toml that pins rustc.
   private def std_folder(rustc, mise: %([tools]\nrust = "#{rustc}"\n))
     FileUtils.mkdir_p(File.join(@root, "gems", "std"))
-    File.write(File.join(@root, "gems", "std", "Cargo.lock"), lock(
-      ["ferro_std", "0.1.0"], ["magnus", "0.9.3"], ["rb-sys", "0.9.130", REGISTRY]
-    ))
+    File.write(File.join(@root, "gems", "std", "Cargo.lock"), lock(["ferro_std", "0.1.0"]))
     File.write(File.join(@root, "mise.toml"), mise)
   end
 
@@ -121,8 +119,7 @@ class TestCrateWatch < Minitest::Test
   def test_stds_pin_is_the_rustc_mise_toml_pins
     std_folder("1.100.1")
 
-    assert_equal [%w[std magnus 0.9.3], %w[std rb-sys 0.9.130], %w[std std 1.100.1]],
-      CrateWatch.pins(@root).map { |pin| [pin.gem, pin.crate, pin.version] }.sort
+    assert_equal [%w[std std 1.100.1]], CrateWatch.pins(@root).map { |pin| [pin.gem, pin.crate, pin.version] }
   end
 
   def test_a_mise_toml_that_pins_no_rustc_is_refused
