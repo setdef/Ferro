@@ -6,7 +6,8 @@
 # dependency versions this repository tests
 # (docs/contributors/design/repository.md).
 # ext/ferro_percent_encoding_dylib is percent-encoding as a shared library,
-# and ext/ferro_percent_encoding the extension Ruby loads, which links it
+# with the Ruby object that wraps its AsciiSet, and ext/ferro_percent_encoding
+# the extension Ruby loads, which links it
 # (gems/percent_encoding/docs/contributors/design.md).
 
 [workspace]

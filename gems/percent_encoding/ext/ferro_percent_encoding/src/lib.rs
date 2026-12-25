@@ -14,8 +14,9 @@
 //!
 //! Ruby owns the public API (`lib/ferro/percent_encoding`). The functions
 //! here live on `Ferro::PercentEncoding::Native`, a private module, and
-//! `Ferro::PercentEncoding::AsciiSet` wraps the crate's `AsciiSet`
-//! (`ascii_set.rs`), and `Native::PercentEncode` and
+//! `Ferro::PercentEncoding::AsciiSet` wraps the crate's `AsciiSet`, as
+//! percent-encoding's shared library defines it (`ascii_set.rs`), and
+//! `Native::PercentEncode` and
 //! `Native::PercentDecode` its iterators (`encode.rs`, `decode.rs`). A panic never reaches magnus, which would turn it
 //! into Ruby's uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-307`):
 //! every call into the crate runs under `catch_unwind`.

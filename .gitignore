@@ -22,11 +22,13 @@
 # The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus, and
 # ferro-percent_encoding, as a gem that uses their libraries holds them
 # (gems/rb_sys/docs/contributors/design.md, "A gem that uses
-# ferro-rb_sys").
+# ferro-rb_sys"). ferro-percent_encoding's goes where that gem holds it
+# (gems/percent_encoding/docs/contributors/design.md, "Wrapped types").
 /gems/*/vendor/ferro_rb_sys_dylib/
 /gems/*/vendor/ferro_bytes_dylib/
 /gems/*/vendor/ferro_magnus_dylib/
-/gems/*/vendor/ferro_percent_encoding_dylib/
+/gems/*/ext/ferro_percent_encoding_dylib/
+!/gems/percent_encoding/ext/ferro_percent_encoding_dylib/
 
 # Packages
 /pkg/

@@ -103,7 +103,9 @@ dependencies = [
 name = "ferro_percent_encoding_dylib"
 version = "0.0.0"
 dependencies = [
+ "ferro_magnus_dylib",
  "percent-encoding",
+ "rb-sys",
 ]
 
 [[package]]

@@ -59,6 +59,16 @@ what else another gem's build has to match to use its copy
 [`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
 "A gem that uses ferro-percent_encoding").
 
+A crate's wrapped types, the Rust types magnus makes Ruby objects of, live
+in the shared library that holds the crate, not in the gem's extension.
+magnus takes an object as a wrapped type only by the type record of the
+crate that defines the type, so with one copy of that record in a process,
+every gem whose extension uses the library takes the objects the gem
+makes as the crate's values, and the gem takes the objects they make
+([`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
+"Wrapped types"). magnus's library runs on the libraries of `std`,
+rb-sys, and bytes, so theirs can't hold a type magnus wraps.
+
 Between gems that each hold their own copy of a crate, two technical
 limits constrain what can be split between them.
 

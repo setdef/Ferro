@@ -260,6 +260,12 @@ the file name of the library,
 <tt>libferro_percent_encoding_dylib</tt>; on Windows it says "The
 specified module could not be found."
 
+Such an extension takes a +Ferro::PercentEncoding::AsciiSet+, such as
++NON_ALPHANUMERIC+, as percent-encoding's +AsciiSet+, and each set it
+makes is a +Ferro::PercentEncoding::AsciiSet+ that ferro-percent_encoding's
+methods take. In its Rust, a set is the library crate's
+<tt>ferro_percent_encoding_dylib::NativeAsciiSet</tt>.
+
 === Upgrading
 
 A release of percent-encoding, magnus, bytes, rb-sys, or Rust brings a

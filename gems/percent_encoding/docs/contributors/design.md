@@ -11,15 +11,17 @@ encodes and decodes text and bytes, which url and form_urlencoded use, so
 that a process holds one copy of it
 ([ADR 008](../../../../docs/contributors/adr/008.md), #500). This document
 holds what spans its files: what the shared library is, how the extension
-reaches Ruby, how each system's loader finds the library, and what another
-gem's build has to match to use it. Citations are to percent-encoding
+reaches Ruby, why the type behind a Ruby `AsciiSet` is in the library, how
+each system's loader finds the library, and what another gem's build has
+to match to use it. Citations are to percent-encoding
 2.3.2, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions the
 gem builds with.
 
 ## Two crates
 
 `ext/ferro_percent_encoding_dylib` is a Rust `dylib` that depends on
-percent-encoding from crates.io and does nothing but re-export it, and
+percent-encoding from crates.io, re-exports it, and defines the Ruby
+object that stands for its `AsciiSet` ("Wrapped types"), and
 `ext/ferro_percent_encoding` is the extension Ruby loads, a `cdylib`, for
 the reasons ferro-rb_sys's design document gives for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
@@ -66,6 +68,61 @@ need this gem, and this gem can need ferro-magnus. Two other ways lost:
   ferro-magnus hold. It puts a second magnus in a process, where Ferro
   holds each crate once (#470).
 
+## Wrapped types
+
+magnus takes a Ruby object as a Rust type it wraps only where Ruby's type
+record for the object, its `rb_data_type_t`, is the type's record or has
+it among its parents, and Ruby raises `TypeError` for any other (magnus
+0.9.4 `src/r_typed_data.rs:376-416`; Ruby 4.1.0-preview1
+`include/ruby/internal/core/rtypeddata.h:705-745`). `#[magnus::wrap]`
+makes the record a static of the crate that defines the type. So
+`NativeAsciiSet`, the type behind `Ferro::PercentEncoding::AsciiSet`, is
+defined in `ferro_percent_encoding_dylib`, not in the extension: a process
+holds one copy of the library, and with it one record. Every Ferro gem's
+extension that uses the library then takes the sets this gem makes as
+percent-encoding's `AsciiSet`, and this gem takes the sets those
+extensions make (#553). The class magnus looks up for the type is a
+static of the library too, so the extension's `Init_` finds it once for
+every gem
+([`translation.md`](../../../../docs/contributors/design/translation.md),
+"Ractors").
+
+The library can reach Ruby through magnus because magnus uses nothing of
+percent-encoding ("Reaching Ruby").
+
+The record, the class lookup, and the functions the record points to are
+symbols of the library crate, unlike percent-encoding's, and Cargo hashes
+the crate's path within its workspace into their names, as it hashes
+magnus's
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"magnus's path"). On macOS arm64, an extension built with the crate at
+`vendor/ferro_percent_encoding_dylib` failed to load after this gem, with
+"Symbol not found" for `NativeAsciiSet`'s `DATA_TYPE`, where the same
+extension with the crate at `ext/ferro_percent_encoding_dylib` loaded and
+took this gem's sets. So a gem that uses the library holds the crate at
+`ext/ferro_percent_encoding_dylib`, the path it has here.
+
+Other ways lost:
+
+- **A crate and shared library of their own for the wrapped types,**
+  beside the library of percent-encoding. It would spare no gem a
+  dependency, since every gem that takes a set uses magnus's library
+  already, and it would be one more library for this gem and each gem that
+  uses it to build, carry, and load.
+- **A type record of each gem's own, with this gem's as its parent.** Ruby
+  takes an object whose record has the expected one among its parents, so
+  this gem would take the other gem's sets, and the other gem would still
+  refuse this gem's. magnus 0.9.4 also gives every record it builds a null
+  parent (`src/typed_data.rs:381`).
+- **The record exported from the extension, for another gem's Rust to
+  look up.** The extension is a `cdylib`, which exports nothing to another
+  Rust crate ("Two crates"), and the other gem would check each object
+  against the record with `unsafe` code of its own, where magnus already
+  checks it.
+- **Another gem reading a set through this gem's Ruby API.** That is a
+  conversion, where #470 asks for the crate's value itself, and the set's
+  bits are private to the crate ("Sets a caller builds").
+
 ## How the libraries are linked
 
 As ferro-rb_sys's are
@@ -76,6 +133,13 @@ check, target, and `rustc_args` from the ferro-std that `needs.yml` lists.
 `make` copies the library of percent-encoding beside the extension, and
 `make install` installs it there. The libraries of rb-sys, bytes, and
 magnus stay in their gems.
+
+The library calls Ruby's C API through magnus as it wraps a set. On macOS
+it leaves that API for the process to supply, as an extension does, and on
+Windows it links Ruby's DLL, which rb-sys's build script reports to a
+crate that depends on rb-sys by name, as ferro-magnus's library does
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"magnus's crates").
 
 ## Where the library is found
 
@@ -108,22 +172,34 @@ the default.
 
 Another gem's extension uses this library when its build matches the
 library's. `test/fixtures/dependent` stands for such an extension, and
-`test/test_sharing.rb` builds it and loads it with ferro-percent_encoding
-and without it. Such a gem uses ferro-rb_sys too, and does for
-percent-encoding what ferro-rb_sys's design document lists for rb-sys: it
-depends on `ferro_percent_encoding_dylib` and refers to it in its code,
-locks percent-encoding at this gem's version, builds with this gem's
-release profile, requires ferro-percent_encoding at its exact version, and
-requires `ferro/percent_encoding` before its extension. It copies
-`ferro_percent_encoding_dylib` into its
-`vendor/ferro_percent_encoding_dylib` with ferro-rb_sys's
-`FerroRbSysLibraryCrate`, from the ferro-percent_encoding it requires.
+`test/test_sharing.rb` copies it into a folder of its own, writes the
+five library crates into it, builds it, and loads it with
+ferro-percent_encoding and without it. Loaded with it, the extension takes
+a set this gem made, and this gem takes one the extension made. Such a
+gem uses ferro-magnus too, as the library does, and does for each of
+ferro-rb_sys, ferro-bytes, and ferro-magnus what their design documents
+list. For percent-encoding it:
+
+- holds `ferro_percent_encoding_dylib` at
+  `ext/ferro_percent_encoding_dylib`, the path it has here ("Wrapped
+  types"), copied from the ferro-percent_encoding it requires with
+  ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_percent_encoding_dylib` and refers to it in its code;
+- takes and makes a set as `ferro_percent_encoding_dylib::NativeAsciiSet`,
+  and freezes each set it makes, as this gem does ("How the halves divide
+  the work");
+- locks percent-encoding and every crate below it at the versions this
+  gem's `Cargo.lock` locks;
+- builds with this gem's release profile; and
+- requires ferro-percent_encoding at its exact version, and requires
+  `ferro/percent_encoding` before its extension.
 
 ## How the halves divide the work
 
 Ruby holds the public API, and the extension a private `Native` module of
 functions, one for each call into the crate. `AsciiSet` is the wrapped
-type itself, made only by the functions that build a set, and frozen as
+type itself, which the library defines ("Wrapped types"), made only by
+the functions that build a set, and frozen as
 each is made: no method of the crate's changes a set, so a set is a value
 that Ractors share. `PercentEncode` and `PercentDecode` are Enumerators
 that each hold a native iterator, as ferro-url's iterators hold theirs
@@ -220,8 +296,8 @@ since the class is Ruby's.
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- Another gem's extension can't take its `AsciiSet` as the crate's value,
-  since magnus checks a wrapped object against the type record of the
-  extension that made it.
+- Another gem's extension can't take the native iterator inside a
+  `PercentEncode` or `PercentDecode`: the extension defines their types,
+  so their type records are the extension's ("Wrapped types").
 - ferro-url and ferro-urlpattern still link copies of percent-encoding of
   their own (#528, #529).

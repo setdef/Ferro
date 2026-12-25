@@ -512,7 +512,11 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/percent_encoding"; print "any"),
     needs: %w[std rb_sys bytes magnus],
-    library_crates: { "ext/ferro_percent_encoding_dylib" => "vendor/ferro_percent_encoding_dylib" },
+    # The library crate defines the wrapped AsciiSet, whose symbols' names
+    # Cargo hashes with the crate's path in a workspace, so a gem that uses
+    # the library holds the crate at the path it has here
+    # (gems/percent_encoding/docs/contributors/design.md, "Wrapped types").
+    library_crates: { "ext/ferro_percent_encoding_dylib" => "ext/ferro_percent_encoding_dylib" },
     test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/percent_encoding"
