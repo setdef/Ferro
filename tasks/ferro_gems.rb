@@ -427,6 +427,10 @@ FERRO_GEMS = [
       abort "the extension did not load" unless extension
       dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_rb_sys_dylib\\.(?:so|dylib|dll)\\z/) }
       abort "no shared library of rb-sys beside \#{extension}" unless dylib
+      # The extension runs on ferro-std's copy of std, which a copy beside
+      # it would duplicate (docs/contributors/adr/008.md).
+      std = Dir.children(File.dirname(extension)).grep(/\\A(?:lib)?std-\\h+\\.(?:so|dylib|dll)\\z/)
+      abort "a copy of std beside \#{extension}: \#{std.join(", ")}" unless std.empty?
       puts "ferro-rb_sys \#{Ferro::RbSys::VERSION} loads rb-sys, \#{dylib}"
     RUBY
   FerroGem.new(

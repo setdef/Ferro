@@ -15,6 +15,13 @@ require_relative "precompiled_rubies"
 # check installs what it built. Nothing here tags, releases, or pushes a
 # gem anywhere.
 #
+# A gem that needs another (FerroGem#needs) depends on it at an exact
+# version, so its precompiled gem installs only beside that gem's: its
+# build first builds the precompiled gem of each gem it needs, as a
+# prerequisite, which Rake runs once however many gems need it, then
+# compiles with them installed, and its check installs them with it
+# (docs/contributors/design/repository.md, "Precompiled gems").
+#
 # FERRO_CARGO_TARGET names a folder in which the build keeps Cargo's output
 # for the next build (PlatformGem#cargo_target_for); CI's precompiled job
 # restores one from its cache. Without it each compile builds from scratch,
@@ -35,13 +42,14 @@ namespace :package do
   namespace :native do
     FERRO_GEMS.each do |gem|
       desc "Build #{gem.name}'s precompiled gem for this platform and its Rubies into pkg/ ([REF] builds that tag's sources)"
-      task gem.short_name, [:ref] do |_task, args|
+      task gem.short_name, [:ref] => gem.needs.map { |needed| "package:native:#{needed}" } do |_task, args|
         rubies = precompiled_rubies.call
         Dir.mktmpdir("ferro-native") do |work|
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
+          dependencies = PlatformGem.needed(Gem::Package.new(source).spec, "pkg", PrecompiledRubies.platform)
           package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: gem.package_target.reuse,
-            cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil)).build("pkg")
+            cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil), dependencies:).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end
       rescue PlatformGem::Failure, PrecompiledRubies::Failure => e
@@ -51,7 +59,8 @@ namespace :package do
   end
 
   # Builds nothing, so it checks a gem built on another machine as well as
-  # one package:native built here.
+  # one package:native built here, with the precompiled gems it depends on
+  # from the folder it is in.
   namespace :deliver do
     FERRO_GEMS.each do |gem|
       desc "Install #{gem.name}'s precompiled gems given (default pkg/ ones for this platform) with no Rust on PATH, " \
@@ -65,8 +74,9 @@ namespace :package do
         target = gem.package_target
         files.each do |file|
           puts "#{File.basename(file)}: sha256 #{Digest::SHA256.file(file).hexdigest}"
+          dependencies = PlatformGem.needed(Gem::Package.new(file).spec, File.dirname(file), platform)
           PackageCheck.new(root: Dir.pwd, gems: [target]).precompiled(target, file, rubies: rubies.map(&:executable),
-            abis: rubies.map(&:abi))
+            abis: rubies.map(&:abi), dependencies:)
         end
       rescue PackageCheck::Failure, PlatformGem::Failure, PrecompiledRubies::Failure => e
         abort "❌ #{e.message}"

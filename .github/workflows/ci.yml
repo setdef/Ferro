@@ -533,14 +533,16 @@ jobs:
       # The gem's source gem, its extension compiled as RubyGems would
       # compile it, then installed from an empty GEM_HOME with no Rust on
       # PATH, and the gem's smoke script run (tasks/package_check.rb,
-      # #precompiled).
+      # #precompiled). One rake builds every gem, so the precompiled gem of
+      # a gem that a listed gem needs, which that gem's build builds first
+      # (tasks/precompiled.rake), builds once.
       - name: Build, install, and load the precompiled gems
         if: env.GEMS != '' && runner.os != 'Linux'
         run: |
           ruby -v
-          for gem in $GEMS; do
-            bundle exec rake "package:native:$gem" "package:deliver:$gem"
-          done
+          set --
+          for gem in $GEMS; do set -- "$@" "package:native:$gem" "package:deliver:$gem"; done
+          bundle exec rake "$@"
 
       # The same, inside the image, failing if a gem's extension needs a
       # glibc symbol past 2.28.
@@ -548,10 +550,7 @@ jobs:
         if: env.GEMS != '' && runner.os == 'Linux'
         env:
           IMAGE: ${{ matrix.image }}
-        run: |
-          for gem in $GEMS; do
-            .github/scripts/manylinux-gem.sh "$IMAGE" "$gem"
-          done
+        run: .github/scripts/manylinux-gem.sh "$IMAGE" "$GEMS"
 
       - name: Keep the released gems' files
         id: release_files
@@ -719,8 +718,10 @@ jobs:
   # that version (ferro-url/ and 0.16.0 make ferro-url/v0.16.0). Which
   # gems have a precompiled build is this job's list alone: on a trunk
   # run, the ones of them the run builds or releases, and on a tag's run
-  # the tagged gem if it has one (ferro-url/v0.11.4 names url). The
-  # precompiled job reads the list to build, and to take a Linux runner on
+  # the tagged gem if it has one (ferro-url/v0.11.4 names url). The list
+  # puts each gem after the gems it needs (FerroGem#needs), whose
+  # precompiled gems its build installs, so a run that lists both builds
+  # those first and once. The precompiled job reads the list to build, and to take a Linux runner on
   # a tag's run whose gem has none, since a job's runner is fixed before
   # any of its steps run.
   choose_gems:
@@ -786,7 +787,7 @@ jobs:
             released="$released ${gem#ferro-}"
           done
           gems=
-          for gem in std url usage_lib kdl dirs; do
+          for gem in std rb_sys url usage_lib kdl dirs; do
             case " $BUILT $released " in
               *" $gem "*) gems="${gems:+$gems }$gem" ;;
             esac
@@ -1047,14 +1048,16 @@ jobs:
       # The gem's source gem, its extension compiled as RubyGems would
       # compile it, then installed from an empty GEM_HOME with no Rust on
       # PATH, and the gem's smoke script run (tasks/package_check.rb,
-      # #precompiled).
+      # #precompiled). One rake builds every gem, so the precompiled gem of
+      # a gem that a listed gem needs, which that gem's build builds first
+      # (tasks/precompiled.rake), builds once.
       - name: Build, install, and load the gems
         if: env.GEMS != '' && runner.os != 'Linux'
         run: |
           ruby -v
-          for gem in $GEMS; do
-            bundle exec rake "package:native:$gem" "package:deliver:$gem"
-          done
+          set --
+          for gem in $GEMS; do set -- "$@" "package:native:$gem" "package:deliver:$gem"; done
+          bundle exec rake "$@"
 
       # The same, inside the image, failing if a gem's extension needs a
       # glibc symbol past 2.28.
@@ -1062,10 +1065,7 @@ jobs:
         if: env.GEMS != '' && matrix.script == 'manylinux-gem.sh'
         env:
           IMAGE: ${{ matrix.image }}
-        run: |
-          for gem in $GEMS; do
-            .github/scripts/manylinux-gem.sh "$IMAGE" "$gem"
-          done
+        run: .github/scripts/manylinux-gem.sh "$IMAGE" "$GEMS"
 
       - name: Keep the released gems' files
         id: release_files

@@ -84,10 +84,35 @@ class TestPlatformGem < Minitest::Test
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
     rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32"),
-    imports: WindowsImports, rust_doc: nil
+    imports: WindowsImports, rust_doc: nil, dependencies: []
   )
     PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
-      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:)
+      host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:, dependencies:)
+  end
+
+  # A precompiled gem in @root/pkg, as package:native leaves one there, of
+  # +name+ 0.1.0 for +platform+, depending on each gem of +depends+ at
+  # exactly 0.1.0, and holding +files+, by path, with their text.
+  private def needed_gem(name, platform: Gem::Platform.local, depends: [], files: {})
+    dir = File.join(@root, "needed", name)
+    FileUtils.mkdir_p(dir)
+    files.each do |path, text|
+      FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+      File.write(File.join(dir, path), text)
+    end
+    spec = Gem::Specification.new do |each|
+      each.name = name
+      each.version = "0.1.0"
+      each.summary = name
+      each.authors = ["setdef"]
+      each.platform = platform
+      each.files = files.keys
+      depends.each { |other| each.add_dependency other, "= 0.1.0" }
+    end
+    FileUtils.mkdir_p(File.join(@root, "pkg"))
+    output = File.join(@root, "pkg", spec.file_name)
+    Dir.chdir(dir) { Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) { Gem::Package.build(spec, false, false, output) } }
+    output
   end
 
   # Lists +dlls+ as the imports of any file it is asked about, as
@@ -260,6 +285,77 @@ class TestPlatformGem < Minitest::Test
     end
 
     assert_includes error.message, "imports libgcc_s_seh-1.dll, which neither Windows"
+  end
+
+  # A gem that needs another depends on it at an exact version, so each
+  # precompiled gem it needs is the file of that version, and those gems'
+  # own come before them, as RubyGems installs them.
+  def test_the_gems_a_gem_needs_are_the_precompiled_files_of_the_exact_versions_it_depends_on
+    std = needed_gem("std", platform: "x64-mingw-ucrt")
+    rb_sys = needed_gem("rb_sys", platform: "x64-mingw-ucrt", depends: %w[std])
+    spec = Gem::Specification.new do |each|
+      each.name = "magnus"
+      each.version = "0.2.0"
+      each.add_dependency "rb_sys", "= 0.1.0"
+      each.add_dependency "std", "= 0.1.0"
+      each.add_dependency "rake", "~> 13.0"
+    end
+
+    assert_equal [std, rb_sys], PlatformGem.needed(spec, File.join(@root, "pkg"), "x64-mingw-ucrt")
+    assert_empty PlatformGem.needed(Gem::Package.new(std).spec, File.join(@root, "pkg"), "x64-mingw-ucrt")
+  end
+
+  def test_a_needed_gem_with_no_precompiled_file_for_the_platform_stops_the_build
+    needed_gem("std", platform: "x64-mingw-ucrt")
+    spec = Gem::Specification.new do |each|
+      each.name = "rb_sys"
+      each.version = "0.1.0"
+      each.add_dependency "std", "= 0.1.0"
+    end
+
+    error = assert_raises(PlatformGem::Failure) { PlatformGem.needed(spec, File.join(@root, "pkg"), "arm64-darwin") }
+    assert_equal "rb_sys 0.1.0 depends on std 0.1.0, and #{File.join(@root, 'pkg')} holds no std-0.1.0-arm64-darwin.gem",
+      error.message
+  end
+
+  # ferro-rb_sys's extconf.rb loads ferro-std's toolchain from the installed
+  # ferro-std, so each Ruby's compile finds the gems it needs installed, as
+  # RubyGems installs a gem's dependencies before it compiles it.
+  def test_each_ruby_compiles_with_the_gems_it_needs_installed
+    write("fixture/ext/fixture/extconf.rb", <<~RUBY)
+      require "rbconfig"
+      File.write("payload", Gem::Specification.find_by_name("std").version.to_s)
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp payload \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n")
+    RUBY
+    git("add", ".")
+    dependencies = [needed_gem("std", files: { "lib/std.rb" => "" })]
+    package = Gem::Package.new(platform_gem(dependencies:).build(File.join(@root, "built")))
+
+    assert_equal "0.1.0", read_file(package, compiled)
+  end
+
+  # ferro-rb_sys's extension imports std's DLL, which ferro-std's
+  # precompiled gem carries and ferro-rb_sys's doesn't.
+  def test_a_windows_extension_may_import_the_dlls_a_gem_it_needs_carries
+    extension_with("ferro_rb_sys_dylib.dll")
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll ferro_rb_sys_dylib.dll std-0123abcd.dll])
+    dependencies = [needed_gem("std", files: { "lib/std/4.1.0+5/std-0123abcd.dll" => "", "lib/std/4.0.0/other.dll" => "" })]
+    package = Gem::Package.new(platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, dependencies:)
+      .build(File.join(@root, "built")))
+
+    refute_includes package.spec.files, "lib/fixture/4.1.0+5/std-0123abcd.dll"
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:).build(File.join(@root, "built"))
+    end
+    assert_includes error.message, "imports std-0123abcd.dll, which neither"
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll other.dll])
+    error = assert_raises(PlatformGem::Failure) do
+      platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, dependencies:).build(File.join(@root, "built"))
+    end
+    assert_includes error.message, "imports other.dll, which neither"
   end
 
   # The documentation folder of a Rust toolchain, as rustc's component
@@ -894,6 +990,26 @@ class TestPlatformGem < Minitest::Test
 
     assert_includes @out.string, "✅ fixture-0.0.1-"
     assert_includes @out.string, "✅ fixture: native 7"
+  end
+
+  # ferro-rb_sys's precompiled gem depends on ferro-std's at an exact
+  # version, so its check installs that gem with it, and the smoke script
+  # loads both.
+  def test_a_precompiled_gem_installs_with_the_precompiled_gems_it_needs
+    loadable_extension
+    gemspec = File.read(File.join(@root, "fixture/fixture.gemspec"))
+    write("fixture/fixture.gemspec", gemspec.sub(/^end/, %(  spec.add_dependency "std", "= 0.1.0"\nend)))
+    git("add", ".")
+    target = self.target.with(smoke: %(require "std"\nrequire "fixture/fixture"\nputs "native \#{Fixture::NATIVE}, std \#{Std::PART}"\n))
+    built = local_gem
+    dependencies = [needed_gem("std", files: { "lib/std.rb" => "module Std; PART = 1; end\n" })]
+    PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, built, dependencies:)
+
+    assert_includes @out.string, "✅ fixture: native 7, std 1"
+    error = assert_raises(PackageCheck::Failure) do
+      PackageCheck.new(root: @root, gems: [target], out: @out).precompiled(target, built)
+    end
+    assert_includes error.message, "std"
   end
 
   def test_delivery_refuses_a_gem_that_lacks_the_extension_for_a_ruby_of_its_platform

@@ -288,6 +288,36 @@ checks"). A fault only a precompiled build shows then turns `trunk` red
 and holds back the release of that run, where a release made from a pushed
 tag would stop at the tag and use its version up.
 
+A gem that needs another (`FerroGem#needs`), as ferro-rb_sys needs
+ferro-std, requires it at its exact version ("A gem that depends on
+another gem"), so its precompiled gem installs only beside the other
+gem's precompiled gem, and the build checks the two together.
+`package:native` of such a gem builds the needed gem's precompiled gem
+first, from the same commit, as a Rake prerequisite. The build installs
+that gem with each Ruby before the Ruby compiles, as RubyGems installs a
+dependency before it compiles a gem, so ferro-rb_sys's `extconf.rb`
+finds ferro-std's toolchain there, and it lets a Windows extension
+import the DLLs that gem carries, as ferro-rb_sys's imports `std`'s.
+`package:deliver` installs it with the gem, from the folder the gem is
+in, and the smoke script loads both. A job builds all its gems in one
+rake, so a needed gem that the run lists too builds once. `choose_gems`
+lists each gem after the gems it needs, since whoever installs a gem's
+precompiled gem needs theirs too.
+
+Two other sources for the needed gem's precompiled gem lost:
+
+- **Its release on GitHub, downloaded.** That is the very file a user
+  installs beside the gem. But the build would need the network, a run
+  that releases both gems has no such file yet, and ferro-rb_sys could
+  have no precompiled build before ferro-std's first release.
+- **A build from the release tag of the version the gem requires.** It
+  would show a change to the needed gem since that release that its
+  CHANGELOG leaves out. But the gate's packaging check builds the two
+  from one commit, as Bundler does from the gem's release tag, the
+  install its README shows, and a run that releases both has no such tag
+  yet. So it would be a second way to build beside the first, for one
+  kind of fault.
+
 A platform whose runner and architecture a gate job already has builds
 in that job, after the gate, with the setup the gate did, so the run
 sets that runner up once; the gate's matrix lists such a job's platform

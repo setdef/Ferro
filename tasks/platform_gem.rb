@@ -178,9 +178,17 @@ class PlatformGem
   # [rust_doc] The documentation folder of the Rust toolchain that compiles,
   #   whose notices for Rust's standard library a gem that carries the
   #   library carries too (#add_rust_notices); +nil+ asks rustc for it.
+  # [dependencies] The precompiled gems, for this platform and these Rubies,
+  #   of the gems the gem needs (FerroGem#needs), as PlatformGem.needed finds
+  #   them: ferro-rb_sys's extension builds with ferro-std's toolchain and
+  #   imports the std that ferro-std's gem carries. Each Ruby's compile finds
+  #   them installed, as RubyGems installs a gem's dependencies before it
+  #   compiles the gem, and the extension may import the shared libraries
+  #   they carry (#verify_imports). None by default.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
-    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil,
+    dependencies: []
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -197,7 +205,29 @@ class PlatformGem
     @system_dir = system_dir
     @imports = imports
     @rust_doc = rust_doc
+    @dependencies = dependencies
     @beside = Hash.new { |hash, abi| hash[abi] = [] }
+  end
+
+  # The precompiled gems for +platform+ in +folder+ that the gem +spec+
+  # describes depends on at an exact version, and those they depend on in
+  # turn, each before the gems that depend on it: what RubyGems installs
+  # before the gem, and so what PlatformGem#build and
+  # PackageCheck#precompiled install with it. A Ferro gem requires each gem
+  # it needs at an exact version (docs/contributors/adr/008.md). A
+  # dependency on a range of versions, such as a source gem's on rb_sys, is
+  # left to RubyGems. Raises Failure when +folder+ lacks one.
+  def self.needed(spec, folder, platform)
+    spec.runtime_dependencies.select { |dependency| dependency.requirement.exact? }.flat_map do |dependency|
+      version = dependency.requirement.requirements.first.last
+      file = File.join(folder, "#{dependency.name}-#{version}-#{platform}.gem")
+      unless File.file?(file)
+        raise Failure, "#{spec.name} #{spec.version} depends on #{dependency.name} #{version}, and #{folder} holds no " \
+          "#{File.basename(file)}"
+      end
+
+      [*needed(Gem::Package.new(file).spec, folder, platform), file]
+    end.uniq
   end
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
@@ -613,7 +643,7 @@ class PlatformGem
     site = File.join(build, "site")
     make = ENV.fetch("MAKE", "make")
     @out.puts "Compiling the extension with Ruby #{ruby.version} (#{ruby.abi}), #{ruby.executable}"
-    env = cargo_target_for(ruby)
+    env = cargo_target_for(ruby).merge(install_dependencies(build, ruby))
     run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build, env:)
     run!(make, chdir: build, env:)
     run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build, env:)
@@ -624,8 +654,9 @@ class PlatformGem
     @beside[ruby.abi] = Dir.children(folder).sort.select do |name|
       name.match?(SHARED_LIBRARY) && name != File.basename(installed)
     end
+    provided = @beside[ruby.abi] + dependency_libraries(ruby.abi)
     [installed, *@beside[ruby.abi].map { |name| File.join(folder, name) }].each do |file|
-      verify_imports(file, ruby, @beside[ruby.abi])
+      verify_imports(file, ruby, provided)
     end
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))
     FileUtils.cp(installed, File.join(unpacked, compiled(ruby.abi)))
@@ -643,9 +674,10 @@ class PlatformGem
   # Windows provides the DLLs in its system folder, and the API sets, whose
   # names begin with "api-ms-win-" and which its loader maps to DLLs of its
   # own; the "ext-ms-" API sets are left out, since not every edition of
-  # Windows has them. Ruby provides its own DLL, Ruby#libruby. The gem
-  # provides the DLLs it carries beside the extension, +carried+, which are
-  # held to the same rule.
+  # Windows has them. Ruby provides its own DLL, Ruby#libruby. +carried+
+  # names the rest: the DLLs the gem carries beside the extension, which are
+  # held to the same rule, and those the precompiled gems it depends on
+  # carry, which their own builds held to it.
   private def verify_imports(file, ruby, carried = [])
     return unless platform.os == "mingw"
 
@@ -660,6 +692,32 @@ class PlatformGem
       "Windows (#{@system_dir}) nor Ruby (#{ruby.libruby}) provides, so it loads only on a computer that has them"
   rescue WindowsImports::Failure => e
     raise Failure, e.message
+  end
+
+  # Installs the precompiled gems the gem depends on (+dependencies+) with
+  # +ruby+, into a gem folder below +build+, and returns the environment in
+  # which extconf.rb finds them there, as RubyGems runs it with the gem
+  # folder it installs into; none when the gem depends on none. The list
+  # holds every gem they depend on in turn (PlatformGem.needed), so RubyGems
+  # looks for no other.
+  private def install_dependencies(build, ruby)
+    return {} if @dependencies.empty?
+
+    home = File.join(build, "dependencies")
+    run!(ruby.executable, "-S", "gem", "install", "--local", "--no-document", "--ignore-dependencies", "--install-dir", home,
+      *@dependencies.map { |file| File.expand_path(file) }, chdir: build)
+    { "GEM_HOME" => home, "GEM_PATH" => home }
+  end
+
+  # The names of the shared libraries that the precompiled gems the gem
+  # depends on carry beside their extensions for +abi+: ferro-std's carries
+  # std's.
+  private def dependency_libraries(abi)
+    @dependencies.flat_map do |file|
+      Gem::Package.new(file).spec.files.filter_map do |path|
+        File.basename(path) if File.basename(File.dirname(path)) == abi && path.match?(SHARED_LIBRARY)
+      end
+    end
   end
 
   # The environment that points a compile of +ruby+ at its own folder for

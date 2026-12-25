@@ -1,32 +1,35 @@
 #!/bin/sh
-# Builds a gem's precompiled Linux gem inside PyPA's manylinux_2_28 image
-# (AlmaLinux 8, glibc 2.28), so its extension runs on every glibc from 2.28
-# on, the floor of the Ruby runtimes Fledge builds
+# Builds gems' precompiled Linux gems inside PyPA's manylinux_2_28 image
+# (AlmaLinux 8, glibc 2.28), so their extensions run on every glibc from
+# 2.28 on, the floor of the Ruby runtimes Fledge builds
 # (docs/contributors/design/repository.md, "Builds").
 #
-#   .github/scripts/manylinux-gem.sh IMAGE GEM [TAG]
+#   .github/scripts/manylinux-gem.sh IMAGE GEMS [TAG]
 #
-# IMAGE is the image by digest, GEM a gem's short name (url), TAG a release
-# tag whose sources to build. Run it from the repository's root once mise
-# has installed the Ruby and Rust it pins. The image has neither, and both
-# run there as they are, since jdx/ruby's Ruby and Rust's toolchains are
-# built for glibc 2.17, so the container gets the checkout and the home
-# folder at their own paths, and the tools' folders first on its PATH. It
-# installs libclang and the headers the bundle compiles against from the
-# image's repositories, and the bundle into a folder of the container's,
-# where the gems' extensions compile against its glibc. It builds the
-# other Rubies tasks/precompiled_rubies.yml lists for the platform from
-# their source there too, into tmp/rubies, and the gem holds an extension
-# compiled with each. The gem lands in pkg/, as rake package:native puts
-# it, and the build fails if an extension needs a glibc symbol newer than
-# 2.28.
+# IMAGE is the image by digest, GEMS the short names of the gems to build,
+# separated by spaces ("std rb_sys"), and TAG a release tag whose sources
+# to build. One rake builds them all, so the precompiled gem of a gem that
+# a listed gem needs, which that gem's build builds first
+# (tasks/precompiled.rake), builds once. Run it from the repository's root
+# once mise has installed the Ruby and Rust it pins. The image has neither,
+# and both run there as they are, since jdx/ruby's Ruby and Rust's
+# toolchains are built for glibc 2.17, so the container gets the checkout
+# and the home folder at their own paths, and the tools' folders first on
+# its PATH. It installs libclang and the headers the bundle compiles
+# against from the image's repositories, and the bundle into a folder of
+# the container's, where the gems' extensions compile against its glibc.
+# It builds the other Rubies tasks/precompiled_rubies.yml lists for the
+# platform from their source there too, into tmp/rubies, and each gem
+# holds an extension compiled with each. The gems land in pkg/, as rake
+# package:native puts them, and the build fails if an extension in any gem
+# there needs a glibc symbol newer than 2.28.
 # CONTAINER names the container tool: docker, unless set (podman).
 set -eu
 
 floor=GLIBC_2.28
 
 if [ "${1:-}" = --inside ]; then
-  gem=$2
+  gems=$2
   tag=${3:-}
   # zlib-devel is for the Rubies tasks/precompiled_rubies.rb builds from
   # source, whose zlib RubyGems needs to install a gem, and perl-IPC-Cmd and
@@ -60,9 +63,12 @@ if [ "${1:-}" = --inside ]; then
   # against the image's glibc, into tmp/rubies.
   ruby tasks/precompiled_rubies.rb install
   bundle install --quiet
-  bundle exec rake "package:native:$gem[$tag]"
-  bundle exec rake "package:deliver:$gem"
-  for package in pkg/ferro-"$gem"-*-linux-gnu.gem; do
+  set --
+  for gem in $gems; do
+    set -- "$@" "package:native:$gem[$tag]" "package:deliver:$gem"
+  done
+  bundle exec rake "$@"
+  for package in pkg/ferro-*-linux-gnu.gem; do
     work=$(mktemp -d)
     tar -xOf "$package" data.tar.gz | tar -xzf - -C "$work"
     newest=$(find "$work" -name '*.so' -exec objdump -T {} + | grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -n 1)
@@ -82,7 +88,7 @@ if [ "${1:-}" = --inside ]; then
 fi
 
 image=$1
-gem=$2
+gems=$2
 tag=${3:-}
 tools_path=$(mise bin-paths ruby rust | paste -sd: -)
 # Rust's proxies find their toolchain through these, as mise sets them.
@@ -101,4 +107,4 @@ mkdir -p tmp
 exec "${CONTAINER:-docker}" run --rm \
   --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \
   --env HOME="$HOME" --env TOOLS_PATH="$tools_path" --env FERRO_CARGO_TARGET "$@" \
-  "$image" sh "$PWD/.github/scripts/manylinux-gem.sh" --inside "$gem" "$tag"
+  "$image" sh "$PWD/.github/scripts/manylinux-gem.sh" --inside "$gems" "$tag"

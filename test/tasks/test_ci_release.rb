@@ -171,8 +171,36 @@ class TestCiRelease < Minitest::Test
   end
 
   def test_a_tag_of_each_gem_with_a_precompiled_build_builds_that_gem_alone
-    %w[std url usage_lib kdl dirs].each do |short_name|
+    %w[std rb_sys url usage_lib kdl dirs].each do |short_name|
       assert_equal short_name, choose_gems("tag", "ferro-#{short_name}/v0.1.0")
+    end
+  end
+
+  # A gem's precompiled gem installs only beside the precompiled gems of
+  # the gems it needs, so each of those has a precompiled build too, and
+  # comes first in the list, which a run builds in its order.
+  def test_each_gem_with_a_precompiled_build_comes_after_the_gems_it_needs
+    listed = choose_gems("branch", "trunk", built: FERRO_GEMS.map(&:short_name).join(" ")).split
+
+    listed.each do |short_name|
+      FERRO_GEMS.find { |candidate| candidate.short_name == short_name }.needs.each do |needed|
+        assert_includes listed, needed, "#{short_name} has a precompiled build, and #{needed}, which it needs, has none"
+        assert_operator listed.index(needed), :<, listed.index(short_name), "#{needed} comes after #{short_name}, which needs it"
+      end
+    end
+  end
+
+  # Each build step runs one rake for every gem the job builds, so a gem
+  # that several of them need, which each one's build builds first, builds
+  # once.
+  def test_each_job_builds_its_gems_in_one_rake
+    steps = %w[gate precompiled].flat_map { |name| @jobs.fetch(name).fetch("steps") }
+    builds = steps.select { |step| step.fetch("run", "").match?(/package:native|manylinux-gem\.sh/) }
+
+    assert_equal 4, builds.size
+    builds.each do |step|
+      assert_equal 1, step.fetch("run").scan(/bundle exec rake|manylinux-gem\.sh/).size, step.fetch("name")
+      refute_match(/for gem in \$GEMS; do\s*\n/, step.fetch("run"), step.fetch("name"))
     end
   end
 

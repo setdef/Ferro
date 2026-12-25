@@ -314,9 +314,11 @@ class PackageCheck
   # then, with each Ruby in +rubies+, installs it into an empty GEM_HOME
   # with no directory holding cargo or rustc on PATH, failing if RubyGems
   # built anything, and runs the smoke script against the installed gem.
-  # Its runtime dependencies must already be in each Ruby's own gem
-  # directory: no Ferro gem has any once rb_sys is dropped.
-  def precompiled(gem, package, rubies: [Gem.ruby], abis: nil)
+  # The precompiled gems in +dependencies+, those of the gems it needs, as
+  # PlatformGem.needed finds them, install with it, as RubyGems installs a
+  # gem's dependencies; any other runtime dependency must already be in each
+  # Ruby's own gem directory.
+  def precompiled(gem, package, rubies: [Gem.ruby], abis: nil, dependencies: [])
     Dir.mktmpdir("ferro-package") do |work|
       spec = Gem::Package.new(package).spec
       verify_precompiled(gem, spec, abis)
@@ -326,7 +328,7 @@ class PackageCheck
         env = isolated_env(home, ruby)
         @out.puts "Installing #{File.basename(package)} with #{ruby}, with no Rust toolchain on PATH..."
         output = run!(env.merge("PATH" => self.class.path_without_rust), ruby, "-S", "gem", "install", "--local",
-          "--no-document", File.expand_path(package), chdir: work)
+          "--no-document", *dependencies.map { |file| File.expand_path(file) }, File.expand_path(package), chdir: work)
         if output.include?("Building native extensions")
           raise Failure, "#{File.basename(package)} built an extension as it installed:\n#{output}"
         end
