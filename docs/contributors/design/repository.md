@@ -154,7 +154,7 @@ workspace into the names of its symbols, and a type that magnus wraps in a
 library gives the library crate symbols of its own
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../gems/percent_encoding/docs/contributors/design.md),
 "Wrapped types"). With one rule for every library, a wrapped type added to
-a library later moves no dependent's copy. Each workspace excludes its
+a library later doesn't move any dependent's copy. Each workspace excludes its
 copies, so Clippy checks a library crate in the gem that owns it.
 
 The dependent's README installs both gems from the dependent's own

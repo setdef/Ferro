@@ -29,8 +29,9 @@ the reasons ferro-rb_sys's design document gives for the same pair
 so it is in the process before any other Ferro gem's extension that uses
 it.
 
-The linker records the library only where the extension refers to one of
-its symbols. The crate's functions are marked `#[inline]`, so a call to one
+On Linux and Windows the linker records the library only where the
+extension refers to one of its symbols, where macOS's records it either
+way (#508). The crate's functions are marked `#[inline]`, so a call to one
 compiles a copy into the extension. `PercentEncode`'s `Iterator::next` and
 `Display` are neither generic nor marked `#[inline]` (`src/lib.rs:147-191`,
 at 2.3.2), so they are compiled into the library alone, and the

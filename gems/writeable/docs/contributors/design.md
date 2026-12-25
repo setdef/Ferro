@@ -27,13 +27,14 @@ document gives for the same pair
 so it is in the process before any other Ferro gem's extension that uses
 it.
 
-The linker records the library only where the extension refers to one of
-its symbols, and the extension doesn't bind any item of writeable yet, so
-it refers to `writeable_length_hint` of `Writeable for i128`, which is
-neither generic nor marked `#[inline]` (`src/impls.rs`, at 0.6.4) and so
-is compiled into the library. Much of the rest of the crate is generic or
+On Linux and Windows the linker records the library only where the
+extension refers to one of its symbols, where macOS's records it either
+way (#508). The extension doesn't bind any item of writeable yet, so it
+refers to `writeable_length_hint` of `Writeable for i128`, which is neither
+generic nor marked `#[inline]` (`src/impls.rs`, at 0.6.4) and so is
+compiled into the library. Much of the rest of the crate is generic or
 marked `#[inline]`, and a reference to such a function compiles a copy into
-the extension and leaves the library out.
+the extension, which on those two systems leaves the library out.
 
 ## Reaching Ruby
 

@@ -25,10 +25,11 @@ document gives for the same pair
 so it is in the process before any other Ferro gem's extension that uses
 it.
 
-The linker records the library only where the extension refers to one of
-its symbols, and the extension doesn't bind any item of bytes yet, so it
-refers to `BytesMut::zeroed`, which is neither generic nor marked
-`#[inline]` and so is compiled into the library alone.
+On Linux and Windows the linker records the library only where the
+extension refers to one of its symbols, where macOS's records it either
+way (#508). The extension doesn't bind any item of bytes yet, so it refers
+to `BytesMut::zeroed`, which is neither generic nor marked `#[inline]` and
+so is compiled into the library alone.
 
 ## Reaching Ruby
 

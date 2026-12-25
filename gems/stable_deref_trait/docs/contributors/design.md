@@ -110,7 +110,7 @@ its extension takes stable_deref_trait from it. Such a gem:
 
 Neither the library nor the crate has a symbol whose name Cargo's hash of
 that path would change. The path is the one every library crate takes, so
-that a symbol added to the library later moves no dependent's copy
+that a symbol added to the library later doesn't move any dependent's copy
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "A gem that depends on another gem").
 `test/fixtures/dependent` stands for such a gem.
