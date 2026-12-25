@@ -43,8 +43,9 @@ does ([#306](https://github.com/setdef/Ferro/issues/306)).
   heap container (`Vec`, `Box`, `HashMap`, and the others in
   `RubyObjectsOnHeap::CONTAINERS`) whose written-out type arguments name a
   magnus type that holds a Ruby object. Clippy has no rule for a type
-  argument. The set of magnus types comes from the gem's own vendored magnus,
-  since each gem that links magnus carries a patched copy: every type that
+  argument. The set of magnus types comes from the patched magnus the gem's
+  `Cargo.toml` takes, its own copy or, for a gem that uses ferro-magnus's
+  library, the copy of ferro-magnus's: every type that
   implements `ReprValue`, less the immediates, and a short list of other
   types that hold a Ruby object. A name counts only when the file imports
   it from magnus, since `Time`, `Mutex`, and `Error` are other crates' too.

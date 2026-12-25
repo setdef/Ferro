@@ -89,7 +89,7 @@ module RubyObjectsOnHeap
   PATH = /(?:::)?[A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*/
 
   # The magnus types that hold a Ruby object, from the magnus source in
-  # +source+ (a gem's <tt>vendor/magnus_<name>/src</tt>): every type that
+  # +source+ (a gem's magnus_source): every type that
   # implements +ReprValue+ (a Ruby value that is no immediate) and HOLDERS.
   # Raises when the source lacks a HOLDER, so a magnus that renames one is
   # noticed instead of leaving it unchecked.
@@ -136,9 +136,22 @@ module RubyObjectsOnHeap
   def self.gem_violations(gem)
     return [] unless takes_magnus?(gem.dir)
 
-    types = types(File.join(gem.dir, "vendor", "magnus_#{gem.short_name}", "src"))
+    types = types(magnus_source(gem.dir))
     Dir.glob(File.join(gem.dir, "ext", "**", "*.rs")).reject { |file| file.include?("/target/") }
       .flat_map { |file| violations(file, File.read(file), types) }
+  end
+
+  # The source of the magnus that Cargo builds the gem in +dir+ with: the
+  # folder its Cargo.toml patches magnus to, its own
+  # <tt>vendor/magnus_<name></tt>, or <tt>vendor/magnus_magnus</tt>, the
+  # copy of ferro-magnus's, for a gem that uses ferro-magnus's library
+  # (gems/magnus/docs/contributors/design.md, "magnus's path").
+  def self.magnus_source(dir)
+    manifest = File.join(dir, "Cargo.toml")
+    path = File.read(manifest)[/^\[patch\.crates-io\]\n(?:.*\n)*?magnus = \{ path = "([^"]+)" \}$/, 1]
+    raise "#{manifest} patches no magnus" unless path
+
+    File.join(dir, path, "src")
   end
 
   # Whether the gem in +dir+ locks magnus in its Cargo.lock.

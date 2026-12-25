@@ -179,9 +179,9 @@ class TestRubyObjectsOnHeap < Minitest::Test
     assert_equal ["x.rs:2: Box<dyn Fn(u8) -> Value> holds Value"], violations(source)
   end
 
-  def test_a_gems_violations_read_its_extension_against_its_own_magnus
+  def test_a_gems_violations_read_its_extension_against_the_magnus_its_workspace_patches
     Dir.mktmpdir do |root|
-      magnus = File.join(root, "gems/x/vendor/magnus_x/src")
+      magnus = File.join(root, "gems/x/vendor/magnus_magnus/src")
       source = File.join(root, "gems/x/ext/ferro_x/src")
       FileUtils.mkdir_p([magnus, source, File.join(root, "gems/x/ext/ferro_x/target/debug")])
       File.write(File.join(magnus, "lib.rs"), "impl ReprValue for RString {}\n#{RubyObjectsOnHeap::HOLDERS.map { |n| "pub struct #{n};\n" }.join}")
@@ -189,6 +189,7 @@ class TestRubyObjectsOnHeap < Minitest::Test
       File.write(File.join(source, "ok.rs"), "fn f(a: Vec<u8>) {}\n")
       File.write(File.join(root, "gems/x/ext/ferro_x/target/debug/build.rs"), "use magnus::RString;\nfn f(a: Vec<RString>) {}\n")
       File.write(File.join(root, "gems/x/Cargo.lock"), %([[package]]\nname = "magnus"\nversion = "0.9.4"\n))
+      File.write(File.join(root, "gems/x/Cargo.toml"), %([patch.crates-io]\nmagnus = { path = "vendor/magnus_magnus" }\n))
       gem = Struct.new(:dir, :short_name).new(File.join(root, "gems/x"), "x")
 
       assert_equal ["#{source}/lib.rs:2: Vec<RString> holds RString"], RubyObjectsOnHeap.gem_violations(gem)
@@ -216,7 +217,7 @@ class TestRubyObjectsOnHeap < Minitest::Test
         next
       end
 
-      types = RubyObjectsOnHeap.types(File.join(ROOT, "gems", name, "vendor", "magnus_#{name}", "src"))
+      types = RubyObjectsOnHeap.types(RubyObjectsOnHeap.magnus_source(File.join(ROOT, "gems", name)))
 
       files.each do |file|
         source = File.read(File.join(ROOT, file))
