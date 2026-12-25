@@ -268,6 +268,27 @@ packages:
         below: 'remote: gems/bytes'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/rb_sys/README.rdoc
+        before: 'releases/tag/ferro-rb_sys/v'
+        after: ']'
+      - path: gems/rb_sys/README.rdoc
+        before: 'sha256sum ferro-rb_sys-'
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/rb_sys/README.rdoc
+        before: 'sha256sum ferro-rb_sys-'
+        after: '-aarch64-linux-gnu.gem'
+      - path: gems/rb_sys/README.rdoc
+        before: 'shasum -a 256 ferro-rb_sys-'
+        after: '-arm64-darwin.gem'
+      - path: gems/rb_sys/README.rdoc
+        before: 'certutil -hashfile ferro-rb_sys-'
+        after: '-x64-mingw-ucrt.gem SHA256'
+      - path: gems/rb_sys/README.rdoc
+        before: "runtime_dependencies' ferro-rb_sys-"
+        after: '-x86_64-linux-gnu.gem'
+      - path: gems/rb_sys/README.rdoc
+        before: 'gem install --local ./ferro-rb_sys-'
+        after: '-x86_64-linux-gnu.gem'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:

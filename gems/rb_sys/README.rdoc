@@ -60,20 +60,38 @@ ferro-std's copy of Rust's standard library are in the process.
 
 == Compatibility
 
-ferro-rb_sys needs Ruby 4.0 or newer, on Linux, macOS, and Windows on
-x64. It installs from source, and this is what the install needs:
+ferro-rb_sys needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds an extension for Ruby 4.0 and one for a build of
+Ruby 4.1, each with rb-sys's shared library beside it, and installs with
+ferro-std's precompiled gem for the same system. This is what each way
+of installing needs:
 
-  System          Also needs
-  --------------  ---------------------------------------------------------------
-  Linux, macOS    rustc 1.100.1, and libclang
-  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
-                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
-                  and libclang
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                      Linux, macOS                                         rustc 1.100.1, libclang
+  From source      4.0 or newer                      Windows on x64                                       rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                          with the standard library of
+                                                                                                          x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                          20261202; libclang
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   ferro-std's precompiled gem
+                                                     macOS on arm64
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              ferro-std's precompiled gem
+                   Ruby 4.1.0-preview2
+                   (outfit-rb/builds 0.5.0)
 
-The install stops with an error for any rustc but 1.100.1, before it
-builds anything: every Ferro gem is built with that one release, since a
-Rust library built by one release of rustc can't be used by code another
-release built.
+An install from source stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be used
+by code another release built.
+
+RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
+of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
+of Ruby's master that the gem doesn't hold an extension for, <tt>require
+"ferro/rb_sys"</tt> raises +LoadError+, which says to install from
+source. Every other Ruby installs from source.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source, which needs what the table's "From source" rows list.
 
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
@@ -92,9 +110,14 @@ collection, with or without any gem loaded. Ruby bug
 == Installation
 
 ferro-rb_sys is not on RubyGems.org, so <tt>gem install ferro-rb_sys</tt>
-does not find it. Bundler installs it from its release tag on GitHub,
-and the ferro-std it runs on from the same tag, which holds the
-ferro-std that release was made with.
+does not find it. Install it in one of two ways: from source with
+Bundler, or as a precompiled gem from its release on GitHub.
+
+=== From source, with Bundler
+
+Bundler installs ferro-rb_sys from its release tag on GitHub, and the
+ferro-std it runs on from the same tag, which holds the ferro-std that
+release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -156,6 +179,86 @@ With <tt>submodules: true</tt>, Bundler also checks out the repository's
 submodules, which ferro-std's build takes a Rust library from; ferro-std's
 README says which. Without it, <tt>bundle install</tt> stops, saying the
 Gemfile line needs <tt>submodules: true</tt>.
+
+=== A precompiled gem
+
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. It depends on ferro-std's precompiled gem for the
+same system, at one exact version, so you download two files into one
+folder.
+
+Download ferro-rb_sys's file for your system from the
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rb_sys/v0.1.0]
+on GitHub, and check its SHA-256 against the one the release notes list.
+On Linux on x86_64:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  sha256sum ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+
+On Linux on arm64:
+
+  sha256sum ferro-rb_sys-0.1.0-aarch64-linux-gnu.gem
+
+On macOS:
+
+  shasum -a 256 ferro-rb_sys-0.1.0-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
+  certutil -hashfile ferro-rb_sys-0.1.0-x64-mingw-ucrt.gem SHA256
+
+Then print the version of ferro-std it depends on, in bash, zsh, or
+PowerShell, here for Linux on x86_64:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+It prints one line: +ferro-std+ and, in parentheses, the version.
+Download ferro-std's precompiled gem of that version for the same system
+into the same folder, from that release of ferro-std on the
+{releases page}[https://github.com/setdef/Ferro/releases], and check its
+SHA-256 as "A precompiled gem" in
+{ferro-std's README}[https://github.com/setdef/Ferro/tree/trunk/gems/std]
+says. Then, in that folder, install ferro-rb_sys's file. With
+<tt>--local</tt>, RubyGems installs the ferro-std it depends on from the
+folder too, without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ./ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put both files in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-rb_sys to the Gemfile,
+and run <tt>bundle install --local</tt>, which installs both from that
+folder without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-rb_sys"
+
+--
+SPDX-SnippetEnd
+++
 
 == Usage
 
@@ -328,7 +431,11 @@ cover the folder:
 
 When you install from source, Cargo downloads the crates the extension
 is built from, each under its license, and the build links rb-sys into
-the shared library the gem carries.
+the shared library the gem carries. A precompiled gem carries that
+library, and lists each crate in it and in the extension, with its
+license and copyright notices, in <tt>LICENSE-DEPENDENCIES.md</tt>.
+Rust's standard library comes with ferro-std's precompiled gem, with
+Rust's notices for it.
 
 == How ferro-rb_sys is made
 

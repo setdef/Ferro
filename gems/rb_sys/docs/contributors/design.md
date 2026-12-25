@@ -218,12 +218,24 @@ gem, and its design document records the other ways that lost
 ([`gems/bytes/docs/contributors/design.md`](../../../bytes/docs/contributors/design.md),
 "Reaching Ruby").
 
+## Precompiled gems
+
+A precompiled gem carries rb-sys's library beside the extension of each
+Ruby ABI it holds, where the build's `make install` put it, as
+ferro-std's carries `std`'s. It carries no `std`: it depends on
+ferro-std's precompiled gem at its exact version, and runs on the `std`
+that gem carries, so the build compiles it with ferro-std's precompiled
+gem installed and checks the two together
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"Precompiled gems"). ferro-std's precompiled gem carries Rust's notices
+for `std`, and this gem's `LICENSE-DEPENDENCIES.md` lists the crates its
+extension and library link.
+
 ## What it doesn't do
 
 - It doesn't bind any item of rb-sys yet, so `Ferro::RbSys::Native` is
   empty.
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
-- It has no precompiled gem yet; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
