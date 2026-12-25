@@ -323,7 +323,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   def package_target
     PackageCheck::Target.new(name:, dir:, packaged:, generated: patched_crates.map { |folder| "#{folder}/**/*" }, crate:,
       extension:, smoke:, reuse: true,
-      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" }, rbs_libraries:)
+      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
   end
 
   # The platform the compiled extension was built for, read from the

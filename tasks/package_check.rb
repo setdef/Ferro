@@ -18,7 +18,8 @@ require "tmpdir"
 # gem with gem build, then proves the package on its own: its files, its
 # Cargo workspace and lockfile, and a smoke script that loads it in a fresh
 # process that sees only the gem and the gems it declares. RBS also loads
-# every signature the package ships, as a user's Steep or rbs does.
+# every signature the package ships, by the gem's name alone, as a user's
+# <tt>rbs -r</tt> does.
 #
 # Fast mode (the default gate) unpacks each gem and loads it with the
 # native extension the repository already compiled, or, for a gem whose
@@ -57,14 +58,11 @@ class PackageCheck
   #   arguments that choose it; full mode installs the gem once more with
   #   each, and the smoke script sees the label in FERRO_OPTIONS. None by
   #   default.
-  # [rbs_libraries] The standard libraries whose types the gem's signatures
-  #   name. None by default.
   class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild,
-    :option_sets, :rbs_libraries)
+    :option_sets)
     # Creates the description, copying the repository's extension unless
-    # +rebuild+ is given, and with no option sets or standard libraries
-    # unless given.
-    def initialize(rebuild: false, option_sets: {}, rbs_libraries: [], **fields)
+    # +rebuild+ is given, and with no option sets unless given.
+    def initialize(rebuild: false, option_sets: {}, **fields)
       super
     end
 
@@ -177,7 +175,7 @@ class PackageCheck
         verify_files(gem, unpacked[gem.name])
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_licensing(gem, unpacked[gem.name])
-        verify_signatures(gem, dependency_closure(gem.name, specs), unpacked)
+        verify_signatures(gem, specs, unpacked, work)
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
       end
       env = isolated_env(File.join(work, "gems"))
@@ -239,7 +237,7 @@ class PackageCheck
       unpacked = packages.transform_values { |package| unpack(package, work) }
       @gems.each do |gem|
         verify_files(gem, unpacked[gem.name])
-        verify_signatures(gem, dependency_closure(gem.name, specs), unpacked)
+        verify_signatures(gem, specs, unpacked, work)
       end
       env = isolated_env(home).merge(OPTIONS => nil)
       install_dependencies(@gems.flat_map { |gem| dependency_closure(gem.name, specs) }.uniq, home, env, work)
@@ -573,19 +571,37 @@ class PackageCheck
       "#{requirement}; run cargo update -p rb-sys --precise <a version that satisfies both>"
   end
 
-  # Validates the whole sig/ of the unpacked gem, with those of the gems in
-  # +closure+, whose types its signatures may name. The repository's RBS
-  # checks leave out the files the build at hand lacks
-  # (FerroGem#sig_inputs), but a package ships them all, and a user's RBS
-  # reads them all. A gem with no sig/ has nothing to load.
-  private def verify_signatures(gem, closure, unpacked)
-    signed = @gems.select { |each| closure.include?(each.name) && Dir.exist?(File.join(unpacked[each.name], "sig")) }
-    return unless signed.include?(gem)
+  # Loads the unpacked gem's signatures as a user does, with <tt>rbs -r</tt>
+  # and the gem's name, in a GEM_HOME that holds the gem and the gems it
+  # declares. RBS then reads the whole sig/ the package ships, and beyond it
+  # only the libraries and gems that a sig/manifest.yaml lists. The
+  # repository's RBS checks can't show what that leaves out: they name the
+  # libraries themselves, and skip the files the build at hand lacks
+  # (FerroGem#sig_inputs). A gem with no sig/ has nothing to load.
+  private def verify_signatures(gem, specs, unpacked, work)
+    return unless Dir.exist?(File.join(unpacked[gem.name], "sig"))
 
-    libraries = signed.flat_map(&:rbs_libraries).uniq.flat_map { |library| ["-r", library] }
-    folders = signed.flat_map { |each| ["-I", File.join(unpacked[each.name], "sig")] }
-    run!({}, Gem.ruby, "-S", "rbs", *libraries, *folders, "validate", chdir: unpacked[gem.name])
+    home = File.join(work, "signatures", gem.name)
+    dependency_closure(gem.name, specs).each do |name|
+      install_signatures(specs[name], unpacked[name], home) if unpacked[name]
+    end
+    env = UNBUNDLED.merge("GEM_HOME" => home, "GEM_PATH" => [home, *Gem.path].join(File::PATH_SEPARATOR))
+    locked = Gem::Specification.find_by_name("rbs").version
+    run!(env, Gem.ruby, "-S", "rbs", "_#{locked}_", "-r", gem.name, "validate", chdir: unpacked[gem.name])
     out.puts "✅ #{gem.name}: RBS loads every signature the package ships"
+  end
+
+  # Puts the unpacked gem's sig/ where <tt>rbs -r</tt> finds an installed
+  # gem's: in +home+, with a specification that has no extension to build,
+  # since RubyGems passes over a gem whose extension is missing.
+  private def install_signatures(spec, dir, home)
+    installed = File.join(home, "gems", spec.full_name)
+    FileUtils.mkdir_p([installed, File.join(home, "specifications")])
+    signatures = File.join(dir, "sig")
+    FileUtils.cp_r(signatures, installed) if Dir.exist?(signatures)
+    unbuilt = spec.dup
+    unbuilt.extensions = []
+    File.write(File.join(home, "specifications", "#{spec.full_name}.gemspec"), unbuilt.to_ruby_for_cache)
   end
 
   # Copies the repository's compiled extension into the package, with the

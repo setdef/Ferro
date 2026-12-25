@@ -67,15 +67,33 @@ class TestPackageCheck < Minitest::Test
   end
 
   private def target(name: "fixture", smoke: %(require "fixture"\nputs Fixture::PART\n), packaged: ["lib"],
-    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false, option_sets: {}, rbs_libraries: []
+    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false, option_sets: {}
   )
     PackageCheck::Target.new(name:, dir: name, packaged:, generated:, crate:, extension:, smoke:, reuse:, rebuild:,
-      option_sets:, rbs_libraries:)
+      option_sets:)
   end
 
   private def signed(name, signatures, dependencies: [])
     signatures.each { |file, rbs| write("#{name}/sig/#{file}", rbs) }
     write("#{name}/#{name}.gemspec", gemspec(name, dependencies:, extra: signatures.keys.map { |file| "sig/#{file}" }))
+  end
+
+  NAMES_NEEDED = "module Fixture\n  def self.needed: () -> singleton(Needed)\nend\n"
+
+  # A gem +needed+, whose signatures name IPAddr, and the fixture gem, which
+  # declares it and ships +signatures+.
+  private def signed_needing_gem(signatures)
+    write("needed/lib/needed.rb", "module Needed; end\n")
+    signed("needed", {
+      "needed.rbs" => "module Needed\n  def self.address: () -> IPAddr\nend\n",
+      "manifest.yaml" => "dependencies:\n  - name: ipaddr\n",
+    })
+    signed("fixture", signatures, dependencies: ["needed"])
+    git("add", ".")
+  end
+
+  private def needed_and_fixture
+    [target(name: "needed", packaged: %w[lib sig], smoke: %(require "needed"\nputs "needed"\n)), target(packaged: %w[lib sig])]
   end
 
   private def check(*gems, env: {})
@@ -282,17 +300,32 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "duplicated definitions"
   end
 
-  def test_a_package_s_signatures_load_with_those_and_the_libraries_of_the_gems_it_declares
-    write("needed/lib/needed.rb", "module Needed; end\n")
-    signed("needed", { "needed.rbs" => "module Needed\n  def self.address: () -> IPAddr\nend\n" })
-    signed("fixture", { "fixture.rbs" => "module Fixture\n  def self.needed: () -> singleton(Needed)\nend\n" },
-      dependencies: ["needed"])
+  # A user's <tt>rbs -r</tt> names the gem alone, so RBS loads only the
+  # libraries and gems that the package's sig/manifest.yaml lists.
+  def test_a_package_whose_signatures_name_an_unlisted_library_fails
+    signed("fixture", { "fixture.rbs" => "module Fixture\n  def self.address: () -> IPAddr\nend\n" })
     git("add", ".")
 
-    check(target(name: "needed", packaged: %w[lib sig], smoke: %(require "needed"\nputs "needed"\n), rbs_libraries: ["ipaddr"]),
-      target(packaged: %w[lib sig]))
+    error = assert_raises(PackageCheck::Failure) { check(target(packaged: %w[lib sig])) }
+
+    assert_includes error.message, "Could not find ::IPAddr"
+  end
+
+  def test_a_package_s_signatures_load_with_what_its_manifest_and_those_of_its_gems_list
+    signed_needing_gem("fixture.rbs" => NAMES_NEEDED, "manifest.yaml" => "dependencies:\n  - name: needed\n")
+
+    check(*needed_and_fixture)
 
     assert_includes @out.string, "✅ fixture: RBS loads every signature the package ships"
+  end
+
+  # RBS does not follow a gemspec's dependencies when it loads a gem.
+  def test_a_package_whose_manifest_leaves_out_a_gem_its_signatures_name_fails
+    signed_needing_gem("fixture.rbs" => NAMES_NEEDED)
+
+    error = assert_raises(PackageCheck::Failure) { check(*needed_and_fixture) }
+
+    assert_includes error.message, "Could not find ::Needed"
   end
 
   def test_a_failing_smoke_script_fails

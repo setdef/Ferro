@@ -20,6 +20,7 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ### Fixed
 
+- `rbs -r ferro-url validate` loads the gem's signatures, where it stopped with `RBS::NoTypeFoundError` unless you added `-r ipaddr -r socket`.
 - On Windows with Ruby 4.0, a `FormUrlencoded::Serializer` appends a tail that makes its String target exactly `2**31 - 1` bytes, the longest there, where it raised `ArgumentError`, "string sizes too big". Only an append that would make the target `2**31` bytes or more raises it.
 - `Url#max` and `Url#min` answer for a `Url` of any class, as `Ord::max` and `Ord::min` do, where they raised `TypeError` when the receiver was an instance of a subclass of `Url` and the argument was a plain `Url` or an instance of another subclass. An argument that is not a `Url` still raises `TypeError`.
 
