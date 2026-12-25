@@ -145,9 +145,9 @@ class PrecompiledRubies
   end
 
   # The file +url+ names, in +dir+, downloaded unless a copy with +sha256+
-  # is there, and checked against +sha256+, which the file +pinned_in+
+  # is there, and checked against +sha256+, which tasks/precompiled_rubies.yml
   # pins.
-  def self.download(url, sha256, dir, out: $stdout, pinned_in: "tasks/precompiled_rubies.yml")
+  def self.download(url, sha256, dir, out: $stdout)
     file = File.join(dir, File.basename(URI(url).path))
     return file if File.file?(file) && Digest::SHA256.file(file).hexdigest == sha256
 
@@ -157,7 +157,7 @@ class PrecompiledRubies
     actual = Digest::SHA256.file("#{file}.part").hexdigest
     unless actual == sha256
       FileUtils.rm_f("#{file}.part")
-      raise Failure, "#{url} has SHA-256 #{actual}, not the #{sha256} #{pinned_in} pins"
+      raise Failure, "#{url} has SHA-256 #{actual}, not the #{sha256} tasks/precompiled_rubies.yml pins"
     end
     File.rename("#{file}.part", file)
     out.puts "Checked #{File.basename(file)} against its SHA-256"

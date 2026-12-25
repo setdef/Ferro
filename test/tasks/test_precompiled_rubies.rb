@@ -182,18 +182,6 @@ class TestPrecompiledRubies < Minitest::Test
     end
   end
 
-  # tasks/windows_ruby.rb downloads through it too, and its pins are in
-  # another file.
-  def test_a_refused_download_names_the_file_that_pins_it_where_it_is_told
-    serving("a changed tarball") do |url|
-      error = assert_raises(PrecompiledRubies::Failure) do
-        capture_io { PrecompiledRubies.download(url, "0" * 64, @dir, out: @out, pinned_in: "tasks/other.yml") }
-      end
-
-      assert_match "#{'0' * 64} tasks/other.yml pins", error.message
-    end
-  end
-
   def test_a_download_already_there_is_not_fetched_again
     File.write(File.join(@dir, "ruby-0.0.0.tar.gz"), "kept")
 
