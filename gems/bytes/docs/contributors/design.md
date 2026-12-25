@@ -26,9 +26,9 @@ so it is in the process before any other Ferro gem's extension that uses
 it.
 
 The linker records the library only where the extension refers to one of
-its symbols, and the extension binds no item of bytes, so it refers to
-`BytesMut::zeroed`, which is neither generic nor marked `#[inline]` and
-so is compiled into the library alone.
+its symbols, and the extension doesn't bind any item of bytes yet, so it
+refers to `BytesMut::zeroed`, which is neither generic nor marked
+`#[inline]` and so is compiled into the library alone.
 
 ## Reaching Ruby
 
@@ -36,7 +36,7 @@ The bytes crate doesn't use rb-sys, but the extension calls Ruby's C API
 to define its modules, and it does so through ferro-rb_sys's shared
 library, as ferro-rb_sys's extension does. Cargo compiles against a
 crate's source, so `extconf.rb` copies ferro-rb_sys's library crate into
-`vendor/ferro_rb_sys_dylib`, where `ext/ferro_bytes/Cargo.toml` names it,
+`vendor/ferro_rb_sys_dylib`, the path `ext/ferro_bytes/Cargo.toml` gives,
 with that gem's `FerroRbSysLibraryCrate`, from the ferro-rb_sys that
 `needs.yml` lists. ferro-rb_sys's design document says how the copy works
 ("A gem that uses ferro-rb_sys"). In the repository the Rakefile writes it

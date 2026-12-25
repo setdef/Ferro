@@ -211,7 +211,7 @@ Cargo compiles such a gem against the dylib crate's source, which this
 gem ships in `ext/ferro_rb_sys_dylib`. The gem's `extconf.rb` copies it
 into the gem's `vendor/ferro_rb_sys_dylib` with `FerroRbSysLibraryCrate`,
 from `library_crate.rb` in this gem, found beside it in a checkout or else
-installed, so the gem's `Cargo.toml` names one path in both. The copy
+installed, so the gem's `Cargo.toml` gives one path for both. The copy
 keeps each file's time and is left alone while it matches, so that Cargo
 compiles it again only when it changes. ferro-bytes is the first such
 gem, and its design document records the other ways that lost
