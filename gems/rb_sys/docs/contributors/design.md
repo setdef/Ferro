@@ -209,6 +209,27 @@ all as Ruby loads the extension, and a missing one raises `LoadError`.
 Each was checked with a fixture that asked rb-sys for one feature more
 than the library has.
 
+A Ruby that isn't a release also has to find rb-sys's `ruby_abi_version`
+through such a gem's extension ("How the libraries are linked"). The
+function is in the library, so what the extension needs differs by
+system:
+
+- Linux: the extension has to depend on the library, directly or through
+  a library that depends on it, as ferro-magnus's library of magnus does.
+  rustc links with `--as-needed`, so the linker records a library as one
+  of the extension's dependencies only where the extension refers to a
+  symbol that the library defines, such as `rb_sys::ruby_abi_version`. A
+  call into Ruby's C API through rb-sys's declarations doesn't count,
+  since Ruby defines those functions. An extension whose only calls are
+  such ones compiles, and Ruby refuses it with `undefined symbol:
+  ruby_abi_version`.
+- macOS: the `use` of the crate is enough. The linker records the library
+  even where the extension refers to none of its symbols, and Ruby finds
+  the function in it.
+- Windows: the extension needs nothing for this, since Ruby doesn't look
+  the function up there (Ruby 4.1.0-preview1's
+  `include/ruby/internal/abi.h`).
+
 Cargo compiles such a gem against the dylib crate's source, which this
 gem ships in `ext/ferro_rb_sys_dylib`. The gem's `extconf.rb` copies it
 into the gem's `ext/ferro_rb_sys_dylib` with `FerroRbSysLibraryCrate`,
