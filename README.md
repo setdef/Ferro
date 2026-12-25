@@ -138,6 +138,11 @@ install the gem, what it runs on, and how to use it.
   together with that buffer: it carries yoke as a shared library, which
   Ferro gems build against. You can't make or read a yoke from Ruby with it
   yet.
+- [ferro-zerovec](gems/zerovec/README.rdoc) binds
+  [zerovec](https://docs.rs/zerovec), vectors and maps that read their items
+  from a byte buffer without copying them: it carries zerovec as a shared
+  library, which Ferro gems build against. You can't make or read one from
+  Ruby with it yet.
 
 The [releases page](https://github.com/setdef/Ferro/releases) lists the
 gems' releases, with their notes.

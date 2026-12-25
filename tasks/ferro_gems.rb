@@ -712,6 +712,31 @@ FERRO_GEMS = [
       puts "ferro-utf8_iter \#{Ferro::Utf8Iter::VERSION} loads utf8_iter, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "zerovec",
+    name: "ferro-zerovec",
+    crate: "ext/ferro_zerovec",
+    extension: "lib/ferro/zerovec/ferro_zerovec",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Zerovec",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/zerovec"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/zerovec/docs/contributors/design.md, "A gem that uses ferro-zerovec").
+    library_crates: { "ext/ferro_zerovec_dylib" => "ext/ferro_zerovec_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/zerovec"
+      # Loading the extension loaded zerovec's library from beside it, or the
+      # require above would have failed (gems/zerovec/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_zerovec.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_zerovec_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of zerovec beside \#{extension}" unless dylib
+      puts "ferro-zerovec \#{Ferro::Zerovec::VERSION} loads zerovec's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

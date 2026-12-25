@@ -138,6 +138,13 @@ packages:
         below: 'remote: gems/form_urlencoded'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -343,6 +350,13 @@ packages:
         below: 'remote: gems/form_urlencoded'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -510,6 +524,13 @@ packages:
         below: 'remote: gems/form_urlencoded'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -556,6 +577,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/yoke'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
         before: '      ferro-stable_deref_trait (= '
         after: ')'
   - prefix: ferro-std/
@@ -670,6 +698,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/form_urlencoded'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -878,6 +913,13 @@ packages:
         below: 'remote: gems/yoke'
         before: '      ferro-zerofrom (= '
         after: ')'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
+        before: '      ferro-zerofrom (= '
+        after: ')'
   - prefix: ferro-litemap/
     changelog: gems/litemap/CHANGELOG.md
     version-files:
@@ -910,6 +952,13 @@ packages:
       - path: gems/yoke/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v'
         after: '",'
+      - path: gems/zerovec/ext/ferro_zerovec/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/zerovec'
+        before: '      ferro-yoke (= '
+        after: ')'
   - prefix: ferro-form_urlencoded/
     changelog: gems/form_urlencoded/CHANGELOG.md
     version-files:
@@ -941,4 +990,20 @@ packages:
         name: ferro-utf8_iter
       - path: gems/utf8_iter/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v'
+        after: '",'
+  - prefix: ferro-zerovec/
+    changelog: gems/zerovec/CHANGELOG.md
+    version-files:
+      - path: gems/zerovec/lib/ferro/zerovec/version.rb
+        kind: version.rb
+      - path: gems/zerovec/ext/ferro_zerovec/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/zerovec/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_zerovec
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-zerovec
+      - path: gems/zerovec/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerovec/v'
         after: '",'
