@@ -156,11 +156,11 @@ the gemspec's `std_version`.
 A Ferro gem that uses ferro-std takes code from the release of it that the
 gem requires: its `extconf.rb` loads
 `ext/ferro_std/toolchain.rb` from that ferro-std and builds with
-`FerroStdToolchain`. Where the gem carries a library beside its
-extension, its Ruby asks `DllFolders` for its extension's folder, by the
-extension's name, and where it needs other gems besides ferro-std, its
-`extconf.rb` finds them with `FerroStdNeeds` ("Finding the gems a gem
-needs"). ferro-rb_sys is the first
+`FerroStdToolchain`. Where a DLL imports a library that the gem carries
+beside its extension, the gem's Ruby asks `DllFolders` for its
+extension's folder, by the extension's name, and where it needs other gems
+besides ferro-std, its `extconf.rb` finds them with `FerroStdNeeds`
+("Finding the gems a gem needs"). ferro-rb_sys is the first
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
 So a change to any of the three is a change to every such gem, and the
 gate checks each gem that needs ferro-std when ferro-std changes
