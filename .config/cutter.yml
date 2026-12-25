@@ -229,6 +229,22 @@ packages:
       - path: gems/notify_rust/README.rdoc
         before: 'gem install --local ferro-notify_rust-'
         after: '.gem -- --no-default-features --features=d'
+  - prefix: ferro-rb_sys/
+    changelog: gems/rb_sys/CHANGELOG.md
+    version-files:
+      - path: gems/rb_sys/lib/ferro/rb_sys/version.rb
+        kind: version.rb
+      - path: gems/rb_sys/ext/ferro_rb_sys/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/rb_sys/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_rb_sys
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-rb_sys
+      - path: gems/rb_sys/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v'
+        after: '",'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -291,6 +307,13 @@ packages:
       - path: gems/std/README.rdoc
         before: 'gem install --no-document ./ferro-std-'
         after: '.gem'
+      - path: gems/rb_sys/ext/ferro_rb_sys/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/rb_sys'
+        before: '      ferro-std (= '
+        after: ')'
   - prefix: ferro-tao/
     changelog: gems/tao/CHANGELOG.md
     version-files:

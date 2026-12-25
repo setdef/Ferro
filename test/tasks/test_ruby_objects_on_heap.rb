@@ -188,9 +188,21 @@ class TestRubyObjectsOnHeap < Minitest::Test
       File.write(File.join(source, "lib.rs"), "use magnus::RString;\nfn f(a: Vec<RString>) {}\n")
       File.write(File.join(source, "ok.rs"), "fn f(a: Vec<u8>) {}\n")
       File.write(File.join(root, "gems/x/ext/ferro_x/target/debug/build.rs"), "use magnus::RString;\nfn f(a: Vec<RString>) {}\n")
+      File.write(File.join(root, "gems/x/Cargo.lock"), %([[package]]\nname = "magnus"\nversion = "0.9.4"\n))
       gem = Struct.new(:dir, :short_name).new(File.join(root, "gems/x"), "x")
 
       assert_equal ["#{source}/lib.rs:2: Vec<RString> holds RString"], RubyObjectsOnHeap.gem_violations(gem)
+    end
+  end
+
+  def test_a_gem_that_locks_no_magnus_has_nothing_to_read
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "gems/y/ext/ferro_y/src"))
+      File.write(File.join(root, "gems/y/ext/ferro_y/src/lib.rs"), "fn f(a: Vec<u64>) {}\n")
+      File.write(File.join(root, "gems/y/Cargo.lock"), %([[package]]\nname = "rb-sys"\nversion = "0.9.130"\n))
+      gem = Struct.new(:dir, :short_name).new(File.join(root, "gems/y"), "y")
+
+      assert_equal [], RubyObjectsOnHeap.gem_violations(gem)
     end
   end
 
@@ -199,6 +211,11 @@ class TestRubyObjectsOnHeap < Minitest::Test
 
     refute_empty by_gem
     by_gem.each do |name, files|
+      unless RubyObjectsOnHeap.takes_magnus?(File.join(ROOT, "gems", name))
+        files.each { |file| refute_match(/\bmagnus\b/, RubyObjectsOnHeap.code_only(File.read(File.join(ROOT, file))), file) }
+        next
+      end
+
       types = RubyObjectsOnHeap.types(File.join(ROOT, "gems", name, "vendor", "magnus_#{name}", "src"))
 
       files.each do |file|

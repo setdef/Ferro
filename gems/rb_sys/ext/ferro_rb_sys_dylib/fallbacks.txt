@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# The C functions rb-sys 0.9.130 compiles from src/stable_api/compiled.c
+# for a Ruby newer than its Rust stable API, which build.rs exports from
+# the library on Windows by name, since LLD's MinGW driver takes no
+# pattern. test/test_fallbacks.rb fails when this list and compiled.c
+# differ.
+#
+# SPDX-SnippetBegin
+# SPDX-SnippetCopyrightText: 2021-2022 Ian Ker-Seymer
+# SPDX-License-Identifier: MIT OR Apache-2.0
+impl_rstring_len
+impl_rstring_ptr
+impl_rarray_len
+impl_rarray_const_ptr
+impl_rarray_aref
+impl_rarray_aset
+impl_rbasic_class
+impl_frozen_p
+impl_special_const_p
+impl_bignum_positive_p
+impl_bignum_negative_p
+impl_builtin_type
+impl_nil_p
+impl_fixnum_p
+impl_static_sym_p
+impl_flonum_p
+impl_immediate_p
+impl_rb_test
+impl_type_p
+impl_dynamic_sym_p
+impl_symbol_p
+impl_float_type_p
+impl_rb_type
+impl_integer_type_p
+impl_rstring_interned_p
+impl_thread_sleep
+impl_rtypeddata_p
+impl_rtypeddata_type
+impl_rtypeddata_get_data
+impl_id2sym
+impl_sym2id
+impl_fix2long
+impl_fix2ulong
+impl_long2fix
+impl_fixable
+impl_posfixable
+impl_num2long
+impl_num2ulong
+impl_long2num
+impl_ulong2num
+impl_rb_obj_write
+impl_rb_obj_written
+impl_fl_able
+impl_rstring_end
+impl_rdata_ptr
+impl_rb_obj_freeze
+impl_rb_obj_promoted
+impl_rb_obj_promoted_raw
+impl_num2dbl
+impl_dbl2num
+impl_rhash_size
+impl_rhash_empty_p
+impl_encoding_get
+# SPDX-SnippetEnd

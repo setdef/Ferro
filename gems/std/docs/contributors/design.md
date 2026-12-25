@@ -113,6 +113,15 @@ load: ferro-std's `extconf.rb` refuses any rustc but
 `FerroStdToolchain::RUST`, which a test holds to `mise.toml`'s pin and to
 the gemspec's `std_version`.
 
+A Ferro gem that uses ferro-std takes both from it, from the release it
+requires: its `extconf.rb` loads `ext/ferro_std/toolchain.rb` from that
+ferro-std and builds with `FerroStdToolchain`, and, where the gem
+carries a library beside its extension, its Ruby asks `DllFolders` for
+its extension's folder, by the extension's name. ferro-rb_sys is the
+first ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
+So a change to either is a change to every such gem, and the gate checks
+each gem that needs ferro-std when ferro-std changes (`FerroGem#needs`).
+
 Other ways for a gem to find the library lost:
 
 - **A run-time search path into ferro-std's installed folder.** The

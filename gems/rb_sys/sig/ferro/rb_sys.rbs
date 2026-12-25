@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-rb_sys.
+#
+# ferro-rb_sys adds one module to it, Ferro::RbSys. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # rb-sys, the Rust crate of bindings to Ruby's C API, as one shared
+  # library that every Ferro gem in the process uses.
+  #
+  # A Ferro gem's Rust code reaches Ruby through rb-sys. When each gem
+  # holds a copy of rb-sys inside it, a process holds one copy for each gem,
+  # and a value of one of rb-sys's types passes from one gem's Rust to
+  # another's only as plain Ruby data. ferro-rb_sys carries rb-sys 0.9.130
+  # as a shared library: `require "ferro/rb_sys"` loads it, after
+  # ferro-std, and every Ferro gem that uses it loads this gem first.
+  #
+  # The gem doesn't bind any item of rb-sys yet. It binds each as other
+  # Ferro gems come to need it, until it binds the whole crate.
+  module RbSys
+    # The version of the gem. The version of rb-sys it carries is in the
+    # gemspec's metadata, as `rb_sys_version`.
+    VERSION: String
+  end
+end

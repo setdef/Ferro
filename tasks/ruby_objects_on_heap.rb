@@ -130,11 +130,20 @@ module RubyObjectsOnHeap
     found
   end
 
-  # Every violation in the Rust files of +gem+'s extension.
+  # Every violation in the Rust files of +gem+'s extension. A gem whose
+  # Cargo.lock locks no magnus, as ferro-rb_sys's, has no magnus type for
+  # its Rust to hold, and none to read.
   def self.gem_violations(gem)
+    return [] unless takes_magnus?(gem.dir)
+
     types = types(File.join(gem.dir, "vendor", "magnus_#{gem.short_name}", "src"))
     Dir.glob(File.join(gem.dir, "ext", "**", "*.rs")).reject { |file| file.include?("/target/") }
       .flat_map { |file| violations(file, File.read(file), types) }
+  end
+
+  # Whether the gem in +dir+ locks magnus in its Cargo.lock.
+  def self.takes_magnus?(dir)
+    File.read(File.join(dir, "Cargo.lock")).include?(%(name = "magnus"\n))
   end
 
   # +source+ with each comment, string, and character literal emptied and

@@ -8,6 +8,7 @@ source "https://rubygems.org"
 # Pathname::SEPARATOR_PAT, which Ruby 4.1.0-preview1 does not define, and
 # raises NameError there.
 gemspec path: "gems/std"
+gemspec path: "gems/rb_sys"
 gemspec path: "gems/arboard"
 gemspec path: "gems/rfd"
 gemspec path: "gems/notify_rust"

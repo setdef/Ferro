@@ -65,6 +65,10 @@ install the gem, what it runs on, and how to use it.
 - [ferro-notify_rust](gems/notify_rust/README.rdoc) binds
   [notify-rust](https://docs.rs/notify-rust): show a desktop
   notification, with buttons, and wait for the one the person clicks.
+- [ferro-rb_sys](gems/rb_sys/README.rdoc) binds
+  [rb-sys](https://docs.rs/rb-sys), Rust's bindings to Ruby's C API: it
+  carries rb-sys as one shared library, which every Ferro gem a Ruby
+  process loads can use.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.

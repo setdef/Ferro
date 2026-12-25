@@ -409,6 +409,27 @@ FERRO_GEMS = [
       puts "ferro-std \#{Ferro::Std::VERSION} loads Rust's standard library, \#{std}"
     RUBY
   FerroGem.new(
+    short_name: "rb_sys",
+    name: "ferro-rb_sys",
+    crate: "ext/ferro_rb_sys",
+    extension: "lib/ferro/rb_sys/ferro_rb_sys",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::RbSys",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/rb_sys"; print "any"),
+    needs: %w[std],
+    smoke: <<~RUBY),
+      require "ferro/rb_sys"
+      # The extension loads only with rb-sys's shared library beside it
+      # (gems/rb_sys/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_rb_sys.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_rb_sys_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of rb-sys beside \#{extension}" unless dylib
+      puts "ferro-rb_sys \#{Ferro::RbSys::VERSION} loads rb-sys, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

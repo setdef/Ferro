@@ -413,8 +413,10 @@ class TestPatchedCrates < Minitest::Test
     assert_empty Dir.glob("**/demo_url*", base: @tmp)
   end
 
+  # Each gem that takes a patched crate writes it in its extconf.rb.
   def test_every_gems_extconf_runs_the_same_block
-    blocks = FERRO_GEMS.to_h do |gem|
+    crates = PatchedCrates.new(root: ROOT)
+    blocks = FERRO_GEMS.select { |gem| crates.folders(gem.dir).any? }.to_h do |gem|
       [gem.name, File.read(File.join(ROOT, gem.dir, gem.crate, "extconf.rb"))[EXTCONF_BLOCK]]
     end
 
@@ -434,6 +436,15 @@ class TestPatchedCrates < Minitest::Test
         assert_includes File.read(File.join(ROOT, gem.gemspec_path)), folder, gem.name
       end
     end
+  end
+
+  # A crate's settings may leave a gem out: ferro-rb_sys takes no magnus,
+  # and every other gem does.
+  def test_a_gem_a_crate_leaves_out_takes_no_folder_of_it
+    crates = PatchedCrates.new(root: ROOT)
+
+    assert_empty crates.folders("gems/rb_sys")
+    assert_equal ["vendor/magnus_url"], crates.folders("gems/url")
   end
 
   # ferro-time locks time-macros from crates.io, as time's macros take it,
