@@ -4,6 +4,7 @@ require "etc"
 require "fileutils"
 require "minitest"
 require "rbconfig"
+require_relative "late_tests"
 
 # Ends a test run that hangs, naming the test that did.
 #
@@ -41,9 +42,8 @@ module TestWatchdog
   # it still ends the run, MEMORY_ALLOWANCE times later.
   MEMORY_ALLOWANCE = 4
 
-  # Seconds between the watchdog thread's looks at the running tests. It
-  # waits one more before it reports, so that a test that started a moment
-  # after the first late one is named too.
+  # Seconds between the watchdog thread's looks at the running tests
+  # (LateTests).
   TICK = 0.5
 
   # Seconds the guard process waits beyond a test's limit for the watchdog
@@ -130,18 +130,10 @@ module TestWatchdog
     end
 
     private def watch
-      loop do
-        sleep TICK
-        next if late_tests.empty?
-
-        sleep TICK
-        report(late_tests)
-        exit!(1)
-      end
+      report(LateTests.await(TICK) { late_tests })
+      exit!(1)
     end
 
-    # Prints each late test with its thread's backtrace, then the other
-    # threads', and ends with a line naming each late test.
     # The tests that have run past LIMIT, as [thread, test, seconds].
     private def late_tests
       now = monotonic
@@ -149,6 +141,8 @@ module TestWatchdog
       late.map { |thread, (test, started, limit)| [thread, test, now - started, limit] }
     end
 
+    # Prints each late test with its thread's backtrace, then the other
+    # threads', and ends with a line naming each late test.
     private def report(late)
       late.each do |thread, test, elapsed, limit|
         warn "\n❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', elapsed)} s). " \

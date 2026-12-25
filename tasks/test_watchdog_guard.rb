@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "late_tests"
 require_relative "termination"
 
 # The guard process TestWatchdog starts (tasks/test_watchdog.rb). It reads
@@ -33,16 +34,11 @@ def late_tests(running, lock)
   lock.synchronize { running.values.select { |_, started, limit| now - started > limit } }
 end
 
-loop do
-  sleep 1
-  next if late_tests(running, lock).empty?
-
-  sleep 1
-  now = Time.now
-  late_tests(running, lock).each do |test, started, limit|
-    warn "❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', now - started)} s), " \
-      "and holds Ruby's VM lock; killing the test process"
-  end
-  Termination.kill(parent)
-  exit 1
+late = LateTests.await(1) { late_tests(running, lock) }
+now = Time.now
+late.each do |test, started, limit|
+  warn "❌ #{test} did not finish within #{limit.round} s (it has run #{format('%.1f', now - started)} s), " \
+    "and holds Ruby's VM lock; killing the test process"
 end
+Termination.kill(parent)
+exit 1

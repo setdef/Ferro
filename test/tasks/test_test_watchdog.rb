@@ -145,7 +145,7 @@ class TestTestWatchdog < Minitest::Test
   # watchdog needs, without RubyGems or Bundler.
   private def memory_lock_in_checkout(checkout)
     FileUtils.mkdir_p([File.join(checkout, "tasks"), File.join(checkout, "home"), File.join(checkout, "tmp")])
-    FileUtils.cp(%w[test_watchdog.rb test_watchdog_guard.rb termination.rb].map { |file| File.join(ROOT, "tasks", file) },
+    FileUtils.cp(%w[test_watchdog.rb test_watchdog_guard.rb late_tests.rb termination.rb].map { |file| File.join(ROOT, "tasks", file) },
       File.join(checkout, "tasks"))
     temporary = File.join(checkout, "tmp")
     env = { "FERRO_MEMORY_LOCK" => nil, "RUBYOPT" => "--disable-gems", "HOME" => File.join(checkout, "home") }
