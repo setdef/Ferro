@@ -36,29 +36,37 @@ two ICU4X crates that each contain zerofrom could not be built.
 
 ## Where the library is found
 
-- Linux: the library's soname is its file name, which `build.rs` gives it,
-  and the extension carries a run-time search path of `$ORIGIN`.
-- macOS: the library's install name is
-  `@rpath/libferro_zerofrom_dylib.dylib`, and the extension carries an
-  rpath of `@loader_path`.
-- Windows: `lib/ferro/zerofrom.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
-
-The extension imports nothing from the library, since the library holds no
-code to import. What each system's linker records then differs:
+The extension refers to the library and imports nothing from it, since the
+library holds no code to import. So each system's linker decides by its own
+rule whether the extension depends on the library:
 
 - macOS records the library in every extension or library that was built
-  against it, imports or none, and dyld loads it with them. Loading
-  ferro-zerofrom puts it in the process for another gem's extension, which
-  has no search path to it.
+  against it, imports or none, by its install name,
+  `@rpath/libferro_zerofrom_dylib.dylib`, which `build.rs` gives it, and
+  dyld loads it with them. The extension carries an rpath of
+  `@loader_path`. Loading ferro-zerofrom puts the library in the process
+  for another gem's extension, which has no search path to it.
 - On Linux, where rustc links with `--as-needed`, the linker leaves out a
   library that nothing is imported from, so neither this gem's extension nor
   another gem's asks for it.
 - Windows: a DLL imports another only for a symbol it refers to, so none
   asks for it either.
 
-So on Linux and Windows the gem carries a library that nothing loads. The
-tests of loading expect what each system does, and none is skipped.
+So on Linux and Windows the gem carries a library that nothing loads, and
+there is nothing for a loader to find: `build.rs` gives the library no
+soname and the extension no run-time search path of `$ORIGIN`, and the
+gem's Ruby doesn't call `DllFolders`
+([`gems/std/docs/contributors/design.md`](../../../std/docs/contributors/design.md),
+"A gem that uses ferro-std"). The library has a soname all the same, its
+file name, since rustc 1.100.1 gives one to every dylib it links on Linux.
+The gem carries the library on all three
+systems, so that one `extconf.rb` builds it on each. The tests of loading
+expect what each system does, and none is skipped. An item that compiles
+code into the library, such as a type magnus wraps there, would make the
+extension import it, and then Linux and Windows need what
+ferro-percent_encoding does for them
+([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
+"Where the library is found").
 
 Other ways lost:
 

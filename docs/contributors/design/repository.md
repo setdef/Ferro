@@ -216,9 +216,9 @@ with ("A gem that depends on another gem"). ferro-rb_sys, ferro-bytes,
 ferro-magnus, ferro-percent_encoding, ferro-stable_deref_trait,
 ferro-writeable, ferro-zerofrom, and ferro-litemap build with ferro-std's
 `FerroStdToolchain` in their `extconf.rb`, and each of them but
-ferro-stable_deref_trait and ferro-litemap, whose libraries no DLL
-imports, adds its extension's folder to Windows' DLL search in its Ruby with ferro-std's
-`DllFolders`
+ferro-stable_deref_trait, ferro-zerofrom, and ferro-litemap, whose
+libraries no DLL imports, adds its extension's folder to Windows' DLL search
+in its Ruby with ferro-std's `DllFolders`
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "A gem that uses ferro-std"). ferro-bytes, ferro-magnus,
 ferro-percent_encoding, ferro-stable_deref_trait, ferro-writeable,

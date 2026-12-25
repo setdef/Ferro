@@ -166,6 +166,12 @@ So a change to any of the three is a change to every such gem, and the
 gate checks each gem that needs ferro-std when ferro-std changes
 (`FerroGem#needs`).
 
+A crate that compiles to no machine code of its own leaves its gem's library
+with nothing to import, so no DLL and no Linux extension imports it. Such a
+gem, as ferro-stable_deref_trait, ferro-zerofrom, and ferro-litemap are,
+doesn't call `DllFolders`, and its `build.rs` files give its library no
+Linux soname and its extension no run-time search path of `$ORIGIN`.
+
 Other ways for a gem to find the library lost:
 
 - **A run-time search path into ferro-std's installed folder.** The

@@ -62,24 +62,14 @@ module ZerofromSuite
       raise "no shared library of zerofrom in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH,
-  # where a child would find zerofrom's shared library whatever
-  # the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
-  # Runs +script+ in a fresh Ruby, with +libs+ on its load path and +env+
-  # added to its environment, and answers its standard output, standard
-  # error, and status. The child reads the script from standard input: Ruby
-  # on Windows expands the wildcards and braces of its command line's
-  # arguments as a shell would (gems/dirs/test/test_helper.rb says where).
-  private def in_child(script, libs: LIBS, env: {})
+  # Runs +script+ in a fresh Ruby, with +libs+ on its load path, and answers
+  # its standard output, standard error, and status. The child reads the
+  # script from standard input: Ruby on Windows expands the wildcards and
+  # braces of its command line's arguments as a shell would
+  # (gems/dirs/test/test_helper.rb says where).
+  private def in_child(script, libs: LIBS)
     includes = libs.flat_map { |lib| ["-I", lib] }
-    Open3.capture3(UNBUNDLED.merge(env), RbConfig.ruby, *includes, "-", stdin_data: script)
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-", stdin_data: script)
   end
 end
 

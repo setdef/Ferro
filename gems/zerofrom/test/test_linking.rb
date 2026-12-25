@@ -28,8 +28,7 @@ class TestLinking < Minitest::Test
   # Loads the gem in a child Ruby from +lib+, and the gems it needs from
   # where they are.
   private def loads_from(lib)
-    in_child(%(require "ferro/zerofrom"; print Ferro::Zerofrom::VERSION), libs: [lib, *LIBS.drop(1)],
-      env: { "PATH" => ZerofromSuite.path_without_native })
+    in_child(%(require "ferro/zerofrom"; print Ferro::Zerofrom::VERSION), libs: [lib, *LIBS.drop(1)])
   end
 
   def test_the_gem_loads_with_zerofrom_beside_the_extension
@@ -52,6 +51,31 @@ class TestLinking < Minitest::Test
     end
   end
 
+  # No DLL imports zerofrom's library, so loading the gem adds no folder to
+  # Windows' DLL search for it (gems/std/docs/contributors/design.md, "A gem
+  # that uses ferro-std"). The gems it needs add theirs first.
+  def test_loading_the_gem_adds_no_folder_to_the_dll_search
+    script = <<~RUBY
+      require "ferro/magnus"
+      added = []
+      record = Module.new { define_method(:add) { |folder| added << folder } }
+      Ferro::Std.const_get(:DllFolders).prepend(record)
+      require "ferro/zerofrom"
+      print added.size
+    RUBY
+
+    printed, errors, status = in_child(script)
+
+    assert_predicate status, :success?, errors
+    assert_equal "0", printed
+  end
+
+  # A Linux loader searches the run-time search path of what imports a
+  # library, and nothing on Linux imports zerofrom's.
+  def test_the_extension_has_no_run_time_search_path_of_its_own_folder
+    refute_includes File.binread(extension), "$ORIGIN"
+  end
+
   # The extension imports the shared libraries of std, rb-sys, bytes, and
   # magnus by name, which ferro-std, ferro-rb_sys, ferro-bytes, and
   # ferro-magnus carry and the gem doesn't.
@@ -65,8 +89,10 @@ class TestLinking < Minitest::Test
   # ferro-magnus's library, by that library's file name
   # (gems/zerofrom/docs/contributors/design.md, "Reaching Ruby").
   def test_the_extension_imports_the_library_of_magnus_ferro_magnus_carries
-    extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_zerofrom.") }
-
     assert_match(/(?:lib)?ferro_magnus_dylib\.(?:so|dylib|dll)/, File.binread(extension))
+  end
+
+  private def extension
+    $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_zerofrom.") }
   end
 end

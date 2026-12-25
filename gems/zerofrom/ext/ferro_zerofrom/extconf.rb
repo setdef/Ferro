@@ -104,10 +104,12 @@ create_rust_makefile("ferro/zerofrom/ferro_zerofrom") do |r|
   end
 end
 
-# The system's loader looks for zerofrom's shared library in the
-# extension's folder, so make copies the library beside the extension, and
-# make install puts it where it puts the extension, in a RubyGems install
-# and in the repository's lib/ alike. The copy is in the build folder,
+# The extension records zerofrom's shared library on macOS
+# (gems/zerofrom/docs/contributors/design.md, "Where the library is
+# found"), and the system's loader looks for it in the extension's folder,
+# so make copies the library beside the extension, and make install puts it
+# where it puts the extension, in a RubyGems install and in the
+# repository's lib/ alike. The copy is in the build folder,
 # which a RubyGems install's clean of Cargo's folders leaves alone. Cargo
 # leaves the library where it leaves the extension, under the name Cargo
 # gives a dylib, since the crate is a path package. rb-sys's library stays
