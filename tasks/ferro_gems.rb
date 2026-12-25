@@ -535,6 +535,33 @@ FERRO_GEMS = [
       puts "ferro-percent_encoding \#{Ferro::PercentEncoding::VERSION} loads percent-encoding, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "writeable",
+    name: "ferro-writeable",
+    crate: "ext/ferro_writeable",
+    extension: "lib/ferro/writeable/ferro_writeable",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Writeable",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/writeable"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/writeable/docs/contributors/design.md, "A gem that uses
+    # ferro-writeable").
+    library_crates: { "ext/ferro_writeable_dylib" => "ext/ferro_writeable_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/writeable"
+      # The extension loads only with the shared library of writeable beside
+      # it (gems/writeable/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_writeable.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_writeable_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of writeable beside \#{extension}" unless dylib
+      puts "ferro-writeable \#{Ferro::Writeable::VERSION} loads writeable, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

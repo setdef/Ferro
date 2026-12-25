@@ -19,16 +19,19 @@
 /gems/*/vendor/magnus_*
 /gems/time/vendor/time_macros_time*
 
-# The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus, and
-# ferro-percent_encoding, as a gem that uses their libraries holds them
-# (gems/rb_sys/docs/contributors/design.md, "A gem that uses
-# ferro-rb_sys"). ferro-percent_encoding's goes where that gem holds it
+# The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
+# ferro-percent_encoding, and ferro-writeable, as a gem that uses their
+# libraries holds them (gems/rb_sys/docs/contributors/design.md, "A gem
+# that uses ferro-rb_sys"). Those of ferro-percent_encoding and
+# ferro-writeable go where those gems hold them
 # (gems/percent_encoding/docs/contributors/design.md, "Wrapped types").
 /gems/*/vendor/ferro_rb_sys_dylib/
 /gems/*/vendor/ferro_bytes_dylib/
 /gems/*/vendor/ferro_magnus_dylib/
 /gems/*/ext/ferro_percent_encoding_dylib/
 !/gems/percent_encoding/ext/ferro_percent_encoding_dylib/
+/gems/*/ext/ferro_writeable_dylib/
+!/gems/writeable/ext/ferro_writeable_dylib/
 
 # Packages
 /pkg/

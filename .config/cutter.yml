@@ -89,6 +89,13 @@ packages:
         below: 'remote: gems/percent_encoding'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/writeable/ext/ferro_writeable/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/writeable'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -245,6 +252,13 @@ packages:
         below: 'remote: gems/percent_encoding'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/writeable/ext/ferro_writeable/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/writeable'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -356,6 +370,13 @@ packages:
         below: 'remote: gems/percent_encoding'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/writeable/ext/ferro_writeable/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/writeable'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -444,6 +465,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/percent_encoding'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/writeable/ext/ferro_writeable/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/writeable'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -613,3 +641,19 @@ packages:
       - path: gems/usage_lib/README.rdoc
         before: 'gem install ferro-usage_lib-'
         after: '.gem -- --features=validation,unstable_choices_env'
+  - prefix: ferro-writeable/
+    changelog: gems/writeable/CHANGELOG.md
+    version-files:
+      - path: gems/writeable/lib/ferro/writeable/version.rb
+        kind: version.rb
+      - path: gems/writeable/ext/ferro_writeable/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/writeable/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_writeable
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-writeable
+      - path: gems/writeable/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v'
+        after: '",'
