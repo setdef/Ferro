@@ -48,10 +48,8 @@ depends on the library:
   library. The extension and every gem built against it load without it.
 
 The gem carries the library on all three, so that one `extconf.rb` builds
-it on each. Unlike the other gems with a shared library, its Ruby
-doesn't add a folder to Windows' DLL search, since no DLL imports this
-library. The tests
-take what the linker of each system does from
+it on each. Its Ruby doesn't add a folder to Windows' DLL search, since no
+DLL imports this library. The tests take what the linker of each system does from
 `StableDerefTraitSuite::RECORDS_LIBRARY`, so that each test runs on all
 three systems.
 
@@ -60,8 +58,8 @@ refer to, so that every system's linker records the library. The crate has
 no such function, a gem adds nothing its crate lacks, and the function
 would be there only to steer a linker.
 
-The other gems with a shared library of a crate refer to a symbol of it,
-for every system to record it
+A gem whose crate compiles to code refers to a symbol of it, so that every
+system's linker records its library
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
 "Two crates").
 
