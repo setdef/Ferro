@@ -107,13 +107,15 @@ ferro-rb_sys's design document lists for rb-sys
 - requires ferro-writeable at its exact version, and requires
   `ferro/writeable` before its extension.
 
-The library defines no symbol of its own, so its path is in no name a gem
-imports yet. A type magnus wraps would put it there: magnus takes a Ruby
-object as a type only by the record of the crate that defines the type, and
-Cargo hashes that crate's path into the record's name
+The library only re-exports writeable, so the symbols a gem imports from it
+are writeable's, and the path of the library crate is in none of their
+names. A type magnus wraps in the library would add symbols whose names
+hold that path: magnus takes a Ruby object as a type only by the record of
+the crate that defines the type, and Cargo hashes that crate's path into
+the record's name
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
-"Wrapped types"). So a gem holds the crate at the path it has here, and a
-wrapped type added to the library moves no gem's copy.
+"Wrapped types"). So a gem holds the crate at the path it has here, and
+wrapping a type in the library leaves that path as it is.
 
 ## What it doesn't do
 
