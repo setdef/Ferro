@@ -113,6 +113,11 @@ install the gem, what it runs on, and how to use it.
   whose contents aren't checked to be valid Unicode: it carries potential_utf
   as a shared library, which Ferro gems build against. You can't make or read
   one from Ruby with it yet.
+- [ferro-icu_locale_core](gems/icu_locale_core/README.rdoc) binds
+  [icu_locale_core](https://docs.rs/icu_locale_core), which parses and
+  writes Unicode language and locale identifiers: it carries icu_locale_core
+  as a shared library, which Ferro gems build against. You can't parse a
+  locale from Ruby with it yet.
 - [ferro-form_urlencoded](gems/form_urlencoded/README.rdoc) binds
   [form_urlencoded](https://docs.rs/form_urlencoded), which parses and
   writes the `application/x-www-form-urlencoded` syntax of HTML forms and

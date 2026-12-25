@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+[package]
+name = "ferro_icu_locale_core_dylib"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+# icu_locale_core as a Rust dylib, which every Ferro gem's Rust that uses
+# icu_locale_core is compiled against, and which the gem carries beside its
+# extension. rustc refuses to build a crate that uses two dylibs which each
+# contain icu_locale_core, so icu_locale_core is a dylib of its own
+# (gems/icu_locale_core/docs/contributors/design.md).
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# icu_locale_core with alloc, which adds what allocates, and zerovec, which
+# ICU4X's crates ask for (gems/icu_locale_core/docs/contributors/design.md,
+# "icu_locale_core's features").
+#
+# icu_locale_core uses litemap, tinystr, writeable, and zerovec, each of
+# which has a shared library of its own, so this library takes each from
+# that one, through the library crate of its gem, which extconf.rb, and the
+# Rakefile in the repository, copy from that gem into ext/.
+[dependencies]
+icu_locale_core = { version = "=2.4.0", features = ["alloc", "zerovec"] }
+ferro_litemap_dylib = { path = "../ferro_litemap_dylib" }
+ferro_tinystr_dylib = { path = "../ferro_tinystr_dylib" }
+ferro_writeable_dylib = { path = "../ferro_writeable_dylib" }
+ferro_zerovec_dylib = { path = "../ferro_zerovec_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

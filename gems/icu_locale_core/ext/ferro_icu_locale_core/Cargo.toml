@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+[package]
+name = "ferro_icu_locale_core"
+version = "0.1.0"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+# The extension Ruby loads. It refers to icu_locale_core's shared library,
+# ferro_icu_locale_core_dylib, which the gem carries beside it, and links
+# the shared libraries of magnus, bytes, rb-sys, and Rust's standard
+# library, which ferro-magnus, ferro-bytes, ferro-rb_sys, and ferro-std
+# carry (gems/icu_locale_core/docs/contributors/design.md). It has nothing
+# of its own to test in Rust: the gem's Ruby tests load it as built.
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# ferro_magnus_dylib is ferro-magnus's library crate, which extconf.rb,
+# and the Rakefile in the repository, copy from that gem into ext/,
+# with the library crates of ferro-rb_sys and ferro-bytes, which it uses.
+[dependencies]
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_icu_locale_core_dylib = { path = "../ferro_icu_locale_core_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"
