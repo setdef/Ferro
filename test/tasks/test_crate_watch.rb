@@ -42,6 +42,29 @@ class TestCrateWatch < Minitest::Test
     ))
   end
 
+  # ferro-std's folder, whose lockfile locks magnus and rb-sys and no std,
+  # which comes with rustc, beside the mise.toml that pins rustc.
+  private def std_folder(rustc, mise: %([tools]\nrust = "#{rustc}"\n))
+    FileUtils.mkdir_p(File.join(@root, "gems", "std"))
+    File.write(File.join(@root, "gems", "std", "Cargo.lock"), lock(
+      ["ferro_std", "0.1.0"], ["magnus", "0.9.3"], ["rb-sys", "0.9.130", REGISTRY]
+    ))
+    File.write(File.join(@root, "mise.toml"), mise)
+  end
+
+  # The manifest of Rust's stable channel, as far as the watch reads it.
+  private def rust_manifest(rustc) = <<~TOML.b
+    manifest-version = "2"
+    date = "2026-12-24"
+
+    [pkg.cargo]
+    version = "0.102.0 (6b5fa4792 2026-12-16)"
+
+    [pkg.rustc]
+    version = "#{rustc} (4fe83d837 2026-12-22)"
+    git_commit_hash = "4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25"
+  TOML
+
   private def crate_json(name, stable, newest: stable)
     JSON.generate("crate" => { "name" => name, "max_stable_version" => stable, "max_version" => newest })
   end
@@ -93,6 +116,53 @@ class TestCrateWatch < Minitest::Test
 
     error = assert_raises(CrateWatch::Failure) { CrateWatch.pins(@root) }
     assert_includes error.message, "gems/url/Cargo.lock"
+  end
+
+  def test_stds_pin_is_the_rustc_mise_toml_pins
+    std_folder("1.100.1")
+
+    assert_equal [%w[std magnus 0.9.3], %w[std rb-sys 0.9.130], %w[std std 1.100.1]],
+      CrateWatch.pins(@root).map { |pin| [pin.gem, pin.crate, pin.version] }.sort
+  end
+
+  def test_a_mise_toml_that_pins_no_rustc_is_refused
+    std_folder("1.100.1", mise: %([tools]\npython = "3.12"\n))
+
+    error = assert_raises(CrateWatch::Failure) { CrateWatch.pins(@root) }
+    assert_includes error.message, "mise.toml"
+  end
+
+  # A gem whose crate the watch cannot find stops it for every gem.
+  def test_every_gem_of_this_repository_has_pins
+    root = File.expand_path("../..", __dir__)
+    gems = Dir[File.join(root, "gems", "*", "Cargo.lock")].map { |lockfile| File.basename(File.dirname(lockfile)) }
+
+    assert_equal gems.sort, CrateWatch.pins(root).map(&:gem).uniq.sort
+  end
+
+  def test_a_rust_release_newer_than_the_pinned_one_is_a_row_for_ferro_std
+    std_folder("1.100.1")
+    table = full_registry.merge(CrateWatch::RUST_MANIFEST => rust_manifest("1.101.0"))
+    report = CrateWatch.new(root: @root, fetch: registry(table)).report
+
+    assert_equal [%w[std ferro-std 1.100.1 1.101.0]], report.rows.map { |row| [row.crate, row.gem, row.pinned, row.latest] }
+    assert_includes report.body, "| std | ferro-std | 1.100.1 | 1.101.0 |"
+    refute_includes @asked, "#{API}/std"
+  end
+
+  def test_std_is_not_behind_when_the_pinned_rustc_is_the_latest
+    std_folder("1.101.0")
+    table = full_registry.merge(CrateWatch::RUST_MANIFEST => rust_manifest("1.101.0"))
+
+    refute_predicate CrateWatch.new(root: @root, fetch: registry(table)).report, :behind?
+  end
+
+  def test_a_manifest_that_lists_no_rustc_is_refused
+    std_folder("1.100.1")
+    table = full_registry.merge(CrateWatch::RUST_MANIFEST => %(manifest-version = "2"\n))
+
+    error = assert_raises(CrateWatch::Failure) { CrateWatch.new(root: @root, fetch: registry(table)).report }
+    assert_includes error.message, CrateWatch::RUST_MANIFEST
   end
 
   def test_nothing_is_behind_when_every_pin_is_the_latest

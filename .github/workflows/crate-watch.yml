@@ -1,5 +1,6 @@
 # Once a day, asks crates.io for the latest release of each crate a gem
-# binds, and of magnus and rb-sys, and keeps one open issue that lists each
+# binds, and of magnus and rb-sys, and Rust's stable channel for the latest
+# rustc, whose std ferro-std binds, and keeps one open issue that lists each
 # crate whose latest release is newer than what a gem pins, closing it when
 # none is (tasks/crate_watch.rb;
 # docs/contributors/design/repository.md, "Watching the crates"). It writes
@@ -52,7 +53,7 @@ jobs:
         with:
           ruby-version: "4.0"
 
-      - name: Compare each gem's pins with crates.io
+      - name: Compare each gem's pins with the latest releases
         run: ruby tasks/crate_watch.rb
         env:
           GH_TOKEN: ${{ github.token }}

@@ -9,7 +9,7 @@ require "stringio"
 require "uri"
 require "zlib"
 
-# Finds each crate whose latest release on crates.io is newer than the
+# Finds each crate whose latest stable release is newer than the
 # version a gem pins, and keeps one GitHub issue that lists them
 # (docs/contributors/design/repository.md, "Watching the crates", and
 # .github/workflows/crate-watch.yml, which runs this daily).
@@ -23,14 +23,25 @@ require "zlib"
 # 4.1"). For those two, the report also reads the latest release's source,
 # so the issue shows when the patch could go.
 #
-# Nothing here writes to the repository; the watch writes to one issue. A failed request raises Failure and changes nothing, so a crates.io
-# outage never closes the issue.
+# ferro-std's crate, std, comes with rustc rather than from crates.io, so
+# no Cargo.lock lists it: its pin is the rustc that mise.toml pins, and its
+# latest release the one in Rust's stable channel.
+#
+# Nothing here writes to the repository; the watch writes to one issue. A
+# failed request raises Failure and changes nothing, so an outage never
+# closes the issue.
 class CrateWatch
   # The title that finds the issue, exactly.
   TITLE = "Crates with a release newer than a gem's pin"
 
   # Where crates.io's API lists crates.
   API = "https://crates.io/api/v1/crates"
+
+  # The crate that comes with rustc, and the gem folder that binds it.
+  STD = "std"
+
+  # The manifest of Rust's stable channel, which rustup installs from.
+  RUST_MANIFEST = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
 
   # The crates every gem links to talk to Ruby (PinCheck::CRATES), whose
   # sources the report reads.
@@ -46,7 +57,7 @@ class CrateWatch
   # answer is not what it expects. The message says which.
   class Failure < StandardError; end
 
-  # A crate a gem locks. +gem+ is the gem's short name.
+  # A crate a gem pins. +gem+ is the gem's short name.
   Pin = Data.define(:gem, :crate, :version)
 
   # A gem that pins a crate older than its latest release.
@@ -65,10 +76,11 @@ class CrateWatch
     def body
       table = rows.map { |row| "| #{row.crate} | #{row.gem} | #{row.pinned} | #{row.latest} |" }
       [
-        "Each crate below has a release on crates.io newer than the version a gem pins: " \
+        "Each crate below has a stable release newer than the version a gem pins: on crates.io, " \
           "its `max_stable_version`, against the version in the gem's `Cargo.lock`, which for " \
-          "magnus is the copy the gem vendors. The crate watch (`.github/workflows/crate-watch.yml`) " \
-          "keeps this issue and closes it when nothing is behind.",
+          "magnus is the copy the gem vendors. `std` comes with rustc, so for it, the rustc in " \
+          "Rust's stable channel is compared with the one `mise.toml` pins. The crate watch " \
+          "(`.github/workflows/crate-watch.yml`) keeps this issue and closes it when nothing is behind.",
         ["| Crate | Gem | Pinned | Latest |", "| - | - | - | - |", *table].join("\n"),
         *notes.map { |title, lines| ["### #{title}", lines.map { |line| "- #{line}" }.join("\n")].join("\n\n") },
       ].join("\n\n") << "\n"
@@ -191,21 +203,34 @@ class CrateWatch
   end
 
   # Every gem's pins under +root+: the crate it binds, magnus, and rb-sys.
-  # The bound crate is the package in its Cargo.lock whose name matches the
-  # gem's folder, which is the gem's short name (FerroGem), with hyphens as
-  # underscores: +global-hotkey+ for +global_hotkey+. A lockfile that locks
-  # no such crate raises Failure.
+  # The bound crate is std for the gem of that name, at the rustc mise.toml
+  # pins, and for every other gem the package in its Cargo.lock whose name
+  # matches the gem's folder, which is the gem's short name (FerroGem), with
+  # hyphens as underscores: +global-hotkey+ for +global_hotkey+. Raises
+  # Failure for a lockfile without that crate, and for a mise.toml without
+  # a rust pin.
   def self.pins(root)
     Dir[File.join(root, "gems", "*", "Cargo.lock")].flat_map do |lockfile|
       short = File.basename(File.dirname(lockfile))
       locked = packages(File.read(lockfile))
-      bound = locked.select { |name, _| name.tr("-", "_") == short }.max_by { |_, version| Gem::Version.new(version) }
-      raise Failure, "gems/#{short}/Cargo.lock locks no crate named like #{short}" unless bound
+      bound = (short == STD) ? [STD, pinned_rustc(root)] : locked_crate(short, locked)
 
       [bound, *locked.select { |name, _| RUBY_LIBRARIES.include?(name) }].map do |crate, version|
         Pin.new(gem: short, crate:, version:)
       end
     end
+  end
+
+  # The name and newest version of the package among +locked+ that the gem
+  # +short+ binds.
+  private_class_method def self.locked_crate(short, locked)
+    locked.select { |name, _| name.tr("-", "_") == short }.max_by { |_, version| Gem::Version.new(version) } ||
+      raise(Failure, "gems/#{short}/Cargo.lock locks no crate named like #{short}")
+  end
+
+  private_class_method def self.pinned_rustc(root)
+    File.read(File.join(root, "mise.toml"))[/^rust = "([^"]+)"$/, 1] ||
+      raise(Failure, "mise.toml has no rust pin")
   end
 
   # The name and version of each package in a Cargo.lock's text.
@@ -248,6 +273,15 @@ class CrateWatch
   end
 
   private def latest_version(crate)
+    (crate == STD) ? latest_rustc : latest_on_crates_io(crate)
+  end
+
+  private def latest_rustc
+    @fetch.call(RUST_MANIFEST)[/^\[pkg\.rustc\]\nversion = "([^" ]+)/, 1] ||
+      raise(Failure, "#{RUST_MANIFEST} has no rustc version")
+  end
+
+  private def latest_on_crates_io(crate)
     stable = JSON.parse(@fetch.call("#{API}/#{crate}")).dig("crate", "max_stable_version")
     raise Failure, "crates.io lists no stable release of #{crate}" unless stable.is_a?(String)
 
