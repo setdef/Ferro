@@ -177,8 +177,8 @@ gem. Every other Ruby installs from source.
 On Windows, use the precompiled gem's Ruby 4.1 extension only on
 Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0+8</tt>, such
 as one compiled with GCC from Ruby's source, loads it without an error,
-and the extension then reads wrong String and Array lengths. Install the
-source gem there: <tt>gem install ferro-url --platform ruby</tt>.
+and the extension then reads wrong String and Array lengths. Install from
+source there, with Bundler, as "Installation" shows.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" row lists.
