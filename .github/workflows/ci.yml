@@ -1206,3 +1206,27 @@ jobs:
       issues: write
     with:
       artifact: release
+
+  # The run's outcome in one check run, the one the README's badge reads
+  # (docs/contributors/design/gate.md, "The README's CI badge"): it fails
+  # when any other job failed or was canceled, as a job that runs past its
+  # timeout-minutes is, and passes when each passed or was skipped by its
+  # own condition. It needs release, so Cutter's check of the run's other
+  # jobs leaves it out (Cutter's docs/reference/release.md, "Calling it"),
+  # and it runs unless someone canceled the run, as release does.
+  ci:
+    name: CI
+    needs: [gate, options, version, choose_gems, precompiled, package, release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pass only when every other job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          if grep -Eq '"result": *"(failure|cancelled)"' <<< "$NEEDS"; then
+            echo "::error::a job of this run failed or was canceled"
+            exit 1
+          fi

@@ -484,9 +484,8 @@ sets that run together. Two more lost for making room on Windows:
 - **A longer limit** would leave the job's time growing with each set a
   gem offers, toward any limit, where two parts halve it.
 
-A second Windows job costs one more check run, of the 30 the README's
-badge can see ("The README's CI badge"), and one more of the
-organization's jobs at once in a run that checks Windows' sets. A third
+A second Windows job costs one more of the organization's jobs at once
+in a run that checks Windows' sets. A third
 part comes only when the two pass their limit again; it does not grow
 with each set, as a job for each set did.
 
@@ -517,9 +516,9 @@ one unit and then each gem in `FERRO_GEMS`. The repository's checks are
 the first unit, so part 0 has them and every second gem after the first,
 and part 1 has the rest: with n gems and n odd, part 0 has the
 repository and (n-1)/2 gems, and part 1 the other (n+1)/2. The
-tooling's tests are the exception: each part runs a shard of them, the
-one its `PART` names, as `FERRO_TEST_SHARD` (`Impact::SHARDED`,
-`TestShard`). On Windows with Ruby 4.1 they took 12.7 minutes in one job
+tooling's tests are the exception: each part runs the shard of them
+with its index and count, its `PART` as `FERRO_TEST_SHARD`
+(`Impact::SHARDED`, `TestShard`). On Windows with Ruby 4.1 they took 12.7 minutes in one job
 ([run 51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)),
 more than any gem's checks, and in one part they would make it the
 longest by that much.
@@ -550,9 +549,7 @@ the gems it takes ("The Actions caches"). A matrix has no way to split
 one combination in two with `include` alone: an entry that matches a
 combination adds its keys to it, so the combination is `exclude`d and
 each part is a separate entry, which GitHub appends after the excludes
-(actions/runner, `MatrixBuilder.cs`). `test/tasks/test_ci_badge.rb`
-counts them. The second job is one more check run, of the 30 the README's
-badge can see ("The README's CI badge").
+(actions/runner, `MatrixBuilder.cs`).
 
 Three other layouts lost:
 
@@ -562,8 +559,8 @@ Three other layouts lost:
   version.** That turns off a check on Ruby 4.0, where the gate runs
   every check on each Ruby it supports.
 - **A job for each gem.** It multiplies the setup of each job, the
-  checkout, the toolchains, and the bundle, and the check runs of a
-  commit, against the badge's 30, as a job for each option set did.
+  checkout, the toolchains, and the bundle, as a job for each option
+  set did.
 
 A list of gem names in `ci.yml` also lost: a gem added to `FERRO_GEMS`
 would fall out of both parts until someone added it there. A third part
@@ -634,17 +631,28 @@ behind the one in progress is canceled when a newer push arrives
 (`ci.yml`, the comment above `concurrency`), so the newest finished run
 is often a canceled one and the badge reads "failing" while no run
 fails. shields.io's GitHub Actions badge copies GitHub's. So the
-README's badge is badgen.net's checks badge for `trunk`, which combines
-the check runs of the tip commit and counts a canceled one as passing
-(`pages/api/github.ts` in badgen/badgen.net). It reads "pending" while
-the tip's run builds, and "failing" only when a check failed. Its label
-reads "checks" unless the URL says `?label=CI`, which the README's does.
+README's badge is badgen.net's checks badge for `trunk`'s tip, which
+counts a canceled check run as passing (`pages/api/github.ts` in
+badgen/badgen.net). It reads "pending" while the tip's run builds, and
+"failing" only when a check failed. Its label reads "checks" unless the
+URL says `?label=CI`, which the README's does.
 
-Badgen asks GitHub for one page of the tip's check runs, at GitHub's
-default size of 30, so a failure in a 31st check run would not show.
-`test/tasks/test_ci_badge.rb` counts the check runs `ci.yml` makes for a
-`trunk` commit, a job's matrix expanded and a call to Cutter's release
-workflow counted as its one job, and fails past 30. When a change adds
-jobs and the count passes 30, move work into existing jobs, as the
-option sets and three precompiled builds were; do not raise the limit,
-which is Badgen's.
+The badge reads one check run, the job named `CI`, which runs once every
+other job of the run has ended, unless someone canceled the run. The job
+fails when any other job failed or was canceled, and passes when each
+passed or was skipped by its own condition. Badgen's badge for every
+check run of a commit would serve the README worse in two ways:
+
+- **It reads the first 30 check runs alone.** Badgen asks GitHub for one
+  page of them, at GitHub's default size of 30, and a run that checks
+  every gem makes more ("Parts of the gate"). With a name, Badgen asks
+  GitHub for the check runs of that name alone
+  (`/github/checks/:owner/:repo/:ref/:check_name+`).
+- **It counts a canceled job as passing,** and GitHub gives a job that
+  runs past its `timeout-minutes` the result `cancelled`. Run
+  51841526733's Linux Ruby 4.0 job ended that way at its 60 minutes.
+
+The `CI` job needs Cutter's release job, so the release job's check that
+the run's other jobs passed leaves it out (Cutter's
+`docs/reference/release.md`, "Calling it"). `test/tasks/test_ci_badge.rb`
+fails when the job leaves out a job of the workflow.

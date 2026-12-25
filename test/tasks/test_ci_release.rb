@@ -41,9 +41,11 @@ class TestCiRelease < Minitest::Test
   end
 
   # A job left out of needs could still be running when Cutter counts the
-  # run's jobs, and Cutter would stop the release.
-  def test_the_release_job_needs_every_other_job
-    assert_equal (@jobs.keys - ["release"]).sort, @release.fetch("needs").sort
+  # run's jobs, and Cutter would stop the release. The CI job, which the
+  # README's badge reads, needs the release job, so Cutter leaves it out.
+  def test_the_release_job_needs_every_other_job_but_the_one_after_it
+    assert_equal %w[release], Array(@jobs.fetch("ci").fetch("needs")) & ["release"]
+    assert_equal (@jobs.keys - %w[release ci]).sort, @release.fetch("needs").sort
   end
 
   # Cutter's release job files an issue for a stopped tag, and cannot start
@@ -322,7 +324,7 @@ class TestCiRelease < Minitest::Test
   def test_every_job_below_the_version_job_but_the_release_job_names_a_status_function
     below = @jobs.keys.select { |name| below?(name, "version") } - ["release"]
 
-    assert_equal %w[choose_gems gate options package precompiled], below.sort
+    assert_equal %w[choose_gems ci gate options package precompiled], below.sort
     below.each { |name| assert_includes @jobs.fetch(name).fetch("if"), "!cancelled()", name }
   end
 
