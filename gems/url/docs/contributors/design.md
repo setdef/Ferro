@@ -167,13 +167,7 @@ native layer drives a `Serializer` over a String target and over url's
 `UrlQuery` itself; magnus 0.9.4, with `bytes` for a String's bytes
 whatever its encoding and `rb-sys` for `protect`, which `gvl.rs` needs;
 and rb-sys 0.9.130, for `rb_ext_ractor_safe` and
-`rb_thread_call_without_gvl`, which magnus does not wrap. magnus and
-rb-sys are ferro-runtime's: the extension links the runtime's shared
-library, which holds them, through `ferro_runtime_core`, so ferro-runtime
-loads before it (`lib/ferro/url.rb`) and the runtime's library asks magnus
-for the two features
-([`gems/runtime/docs/contributors/design.md`](../../../runtime/docs/contributors/design.md),
-"A gem that links the library").
+`rb_thread_call_without_gvl`, which magnus does not wrap.
 
 ## What the gem does not bind
 

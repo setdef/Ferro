@@ -41,12 +41,6 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
-  remote: gems/runtime
-  specs:
-    ferro-runtime (0.1.0)
-      rb_sys (~> 0.9.129)
-
-PATH
   remote: gems/tao
   specs:
     ferro-tao (0.1.0)
@@ -62,7 +56,6 @@ PATH
   remote: gems/url
   specs:
     ferro-url (0.17.2)
-      ferro-runtime (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -209,7 +202,6 @@ DEPENDENCIES
   ferro-kdl!
   ferro-notify_rust!
   ferro-rfd!
-  ferro-runtime!
   ferro-tao!
   ferro-time!
   ferro-url!
@@ -238,7 +230,6 @@ CHECKSUMS
   ferro-kdl (0.6.1)
   ferro-notify_rust (0.11.6)
   ferro-rfd (0.7.10)
-  ferro-runtime (0.1.0)
   ferro-tao (0.1.0)
   ferro-time (0.6.4)
   ferro-url (0.17.2)

@@ -16,11 +16,6 @@
 /gems/*/vendor/magnus_*
 /gems/time/vendor/time_macros_time*
 
-# ferro-runtime's shared crates, as its build file copies them into a gem
-# whose extension links its library (gems/runtime/docs/contributors/design.md,
-# "A gem that links the library").
-/gems/url/ext/ferro_runtime_core/
-
 # Packages
 /pkg/
 /gems/*/pkg/

@@ -11,7 +11,7 @@ require_relative "version_files"
 namespace :release do
   FERRO_GEMS.each do |gem|
     release = lambda do |version = gem.written_version|
-      stamp = -> (checkout) { VersionFiles.new(root: checkout, gem:, dependents: VersionFiles.dependents(gem, FERRO_GEMS)).write!(GemVersion.parse(version)) }
+      stamp = -> (checkout) { VersionFiles.new(root: checkout, gem:).write!(GemVersion.parse(version)) }
       Release.new(root: Dir.pwd, name: gem.name, dir: gem.dir, version:, stamp:)
     end
 

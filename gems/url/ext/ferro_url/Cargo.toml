@@ -7,7 +7,6 @@ version = "0.17.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 publish = false
-build = "build.rs"
 
 [lib]
 crate-type = ["cdylib"]
@@ -25,11 +24,6 @@ url = "=2.5.9"
 form_urlencoded = "=1.2.3"
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
-# ferro-runtime's shared library, which holds magnus and rb-sys, so the
-# extension links it in place of a copy of each
-# (docs/contributors/adr/007.md). Its crate is a copy of the runtime's, at
-# the path it has there (Cargo.toml at the workspace's root says why).
-ferro_runtime_core = { path = "../ferro_runtime_core" }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many

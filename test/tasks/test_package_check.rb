@@ -347,9 +347,8 @@ class TestPackageCheck < Minitest::Test
     assert_includes @out.string, "✅ fixture: compiled"
   end
 
-  # ferro-runtime's build puts the shared libraries its extension links
-  # beside it, where its extension loads them from, so they are copied with
-  # it.
+  # A build can put the shared libraries its extension links beside it,
+  # where the extension loads them from, so they are copied with it.
   def test_the_shared_libraries_beside_the_extension_are_copied_with_it
     dlext = RbConfig::CONFIG["DLEXT"]
     write("fixture/lib/fixture/native.#{dlext}", "compiled\n")

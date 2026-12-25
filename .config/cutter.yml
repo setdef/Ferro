@@ -254,29 +254,6 @@ packages:
       - path: gems/rfd/README.rdoc
         before: 'gem install ferro-rfd-'
         after: '.gem -- --no-default-features --features=gtk3'
-  - prefix: ferro-runtime/
-    changelog: gems/runtime/CHANGELOG.md
-    version-files:
-      - path: gems/runtime/lib/ferro/runtime/version.rb
-        kind: version.rb
-      - path: gems/runtime/ext/ferro_runtime/Cargo.toml
-        kind: Cargo.toml
-      - path: gems/runtime/Cargo.lock
-        kind: Cargo.lock
-        name: ferro_runtime
-      - path: Gemfile.lock
-        kind: Gemfile.lock
-        name: ferro-runtime
-      - path: gems/runtime/README.rdoc
-        before: 'gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-runtime/v'
-        after: '",'
-      - path: Gemfile.lock
-        below: 'remote: gems/url'
-        before: '      ferro-runtime (= '
-        after: ')'
-      - path: gems/url/ext/ferro_url/extconf.rb
-        before: 'RUNTIME = "'
-        after: '"'
   - prefix: ferro-tao/
     changelog: gems/tao/CHANGELOG.md
     version-files:
@@ -356,9 +333,6 @@ packages:
         before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v'
         after: '",'
       - path: gems/url/README.rdoc
-        before: 'gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v'
-        after: '",'
-      - path: gems/url/README.rdoc
         before: 'releases/tag/ferro-url/v'
         after: ']'
       - path: gems/url/README.rdoc
@@ -376,9 +350,6 @@ packages:
       - path: gems/url/README.rdoc
         before: 'Windows on arm64             ferro-url-'
         after: '-aarch64-mingw-ucrt.gem'
-      - path: gems/url/README.rdoc
-        before: 'gem specification ./ferro-url-'
-        after: '-x86_64-linux-gnu.gem'
       - path: gems/url/README.rdoc
         before: 'sha256sum ferro-url-'
         after: '-x86_64-linux-gnu.gem'
@@ -415,9 +386,6 @@ packages:
         after: '",'
       - path: gems/urlpattern/README.rdoc
         before: 'gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
-        after: '",'
-      - path: gems/urlpattern/README.rdoc
-        before: 'gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v'
         after: '",'
       - path: gems/urlpattern/README.rdoc
         before: 'shasum -a 256 ferro-urlpattern-'

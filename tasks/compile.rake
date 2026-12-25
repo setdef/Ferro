@@ -23,10 +23,10 @@ class FerroExtensionTask < RbSys::ExtensionTask
   end
 
   # The files a rebuild depends on: the gem's crates, the extension's and
-  # any other in its ext folder, as ferro-runtime's shared library is, with
-  # the files their build scripts read, its Cargo and .cargo files, vendored
-  # ones included, the vendored crates' sources (the patched magnus is
-  # compiled into the extension), and nothing of another gem.
+  # any other in its ext folder, with the files their build scripts read,
+  # its Cargo and .cargo files, vendored ones included, the vendored
+  # crates' sources (the patched magnus is compiled into the extension),
+  # and nothing of another gem.
   # rb_sys's own list globs **/Cargo.{toml,lock} and **/.cargo/**/* from
   # the repository's root, once per gem as Rake loads the Rakefile, which
   # walks the shared target/ and the bundle too; on Windows that took
@@ -103,7 +103,7 @@ FERRO_GEMS.each do |gem|
   end
 
   desc "Compile #{gem.name}'s native extension"
-  task "compile:#{gem.short_name}" => [*gem.needs.map { |need| "compile:#{need}" }, "compile:#{gem.extension_name}"]
+  task "compile:#{gem.short_name}" => ["compile:#{gem.extension_name}", *gem.needs.map { |need| "compile:#{need}" }]
 end
 
 require_relative "cargo_output"

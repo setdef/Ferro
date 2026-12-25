@@ -130,11 +130,6 @@ class Setup
   # Ruby is a MinGW build.
   GNU_TARGET = "x86_64-pc-windows-gnu"
 
-  # The target ferro-runtime builds for on Windows x64, whose standard
-  # library needs no DLL from GCC's runtime (docs/contributors/adr/007.md,
-  # item 6), which the GNU toolchain gets too.
-  GNULLVM_TARGET = "x86_64-pc-windows-gnullvm"
-
   # What the stub in a clone's hooks folder says about itself. A hook of
   # anyone else's has no such line.
   MARKER = "# ferro pre-push stub, written by bin/setup"
@@ -318,8 +313,7 @@ class Setup
 
   # On Windows, both Rubies are MinGW builds, which rb-sys builds only with
   # Rust's GNU target, so Cargo runs the GNU host toolchain of mise.toml's
-  # Rust, with CI's components (ci.yml, "Read the toolchain pins"), and the
-  # standard library of the gnullvm target, which ferro-runtime builds for.
+  # Rust, with CI's components (ci.yml, "Read the toolchain pins").
   # bin/windows-env selects it.
   private def install_gnu_toolchain
     rust = File.read(File.join(@root, "mise.toml"))[/^rust = "([^"]*)"/, 1]
@@ -328,7 +322,7 @@ class Setup
     return if listed.include?(toolchain) && components_installed?(toolchain)
 
     args = COMPONENTS.flat_map { |name| ["--component", name] }
-    mise("rustup", "toolchain", "install", toolchain, "--profile", "minimal", *args, "--target", GNULLVM_TARGET)
+    mise("rustup", "toolchain", "install", toolchain, "--profile", "minimal", *args)
   end
 
   # rustup names an installed component by its target, with no version:
@@ -336,8 +330,7 @@ class Setup
   # 1.99.1-x86_64-pc-windows-gnu.
   private def components_installed?(toolchain)
     installed = probe("mise", "x", "--", "rustup", "component", "list", "--installed", "--toolchain", toolchain).lines.map(&:strip)
-    COMPONENTS.all? { |name| installed.include?("#{name}-#{GNU_TARGET}") } &&
-      installed.include?("rust-std-#{GNULLVM_TARGET}")
+    COMPONENTS.all? { |name| installed.include?("#{name}-#{GNU_TARGET}") }
   end
 
   private def install_python_package(name, requirement, version)

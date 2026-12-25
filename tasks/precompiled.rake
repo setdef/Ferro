@@ -32,18 +32,6 @@ namespace :package do
     end
   end
 
-  # The precompiled gems in pkg/, for this platform, of the gems whose
-  # shared libraries +gem+'s extension links (FerroGem#takes), which its
-  # build and its check install first; package:native of each builds it.
-  dependencies = lambda do |gem|
-    platform = PrecompiledRubies.platform
-    gem.takes.keys.map do |name|
-      Dir.glob("pkg/#{name}-[0-9]*-#{platform}.gem").max_by { |file| File.mtime(file) } or
-        raise PlatformGem::Failure, "#{gem.name} links #{name}'s library, and pkg/ holds no precompiled #{name} for " \
-          "#{platform}; run rake package:native:#{FERRO_GEMS.find { |each| each.name == name }.short_name} first"
-    end
-  end
-
   namespace :native do
     FERRO_GEMS.each do |gem|
       desc "Build #{gem.name}'s precompiled gem for this platform and its Rubies into pkg/ ([REF] builds that tag's sources)"
@@ -53,7 +41,7 @@ namespace :package do
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
           package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: gem.package_target.reuse,
-            cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil), dependencies: dependencies.call(gem)).build("pkg")
+            cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil)).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end
       rescue PlatformGem::Failure, PrecompiledRubies::Failure => e
@@ -78,7 +66,7 @@ namespace :package do
         files.each do |file|
           puts "#{File.basename(file)}: sha256 #{Digest::SHA256.file(file).hexdigest}"
           PackageCheck.new(root: Dir.pwd, gems: [target]).precompiled(target, file, rubies: rubies.map(&:executable),
-            abis: rubies.map(&:abi), dependencies: dependencies.call(gem))
+            abis: rubies.map(&:abi))
         end
       rescue PackageCheck::Failure, PlatformGem::Failure, PrecompiledRubies::Failure => e
         abort "❌ #{e.message}"

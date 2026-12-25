@@ -32,10 +32,6 @@ module UrlSuite
   # The gem's lib directory, for child processes.
   LIB = File.join(ROOT, "lib")
 
-  # The lib directory of the ferro-runtime this process loaded, which a
-  # child needs too, since the gem requires it.
-  RUNTIME_LIB = File.expand_path("../..", $LOADED_FEATURES.find { |feature| feature.end_with?("/ferro/runtime.rb") })
-
   # A child runs outside Bundler: it needs only the gem's lib directory.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
@@ -133,7 +129,7 @@ module UrlSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-I", RUNTIME_LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

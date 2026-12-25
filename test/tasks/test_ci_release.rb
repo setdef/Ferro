@@ -167,21 +167,13 @@ class TestCiRelease < Minitest::Test
   end
 
   def test_a_tag_of_a_gem_with_a_precompiled_build_builds_that_gem_alone
-    assert_equal "kdl", choose_gems("tag", "ferro-kdl/v0.11.4")
+    assert_equal "url", choose_gems("tag", "ferro-url/v0.11.4")
   end
 
   def test_a_tag_of_each_gem_with_a_precompiled_build_builds_that_gem_alone
-    %w[usage_lib kdl dirs runtime].each do |short_name|
+    %w[url usage_lib kdl dirs].each do |short_name|
       assert_equal short_name, choose_gems("tag", "ferro-#{short_name}/v0.1.0")
     end
-  end
-
-  # ferro-url's extension links ferro-runtime's shared library, so its
-  # precompiled gem builds and installs on the runtime's, which comes first.
-  def test_a_gem_that_links_the_runtime_builds_after_the_runtimes_precompiled_gem
-    assert_equal "runtime url", choose_gems("tag", "ferro-url/v0.1.0")
-    assert_equal "runtime url", choose_gems("branch", "trunk", built: "url")
-    assert_equal "runtime url kdl", choose_gems("branch", "trunk", built: "kdl url runtime")
   end
 
   def test_a_tag_of_a_gem_with_no_precompiled_build_builds_nothing
@@ -260,7 +252,7 @@ class TestCiRelease < Minitest::Test
     outputs = choose("branch", "trunk", built: "url", versions: '{"ferro-arboard/":"0.9.0","ferro-kdl/":"0.5.0"}')
 
     assert_equal "ferro-arboard/v0.9.0 ferro-kdl/v0.5.0", outputs.fetch("releases")
-    assert_equal "runtime url kdl", outputs.fetch("gems")
+    assert_equal "url kdl", outputs.fetch("gems")
   end
 
   # The version job names no version for a gem with nothing to release,
@@ -268,7 +260,7 @@ class TestCiRelease < Minitest::Test
   # its output empty.
   def test_a_run_whose_version_job_names_nothing_releases_nothing
     assert_equal "", choose("branch", "trunk", built: "url", versions: "{}").fetch("releases")
-    assert_equal({ "gems" => "runtime url", "releases" => "" }, choose("branch", "trunk", built: "url", versions: ""))
+    assert_equal({ "gems" => "url", "releases" => "" }, choose("branch", "trunk", built: "url", versions: ""))
   end
 
   # The release job checks that the version job read the packages it reads,

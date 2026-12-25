@@ -14,39 +14,19 @@ require_relative "../../tasks/ferro_gems"
 # stale, and a whole rake compile with nothing changed rebuilt magnus and
 # five gems' crates (docs/contributors/design/repository.md, "A crate
 # patched in vendor/").
-#
-# A gem whose extension links another gem's shared library holds a copy of
-# that gem's crates at their paths there (FerroGem#shared), which must share
-# a unit, since the library's symbols are named for that path
-# (gems/runtime/docs/contributors/design.md, "A gem that links the
-# library"). The copy keeps each file's time, so neither gem finds it stale.
 class TestSharedTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  def test_no_two_gems_have_a_path_package_at_the_same_relative_path_but_a_shared_one
+  def test_no_two_gems_have_a_path_package_at_the_same_relative_path
     owners = Hash.new { |hash, path| hash[path] = [] }
     FERRO_GEMS.each do |gem|
-      path_packages(File.join(ROOT, gem.dir)).each { |path| owners[path] << gem }
+      path_packages(File.join(ROOT, gem.dir)).each { |path| owners[path] << gem.name }
     end
 
     refute_empty owners
-    shared = owners.select { |path, gems| gems.size > 1 && !shared_by_one?(path, gems) }
+    shared = owners.select { |_path, gems| gems.size > 1 }
 
-    assert_empty shared.transform_values { |gems| gems.map(&:name) }, "path packages that gems share a unit of in target/"
-  end
-
-  def test_a_gem_that_links_the_runtime_shares_its_crates
-    owners = path_packages(File.join(ROOT, "gems/url"))
-
-    assert_includes owners, "ext/ferro_runtime_core"
-    assert_includes owners, "vendor/magnus_runtime"
-  end
-
-  # Whether +path+ is a shared folder of one of +gems+ that each of the
-  # others takes from it.
-  private def shared_by_one?(path, gems)
-    owner = gems.find { |gem| gem.shared.any? { |folder| path == folder || path.start_with?("#{folder}/") } }
-    owner && (gems - [owner]).all? { |gem| gem.takes.key?(owner.name) }
+    assert_empty shared, "path packages that gems share a unit of in target/: #{shared.inspect}"
   end
 
   # The path of each path package in the gem's workspace, relative to the

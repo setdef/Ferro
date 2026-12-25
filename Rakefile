@@ -22,18 +22,6 @@ FERRO_GEMS.each do |gem|
   patched_crates.write(File.join(__dir__, gem.dir)).each { |folder| warn "Wrote #{folder}" }
 end
 
-# A gem whose extension links another gem's shared library, such as
-# ferro-runtime's, holds a copy of that gem's crates, which its Cargo.toml
-# takes (FerroGem#shared), so they are copied once the patched crates are
-# written (gems/runtime/docs/contributors/design.md, "A gem that links the
-# library"). A folder that matches is left as it is.
-FERRO_GEMS.each do |gem|
-  gem.takes.each do |name, folders|
-    owner = FERRO_GEMS.find { |each| each.name == name }
-    FerroRuntimeBuild.copy(File.join(__dir__, owner.dir), folders, File.join(__dir__, gem.dir))
-  end
-end
-
 Dir.glob("tasks/*.rake").each { |file| import file }
 
 # The gate runs the desktop tests too, in the session that runs it, so its

@@ -12,12 +12,6 @@ require_relative "gem_version"
 # install steps name the gem's files. Edited by hand, one is always
 # missed, so every task that moves the version moves all five here.
 #
-# A gem whose extension links another gem's shared library requires that
-# gem at its exact version (docs/contributors/adr/007.md), so the version
-# also stands in the dependent's line of Gemfile.lock and in a constant of
-# its extconf.rb named for the gem, such as ferro-url's RUNTIME, which
-# finds the installed ferro-runtime; those move with it.
-#
 # Versions are written as SemVer, <tt>1.0.0-beta.1</tt>, in version.rb and
 # the tag; Gemfile.lock and a gem file's name hold RubyGems' form,
 # <tt>1.0.0.pre.beta.1</tt> (GemVersion).
@@ -50,23 +44,14 @@ class VersionFiles
     gem = gems.select { |each| tag.start_with?(each.tag_prefix) }.max_by { |each| each.tag_prefix.size }
     raise Failure, "#{tag} is the release tag of no gem; a tag is a gem's name, /v, and a version, such as ferro-url/v0.11.4" unless gem
 
-    [new(root:, gem:, dependents: dependents(gem, gems)), GemVersion.parse(tag.delete_prefix(gem.tag_prefix))]
-  end
-
-  # The gems of +gems+ whose Cargo workspace takes folders of +gem+'s, since
-  # their extensions link its shared library (FerroGem#takes).
-  def self.dependents(gem, gems)
-    gems.select { |each| each.takes(gems).key?(gem.name) }
+    [new(root:, gem:), GemVersion.parse(tag.delete_prefix(gem.tag_prefix))]
   end
 
   # [root] The repository root.
   # [gem] The FerroGem whose files these are.
-  # [dependents] The FerroGems that need it, whose extconf.rb names its
-  #   version. None by default.
-  def initialize(root:, gem:, dependents: [])
+  def initialize(root:, gem:)
     @root = root
     @gem = gem
-    @dependents = dependents
   end
 
   # The version the gem has now, as version.rb writes it.
@@ -77,12 +62,7 @@ class VersionFiles
   # The files #write! rewrites, relative to the repository root.
   def files
     [@gem.version_file, @gem.readme, File.join(@gem.crate, "Cargo.toml"), "Cargo.lock"]
-      .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"] + @dependents.map { |dependent| extconf(dependent) }
-  end
-
-  # The constant of a dependent's extconf.rb that names this gem's version.
-  def constant
-    @gem.short_name.upcase
+      .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"]
   end
 
   # Rewrites every file from the version the gem has now to +target+, a
@@ -97,33 +77,15 @@ class VersionFiles
       %(\\1"#{target.cargo}"), "#{@gem.extension_name} #{from.cargo}")
     write_gemfile_lock(from, target)
     write_readme(target)
-    write_dependents(from, target)
-  end
-
-  # Points each dependent's extconf.rb at +target+.
-  private def write_dependents(from, target)
-    @dependents.each do |dependent|
-      file = File.join(@root, extconf(dependent))
-      text = read(file)
-      pattern = /^(#{constant} = )"#{Regexp.escape(from.to_s)}"(?=#{LINE_END})/
-      raise Failure, "#{extconf(dependent)} has no #{constant} = \"#{from}\"; keep it equal to #{@gem.name}'s version" unless text.match?(pattern)
-
-      write(file, text.sub(pattern, %(\\1"#{target}")))
-    end
-  end
-
-  # A dependent's extconf.rb, relative to the repository root.
-  private def extconf(dependent)
-    File.join(dependent.dir, dependent.crate, "extconf.rb")
   end
 
   private def write_gemfile_lock(from, target)
     gemfile_lock = File.join(@root, "Gemfile.lock")
     text = read(gemfile_lock)
-    pattern = /^(\s+#{Regexp.escape(@gem.name)}) \((= )?#{Regexp.escape(from.rubygems)}\)(?=#{LINE_END})/
+    pattern = /^(\s+#{Regexp.escape(@gem.name)}) \(#{Regexp.escape(from.rubygems)}\)(?=#{LINE_END})/
     raise Failure, "Gemfile.lock does not list #{@gem.name} #{from.rubygems}" unless text.match?(pattern)
 
-    write(gemfile_lock, text.gsub(pattern, "\\1 (\\2#{target.rubygems})"))
+    write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
   end
 
   # Points each of the gem's own release tags in its README, the install

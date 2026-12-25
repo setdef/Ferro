@@ -79,23 +79,16 @@ this gem depends on, because the crate's own API takes a +Url+.
 
   Needed        When         What
   Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
-  Rust, Cargo   to install   exactly 1.100.1
+  Rust, Cargo   to install   1.88 or newer
   libclang      to install   a package or tool for each system, below
-  llvm-mingw    to install   20261202, on Windows x64 only
 
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
 Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
 <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
-macOS, and LLVM's libclang on Windows. There is no precompiled
-ferro-urlpattern: every install compiles the extension, and ferro-url's
-and ferro-runtime's, which ferro-url depends on. ferro-url's build stops
-with an error unless +rustc+ is the very release that built
-ferro-runtime, 1.100.1. RubyInstaller's Ruby is a MinGW build, so on
-Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain, and on
-Windows x64 the two other gems build for Rust's
-<tt>x86_64-pc-windows-gnullvm</tt> target and link with the clang of
-{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202];
-"Installation" installs them.
+macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
+build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
+toolchain, which "Installation" installs. There is no precompiled
+ferro-urlpattern: every install compiles the extension, and ferro-url's.
 
 On Windows with Ruby 4.0, a program that uses Ractors can hang in a
 garbage collection, with or without any gem loaded. Ruby bug
@@ -106,9 +99,9 @@ garbage collection, with or without any gem loaded. Ruby bug
 
 ferro-urlpattern is not on RubyGems.org, so <tt>gem install
 ferro-urlpattern</tt> does not find it. Bundler installs it from its
-release tag on GitHub, and the ferro-url it depends on, and the
-ferro-runtime that ferro-url depends on, from the same tag, which holds
-the gems that release was made with. Add this to your Gemfile:
+release tag on GitHub, and the ferro-url it depends on from the same
+tag, which holds the ferro-url that release was made with. Add this to
+your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -120,8 +113,6 @@ SPDX-License-Identifier: MIT-0
     glob: "gems/urlpattern/*.gemspec", submodules: true
   gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.0",
     glob: "gems/url/*.gemspec", submodules: true
-  gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.0",
-    glob: "gems/runtime/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
@@ -132,19 +123,14 @@ compiling needs) and before you run <tt>bundle install</tt> or
 <tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
 needs, in PowerShell:
 
-  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu
-  rustup target add x86_64-pc-windows-gnullvm --toolchain 1.100.1-x86_64-pc-windows-gnu
-  rustup default 1.100.1-x86_64-pc-windows-gnu
-
-On Windows x64, also unpack llvm-mingw's
-<tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> and put its +bin+ folder on
-+PATH+.
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
 
 Then run <tt>bundle install</tt>. Bundler checks out the tag and
 compiles each gem's Rust extension from source with <tt>cargo
 --locked</tt>, so the build uses the exact crate versions in each gem's
-<tt>Cargo.lock</tt>. The +tag+ is the release to install, the same on
-every line. The repository holds several gems, and Bundler looks for a
+<tt>Cargo.lock</tt>. The +tag+ is the release to install, the same for
+both gems. The repository holds several gems, and Bundler looks for a
 gemspec no more than one folder down, so +glob+ gives the path to each
 gemspec.
 
@@ -158,8 +144,8 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and the "Gems" table in the release notes gives
-its SHA-256. To install from the file, install ferro-runtime and ferro-url the same
-way first, check the SHA-256, and run <tt>gem install</tt> on the file, which
+its SHA-256. To install from the file, install ferro-url the same way
+first, check the SHA-256, and run <tt>gem install</tt> on the file, which
 compiles the extension from source. On Ruby 4.0, add
 <tt>--no-document</tt> to <tt>gem install</tt>; "Ruby 4.0 and macOS" says
 why. On Linux and macOS, this prints the checksum:

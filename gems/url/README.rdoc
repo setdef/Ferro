@@ -153,34 +153,20 @@ precompiled gem holds an extension for Ruby 4.0 and one for a build of
 Ruby 4.1. This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
-  ---------------  --------------------------------  ---------------------------------------------------  ---------------------------------
-  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.100.1 exactly, libclang,
-                                                                                                          and on Windows x64, llvm-mingw
-  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   ferro-runtime's precompiled gem
+  ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
+  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.91 or newer, libclang
+  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
                                                      macOS on arm64
-  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              ferro-runtime's precompiled gem
+  Precompiled gem  4.0, and Fledge's build of        Windows on x64 or arm64                              nothing
                    Ruby's master of 2026-12-08
                    (commit fa7fcd4952)
 
-ferro-url depends on
-{ferro-runtime}[https://github.com/setdef/Ferro/tree/trunk/gems/runtime],
-which holds the Rust libraries that every Ferro gem's extension shares,
-at exactly the release ferro-url was built with. RubyGems and Bundler
-install it with ferro-url, from where the Installation section says.
-
-To install from source, the build stops with an error unless +rustc+ is
-the very release that built the installed ferro-runtime, 1.100.1. Get
-Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is the
-<tt>libclang-dev</tt> package on Debian and Ubuntu, Xcode's command-line
-tools on macOS, and LLVM's libclang on Windows. On Windows, use
-{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. On Windows x64 the
-extension builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target,
-and links with the clang of
-{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202]
-20261202, its <tt>ucrt-x86_64</tt> build; "From source, with Bundler"
-says how to install both. The extension needs no system library at run
-time: the Unicode data the url crate uses for domain names is compiled
-in.
+To install from source, libclang is the <tt>libclang-dev</tt> package on
+Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
+libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
+Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The
+extension needs no system library at run time: the Unicode data the url
+crate uses for domain names is compiled in.
 
 RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
 of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
@@ -205,7 +191,7 @@ as a precompiled gem from its release on GitHub.
 
 === From source, with Bundler
 
-Add these lines to your Gemfile:
+Add this line to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -215,30 +201,17 @@ SPDX-License-Identifier: MIT-0
 
   gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.17.2",
     glob: "gems/url/*.gemspec", submodules: true
-  gem "ferro-runtime", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.17.2",
-    glob: "gems/runtime/*.gemspec", submodules: true
 
 --
 SPDX-SnippetEnd
 ++
 
-On Windows x64 only, once Rust is installed and before you run
-<tt>bundle install</tt>, install the toolchain the build needs, in
-PowerShell:
-
-  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu
-  rustup target add x86_64-pc-windows-gnullvm --toolchain 1.100.1-x86_64-pc-windows-gnu
-
-Then unpack llvm-mingw's <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> and
-put its +bin+ folder on +PATH+.
-
 Then run <tt>bundle install</tt>. Bundler checks the tag out and
-compiles each gem's Rust extension with <tt>cargo --locked</tt>, so the
-build uses the exact crate versions in each gem's <tt>Cargo.lock</tt>.
-The +tag+ is the release you want, the same on both lines: ferro-url's
-tag holds the ferro-runtime that release was built with. The repository
-holds several gems, and Bundler looks for gemspecs at most one folder
-down, so each +glob+ points it at one gem's folder.
+compiles the gem's Rust extension with <tt>cargo --locked</tt>, so the
+build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>.
+The +tag+ is the release you want. The repository holds several gems,
+and Bundler looks for gemspecs at most one folder down, so the +glob+
+points it at this gem's folder.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
 submodules. The extension is built on
@@ -265,26 +238,7 @@ file that lists the SHA-256 of each:
 
 Download the gem file for your system and <tt>SHA256SUMS</tt>, and
 check that the SHA-256 this prints matches the gem file's line in
-<tt>SHA256SUMS</tt>. Then download ferro-runtime's precompiled gem for
-your system into the same folder, from the release of ferro-runtime
-whose version the ferro-url gem file names, and check it against that
-release's <tt>SHA256SUMS</tt>. All releases are on the
-{releases' page}[https://github.com/setdef/Ferro/releases], and this
-prints the version, here on Linux on x86_64 with glibc:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem specification ./ferro-url-0.17.2-x86_64-linux-gnu.gem dependencies
-
---
-SPDX-SnippetEnd
-++
-
-This prints a gem file's SHA-256 on Linux, here on x86_64 with glibc:
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
 
 --
 SPDX-SnippetBegin
@@ -302,15 +256,14 @@ On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
   certutil -hashfile ferro-url-0.17.2-x64-mingw-ucrt.gem SHA256
 
-Then install the file with <tt>gem install</tt>, which installs
-ferro-runtime first from its gem file in the same folder, here for Linux
-on x86_64 with glibc:
+Then install the file with <tt>gem install</tt>, here for Linux on
+x86_64 with glibc:
 
   gem install ./ferro-url-0.17.2-x86_64-linux-gnu.gem
 
-In an app that uses Bundler, put both files in the app's
+In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
-run <tt>bundle install --local</tt>, which installs both from that folder
+run <tt>bundle install --local</tt>, which installs it from that folder
 without asking RubyGems.org:
 
   gem "ferro-url"
@@ -321,8 +274,8 @@ SPDX-SnippetEnd
 
 The release also has the source gem, <tt>ferro-url-0.17.2.gem</tt>,
 which <tt>gem install</tt> compiles as Bundler does, for a Ruby or a
-system that has no precompiled gem, on the ferro-runtime it installs
-first; check both against their <tt>SHA256SUMS</tt> the same way. On Ruby 4.0, install either file with
+system that has no precompiled gem; check it against <tt>SHA256SUMS</tt>
+the same way. On Ruby 4.0, install either file with
 <tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
 <tt>gem install</tt> builds the reference; "Build the reference" in the
 Documentation section says how to read it:

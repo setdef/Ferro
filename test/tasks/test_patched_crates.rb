@@ -115,12 +115,6 @@ class TestPatchedCrates < Minitest::Test
     assert_equal "Demo's license\n", File.binread(license)
   end
 
-  def test_a_gem_a_crate_excepts_takes_no_folder_of_it
-    assert_equal [], PatchedCrates.new(root: ROOT).folders("gems/url").grep(/magnus/)
-    assert_equal %w[vendor/magnus_idna], PatchedCrates.new(root: ROOT).folders("gems/idna")
-    assert_equal %w[vendor/magnus_runtime], PatchedCrates.new(root: ROOT).folders("gems/runtime")
-  end
-
   def test_names_each_crate_that_has_a_patch
     assert_equal %w[demo], PatchedCrates.new(root: @root).names
   end
@@ -373,14 +367,13 @@ class TestPatchedCrates < Minitest::Test
   # The block each gem's extconf.rb runs before create_rust_makefile.
   EXTCONF_BLOCK = /^# Cargo takes each crate Ferro patches.*?^end\n(?=create_rust_makefile)/m
 
-  # Runs the extconf.rb of ferro-idna, which writes the patched crates as
-  # every gem's that builds no other gem's crates does, copied to the place
-  # of the fixture gem's under +root+, as RubyGems runs it, in a build folder
-  # of its own, and answers what it printed and whether it passed.
+  # Runs the extconf.rb of ferro-url, copied to the same place under
+  # +root+, as RubyGems runs it, in a build folder of its own, and answers
+  # what it printed and whether it passed.
   private def run_extconf(root)
     ext = File.join(root, "gems", "url", "ext", "ferro_url")
     FileUtils.mkdir_p(ext)
-    FileUtils.cp(File.join(ROOT, "gems", "idna", "ext", "ferro_idna", "extconf.rb"), ext)
+    FileUtils.cp(File.join(ROOT, "gems", "url", "ext", "ferro_url", "extconf.rb"), ext)
     build = File.join(@tmp, "build")
     FileUtils.mkdir_p(build)
     output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil }, RbConfig.ruby, File.join(ext, "extconf.rb"),
@@ -420,12 +413,8 @@ class TestPatchedCrates < Minitest::Test
     assert_empty Dir.glob("**/demo_url*", base: @tmp)
   end
 
-  # A gem whose extension links another gem's shared library takes its
-  # magnus from that gem, through ferro-runtime's build file
-  # (gems/runtime/docs/contributors/design.md, "A gem that links the
-  # library"), and writes none of its own.
   def test_every_gems_extconf_runs_the_same_block
-    blocks = FERRO_GEMS.reject { |gem| gem.short_name == "runtime" || gem.takes.any? }.to_h do |gem|
+    blocks = FERRO_GEMS.to_h do |gem|
       [gem.name, File.read(File.join(ROOT, gem.dir, gem.crate, "extconf.rb"))[EXTCONF_BLOCK]]
     end
 

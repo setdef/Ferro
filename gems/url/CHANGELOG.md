@@ -16,7 +16,6 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ### Changed
 
-- **Breaking:** ferro-url depends on ferro-runtime, at exactly the release it was built with, and its extension links ferro-runtime's shared library for magnus and rb-sys in place of copies of its own. Installing from git with Bundler needs a second Gemfile line, for ferro-runtime from ferro-url's tag, as the README's install lines show, and a precompiled gem needs ferro-runtime's precompiled gem beside it. Installing the source gem needs rustc 1.100.1 exactly, the release that built ferro-runtime, where it needed Rust 1.91 or newer, and on Windows x64, Rust's `x86_64-pc-windows-gnullvm` target and llvm-mingw's clang, where it needed the `x86_64-pc-windows-gnu` toolchain.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
 ### Fixed

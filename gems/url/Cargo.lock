@@ -85,18 +85,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
-name = "ferro_runtime_core"
-version = "0.1.0"
-dependencies = [
- "magnus",
- "rb-sys",
-]
-
-[[package]]
 name = "ferro_url"
 version = "0.17.2"
 dependencies = [
- "ferro_runtime_core",
  "form_urlencoded",
  "magnus",
  "rb-sys",
