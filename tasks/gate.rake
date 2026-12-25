@@ -2,6 +2,7 @@
 
 require "open3"
 require_relative "option_set_check"
+require_relative "test_shard"
 
 # The gate for one gem, while you work on it: each task Impact::CHECKS
 # names once for each gem, which is each check the pre-push gate runs for
@@ -69,7 +70,8 @@ end
 # of its share of the gems, and the repository's own checks if it has the
 # first share ("Parts of the gate"): OptionSetCheck.part deals the
 # repository's checks and each gem out, in that order, as it deals out
-# option sets.
+# option sets. Each part runs its shard of the tooling's tests, the one
+# its PART names (Impact::SHARDED, TestShard).
 namespace :gate do
   desc "Run the gate's checks for what changed since each gem's base (BASES), or every check, " \
     "or the part of them PART (INDEX/COUNT) names"
@@ -84,8 +86,21 @@ namespace :gate do
       puts "gate:since: part #{args[:part]}: #{names.join(' ')}"
       impact.tasks_for(share - [:repository], repository: share.include?(:repository))
     end
-    tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
+    tasks.each do |name|
+      shard = (Impact::SHARDED.include?(name) && !args[:part].to_s.empty?) ? { TestShard::VARIABLE => args[:part] } : {}
+      with_env(shard) { Rake::Task[name].invoke(args[:bases]) }
+    end
   end
+end
+
+# Runs the block with +env+'s variables set, and puts back what each was
+# before, a failed block too.
+def with_env(env)
+  before = env.keys.to_h { |name| [name, ENV.fetch(name, nil)] }
+  ENV.update(env)
+  yield
+ensure
+  ENV.update(before)
 end
 
 # CI's options jobs on each system (docs/contributors/design/gate.md,

@@ -516,13 +516,20 @@ every COUNT-th unit from the INDEX-th, over the repository's checks as
 one unit and then each gem in `FERRO_GEMS`. The repository's checks are
 the first unit, so part 0 has them and every second gem after the first,
 and part 1 has the rest: with n gems and n odd, part 0 has the
-repository and (n-1)/2 gems, and part 1 the other (n+1)/2.
+repository and (n-1)/2 gems, and part 1 the other (n+1)/2. The
+tooling's tests are the exception: each part runs a shard of them, the
+one its `PART` names, as `FERRO_TEST_SHARD` (`Impact::SHARDED`,
+`TestShard`). On Windows with Ruby 4.1 they took 12.7 minutes in one job
+([run 51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)),
+more than any gem's checks, and in one part they would make it the
+longest by that much.
 `Impact#tasks_for` turns a part into tasks: each check's per-gem task
 for each gem of the part that the check runs for, which is every gem of
 the part where the check runs whole and a full impact runs every check,
 and the tasks that read the whole repository once, in part 0. The parts
 of one impact, over every gem, run what `Impact#tasks` runs and no task
-twice (`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`),
+twice but the tooling's tests, each part its shard
+(`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`),
 so a new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml`
 doesn't need a list of gems. `test/tasks/test_ci_gate_parts.rb` fails
 when the matrix's parts are not `0/N` to `(N-1)/N`, when a job other

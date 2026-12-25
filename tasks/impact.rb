@@ -63,6 +63,12 @@ class Impact
   # The tasks every push runs, whichever gems it changes.
   WHOLE = CHECKS.values.flatten.uniq.grep_v(/%s/).freeze
 
+  # The tasks of WHOLE that each part of the gate runs a shard of
+  # (TestShard), rather than one part running them whole: the tooling's
+  # tests, which take longer than any gem's checks, 13 minutes on a Windows
+  # runner (docs/contributors/design/gate.md, "Parts of the gate").
+  SHARDED = %w[test:tooling].freeze
+
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
   # skills, Cutter's settings, which only Cutter's jobs in CI read besides,
@@ -353,17 +359,18 @@ class Impact
   # The tasks a part of the gate runs, in the gate's order, for CI's
   # gate jobs that take the gems between them (gate.md, "Parts of the
   # gate"): each check's task for each of +gems+ the check runs for, which
-  # is every one of them where the check runs whole, and the tasks that
-  # read the whole repository once, in the part that +repository+ gives.
-  # A full impact runs every check, so it gives each gem every task. The
-  # parts of one impact, taken over every gem, run what #tasks runs, none
-  # twice.
+  # is every one of them where the check runs whole, the tasks that read
+  # the whole repository once, in the part that +repository+ gives, and
+  # the SHARDED ones in every part, each to run its shard. A full impact
+  # runs every check, so it gives each gem every task. The parts of one
+  # impact, taken over every gem, run what #tasks runs, none twice but the
+  # SHARDED ones.
   def tasks_for(gems, repository:)
     CHECKS.flat_map do |check, templates|
       chosen = (full? || whole?(check)) ? gems : self.gems & gems
       templates.flat_map do |name|
         if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
-        elsif repository then [name]
+        elsif repository || SHARDED.include?(name) then [name]
         else []
         end
       end

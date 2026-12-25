@@ -211,7 +211,9 @@ class TestGateAffected < Minitest::Test
       next if %w[gate:affected gate:since gate:option_sets test:affected lint:static].include?(task.name)
 
       task.clear_prerequisites.clear_actions
-      task.enhance { ran << task.name }
+      # A task that runs under a shard of the tooling's tests is recorded
+      # with it, as test:tooling@0/2.
+      task.enhance { ran << [task.name, ENV.fetch("FERRO_TEST_SHARD", nil)].compact.join("@") }
     end
     %w[gate:affected gate:since test:affected lint:static].each do |name|
       [[], ["HEAD"]].each do |args|
@@ -421,17 +423,21 @@ class TestGateAffected < Minitest::Test
     ], answers.fetch("gate:since[HEAD]")
   end
 
-  # The Windows Ruby 4.0 gate job takes the gate in two parts, so the two
-  # between them run each check for each gem, and each of the repository's
-  # checks, once (docs/contributors/design/gate.md, "Parts of the gate").
+  # A gate job that takes the gate in parts runs, between its parts, each
+  # check for each gem, and each of the repository's checks, once, and each
+  # part a shard of the tooling's tests (docs/contributors/design/gate.md,
+  # "Parts of the gate").
   def test_gate_since_parts_run_every_task_of_the_whole_gate_once_between_them
     parts = %w[0/2 1/2].map { |part| answers.fetch("gate:since[,#{part}]") - ["test:allow_desktop"] }
+    shards = parts.map { |ran| ran.grep(/\Atest:tooling\b/) }
+    others = parts.map { |ran| ran.grep_v(/\Atest:tooling\b/) }
 
-    refute_empty parts.first
-    refute_empty parts.last
-    assert_equal answers.fetch("every_task").sort, parts.flatten.sort
-    assert_empty parts.last & Impact::WHOLE
-    assert_equal Impact::WHOLE.sort, parts.first.intersection(Impact::WHOLE).sort
+    refute_empty others.first
+    refute_empty others.last
+    assert_equal [["test:tooling@0/2"], ["test:tooling@1/2"]], shards
+    assert_equal (answers.fetch("every_task") - ["test:tooling"]).sort, others.flatten.sort
+    assert_empty others.last & Impact::WHOLE
+    assert_equal (Impact::WHOLE - ["test:tooling"]).sort, others.first.intersection(Impact::WHOLE).sort
   end
 
   # CI's options jobs check the option sets of the gems what changed since

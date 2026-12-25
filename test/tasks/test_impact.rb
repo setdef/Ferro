@@ -441,16 +441,17 @@ class TestImpact < Minitest::Test
 
   # Two parts of the gate between them run every task a selection runs,
   # and no task twice: the repository's checks in the part that takes
-  # them, and each gem's in the part that takes the gem.
+  # them, each gem's in the part that takes the gem, and the tooling's
+  # tests in both, each part its shard.
   def test_the_parts_of_a_selection_run_its_tasks_once_between_them
     result = impact("gems/url/lib/ferro/url.rb", "gems/idna/README.rdoc")
     first = result.tasks_for(GEMS.first(1), repository: true)
     second = result.tasks_for(GEMS.drop(1), repository: false)
 
-    assert_equal result.tasks.sort, (first + second).sort
+    assert_equal (result.tasks + Impact::SHARDED).sort, (first + second).sort
     assert_equal %w[compile:strict:url test:tooling test:url], first.grep(/compile:strict|test:/)
-    assert_equal %w[compile:strict:idna test:idna], second.grep(/compile:strict|test:/)
-    assert_empty second & Impact::WHOLE
+    assert_equal %w[compile:strict:idna test:tooling test:idna], second.grep(/compile:strict|test:/)
+    assert_equal Impact::SHARDED, second & Impact::WHOLE
   end
 
   # A check that runs whole for every gem is cut to the gems of the part,
@@ -461,18 +462,20 @@ class TestImpact < Minitest::Test
 
     [[whole_tests, %w[test:url test:idna test:arboard]], [full, every_task(GEMS)]].each do |result, expected|
       tasks = result.tasks_for(GEMS.first(2), repository: true) + result.tasks_for(GEMS.drop(2), repository: false)
+      unsharded = tasks - Impact::SHARDED
 
-      assert_equal tasks.uniq, tasks
+      assert_equal unsharded.uniq, unsharded
       assert_empty expected - tasks
     end
-    assert_equal %w[test:arboard], whole_tests.tasks_for(GEMS.drop(2), repository: false).grep(/test/)
-    assert_equal every_task(GEMS).sort, (full.tasks_for(GEMS.first(2), repository: true) + full.tasks_for(GEMS.drop(2), repository: false)).sort
+    assert_equal %w[test:tooling test:arboard], whole_tests.tasks_for(GEMS.drop(2), repository: false).grep(/test/)
+    assert_equal (every_task(GEMS) + Impact::SHARDED).sort,
+      (full.tasks_for(GEMS.first(2), repository: true) + full.tasks_for(GEMS.drop(2), repository: false)).sort
   end
 
-  def test_a_part_with_no_gem_selected_runs_only_what_its_repository_flag_gives
+  def test_a_part_with_no_gem_selected_runs_only_what_its_repository_flag_gives_and_its_shard
     result = impact("gems/url/lib/ferro/url.rb")
 
-    assert_empty result.tasks_for(GEMS.drop(1), repository: false)
+    assert_equal Impact::SHARDED, result.tasks_for(GEMS.drop(1), repository: false)
     assert_equal Impact::WHOLE.sort, result.tasks_for([], repository: true).sort
   end
 
