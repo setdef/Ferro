@@ -815,6 +815,31 @@ FERRO_GEMS = [
       puts "ferro-tinystr \#{Ferro::Tinystr::VERSION} loads tinystr's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "potential_utf",
+    name: "ferro-potential_utf",
+    crate: "ext/ferro_potential_utf",
+    extension: "lib/ferro/potential_utf/ferro_potential_utf",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::PotentialUtf",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/potential_utf"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec writeable],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/potential_utf/docs/contributors/design.md, "A gem that uses ferro-potential_utf").
+    library_crates: { "ext/ferro_potential_utf_dylib" => "ext/ferro_potential_utf_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/potential_utf"
+      # Loading the extension loaded potential_utf's library from beside it, or the
+      # require above would have failed (gems/potential_utf/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_potential_utf.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_potential_utf_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of potential_utf beside \#{extension}" unless dylib
+      puts "ferro-potential_utf \#{Ferro::PotentialUtf::VERSION} loads potential_utf's \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",

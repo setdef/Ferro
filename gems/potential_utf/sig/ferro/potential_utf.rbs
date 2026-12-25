@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-potential_utf.
+#
+# ferro-potential_utf adds one module to it, Ferro::PotentialUtf.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # [potential_utf](https://docs.rs/potential_utf/0.1.6/potential_utf/) 0.1.6,
+  # the Rust crate of string and character types whose contents aren't checked
+  # to be valid Unicode, as a shared library that other Ferro gems build
+  # against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain potential_utf, so the Ferro gems whose Rust uses potential_utf take
+  # it from this one. `require "ferro/potential_utf"` loads the gem after
+  # ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-zerovec, and
+  # ferro-writeable.
+  #
+  # The gem doesn't bind any item of potential_utf yet, so you can't make or
+  # read a `PotentialUtf8`, `PotentialUtf16`, or `PotentialCodePoint` from
+  # Ruby. It is to bind the whole crate.
+  module PotentialUtf
+    # The version of the gem. The version of potential_utf it carries is in the
+    # gemspec's metadata, as `potential_utf_version`.
+    VERSION: String
+  end
+end

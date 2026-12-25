@@ -158,8 +158,9 @@ class PatchedCrates
   # ferro-percent_encoding's, ferro-form_urlencoded's,
   # ferro-stable_deref_trait's, ferro-writeable's, ferro-zerofrom's,
   # ferro-litemap's, ferro-yoke's, ferro-utf8_iter's, ferro-zerovec's,
-  # ferro-icu_properties_data's, ferro-zerotrie's, and ferro-tinystr's take the
-  # patched magnus that ferro-magnus carries, at the path ferro-magnus has it
+  # ferro-icu_properties_data's, ferro-zerotrie's, ferro-tinystr's, and
+  # ferro-potential_utf's take the patched magnus that ferro-magnus
+  # carries, at the path ferro-magnus has it
   # (gems/magnus/docs/contributors/design.md, "A gem that uses
   # ferro-magnus"); and ferro-std's calls it through declarations of its
   # own, since ferro-magnus needs ferro-std
@@ -167,7 +168,7 @@ class PatchedCrates
   # Ruby").
   SETTINGS = {
     "time" => { crate: "time-macros", folder: "time_macros", gems: %w[time] },
-    "magnus" => { except: %w[bytes form_urlencoded icu_properties_data litemap percent_encoding rb_sys stable_deref_trait std tinystr utf8_iter writeable yoke zerofrom zerotrie zerovec] },
+    "magnus" => { except: %w[bytes form_urlencoded icu_properties_data litemap percent_encoding potential_utf rb_sys stable_deref_trait std tinystr utf8_iter writeable yoke zerofrom zerotrie zerovec] },
   }.freeze
 
   # One patched crate: its submodule, its patch, and where its source

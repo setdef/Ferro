@@ -20,11 +20,12 @@
 /gems/time/vendor/time_macros_time*
 
 # The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
-# ferro-percent_encoding, ferro-form_urlencoded, ferro-stable_deref_trait,
-# ferro-writeable, ferro-zerofrom, ferro-litemap, ferro-yoke,
-# ferro-utf8_iter, ferro-zerovec, ferro-icu_properties_data,
-# ferro-zerotrie, and ferro-tinystr, as a gem that uses their libraries
-# holds them, each where its own gem does
+# ferro-percent_encoding, ferro-form_urlencoded,
+# ferro-stable_deref_trait, ferro-writeable, ferro-zerofrom,
+# ferro-litemap, ferro-yoke, ferro-utf8_iter, ferro-zerovec,
+# ferro-icu_properties_data, ferro-zerotrie, ferro-tinystr, and
+# ferro-potential_utf, as a gem that uses their libraries holds them,
+# each where its own gem does
 # (docs/contributors/design/repository.md, "A gem that depends on another
 # gem").
 /gems/*/ext/ferro_rb_sys_dylib/
@@ -57,6 +58,8 @@
 !/gems/zerotrie/ext/ferro_zerotrie_dylib/
 /gems/*/ext/ferro_tinystr_dylib/
 !/gems/tinystr/ext/ferro_tinystr_dylib/
+/gems/*/ext/ferro_potential_utf_dylib/
+!/gems/potential_utf/ext/ferro_potential_utf_dylib/
 
 # Packages
 /pkg/

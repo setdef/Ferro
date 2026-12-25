@@ -166,6 +166,13 @@ packages:
         below: 'remote: gems/zerotrie'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
+        before: '      ferro-bytes (= '
+        after: ')'
   - prefix: ferro-dirs/
     changelog: gems/dirs/CHANGELOG.md
     version-files:
@@ -399,6 +406,13 @@ packages:
         below: 'remote: gems/zerotrie'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
+        before: '      ferro-magnus (= '
+        after: ')'
   - prefix: ferro-notify_rust/
     changelog: gems/notify_rust/CHANGELOG.md
     version-files:
@@ -594,6 +608,13 @@ packages:
         below: 'remote: gems/zerotrie'
         before: '      ferro-rb_sys (= '
         after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
+        before: '      ferro-rb_sys (= '
+        after: ')'
   - prefix: ferro-rfd/
     changelog: gems/rfd/CHANGELOG.md
     version-files:
@@ -661,6 +682,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerotrie'
+        before: '      ferro-stable_deref_trait (= '
+        after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-stable_deref_trait: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
         before: '      ferro-stable_deref_trait (= '
         after: ')'
   - prefix: ferro-std/
@@ -803,6 +831,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerotrie'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
         before: '      ferro-std (= '
         after: ')'
   - prefix: ferro-tao/
@@ -988,6 +1023,13 @@ packages:
       - path: gems/writeable/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v'
         after: '",'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-writeable: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
+        before: '      ferro-writeable (= '
+        after: ')'
   - prefix: ferro-zerofrom/
     changelog: gems/zerofrom/CHANGELOG.md
     version-files:
@@ -1030,6 +1072,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerotrie'
+        before: '      ferro-zerofrom (= '
+        after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-zerofrom: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
         before: '      ferro-zerofrom (= '
         after: ')'
   - prefix: ferro-litemap/
@@ -1090,6 +1139,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/zerotrie'
+        before: '      ferro-yoke (= '
+        after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-yoke: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
         before: '      ferro-yoke (= '
         after: ')'
   - prefix: ferro-form_urlencoded/
@@ -1170,6 +1226,13 @@ packages:
         below: 'remote: gems/tinystr'
         before: '      ferro-zerovec (= '
         after: ')'
+      - path: gems/potential_utf/ext/ferro_potential_utf/needs.yml
+        before: 'ferro-zerovec: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/potential_utf'
+        before: '      ferro-zerovec (= '
+        after: ')'
   - prefix: ferro-zerotrie/
     changelog: gems/zerotrie/CHANGELOG.md
     version-files:
@@ -1201,4 +1264,20 @@ packages:
         name: ferro-tinystr
       - path: gems/tinystr/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-tinystr/v'
+        after: '",'
+  - prefix: ferro-potential_utf/
+    changelog: gems/potential_utf/CHANGELOG.md
+    version-files:
+      - path: gems/potential_utf/lib/ferro/potential_utf/version.rb
+        kind: version.rb
+      - path: gems/potential_utf/ext/ferro_potential_utf/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/potential_utf/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_potential_utf
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-potential_utf
+      - path: gems/potential_utf/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-potential_utf/v'
         after: '",'

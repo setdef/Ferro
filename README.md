@@ -108,6 +108,11 @@ install the gem, what it runs on, and how to use it.
   [tinystr](https://docs.rs/tinystr), ASCII strings whose length has a fixed
   upper bound: it carries tinystr as a shared library, which Ferro gems
   build against. You can't make or read one from Ruby with it yet.
+- [ferro-potential_utf](gems/potential_utf/README.rdoc) binds
+  [potential_utf](https://docs.rs/potential_utf), string and character types
+  whose contents aren't checked to be valid Unicode: it carries potential_utf
+  as a shared library, which Ferro gems build against. You can't make or read
+  one from Ruby with it yet.
 - [ferro-form_urlencoded](gems/form_urlencoded/README.rdoc) binds
   [form_urlencoded](https://docs.rs/form_urlencoded), which parses and
   writes the `application/x-www-form-urlencoded` syntax of HTML forms and

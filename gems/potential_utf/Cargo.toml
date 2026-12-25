@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The ferro-potential_utf gem's Cargo workspace. It ships in the gem
+# beside Cargo.lock, so an installed gem compiles against exactly the
+# dependency versions this repository tests
+# (docs/contributors/design/repository.md).
+# ext/ferro_potential_utf_dylib is potential_utf as a shared library, and
+# ext/ferro_potential_utf the extension Ruby loads, which refers to it
+# (gems/potential_utf/docs/contributors/design.md).
+
+[workspace]
+members = ["ext/ferro_potential_utf", "ext/ferro_potential_utf_dylib"]
+# vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
+# there. The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus,
+# ferro-stable_deref_trait, ferro-zerofrom, ferro-yoke, ferro-zerovec, and
+# ferro-writeable, which it copies into ext/, are checked in those gems, so
+# they are no members here.
+exclude = [
+  "vendor",
+  "test",
+  "ext/ferro_rb_sys_dylib",
+  "ext/ferro_bytes_dylib",
+  "ext/ferro_magnus_dylib",
+  "ext/ferro_stable_deref_trait_dylib",
+  "ext/ferro_zerofrom_dylib",
+  "ext/ferro_yoke_dylib",
+  "ext/ferro_zerovec_dylib",
+  "ext/ferro_writeable_dylib",
+]
+resolver = "2"
+
+# magnus 0.9.4 with Ferro's change for Ruby 4.1
+# (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby
+# 4.1"), as ferro-magnus holds it. Cargo hashes a path package's path
+# within its workspace into the names of its symbols, so it is at the path
+# it has in ferro-magnus's workspace
+# (gems/magnus/docs/contributors/design.md, "magnus's path").
+[patch.crates-io]
+magnus = { path = "vendor/magnus_magnus" }
+
+# Keep symbols in released builds, as the other gems do, so a crash or panic
+# backtrace from an installed gem names Ferro's functions. Debug info stays
+# off (docs/contributors/design/repository.md, "Builds"). Profiles take
+# effect only at the workspace root, so this lives here, beside the
+# lockfile the gem ships. Cargo hashes a profile into the names of
+# the symbols of rb-sys, bytes, and magnus, so this is ferro-rb_sys's
+# profile, and another gem's workspace that uses their shared libraries or
+# potential_utf's has it too
+# (gems/potential_utf/docs/contributors/design.md, "A gem that uses
+# ferro-potential_utf").
+[profile.release]
+debug = false
+strip = false

@@ -40,7 +40,7 @@ leave it unoffered is one of these only:
   they import from it, so a choice at one gem's install would change the
   names every other gem's extension imports. So no feature of rb-sys,
   bytes, magnus, percent-encoding, form_urlencoded, writeable, yoke,
-  zerovec, zerotrie, or tinystr is offered
+  zerovec, zerotrie, tinystr, or potential_utf is offered
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
   "rb-sys's features";
   [`gems/bytes/docs/contributors/design.md`](../../../gems/bytes/docs/contributors/design.md),
@@ -60,7 +60,9 @@ leave it unoffered is one of these only:
   [`gems/zerotrie/docs/contributors/design.md`](../../../gems/zerotrie/docs/contributors/design.md),
   "zerotrie's features";
   [`gems/tinystr/docs/contributors/design.md`](../../../gems/tinystr/docs/contributors/design.md),
-  "tinystr's features").
+  "tinystr's features";
+  [`gems/potential_utf/docs/contributors/design.md`](../../../gems/potential_utf/docs/contributors/design.md),
+  "potential_utf's features").
 - The gem holds a crate that compiles to no code, such as
   stable_deref_trait, zerofrom, or litemap, as such a library. A gem that
   uses the library compiles the crate from a copy of the library crate,
