@@ -35,10 +35,11 @@ namespace :rdoc do
 end
 
 # RuboCop judges each file alone, so the pre-push gate inspects only the
-# files a push changes (Impact; docs/contributors/design/gate.md, "What a push can affect"),
+# files a push changes and the folder of each configuration it changes
+# (Impact; docs/contributors/design/gate.md, "What a push can affect"),
 # and CI's run on trunk those changed since any gem's base.
 namespace :rubocop do
-  desc "Run RuboCop on the files changed since BASE, a commit or each gem's, that a whole run would inspect"
+  desc "Run RuboCop on what changed since BASE, a commit or each gem's, that a whole run would inspect"
   task :changed, [:base] do |_, args|
     impact = Impact.for(args[:base], gems: FERRO_GEMS)
     arguments = impact.rubocop_arguments

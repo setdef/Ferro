@@ -527,6 +527,22 @@ class TestImpact < Minitest::Test
     end
   end
 
+  # A configuration changes the verdict on files below its folder, which the
+  # push need not touch, so RuboCop inspects the folder of a changed or
+  # deleted one. A push that deletes the folder too leaves nothing for it to
+  # apply to, and RuboCop fails on a path that does not exist.
+  def test_rubocop_inspects_the_folder_of_a_changed_configuration
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "gems/url/lib"))
+      FileUtils.mkdir_p(File.join(dir, "docs"))
+      File.write(File.join(dir, "gems/url/.rubocop.yml"), "")
+      File.write(File.join(dir, "gems/url/lib/kept.rb"), "")
+      result = impact("gems/url/.rubocop.yml", "gems/url/lib/kept.rb", "docs/.rubocop.yml", "gems/idna/.rubocop.yml")
+
+      assert_equal %w[--force-exclusion --only-recognized-file-types gems/url gems/url/lib/kept.rb docs], result.rubocop_arguments(dir)
+    end
+  end
+
   def test_a_selection_says_which_gems_it_checks_and_why
     assert_includes impact("gems/url/a.rb", "gems/idna/b.rb").description, "url and idna"
     assert_includes impact("README.md").description, "no gem"

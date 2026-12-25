@@ -75,8 +75,7 @@ class Impact
     %r{\A\.claude/},
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
     %r{\A\.config/cutter\.yml\z},
-    # Only Ruby files: RuboCop reads a configuration in test/ for every file
-    # below it, and rubocop:changed inspects only the files a push changes.
+    # Only Ruby files: any other file there runs every check.
     %r{\Atest/.*\.rb\z},
     # ci.yml is not here: CI runs every check by it, and on Linux the hook
     # runs the gate through bin/linux-env, which brings the packages ci.yml
@@ -387,12 +386,14 @@ class Impact
     full? ? %w[test] : expand("test", CHECKS.fetch("test"))
   end
 
-  # RuboCop's arguments for the changed files that exist under +root+,
-  # limited to those a whole run inspects; none when there are none, since
-  # RuboCop with no files inspects every file.
+  # RuboCop's arguments for what the change can give another verdict under
+  # +root+: the changed files that exist, and the folder of each changed
+  # configuration. They are limited to the files a whole run inspects; none
+  # when there is nothing to inspect, since RuboCop with no paths inspects
+  # every file.
   def rubocop_arguments(root = Dir.pwd)
-    files = paths.select { |path| File.file?(File.join(root, path)) }
-    files.empty? ? [] : ["--force-exclusion", "--only-recognized-file-types", *files]
+    targets = paths.filter_map { |path| rubocop_target(path, root) }.uniq
+    targets.empty? ? [] : ["--force-exclusion", "--only-recognized-file-types", *targets]
   end
 
   # One line that says what the gate runs, and why.
@@ -472,6 +473,17 @@ class Impact
       end
     end
     nil
+  end
+
+  # What RuboCop inspects under +root+ for the changed +path+, if anything.
+  # A configuration applies to the files below its folder, changed or not.
+  private def rubocop_target(path, root)
+    if File.basename(path) == ".rubocop.yml"
+      folder = File.dirname(path)
+      folder if File.directory?(File.join(root, folder))
+    elsif File.file?(File.join(root, path))
+      path
+    end
   end
 
   private def expand(check, templates)
