@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# The top-level namespace of ferro-icu_properties_data.
+#
+# ferro-icu_properties_data adds one module to it, Ferro::IcuPropertiesData.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # icu_properties_data, the Rust crate of the Unicode character property
+  # data that ICU4X's `icu_properties` compiles in, as a shared library that
+  # other Ferro gems build against.
+  #
+  # Rust can't build an extension that uses two shared libraries which each
+  # contain icu_properties_data, so the Ferro gems whose Rust uses
+  # icu_properties_data take it from this one.
+  # `require "ferro/icu_properties_data"` loads the gem after ferro-std,
+  # ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of icu_properties_data yet, so you can't
+  # look up a character's property from Ruby with it. It is to bind the whole
+  # crate.
+  module IcuPropertiesData
+    # The version of the gem. The version of icu_properties_data it carries is
+    # in the gemspec's metadata, as `icu_properties_data_version`.
+    VERSION: String
+  end
+end

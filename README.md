@@ -60,6 +60,11 @@ install the gem, what it runs on, and how to use it.
   [global-hotkey](https://docs.rs/global-hotkey): register a keyboard
   shortcut for the whole system, and get an event each time someone
   presses or releases it.
+- [ferro-icu_properties_data](gems/icu_properties_data/README.rdoc) binds
+  [icu_properties_data](https://docs.rs/icu_properties_data), ICU4X's data
+  of Unicode character properties: it carries icu_properties_data as a
+  shared library, which Ferro gems build against. You can't look up a
+  character's property from Ruby with it yet.
 - [ferro-idna](gems/idna/README.rdoc) binds
   [idna](https://docs.rs/idna): turn a Unicode domain name into the
   ASCII form DNS looks up, and back, by the rules browsers follow.

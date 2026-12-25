@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Unicode-3.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without icu_properties_data's shared library. It is a
+# workspace of its own, as another gem's is
+# (gems/icu_properties_data/docs/contributors/design.md, "A gem that uses
+# ferro-icu_properties_data").
+
+[package]
+name = "dependent"
+version = "0.1.0"
+edition = "2021"
+license = "Unicode-3.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# icu_properties_data, as icu_properties asks for it; rb-sys by name, with
+# no feature its library lacks; and the dylib crates, so that rustc takes
+# each crate from its shared library.
+[dependencies]
+ferro_icu_properties_data_dylib = { path = "../../../ext/ferro_icu_properties_data_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+icu_properties_data = "=2.4.0"
+rb-sys = "=0.9.130"
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's
+# symbols.
+[profile.release]
+debug = false
+strip = false

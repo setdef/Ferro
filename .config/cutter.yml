@@ -131,6 +131,13 @@ packages:
         below: 'remote: gems/utf8_iter'
         before: '      ferro-bytes (= '
         after: ')'
+      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
+        before: 'ferro-bytes: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/icu_properties_data'
+        before: '      ferro-bytes (= '
+        after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
         before: 'ferro-bytes: "'
         after: '"'
@@ -343,6 +350,13 @@ packages:
         below: 'remote: gems/utf8_iter'
         before: '      ferro-magnus (= '
         after: ')'
+      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
+        before: 'ferro-magnus: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/icu_properties_data'
+        before: '      ferro-magnus (= '
+        after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
         before: 'ferro-magnus: "'
         after: '"'
@@ -515,6 +529,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/utf8_iter'
+        before: '      ferro-rb_sys (= '
+        after: ')'
+      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
+        before: 'ferro-rb_sys: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/icu_properties_data'
         before: '      ferro-rb_sys (= '
         after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
@@ -691,6 +712,13 @@ packages:
         after: '"'
       - path: Gemfile.lock
         below: 'remote: gems/utf8_iter'
+        before: '      ferro-std (= '
+        after: ')'
+      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/needs.yml
+        before: 'ferro-std: "'
+        after: '"'
+      - path: Gemfile.lock
+        below: 'remote: gems/icu_properties_data'
         before: '      ferro-std (= '
         after: ')'
       - path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml
@@ -990,6 +1018,22 @@ packages:
         name: ferro-utf8_iter
       - path: gems/utf8_iter/README.rdoc
         before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v'
+        after: '",'
+  - prefix: ferro-icu_properties_data/
+    changelog: gems/icu_properties_data/CHANGELOG.md
+    version-files:
+      - path: gems/icu_properties_data/lib/ferro/icu_properties_data/version.rb
+        kind: version.rb
+      - path: gems/icu_properties_data/ext/ferro_icu_properties_data/Cargo.toml
+        kind: Cargo.toml
+      - path: gems/icu_properties_data/Cargo.lock
+        kind: Cargo.lock
+        name: ferro_icu_properties_data
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: ferro-icu_properties_data
+      - path: gems/icu_properties_data/README.rdoc
+        before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties_data/v'
         after: '",'
   - prefix: ferro-zerovec/
     changelog: gems/zerovec/CHANGELOG.md

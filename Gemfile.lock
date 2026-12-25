@@ -36,6 +36,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/icu_properties_data
+  specs:
+    ferro-icu_properties_data (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/idna
   specs:
     ferro-idna (0.5.1)
@@ -326,6 +336,7 @@ DEPENDENCIES
   ferro-dirs!
   ferro-form_urlencoded!
   ferro-global_hotkey!
+  ferro-icu_properties_data!
   ferro-idna!
   ferro-kdl!
   ferro-litemap!
@@ -368,6 +379,7 @@ CHECKSUMS
   ferro-dirs (0.1.1)
   ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.11.5)
+  ferro-icu_properties_data (0.1.0)
   ferro-idna (0.5.1)
   ferro-kdl (0.6.1)
   ferro-litemap (0.1.0)

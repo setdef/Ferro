@@ -712,6 +712,33 @@ FERRO_GEMS = [
       puts "ferro-utf8_iter \#{Ferro::Utf8Iter::VERSION} loads utf8_iter, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "icu_properties_data",
+    name: "ferro-icu_properties_data",
+    crate: "ext/ferro_icu_properties_data",
+    extension: "lib/ferro/icu_properties_data/ferro_icu_properties_data",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::IcuPropertiesData",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/icu_properties_data"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/icu_properties_data/docs/contributors/design.md, "A gem that
+    # uses ferro-icu_properties_data").
+    library_crates: { "ext/ferro_icu_properties_data_dylib" => "ext/ferro_icu_properties_data_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/icu_properties_data"
+      # The package carries the library of icu_properties_data beside the
+      # extension on every system, and macOS loads it from there
+      # (gems/icu_properties_data/test/test_linking.rb).
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_icu_properties_data.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_icu_properties_data_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of icu_properties_data beside \#{extension}" unless dylib
+      puts "ferro-icu_properties_data \#{Ferro::IcuPropertiesData::VERSION} carries icu_properties_data, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "zerovec",
     name: "ferro-zerovec",
     crate: "ext/ferro_zerovec",
