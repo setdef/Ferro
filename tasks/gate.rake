@@ -2,6 +2,7 @@
 
 require "open3"
 require_relative "gate_part"
+require_relative "macos_checks"
 require_relative "option_set_check"
 require_relative "test_shard"
 
@@ -127,6 +128,34 @@ namespace :gate do
     abort "❌ git rev-parse HEAD failed" unless status.success?
     puts "gate:option_sets: #{checks.map(&:label).join(' ')}"
     OptionSetCheck.run_all(checks, head.strip)
+  rescue Beside::Failure => e
+    abort "❌ #{e.message}"
+  end
+end
+
+# CI's one macOS job (docs/contributors/design/gate.md, "The macOS job"):
+# the checks whose result can differ on macOS, for what changed since each
+# gem's base (BASES), or for every gem, one after another as gate:since
+# runs them, then the option sets that change the code on macOS, through
+# the OptionSetCheck the hook uses (MacosChecks). They use the desktop, so
+# the task allows it.
+namespace :gate do
+  desc "Run the checks only macOS can show, for what changed since each gem's base (BASES), or every gem"
+  task :macos, [:bases] => "test:allow_desktop" do |_, args|
+    abort "❌ gate:macos checks what only macOS shows, and this is #{RbConfig::CONFIG['host_os']}" unless FerroGem.host_platform == MacosChecks::PLATFORM
+
+    impact = Impact.for(args[:bases], gems: FERRO_GEMS)
+    checks = MacosChecks.new(impact, gems: FERRO_GEMS)
+    puts "gate:macos: #{impact.description}"
+    checks.tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
+    Rake::Task["test:tooling:macos"].invoke if checks.tooling?
+    sets = checks.option_sets.map { |gem, set| OptionSetCheck.new(gem, set) }
+    next if sets.empty?
+
+    head, status = Open3.capture2("git", "rev-parse", "HEAD")
+    abort "❌ git rev-parse HEAD failed" unless status.success?
+    puts "gate:macos: #{sets.map(&:label).join(' ')}"
+    OptionSetCheck.run_all(sets, head.strip)
   rescue Beside::Failure => e
     abort "❌ #{e.message}"
   end

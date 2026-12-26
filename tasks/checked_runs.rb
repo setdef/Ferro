@@ -4,6 +4,7 @@ require "json"
 require "open3"
 require_relative "ferro_gems"
 require_relative "impact"
+require_relative "macos_checks"
 
 # The runs on trunk that checked each gem and passed, read from the
 # artifacts they keep, and so what a CI run on trunk checks
@@ -55,7 +56,8 @@ class CheckedRuns
   # argument the gate's tasks take; +checked+, the gems every check runs
   # for, which the run records once it passes; +tested+, those whose tests
   # run; and +built+, those whose precompiled gems it builds, each a list
-  # of short names. +summary+ says why.
+  # of short names; +macos+, whether the run calls for a check only macOS
+  # can show (MacosChecks), and so for a macOS runner. +summary+ says why.
   def outputs(gems:, head: "HEAD", chdir: Dir.pwd)
     argument = Impact.bases_argument(bases(gems:, head:, chdir:))
     impact = Impact.for(argument, gems:, head:, chdir:)
@@ -65,7 +67,7 @@ class CheckedRuns
       "tested" => impact.tested_gems,
       "built" => impact.precompiled_gems,
     }.transform_values { |value| value.is_a?(String) ? value : value.map(&:short_name).join(" ") }
-      .merge("summary" => impact.description)
+      .merge("macos" => MacosChecks.new(impact, gems:).any?.to_s, "summary" => impact.description)
   end
 end
 

@@ -12,7 +12,8 @@ require_relative "../../tasks/checked_runs"
 # (docs/contributors/design/gate.md, "What a trunk run checks"), against
 # a repository of its own.
 class TestCheckedRuns < Minitest::Test
-  # CheckedRuns and Impact read only a gem's short name, name, and folder.
+  # CheckedRuns, Impact, and MacosChecks read only a gem's short name,
+  # name, folder, and option sets on a platform.
   FakeGem = Data.define(:short_name, :needs) do
     def initialize(short_name:, needs: [])
       super
@@ -24,6 +25,10 @@ class TestCheckedRuns < Minitest::Test
 
     def dir
       File.join("gems", short_name)
+    end
+
+    def option_sets_on(_platform)
+      []
     end
   end
 
@@ -153,7 +158,16 @@ class TestCheckedRuns < Minitest::Test
 
     assert_equal "", result.fetch("bases")
     assert_equal "url idna arboard", result.fetch("checked")
+    assert_equal "true", result.fetch("macos")
     assert_includes result.fetch("summary"), "every check"
+  end
+
+  # A run whose changes reach no check only macOS can show holds no macOS
+  # runner (docs/contributors/design/gate.md, "The macOS job").
+  def test_a_run_that_reaches_no_macos_check_says_so
+    commit("docs/x.md" => "notes")
+
+    assert_equal "false", outputs(record(@first, "url", "idna", "arboard")).fetch("macos")
   end
 
   # The choose_gems job runs the file with a listing GitHub gave, and adds
@@ -164,6 +178,6 @@ class TestCheckedRuns < Minitest::Test
     printed, status = Open3.capture2e(RbConfig.ruby, "tasks/checked_runs.rb", listing, chdir: File.expand_path("../..", __dir__))
 
     assert_predicate status, :success?, printed
-    assert_equal %w[bases checked tested built summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
+    assert_equal %w[bases checked tested built macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
   end
 end

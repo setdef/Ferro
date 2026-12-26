@@ -514,9 +514,11 @@ class TestGateAffected < Minitest::Test
   # A change to a tooling test reaches only the checks every push runs
   # (Impact::REPOSITORY_ONLY): no test task but the tooling's runs a file
   # in its folder or puts the folder on its load path, and no Ruby file
-  # outside it requires or loads one there.
+  # outside it requires or loads one there. The tooling's tests that CI's
+  # macOS job runs have a task of their own, which no check of the gate's
+  # runs: that job runs it when a file they read changes (MacosChecks).
   def test_only_the_tooling_s_tests_load_a_file_in_their_folder
-    assert_equal %w[tooling], answers.fetch("tooling_folder_tasks")
+    assert_equal %w[tooling tooling:macos], answers.fetch("tooling_folder_tasks")
     assert_empty Loads.new(ROOT).into("test/"), "these files load a tooling test, which Impact::REPOSITORY_ONLY leaves out"
   end
 

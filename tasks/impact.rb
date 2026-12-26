@@ -117,6 +117,7 @@ class Impact
     "tasks/keyboard_types_codes.rb" => [],
     "tasks/tao_keyboard.rb" => [],
     "tasks/late_tests.rb" => %w[test],
+    "tasks/macos_checks.rb" => %w[test],
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/memory_limit.rb" => %w[test],

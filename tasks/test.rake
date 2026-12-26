@@ -3,6 +3,7 @@
 require "minitest/test_task"
 require_relative "beside"
 require_relative "desktop"
+require_relative "macos_checks"
 require_relative "test_command"
 require_relative "test_shard"
 
@@ -51,6 +52,19 @@ namespace :test do
   Rake::Task["test:tooling"].clear_actions
   task :tooling do
     sh(*TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY), verbose: tooling_tests.verbose)
+  end
+
+  # The tooling's tests whose result can differ on macOS, which CI's macOS
+  # job runs (MacosChecks::TOOLING), started as the whole suite is.
+  macos_tooling_tests = Minitest::TestTask.create("tooling:macos") do |t|
+    t.test_prelude = watchdog
+    t.libs = %w[test .]
+    t.test_globs = MacosChecks::TOOLING.keys
+    t.warning = true
+  end
+  Rake::Task["test:tooling:macos"].clear_actions.clear_comments
+  task "tooling:macos" do
+    sh(*TestCommand.in_memory(macos_tooling_tests, ruby: FileUtils::RUBY), verbose: macos_tooling_tests.verbose)
   end
 
   # The pre-push hook's runs start the tooling's tests in separate

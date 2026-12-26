@@ -1,0 +1,129 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/macos_checks"
+
+# Tests which checks CI's one macOS job runs for what a run changed
+# (docs/contributors/design/gate.md, "The macOS job").
+class TestMacosChecks < Minitest::Test
+  ROOT = File.expand_path("../..", __dir__)
+
+  # MacosChecks and Impact read a gem's short name, name, folder, the gems
+  # it needs, and its option sets on a platform.
+  FakeGem = Data.define(:short_name, :needs, :sets) do
+    def initialize(short_name:, needs: [], sets: {})
+      super
+    end
+
+    def name
+      "ferro-#{short_name}"
+    end
+
+    def dir
+      File.join("gems", short_name)
+    end
+
+    def option_sets_on(platform)
+      sets.fetch(platform, [])
+    end
+  end
+
+  GEMS = [
+    FakeGem.new(short_name: "arboard"),
+    FakeGem.new(short_name: "notify_rust", sets: { "macos" => %w[preview-macos-un], "linux" => %w[d] }),
+    FakeGem.new(short_name: "kdl", sets: { "macos" => %w[v1], "linux" => %w[v1] }),
+  ].freeze
+
+  private def checks(paths, reason: nil)
+    MacosChecks.new(Impact.new(paths:, gems: GEMS, reason:), gems: GEMS)
+  end
+
+  def test_a_run_that_checks_every_gem_runs_each_gem_s_checks_that_differ_by_system
+    subject = checks([], reason: "no gem has a base")
+
+    assert_equal %w[
+      compile:strict:arboard
+      compile:strict:notify_rust
+      test:arboard
+      test:notify_rust
+      rbs:parity:arboard
+      rbs:parity:notify_rust
+      rust:arboard
+      rust:notify_rust
+      package:check:arboard
+      package:check:notify_rust
+      package:check:kdl
+    ], subject.tasks
+    assert_predicate subject, :tooling?
+    assert_predicate subject, :any?
+  end
+
+  # The checks that read only what git tracks show the same on every
+  # system, so the job runs none of them, nor the tooling's tests beyond
+  # those MacosChecks::TOOLING names.
+  def test_no_check_that_reads_only_the_checkout_runs_on_macos
+    tasks = checks([], reason: "no gem has a base").tasks
+
+    assert_empty tasks.grep(/rubocop|steep|rbs:validate|rdoc|docs:|reuse|pins|test:tooling|no_allows/)
+  end
+
+  def test_a_gem_whose_code_takes_no_macos_path_is_only_built_and_loaded
+    assert_equal %w[package:check:kdl], checks(%w[gems/kdl/lib/a.rb]).tasks
+  end
+
+  def test_a_change_to_one_gem_runs_that_gem_s_checks
+    assert_equal %w[compile:strict:arboard test:arboard rbs:parity:arboard rust:arboard package:check:arboard],
+      checks(%w[gems/arboard/lib/a.rb]).tasks
+  end
+
+  def test_a_run_whose_changes_reach_no_macos_check_needs_no_mac
+    subject = checks(%w[docs/contributors/design/gate.md README.md test/tasks/test_impact.rb])
+
+    assert_empty subject.tasks
+    assert_empty subject.option_sets
+    refute_predicate subject, :tooling?
+    refute_predicate subject, :any?
+  end
+
+  def test_a_change_to_a_file_a_macos_tooling_test_reads_runs_those_tests_alone
+    subject = checks(%w[test/tasks/test_memory_limit.rb])
+
+    assert_predicate subject, :tooling?
+    assert_empty subject.tasks
+    assert_predicate subject, :any?
+  end
+
+  def test_the_option_sets_are_those_that_change_macos_code_of_gems_with_a_macos_path
+    sets = checks([], reason: "no gem has a base").option_sets.map { |gem, set| "#{gem.short_name}:#{set}" }
+
+    assert_equal %w[notify_rust:preview-macos-un], sets
+    assert_empty checks(%w[gems/arboard/lib/a.rb]).option_sets
+  end
+
+  def test_each_macos_tooling_test_exists_and_reads_itself
+    MacosChecks::TOOLING.each do |test, inputs|
+      assert_path_exists File.join(ROOT, test)
+      assert_includes inputs, test
+      inputs.each { |input| assert_path_exists File.join(ROOT, input) }
+    end
+  end
+
+  # A gem of LINKED_ONLY whose own code came to branch on macOS would have
+  # its tests left to Linux and Windows, which can't show that branch.
+  def test_a_gem_taken_as_linked_only_names_macos_nowhere_in_its_code
+    branch = /darwin|"macos"|:macos|target_os\s*=\s*"macos"|target_vendor\s*=\s*"apple"/
+    MacosChecks::LINKED_ONLY.each do |short_name|
+      ferro_gem = FERRO_GEMS.find { |each| each.short_name == short_name }
+
+      refute_nil ferro_gem, short_name
+      files = Dir[File.join(ROOT, ferro_gem.dir, "{ext,lib,test}", "**", "*.{rb,rs}")]
+      refute_empty files, short_name
+      files.each do |file|
+        code = File.readlines(file).grep_v(%r{\A\s*(#|//)})
+
+        assert_empty code.grep(branch), file
+      end
+    end
+  end
+end
