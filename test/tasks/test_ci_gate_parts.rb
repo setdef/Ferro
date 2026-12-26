@@ -3,11 +3,13 @@
 require "test_helper"
 require "yaml"
 require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/macos_checks"
 
-# Tests that each of CI's gate jobs takes a part of the gate, and that each
-# system's jobs on one Ruby take enough parts that none of them passes its
-# limits on a runner 1.7 times slower than usual
-# (docs/contributors/design/gate.md, "Parts of the gate").
+# Tests that each of CI's Linux and Windows gate jobs takes a part of the
+# gate, that each system's jobs on one Ruby take enough parts that none of
+# them passes its limits on a runner 1.7 times slower than usual
+# (docs/contributors/design/gate.md, "Parts of the gate"), and that a run
+# holds one macOS job, with room for what it runs ("The macOS job").
 class TestCiGateParts < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -15,11 +17,22 @@ class TestCiGateParts < Minitest::Test
   # each system's gate may take, from the times gate.md's "Parts of the
   # gate" gives. A gem added past them fails this test, and the system
   # takes one more part.
-  MOST_UNITS = { "ubuntu-latest" => 12, "macos-latest" => 12, "windows-latest" => 8 }.freeze
+  MOST_UNITS = { "ubuntu-latest" => 12, "windows-latest" => 8 }.freeze
+
+  # The macOS job's minutes at the speed of the runs gate.md's "The macOS
+  # job" measured: for each gem, its compile, tests, Clippy, and packaging
+  # check; for each option set; and for the setup and the tooling's tests.
+  MACOS_MINUTES = { gem: 1.56, set: 4.3, setup: 2.0 }.freeze
+
+  # How much slower than usual a runner may be, and every job still pass
+  # (setdef/Ferro#490).
+  SLOWER = 1.7
 
   def setup
     @gate = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "gate")
-    @jobs = combinations(@gate.dig("strategy", "matrix"))
+    @all = combinations(@gate.dig("strategy", "matrix"))
+    @jobs = @all.reject { |job| job.fetch("os") == "macos-latest" }
+    @macos = @all.select { |job| job.fetch("os") == "macos-latest" }
   end
 
   def test_each_system_and_ruby_takes_the_gate_in_parts_which_between_them_are_whole
@@ -43,7 +56,7 @@ class TestCiGateParts < Minitest::Test
   end
 
   def test_each_precompiled_platform_builds_in_one_job
-    platforms = @jobs.filter_map { |job| job["precompiled"] }
+    platforms = @all.filter_map { |job| job["precompiled"] }
 
     assert_equal %w[arm64-darwin x64-mingw-ucrt x86_64-linux-gnu], platforms.sort
   end
@@ -75,6 +88,62 @@ class TestCiGateParts < Minitest::Test
 
     assert_includes cache.dig("with", "key"), "matrix.part"
     assert_includes cache.dig("with", "key"), "matrix.parts"
+  end
+
+  # Every macOS runner a run of any workflow can hold: one job, the gate's
+  # macOS job, whatever the run changed (setdef/Ferro#490).
+  def test_every_workflow_holds_one_macos_runner_at_most
+    runners = Dir[File.join(ROOT, ".github/workflows/*.yml")].sum do |path|
+      YAML.safe_load_file(path).fetch("jobs").sum do |_, job|
+        matrix = job.dig("strategy", "matrix")
+        rows = matrix.is_a?(Hash) ? jobs_of(matrix) : [{}]
+        # An expression in runs-on picks among the matrix's values or Linux.
+        named = job["runs-on"].to_s.include?("${{") ? [] : [job["runs-on"]]
+        rows.count { |row| [*named, *row.values].any? { |value| value.to_s.include?("macos") } }
+      end
+    end
+
+    assert_equal 1, runners
+    assert_equal [{ "os" => "macos-latest", "ruby" => "4.1", "part" => 0, "parts" => 1, "precompiled" => "arm64-darwin" }], @macos
+  end
+
+  # A run whose changes reach no check only macOS can show, and that builds
+  # no arm64-darwin gem, starts no Mac: its macOS job runs on Linux with
+  # every gate step skipped.
+  def test_the_macos_job_runs_on_linux_when_the_run_calls_for_no_mac
+    assert_includes @gate.fetch("runs-on"), "(matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true')"
+    assert_includes @gate.dig("env", "CHECKS"), "needs.choose_gems.outputs.macos == 'true'"
+    gated = @gate.fetch("steps").filter_map { |step| step["if"] }.grep(/runner\.os == 'Linux'|gate/)
+    assert_empty gated.grep(/github\.ref_type/), "a gate step that would run in an idle macOS job"
+  end
+
+  def test_the_macos_job_runs_the_checks_only_macos_can_show_since_each_gem_s_base
+    step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
+
+    assert_equal "${{ needs.choose_gems.outputs.bases }}", step.dig("env", "BASES")
+    assert_equal %(bundle exec rake "gate:macos[$BASES]"), step.fetch("run")
+    assert_equal "env.CHECKS == 'true' && runner.os == 'macOS'", step.fetch("if")
+  end
+
+  # One macOS job runs a run's every check only macOS can show, so it has
+  # no parts to add: a gem added past its room fails this test, and the
+  # job's limits rise, or what it runs is cut (gate.md, "The macOS job").
+  def test_the_macos_job_has_room_for_a_run_that_checks_every_gem_on_a_slow_runner
+    sets = FERRO_GEMS.reject { |each| MacosChecks::LINKED_ONLY.include?(each.short_name) }
+      .sum { |each| each.option_sets_on(MacosChecks::PLATFORM).size }
+    minutes = (MACOS_MINUTES.fetch(:gem) * FERRO_GEMS.size) + (MACOS_MINUTES.fetch(:set) * sets) + MACOS_MINUTES.fetch(:setup)
+    step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
+
+    assert_operator minutes * SLOWER, :<=, step.fetch("timeout-minutes"),
+      "the macOS job's #{FERRO_GEMS.size} gems and #{sets} option sets take #{minutes.round(1)} minutes " \
+        "(docs/contributors/design/gate.md, \"The macOS job\")"
+    assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 140"
+  end
+
+  # The jobs a matrix makes: those of its include entries alone where it
+  # has no axes, as actions/runner's MatrixBuilder.cs makes them.
+  private def jobs_of(matrix)
+    matrix.except("include", "exclude").empty? ? matrix.fetch("include") : combinations(matrix)
   end
 
   # The jobs a matrix makes, as GitHub makes them: every combination of its

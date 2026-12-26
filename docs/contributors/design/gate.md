@@ -425,7 +425,8 @@ gem and records nothing.
 ## Option sets in CI
 
 Every option set is checked in `options`, which runs `rake
-gate:option_sets[BASES,PART]` on each system: the `OptionSetCheck` of
+gate:option_sets[BASES,PART]` on Linux and Windows, or in the macOS job
+("The macOS job"): the `OptionSetCheck` of
 each set whose `option_platforms` lists that system, as the hook runs it
 for the gems a push changes, and no other check. The job checks the sets
 of each gem the run checks, and of every gem when what changed reaches a
@@ -442,8 +443,8 @@ and a set's tests, its signature checks, and then its desktop tests run
 in turn. A set that fails does not stop the others, so one run reports
 every failed set.
 
-Each system's sets are dealt among its jobs, two on Linux, two on
-macOS, and three on Windows: each job takes every COUNT-th set from the
+Each system's sets are dealt among its jobs, two on Linux and three on
+Windows: each job takes every COUNT-th set from the
 INDEX-th (`OptionSetCheck.part`, the `part` of each matrix entry), so
 that one gem's sets, which take about as long as each other, go to
 different jobs. In the runs that checked every set
@@ -454,7 +455,7 @@ different jobs. In the runs that checked every set
 sets took 36.7 to 42.4 minutes in one job, macOS's 10 took 38.2 to 42.5,
 and Windows' 10 took 38.3 to 50.8 between two jobs: up to 2.5, 4.3, and
 5.1 minutes a set. So `test/tasks/test_option_sets.rb` lets a job take
-at most 9 sets on Linux, 5 on macOS, and 4 on Windows, under the 26.5
+at most 9 sets on Linux and 4 on Windows, under the 26.5
 minutes a part has ("Parts of the gate"), and fails when a set added
 gives a system's jobs more. That system then takes one more part. The
 hook takes no part: it checks the sets of the gems a push changes,
@@ -494,9 +495,10 @@ of its own, so a cache would hold each gem's dependencies once per set.
 
 ## Parts of the gate
 
-Each gate job takes one part of the gate. In `ci.yml`'s matrix, `part`
-is a job's index and `parts` how many jobs a system takes on one Ruby:
-three on Linux and macOS, and five on Windows. `rake
+Each gate job on Linux and Windows takes one part of the gate. In
+`ci.yml`'s matrix, `part` is a job's index and `parts` how many jobs a
+system takes on one Ruby: three on Linux and five on Windows. macOS takes
+no parts ("The macOS job"). `rake
 gate:since[BASES,PART]` runs one part when it has a `PART`
 (`INDEX/COUNT`), and the whole gate when it has none, as the pre-push
 hook runs it.
@@ -528,7 +530,7 @@ A gem's share of a job, the time the job spent on its gems divided by
 their number, is about 1.2 minutes on Linux, 1.5 on macOS, judged by how
 far its job got, and 2.5 on Windows; the Wayland pass adds about 0.45 a
 gem on Linux. So `test/tasks/test_ci_gate_parts.rb` lets a part take at
-most 12 units on Linux and macOS and 8 on Windows, a unit being the
+most 12 units on Linux and 8 on Windows, a unit being the
 repository's checks or one gem, and fails when a gem added gives a
 system's parts more. That system then takes one more part: one more
 index in `part` that its excludes leave, and its `parts` one higher.
@@ -560,11 +562,10 @@ where the whole gate runs one RBS validation and one Steep for every
 gem, so each loads the core signatures once for each gem. Each part also
 repeats the job's setup, and compiles the gems its gems need, such as
 ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
-of a system compiles again. A run holds 22 gate jobs and 7 options jobs,
-more than the 20 jobs at once, 5 of them on macOS, that GitHub runs for
-the organization
+of a system compiles again. A run holds 17 gate jobs and 5 options jobs,
+more than the 20 jobs at once that GitHub runs for the organization
 ([#338](https://github.com/setdef/Ferro/issues/338)), so some wait for
-others to end; a job's limits count from its start. A run that checks
+others to end. A run that checks
 one gem holds every part too, and the parts without that gem end after
 their setup.
 
@@ -601,6 +602,93 @@ Five other layouts lost:
 A list of gem names in `ci.yml` also lost: a gem added to `FERRO_GEMS`
 would fall out of every part until someone added it there.
 
+## The macOS job
+
+GitHub runs at most 5 of the organization's jobs on macOS at once, for
+every setdef repository's runs
+([#338](https://github.com/setdef/Ferro/issues/338)). So a run of any
+of Ferro's workflows holds one macOS runner at most: the gate matrix's
+`macos-latest` entry, a job of its own on Ruby 4.1
+([#490](https://github.com/setdef/Ferro/issues/490)). It runs only what
+a check on Linux or Windows can't show, `rake gate:macos[BASES]`, and
+then builds the arm64-darwin precompiled gems:
+
+- **For each gem the run checks,** the checks whose result can differ by
+  system: the strict compile, the tests with the desktop tests, RBS
+  parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
+- **For a gem whose code reaches macOS only through the linker and
+  loader** (`MacosChecks::LINKED_ONLY`), the packaging check alone,
+  which builds the gem and loads it there.
+- **The option sets that change the code on macOS,** of the other gems.
+- **The tooling's tests whose result can differ on macOS**
+  (`MacosChecks::TOOLING`), when a file they read changes. The rest pass
+  the system in and show a macOS branch on Linux.
+
+Code shows something only on macOS where it takes a path there that it
+takes nowhere else. Seven bound crates, and `std`, have code under a
+macOS cfg: arboard, dirs, global-hotkey, notify-rust, rfd, tao, and
+time. Each gem that holds or uses a shared library gives it a macOS
+install name or search path in a build script, and the tests of each gem
+that holds one build a dependent against it. And every extension meets the system's linker and
+loader. RuboCop, Steep, RBS validation, RDoc, the document checks, REUSE,
+and the pin check read only what git tracks, so they never run here.
+Steep alone took 30 of the 95 minutes the three macOS Ruby 4.1 parts
+spent in the gate in run
+[51859414205](https://github.com/setdef/Ferro/actions/runs/51859414205).
+
+The gate runs every check on Ruby 4.0 on Linux and Windows, and the
+arm64-darwin build compiles and loads its gems' extensions with Ruby 4.0
+as well as 4.1, so the job runs on 4.1 alone, the Ruby `mise.toml` pins,
+which that build runs on.
+
+The `choose_gems` job tells whether the run calls for any of it
+(`MacosChecks#any?`, its `macos` output). When it doesn't, and the run
+doesn't build an arm64-darwin gem, the job runs on Linux with every gate
+step skipped, as on a tag's run, so the run doesn't start a Mac or wait
+in a queue for one. That is how setdef/Fledge's `ci.yml` runs a leg its plan
+calls for nothing on (setdef/Fledge#307, requirement 17). The job still
+starts, since Cutter counts a skipped job as a failed one.
+
+One job takes a run's every check only macOS can show, so a gem added
+lengthens it. In run 51859414205 the macOS Ruby 4.1 parts took, for 34
+gems, 16.0 minutes to compile, 26.9 to test, 4.9 for Clippy and rustfmt,
+and 5.1 for the packaging checks, about 1.56 minutes a gem, and an
+option set took up to 4.3 ("Option sets in CI"). A run that checks every
+gem takes about 64 minutes there, so the step's limit is 120 minutes,
+room for a runner 1.7 times slower, and the job's 140 adds the
+arm64-darwin build's 6.9. `test/tasks/test_ci_gate_parts.rb` fails when
+a gem or set added leaves less. The limit then rises, or the job's work
+is cut, since a second macOS job is what the rule forbids. Such a run
+takes about an hour of wall-clock, longer than the parts on Linux and
+Windows.
+
+`LINKED_ONLY` rests on the crates' source: for each of its gems Cargo
+resolves the same crates on macOS as on Linux, and no code the gem
+reaches in them has a macOS cfg (read at the versions the gems lock).
+`test/tasks/test_macos_checks.rb` reads the gem's files and not the
+crates', so whoever moves such a gem to another release of a crate reads
+that release for a macOS cfg.
+
+Other layouts lost:
+
+- **Parts on macOS, as on Linux and Windows.** A run held 8 macOS jobs,
+  more than the 5 GitHub runs at once. In runs
+  [51853201728](https://github.com/setdef/Ferro/actions/runs/51853201728)
+  and 51859414205, three of them waited for a runner until their
+  60-minute limit and ended canceled with no step run.
+- **The whole gate on macOS in one job.** Ruby 4.1's gate alone took 95
+  minutes in parts, most of it on checks whose result can't differ by
+  system.
+- **Both Rubies on macOS.** It doubles the job for a difference Linux
+  and Windows already show.
+- **Only the test classes that reach a macOS path,** as #338 asks of the
+  tooling's tests. A library gem's tests took 15 to 38 s on macOS, of which
+  its Ruby tests took under a second, so a choice of classes would save
+  little.
+- **The checks beside each other in the job, as the hook runs them.**
+  Tests slowed by work beside them passed the watchdog's limit on CI's
+  runners (#333, #335).
+
 ## The Actions caches
 
 GitHub keeps 10 GB of caches for a repository, deletes the least
@@ -614,16 +702,16 @@ unreliable too.
 
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
-| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 22 | 85 to 86 MB |
+| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 17 | 85 to 86 MB |
 | `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
-| `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 6 | 15 to 25 MB |
+| `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
-CI"), so none is in the table. Together the caches are about 2.9 GB,
+CI"), so none is in the table. Together the caches are about 2.5 GB,
 each row at the largest size it gives. A lockfile change replaces the
-first two rows and the bundles, about 2.5 GB, so a run that changes one
-brings the total to about 5.4 GB. A cache
+first two rows and the bundles, about 2.0 GB, so a run that changes one
+brings the total to about 4.5 GB. A cache
 or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job

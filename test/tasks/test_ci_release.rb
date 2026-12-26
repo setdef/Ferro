@@ -83,19 +83,22 @@ class TestCiRelease < Minitest::Test
   # runner, so a tag's run holds none of the macOS or Windows slots trunk's
   # runs need. A gate job that builds a platform's precompiled gems takes
   # its own system's runner when the tag has gems to build, and its steps
-  # for them run then.
+  # for them run then. The gate's steps run only where CHECKS says so,
+  # which it never does on a tag.
   def test_a_tags_run_does_no_gate_or_option_work
     gate = @jobs.fetch("gate")
 
     assert_equal "choose_gems", gate.fetch("needs")
-    assert_equal "${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}",
+    assert_equal "${{ (github.ref_type == 'tag' || (matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true')) " \
+      "&& (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}",
       gate.fetch("runs-on")
+    assert gate.dig("env", "CHECKS").start_with?("${{ github.ref_type != 'tag' && ")
     assert_equal "${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}", gate.dig("env", "GEMS")
     gate.fetch("steps").each do |step|
       condition = step.fetch("if", "").to_s
       label = "gate: #{step['name'] || step['uses']} runs on a tag"
 
-      assert(condition.include?("github.ref_type != 'tag'") || condition.start_with?("env.GEMS != ''"), label)
+      assert(condition.include?("env.CHECKS == 'true'") || condition.start_with?("env.GEMS != ''"), label)
     end
 
     options = @jobs.fetch("options")

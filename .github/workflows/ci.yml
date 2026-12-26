@@ -59,20 +59,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On a tag's run every gate step is skipped (github.ref_type != 'tag'),
-  # and the job runs on the cheapest runner whatever its matrix says, unless
-  # it builds precompiled gems there are some to build, which only its own
-  # system's runner can. A step the precompiled build shares with the gate
-  # runs on a tag's run when it has gems to build (env.GEMS). The job runs
+  # Linux and Windows run the whole gate on each Ruby, in parts. macOS
+  # takes one job, the run's only macOS runner, which runs on one Ruby the
+  # checks whose result can differ on macOS, and builds the arm64-darwin
+  # precompiled gems (docs/contributors/design/gate.md, "The macOS job").
+  #
+  # On a tag's run every gate step is skipped (env.CHECKS), and the job
+  # runs on the cheapest runner whatever its matrix says, unless it builds
+  # precompiled gems there are some to build, which only its own system's
+  # runner can. A step the precompiled build shares with the gate runs on a
+  # tag's run when it has gems to build (env.GEMS). The macOS job does the
+  # same on a run whose changes reach no check only macOS can show, which
+  # the choose_gems job tells (its macos output), so that such a run starts
+  # no Mac and waits in no queue for one: as Fledge's ci.yml runs a leg it
+  # plans nothing for (setdef/Fledge#307, requirement 17). The job must
+  # still start, since Cutter counts a skipped job as a failed one. It runs
   # once the choose_gems job passed, whether or not Cutter's version job
   # before it ran (the version job says why that takes an if).
   gate:
-    name: ${{ format('{0}, Ruby {1}, part {2}/{3}', matrix.os, matrix.ruby, matrix.part, matrix.parts) }}
+    name: ${{ matrix.os == 'macos-latest' && format('{0}, Ruby {1}', matrix.os, matrix.ruby) || format('{0}, Ruby {1}, part {2}/{3}', matrix.os, matrix.ruby, matrix.part, matrix.parts) }}
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
-    runs-on: ${{ github.ref_type == 'tag' && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
-    timeout-minutes: 60
+    runs-on: ${{ (github.ref_type == 'tag' || (matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true')) && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
+    # The macOS job's room is its gate step's, and the precompiled build's
+    # after it.
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 140 || 60 }}
     env:
+      # Whether the job runs the gate's steps: not on a tag's run, and on
+      # the macOS job only when the run calls for a check only macOS can
+      # show.
+      CHECKS: ${{ github.ref_type != 'tag' && (matrix.os != 'macos-latest' || needs.choose_gems.outputs.macos == 'true') }}
       # The gems whose precompiled gems this job builds, which the
       # choose_gems job lists; none where the matrix has no platform to
       # build for.
@@ -83,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         # Each supported Ruby release, one per line, and the Ruby Fledge
         # builds with, which mise.toml pins for the gate (docs/contributors/design/setup.md, "The Ruby pins").
         # setup-ruby picks the newest of each series, preferring a release to
@@ -95,30 +111,25 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
-        # Each job takes one part of the gate, which deals the
-        # repository's checks and the gems out among a system's jobs on one
-        # Ruby, and gives each job a shard of the tooling's tests, so that
-        # no job passes its limits on a runner 1.7 times slower than usual
-        # (docs/contributors/design/gate.md, "Parts of the gate"). part is
-        # a job's index; parts, how many of them each system's jobs on one
-        # Ruby take, which an include entry that names only the system adds
-        # to each of its combinations; the excludes drop the indexes past a
-        # system's count. test/tasks/test_ci_gate_parts.rb fails when a
-        # gem added gives a system's parts more than gate.md allows.
+        # Each Linux and Windows job takes one part of the gate, which
+        # deals the repository's checks and the gems out among a system's
+        # jobs on one Ruby, and gives each job a shard of the tooling's
+        # tests, so that no job passes its limits on a runner 1.7 times
+        # slower than usual (docs/contributors/design/gate.md, "Parts of
+        # the gate"). part is a job's index; parts, how many of them each
+        # system's jobs on one Ruby take, which an include entry that names
+        # only the system adds to each of its combinations; the excludes
+        # drop the indexes past a system's count.
+        # test/tasks/test_ci_gate_parts.rb fails when a gem added gives a
+        # system's parts more than gate.md allows.
         part: [0, 1, 2, 3, 4]
         exclude:
           - os: ubuntu-latest
             part: 3
           - os: ubuntu-latest
             part: 4
-          - os: macos-latest
-            part: 3
-          - os: macos-latest
-            part: 4
         include:
           - os: ubuntu-latest
-            parts: 3
-          - os: macos-latest
             parts: 3
           - os: windows-latest
             parts: 5
@@ -140,9 +151,14 @@ jobs:
           # cargo_cache marks the platforms whose build keeps Cargo's output
           # in a cache; the others save too little for their size
           # (docs/contributors/design/gate.md, "The Actions caches").
+          #
+          # The macOS job, a job of its own, since no combination of the
+          # axes above names macOS: on Ruby 4.1, the Ruby mise.toml pins,
+          # which the arm64-darwin build runs on.
           - os: macos-latest
             ruby: "4.1"
-            part: 2
+            part: 0
+            parts: 1
             precompiled: arm64-darwin
           - os: windows-latest
             ruby: "4.1"
@@ -158,14 +174,14 @@ jobs:
       # check. Line endings stay converted, as on a contributor's machine;
       # RuboCop leaves them to git on Windows (.rubocop.yml).
       - name: Check out symlinks as symlinks
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        if: env.CHECKS == 'true' && runner.os == 'Windows'
         run: git config --global core.symlinks true
 
       # The whole history, since the gate diffs each gem's base with the
       # commit checked, and the tags with it: test/tasks/test_changelog_links.rb
       # reads `git tag` and fails where there are none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: (github.ref_type != 'tag' || env.GEMS != '')
+        if: (env.CHECKS == 'true' || env.GEMS != '')
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -180,7 +196,7 @@ jobs:
       # (rb-sys-build rb_config.rs, validate_target_compatibility), so
       # Windows takes the GNU host toolchain.
       - name: Read the toolchain pins
-        if: (github.ref_type != 'tag' || env.GEMS != '')
+        if: (env.CHECKS == 'true' || env.GEMS != '')
         id: pins
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
@@ -202,7 +218,7 @@ jobs:
       # which ferro-std builds for there (gems/std/docs/contributors/design.md,
       # "Windows x64").
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: (env.CHECKS == 'true' || (env.GEMS != '' && runner.os != 'Linux'))
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
           components: clippy, rustfmt
@@ -213,7 +229,7 @@ jobs:
       # gate compiles the gems it takes, so each part keeps a cache of its
       # own.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: github.ref_type != 'tag'
+        if: env.CHECKS == 'true'
         with:
           key: ${{ format('ruby-{0}-part-{1}/{2}', matrix.ruby, matrix.part, matrix.parts) }}
           workspaces: ${{ steps.pins.outputs.workspaces }}
@@ -223,11 +239,11 @@ jobs:
       # python-magic needs libmagic, which only the Linux image has, so
       # charset-normalizer, pure Python, serves every OS.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: (env.CHECKS == 'true' || (env.GEMS != '' && runner.os != 'Linux'))
         with:
           python-version: ${{ steps.pins.outputs.python }}
       - name: Install the REUSE tool
-        if: (github.ref_type != 'tag' || (env.GEMS != '' && runner.os != 'Linux'))
+        if: (env.CHECKS == 'true' || (env.GEMS != '' && runner.os != 'Linux'))
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
       # Ruby, and its bundle, which bundler-cache installs and caches. On
@@ -242,7 +258,7 @@ jobs:
       # (tasks/precompiled_rubies.yml), so there setup-ruby takes that exact
       # version.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: (github.ref_type != 'tag' && runner.os != 'Windows') || (env.GEMS != '' && runner.os == 'macOS')
+        if: (env.CHECKS == 'true' && runner.os != 'Windows') || (env.GEMS != '' && runner.os == 'macOS')
         with:
           ruby-version: ${{ runner.os == 'macOS' && matrix.precompiled && steps.pins.outputs.ruby || matrix.ruby }}
           bundler-cache: true
@@ -271,7 +287,7 @@ jobs:
       # mise_dir; a rename cannot leave its drive, so the unpacking happens
       # on mise_dir's drive too.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
@@ -286,7 +302,7 @@ jobs:
       # What setup-ruby gives a Windows job beyond mise.toml's environment
       # (TMPDIR above all), so builds see what they see under it.
       - name: Give Windows' Ruby the rest of setup-ruby's environment
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
 
@@ -303,7 +319,7 @@ jobs:
       # MSYS2. It runs before Ruby 4.1 is first on PATH, since it asks
       # RubyInstaller's Ruby where that MSYS2 is.
       - name: Point bindgen at Ruby's MSYS2 headers
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         run: |
           python -m pip install --quiet "libclang==$(ruby -r ./tasks/setup -e 'print Setup::LIBCLANG_VERSION')"
           ruby bin/clang-headers
@@ -315,7 +331,7 @@ jobs:
       # against another Ruby binds this one's headers again (as
       # bin/windows-env sets it).
       - name: Put Ruby 4.1 first on PATH
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows' && matrix.ruby == '4.1'
         run: |
           test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
           cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
@@ -326,16 +342,16 @@ jobs:
       # CPU, exact Ruby (its revision too, since a preview of 4.1.0 and
       # 4.1.0 itself both say 4.1.0), and lockfile.
       - name: Read the exact Ruby
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         id: exact
         run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         with:
           path: vendor/bundle
           key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
       - name: Install the bundle
-        if: (github.ref_type != 'tag' || env.GEMS != '') && runner.os == 'Windows'
+        if: (env.CHECKS == 'true' || env.GEMS != '') && runner.os == 'Windows'
         run: |
           bundle config set --local path vendor/bundle
           bundle config set --local frozen true
@@ -387,7 +403,7 @@ jobs:
       # Ubuntu mirror drops a connection now and then ("Could not wait for
       # server fd"), and one dropped download would fail the job.
       - name: Install display servers
-        if: github.ref_type != 'tag' && runner.os == 'Linux'
+        if: env.CHECKS == 'true' && runner.os == 'Linux'
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
@@ -406,7 +422,7 @@ jobs:
       # base, which the choose_gems job found, and the whole gate when no
       # gem has one, the part of them the job takes (the second argument).
       - name: Run the gate under X11
-        if: github.ref_type != 'tag' && runner.os == 'Linux'
+        if: env.CHECKS == 'true' && runner.os == 'Linux'
         timeout-minutes: 45
         env:
           A: --verbose
@@ -428,7 +444,7 @@ jobs:
       # connection fails the tests instead of passing on X11. That build
       # replaces the default one in lib, so it runs last.
       - name: Run the gems' tests under Wayland
-        if: github.ref_type != 'tag' && runner.os == 'Linux' && needs.choose_gems.outputs.tested != ''
+        if: env.CHECKS == 'true' && runner.os == 'Linux' && needs.choose_gems.outputs.tested != ''
         timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, "The tasks and the variable").
@@ -481,12 +497,26 @@ jobs:
           FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake "$@"
 
       - name: Run the gate
-        if: github.ref_type != 'tag' && runner.os != 'Linux'
+        if: env.CHECKS == 'true' && runner.os == 'Windows'
         timeout-minutes: 45
         env:
           A: --verbose
           GATE: ${{ format('gate:since[{0},{1}/{2}]', needs.choose_gems.outputs.bases, matrix.part, matrix.parts) }}
         run: bundle exec rake "$GATE"
+
+      # The checks whose result can differ on macOS, for what changed since
+      # each gem's base, and the option sets that change the code there
+      # (tasks/macos_checks.rb). The limit leaves room for a runner 1.7
+      # times slower than usual for a run that checks every gem
+      # (docs/contributors/design/gate.md, "The macOS job"), and
+      # test/tasks/test_ci_gate_parts.rb fails when a gem added leaves less.
+      - name: Run the checks only macOS can show
+        if: env.CHECKS == 'true' && runner.os == 'macOS'
+        timeout-minutes: 120
+        env:
+          A: --verbose
+          BASES: ${{ needs.choose_gems.outputs.bases }}
+        run: bundle exec rake "gate:macos[$BASES]"
 
       # Where the build keeps Cargo's output between builds, the folder the
       # cache below holds. In forward slashes, since Windows' Ruby and make
@@ -595,17 +625,19 @@ jobs:
   # than usual (docs/contributors/design/gate.md, "Option sets in CI",
   # "What a trunk run checks"). test/tasks/test_option_sets.rb fails when a
   # set added gives a system's parts more than gate.md allows. The gate's
-  # Clippy already lints every set on every system. Linux and macOS take the
-  # newest Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
+  # Clippy already lints every set on every system. Linux takes the newest
+  # Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
   # pins"), and Windows 4.0, which setup-ruby installs there with the MSYS2
   # that compiles gems for it (the gate's Windows job builds 4.1 instead).
+  # The macOS job of the gate checks macOS's sets, so that a run holds one
+  # macOS runner (docs/contributors/design/gate.md, "The macOS job").
   # test/tasks/test_option_sets.rb fails when a system a set changes code on
-  # has no entry here. As the gate's does, a tag's run passes this job with
+  # has no job. As the gate's does, a tag's run passes this job with
   # every step skipped. The job runs once the choose_gems job passed,
   # whether or not Cutter's version job before it ran (the version job says
   # why that takes an if).
   options:
-    name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
+    name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
@@ -618,12 +650,6 @@ jobs:
             ruby: "4.1"
             part: 0/2
           - os: ubuntu-latest
-            ruby: "4.1"
-            part: 1/2
-          - os: macos-latest
-            ruby: "4.1"
-            part: 0/2
-          - os: macos-latest
             ruby: "4.1"
             part: 1/2
           - os: windows-latest
@@ -741,8 +767,9 @@ jobs:
   # other run checks every gem. The outputs: bases, for the gate's rake
   # task; checked, the gems every check runs for, which the package job
   # records; tested, the gems whose tests run, for the Wayland pass;
-  # releases, the run's release tags; and gems, those whose precompiled
-  # gems the run builds.
+  # macos, whether the run calls for a check only macOS can show, which
+  # chooses the macOS job's runner; releases, the run's release tags; and
+  # gems, those whose precompiled gems the run builds.
   #
   # A tag's run releases its tag, and a run on trunk each gem the version
   # job's versions output names a version for, by its tag prefix, v, and
@@ -770,6 +797,7 @@ jobs:
       bases: ${{ steps.select.outputs.bases }}
       checked: ${{ steps.select.outputs.checked }}
       tested: ${{ steps.select.outputs.tested }}
+      macos: ${{ steps.select.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.ref_type != 'tag'

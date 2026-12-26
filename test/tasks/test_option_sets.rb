@@ -89,15 +89,18 @@ class TestOptionSets < Minitest::Test
   # changes code on, or in the parts of one system's sets that its jobs
   # take between them, each running rake gate:option_sets there, as the
   # pre-push hook checks a gem's sets (docs/contributors/design/gate.md,
-  # "Option sets in CI"). A set has no job of its own.
+  # "Option sets in CI"), but for macOS's, which the gate's one macOS job
+  # checks ("The macOS job"). A set has no job of its own.
   def test_ci_checks_the_option_sets_in_jobs_for_each_system_a_set_changes_code_on
-    job = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "options")
-    systems = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    job = workflow.dig("jobs", "options")
+    systems = { "ubuntu-latest" => "linux", "windows-latest" => "windows" }
     offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_platforms.values }.flatten.uniq
     taking = job.dig("strategy", "matrix", "include").group_by { |entry| systems.fetch(entry.fetch("os")) }
 
     refute_empty offered
-    assert_equal offered.sort, taking.keys.sort
+    assert_equal offered.sort, [*taking.keys, "macos"].sort
+    assert workflow.dig("jobs", "gate", "steps").any? { |step| step["run"].to_s.include?("gate:macos") }
     taking.each do |system, entries|
       parts = entries.map { |entry| entry["part"] }
       whole = parts == [nil] || parts.sort == Array.new(parts.size) { |index| "#{index}/#{parts.size}" }
@@ -114,11 +117,11 @@ class TestOptionSets < Minitest::Test
   # The most option sets one of a system's options jobs may take, from the
   # times gate.md's "Option sets in CI" gives. A set added past them fails
   # the test below, and the system takes one more part.
-  MOST_SETS = { "linux" => 9, "macos" => 5, "windows" => 4 }.freeze
+  MOST_SETS = { "linux" => 9, "windows" => 4 }.freeze
 
   def test_no_options_job_takes_more_sets_than_its_system_allows
     job = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "options")
-    systems = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
+    systems = { "ubuntu-latest" => "linux", "windows-latest" => "windows" }
     jobs = job.dig("strategy", "matrix", "include").group_by { |entry| systems.fetch(entry.fetch("os")) }
 
     assert_equal MOST_SETS.keys.sort, jobs.keys.sort
