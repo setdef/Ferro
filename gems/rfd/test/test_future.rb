@@ -96,19 +96,19 @@ class TestFuture < Minitest::Test
   end
 
   # An interrupt that raises after rfd's future finished keeps the answer
-  # for the next value. Under :on_blocking, Ruby defers the pending
+  # for the next value. Under :on_blocking, Ruby 4.0 defers the pending
   # Interrupt past the check before the wait (thread.c:319-343 at v4.0.9)
   # and raises it at the check after (thread.c:1636-1638), once the read
   # has finished. A Future that dropped the answer there and polled the
   # finished future again would panic into a lasting Ferro::Rfd::Error.
-  # The writer writes only during that first wait, so a joined writer shows
-  # the Interrupt raised after the read.
-  def test_an_interrupt_that_raises_as_the_future_finishes_keeps_the_answer
+  # Ruby 4.1.0 raises it at the check before the wait instead
+  # (ruby/ruby@ffff57f8ad), so there the writer writes during the next
+  # value's wait.
+  def test_an_interrupt_pending_under_on_blocking_keeps_the_answer
     future = read_source
     reader = Thread.current
-    first_wait = true
     writer = Thread.new do
-      Thread.pass until reader.status == "sleep" && first_wait
+      Thread.pass until reader.status == "sleep"
       @source.release("kept")
     end
 
@@ -118,10 +118,8 @@ class TestFuture < Minitest::Test
         future.value
       end
     end
-    first_wait = false
-
-    assert writer.join(5), "the Interrupt raised before the read finished"
     assert_equal "kept", future.value
+    writer.join
   ensure
     writer&.kill
   end

@@ -191,10 +191,13 @@ These were rejected:
   handling around it.
 - `Thread.handle_interrupt` around the wait, to close the gap between
   rfd's future finishing and `value` returning: `:never` would keep the
-  wait from being interrupted at all, and `:on_blocking` defers an
-  interrupt pending before the wait past the check before the GVL is
-  released, so the wait would run until the dialog closed. The native
-  future stores the outcome in place of rfd's future instead.
+  wait from being interrupted at all, and `:on_blocking` doesn't close
+  the gap, since Ruby still runs an interrupt as the wait takes the GVL
+  back. On Ruby 4.0, `:on_blocking` also defers an interrupt pending
+  before the wait past the check before the GVL is released, so the wait
+  would run until the dialog closed; Ruby 4.1.0 runs it there
+  (ruby/ruby@ffff57f8ad). The native future stores the outcome in place
+  of rfd's future instead.
 
 ## Ractors
 
