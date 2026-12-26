@@ -719,15 +719,15 @@ jobs:
   # checks this run built the gem's files with before it releases a
   # commit with no tag pushed (Cutter's docs/reference/version.md). The
   # job reads the packages of .config/cutter.yml, as the release job does,
-  # at the same commit of Cutter. Cutter stops with an error on any event
-  # but a push or a dispatch, so a pull request's run and the scheduled run
-  # skip the job. GitHub skips a job when any job before it, not only one it
-  # needs, was skipped, unless its if calls a status function such as
-  # !cancelled() (actions/runner#491), so each job after this one says in
-  # its if which jobs it waits for.
+  # at the same commit of Cutter. Cutter stops with an error in the scheduled
+  # run and does nothing in a pull request's, so both skip the job. GitHub
+  # skips a job when any job before it, not only one it needs, was skipped,
+  # unless its if calls a status function such as !cancelled()
+  # (actions/runner#491), so each job after this one says in its if which
+  # jobs it waits for.
   version:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    uses: setdef/Cutter/.github/workflows/version.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/version.yml@850c64373b78cdcfc353bb2be19b2232dcb27dd2 # v0.10.26
     permissions:
       contents: read
 
@@ -1221,13 +1221,12 @@ jobs:
   # gem, since Cutter counts each other job of the run, a second release job
   # too. The job runs unless the run was cancelled, since GitHub skips a job
   # that needs a failed one, and then Cutter files no issue for a tag that
-  # never released. Cutter stops with an error on any event but a push or a
-  # dispatch (its lib/cutter/trigger.rb), so a pull request's run and the
-  # scheduled run skip it.
+  # never released. Cutter stops with an error in the scheduled run and does
+  # nothing in a pull request's (its lib/cutter/trigger.rb), so both skip it.
   release:
     needs: [version, gate, options, choose_gems, precompiled, package]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@850c64373b78cdcfc353bb2be19b2232dcb27dd2 # v0.10.26
     permissions:
       contents: write
       actions: write

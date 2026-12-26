@@ -22,8 +22,9 @@
 # gem's version has no declaration here, or a declaration finds another
 # line.
 
-# Cutter refuses a settings file over 64 KiB, so each declaration takes one
-# line, as a flow mapping, and the lists aren't indented.
+# Cutter refuses a settings file over 512 KiB, and each gem that needs others
+# adds many declarations, so each takes one line, as a flow mapping, and the
+# lists aren't indented.
 packages:
 - prefix: ferro-arboard/
   changelog: gems/arboard/CHANGELOG.md

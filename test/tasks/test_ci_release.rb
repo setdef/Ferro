@@ -70,8 +70,8 @@ class TestCiRelease < Minitest::Test
   # release job files no issue for a tag that never released. Cutter's own
   # check of the run's jobs stops the release and files it, so the job runs
   # unless the run was cancelled. A pull request's run and the scheduled run
-  # still skip it, since Cutter stops with an error on any event but a push
-  # or a dispatch, and would turn the run red.
+  # still skip it: Cutter does nothing in a pull request's, and stops with an
+  # error in the scheduled run, which would turn it red.
   def test_the_release_job_runs_after_a_failed_job_but_only_for_a_push_or_a_dispatch
     assert_equal "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
       @release.fetch("if")
@@ -302,10 +302,10 @@ class TestCiRelease < Minitest::Test
     assert_equal "read", version.dig("permissions", "contents")
   end
 
-  # Cutter stops with an error on any event but a push or a dispatch, so
-  # the version job runs for those alone. The jobs after it run when it was
-  # skipped, as GitHub would otherwise skip them too, and each waits for
-  # the jobs it reads.
+  # Cutter stops with an error in the scheduled run and does nothing in a
+  # pull request's, so the version job runs for a push or a dispatch alone.
+  # The jobs after it run when it was skipped, as GitHub would otherwise
+  # skip them too, and each waits for the jobs it reads.
   def test_the_jobs_after_the_version_job_run_when_it_was_skipped
     assert_equal "github.event_name == 'push' || github.event_name == 'workflow_dispatch'", @jobs.fetch("version").fetch("if")
     assert_equal "version", @jobs.fetch("choose_gems").fetch("needs")

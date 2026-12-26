@@ -18,17 +18,21 @@ require_relative "../../tasks/version_files"
 #
 # Cutter is no gem these tests can load, so Declaration reads a
 # declaration by the rules of Cutter's docs/reference/release.md,
-# "Declarations", at the commit ci.yml pins (v0.10.4), and Declaration::KINDS
-# copies the kinds Ferro uses from that release's lib/cutter/version_file.rb.
+# "Declarations", at the commit in CUTTER, and Declaration::KINDS copies
+# the kinds Ferro uses from that release's lib/cutter/version_file.rb.
 class TestCutterVersionFiles < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
+
+  # The commit of Cutter that ci.yml pins, v0.10.26. LARGEST_SETTINGS and
+  # Declaration are copied from it.
+  CUTTER = "850c64373b78cdcfc353bb2be19b2232dcb27dd2"
 
   # A version no gem has, to write.
   TARGET = "9.8.7"
 
   # The most bytes of a settings file Cutter reads; it stops every run for
   # a larger one (its docs/reference/release.md, "The settings file").
-  LARGEST_SETTINGS = 64 * 1024
+  LARGEST_SETTINGS = 512 * 1024
 
   # One line a declaration describes: the first line, within the section
   # below +below+ when there is one, that holds +before+, then a version,
@@ -42,7 +46,9 @@ class TestCutterVersionFiles < Minitest::Test
     INDENTATION = /\A[ \t]*/
 
     # The kinds the packages use, each as the lines Cutter declares for it,
-    # with NAME for the package's name.
+    # with NAME for the package's name. In a Gemfile.lock with no CHECKSUMS
+    # section, Cutter reads and writes the PATH line alone. Ferro's lockfile
+    # has the section, so these require its line.
     KINDS = {
       "version.rb" => [{ "before" => 'VERSION = "', "after" => '"' }],
       "Cargo.toml" => [{ "below" => "[package]", "before" => 'version = "', "after" => '"' }],
@@ -182,6 +188,15 @@ class TestCutterVersionFiles < Minitest::Test
   def test_each_package_declares_its_version_files
     assert_equal FERRO_GEMS.map { |ferro_gem| ferro_gem.tag_prefix.delete_suffix("v") }.sort, self.class.packages.keys.sort
     self.class.packages.each_value { |package| refute_empty package.fetch("version-files"), package.fetch("prefix") }
+  end
+
+  # A move of ci.yml's pin fails here until LARGEST_SETTINGS and Declaration
+  # are read again from the commit it moves to. TestCiRelease holds the
+  # version job to the release job's commit.
+  def test_ci_calls_the_commit_of_cutter_these_rules_are_copied_from
+    uses = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "release", "uses")
+
+    assert_equal "setdef/Cutter/.github/workflows/release.yml@#{CUTTER}", uses
   end
 
   # Cutter reads the file as git holds it, with LF line endings, whatever

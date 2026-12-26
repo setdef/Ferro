@@ -470,10 +470,11 @@ run does the same, since Cutter publishes each gem's folder in that gem's
 release when one run on `trunk` releases several. The version job's
 `versions` output, a JSON object from tag prefix to version, is what
 `choose_gems` turns into those releases. Cutter's version job, like its
-release job, refuses a pull request's run and the scheduled run, so those
-runs skip it, and the jobs after it say in their conditions which jobs
-they wait for: GitHub skips a job below a skipped one, not only a job
-that needs it, unless its condition calls a status function.
+release job, stops with an error in the scheduled run and does nothing in
+a pull request's, so both runs skip it, and the jobs after it say in their
+conditions which jobs they wait for: GitHub skips a job below a skipped
+one, not only a job that needs it, unless its condition calls a status
+function.
 
 ### A gem another gem requires at its exact version
 
