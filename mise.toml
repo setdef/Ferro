@@ -11,32 +11,17 @@ min_version = "2026.10.11"
 # SPDX-SnippetComment: Adapted from Fledge's mise.toml at 70ce470e
 #   (setdef/Fledge), its [settings], by way of Tokra's mise.toml.
 #
-# mise finds a precompiled Ruby among jdx/ruby's releases, but not among
-# the ones GitHub marks as prereleases, as jdx/ruby marks 4.1.0-preview1.
-# precompiled_url names jdx/ruby's own asset for each version and
-# platform, so mise downloads the build it would download for a release.
-# ruby.compile = false makes an install fail when that download does,
-# where mise would otherwise compile Ruby with ruby-build, against
-# whatever libraries the computer has: on a Mac with no libyaml, psych
-# could not be configured and the build failed. For a URL it is given,
-# mise checks no artifact attestation, as it does for jdx/ruby's releases.
-# On Windows mise installs RubyInstaller's builds instead.
+# mise.ruby40.toml's Ruby is mise's ruby tool. ruby.compile = false makes
+# its install fail when the download of jdx/ruby's build does, where mise
+# would otherwise compile Ruby with ruby-build, against whatever libraries
+# the computer has: on a Mac with no libyaml, psych could not be
+# configured and the build failed. On Windows mise installs
+# RubyInstaller's builds instead.
 [settings]
-ruby.precompiled_url = "https://github.com/jdx/ruby/releases/download/{version}/ruby-{version}.{platform}.tar.gz"
 ruby.compile = false
 # SPDX-SnippetEnd
 
 [tools]
-# The Ruby Fledge builds with, so Ferro's gems are tested on the Ruby
-# Fledge packages apps with (docs/contributors/design/setup.md, "The Ruby
-# pins"): 4.1.0-preview1 on Linux and macOS. On Windows it is the Ruby
-# Fledge's Windows runtimes carry, Outfit's build of Ruby 4.1.0-preview2,
-# below, in the folder FERRO_WINDOWS_RUBY names ("Ruby 4.1 on Windows").
-# Ferro supports Ruby 4.0 too, and CI runs it on every system. The
-# precompiled gems' build runs on exactly this version, which CI's
-# precompiled job reads from here, and tasks/precompiled_rubies.yml lists
-# it as each platform's host Ruby.
-ruby = { version = "4.1.0-preview1", os = ["linux", "macos"] }
 python = "3.12"
 # pre-commit runs a person's commit hook, which tasks/setup.rb installs
 # on Linux and macOS; on Windows mise can install it only through pipx,
@@ -44,28 +29,30 @@ python = "3.12"
 pre-commit = { version = "latest", os = ["linux", "macos"] }
 rust = "1.100.1"
 
-# SPDX-SnippetBegin
-# SPDX-License-Identifier: MIT
-# SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-# SPDX-SnippetComment: Adapted from Fledge's mise.toml at 9b60215f
-#   (setdef/Fledge), its table http:outfit-ruby.
+# Ruby 4.1: Outfit's build of Ruby 4.1.0 from outfit-rb/builds 1.0.0, on
+# every system (docs/contributors/design/setup.md, "The Ruby pins").
+# mise picks each platform's default ruby by matching_regex, the line
+# Outfit's documentation of installing with mise gives, and refuses a
+# download whose SHA-256 differs from the one pinned here, which the
+# release's SHA256SUMS lists. It also checks GitHub's attestation of the
+# release. The precompiled gems' build runs on this Ruby, and
+# tasks/precompiled_rubies.yml lists it as each platform's host Ruby.
 #
-# On Windows, Ruby 4.1: Outfit's default build of Ruby 4.1.0-preview2 from
-# outfit-rb/builds v0.5.0, the release whose rubies Fledge's runtimes
-# carry (Fledge's runtime/sources.yml, outfit), by the SHA-256s the
-# release's SHA256SUMS lists, which Fledge pins too. Move it with
-# Fledge's pin. mise's http backend refuses a download whose SHA-256
-# differs and unpacks the archive's one folder. bin_path keeps its bin/
-# off PATH, so mise x -- ruby stays RubyInstaller's Ruby 4.0, and
-# bin/windows-env puts it first for the command it runs.
-[tools."http:outfit-ruby"]
-version = "0.5.0"
-os = ["windows"]
-strip_components = 1
-bin_path = "."
-platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.0/ruby-4.1.0-preview2.x86_64_windows.tar.gz", checksum = "sha256:04abff39863096bff1913e5cd9db43cca8e05837faef86d132c2e40fe14c38ca" }
-platforms.windows-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.0/ruby-4.1.0-preview2.arm64_windows.tar.gz", checksum = "sha256:7ef1d574a6813f5d993ebaf499ac2a411204819a4d43ce9bf0e4022bc7499616" }
-# SPDX-SnippetEnd
+# ARM64 Linux takes the opt-in ruby, since its default ruby needs glibc
+# 2.39 and the precompiled gem for ARM64 Linux is built in manylinux_2_28,
+# which has 2.28.
+#
+# On Windows, bin_path keeps the ruby's bin/ off PATH, so mise x -- ruby
+# stays RubyInstaller's Ruby 4.0, and bin/windows-env puts it first for
+# the command it runs. strip_components removes the archive's one folder.
+[tools."github:outfit-rb/builds"]
+version = "1.0.0"
+matching_regex = '(macos|linux|musl|windows)\.tar\.gz$'
+platforms.linux-x64 = { checksum = "sha256:791ac8cdc6e718b732f9283848073f130d3779186bdca497262c438f8192a325" }
+platforms.linux-arm64 = { asset_pattern = "ruby-4.1.0.arm64_linux_optin.tar.gz", checksum = "sha256:4fc154d0d0c72f2530cbdcb8b865f9e1fca92a324baf0978771c4649b4d5c1fe" }
+platforms.macos-arm64 = { checksum = "sha256:901c57efb9f77be11b730c9b06dde7788a02f85ea43446bf03fd17ec8620fd81" }
+platforms.windows-x64 = { checksum = "sha256:7c91cb76420976e031467608aae2cb1a9e64015a5fe3e409978d42a4304d0dd9", strip_components = 1, bin_path = "." }
+platforms.windows-arm64 = { checksum = "sha256:dbe34cba862302ad2da5019914820363683b47d11080315c757d60aacf2713ba", strip_components = 1, bin_path = "." }
 
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT
@@ -114,7 +101,7 @@ RI_DEVKIT = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{
 # On Windows, the folder of Ruby 4.1, which bin/windows-env runs a command
 # with first on PATH. Elsewhere it is empty, and so is it under
 # mise.ruby40.toml.
-FERRO_WINDOWS_RUBY = { value = '{% if os() == "windows" %}{{ tools["http:outfit-ruby"].path }}{% endif %}', tools = true }
+FERRO_WINDOWS_RUBY = { value = '{% if os() == "windows" %}{{ tools["github:outfit-rb/builds"].path }}{% endif %}', tools = true }
 
 # llvm-mingw 20261202, LLVM 23.1.7 for MinGW with the UCRT, by the SHA-256
 # GitHub records for its asset: the clang that links for Rust's

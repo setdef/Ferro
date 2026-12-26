@@ -46,29 +46,39 @@ records.
 
 ## The Ruby pins
 
-`mise.toml` pins the Ruby Fledge builds with, and its comments say why
-and where each pin comes from. The 4.1 pins live in `mise.toml` itself,
-not in a second file under `MISE_ENV`: with a second file, every command
-that builds for 4.1 would have to name it, and `mise x` fails on a
-system that lacks a tool listed in such a file for another system.
-Tokra and Fledge pin 4.1 the same way. Ruby 4.0, which the gate does
-not run on, is the one pin laid over `mise.toml` (`mise.ruby40.toml`),
-since only the hook's second run asks for it.
+`mise.toml` pins the toolchains, and its comments say why and where each
+pin comes from. Ruby 4.1 is Outfit's build of Ruby 4.1.0 on every system,
+one release of outfit-rb/builds, so every job on Ruby 4.1 takes its Ruby
+from one source; the jobs on Ruby 4.0 test a Ruby built the usual way
+([#577](https://github.com/setdef/Ferro/issues/577)). mise's GitHub
+backend installs it, checking the release's attestation beside the SHA-256
+`mise.toml` pins. Keeping every release with all its files is an approved
+requirement of Outfit's (outfit-rb/builds#2), so the pin goes on resolving
+after newer releases.
+
+Outfit's rubies set floors for a computer that runs the gate. The one for
+macOS needs macOS 26 or later on Apple silicon, and the one for x86_64
+Linux needs glibc 2.28 or later. On ARM64 Linux, `mise.toml` takes the
+opt-in ruby, since the default one needs glibc 2.39 and the precompiled
+gem for ARM64 Linux is built in manylinux_2_28
+([`repository.md`](repository.md), "Precompiled gems"). The opt-in ruby
+also has GMP and libxcrypt, so there `Integer::GMP_VERSION` is defined and
+`String#crypt` takes more kinds of salt than on the other systems.
+
+The 4.1 pin lives in `mise.toml` itself, not in a second file under
+`MISE_ENV`: with a second file, every command that builds for 4.1 would
+have to name it, and `mise x` fails on a system that lacks a tool listed in
+such a file for another system. Ruby 4.0, which the gate does not run on,
+is the one pin laid over `mise.toml` (`mise.ruby40.toml`), since only the
+hook's second run asks for it. On Linux and macOS, Ruby 4.1 stays
+installed under that file, and mise puts Ruby 4.0 ahead of it on `PATH`.
+Taking 4.1 off `PATH` there would mean writing its tool again in
+`mise.ruby40.toml`, which replaces the whole entry, so the Windows pins
+would have to be written twice.
 
 ## Ruby 4.1 on Windows
 
-mise's core Ruby has no Ruby 4.1 for Windows: there it installs
-RubyInstaller's builds, and RubyInstaller's only build of 4.1 is its head
-build, which it replaces every day, so no SHA-256 can pin it. Ferro's
-Windows Ruby 4.1 is the one Fledge's Windows runtimes carry, Outfit's
-default build from a release of outfit-rb/builds, which mise's http
-backend installs from the URL and SHA-256 that `mise.toml` pins, the same
-release Fledge pins, and moves with Fledge's pin. Keeping every release
-with all its files is an approved requirement of Outfit's
-(outfit-rb/builds#2), so the pin goes on resolving after newer releases.
-The build is the default one, which Fledge's default runtimes take.
-
-mise installs each release of the Ruby into a separate folder, which
+mise installs each release of Outfit's ruby into a separate folder, which
 `mise.toml` exports as `FERRO_WINDOWS_RUBY`, and `bin/windows-env` puts
 that folder's `bin` first on `PATH` for the command it runs. The entry's
 `bin_path` keeps the folder off mise's `PATH`, so `mise x -- ruby` is
@@ -86,7 +96,7 @@ Outfit's Windows rubies type a String's and an Array's lengths,
 `rb_len_t`, as 64 bits, through a patch to Ruby's headers. A Ruby 4.1
 that GCC or Clang builds with Ruby's defaults takes a 32-bit `long`
 instead (`include/ruby/internal/value.h`), and both report the ABI
-`4.1.0+8`. Ruby loads an extension compiled for one in the other without
+`4.1.0`. Ruby loads an extension compiled for one in the other without
 an error, and the extension then reads wrong lengths. So a Windows
 precompiled gem's Ruby 4.1 extension is for Outfit's build alone.
 

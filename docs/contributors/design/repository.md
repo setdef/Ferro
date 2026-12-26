@@ -294,10 +294,9 @@ platform. The build compiles the other Rubies it holds extensions for
 from source tarballs checked against a SHA-256, because one container
 has to hold every Ruby a Linux gem compiles with, and the ready-made
 builds would arrive unchecked: setup-ruby downloads its builds with no
-checksum, and mise checks nothing of the build `mise.toml` gives it. On
-Windows the Ruby 4.1 the build runs on is Outfit's build, which mise
-checks against the SHA-256 `mise.toml` pins ([`setup.md`](setup.md),
-"Ruby 4.1 on Windows").
+checksum. The Ruby 4.1 the build runs on is Outfit's build, which mise
+checks against the SHA-256 `mise.toml` pins ([`setup.md`](setup.md), "The
+Ruby pins").
 
 The builds of two platforms, x64 and ARM64 Windows, keep Cargo's output
 between runs (the matrix's `cargo_cache`), so a run whose lockfiles are

@@ -133,7 +133,7 @@ for reasons a reader will want to undo:
   RDoc::NormalModule into String`, and `ri` finds nothing in the store
   ([#219](https://github.com/setdef/Ferro/issues/219),
   [#374](https://github.com/setdef/Ferro/issues/374)). Ruby 4.1
-  bundles RDoc 8.1.0, which builds the pages. So each README's Ruby 4.0
+  bundles RDoc 8.2.0, which builds the pages. So each README's Ruby 4.0
   paragraph tells the reader to run `gem install rdoc -v ">= 8.1"`
   once, before the command, and says what a reader who skips it sees:
   the command ends with "RDoc had a problem", and `ri` answers "Nothing
@@ -705,7 +705,7 @@ unreliable too.
 | `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 17 | 85 to 86 MB |
 | `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
-| `setup-ruby-bundler-cache`, `bundle-Windows` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |
+| `setup-ruby-bundler-cache`, `bundle` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
 CI"), so none is in the table. Together the caches are about 2.5 GB,

@@ -12,8 +12,9 @@
 # a listed gem needs, which that gem's build builds first
 # (tasks/precompiled.rake), builds once. Run it from the repository's root
 # once mise has installed the Ruby and Rust it pins. The image has neither,
-# and both run there as they are, since jdx/ruby's Ruby and Rust's
-# toolchains are built for glibc 2.17, so the container gets the checkout
+# and both run there as they are, since Outfit's Ruby is built for glibc
+# 2.28 (mise.toml takes the ARM64 one that is) and Rust's toolchains for
+# 2.17, so the container gets the checkout
 # and the home folder at their own paths, and the tools' folders first on
 # its PATH. It installs libclang and the headers the bundle compiles
 # against from the image's repositories, and the bundle into a folder of
@@ -37,13 +38,6 @@ if [ "${1:-}" = --inside ]; then
   dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel zlib-devel perl-IPC-Cmd perl-Time-Piece
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
-  # A Ruby that mise installed carries a RubyGems plugin that runs `mise
-  # reshim` after every gem install, and the plugin mise 2026.10.11 writes
-  # raises when there is no mise, which stops bundle install. The container
-  # has no mise and no shims to refresh, so an empty one stands in.
-  stub=$(mktemp -d)
-  printf '#!/bin/sh\nexit 0\n' > "$stub/mise"
-  chmod +x "$stub/mise"
   # The REUSE tool, as the gate installs it (tasks/setup.rb, Setup::REUSE),
   # with the Python version mise.toml pins, which the image keeps under
   # /opt/python.
@@ -54,7 +48,7 @@ if [ "${1:-}" = --inside ]; then
   venv=$(mktemp -d)
   "/opt/python/cp$python-cp$python/bin/python" -m venv "$venv"
   "$venv/bin/python" -m pip install --quiet "$reuse"
-  PATH="$stub:$TOOLS_PATH:$venv/bin:$PATH"
+  PATH="$TOOLS_PATH:$venv/bin:$PATH"
   BUNDLE_APP_CONFIG=/opt/bundle-config
   BUNDLE_PATH=/opt/bundle
   export PATH BUNDLE_APP_CONFIG BUNDLE_PATH
@@ -90,7 +84,7 @@ fi
 image=$1
 gems=$2
 tag=${3:-}
-tools_path=$(mise bin-paths ruby rust | paste -sd: -)
+tools_path=$(mise bin-paths github:outfit-rb/builds rust | paste -sd: -)
 # Rust's proxies find their toolchain through these, as mise sets them.
 eval "$(mise env --shell bash)"
 set -- --env CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" --env RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"

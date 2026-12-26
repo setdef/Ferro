@@ -133,16 +133,19 @@ macOS, and {LLVM}[https://llvm.org/] on Windows.
 also needs a C compiler.
 
 A precompiled gem doesn't need a compiler. It holds an extension for Ruby 4.0
-and one for a build of Ruby 4.1: Ruby 4.1.0-preview1 on macOS and Linux,
-and on Windows Outfit's build of Ruby 4.1.0-preview2 (outfit-rb/builds
-0.5.0). RubyGems offers each precompiled gem to Ruby 4.0 and to every
-prerelease of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease
-that the gem has no extension for, on macOS or Linux,
-<tt>require "ferro/usage_lib"</tt> raises +LoadError+
-(<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads the
-extension without that check, so use it there only on the Ruby it was built
-for. Every other Ruby and system installs from source, Linux with musl, as
-on Alpine, included: no precompiled gem applies there.
+and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0
+(outfit-rb/builds 1.0.0). RubyGems offers each precompiled gem to Ruby 4.0
+and 4.1, and to no Ruby from 4.2.0 on. On a Ruby in that range whose ABI
+the gem has no extension for, such as a prerelease of Ruby 4.1.0,
+<tt>require "ferro/usage_lib"</tt> raises +LoadError+, which says to
+install from source. Every other Ruby and system installs from source,
+Linux with musl, as on Alpine, included: no precompiled gem applies there.
+
+On Windows, use the precompiled gem's Ruby 4.1 extension only on Outfit's
+build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as one
+compiled with GCC from Ruby's source, loads it without an error, and the
+extension then reads wrong String and Array lengths. Install from source
+there, with Bundler, as "Installation" shows.
 
 A spec's <tt>run=</tt> commands run through +sh+. On Windows, where none is
 found, usage-lib runs them with <tt>cmd /c</tt>, which runs a single
@@ -152,8 +155,7 @@ On Windows with Ruby 4.0, a program that uses Ractors can hang in a
 garbage collection, with or without any gem loaded: a garbage collection
 that a Ractor starts can wait forever for a main Ractor that sleeps, as
 Ruby bug {#21537}[https://bugs.ruby-lang.org/issues/21537] reports. Ruby
-4.1.0-preview1 and later carry the fix, so on Windows use Ractors only
-on Ruby 4.1.
+4.1.0 has the fix, so on Windows use Ractors only on Ruby 4.1.
 
 == Installation
 

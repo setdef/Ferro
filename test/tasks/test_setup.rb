@@ -713,10 +713,10 @@ class TestSetup < Minitest::Test
   # which lays mise.ruby40.toml over mise.toml, so setup's own commands
   # (mise install, mise x) install and use that Ruby with no change of
   # theirs. The overlay holds Ruby 4.0's last patch on Linux and macOS,
-  # where mise.toml's own pin is 4.1; on Windows Ruby 4.0 is mise.toml's
-  # RubyInstaller build of that patch in every environment, and the
-  # overlay names no folder of Ruby 4.1, so bin/windows-env runs the tests
-  # on Ruby 4.0.
+  # where mise lists it ahead of mise.toml's Ruby 4.1; on Windows Ruby 4.0
+  # is mise.toml's RubyInstaller build of that patch in every environment,
+  # and the overlay names no folder of Ruby 4.1, so bin/windows-env runs
+  # the tests on Ruby 4.0.
   def test_mise_ruby40_toml_pins_ruby_4_0_on_every_system_and_no_ruby_4_1_on_windows
     overlay = File.read(File.join(ROOT, "mise.ruby40.toml")).lines.grep_v(/\A\s*#/).join
     mise = File.read(File.join(ROOT, "mise.toml"))
@@ -724,11 +724,10 @@ class TestSetup < Minitest::Test
     assert_match(/^ruby = \{ version = "4\.0\.10", os = \["linux", "macos"\] \}$/, overlay)
     assert_match(/^FERRO_WINDOWS_RUBY = \{ value = "", tools = true \}$/, overlay)
     refute_match(/^(python|rust|pre-commit) /, overlay)
-    assert_match(/^ruby = \{ version = "4\.1\.0-preview1", os = \["linux", "macos"\] \}$/, mise, "the gate's own Ruby stays 4.1")
     windows = mise[/^\[tools\."http:rubyinstaller"\]\nversion = "([^"]*)"\nos = \["windows"\]$/, 1]
 
     assert_equal "4.0.10-1", windows, "Windows' Ruby 4.0 is RubyInstaller's build of the overlay's 4.0.10"
-    assert_match(/^FERRO_WINDOWS_RUBY = \{ value = '\{% if os\(\) == "windows" %\}\{\{ tools\["http:outfit-ruby"\]\.path \}\}\{% endif %\}', tools = true \}$/, mise)
+    assert_match(%r{^FERRO_WINDOWS_RUBY = \{ value = '\{% if os\(\) == "windows" %\}\{\{ tools\["github:outfit-rb/builds"\]\.path \}\}\{% endif %\}', tools = true \}$}, mise)
   end
 
   # What mise.ruby40.toml says Ruby 4.0 is, CI's matrix runs too.

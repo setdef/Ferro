@@ -14,7 +14,7 @@ own API. Releases are tagged `ferro-dirs/vX.Y.Z`.
 
 ### Added
 
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for a build of Ruby 4.1. A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists every crate in its extension with its license and copyright notices, among them option-ext 0.2.0, which is under the MPL-2.0. Other Rubies and systems install the source gem, as before.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists every crate in its extension with its license and copyright notices, among them option-ext 0.2.0, which is under the MPL-2.0. Other Rubies and systems install the source gem, as before.
 
 ### Changed
 

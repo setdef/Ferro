@@ -104,17 +104,18 @@ folder with <tt>\\</tt>, as Windows writes it, and +File.join+ adds
 == Compatibility
 
 ferro-dirs needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
-precompiled gem holds an extension for Ruby 4.0 and one for a build of
-Ruby 4.1. This is what each way of installing needs:
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0).
+This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
   From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.88 or newer, libclang
-  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
                                                      macOS on arm64
   Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              nothing
-                   Ruby 4.1.0-preview2
-                   (outfit-rb/builds 0.5.0)
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
 
 To install from source, on Windows use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby and get Rust and Cargo
@@ -124,14 +125,14 @@ libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
 Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain, which
 "Installation" installs.
 
-RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
-of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
-of Ruby's master that the gem holds no extension for, <tt>require
-"ferro/dirs"</tt> raises +LoadError+, which says to install the source
-gem. Every other Ruby installs from source.
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/dirs"</tt> raises +LoadError+, which says to
+install the source gem. Every other Ruby installs from source.
 
 On Windows, use the precompiled gem's Ruby 4.1 extension only on
-Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0+8</tt>, such
+Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such
 as one compiled with GCC from Ruby's source, loads it without an error,
 and the extension then reads wrong String and Array lengths. Install from
 source there, with Bundler, as "Installation" shows.

@@ -6,7 +6,8 @@
 # "The Ruby pins"). It is the last patch of 4.0 that
 # CI's Ruby 4.0 picks; it changes when a newer one is released. Everything
 # else mise.toml pins, the Rust toolchain and the MSYS2 that compiles on
-# Windows, stays.
+# Windows, stays, as does its Ruby 4.1, which mise puts on PATH after the
+# Ruby of this file.
 #
 #   MISE_ENV=ruby40 bin/setup --gate
 #   MISE_ENV=ruby40 mise x -- bundle exec rake test

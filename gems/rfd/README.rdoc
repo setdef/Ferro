@@ -132,8 +132,8 @@ Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Which+dialog+each+system+shows] says what
 each system and build shows, and what an app you package has to carry.
 
 On Windows, Ruby 4.0.0 through 4.0.10 can hang a program that uses
-Ractors, with or without ferro-rfd; use Ractors there only on Ruby
-4.1.0-preview1 or later
+Ractors, with or without ferro-rfd; use Ractors there only on Ruby 4.1.0
+or later
 ({Threads and Ractors in Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Threads+and+Ractors]
 says why).
 

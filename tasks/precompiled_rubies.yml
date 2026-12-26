@@ -2,8 +2,8 @@
 # (docs/contributors/design/repository.md, "Precompiled gems"). Each
 # precompiled gem of a platform holds one extension for each Ruby that
 # lists the platform, in a folder named for the Ruby's ABI, abi, which is
-# RbConfig::CONFIG["ruby_version"] (4.0.0 for every 4.0 release, 4.1.0+5
-# for 4.1.0-preview1). tasks/precompiled_rubies.rb reads this file, and so
+# RbConfig::CONFIG["ruby_version"] (4.0.0 for every 4.0 release, 4.1.0 for
+# every 4.1 release). tasks/precompiled_rubies.rb reads this file, and so
 # do the rake tasks that build and check the gems, and CI's precompiled
 # job, whose cache of the Rubies built here is keyed by this file.
 #
@@ -15,8 +15,8 @@
 #
 # A Ruby comes one of three ways:
 #
-# - host: the build runs on it, with the bundle: mise.toml's Ruby, or on
-#   Windows mise.toml's Ruby 4.1, Outfit's build.
+# - host: the build runs on it, with the bundle: mise.toml's Ruby 4.1,
+#   Outfit's build.
 # - source: built from its source tarball, checked against its SHA-256,
 #   into tmp/rubies/<id>, on macOS and Linux.
 # - rubyinstaller: RubyInstaller's archive for the platform, checked
@@ -57,18 +57,12 @@ rubies:
         url: https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.0.10-1/rubyinstaller-4.0.10-1-arm.7z
         sha256: ddb276f02e9b5e9c8226ee78b2cd11d8475acd6132347da7ea918fb6c674d5cb
 
-  # 4.1.0-preview1, mise.toml's Ruby on macOS and Linux.
-  - id: 4.1.0-preview1
-    abi: 4.1.0+5
-    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu]
-    host: true
-
-  # Outfit's build of 4.1.0-preview2, mise.toml's Ruby on Windows and the
-  # Ruby of Fledge's Windows runtimes. Its rb_len_t is 64 bits wide, where
-  # a Ruby 4.1 that GCC or Clang builds with Ruby's defaults takes a 32-bit
-  # long, and both say 4.1.0+8: an extension compiled for one gets wrong
-  # String and Array lengths in the other.
-  - id: 4.1.0-preview2
-    abi: 4.1.0+8
-    platforms: [x64-mingw-ucrt, aarch64-mingw-ucrt]
+  # Outfit's build of 4.1.0, mise.toml's Ruby on every system. On Windows
+  # its rb_len_t is 64 bits wide, where a Ruby 4.1 that GCC or Clang builds
+  # with Ruby's defaults takes a 32-bit long, and both say 4.1.0: an
+  # extension compiled for one gets wrong String and Array lengths in the
+  # other.
+  - id: 4.1.0
+    abi: 4.1.0
+    platforms: [arm64-darwin, x86_64-linux-gnu, aarch64-linux-gnu, x64-mingw-ucrt, aarch64-mingw-ucrt]
     host: true

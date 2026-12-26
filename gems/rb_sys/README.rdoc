@@ -61,8 +61,9 @@ ferro-std's copy of Rust's standard library are in the process.
 == Compatibility
 
 ferro-rb_sys needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
-precompiled gem holds an extension for Ruby 4.0 and one for a build of
-Ruby 4.1, each with rb-sys's shared library beside it, and installs with
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0),
+each with rb-sys's shared library beside it, and installs with
 ferro-std's precompiled gem for the same system. This is what each way
 of installing needs:
 
@@ -73,22 +74,22 @@ of installing needs:
                                                                                                           with the standard library of
                                                                                                           x86_64-pc-windows-gnullvm; llvm-mingw
                                                                                                           20261202; libclang
-  Precompiled gem  4.0, and 4.1.0-preview1           Linux on x86_64 or arm64 with glibc 2.28 or newer;   ferro-std's precompiled gem
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   ferro-std's precompiled gem
                                                      macOS on arm64
   Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              ferro-std's precompiled gem
-                   Ruby 4.1.0-preview2
-                   (outfit-rb/builds 0.5.0)
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
 
 An install from source stops with an error for any rustc but 1.100.1,
 before it builds anything: every Ferro gem is built with that one
 release, since a Rust library built by one release of rustc can't be used
 by code another release built.
 
-RubyGems offers each precompiled gem to Ruby 4.0 and to every prerelease
-of Ruby 4.1.0, and to no Ruby from 4.1.0 on. On a prerelease or a build
-of Ruby's master that the gem doesn't hold an extension for, <tt>require
-"ferro/rb_sys"</tt> raises +LoadError+, which says to install from
-source. Every other Ruby installs from source.
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/rb_sys"</tt> raises +LoadError+, which says
+to install from source. Every other Ruby installs from source.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 from source, which needs what the table's "From source" rows list.
