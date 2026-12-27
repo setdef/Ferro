@@ -34,7 +34,7 @@ time's values ("Wrapped types"). rustc links time into it with the crates
 that only time uses, time-core, deranged, num-conv, powerfmt,
 num_threads, and the patched time-macros ("Macros"), so a process holds
 one copy of time for every Ferro gem whose Rust uses it, as
-ferro-notify_rust's will (#561). `ext/ferro_time` is the extension Ruby
+ferro-notify_rust's will (#562). `ext/ferro_time` is the extension Ruby
 loads, a `cdylib`, for the reasons ferro-rb_sys's design document gives
 for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
