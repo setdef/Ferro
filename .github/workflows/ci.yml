@@ -574,8 +574,9 @@ jobs:
   # set added gives a system's parts more than gate.md allows. The gate's
   # Clippy already lints every set on every system. Linux takes the newest
   # Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
-  # pins"), and Windows 4.0, which setup-ruby installs there with the MSYS2
-  # that compiles gems for it (the gate's Windows job builds 4.1 instead).
+  # pins"), and Windows 4.0, set up as the gate's Windows job on Ruby 4.0
+  # sets it up, since a set of a gem that needs ferro-std builds with
+  # ferro-std's toolchain.
   # The macOS job of the gate checks macOS's sets, so that a run holds one
   # macOS runner (docs/contributors/design/gate.md, "The macOS job").
   # test/tasks/test_option_sets.rb fails when a system a set changes code on
@@ -634,15 +635,18 @@ jobs:
           echo "rust=$rust" >> "$GITHUB_OUTPUT"
           echo "python=$python" >> "$GITHUB_OUTPUT"
 
+      # On Windows, also the standard library of Rust's gnullvm target, as
+      # the gate's job installs it.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         if: github.ref_type != 'tag'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
+          targets: ${{ runner.os == 'Windows' && 'x86_64-pc-windows-gnullvm' || '' }}
 
-      # Ruby 4.0, which Windows' entries take, and its bundle, which
-      # bundler-cache installs and caches.
+      # Ruby 4.0 on Linux, and its bundle, which bundler-cache installs
+      # and caches. Windows' Ruby 4.0 comes from the steps further down.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag' && matrix.ruby == '4.0'
+        if: github.ref_type != 'tag' && runner.os != 'Windows' && matrix.ruby == '4.0'
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -655,17 +659,45 @@ jobs:
           install_args: github:outfit-rb/builds
           cache: false
           add_shims_to_path: false
+
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+      # SPDX-SnippetComment: Adapted from Fledge's .github/workflows/ci.yml
+      #   at d48f365f (setdef/Fledge), its job test-windows, by way of
+      #   Tokra's ci.yml and Ferro's.
+      #
+      # Ruby 4.0 on Windows, as the gate's Windows job on Ruby 4.0 installs
+      # it, with the MSYS2 that compiles gems and llvm-mingw, whose clang
+      # links ferro-std and the gems that need it.
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          MISE_ENV: ruby40
+        with:
+          version: 2026.10.11
+          install_args: http:rubyinstaller http:msys2 http:llvm-mingw github:outfit-rb/builds
+          cache: false
+          add_shims_to_path: false
+          mise_dir: ${{ runner.temp }}\mise
+      - name: Give Windows' Ruby the rest of setup-ruby's environment
+        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        run: .github/scripts/windows-ruby-env.sh
+      # SPDX-SnippetEnd
+
       - name: Read the exact Ruby
-        if: github.ref_type != 'tag' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
         id: exact
         run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.ref_type != 'tag' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
         with:
           path: vendor/bundle
           key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
       - name: Install the bundle
-        if: github.ref_type != 'tag' && matrix.ruby == '4.1'
+        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
         run: |
           bundle config set --local path vendor/bundle
           bundle config set --local frozen true
