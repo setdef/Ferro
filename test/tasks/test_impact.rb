@@ -208,13 +208,17 @@ class TestImpact < Minitest::Test
     assert_equal %w[url arboard], selected("gems/arboard/CHANGELOG.md", "gems/url/Cargo.lock")
   end
 
-  # Every gem carries the same patched magnus, so a change to one copy is
-  # one every gem is meant to share.
-  def test_a_vendored_crate_runs_every_check
-    result = impact("gems/url/lib/ferro/url.rb", "gems/kdl/vendor/magnus_kdl/src/lib.rs")
+  # A gem's vendor folder is part of its package, and its patched crates
+  # are written there from the repository's vendor/ and ignored, so what
+  # git tracks there is the gem's own, which its compile and packaging
+  # check read, and those of the gems that need it.
+  def test_a_file_in_a_gem_s_vendor_folder_checks_that_gem_and_the_gems_that_need_it
+    %w[gems/url/vendor/REUSE.toml gems/url/vendor/magnus_url/src/lib.rs].each do |path|
+      result = Impact.new(paths: [path], gems: PATTERN_GEMS)
 
-    assert_predicate result, :full?
-    assert_includes result.reason, "gems/kdl/vendor/magnus_kdl/src/lib.rs"
+      refute_predicate result, :full?, path
+      assert_equal %w[url urlpattern], result.gems.map(&:short_name), path
+    end
   end
 
   # A folder under gems/ that no FerroGem describes has no tasks.

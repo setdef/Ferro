@@ -531,8 +531,6 @@ class Impact
   private def sort(path, texts)
     gem = @all.find { |each| path.start_with?("#{each.dir}/") }
     if gem
-      return "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
-
       @signatures ||= path.start_with?("#{gem.dir}/sig/")
       own = OWN_FILES.any? { |pattern| pattern.match?(path.delete_prefix("#{gem.dir}/")) }
       (own ? @own : @selected) << gem
