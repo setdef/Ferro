@@ -26,15 +26,21 @@ end
 
 require_relative "cargo_output"
 
-# rake-compiler runs make, and rb_sys's Makefile runs cargo, without
-# looking at what either prints, so this compiles in a child rake and fails
-# on any warning in its output (CargoOutput). The gate starts here; later
-# compiles are no-ops.
-desc "Compile every gem's extension, failing on any rustc or Cargo warning"
-task "compile:strict" do
-  CargoOutput.run!(Gem.ruby, "-S", "rake", "compile")
+# Runs +tasks+, each compile or compile:<gem>, in one child rake, and aborts
+# on any warning in its output (CargoOutput), since rake-compiler runs make,
+# and rb_sys's Makefile runs cargo, without looking at what either prints.
+# One rake runs each extension's compile once, where a rake for each gem
+# would run it again for every gem that needs it.
+def compile_strictly(*tasks)
+  CargoOutput.run!(Gem.ruby, "-S", "rake", *tasks)
 rescue CargoOutput::Failure => e
   abort "❌ #{e.message}"
+end
+
+# The gate starts here; later compiles are no-ops.
+desc "Compile every gem's extension, failing on any rustc or Cargo warning"
+task "compile:strict" do
+  compile_strictly("compile")
 end
 
 namespace :compile do
@@ -42,9 +48,7 @@ namespace :compile do
     FERRO_GEMS.each do |gem|
       desc "Compile #{gem.name}'s extension, failing on any rustc or Cargo warning"
       task gem.short_name do
-        CargoOutput.run!(Gem.ruby, "-S", "rake", "compile:#{gem.short_name}")
-      rescue CargoOutput::Failure => e
-        abort "❌ #{e.message}"
+        compile_strictly("compile:#{gem.short_name}")
       end
     end
   end

@@ -80,7 +80,7 @@ class TestGateAffected < Minitest::Test
       "test:fast_tier",
       "test:tooling:beside",
       "lint:static:beside",
-      "compile:strict",
+      "-S rake compile",
       *gems.map { |gem| "compile:assume:#{gem}" },
       *gems.map { |gem| "test:core:#{gem}:beside" },
       *(Impact::CHECKS.keys - Impact::STATIC - ["compile:strict"]),
@@ -188,7 +188,7 @@ class TestGateAffected < Minitest::Test
       assert_equal sets.sort, finished.sort, "the option sets of #{gem} whose desktop tests a one-gem push runs on #{platform}"
       next if sets.empty?
 
-      assert_operator ran.index("options:#{gem}:#{sets.first}:beside"), :<, ran.index("compile:strict:#{gem}"), ran.inspect
+      assert_operator ran.index("options:#{gem}:#{sets.first}:beside"), :<, ran.index { |name| name.start_with?("-S rake compile:") }, ran.inspect
       assert_operator ran.index("test:#{gem}"), :<, ran.index("options:#{gem}:#{sets.first}:desktop"), ran.inspect
       assert_operator ran.index("options:#{gem}:#{sets.last}:desktop"), :<, ran.index("options:wait"), ran.inspect
     end
@@ -306,13 +306,24 @@ class TestGateAffected < Minitest::Test
     tests = ran.index("test:core:#{gem}:beside")
 
     assert_operator needed.size, :>, 1
-    assert ran.index("compile:strict:#{gem}"), ran.inspect
+    assert ran.index("-S rake compile:#{gem}"), ran.inspect
     needed.each do |each|
       assumed = ran.index("compile:assume:#{each}")
 
       assert assumed, "gate:affected takes #{each}, which #{gem} needs, as compiled"
       assert_operator assumed, :<, tests
     end
+  end
+
+  # A rake for each gem's strict compile would run extconf.rb, make, and
+  # make install again for every gem the earlier ones had compiled, so
+  # one rake compiles every selected gem, and runs each compile once.
+  def test_a_selection_s_gems_compile_strictly_in_one_rake
+    gems, ran = answers.fetch("needed_gem")
+
+    assert_operator gems.size, :>, 1
+    assert_equal ["-S rake #{gems.map { |gem| "compile:#{gem}" }.join(' ')}"], ran.grep(/\A-S rake /)
+    assert_empty ran.grep(/\Acompile:strict/)
   end
 
   def test_a_gem_taken_as_compiled_compiles_nothing_more

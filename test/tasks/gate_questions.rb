@@ -227,6 +227,9 @@ Rake::Task.tasks.each do |task|
   # with it, as test:tooling@0/2.
   task.enhance { ran << [task.name, ENV.fetch("FERRO_TEST_SHARD", nil)].compact.join("@") }
 end
+# The strict compile gate:affected starts is stood in for by a record of
+# the rake it would run, among the tasks.
+CargoOutput.define_singleton_method(:run!) { |*command, **| ran << command.drop(1).join(" ") }
 %w[gate:affected gate:since test:affected lint:static].each do |name|
   [[], ["HEAD"]].each do |args|
     ran.clear
@@ -260,6 +263,14 @@ answers["one_gem"] = FERRO_GEMS.reject { |gem| gem.option_sets.empty? }.to_h do 
   Rake::Task["gate:affected"].invoke("base")
   [gem.short_name, ran.dup]
 end
+# What gate:affected runs for a push that changes the code of the gem
+# that the most gems need alone, with the gems it then checks.
+needed = FERRO_GEMS.max_by { |gem| FERRO_GEMS.count { |each| each.with_needed.include?(gem) } }
+Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{needed.dir}/lib/x"], gems:) }
+ran.clear
+Rake::Task.tasks.each(&:reenable)
+Rake::Task["gate:affected"].invoke("base")
+answers["needed_gem"] = [Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name), ran.dup]
 # What gate:affected runs for a push that changes the files of the gem
 # that needs the most gems alone.
 needy = FERRO_GEMS.max_by { |gem| gem.with_needed.size }
