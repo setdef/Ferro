@@ -5,6 +5,13 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
+# The extension runs on the shared libraries of std, rb-sys, bytes, and
+# magnus that ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus put in
+# the process.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
 require_relative "kdl/version"
 require "ferro/kdl/ferro_kdl"
 require_relative "kdl/error"

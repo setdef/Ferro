@@ -110,31 +110,33 @@ offsets that +byteslice+ reads.
 
 ferro-kdl needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
 precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
-compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0).
-This is what each way of installing needs:
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
+installs with the precompiled gems of the four gems it runs on, for the
+same system. This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
-  ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
-  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.95 or newer, libclang
-  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
+  ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                      Linux, macOS                                         rustc 1.100.1, libclang
+  From source      4.0 or newer                      Windows on x64                                       rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                          with the standard library of
+                                                                                                          x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                          20261202; libclang
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   the precompiled gems it runs on
                                                      macOS on arm64
-  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              nothing
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              the precompiled gems it runs on
                    Ruby 4.1.0
                    (outfit-rb/builds 1.0.0)
 
-To install from source, on Windows use
-{RubyInstaller}[https://rubyinstaller.org/]'s Ruby and get Rust and Cargo
-from {rustup}[https://rustup.rs/]. libclang is <tt>libclang-dev</tt> on
-Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
-libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
-Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain, which
-"Installation" installs.
+An install from source stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be
+used by code another release built.
 
 RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
 from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
 extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
 master, <tt>require "ferro/kdl"</tt> raises +LoadError+, which says to
-install the source gem. Every other Ruby installs from source.
+install from source. Every other Ruby installs from source.
 
 On Windows, use the precompiled gem's Ruby 4.1 extension only on
 Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such
@@ -143,7 +145,27 @@ and the extension then reads wrong String and Array lengths. Install from
 source there, with Bundler, as "Installation" shows.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
-the source gem, which needs what the table's "From source" row lists.
+from source, which needs what the table's "From source" rows list.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
+MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-kdl builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
+there, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
+links it.
+
+ferro-kdl runs on four other Ferro gems, and requires each at one exact
+version. Each carries one Rust crate as a shared library, which every
+Ferro gem in a Ruby process uses, so that a process holds each once:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+with rb-sys, the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
+with bytes, which magnus uses; and
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+with magnus, through which the extension reaches Ruby.
 
 Running ferro-kdl needs no system library.
 
@@ -166,11 +188,29 @@ loaded.
 
 ferro-kdl is not on RubyGems.org, so <tt>gem install ferro-kdl</tt> does
 not find it. Install it in one of two ways: from source with Bundler, or
-as a precompiled gem from its release on GitHub.
+as precompiled gems from their releases on GitHub.
 
 === From source, with Bundler
 
-Add this line to your Gemfile:
+Bundler installs ferro-kdl from its release tag on GitHub, and the four
+gems it runs on from the same tag, which holds the releases of them that
+release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -178,43 +218,70 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.7.0",
-    glob: "gems/kdl/*.gemspec", submodules: true
+  git "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.7.0",
+    glob: "gems/{bytes,kdl,magnus,rb_sys,std}/*.gemspec", submodules: true do
+    gem "ferro-bytes"
+    gem "ferro-kdl"
+    gem "ferro-magnus"
+    gem "ferro-rb_sys"
+    gem "ferro-std"
+  end
 
 --
 SPDX-SnippetEnd
 ++
 
-On Windows only, once Rust is installed ("Compatibility" lists what
-compiling needs) and before you run <tt>bundle install</tt>, install the
-toolchain that RubyInstaller's Ruby needs, in PowerShell:
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
 
-  rustup toolchain install stable-x86_64-pc-windows-gnu
-  rustup default stable-x86_64-pc-windows-gnu
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
-Then run <tt>bundle install</tt>. Bundler checks the tag out and
-compiles the gem's Rust extension with <tt>cargo --locked</tt>, so the
-build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>.
-The +tag+ is the release you want. The repository holds several gems,
-and Bundler looks for gemspecs at most one folder down, so the +glob+
-points it at this gem's folder.
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the other four gems before
+ferro-kdl, whose build then checks for the rustc ferro-std builds with,
+and compiles against the copies of the crates that their gems carry. The
++tag+ is the release to install. The repository holds several gems, and
+Bundler looks for a gemspec no more than one folder down, so +glob+ gives
+the path to each gemspec.
+
+Keep the five gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+submodules, which hold the {magnus}[https://github.com/matsadler/magnus],
+a Rust library for writing Ruby extensions, that ferro-magnus's build
+changes and compiles. Without it, <tt>bundle install</tt> stops, saying
+the Gemfile line needs <tt>submodules: true</tt>.
 
-=== A precompiled gem
+=== Precompiled gems
 
 A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. Download the file for your system and
-<tt>SHA256SUMS</tt> from the
+of this README lists. It depends on the precompiled gems of the four gems
+it runs on, for the same system, each at one exact version. Ferro's gems
+are not on RubyGems.org, so you download each gem's file from that gem's
+release page on GitHub, five files in all, into one folder.
+
+The
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.7.0]
-on GitHub, and check that the SHA-256 this prints matches the gem file's
-line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
+of ferro-kdl on GitHub has a gem file for each system, and a
+<tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
+
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-kdl-0.7.0-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-kdl-0.7.0-arm64-darwin.gem
+  Windows on x64               ferro-kdl-0.7.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-kdl-0.7.0-aarch64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
 
 --
 SPDX-SnippetBegin
@@ -224,10 +291,6 @@ SPDX-License-Identifier: MIT-0
 
   sha256sum ferro-kdl-0.7.0-x86_64-linux-gnu.gem
 
-On Linux on arm64:
-
-  sha256sum ferro-kdl-0.7.0-aarch64-linux-gnu.gem
-
 On macOS:
 
   shasum -a 256 ferro-kdl-0.7.0-arm64-darwin.gem
@@ -236,15 +299,49 @@ On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
   certutil -hashfile ferro-kdl-0.7.0-x64-mingw-ucrt.gem SHA256
 
-Then install the file with <tt>gem install</tt>, here for Linux on
-x86_64:
+Then print the gems it depends on, each with its version, in bash, zsh,
+or PowerShell, here for Linux on x86_64 with glibc:
 
-  gem install ./ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-kdl-0.7.0-x86_64-linux-gnu.gem
 
-In an app that uses Bundler, put the file in the app's
-<tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
-run <tt>bundle install --local</tt>, which installs it from that folder
+--
+SPDX-SnippetEnd
+++
+
+It prints four lines, one for each gem: its name and, in parentheses, its
+version. Download each one's gem file of that version for the same system
+into the same folder, from that gem's release on the
+{releases page}[https://github.com/setdef/Ferro/releases], and check each
+against the <tt>SHA256SUMS</tt> of its release the same way. Then, in
+that folder, install ferro-kdl's file. With <tt>--local</tt>, RubyGems
+installs the gems it depends on from the folder too, without asking
+RubyGems.org. On Ruby 4.0, add
+<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while <tt>gem
+install</tt> builds the reference; "Read the reference" in the
+Documentation section says why:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ./ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put every file in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-kdl to the Gemfile, and
+run <tt>bundle install --local</tt>, which installs them from that folder
 without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
 
   gem "ferro-kdl"
 
@@ -252,12 +349,11 @@ without asking RubyGems.org:
 SPDX-SnippetEnd
 ++
 
-The release also has the source gem, which
-<tt>gem install</tt> compiles as Bundler does, for a Ruby or a system that
-has no precompiled gem. On Ruby 4.0, install either file with
-<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while <tt>gem
-install</tt> builds the reference; "Read the reference" in the
-Documentation section says how to read it:
+Each release also has its source gem, which <tt>gem install</tt>
+compiles, for a Ruby or a system that has no precompiled gem. Download
+the source gem of ferro-kdl and of each of the four gems into one folder,
+and there, with <tt>RUSTUP_TOOLCHAIN</tt> set as above, run this, with
+<tt>--no-document</tt> on Ruby 4.0:
 
   gem install --no-document ./ferro-kdl-0.7.0.gem
 
@@ -277,10 +373,11 @@ writes for a format it kept. With Bundler, set it for your app before
 
   bundle config set --local build.ferro-kdl --features=v1
 
-That writes the setting to your app's <tt>.bundle/config</tt>. From a
-gem file, give it after <tt>--</tt>:
+That writes the setting to your app's <tt>.bundle/config</tt>. From the
+source gems, as "Precompiled gems" in "Installation" shows for them, give
+it after <tt>--</tt>:
 
-  gem install ferro-kdl-0.7.0.gem -- --features=v1
+  gem install ./ferro-kdl-0.7.0.gem -- --features=v1
 
 To change the choice later:
 
@@ -326,7 +423,7 @@ everything "Read KDL version 1" lists, and Ferro::Kdl::FEATURES lists
 both: <tt>["v1", "v1-fallback"]</tt>. Choose it as you choose +v1+:
 
   bundle config set --local build.ferro-kdl --features=v1-fallback
-  gem install ferro-kdl-0.7.0.gem -- --features=v1-fallback
+  gem install ./ferro-kdl-0.7.0.gem -- --features=v1-fallback
 
 It changes +parse+ on Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode,
 Ferro::Kdl::KdlEntry, and Ferro::Kdl::KdlIdentifier, and +from_str+ on the
@@ -782,8 +879,11 @@ translation.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your
-Gemfile and run <tt>bundle install</tt>. The gem's version follows its
+A release of kdl, magnus, bytes, rb-sys, or Rust brings a release of
+ferro-kdl, since it requires the gems it runs on at exact versions. Read
+CHANGELOG.md for what changed, then change the +tag+ in your Gemfile,
+install the rustc that release's Compatibility section lists, and run
+<tt>bundle install</tt>. The gem's version follows its
 Ruby API, not the crate's version. Before 1.0.0, a minor release can
 break the API; the CHANGELOG marks each such change *Breaking*.
 
@@ -909,15 +1009,14 @@ covers setup, tests, and sending a change.
 
 ferro-kdl's code is under the Apache License 2.0, as the kdl crate is;
 the +LICENSES+ folder holds the text. kdl's +NOTICE+ file, "Copyright
-2020 Kat Marchán", ships in the gem as +NOTICE+. The copy of magnus, a
-Rust library for writing Ruby extensions, in its +vendor+ folder is under
-the MIT license, as magnus is. The code examples in this README are
-MIT-0, so you can paste them with no notice.
+2020 Kat Marchán", ships in the gem as +NOTICE+. The code examples in
+this README are MIT-0, so you can paste them with no notice.
 
 The crates Cargo downloads to build the extension are under their
 licenses. A precompiled gem contains their compiled code, so it also
 contains <tt>LICENSE-DEPENDENCIES.md</tt>, which lists every crate in its
-extension with its license and copyright notices.
+extension with its license and copyright notices. The libraries of the
+gems it runs on come with those gems' precompiled gems.
 
 == How ferro-kdl is made
 

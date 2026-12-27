@@ -85,8 +85,9 @@ thread_local! {
 /// (`edit.rs`).
 ///
 /// The hook `init` installs prints every other panic as Rust's default hook
-/// would, as ferro-time's does. Each extension links its own copy of std,
-/// so the hook governs this gem's panics only. It puts back what it found,
+/// would, as ferro-time's does. Every Ferro gem on ferro-std's `std` shares
+/// one panic hook, so each gem that installs one wraps the hooks before it,
+/// and silences only the panics it expects. It puts back what it found,
 /// so a sort called from inside another's comparison leaves the outer one
 /// quiet.
 ///

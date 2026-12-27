@@ -852,14 +852,13 @@ lengthens it. In run 51859414205 the macOS Ruby 4.1 parts took, for 34
 gems, 16.0 minutes to compile, 26.9 to test, 4.9 for Clippy and rustfmt,
 and 5.1 for the packaging checks, about 1.56 minutes a gem, and an
 option set took up to 4.3 ("Option sets in CI"). A run that checks every
-gem takes about 71 minutes there, so the step's limit is 135 minutes,
-room for a runner 1.7 times slower, and the job's 165 adds the
+gem takes about 80 minutes there, so the step's limit is 150 minutes,
+room for a runner 1.7 times slower, and the job's 180 adds the
 arm64-darwin build's ("The precompiled builds").
 `test/tasks/test_ci_gate_parts.rb` fails when a gem or set added leaves
-less. The limit then rises, or the job's work
-is cut, since a second macOS job is what the rule forbids. Such a run
-takes about an hour of wall-clock, longer than the parts on Linux and
-Windows.
+less. The limit then rises, or the job's work is cut, since a second
+macOS job is what the rule forbids. Such a run takes about an hour and a
+half of wall-clock, longer than the parts on Linux and Windows.
 
 `LINKED_ONLY` rests on the crates' source: for each of its gems Cargo
 resolves the same crates on macOS as on Linux, and no code the gem
@@ -919,8 +918,8 @@ folder that the gems of a build share.
 `test/tasks/test_ci_gate_parts.rb` holds those figures, with a few
 minutes of each job's setup, and fails when the listed gems, at 1.7
 times those figures, leave a build less room than its job has: the
-precompiled job's limit, or what the macOS job's 165 minutes leave after
-its checks' 135. A gem added past the room raises the limit. The x64
+precompiled job's limit, or what the macOS job's 180 minutes leave after
+its checks' 150. A gem added past the room raises the limit. The x64
 Windows figure is that of a build whose Cargo cache hit; a run that
 changes a lockfile misses it and compiles every crate.
 

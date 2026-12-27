@@ -32,7 +32,7 @@ class TestMacosChecks < Minitest::Test
   GEMS = [
     FakeGem.new(short_name: "arboard"),
     FakeGem.new(short_name: "notify_rust", sets: { "macos" => %w[preview-macos-un], "linux" => %w[d] }),
-    FakeGem.new(short_name: "kdl", sets: { "macos" => %w[v1], "linux" => %w[v1] }),
+    FakeGem.new(short_name: "usage_lib", sets: { "macos" => %w[v1], "linux" => %w[v1] }),
   ].freeze
 
   private def checks(paths, reason: nil)
@@ -53,7 +53,7 @@ class TestMacosChecks < Minitest::Test
       rust:notify_rust
       package:check:arboard
       package:check:notify_rust
-      package:check:kdl
+      package:check:usage_lib
     ], subject.tasks
     assert_predicate subject, :tooling?
     assert_predicate subject, :any?
@@ -69,7 +69,7 @@ class TestMacosChecks < Minitest::Test
   end
 
   def test_a_gem_whose_code_takes_no_macos_path_is_only_built_and_loaded
-    assert_equal %w[package:check:kdl], checks(%w[gems/kdl/lib/a.rb]).tasks
+    assert_equal %w[package:check:usage_lib], checks(%w[gems/usage_lib/lib/a.rb]).tasks
   end
 
   def test_a_change_to_one_gem_runs_that_gem_s_checks

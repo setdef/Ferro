@@ -6,10 +6,12 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # The gem names the kdl it binds in one place a user reads (README), one a
-# tool reads (metadata), and two Cargo reads (manifest, lockfile). They must
-# agree.
+# tool reads (metadata), and two Cargo reads (manifest, lockfile), and the
+# releases of the gems it runs on where RubyGems reads them (the gemspec)
+# and where the build reads them (needs.yml). They must agree.
 class TestGem < Minitest::Test
   ROOT = KdlSuite::ROOT
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-kdl.gemspec"))
@@ -51,6 +53,24 @@ class TestGem < Minitest::Test
 
   def test_the_readme_names_that_kdl
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "kdl #{locked('kdl')}"
+  end
+
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_kdl", "needs.yml"))
+
+    assert_equal(
+      {
+        "ferro-std" => Ferro::Std::VERSION,
+        "ferro-rb_sys" => Ferro::RbSys::VERSION,
+        "ferro-bytes" => Ferro::Bytes::VERSION,
+        "ferro-magnus" => Ferro::Magnus::VERSION,
+      },
+      needs
+    )
+    needs.each do |name, version|
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
   end
 
   def test_the_gem_takes_kdls_license_and_ruby_4

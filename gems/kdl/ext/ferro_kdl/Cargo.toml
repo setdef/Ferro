@@ -7,9 +7,18 @@ version = "0.7.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
+build = "build.rs"
 
+# The extension Ruby loads. It links the shared libraries of magnus,
+# rb-sys, and Rust's standard library, which ferro-magnus, ferro-rb_sys,
+# and ferro-std carry (gems/kdl/docs/contributors/design.md, "The crates").
 [lib]
 crate-type = ["cdylib"]
+# A test binary of it would link magnus's library, which leaves Ruby's C API
+# for the process to supply, so it has none: ferro_kdl_core holds the Rust
+# tests, and the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
@@ -41,14 +50,20 @@ ferro_kdl_core = { path = "../ferro_kdl_core" }
 # `v1` and `v1-fallback` come from [features] above
 # (gems/kdl/docs/contributors/design.md, "Cargo features").
 kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
-magnus = { version = "0.9.4", features = ["rb-sys"] }
+# The library crates of ferro-magnus and ferro-rb_sys, which extconf.rb,
+# and the Rakefile in the repository, copy from those gems into ext/, with
+# ferro-bytes's, which magnus's library uses. The extension takes magnus
+# and rb-sys from them.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
 # Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
 # which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
 # derived `Debug` can print a value rebuilt from Ruby's fields
 # (gems/kdl/docs/contributors/design.md, "Dependencies"). It is the version and the
 # features kdl locks, so Cargo.lock gains no crate.
 miette = { version = "=7.6.0", default-features = false }
-rb-sys = "0.9.130"
+rb-sys = "=0.9.130"
 # The Deserialize and Visitor traits, so that the gem's own tree of Ruby's
 # data can take what kdl::de::from_str hands a self-describing visitor,
 # and the Serialize trait, so that kdl::se can write such a tree

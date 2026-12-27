@@ -156,7 +156,7 @@ class TestCiGateParts < Minitest::Test
     assert_operator minutes * SLOWER, :<=, step.fetch("timeout-minutes"),
       "the macOS job's #{FERRO_GEMS.size} gems and #{sets} option sets take #{minutes.round(1)} minutes " \
         "(docs/contributors/design/gate.md, \"The macOS job\")"
-    assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 165"
+    assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 180"
   end
 
   # Every gem the choose_gems job lists builds on every platform when what

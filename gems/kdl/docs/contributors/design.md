@@ -39,6 +39,20 @@ stand for Ruby's data in `de` and `se`. A file of one name in both crates
 holds the two halves of one part, and this document names a file without
 its crate.
 
+The extension runs on the shared libraries of `std`, rb-sys, and magnus,
+with bytes below magnus, so ferro-kdl requires ferro-std, ferro-rb_sys,
+ferro-bytes, and ferro-magnus, and builds as each of those gems' design
+documents lists for a gem that uses it, ferro-magnus's among them
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus").
+
+kdl, and the crates below it, are compiled into the extension. ferro-kdl
+is to contain kdl and the crates that only it uses (#561). Other gems'
+programs contain miette, cfg-if, num-traits, serde, serde_core, and
+unicode-width at the versions kdl's does, and no gem holds them yet, so
+the extension holds a copy of its own until one does. A build with `v1`
+also compiles memchr, which ferro-memchr holds, into the extension.
+
 An extension that links magnus's shared library can't build a Rust test
 binary, since that library leaves Ruby's C API for the process to supply
 (#554). The core has no magnus, so its unit tests, those that drive kdl's

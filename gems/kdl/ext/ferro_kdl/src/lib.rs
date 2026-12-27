@@ -52,6 +52,10 @@ use ferro_kdl_core::{
     capture, digest, install_quiet_hook, loudly, quietly, seed, set_span, span, stack, Panic,
     FEATURES,
 };
+// rustc takes a crate from its shared library only where the code refers to
+// the library's crate, and would otherwise build it into the extension.
+use ferro_magnus_dylib as _;
+use ferro_rb_sys_dylib as _;
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
 
 use crate::span::Span;

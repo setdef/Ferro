@@ -1601,10 +1601,11 @@ FERRO_GEMS = [
     record_number: 30,
     crate: "ext/ferro_kdl",
     extension: "lib/ferro/kdl/ferro_kdl",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES NOTICE NOTICE.license],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES NOTICE NOTICE.license],
     native_namespace: "Ferro::Kdl",
     platform_sigs: {},
     platform_probe: %(require "ferro/kdl"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
     test_hooks: true,
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1

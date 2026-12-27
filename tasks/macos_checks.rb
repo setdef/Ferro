@@ -33,11 +33,12 @@ class MacosChecks
   # neither usage-lib nor ferro-usage_lib calls. The gems' Rust, build
   # scripts, Ruby, and tests have no macOS branch, and their extensions
   # link copies of every crate, so no build script of theirs gives a
-  # library a macOS name or search path. On macOS each takes only the
-  # packaging check, which shows that it builds and loads there.
+  # library a macOS name or search path, or binds an extension's names as
+  # Ruby loads it. On macOS each takes only the packaging check, which
+  # shows that it builds and loads there.
   # TestMacosChecks fails when one of them has a macOS branch in its
   # files; a crate that comes to have a macOS cfg is a reviewer's to find.
-  LINKED_ONLY = %w[kdl usage_lib].freeze
+  LINKED_ONLY = %w[usage_lib].freeze
 
   # The checks a gem of LINKED_ONLY takes on macOS.
   LINKING = %w[package:check:%s].freeze
