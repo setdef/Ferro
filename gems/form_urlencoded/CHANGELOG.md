@@ -12,4 +12,10 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `require "ferro/form_urlencoded"`, which loads form_urlencoded 1.2.3, the crate that parses and writes the `application/x-www-form-urlencoded` syntax, as one shared library that the gem carries beside its extension. ferro-form_urlencoded loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of form_urlencoded. The gem doesn't bind any item of form_urlencoded yet.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with form_urlencoded's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/form_urlencoded

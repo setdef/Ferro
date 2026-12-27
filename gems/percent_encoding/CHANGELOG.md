@@ -12,4 +12,13 @@ its own API. Releases are tagged `ferro-percent_encoding/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `require "ferro/percent_encoding"`, which loads percent-encoding 2.3.2, the crate that percent-encodes and decodes text and bytes, as one shared library that the gem carries beside its extension. ferro-percent_encoding loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of percent-encoding, and takes and makes its sets as the crate's `AsciiSet`.
+- `Ferro::PercentEncoding.percent_encode_byte`, `percent_encode`, `utf8_percent_encode`, `percent_decode`, and `percent_decode_str`, and the sets `CONTROLS` and `NON_ALPHANUMERIC`, the crate's functions and constants.
+- `Ferro::PercentEncoding::AsciiSet`, the crate's set of ASCII bytes, frozen, with `EMPTY`, `add`, `remove`, `union` and `+`, `complement` and `!`, `==`, and `debug`. `add` and `remove` raise `IndexError` for a byte past ASCII, with the text Rust panics with, where the crate would panic.
+- `Ferro::PercentEncoding::PercentEncode`, an Enumerator of the encoded pieces, and `PercentDecode`, an Enumerator of the decoded bytes, each with the crate's `size_hint`, `to_s`, and `debug`, and `PercentEncode#==`. `PercentDecode#decode_utf8` and `decode_utf8_lossy` use the decoding up, after which it raises `IOError`; `decode_utf8` raises `Encoding::InvalidByteSequenceError` for bytes that aren't UTF-8.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with percent-encoding's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/percent_encoding
