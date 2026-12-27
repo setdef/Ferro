@@ -77,20 +77,46 @@ standard library are in the process.
 
 == Compatibility
 
-ferro-icu_collections needs Ruby 4.0 or newer, on Linux, macOS, and Windows on
-x64. It installs from source, and this is what the install needs:
+ferro-icu_collections needs Ruby 4.0 or newer, on Linux, macOS, and
+Windows. A precompiled gem holds an extension for Ruby 4.0 and one for
+Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds
+1.0.0), each with icu_collections's shared library beside it, and
+installs with the precompiled gems of the eleven gems it runs on, for
+the same system. This is what each way of installing needs:
 
-  System          Also needs
-  --------------  ---------------------------------------------------------------
-  Linux, macOS    rustc 1.100.1, and libclang
-  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
-                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
-                  and libclang
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                      Linux, macOS                                         rustc 1.100.1, libclang
+  From source      4.0 or newer                      Windows on x64                                       rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                          with the standard library of
+                                                                                                          x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                          20261202; libclang
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   the precompiled gems it runs on
+                                                     macOS on arm64
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              the precompiled gems it runs on
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
 
-The install stops with an error for any rustc but 1.100.1, before it
-builds anything: every Ferro gem is built with that one release, since a
-Rust library built by one release of rustc can't be used by code another
-release built.
+An install from source stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be
+used by code another release built.
+
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/icu_collections"</tt> raises +LoadError+,
+which says to install from source. Every other Ruby installs from
+source.
+
+On Windows, use the precompiled gem's Ruby 4.1 extension only on
+Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such
+as one compiled with GCC from Ruby's source, loads it without an error,
+and the extension then reads wrong String and Array lengths. Install
+from source there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source, which needs what the table's "From source" rows list.
 
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
@@ -108,10 +134,16 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-icu_collections is not on RubyGems.org, so
-<tt>gem install ferro-icu_collections</tt> does not find it. Bundler installs
-it from its release tag on GitHub, and the eleven gems it runs on from the
-same tag, which holds the releases of them that release was made with.
+ferro-icu_collections is not on RubyGems.org, so <tt>gem install
+ferro-icu_collections</tt> does not find it. Install it in one of two
+ways: from source with Bundler, or as precompiled gems from their
+releases on GitHub.
+
+=== From source, with Bundler
+
+Bundler installs ferro-icu_collections from its release tag on GitHub,
+and the eleven gems it runs on from the same tag, which holds the
+releases of them that release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -184,6 +216,93 @@ With <tt>submodules: true</tt>, Bundler also checks out the repository's
 submodules, which hold the magnus that ferro-magnus's build changes and
 compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
 line needs <tt>submodules: true</tt>.
+
+=== Precompiled gems
+
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. It depends on the precompiled gems of the eleven
+gems it runs on, for the same system, each at one exact version. Ferro's
+gems are not on RubyGems.org, so you download each gem's file from that
+gem's release page on GitHub, twelve files in all, into one folder.
+
+The
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-icu_collections/v0.1.0]
+of ferro-icu_collections on GitHub has a gem file for each system, and a
+<tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
+
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-icu_collections-0.1.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-icu_collections-0.1.0-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-icu_collections-0.1.0-arm64-darwin.gem
+  Windows on x64               ferro-icu_collections-0.1.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-icu_collections-0.1.0-aarch64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  sha256sum ferro-icu_collections-0.1.0-x86_64-linux-gnu.gem
+
+On macOS:
+
+  shasum -a 256 ferro-icu_collections-0.1.0-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
+  certutil -hashfile ferro-icu_collections-0.1.0-x64-mingw-ucrt.gem SHA256
+
+Then print the gems it depends on, each with its version, in bash, zsh,
+or PowerShell, here for Linux on x86_64 with glibc:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-icu_collections-0.1.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+It prints eleven lines, one for each gem: its name and, in parentheses,
+its version. Download each one's gem file of that version for the same
+system into the same folder, from that gem's release on the
+{releases page}[https://github.com/setdef/Ferro/releases],
+and check each against the <tt>SHA256SUMS</tt> of its release the same
+way. Then, in that folder, install ferro-icu_collections's file. With
+<tt>--local</tt>, RubyGems installs the gems it depends on from the
+folder too, without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ./ferro-icu_collections-0.1.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put every file in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-icu_collections to the
+Gemfile, and run <tt>bundle install --local</tt>, which installs them
+from that folder without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-icu_collections"
+
+--
+SPDX-SnippetEnd
+++
 
 == Usage
 
@@ -357,7 +476,11 @@ with no notice, and the lockfile is CC0-1.0.
 
 When you install from source, Cargo downloads the crates the extension
 is built from, each under its license, and the build compiles
-icu_collections into the shared library the gem carries.
+icu_collections into the shared library the gem carries. A precompiled
+gem carries that library, and lists each crate in it and in the
+extension, with its license and copyright notices, in
+<tt>LICENSE-DEPENDENCIES.md</tt>. The libraries of the gems it runs on
+come with those gems' precompiled gems.
 
 == How ferro-icu_collections is made
 

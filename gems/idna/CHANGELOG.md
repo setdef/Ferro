@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with idna's shared library beside each. Each installs with the precompiled gems of the nineteen gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
 ### Changed
 
 - Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, ferro-stable_deref_trait 0.1.0, ferro-zerofrom 0.1.0, ferro-yoke 0.1.0, ferro-zerovec 0.1.0, ferro-tinystr 0.1.0, ferro-litemap 0.1.0, ferro-writeable 0.1.0, ferro-zerotrie 0.1.0, ferro-icu_locale_core 0.1.0, ferro-potential_utf 0.1.0, ferro-utf8_iter 0.1.0, ferro-icu_collections 0.1.0, ferro-icu_provider 0.1.0, ferro-icu_properties_data 0.1.0, and ferro-icu_properties 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses: Rust's standard library, rb-sys, bytes, magnus, and the crates below idna that ICU4X's crates and idna share. Installing with Bundler takes one `git` block that lists ferro-idna and these nineteen gems, as the README shows.

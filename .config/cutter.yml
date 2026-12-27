@@ -141,6 +141,17 @@ packages:
   - {path: gems/idna/Cargo.lock, kind: Cargo.lock, name: ferro_idna}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-idna}
   - {path: gems/idna/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-idna/v', after: '",'}
+  - {path: gems/idna/README.rdoc, before: 'releases/tag/ferro-idna/v', after: ']'}
+  - {path: gems/idna/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-idna-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/idna/README.rdoc, before: 'Linux on arm64, with glibc   ferro-idna-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/idna/README.rdoc, before: 'macOS on arm64               ferro-idna-', after: '-arm64-darwin.gem'}
+  - {path: gems/idna/README.rdoc, before: 'Windows on x64               ferro-idna-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/idna/README.rdoc, before: 'Windows on arm64             ferro-idna-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/idna/README.rdoc, before: 'sha256sum ferro-idna-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/idna/README.rdoc, before: 'shasum -a 256 ferro-idna-', after: '-arm64-darwin.gem'}
+  - {path: gems/idna/README.rdoc, before: 'certutil -hashfile ferro-idna-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/idna/README.rdoc, before: "runtime_dependencies' ferro-idna-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/idna/README.rdoc, before: 'gem install --local ./ferro-idna-', after: '-x86_64-linux-gnu.gem'}
 - prefix: ferro-kdl/
   changelog: gems/kdl/CHANGELOG.md
   version-files:
@@ -339,6 +350,17 @@ packages:
   - {path: gems/stable_deref_trait/Cargo.lock, kind: Cargo.lock, name: ferro_stable_deref_trait}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-stable_deref_trait}
   - {path: gems/stable_deref_trait/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-stable_deref_trait/v', after: '",'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'releases/tag/ferro-stable_deref_trait/v', after: ']'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-stable_deref_trait-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'Linux on arm64, with glibc   ferro-stable_deref_trait-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'macOS on arm64               ferro-stable_deref_trait-', after: '-arm64-darwin.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'Windows on x64               ferro-stable_deref_trait-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'Windows on arm64             ferro-stable_deref_trait-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'sha256sum ferro-stable_deref_trait-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'shasum -a 256 ferro-stable_deref_trait-', after: '-arm64-darwin.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'certutil -hashfile ferro-stable_deref_trait-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: "runtime_dependencies' ferro-stable_deref_trait-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/stable_deref_trait/README.rdoc, before: 'gem install --local ./ferro-stable_deref_trait-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-stable_deref_trait (= ', after: ')'}
   - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-stable_deref_trait: "', after: '"'}
@@ -501,6 +523,17 @@ packages:
   - {path: gems/writeable/Cargo.lock, kind: Cargo.lock, name: ferro_writeable}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-writeable}
   - {path: gems/writeable/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-writeable/v', after: '",'}
+  - {path: gems/writeable/README.rdoc, before: 'releases/tag/ferro-writeable/v', after: ']'}
+  - {path: gems/writeable/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-writeable-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'Linux on arm64, with glibc   ferro-writeable-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'macOS on arm64               ferro-writeable-', after: '-arm64-darwin.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'Windows on x64               ferro-writeable-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'Windows on arm64             ferro-writeable-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'sha256sum ferro-writeable-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'shasum -a 256 ferro-writeable-', after: '-arm64-darwin.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'certutil -hashfile ferro-writeable-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/writeable/README.rdoc, before: "runtime_dependencies' ferro-writeable-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/writeable/README.rdoc, before: 'gem install --local ./ferro-writeable-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/potential_utf/ext/ferro_potential_utf/needs.yml, before: 'ferro-writeable: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/potential_utf', before: '      ferro-writeable (= ', after: ')'}
   - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-writeable: "', after: '"'}
@@ -521,6 +554,17 @@ packages:
   - {path: gems/zerofrom/Cargo.lock, kind: Cargo.lock, name: ferro_zerofrom}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerofrom}
   - {path: gems/zerofrom/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerofrom/v', after: '",'}
+  - {path: gems/zerofrom/README.rdoc, before: 'releases/tag/ferro-zerofrom/v', after: ']'}
+  - {path: gems/zerofrom/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-zerofrom-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'Linux on arm64, with glibc   ferro-zerofrom-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'macOS on arm64               ferro-zerofrom-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'Windows on x64               ferro-zerofrom-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'Windows on arm64             ferro-zerofrom-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'sha256sum ferro-zerofrom-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'shasum -a 256 ferro-zerofrom-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'certutil -hashfile ferro-zerofrom-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/zerofrom/README.rdoc, before: "runtime_dependencies' ferro-zerofrom-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerofrom/README.rdoc, before: 'gem install --local ./ferro-zerofrom-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/yoke/ext/ferro_yoke/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/yoke', before: '      ferro-zerofrom (= ', after: ')'}
   - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-zerofrom: "', after: '"'}
@@ -557,6 +601,17 @@ packages:
   - {path: gems/litemap/Cargo.lock, kind: Cargo.lock, name: ferro_litemap}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-litemap}
   - {path: gems/litemap/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-litemap/v', after: '",'}
+  - {path: gems/litemap/README.rdoc, before: 'releases/tag/ferro-litemap/v', after: ']'}
+  - {path: gems/litemap/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-litemap-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'Linux on arm64, with glibc   ferro-litemap-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'macOS on arm64               ferro-litemap-', after: '-arm64-darwin.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'Windows on x64               ferro-litemap-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'Windows on arm64             ferro-litemap-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'sha256sum ferro-litemap-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'shasum -a 256 ferro-litemap-', after: '-arm64-darwin.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'certutil -hashfile ferro-litemap-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/litemap/README.rdoc, before: "runtime_dependencies' ferro-litemap-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/litemap/README.rdoc, before: 'gem install --local ./ferro-litemap-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-litemap: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-litemap (= ', after: ')'}
   - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-litemap: "', after: '"'}
@@ -575,6 +630,17 @@ packages:
   - {path: gems/yoke/Cargo.lock, kind: Cargo.lock, name: ferro_yoke}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-yoke}
   - {path: gems/yoke/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-yoke/v', after: '",'}
+  - {path: gems/yoke/README.rdoc, before: 'releases/tag/ferro-yoke/v', after: ']'}
+  - {path: gems/yoke/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-yoke-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'Linux on arm64, with glibc   ferro-yoke-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'macOS on arm64               ferro-yoke-', after: '-arm64-darwin.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'Windows on x64               ferro-yoke-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'Windows on arm64             ferro-yoke-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'sha256sum ferro-yoke-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'shasum -a 256 ferro-yoke-', after: '-arm64-darwin.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'certutil -hashfile ferro-yoke-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/yoke/README.rdoc, before: "runtime_dependencies' ferro-yoke-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/yoke/README.rdoc, before: 'gem install --local ./ferro-yoke-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/zerovec/ext/ferro_zerovec/needs.yml, before: 'ferro-yoke: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/zerovec', before: '      ferro-yoke (= ', after: ')'}
   - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-yoke: "', after: '"'}
@@ -620,6 +686,17 @@ packages:
   - {path: gems/utf8_iter/Cargo.lock, kind: Cargo.lock, name: ferro_utf8_iter}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-utf8_iter}
   - {path: gems/utf8_iter/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-utf8_iter/v', after: '",'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'releases/tag/ferro-utf8_iter/v', after: ']'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-utf8_iter-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'Linux on arm64, with glibc   ferro-utf8_iter-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'macOS on arm64               ferro-utf8_iter-', after: '-arm64-darwin.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'Windows on x64               ferro-utf8_iter-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'Windows on arm64             ferro-utf8_iter-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'sha256sum ferro-utf8_iter-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'shasum -a 256 ferro-utf8_iter-', after: '-arm64-darwin.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'certutil -hashfile ferro-utf8_iter-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/utf8_iter/README.rdoc, before: "runtime_dependencies' ferro-utf8_iter-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/utf8_iter/README.rdoc, before: 'gem install --local ./ferro-utf8_iter-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-utf8_iter: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-utf8_iter (= ', after: ')'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-utf8_iter: "', after: '"'}
@@ -652,6 +729,17 @@ packages:
   - {path: gems/icu_properties_data/Cargo.lock, kind: Cargo.lock, name: ferro_icu_properties_data}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_properties_data}
   - {path: gems/icu_properties_data/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties_data/v', after: '",'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'releases/tag/ferro-icu_properties_data/v', after: ']'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-icu_properties_data-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'Linux on arm64, with glibc   ferro-icu_properties_data-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'macOS on arm64               ferro-icu_properties_data-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'Windows on x64               ferro-icu_properties_data-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'Windows on arm64             ferro-icu_properties_data-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'sha256sum ferro-icu_properties_data-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'shasum -a 256 ferro-icu_properties_data-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'certutil -hashfile ferro-icu_properties_data-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/icu_properties_data/README.rdoc, before: "runtime_dependencies' ferro-icu_properties_data-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties_data/README.rdoc, before: 'gem install --local ./ferro-icu_properties_data-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_properties_data: "', after: '"'}
   - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_properties_data: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_properties_data (= ', after: ')'}
@@ -664,6 +752,17 @@ packages:
   - {path: gems/zerovec/Cargo.lock, kind: Cargo.lock, name: ferro_zerovec}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerovec}
   - {path: gems/zerovec/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerovec/v', after: '",'}
+  - {path: gems/zerovec/README.rdoc, before: 'releases/tag/ferro-zerovec/v', after: ']'}
+  - {path: gems/zerovec/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-zerovec-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'Linux on arm64, with glibc   ferro-zerovec-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'macOS on arm64               ferro-zerovec-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'Windows on x64               ferro-zerovec-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'Windows on arm64             ferro-zerovec-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'sha256sum ferro-zerovec-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'shasum -a 256 ferro-zerovec-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'certutil -hashfile ferro-zerovec-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/zerovec/README.rdoc, before: "runtime_dependencies' ferro-zerovec-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerovec/README.rdoc, before: 'gem install --local ./ferro-zerovec-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/zerotrie/ext/ferro_zerotrie/needs.yml, before: 'ferro-zerovec: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/zerotrie', before: '      ferro-zerovec (= ', after: ')'}
   - {path: gems/tinystr/ext/ferro_tinystr/needs.yml, before: 'ferro-zerovec: "', after: '"'}
@@ -688,6 +787,17 @@ packages:
   - {path: gems/zerotrie/Cargo.lock, kind: Cargo.lock, name: ferro_zerotrie}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-zerotrie}
   - {path: gems/zerotrie/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-zerotrie/v', after: '",'}
+  - {path: gems/zerotrie/README.rdoc, before: 'releases/tag/ferro-zerotrie/v', after: ']'}
+  - {path: gems/zerotrie/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-zerotrie-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'Linux on arm64, with glibc   ferro-zerotrie-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'macOS on arm64               ferro-zerotrie-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'Windows on x64               ferro-zerotrie-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'Windows on arm64             ferro-zerotrie-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'sha256sum ferro-zerotrie-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'shasum -a 256 ferro-zerotrie-', after: '-arm64-darwin.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'certutil -hashfile ferro-zerotrie-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/zerotrie/README.rdoc, before: "runtime_dependencies' ferro-zerotrie-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/zerotrie/README.rdoc, before: 'gem install --local ./ferro-zerotrie-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-zerotrie: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-zerotrie (= ', after: ')'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-zerotrie: "', after: '"'}
@@ -702,6 +812,17 @@ packages:
   - {path: gems/tinystr/Cargo.lock, kind: Cargo.lock, name: ferro_tinystr}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-tinystr}
   - {path: gems/tinystr/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-tinystr/v', after: '",'}
+  - {path: gems/tinystr/README.rdoc, before: 'releases/tag/ferro-tinystr/v', after: ']'}
+  - {path: gems/tinystr/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-tinystr-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'Linux on arm64, with glibc   ferro-tinystr-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'macOS on arm64               ferro-tinystr-', after: '-arm64-darwin.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'Windows on x64               ferro-tinystr-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'Windows on arm64             ferro-tinystr-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'sha256sum ferro-tinystr-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'shasum -a 256 ferro-tinystr-', after: '-arm64-darwin.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'certutil -hashfile ferro-tinystr-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/tinystr/README.rdoc, before: "runtime_dependencies' ferro-tinystr-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/tinystr/README.rdoc, before: 'gem install --local ./ferro-tinystr-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_locale_core/ext/ferro_icu_locale_core/needs.yml, before: 'ferro-tinystr: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/icu_locale_core', before: '      ferro-tinystr (= ', after: ')'}
   - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-tinystr: "', after: '"'}
@@ -718,6 +839,17 @@ packages:
   - {path: gems/potential_utf/Cargo.lock, kind: Cargo.lock, name: ferro_potential_utf}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-potential_utf}
   - {path: gems/potential_utf/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-potential_utf/v', after: '",'}
+  - {path: gems/potential_utf/README.rdoc, before: 'releases/tag/ferro-potential_utf/v', after: ']'}
+  - {path: gems/potential_utf/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-potential_utf-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'Linux on arm64, with glibc   ferro-potential_utf-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'macOS on arm64               ferro-potential_utf-', after: '-arm64-darwin.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'Windows on x64               ferro-potential_utf-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'Windows on arm64             ferro-potential_utf-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'sha256sum ferro-potential_utf-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'shasum -a 256 ferro-potential_utf-', after: '-arm64-darwin.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'certutil -hashfile ferro-potential_utf-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/potential_utf/README.rdoc, before: "runtime_dependencies' ferro-potential_utf-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/potential_utf/README.rdoc, before: 'gem install --local ./ferro-potential_utf-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_collections/ext/ferro_icu_collections/needs.yml, before: 'ferro-potential_utf: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/icu_collections', before: '      ferro-potential_utf (= ', after: ')'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-potential_utf: "', after: '"'}
@@ -732,6 +864,17 @@ packages:
   - {path: gems/icu_locale_core/Cargo.lock, kind: Cargo.lock, name: ferro_icu_locale_core}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_locale_core}
   - {path: gems/icu_locale_core/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_locale_core/v', after: '",'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'releases/tag/ferro-icu_locale_core/v', after: ']'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-icu_locale_core-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'Linux on arm64, with glibc   ferro-icu_locale_core-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'macOS on arm64               ferro-icu_locale_core-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'Windows on x64               ferro-icu_locale_core-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'Windows on arm64             ferro-icu_locale_core-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'sha256sum ferro-icu_locale_core-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'shasum -a 256 ferro-icu_locale_core-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'certutil -hashfile ferro-icu_locale_core-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/icu_locale_core/README.rdoc, before: "runtime_dependencies' ferro-icu_locale_core-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_locale_core/README.rdoc, before: 'gem install --local ./ferro-icu_locale_core-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_provider/ext/ferro_icu_provider/needs.yml, before: 'ferro-icu_locale_core: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/icu_provider', before: '      ferro-icu_locale_core (= ', after: ')'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_locale_core: "', after: '"'}
@@ -754,6 +897,17 @@ packages:
   - {path: gems/icu_collections/Cargo.lock, kind: Cargo.lock, name: ferro_icu_collections}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_collections}
   - {path: gems/icu_collections/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_collections/v', after: '",'}
+  - {path: gems/icu_collections/README.rdoc, before: 'releases/tag/ferro-icu_collections/v', after: ']'}
+  - {path: gems/icu_collections/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-icu_collections-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'Linux on arm64, with glibc   ferro-icu_collections-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'macOS on arm64               ferro-icu_collections-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'Windows on x64               ferro-icu_collections-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'Windows on arm64             ferro-icu_collections-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'sha256sum ferro-icu_collections-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'shasum -a 256 ferro-icu_collections-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'certutil -hashfile ferro-icu_collections-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/icu_collections/README.rdoc, before: "runtime_dependencies' ferro-icu_collections-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_collections/README.rdoc, before: 'gem install --local ./ferro-icu_collections-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_collections: "', after: '"'}
   - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_collections: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_collections (= ', after: ')'}
@@ -766,6 +920,17 @@ packages:
   - {path: gems/icu_provider/Cargo.lock, kind: Cargo.lock, name: ferro_icu_provider}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_provider}
   - {path: gems/icu_provider/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_provider/v', after: '",'}
+  - {path: gems/icu_provider/README.rdoc, before: 'releases/tag/ferro-icu_provider/v', after: ']'}
+  - {path: gems/icu_provider/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-icu_provider-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'Linux on arm64, with glibc   ferro-icu_provider-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'macOS on arm64               ferro-icu_provider-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'Windows on x64               ferro-icu_provider-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'Windows on arm64             ferro-icu_provider-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'sha256sum ferro-icu_provider-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'shasum -a 256 ferro-icu_provider-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'certutil -hashfile ferro-icu_provider-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/icu_provider/README.rdoc, before: "runtime_dependencies' ferro-icu_provider-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_provider/README.rdoc, before: 'gem install --local ./ferro-icu_provider-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/icu_properties/ext/ferro_icu_properties/needs.yml, before: 'ferro-icu_provider: "', after: '"'}
   - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_provider: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_provider (= ', after: ')'}
@@ -778,5 +943,16 @@ packages:
   - {path: gems/icu_properties/Cargo.lock, kind: Cargo.lock, name: ferro_icu_properties}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-icu_properties}
   - {path: gems/icu_properties/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-icu_properties/v', after: '",'}
+  - {path: gems/icu_properties/README.rdoc, before: 'releases/tag/ferro-icu_properties/v', after: ']'}
+  - {path: gems/icu_properties/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-icu_properties-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'Linux on arm64, with glibc   ferro-icu_properties-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'macOS on arm64               ferro-icu_properties-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'Windows on x64               ferro-icu_properties-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'Windows on arm64             ferro-icu_properties-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'sha256sum ferro-icu_properties-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'shasum -a 256 ferro-icu_properties-', after: '-arm64-darwin.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'certutil -hashfile ferro-icu_properties-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/icu_properties/README.rdoc, before: "runtime_dependencies' ferro-icu_properties-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/icu_properties/README.rdoc, before: 'gem install --local ./ferro-icu_properties-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-icu_properties: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-icu_properties (= ', after: ')'}

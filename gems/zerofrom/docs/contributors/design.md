@@ -138,6 +138,5 @@ without it. Such a gem:
   empty.
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.

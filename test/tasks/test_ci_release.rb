@@ -189,7 +189,7 @@ class TestCiRelease < Minitest::Test
   end
 
   def test_a_tag_of_each_gem_with_a_precompiled_build_builds_that_gem_alone
-    %w[std rb_sys bytes magnus percent_encoding form_urlencoded url usage_lib kdl dirs].each do |short_name|
+    %w[std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs].each do |short_name|
       assert_equal short_name, choose_gems("tag", "ferro-#{short_name}/v0.1.0")
     end
   end

@@ -172,7 +172,6 @@ each what its design document lists. For icu_properties it:
 - It doesn't keep `ICU4X_DATA_DIR` from the build (#568).
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
 - ferro-url and ferro-urlpattern still link copies of icu_properties of their
