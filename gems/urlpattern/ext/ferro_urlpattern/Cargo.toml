@@ -15,6 +15,9 @@ crate-type = ["cdylib"]
 # urlpattern has no Cargo features (gems/urlpattern/docs/contributors/design.md,
 # "Cargo features").
 urlpattern = "=0.6.0"
+# The native layer's Rust that calls nothing in Ruby, with its unit tests
+# (gems/urlpattern/docs/contributors/design.md, "The crates").
+ferro_urlpattern_core = { path = "../ferro_urlpattern_core" }
 # The url the crate's API names (UrlPatternInit's base URL), at the release
 # ferro-url binds.
 url = "=2.5.9"

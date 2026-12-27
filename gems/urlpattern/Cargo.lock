@@ -82,8 +82,18 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 name = "ferro_urlpattern"
 version = "0.3.0"
 dependencies = [
+ "ferro_urlpattern_core",
  "magnus",
  "rb-sys",
+ "regex",
+ "url",
+ "urlpattern",
+]
+
+[[package]]
+name = "ferro_urlpattern_core"
+version = "0.0.0"
+dependencies = [
  "regex",
  "url",
  "urlpattern",

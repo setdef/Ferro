@@ -49,6 +49,19 @@ caller, and compiling again what a parse already compiled would have cost
 every parse, so `from_native` sets the cache by a private path before
 `initialize` (the comment in `from_native` says how).
 
+## The crates
+
+`ext/ferro_urlpattern` is the extension Ruby loads. `ext/ferro_urlpattern_core`
+is the part of the native layer that calls nothing in Ruby, an rlib: it
+catches urlpattern's panics, holds the refusals of the inputs urlpattern
+panics on, reads the `Debug` text of the variants no code outside the
+crate can name, and asks what std's `Error` answers. Its unit tests drive
+urlpattern's real panics and errors in a test binary that links nothing of
+Ruby's. An extension that links magnus's shared library can't build such a
+binary, since that library leaves Ruby's C API for the process to supply
+(#554). Test hooks, the other way to keep the tests, would put code in the
+extension that no caller of the gem runs.
+
 ## What the table does not settle, as built
 
 | Construct | Built as | Why |
@@ -206,7 +219,8 @@ assertion's own text, `assertion failed: input.is_ascii()`:
 
 The last two panic only for a delimiter that is not ASCII, which `Options`
 accepts, as a Rust struct literal does. `parse_pattern_string` refuses it
-before it calls the callback. `lib.rs`'s tests drive the real panic for
+before it calls the callback. `ferro_urlpattern_core`'s tests drive the
+real panic for
 each route, and compare the `char::is_ascii` check the gem makes with where
 the crate panics. A fuzz of `parse_pattern_string` with 400,000 random
 strings of pattern syntax and non-ASCII text, run on macOS against

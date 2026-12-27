@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_urlpattern_core"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links
+# urlpattern and no Ruby
+# (gems/urlpattern/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+[dependencies]
+urlpattern = "=0.6.0"
+
+# The url and regex the tests name the crate's values with.
+[dev-dependencies]
+regex = "1.10.5"
+url = "=2.5.9"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"
