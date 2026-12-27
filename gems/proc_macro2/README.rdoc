@@ -226,8 +226,8 @@ page.
   gem carries.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The
-  {documentation of proc-macro2}[https://docs.rs/proc-macro2/1.0.27/proc_macro2/]
-  for 1.0.27 describes the crate.
+  {documentation of proc-macro2}[https://docs.rs/proc-macro2/1.0.112/proc_macro2/]
+  for 1.0.112 describes the crate.
 
 === Read the reference
 
