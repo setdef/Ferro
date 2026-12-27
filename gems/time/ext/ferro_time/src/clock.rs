@@ -4,6 +4,7 @@
 //! `Time`, the clock time of day (time 0.3.55 `src/time.rs`). Its
 //! arithmetic wraps around midnight and never panics (`:1086-1225`).
 
+use crate::Raise;
 use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::Time;
 
@@ -11,6 +12,7 @@ use crate::calendar::unknown;
 use crate::integer::{integer, Int};
 use crate::values::{NDuration, NTime};
 use crate::{frozen, guarded, Failure};
+pub use ferro_time_core::clock::*;
 
 /// A time made by `operation`, wrapped.
 fn made(ruby: &Ruby, operation: impl FnOnce() -> Result<Time, Failure>) -> Result<Value, Error> {
@@ -83,43 +85,6 @@ fn time_int(ruby: &Ruby, time: &NTime, name: Symbol) -> Result<u32, Error> {
     let time = time.0;
     guarded(ruby, || {
         clock_int(time, &name).ok_or_else(|| unknown("Time", &name))
-    })
-}
-
-/// One of the clock readers every type with a time shares.
-pub fn clock_int(time: Time, name: &str) -> Option<u32> {
-    Some(match name {
-        "hour" => time.hour().into(),
-        "minute" => time.minute().into(),
-        "second" => time.second().into(),
-        "millisecond" => time.millisecond().into(),
-        "microsecond" => time.microsecond(),
-        "nanosecond" => time.nanosecond(),
-        _ => return None,
-    })
-}
-
-/// `as_hms`, `as_hms_milli`, `as_hms_micro`, or `as_hms_nano` (`:314-382`),
-/// by the suffix after `hms`.
-pub fn clock_ints(time: Time, suffix: &str) -> Option<Vec<u32>> {
-    Some(match suffix {
-        "" => {
-            let (h, m, s) = time.as_hms();
-            vec![h.into(), m.into(), s.into()]
-        }
-        "_milli" => {
-            let (h, m, s, ms) = time.as_hms_milli();
-            vec![h.into(), m.into(), s.into(), ms.into()]
-        }
-        "_micro" => {
-            let (h, m, s, us) = time.as_hms_micro();
-            vec![h.into(), m.into(), s.into(), us]
-        }
-        "_nano" => {
-            let (h, m, s, ns) = time.as_hms_nano();
-            vec![h.into(), m.into(), s.into(), ns]
-        }
-        _ => return None,
     })
 }
 

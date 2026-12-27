@@ -15,7 +15,8 @@ use time::{util, Month, Weekday};
 use crate::integer::Int;
 use crate::memory;
 use crate::values::{month, weekday, weekday_number};
-use crate::{display_text, guarded, Failure};
+use crate::{display_text, guarded};
+pub use ferro_time_core::calendar::*;
 
 /// `Month::length(year)` (`src/month.rs:63-76`).
 fn month_length(ruby: &Ruby, number: u8, Int(year): Int<i32>) -> Result<u8, Error> {
@@ -129,12 +130,6 @@ fn util_days_in_year_month(ruby: &Ruby, Int(year): Int<i32>, number: u8) -> Resu
 /// `nil` alone could not tell `Some(())` from `None`.
 fn util_refresh_tz(ruby: &Ruby) -> Result<Option<bool>, Error> {
     guarded(ruby, || Ok(util::refresh_tz().map(|()| true)))
-}
-
-/// A dispatch name the native layer does not know: only a direct call
-/// into `Native` can reach this.
-pub fn unknown(owner: &str, name: &str) -> Failure {
-    Failure::Argument(format!("no {owner} method {name}"))
 }
 
 /// Defines the functions on `Native`.

@@ -21,40 +21,32 @@
 
 #![allow(deprecated)]
 
-use std::fmt::Debug;
-use std::num::NonZero;
+use crate::Raise;
 
 use magnus::{
     function, prelude::*, Error, Integer, RArray, RModule, RString, Ruby, Symbol, TryConvert, Value,
 };
 use time::format_description::modifier::{
-    self, MonthRepr, Padding, SubsecondDigits, TrailingInput, UnixTimestampPrecision,
-    WeekNumberRepr, WeekdayRepr, YearRange, YearRepr,
+    MonthRepr, Padding, SubsecondDigits, TrailingInput, UnixTimestampPrecision, WeekNumberRepr,
+    WeekdayRepr, YearRange, YearRepr,
 };
-use time::format_description::{BorrowedFormatItem, Component, OwnedFormatItem};
-use time_macros::ferro::{Component as MacroComponent, Setting};
+use time::format_description::{Component, OwnedFormatItem};
 
 use crate::integer::Int;
 use crate::memory;
-use crate::{debug_text, guarded, Failure};
+use crate::{debug_text, guarded};
+pub use ferro_time_core::items::*;
 
-/// How deep a tree from Ruby may nest: the depth time's own parser stops
-/// at, a `u8` count (`src/format_description/parse/lexer_ast.rs:330`,
-/// `:502-509`). A deeper tree would recurse toward a stack overflow, which
-/// aborts the process instead of raising
-/// (`gems/time/docs/contributors/design.md`, "Panics").
-pub const MAX_DEPTH: usize = 255;
+/// A modifier field as magnus reads and writes it.
+trait Crossing: Sized {
+    /// The field Ruby sent.
+    fn from_value(value: Value) -> Result<Self, Error>;
 
-/// A modifier field as it crosses to and from Ruby.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Encoded {
-    /// An Integer: an enum variant's place, or `Ignore`'s count.
-    Int(u64),
-    /// `true` or `false`.
-    Bool(bool),
+    /// The field as Ruby reads it.
+    fn into_value(self, ruby: &Ruby) -> Value;
 }
 
-impl Encoded {
+impl Crossing for Encoded {
     /// The field Ruby sent: an Integer, or `true` or `false` (magnus
     /// reads any other value as its truthiness, and the gem's Ruby sends
     /// only these).
@@ -73,251 +65,6 @@ impl Encoded {
             Self::Bool(false) => ruby.qfalse().as_value(),
         }
     }
-}
-
-/// A modifier field: one of time's modifier enums, or a `bool`.
-trait Field: Copy + PartialEq + Sized + 'static {
-    /// Every value the field takes, in time's declaration order.
-    const DOMAIN: &'static [Self];
-
-    /// The value `encoded` names, or `None`.
-    fn decode(encoded: Encoded) -> Option<Self> {
-        match encoded {
-            Encoded::Int(index) => Self::DOMAIN.get(usize::try_from(index).ok()?).copied(),
-            Encoded::Bool(_) => None,
-        }
-    }
-
-    /// The value as it crosses to Ruby, or `None` for a variant time added
-    /// after 0.3.55.
-    fn encode(self) -> Option<Encoded> {
-        let index = Self::DOMAIN.iter().position(|value| *value == self)?;
-        Some(Encoded::Int(index as u64))
-    }
-
-    /// Each value's variant name, in `DOMAIN`'s order.
-    const NAMES: &'static [&'static str] = &[];
-
-    /// The value a `format_description!` expansion names, or `None`.
-    fn named(setting: &Setting) -> Option<Self> {
-        match setting {
-            Setting::Variant(name) => {
-                let index = Self::NAMES.iter().position(|known| known == name)?;
-                Self::DOMAIN.get(index).copied()
-            }
-            Setting::Bool(_) | Setting::Count(_) => None,
-        }
-    }
-}
-
-impl Field for bool {
-    const DOMAIN: &'static [Self] = &[false, true];
-
-    fn decode(encoded: Encoded) -> Option<Self> {
-        match encoded {
-            Encoded::Bool(flag) => Some(flag),
-            Encoded::Int(_) => None,
-        }
-    }
-
-    fn encode(self) -> Option<Encoded> {
-        Some(Encoded::Bool(self))
-    }
-
-    fn named(setting: &Setting) -> Option<Self> {
-        match setting {
-            Setting::Bool(flag) => Some(*flag),
-            Setting::Variant(_) | Setting::Count(_) => None,
-        }
-    }
-}
-
-macro_rules! fields {
-    ($($type:ty => [$($variant:ident),+]),+ $(,)?) => {$(
-        impl Field for $type {
-            const DOMAIN: &'static [Self] = &[$(<$type>::$variant),+];
-            const NAMES: &'static [&'static str] = &[$(stringify!($variant)),+];
-        }
-    )+};
-}
-
-fields! {
-    Padding => [Space, Zero, None],
-    SubsecondDigits => [One, Two, Three, Four, Five, Six, Seven, Eight, Nine, OneOrMore],
-    TrailingInput => [Prohibit, Discard],
-    MonthRepr => [Numerical, Long, Short],
-    WeekdayRepr => [Short, Long, Sunday, Monday],
-    WeekNumberRepr => [Iso, Sunday, Monday],
-    YearRepr => [Full, Century, LastTwo],
-    YearRange => [Standard, Extended],
-    UnixTimestampPrecision => [Second, Millisecond, Microsecond, Nanosecond],
-}
-
-/// The value of one field of `modifier`: the one `with` leaves unchanged.
-fn read<M: Copy + PartialEq, F: Field>(modifier: M, with: impl Fn(M, F) -> M) -> Option<F> {
-    F::DOMAIN
-        .iter()
-        .copied()
-        .find(|value| with(modifier, *value) == modifier)
-}
-
-/// A component time added after 0.3.55, a modifier value this gem cannot
-/// name, or a malformed encoding from the gem's own Ruby.
-fn unknown(what: &str) -> Failure {
-    Failure::Type(format!("{what} unknown to ferro-time"))
-}
-
-/// The next field of an encoded component, decoded as `F`.
-fn next<F: Field>(fields: &mut impl Iterator<Item = Encoded>) -> Result<F, Failure> {
-    fields
-        .next()
-        .and_then(F::decode)
-        .ok_or_else(|| unknown("modifier field"))
-}
-
-macro_rules! modifiers {
-    ($($name:ident { $($field:ident : $type:ty = $with:ident),+ }),+ $(,)?) => {
-        /// The component named `name` with `fields`, built through time's
-        /// `default` and `with_*` builders.
-        fn build(name: &str, fields: &[Encoded]) -> Result<Component, Failure> {
-            let mut fields = fields.iter().copied();
-            match name {
-                $(stringify!($name) => {
-                    let modifier = modifier::$name::default();
-                    $(let modifier = modifier.$with(next::<$type>(&mut fields)?);)+
-                    Ok(Component::$name(modifier))
-                })+
-                "Ignore" => match fields.next() {
-                    Some(Encoded::Int(count)) => {
-                        let count = u16::try_from(count).ok().and_then(NonZero::new);
-                        let count = count.ok_or_else(|| unknown("ignore count"))?;
-                        Ok(Component::Ignore(modifier::Ignore::count(count)))
-                    }
-                    _ => Err(unknown("ignore count")),
-                },
-                _ => Err(unknown("component")),
-            }
-        }
-
-        /// The component a `format_description!` expansion builds: its
-        /// modifier's `default()`, then each setting through its `with_*`
-        /// builder, or `Ignore::count`.
-        pub fn build_named(component: &MacroComponent) -> Result<Component, Failure> {
-            match component.name.as_str() {
-                $(stringify!($name) => {
-                    let mut modifier = modifier::$name::default();
-                    for (field, setting) in &component.settings {
-                        modifier = match field.as_str() {
-                            $(stringify!($field) => modifier.$with(
-                                <$type as Field>::named(setting).ok_or_else(|| unknown("modifier value"))?,
-                            ),)+
-                            _ => return Err(unknown("modifier field")),
-                        };
-                    }
-                    Ok(Component::$name(modifier))
-                })+
-                "Ignore" => match component.settings.as_slice() {
-                    [(field, Setting::Count(count))] if field == "count" => {
-                        let count = NonZero::new(*count).ok_or_else(|| unknown("ignore count"))?;
-                        Ok(Component::Ignore(modifier::Ignore::count(count)))
-                    }
-                    _ => Err(unknown("ignore count")),
-                },
-                _ => Err(unknown("component")),
-            }
-        }
-
-        /// `component`'s name and its modifier's fields, read through
-        /// time's builders and `PartialEq`.
-        fn fields_of(component: Component) -> Result<(&'static str, Vec<Encoded>), Failure> {
-            match component {
-                $(Component::$name(modifier) => Ok((stringify!($name), vec![$(
-                    read(modifier, |m, v: $type| m.$with(v))
-                        .and_then(Field::encode)
-                        .ok_or_else(|| unknown("modifier value"))?,
-                )+])),)+
-                Component::Ignore(modifier) => {
-                    Ok(("Ignore", vec![Encoded::Int(u64::from(modifier.count.get()))]))
-                }
-                _ => Err(unknown("component")),
-            }
-        }
-
-        /// The modifier `component` holds, for time's `Debug` of it.
-        fn modifier_of(component: Component) -> Result<Box<dyn Debug>, Failure> {
-            match component {
-                $(Component::$name(modifier) => Ok(Box::new(modifier)),)+
-                Component::Ignore(modifier) => Ok(Box::new(modifier)),
-                _ => Err(unknown("component")),
-            }
-        }
-
-        /// Every component with every combination of its modifier's
-        /// settings, and `Ignore` with a sample of counts.
-        #[cfg(test)]
-        fn every_component() -> Vec<Component> {
-            let mut all = Vec::new();
-            $(
-                let mut modifiers = vec![modifier::$name::default()];
-                $(
-                    modifiers = modifiers
-                        .into_iter()
-                        .flat_map(|m| <$type as Field>::DOMAIN.iter().map(move |v| m.$with(*v)))
-                        .collect();
-                )+
-                all.extend(modifiers.into_iter().map(Component::$name));
-            )+
-            for count in [1, 2, 3, 10, 100, 1_000, u16::MAX] {
-                all.push(Component::Ignore(modifier::Ignore::count(NonZero::new(count).unwrap())));
-            }
-            all
-        }
-    };
-}
-
-modifiers! {
-        Day { padding: Padding = with_padding },
-        MonthShort { case_sensitive: bool = with_case_sensitive },
-        MonthLong { case_sensitive: bool = with_case_sensitive },
-        MonthNumerical { padding: Padding = with_padding },
-        Month { padding: Padding = with_padding, repr: MonthRepr = with_repr, case_sensitive: bool = with_case_sensitive },
-        Ordinal { padding: Padding = with_padding },
-        WeekdayShort { case_sensitive: bool = with_case_sensitive },
-        WeekdayLong { case_sensitive: bool = with_case_sensitive },
-        WeekdaySunday { one_indexed: bool = with_one_indexed },
-        WeekdayMonday { one_indexed: bool = with_one_indexed },
-        Weekday { repr: WeekdayRepr = with_repr, one_indexed: bool = with_one_indexed, case_sensitive: bool = with_case_sensitive },
-        WeekNumberIso { padding: Padding = with_padding },
-        WeekNumberSunday { padding: Padding = with_padding },
-        WeekNumberMonday { padding: Padding = with_padding },
-        WeekNumber { padding: Padding = with_padding, repr: WeekNumberRepr = with_repr },
-        CalendarYearFullExtendedRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        CalendarYearFullStandardRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        IsoYearFullExtendedRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        IsoYearFullStandardRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        CalendarYearCenturyExtendedRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        CalendarYearCenturyStandardRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        IsoYearCenturyExtendedRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        IsoYearCenturyStandardRange { padding: Padding = with_padding, sign_is_mandatory: bool = with_sign_is_mandatory },
-        CalendarYearLastTwo { padding: Padding = with_padding },
-        IsoYearLastTwo { padding: Padding = with_padding },
-        Year { padding: Padding = with_padding, repr: YearRepr = with_repr, range: YearRange = with_range, iso_week_based: bool = with_iso_week_based, sign_is_mandatory: bool = with_sign_is_mandatory },
-        Hour12 { padding: Padding = with_padding },
-        Hour24 { padding: Padding = with_padding },
-        Hour { padding: Padding = with_padding, is_12_hour_clock: bool = with_is_12_hour_clock },
-        Minute { padding: Padding = with_padding },
-        Period { is_uppercase: bool = with_is_uppercase, case_sensitive: bool = with_case_sensitive },
-        Second { padding: Padding = with_padding },
-        Subsecond { digits: SubsecondDigits = with_digits },
-        OffsetHour { sign_is_mandatory: bool = with_sign_is_mandatory, padding: Padding = with_padding },
-        OffsetMinute { padding: Padding = with_padding },
-        OffsetSecond { padding: Padding = with_padding },
-        UnixTimestampSecond { sign_is_mandatory: bool = with_sign_is_mandatory },
-        UnixTimestampMillisecond { sign_is_mandatory: bool = with_sign_is_mandatory },
-        UnixTimestampMicrosecond { sign_is_mandatory: bool = with_sign_is_mandatory },
-        UnixTimestampNanosecond { sign_is_mandatory: bool = with_sign_is_mandatory },
-        UnixTimestamp { precision: UnixTimestampPrecision = with_precision, sign_is_mandatory: bool = with_sign_is_mandatory },
-        End { trailing_input: TrailingInput = with_trailing_input },
 }
 
 /// The component Ruby encoded as `value`: its name, then its fields.
@@ -400,27 +147,6 @@ pub fn items_to(ruby: &Ruby, items: &[OwnedFormatItem]) -> Result<RArray, Error>
     })
 }
 
-/// Borrowed items, each owned through time's `From<&BorrowedFormatItem>`
-/// (`owned_format_item.rs:85-107`): in Ruby a borrowed item holds its
-/// own contents, since Ruby has no lifetimes.
-fn owned_items(items: &[BorrowedFormatItem<'_>]) -> Vec<OwnedFormatItem> {
-    items.iter().map(OwnedFormatItem::from).collect()
-}
-
-/// What a version 1 or 2 parse returns, or time's version assertion,
-/// which Rust's compiler would refuse.
-fn v1_v2<T>(
-    version: u8,
-    one: impl FnOnce() -> Result<T, Failure>,
-    two: impl FnOnce() -> Result<T, Failure>,
-) -> Result<T, Failure> {
-    match version {
-        1 => one(),
-        2 => two(),
-        _ => Err(Failure::Type("invalid version provided".to_owned())),
-    }
-}
-
 /// `parse_borrowed::<1>` or `::<2>`
 /// (`src/format_description/parse/mod.rs:124-153`), encoded for Ruby.
 fn format_description_items(
@@ -494,18 +220,16 @@ fn format_item_debug(ruby: &Ruby, kind: u8, value: Value) -> Result<RString, Err
     }
 }
 
-/// A description made of items, as `format` and `parse` take it.
-pub enum Items {
-    /// One `OwnedFormatItem`.
-    One(OwnedFormatItem),
-    /// A slice, `[OwnedFormatItem]`.
-    Many(Vec<OwnedFormatItem>),
+/// A description made of items as magnus reads it.
+pub trait ItemsFromRuby: Sized {
+    /// The items Ruby encoded, or `None` when `value` encodes none.
+    fn from_value(ruby: &Ruby, value: Value) -> Result<Option<Self>, Error>;
 }
 
-impl Items {
+impl ItemsFromRuby for Items {
     /// The items Ruby encoded as `[:item, item]` or `[:items, [item, ...]]`,
     /// or `None` when `value` is no such Array.
-    pub fn from_value(ruby: &Ruby, value: Value) -> Result<Option<Self>, Error> {
+    fn from_value(ruby: &Ruby, value: Value) -> Result<Option<Self>, Error> {
         let Ok(array) = RArray::try_convert(value) else {
             return Ok(None);
         };
@@ -519,14 +243,6 @@ impl Items {
             _ => Ok(None),
         }
     }
-}
-
-/// The variant at `index` of `F`, one of the modifier enums, for its
-/// derived `Debug`.
-fn variant_of<F: Field + Debug>(index: u64) -> Result<Box<dyn Debug>, Failure> {
-    F::decode(Encoded::Int(index))
-        .map(|value| Box::new(value) as Box<dyn Debug>)
-        .ok_or_else(|| unknown("modifier variant"))
 }
 
 /// time's derived `Debug` for the variant at `index` of the modifier enum
@@ -583,92 +299,4 @@ pub fn define(native: RModule) -> Result<(), Error> {
     )?;
     native.define_singleton_method("format_item_debug", function!(format_item_debug, 2))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{build, every_component, fields_of, read, Encoded, Field};
-    use time::format_description::modifier::{self, Padding};
-    use time::format_description::{BorrowedFormatItem, OwnedFormatItem};
-    use time::{Date, Month, PlainDateTime, Time, UtcDateTime, UtcOffset};
-
-    #[test]
-    fn reading_a_field_finds_the_one_its_builder_leaves_alone() {
-        let year = modifier::CalendarYearFullStandardRange::default()
-            .with_padding(Padding::Space)
-            .with_sign_is_mandatory(true);
-        assert_eq!(
-            read(year, modifier::CalendarYearFullStandardRange::with_padding),
-            Some(Padding::Space)
-        );
-        assert_eq!(
-            read(
-                year,
-                modifier::CalendarYearFullStandardRange::with_sign_is_mandatory
-            ),
-            Some(true)
-        );
-        assert_eq!(
-            <Padding as Field>::DOMAIN,
-            &[Padding::Space, Padding::Zero, Padding::None]
-        );
-    }
-
-    #[test]
-    fn every_setting_reads_back_as_it_was_built() {
-        let all = every_component();
-        assert_eq!(all.len(), 268);
-        for component in all {
-            let (name, fields) = fields_of(component).unwrap();
-            assert_eq!(build(name, &fields).unwrap(), component);
-        }
-    }
-
-    #[test]
-    fn a_malformed_encoding_is_refused() {
-        assert!(build("Nope", &[]).is_err());
-        assert!(build("Day", &[]).is_err());
-        assert!(build("Day", &[Encoded::Int(3)]).is_err());
-        assert!(build("Day", &[Encoded::Bool(true)]).is_err());
-        assert!(build("Ignore", &[Encoded::Int(0)]).is_err());
-        assert!(build("Ignore", &[Encoded::Int(65_536)]).is_err());
-    }
-
-    #[test]
-    fn borrowed_and_owned_components_format_alike() {
-        let date = Date::from_calendar_date(2021, Month::February, 3).unwrap();
-        let time = Time::from_hms_nano(13, 4, 5, 6_007_008).unwrap();
-        let offset = UtcOffset::from_hms(-2, -30, -15).unwrap();
-        let plain = PlainDateTime::new(date, time);
-        let odt = plain.assume_offset(offset);
-        let utc = UtcDateTime::new(date, time);
-        let mut compared = 0;
-        for component in every_component() {
-            let borrowed = BorrowedFormatItem::Component(component);
-            let owned = OwnedFormatItem::Component(component);
-            macro_rules! compare {
-                ($value:expr) => {{
-                    let mut left = Vec::new();
-                    let mut right = Vec::new();
-                    let l = $value
-                        .format_into(&mut left, &borrowed)
-                        .map_err(|e| e.to_string());
-                    let r = $value
-                        .format_into(&mut right, &owned)
-                        .map_err(|e| e.to_string());
-                    assert_eq!(l, r, "{component:?}");
-                    assert_eq!(left, right, "{component:?}");
-                    compared += 1;
-                }};
-            }
-            compare!(date);
-            compare!(time);
-            compare!(offset);
-            compare!(plain);
-            compare!(odt);
-            compare!(utc);
-            assert_eq!(format!("{borrowed:?}"), format!("{owned:?}"));
-        }
-        assert_eq!(compared, 6 * 268);
-    }
 }

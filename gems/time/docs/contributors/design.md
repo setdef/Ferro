@@ -26,6 +26,24 @@ program that must accept and refuse exactly the strings a Rust program
 does, such as the dates Tauri's notification plugin reads with time's
 ISO 8601 parser, needs time's parsers and their messages.
 
+## The crates
+
+`ext/ferro_time` is the extension Ruby loads, a `cdylib`. The part of its
+native layer that calls nothing in Ruby is `ext/ferro_time_core`, an rlib
+the extension links: it catches time's panics, holds the failures the gem
+raises for them and the refusals of the inputs time would panic on, and
+runs the vendored time-macros. Its unit tests drive time's real panics and
+compare each refusal with them, and `cargo test` builds them into a test
+binary that links time and nothing of Ruby's. The extension can't have such
+a test: it is to link magnus's shared library, which leaves Ruby's C API
+for the process to supply (#554). Each of the extension's modules that
+reaches the core re-exports it, so `crate::date::add` and the like name the
+core's items there.
+
+Test hooks inside the shipped extension, as ferro-percent_encoding pins
+its one refusal with, lost: each of the crate's unit tests would be a
+native function behind a feature, with a Ruby test to call it.
+
 ## Names
 
 Inside ferro-time, a bare `Time` and `Date` are the crate's types, and

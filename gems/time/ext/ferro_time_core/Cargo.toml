@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_time_core"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links time
+# and no Ruby (gems/time/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+# large-dates, which the extension's feature of the same name turns on.
+[features]
+large-dates = ["time/large-dates", "time_macros/large-dates"]
+
+[dependencies]
+# docs/contributors/design/cargo-features.md sorts time's features: std,
+# formatting, parsing, and local-offset are built in, and macros stays on
+# as its table leaves it; serde, serde-human-readable, serde-well-known,
+# rand, rand08, rand09, rand010, quickcheck, and wasm-bindgen reach only
+# Rust and are dropped; large-dates is offered at install, above.
+time = { version = "=0.3.55", features = ["std", "formatting", "parsing", "local-offset", "macros"] }
+# time-macros 0.2.32, patched to run in the extension, so the macros'
+# module functions accept and refuse exactly what time's macros do
+# (gems/time/docs/contributors/design.md, "Macros").
+# vendor/patched_crates.rb writes it into vendor/time_macros_time from
+# the vendor/time submodule and vendor/time.patch at the repository's
+# root (docs/contributors/design/repository.md, "A crate patched in
+# vendor/").
+time_macros = { package = "time_macros_time", path = "../../vendor/time_macros_time" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

@@ -34,13 +34,10 @@
 
 use std::{fmt, io};
 
+pub use ferro_time_core::memory::*;
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::value::ReprValue;
 use magnus::{Error, RArray, RString, Ruby};
-
-/// The most bytes an `Appender` holds before Ruby takes them: enough that a
-/// long text costs few calls into Ruby, few enough to sit on the stack.
-const CHUNK: usize = 8192;
 
 /// Runs `allocate` inside magnus's `protect`, and answers what it made, or
 /// the exception Ruby raised meanwhile.
@@ -56,17 +53,6 @@ fn protected<T: ReprValue>(allocate: impl FnOnce() -> T) -> Result<T, Error> {
         unreachable!("rb_protect reported no exception, so the closure returned")
     };
     Ok(made)
-}
-
-/// Whether Ruby's String functions take `len` bytes, as `make` (one of
-/// them) declares its length: a `long` before Ruby 4.1, which is 32 bits on
-/// Windows, and `rb_len_t` from Ruby 4.1 on. magnus casts a longer length
-/// with `as`, which would keep only its low bits.
-fn fits<L: TryFrom<usize>>(
-    _make: unsafe extern "C" fn(*const std::ffi::c_char, L) -> rb_sys::VALUE,
-    len: usize,
-) -> bool {
-    L::try_from(len).is_ok()
 }
 
 /// The `ArgumentError` Ruby raises for a String longer than its lengths
@@ -318,12 +304,6 @@ pub fn array_of<T>(
     Ok(array)
 }
 
-/// The error a writer here answers when Ruby could not take what it was
-/// given. The exception Ruby raised is kept beside it and raised in its place.
-fn refused() -> io::Error {
-    io::ErrorKind::Other.into()
-}
-
 impl io::Write for Appender {
     /// Gathers `bytes`, as `fmt::Write::write_str` gathers text: time's
     /// formatters write bytes, which are not always UTF-8.
@@ -410,26 +390,4 @@ pub fn written_pieces<T>(
     let answer = write(&mut sink);
     rb_sys::rb_gc_guard!(raw);
     sink.failure.map_or(Ok((pieces, answer)), Err)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::fits;
-
-    extern "C" fn long_length(_: *const std::ffi::c_char, _: i32) -> rb_sys::VALUE {
-        0
-    }
-
-    extern "C" fn wide_length(_: *const std::ffi::c_char, _: i64) -> rb_sys::VALUE {
-        0
-    }
-
-    /// A 32-bit length, as Ruby 4.0's `long` on Windows, takes `2**31 - 1`
-    /// bytes and no more; a 64-bit one takes that and more.
-    #[test]
-    fn a_length_fits_the_type_ruby_declares() {
-        assert!(fits(long_length, (1 << 31) - 1));
-        assert!(!fits(long_length, 1 << 31));
-        assert!(fits(wide_length, 1 << 31));
-    }
 }
