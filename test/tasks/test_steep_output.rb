@@ -41,6 +41,13 @@ class TestSteepOutput < Minitest::Test
     assert_includes echoed, "No type error detected"
   end
 
+  def test_the_command_gets_the_variables_it_is_given
+    out = StringIO.new
+    output = SteepOutput.run!(RbConfig.ruby, "-e", "puts ENV.fetch('FERRO_STEEP_GEM')", env: { "FERRO_STEEP_GEM" => "url" }, out:)
+
+    assert_equal "url\n", output
+  end
+
   # The case that got through: Steep logs the crash, skips the file, and
   # exits zero.
   def test_a_crash_fails_even_when_steep_exits_zero

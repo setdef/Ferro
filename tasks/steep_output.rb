@@ -29,11 +29,12 @@ class SteepOutput
     output.lines.grep(LOGGED).map { |line| line.chomp.sub(/\A[^\]]*\]( \[[^\]]*\])*/, "").strip }
   end
 
-  # Runs +command+, echoing its output to +out+, and raises Failure if it
-  # exits non-zero or logs an error. Returns the output.
-  def self.run!(*command, out: $stdout)
+  # Runs +command+ with +env+'s variables, a +nil+ one unset, echoing its
+  # output to +out+, and raises Failure if it exits non-zero or logs an
+  # error. Returns the output.
+  def self.run!(*command, env: {}, out: $stdout)
     out.puts command.join(" ")
-    output, status = Open3.capture2e(*command)
+    output, status = Open3.capture2e(env, *command)
     out.print output
     raise Failure, "#{command.join(' ')} failed" unless status.success?
 

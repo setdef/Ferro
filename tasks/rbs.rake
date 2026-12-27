@@ -9,13 +9,13 @@ task steep: %w[steep:check steep:no_untyped]
 namespace :steep do
   desc "Run Steep on every gem (Steepfile has a target per gem)"
   task :check do
-    SteepOutput.run!("bundle", "exec", "steep", "check")
+    SteepOutput.run!("bundle", "exec", "steep", "check", env: { "FERRO_STEEP_GEM" => nil })
   end
 
   FERRO_GEMS.each do |gem|
     desc "Run Steep on #{gem.name}"
     task gem.short_name do
-      SteepOutput.run!("bundle", "exec", "steep", "check", "--group", gem.short_name)
+      SteepOutput.run!("bundle", "exec", "steep", "check", "--group", gem.short_name, env: { "FERRO_STEEP_GEM" => gem.short_name })
     end
   end
 
