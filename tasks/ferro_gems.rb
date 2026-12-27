@@ -648,6 +648,29 @@ FERRO_GEMS = [
       puts "ferro-zerofrom \#{Ferro::Zerofrom::VERSION} loads, with zerofrom's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "libc",
+    name: "ferro-libc",
+    record_number: 36,
+    crate: "ext/ferro_libc",
+    extension: "lib/ferro/libc/ferro_libc",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Libc",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/libc"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_libc_dylib" => "ext/ferro_libc_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/libc"
+      # A gem that uses libc's shared library records it on macOS
+      # (gems/libc/docs/contributors/design.md, "Where the library is
+      # found"), so the package carries it beside the extension.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_libc.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_libc_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of libc beside \#{extension}" unless dylib
+      puts "ferro-libc \#{Ferro::Libc::VERSION} loads, with libc's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

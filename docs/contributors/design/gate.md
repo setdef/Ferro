@@ -645,9 +645,9 @@ then builds the arm64-darwin precompiled gems:
   the system in and show a macOS branch on Linux.
 
 Code shows something only on macOS where it takes a path there that it
-takes nowhere else. Seven bound crates, and `std`, have code under a
-macOS cfg: arboard, dirs, global-hotkey, notify-rust, rfd, tao, and
-time. Each gem that holds or uses a shared library gives it a macOS
+takes nowhere else. Eight bound crates, and `std`, have code under a
+macOS cfg: arboard, dirs, global-hotkey, libc, notify-rust, rfd, tao,
+and time. Each gem that holds or uses a shared library gives it a macOS
 install name or search path in a build script, and the tests of each gem
 that holds one build a dependent against it. And every extension meets the system's linker and
 loader. RuboCop, Steep, RBS validation, RDoc, the document checks, REUSE,

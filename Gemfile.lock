@@ -154,6 +154,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/libc
+  specs:
+    ferro-libc (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/litemap
   specs:
     ferro-litemap (0.1.0)
@@ -514,6 +524,7 @@ DEPENDENCIES
   ferro-icu_provider!
   ferro-idna!
   ferro-kdl!
+  ferro-libc!
   ferro-litemap!
   ferro-magnus!
   ferro-notify_rust!
@@ -567,6 +578,7 @@ CHECKSUMS
   ferro-icu_provider (0.1.0)
   ferro-idna (0.5.1)
   ferro-kdl (0.6.1)
+  ferro-libc (0.1.0)
   ferro-litemap (0.1.0)
   ferro-magnus (0.1.0)
   ferro-notify_rust (0.11.6)

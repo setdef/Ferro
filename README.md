@@ -153,6 +153,10 @@ install the gem, what it runs on, and how to use it.
   characters of bytes that may be invalid UTF-8: it carries utf8_iter as
   one shared library, which Ferro gems can use. You can't decode anything
   from Ruby with it yet.
+- [ferro-libc](gems/libc/README.rdoc) binds
+  [libc](https://docs.rs/libc), Rust's declarations of each system's C
+  library: it carries libc as a shared library, which Ferro gems build
+  against. You can't call a C function from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
