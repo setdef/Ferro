@@ -15,8 +15,8 @@ program has focus, opening the system's file dialog, or reading a URL,
 a domain name, or a date the way a browser or a Rust program reads it.
 Ferro turns each such crate into a Ruby gem that keeps the crate's
 names, errors, error messages, and behavior, so the crate's
-documentation describes the gem too. Each gem's README lists where the
-gem differs from its crate, and why.
+documentation describes the gem too. Where a gem differs from its
+crate, the gem's documentation says how, and why.
 
 Ferro is for Ruby developers who need what one of those crates does, in
 a command-line tool, a desktop app, or code that trades data with a Rust
@@ -34,12 +34,13 @@ Compared with what you may use now:
   [magnus](https://github.com/matsadler/magnus) and
   [rb-sys](https://github.com/oxidize-rb/rb-sys) as Ferro does, you bind
   the methods your project calls, under names you choose, and keep up
-  with each release of the crate yourself. Ferro's rules have each gem
-  bind the crate's whole public API at its latest release, and each
-  README says which release that is. A Ferro gem catches a panic in the
-  crate and raises an exception you can rescue, where magnus alone turns
-  the panic into Ruby's `fatal`, which ends the process. Each gem ships
-  RBS signatures and RDoc for its whole API.
+  with each release of the crate yourself. Ferro's aim for each gem is
+  the crate's whole public API at its latest release. A gem stays at 0.x
+  until it binds that, and some gems bind none of it yet. Each gem's
+  README says which release of the crate the gem has. A Ferro gem
+  catches a panic in the crate and raises an exception you can rescue,
+  where magnus alone turns the panic into Ruby's `fatal`, which ends the
+  process. Each gem ships RBS signatures and RDoc for its whole API.
 
 ## The gems
 
@@ -52,7 +53,8 @@ install the gem, what it runs on, and how to use it.
 - [ferro-bytes](gems/bytes/README.rdoc) binds
   [bytes](https://docs.rs/bytes), Rust's types for working with bytes: it
   carries bytes as one shared library, which every Ferro gem a Ruby
-  process loads can use.
+  process loads can use. It doesn't bind any of the crate's items to
+  Ruby yet.
 - [ferro-dirs](gems/dirs/README.rdoc) binds [dirs](https://docs.rs/dirs):
   find where the user's configuration, cache, data, and other files
   belong on Linux, macOS, and Windows.
@@ -74,7 +76,8 @@ install the gem, what it runs on, and how to use it.
 - [ferro-magnus](gems/magnus/README.rdoc) binds
   [magnus](https://docs.rs/magnus), the crate every Ferro gem's Rust
   calls Ruby through: it carries magnus as one shared library, which
-  every Ferro gem a Ruby process loads can use.
+  every Ferro gem a Ruby process loads can use. It doesn't bind any of
+  the crate's items to Ruby yet.
 - [ferro-notify_rust](gems/notify_rust/README.rdoc) binds
   [notify-rust](https://docs.rs/notify-rust): show a desktop
   notification, with buttons, and wait for the one the person clicks.
@@ -86,7 +89,8 @@ install the gem, what it runs on, and how to use it.
 - [ferro-rb_sys](gems/rb_sys/README.rdoc) binds
   [rb-sys](https://docs.rs/rb-sys), Rust's bindings to Ruby's C API: it
   carries rb-sys as one shared library, which every Ferro gem a Ruby
-  process loads can use.
+  process loads can use. It doesn't bind any of the crate's items to
+  Ruby yet.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.
@@ -97,10 +101,11 @@ install the gem, what it runs on, and how to use it.
   build against. It binds none of the crate's items to Ruby yet.
 - [ferro-std](gems/std/README.rdoc) binds Rust's standard library,
   [std](https://doc.rust-lang.org/std/): it carries std as one shared
-  library, which every Ferro gem a Ruby process loads can use.
+  library, which every Ferro gem a Ruby process loads can use. It
+  doesn't bind any of the crate's items to Ruby yet.
 - [ferro-tao](gems/tao/README.rdoc) binds [tao](https://docs.rs/tao):
-  open windows on Linux, macOS, and Windows, and run the event loop that
-  delivers what happens to them.
+  run the event loop on Linux, macOS, and Windows, and get the raw input
+  tao reports from devices. You can't open a window with it yet.
 - [ferro-time](gems/time/README.rdoc) binds
   [time](https://docs.rs/time): parse, format, and compute dates, times
   of day, UTC offsets, and durations by the time crate's rules.

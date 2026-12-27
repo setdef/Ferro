@@ -11,18 +11,19 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/badge/docs.rs-tao%200.38.0-blue}[https://docs.rs/tao/0.38.0/tao/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Windows for Ruby, on Linux, macOS, and Windows: ferro-tao opens a
-system window and runs the event loop that tells your program what
-happens to it. It binds tao 0.38.0, the {Rust}[https://www.rust-lang.org/]
-crate that {Tauri}[https://tauri.app/] builds its windows on, under the
-names tao gives its items.
+The event loop of a desktop app, for Ruby on Linux, macOS, and Windows:
+ferro-tao runs the loop that waits for the system's events and hands them
+to your program. It binds tao 0.38.0, the
+{Rust}[https://www.rust-lang.org/] crate that
+{Tauri}[https://tauri.app/] builds its windows on, under the names tao
+gives its items.
 
 ferro-tao binds tao a part at a time. It binds tao's event loop, the
 raw input it reports from devices, the physical keys and modifier
 state of its +keyboard+ module (KeyCode, NativeKeyCode, and
 ModifiersState), and the positions and sizes of its +dpi+ module, and
 not yet its windows, so a program can run the loop and stop it, and
-cannot open a window yet. CHANGELOG.md lists each part as it is bound.
+cannot open a window yet.
 
 == Example
 
@@ -138,12 +139,13 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 <tt>submodules: true</tt>.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, and the "Gems" table in the release notes gives
-its SHA-256. To install from the file, check that SHA-256 and run
+also has the gem file, and a <tt>SHA256SUMS</tt> file that lists its
+SHA-256. To install from the file, download both, check that the file's
+SHA-256 matches its line in <tt>SHA256SUMS</tt>, and run
 <tt>gem install</tt> on it, which compiles the extension from source the
 same way. On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>;
 "Ruby 4.0 and macOS" says why. On Linux and macOS, this prints the
-checksum:
+file's SHA-256:
 
   shasum -a 256 ferro-tao-0.1.0.gem
 

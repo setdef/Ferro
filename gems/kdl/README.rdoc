@@ -210,10 +210,11 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 === A precompiled gem
 
 A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. Download the file for your system from the
+of this README lists. Download the file for your system and
+<tt>SHA256SUMS</tt> from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.6.1]
-on GitHub, and check its SHA-256 against the one the release notes list.
-On Linux on x86_64:
+on GitHub, and check that the SHA-256 this prints matches the gem file's
+line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
 
 --
 SPDX-SnippetBegin

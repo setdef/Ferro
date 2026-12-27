@@ -143,12 +143,13 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 <tt>submodules: true</tt>.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, and the "Gems" table in the release notes gives
-its SHA-256. To install from the file, install ferro-url the same way
-first, check the SHA-256, and run <tt>gem install</tt> on the file, which
-compiles the extension from source. On Ruby 4.0, add
+also has the gem file, and a <tt>SHA256SUMS</tt> file that lists its
+SHA-256. To install from the file, install ferro-url the same way first,
+download the gem file and <tt>SHA256SUMS</tt>, check that the file's
+SHA-256 matches its line there, and run <tt>gem install</tt> on the file,
+which compiles the extension from source. On Ruby 4.0, add
 <tt>--no-document</tt> to <tt>gem install</tt>; "Ruby 4.0 and macOS" says
-why. On Linux and macOS, this prints the checksum:
+why. On Linux and macOS, this prints the file's SHA-256:
 
   shasum -a 256 ferro-urlpattern-0.3.0.gem
 
