@@ -22,12 +22,18 @@ require "yaml"
 # (EXCEPTION_FILES). git's ignore rules reach the checks that ask git
 # about untracked files (IGNORE_FILES). A gem's entry in
 # tasks/ferro_gems.rb (GemList) and its gemspec line in Gemfile (Gemfile)
-# reach that gem's checks, as its folder does. A job of ci.yml that runs none of the gate's checks reaches
-# only the CI work it does (CI_JOBS). The documents, the tooling's tests,
-# and a workflow CI does not run reach only the checks every push runs
-# (REPOSITORY_ONLY). The rest of the tooling, the bundle, the pins, and the
-# rest of ci.yml are what every check runs on, so a change to any of them,
+# reach that gem's checks, as its folder does. The documents, the
+# tooling's tests, and a workflow CI does not run reach only the checks
+# every push runs (REPOSITORY_ONLY). The rest of the tooling, the bundle,
+# and the pins are what every check runs on, so a change to any of them,
 # or to a path no rule here names, runs every check.
+#
+# What only CI runs, ci.yml and its scripts (CI_SCRIPTS), the gate the
+# hook runs reads none of, but for the step of ci.yml whose packages it
+# brings on Linux (Workflow::HOOK_STEP). So a change there runs only the
+# checks every push runs, and CI's run every check (#ci_reason), but a
+# job of ci.yml that runs none of the gate's checks, which reaches only
+# the CI work it does (CI_JOBS).
 #
 # CI's run on trunk makes the same choice for each gem from that gem's own
 # base, the newest commit on which CI checked it and passed, and a
@@ -226,13 +232,12 @@ class Impact
   # The jobs of ci.yml that run none of the gate's checks, and that no job
   # which runs them needs, with the CI work a change to each reaches beyond
   # the checks every push runs: every gem's option sets (+option_sets+) or
-  # precompiled builds (+precompiled+). The gate job runs the checks, and on
-  # Linux the hook runs the gate through bin/linux-env, which brings the
-  # packages the gate job installs; choose_gems chooses what every job
-  # checks; and Cutter's version job names the versions the gate job's
-  # macOS build writes. So a change to any job not listed here, or to
-  # ci.yml outside its jobs, runs every check. TestGateAffected holds each
-  # listed job to that.
+  # precompiled builds (+precompiled+). The gate job runs the checks;
+  # choose_gems chooses what every job checks; and Cutter's version job
+  # names the versions the gate job's macOS build writes. So a change to
+  # any job not listed here, or to ci.yml outside its jobs, runs every
+  # check in CI (#ci_reason). TestGateAffected holds each listed job to
+  # that.
   CI_JOBS = {
     "options" => %w[option_sets],
     "precompiled" => %w[precompiled],
@@ -241,6 +246,11 @@ class Impact
     "rubygems" => [],
     "ci" => [],
   }.freeze
+
+  # The scripts that only ci.yml's jobs run, a change to which runs every
+  # check in CI and, in the hook, only those every push runs (#ci_reason).
+  # TestGateAffected fails when a file outside .github/ names one.
+  CI_SCRIPTS = %r{\A\.github/scripts/[^/]+\z}
 
   # The checks a change to each exception file at the root reaches, which
   # then run for every gem: those with a task that loads the file. A task
@@ -327,7 +337,7 @@ class Impact
   # gem's diff runs every check.
   def self.since(bases, gems:, head: "HEAD", chdir: Dir.pwd)
     parts = gems.group_by { |gem| bases[gem.short_name] }.map do |base, members|
-      part = base ? between(base, gems:, head:, chdir:) : new(paths: [], gems:, reason: "#{members.map(&:short_name).join(' and ')} had no base")
+      part = base ? between(base, gems:, head:, chdir:).in_ci : new(paths: [], gems:, reason: "#{members.map(&:short_name).join(' and ')} had no base")
       [part, members]
     end
     return parts.first.first if parts.all? { |part, _| part.full? }
@@ -365,6 +375,10 @@ class Impact
   # Why every check runs, or +nil+ when the gate selects gems.
   attr_reader :reason
 
+  # Why CI runs every check for a change the gate the hook runs leaves
+  # to it, a change to what only CI runs, or +nil+.
+  attr_reader :ci_reason
+
   # [paths] The changed paths, relative to the repository, as git names
   #   them.
   # [gems] Every gem, in the gate's order; each has a +short_name+, a
@@ -386,6 +400,7 @@ class Impact
     @precompiled = false
     @option_sets = false
     @signatures = false
+    @ci_reason = nil
     @reason = reason || paths.lazy.filter_map { |path| sort(path, texts[path]) }.first
     parts&.each { |part, members| absorb(part, members) }
   end
@@ -393,6 +408,12 @@ class Impact
   # Whether the gate runs every check.
   def full?
     !reason.nil?
+  end
+
+  # This Impact as CI's run takes it: one that runs every check, for
+  # #ci_reason, when it has one.
+  def in_ci
+    ci_reason ? self.class.new(paths:, gems: @all, base: @base, reason: ci_reason) : self
   end
 
   # Whether +check+ runs for every gem, and RuboCop on every file.
@@ -518,7 +539,8 @@ class Impact
     since = if @merged then " since each gem's base" elsif @base then " since #{@base[0, 12]}" else "" end
     checked = gems.empty? ? "no gem" : gems.map(&:short_name).join(" and ")
     whole = @whole.empty? ? "" : ", #{@whole.join(' and ')} for every gem"
-    "the checks of #{checked}#{whole}, and the repository's, for #{paths.size} file(s) changed#{since}"
+    ci = ci_reason ? "; CI runs every check, since #{ci_reason}" : ""
+    "the checks of #{checked}#{whole}, and the repository's, for #{paths.size} file(s) changed#{since}#{ci}"
   end
 
   # The checks the change runs for every gem, beyond those it selects.
@@ -595,6 +617,9 @@ class Impact
       nil
     elsif path == Lockfile::PATH
       sort_lockfile(texts)
+    elsif CI_SCRIPTS.match?(path)
+      @ci_reason ||= "#{path} changed, which CI's jobs run"
+      nil
     elsif REPOSITORY_ONLY.none? { |pattern| pattern.match?(path) }
       "#{path} changed, and it is in no gem's folder"
     end
@@ -660,13 +685,24 @@ class Impact
     nil
   end
 
-  # Sorts each job of ci.yml that changed by the CI work it reaches
-  # (CI_JOBS).
+  # Sorts a change to ci.yml: every check when it changes the step the
+  # hook reads (Workflow::HOOK_STEP), and otherwise each job that changed
+  # by the CI work it reaches (CI_JOBS).
   private def sort_workflow(texts)
-    before, after = texts
+    before, after = texts&.map { |text| text && Workflow.new(text) }
     return "#{Workflow::PATH} changed, and the push's diff gives no text to compare" unless before && after
+    return "#{Workflow::PATH} changed, and is no workflow YAML can read" unless before.readable? && after.readable?
+    return "#{Workflow::PATH} changes its step #{Workflow::HOOK_STEP}, whose packages the hook brings" unless before.hook_steps == after.hook_steps
 
-    jobs = Workflow.new(before).changed(Workflow.new(after))
+    @ci_reason ||= sort_jobs(before.changed(after))
+    nil
+  end
+
+  # Sorts each of +jobs+, the names of the jobs of ci.yml that changed, by
+  # the CI work it reaches (CI_JOBS), and answers why CI runs every check
+  # for them, or +nil+ if it does not; +nil+ among them stands for the
+  # rest of the file.
+  private def sort_jobs(jobs)
     return "#{Workflow::PATH} changed beyond its jobs" if jobs.include?(nil)
 
     jobs.each do |job|
@@ -881,6 +917,10 @@ class Impact
     # Where CI's workflow is, relative to the repository.
     PATH = ".github/workflows/ci.yml"
 
+    # The step whose packages the hook brings on Linux (LinuxEnv::STEP),
+    # the one part of the file the gate the hook runs reads.
+    HOOK_STEP = "Install display servers"
+
     # [text] The file's text.
     def initialize(text)
       @tree = begin
@@ -900,6 +940,17 @@ class Impact
       (rest == other.rest) ? changed : [*changed, nil]
     end
 
+    # Each step named HOOK_STEP, in the order of the jobs that hold it.
+    def hook_steps
+      jobs.values.flat_map { |job| (job.is_a?(Hash) && job["steps"].is_a?(Array)) ? job["steps"] : [] }
+        .select { |step| step.is_a?(Hash) && step["name"] == HOOK_STEP }
+    end
+
+    # Whether the text is a workflow with jobs.
+    def readable?
+      @tree.is_a?(Hash) && @tree["jobs"].is_a?(Hash)
+    end
+
     # Each job, by its name.
     protected def jobs
       @tree.fetch("jobs")
@@ -908,11 +959,6 @@ class Impact
     # The file without its jobs.
     protected def rest
       @tree.except("jobs")
-    end
-
-    # Whether the text is a workflow with jobs.
-    protected def readable?
-      @tree.is_a?(Hash) && @tree["jobs"].is_a?(Hash)
     end
   end
 

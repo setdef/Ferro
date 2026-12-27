@@ -281,7 +281,6 @@ class TestImpact < Minitest::Test
       .githooks/pre-push
       .github/workflows/ci.yml
       .github/workflows/new.yml
-      .github/scripts/windows-ruby-env.sh
       test/.rubocop.yml
       bin/setup
       .rubocop.yml
@@ -524,7 +523,9 @@ class TestImpact < Minitest::Test
 
   # A job of ci.yml that runs none of the gate's checks (Impact::CI_JOBS)
   # reaches only the CI work it does; any other job, and the rest of the
-  # file, is what every check runs on.
+  # file, is what every check runs on in CI. The hook's gate reads none of
+  # them, so there they run only the checks every push runs, and CI every
+  # check (Impact#ci_reason).
   def test_a_change_to_a_ci_job_reaches_the_work_that_job_does
     jobs = %w[gate choose_gems options precompiled release].to_h { |name| [name, { "runs-on" => "ubuntu", "steps" => [{ "run" => name }] }] }
     workflow = -> (changes = {}, on = "push") { YAML.dump("name" => "CI", "on" => on, "jobs" => jobs.merge(changes)) }
@@ -543,12 +544,45 @@ class TestImpact < Minitest::Test
     assert_equal GEMS, edited.call("precompiled").precompiled_gems
     assert_empty edited.call("precompiled").option_set_gems
     assert_equal Impact::WHOLE, changed.call("# a comment\n#{before}").tasks
-    assert_includes edited.call("gate").reason, "gate"
-    assert_includes edited.call("choose_gems").reason, "choose_gems"
-    assert_includes edited.call("new").reason, "new"
-    assert_predicate changed.call(workflow.call({}, "pull_request")), :full?
+    assert_nil edited.call("release").ci_reason
+    { "gate" => "gate", "choose_gems" => "choose_gems", "new" => "new" }.merge("beyond its jobs" => nil).each do |says, name|
+      result = name ? edited.call(name) : changed.call(workflow.call({}, "pull_request"))
+
+      refute_predicate result, :full?, result.reason
+      assert_equal Impact::WHOLE, result.tasks
+      assert_includes result.ci_reason, says
+      assert_includes result.description, "CI runs every check, since #{result.ci_reason}"
+    end
     assert_predicate changed.call("jobs: ["), :full?
     assert_predicate impact(".github/workflows/ci.yml", texts: { ".github/workflows/ci.yml" => [nil, before] }), :full?
+  end
+
+  # On Linux the hook brings the packages one step of ci.yml installs
+  # (LinuxEnv), so a change to that step reaches every check.
+  def test_a_change_to_the_step_that_names_the_linux_packages_runs_every_check
+    workflow = lambda do |packages, name = Impact::Workflow::HOOK_STEP|
+      step = { "name" => name, "run" => "sudo apt-get install -y #{packages}" }
+      YAML.dump("on" => "push", "jobs" => { "gate" => { "runs-on" => "ubuntu", "steps" => [step] } })
+    end
+    changed = -> (after) { impact(".github/workflows/ci.yml", texts: { ".github/workflows/ci.yml" => [workflow.call("xvfb"), after] }) }
+
+    [workflow.call("xvfb dunst"), workflow.call("xvfb", "Install the packages")].each do |after|
+      result = changed.call(after)
+
+      assert_predicate result, :full?
+      assert_includes result.reason, Impact::Workflow::HOOK_STEP
+    end
+    assert_includes changed.call(workflow.call("xvfb").sub("ubuntu", "ubuntu-24.04")).ci_reason, "gate"
+  end
+
+  # The scripts in .github/scripts/ run only in CI's jobs.
+  def test_a_script_only_ci_runs_runs_every_check_in_ci_alone
+    result = impact(".github/scripts/manylinux-gem.sh")
+
+    refute_predicate result, :full?, result.reason
+    assert_equal Impact::WHOLE, result.tasks
+    assert_includes result.ci_reason, ".github/scripts/manylinux-gem.sh"
+    assert_predicate impact(".github/other/manylinux-gem.sh"), :full?
   end
 
   def test_a_lockfile_with_no_change_runs_only_the_repository_s_checks
@@ -964,6 +998,26 @@ class TestImpact < Minitest::Test
 
       assert_empty result.gems
       assert_equal GEMS, result.precompiled_gems
+    end
+
+    # A change to what only CI runs runs every check in CI, where the
+    # push's diff runs only those every push runs.
+    def test_since_a_change_only_ci_runs_checks_every_gem
+      workflow = -> (run) { YAML.dump("on" => "push", "jobs" => { "gate" => { "runs-on" => "ubuntu", "steps" => [{ "run" => run }] } }) }
+      base = commit(".github/workflows/ci.yml" => workflow.call("one"))
+      second = commit(".github/workflows/ci.yml" => workflow.call("two"))
+      commit("gems/url/lib/a.rb" => "two")
+
+      refute_predicate between(base), :full?
+      result = Impact.since({ "url" => base, "idna" => base, "arboard" => second }, gems: GEMS, chdir: @repo)
+
+      refute_predicate result, :full?
+      assert_equal %w[url idna], result.gems.map(&:short_name)
+      assert result.whole?("rubocop")
+      full = Impact.since({ "url" => base, "idna" => base, "arboard" => base }, gems: GEMS, chdir: @repo)
+
+      assert_predicate full, :full?
+      assert_includes full.reason, "gate"
     end
 
     def test_since_a_gem_with_no_base_gets_every_check

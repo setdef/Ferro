@@ -682,6 +682,29 @@ class TestGateAffected < Minitest::Test
     end
   end
 
+  # A script in Impact::CI_SCRIPTS runs only in CI: outside .github/, no
+  # file contains its name on a line that is not a comment, so the hook
+  # and its checks never run it.
+  def test_each_script_impact_leaves_to_ci_is_named_only_in_ci_s_files
+    scripts = Tracked.files(ROOT, ".github/**").select { |path| Impact::CI_SCRIPTS.match?(path) }
+    refute_empty scripts
+
+    scripts.each do |script|
+      named = Tracked.files(ROOT, "**").reject { |path| path.start_with?(".github/") || repository_only?(path) }.select do |path|
+        full = File.join(ROOT, path)
+        File.file?(full) && File.binread(full).each_line.any? { |line| !line.lstrip.start_with?("#") && line.include?(File.basename(script)) }
+      end
+
+      assert_empty named, "these files contain #{script}'s name outside a comment, though Impact::CI_SCRIPTS leaves it to CI"
+    end
+  end
+
+  # The step of ci.yml whose packages the hook brings on Linux is the one
+  # Impact runs every check for.
+  def test_impact_watches_the_step_the_hook_reads
+    assert_equal LinuxEnv::STEP, Impact::Workflow::HOOK_STEP
+  end
+
   # A change to a job of ci.yml that Impact::CI_JOBS lists can't change a
   # check's result: the job runs no rake task but those of the work its
   # entry names, it holds no step the hook reads (LinuxEnv::STEP), and no
