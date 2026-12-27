@@ -497,6 +497,35 @@ release whose push failed and whose `rubygems` job nobody ran again. A
 release of another gem that requires that version can't be installed from
 there until then.
 
+The `rubygems` job runs in the repository's GitHub environment
+`rubygems`, to limit which runs may push. For a gem's trusted publisher,
+RubyGems.org matches this repository and Cutter's `rubygems.yml`, not the
+branch or tag. With no environment, any workflow here that calls
+`rubygems.yml` could push the gem, from any branch or tag (Cutter's
+`docs/explanation/security.md`, "RubyGems.org"). The environment and its
+rules are repository settings, which no file here holds. GitHub lets a run
+use the environment only when the run is for one of these:
+
+- `trunk`, whose runs release the gems;
+- `**/release/*`, a release branch, such as `ferro-url/release/1.0`;
+- `**/v[0-9]*`, a version tag, such as `ferro-url/v1.0.0`.
+
+GitHub matches each pattern by Ruby's `File.fnmatch` against the branch or
+tag, and `*` stops at a `/`, so `**/` is there to match the gem's name at
+the start. The environment has no required reviewer and no wait timer,
+since either one would hold every run of the job.
+
+RubyGems.org refuses a job outside the environment only when the gem's
+trusted publisher has the environment's name. `cutter connect rubygems`
+adds a publisher with the `environment` input of the job in the clone you
+run it in. While a gem also has a publisher with no environment,
+RubyGems.org takes a job outside the environment. `cutter` never deletes a
+publisher, so delete that one on the gem's page on RubyGems.org.
+
+Whoever may push to `trunk` or a release branch, or push a version tag,
+can still push a gem, since a run takes its workflow from the commit it
+runs for.
+
 ### A gem another gem requires at its exact version
 
 The gate checks a gem against the files in the working tree of each gem

@@ -1307,8 +1307,10 @@ jobs:
   # is stored (Cutter's docs/how-to/push-gems.md). RubyGems.org gives this
   # job a key only for a gem that the maintainer has set up there with
   # cutter connect rubygems. For any other gem the job files an issue and
-  # passes. !cancelled() keeps GitHub from skipping it below a skipped or
-  # failed job, so the release job's published output alone decides.
+  # passes. The job runs in the repository's rubygems environment
+  # (docs/contributors/design/repository.md, "Publishing to RubyGems.org").
+  # !cancelled() keeps GitHub from skipping it below a skipped or failed job,
+  # so the release job's published output alone decides.
   rubygems:
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
@@ -1319,6 +1321,7 @@ jobs:
       issues: write
     with:
       releases: ${{ needs.release.outputs.releases }}
+      environment: rubygems
 
   # The run's outcome in one check run, the one the README's badge reads
   # (docs/contributors/design/gate.md, "The README's CI badge"): it fails

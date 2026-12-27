@@ -53,15 +53,15 @@ class TestCiRelease < Minitest::Test
 
   # Cutter's rubygems.yml pushes the gems of each release to RubyGems.org
   # with trusted publishing, from a job that needs the release job and alone
-  # may ask GitHub for the job's ID token (Cutter's
-  # docs/how-to/push-gems.md).
+  # may ask GitHub for the job's ID token, in the rubygems environment, whose
+  # rules decide which runs may push (Cutter's docs/how-to/push-gems.md).
   def test_the_rubygems_job_publishes_what_the_release_job_released
     rubygems = @jobs.fetch("rubygems")
 
     assert_equal @release.fetch("uses").sub("/release.yml@", "/rubygems.yml@"), rubygems.fetch("uses")
     assert_equal "release", rubygems.fetch("needs")
     assert_equal "${{ !cancelled() && needs.release.outputs.published == 'true' }}", rubygems.fetch("if")
-    assert_equal({ "releases" => "${{ needs.release.outputs.releases }}" }, rubygems.fetch("with"))
+    assert_equal({ "releases" => "${{ needs.release.outputs.releases }}", "environment" => "rubygems" }, rubygems.fetch("with"))
     assert_equal({ "contents" => "read", "id-token" => "write", "issues" => "write" }, rubygems.fetch("permissions"))
   end
 
