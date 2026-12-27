@@ -26,6 +26,20 @@ The hook runs setup on every push, about a second when nothing is
 missing. Skipping it when a stamp of the lockfiles says nothing changed
 would save that second, at the risk of a stamp that is wrong.
 
+## Cargo by hand
+
+Run `bin/setup` in a clone before you run Cargo in a gem's folder. Git
+holds neither the patched crates under a gem's `vendor/` nor the copies of
+other gems' library crates ([`repository.md`](repository.md), "A crate
+patched in `vendor/`"), and `bin/setup` writes both. A copy stays as
+`rake crates` last wrote it, so run `mise x -- bundle exec rake crates`
+again after you pull, or after you change a patch or a library crate.
+
+Start Cargo as the gate does, so that it gets the pinned toolchain and,
+where the system needs them, the build tools. In a gem's folder, that is
+`mise x -- cargo` on macOS, `mise x -- ../../bin/linux-env cargo` on
+Linux, and `mise x -- ruby ../../bin/windows-env cargo` on Windows.
+
 ## Linux packages without root
 
 The gems compile through bindgen, and their tests drive Xvfb, xdotool,

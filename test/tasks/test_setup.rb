@@ -20,6 +20,7 @@ class TestSetup < Minitest::Test
   REUSE = "reuse[charset-normalizer]==6.2.0"
   LIBCLANG = "libclang==18.1.1"
   MARKER = "# ferro pre-push stub, written by bin/setup"
+  CRATES = "mise x -- bin/linux-env bundle exec rake crates"
 
   # The variables a git hook passes on, which would point the git commands
   # here at the repository whose hook runs these tests.
@@ -180,6 +181,7 @@ class TestSetup < Minitest::Test
       "mise x -- python -m pip install --quiet #{REUSE}",
       "mise x -- bin/linux-env bundle check",
       "mise x -- bin/linux-env bundle install",
+      CRATES,
       "mise x -- pre-commit install",
     ], calls
   end
@@ -199,6 +201,7 @@ class TestSetup < Minitest::Test
       "mise x -- bundle config set --local frozen true",
       "mise x -- bin/linux-env bundle check",
       "mise x -- bin/linux-env bundle install",
+      CRATES,
     ], calls
   end
 
@@ -223,7 +226,7 @@ class TestSetup < Minitest::Test
     assert_equal 0, status, @err.string
     refute_path_exists File.join(@repo, "vendor/bundle")
     assert_includes printed, "rm -rf vendor/bundle"
-    assert_equal "mise x -- bin/linux-env bundle install", calls.last
+    assert_equal ["mise x -- bin/linux-env bundle install", CRATES], calls.last(2)
   end
 
   # A bundle Bundler starts from is the runner's from its last run, and
@@ -358,6 +361,35 @@ class TestSetup < Minitest::Test
     assert_includes calls, "mise x -- python -m pip install --quiet #{REUSE}"
   end
 
+  # git holds only some of the crates a gem's Cargo.toml takes, so cargo run
+  # by hand finds the rest only once rake crates has written them.
+  def test_for_a_person_it_prints_the_crates_it_wrote
+    recorder.answer(CRATES, output: "Wrote gems/tao/vendor/magnus_tao\n")
+
+    status = run_setup
+
+    assert_equal 0, status, @err.string
+    assert_includes printed, CRATES
+    assert_includes @out.string, "Wrote gems/tao/vendor/magnus_tao\n"
+  end
+
+  def test_for_a_person_whose_crates_are_written_it_prints_nothing_of_them
+    run_setup
+
+    refute_includes printed, CRATES
+  end
+
+  def test_crates_it_cannot_write_stop_it_with_what_rake_printed
+    recorder.answer(CRATES, output: "rake aborted!\n", status: 1)
+
+    status = run_setup
+
+    assert_equal 1, status
+    assert_includes @out.string, "rake aborted!\n"
+    assert_includes @err.string, "setup: #{CRATES} failed with status 1"
+    refute_includes calls, "mise x -- pre-commit install"
+  end
+
   # A failure stops it there, with the command, its status, and whatever
   # the command printed, which a command it streams has printed already.
   def test_a_failing_command_stops_it_with_the_command_and_its_status
@@ -417,6 +449,7 @@ class TestSetup < Minitest::Test
       "mise x -- ruby bin/clang-headers",
       "mise x -- ruby bin/windows-env bundle check",
       "mise x -- ruby bin/windows-env bundle install",
+      "mise x -- ruby bin/windows-env bundle exec rake crates",
     ], calls
   end
 
@@ -452,6 +485,7 @@ class TestSetup < Minitest::Test
       "mise x -- bundle config set --local frozen true",
       "mise x -- ruby bin/windows-env bundle check",
       "mise x -- ruby bin/windows-env bundle install",
+      "mise x -- ruby bin/windows-env bundle exec rake crates",
     ], calls
   end
 

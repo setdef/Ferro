@@ -28,7 +28,9 @@ require_relative "../vendor/patched_crates"
 #
 # With --gate it installs only what the gate needs, and leaves the git
 # hooks alone. .githooks/pre-push runs it so before every
-# push, so a fresh checkout needs nothing run first.
+# push, so a fresh checkout needs nothing run first. Without --gate it
+# also writes the crates that the gems' Cargo.toml files take and git does
+# not hold, for cargo run by hand.
 #
 # A CI runner (CI=true) installs the bundle as ci.yml does, and runs
 # nothing for a person's commits.
@@ -183,7 +185,7 @@ class Setup
     fetch_tags
     check_out_submodules
     install_bundle
-    install_hooks unless gate
+    set_up_a_clone unless gate
     0
   rescue Failure => e
     @err.puts "setup: #{e.message}"
@@ -379,10 +381,15 @@ class Setup
   # bin/windows-env sets.
   private def install_bundle
     configure_ci_bundle if ci?
-    through = windows? ? ["ruby", "bin/windows-env"] : ["bin/linux-env"]
     return if probe_status("mise", "x", "--", *through, "bundle", "check").zero?
 
     mise(*through, "bundle", "install")
+  end
+
+  # What runs a command with the system's build tools: the variables a
+  # Windows build needs, or the packages Linux lacks.
+  private def through
+    windows? ? ["ruby", "bin/windows-env"] : ["bin/linux-env"]
   end
 
   private def configure_ci_bundle
@@ -412,6 +419,25 @@ class Setup
   end
 
   # The rest is for a clone a person works in, not for the gate.
+  private def set_up_a_clone
+    write_crates
+    install_hooks
+  end
+
+  # The crates a gem's Cargo.toml takes that git does not hold, so that
+  # cargo run by hand in a gem's folder finds them. The gate's tasks write
+  # those they need themselves. rake says each folder it writes, and nothing
+  # when they are all up to date.
+  private def write_crates
+    argv = ["mise", "x", "--", *through, "bundle", "exec", "rake", "crates"]
+    result = @runner.capture(*argv, chdir: @root)
+    return if result.success? && result.output.empty?
+
+    @out.puts "+ #{display(argv)}"
+    @out.puts result.output
+    raise Failure.new("#{display(argv)} failed with status #{result.status}", result.status) unless result.success?
+  end
+
   private def install_hooks
     install_pre_push_stub
     # Where core.hooksPath is set, git runs the hooks in that folder and
