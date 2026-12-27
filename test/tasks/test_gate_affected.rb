@@ -553,24 +553,52 @@ class TestGateAffected < Minitest::Test
 
   # A change to a gem's tests or documents (Impact::OWN_FILES) checks the
   # gem alone: no Ruby file outside the gem's folder loads a file in its
-  # test/ or docs/, no gem packages either folder, so no other gem's
-  # packaging check builds them, and the gem's README and CHANGELOG, which
-  # its package holds, are read only through that package, which the gem's
-  # own packaging check builds as well.
+  # test/ or docs/, no other gem's Ruby names one of them, its README, or
+  # its CHANGELOG as a path (Loads), no gem packages either folder, so no
+  # other gem's packaging check builds them, and the gem's README and
+  # CHANGELOG, which its package holds, are otherwise read only through that
+  # package, which the gem's own packaging check builds as well.
   def test_only_a_gem_s_own_checks_read_its_tests_and_documents
     loads = Loads.new(ROOT)
     own = Impact::OWN_FILES.map(&:source)
 
     assert_equal ['\Adocs/', '\Atest/', '\AREADME\.rdoc\z', '\ACHANGELOG\.md\z'], own
     FERRO_GEMS.each do |gem|
-      %w[test docs].each do |folder|
-        readers = loads.into("#{gem.dir}/#{folder}/").reject { |path| path.start_with?("#{gem.dir}/") }
+      %w[test/ docs/ README.rdoc CHANGELOG.md].each do |file|
+        readers = loads.into("#{gem.dir}/#{file}").reject { |path| path.start_with?("#{gem.dir}/") }
 
-        assert_empty readers, "these files load #{gem.dir}/#{folder}/, which Impact::OWN_FILES holds to #{gem.name}'s checks"
+        assert_empty readers, "these files read #{gem.dir}/#{file}, which Impact::OWN_FILES holds to #{gem.name}'s checks"
+      end
+      %w[test docs].each do |folder|
         refute_includes gem.packaged, folder, "#{gem.name} packages #{folder}/, which Impact::OWN_FILES holds to its checks"
       end
       assert_includes gem.packaged, "README.rdoc", gem.name
       assert_includes gem.packaged, "CHANGELOG.md", gem.name
+    end
+  end
+
+  # Loads finds another gem's document in each way a gem's test would name
+  # it: whole in one string, or in the parts File.join takes.
+  def test_a_gem_s_read_of_another_gem_s_document_is_found
+    reads = [
+      %(File.read(File.join(ROOT, "..", "a", "README.rdoc"))),
+      %(File.read(File.expand_path("../../a/README.rdoc", __dir__))),
+      %(Dir[File.join(ROOT, "../a/docs")]),
+      %(File.read("gems/a/CHANGELOG.md")),
+    ]
+    reads.each do |read|
+      Dir.mktmpdir do |dir|
+        files = { "gems/a/README.rdoc" => "", "gems/a/CHANGELOG.md" => "", "gems/a/docs/x.md" => "", "gems/b/test/test_b.rb" => "#{read}\n" }
+        files.each do |path, text|
+          FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+          File.write(File.join(dir, path), text)
+        end
+        [%w[init -q], %w[add -A]].each { |args| assert system("git", "-C", dir, *args) }
+
+        found = %w[README.rdoc CHANGELOG.md docs/].flat_map { |own| Loads.new(dir).into("gems/a/#{own}") }
+
+        assert_equal ["gems/b/test/test_b.rb"], found.uniq, read
+      end
     end
   end
 
@@ -788,9 +816,12 @@ class TestGateAffected < Minitest::Test
 
   # The files each Ruby file git tracks loads by a string: a
   # require_relative from the file's folder, and a require or load from the
-  # repository's root, which each gem's tests have on their load path. A
-  # gem's vendor folder contains a crate's files, which no check runs as
-  # Ruby.
+  # repository's root, which each gem's tests have on their load path. For a
+  # gem's file, also the files under gems/ that it names as a path, whether
+  # it reads them or not (PathStrings), so that a test that reads another
+  # gem's document with File.read counts. A path built from a variable or a
+  # constant that holds the other gem's folder is not found. A gem's vendor
+  # folder contains a crate's files, which no check runs as Ruby.
   class Loads
     # [root] The repository.
     def initialize(root)
@@ -798,12 +829,14 @@ class TestGateAffected < Minitest::Test
       ruby = Tracked.files(root, "**/*.rb", "**/*.rake", "**/*.gemspec", "Rakefile", "Steepfile", "bin/*")
       @loads = ruby.reject { |path| path.match?(%r{\Agems/[^/]+/vendor/}) }.to_h do |path|
         text = File.read(File.join(root, path))
-        [path, text.scan(/^[^#\n]*\b(require_relative|require|load)\b\s*\(?\s*["']([^"'#]+)["']/).map { |call, name| resolve(path, call, name) }]
+        loaded = text.scan(/^[^#\n]*\b(require_relative|require|load)\b\s*\(?\s*["']([^"'#]+)["']/).map { |call, name| resolve(path, call, name) }
+        [path, loaded + named(path, text)]
       end
     end
 
-    # The files outside +folder+, relative to the repository, that load a
-    # file in it.
+    # The files outside +folder+, relative to the repository, that load or
+    # name a file in it, or name +folder+ itself, a file or a folder that
+    # ends in a slash.
     def into(folder)
       @loads.reject { |path, _| path.start_with?(folder) }.select { |_, loaded| loaded.any? { |name| name.start_with?(folder) } }.keys
     end
@@ -811,6 +844,51 @@ class TestGateAffected < Minitest::Test
     private def resolve(path, call, name)
       base = (call == "require_relative") ? File.dirname(File.join(@root, path)) : @root
       File.expand_path(name, base).delete_prefix("#{@root}/")
+    end
+
+    # What a gem's file +path+ names under gems/, resolved from its folder,
+    # its gem's, and the repository's, a folder with a slash after it.
+    private def named(path, text)
+      gem = path[%r{\Agems/[^/]+}]
+      return [] unless gem
+
+      strings = PathStrings.new.tap { |visitor| Prism.parse(text).value.accept(visitor) }.strings
+      bases = [File.dirname(path), gem, "."].map { |base| File.expand_path(base, @root) }
+      strings.product(bases).filter_map do |string, base|
+        full = File.expand_path(string, base)
+        name = full.delete_prefix("#{@root}/")
+        (File.directory?(full) ? "#{name}/" : name) if name.start_with?("gems/") && File.exist?(full)
+      end
+    end
+  end
+
+  # The strings in a Ruby file that can be a relative path: each string
+  # literal, and for each File.join the literals among its arguments, joined.
+  class PathStrings < Prism::Visitor
+    # What a relative path in this repository is spelled with.
+    PATH = %r{\A[\w.\-/]+\z}
+
+    attr_reader :strings
+
+    def initialize
+      super
+      @strings = []
+    end
+
+    def visit_string_node(node)
+      add(node.unescaped)
+      super
+    end
+
+    def visit_call_node(node)
+      if node.name == :join && node.receiver&.slice == "File"
+        add(node.arguments&.arguments.to_a.grep(Prism::StringNode).map(&:unescaped).join("/"))
+      end
+      super
+    end
+
+    private def add(string)
+      @strings << string if string.valid_encoding? && !string.empty? && string.match?(PATH)
     end
   end
 
