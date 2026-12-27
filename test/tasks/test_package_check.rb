@@ -573,6 +573,37 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "reuse"
   end
 
+  # A lint can fail and then pass on the next run (#583), so the failure
+  # gives what the failed run printed. The stand-in for REUSE fails once.
+  def test_a_failing_lint_is_reported_from_the_run_that_failed
+    write("lint.rb", <<~RUBY)
+      ran = File.join(__dir__, "ran")
+      exit if File.exist?(ran)
+
+      File.write(ran, "")
+      warn "Could not read lib/fixture.rb"
+      puts '{"non_compliant": {"read_errors": ["lib/fixture.rb"], "unused_licenses": []}}'
+      exit 1
+    RUBY
+
+    error = assert_raises(PackageCheck::Failure) do
+      PackageCheck.verify_licensing("fixture", @root, reuse: [Gem.ruby, File.join(@root, "lint.rb")])
+    end
+
+    assert_includes error.message, "fixture: reuse lint failed in the package (pid "
+    assert_includes error.message, " exit 1):\nCould not read lib/fixture.rb\n  read_errors: lib/fixture.rb"
+  end
+
+  def test_a_lint_that_prints_no_report_is_reported_as_it_printed
+    write("lint.rb", %(puts "no report"\nwarn "Traceback"\nexit 1\n))
+
+    error = assert_raises(PackageCheck::Failure) do
+      PackageCheck.verify_licensing("fixture", @root, unused_texts: true, reuse: [Gem.ruby, File.join(@root, "lint.rb")])
+    end
+
+    assert_includes error.message, "Traceback\nno report"
+  end
+
   # REUSE needs a file named for the license, and what it says doesn't
   # matter to these tests.
   private def license_file(license)

@@ -513,16 +513,17 @@ class PackageCheck
   # the files, and calls such a text unused): a precompiled gem carries the
   # text of each license a crate its extension links is under, and that
   # crate's license is not the gem's to judge (PlatformGem).
-  def self.verify_licensing(name, dir, unused_texts: false)
-    report, _, status = Open3.capture3("reuse", "--root", dir, "lint", "--json", chdir: dir)
-    parsed = JSON.parse(report) if status.success? || unused_texts
-    compliant = status.success? || (unused_texts && only_unused_texts?(parsed))
+  #
+  # A failure gives what that run of the lint said, never a second run's,
+  # since a lint can fail and then pass (#583). +reuse+ is the command that
+  # starts the REUSE tool.
+  def self.verify_licensing(name, dir, unused_texts: false, reuse: ["reuse"])
+    report, errors, status = Open3.capture3(*reuse, "--root", dir, "lint", "--json", chdir: dir)
+    compliant = status.success? || (unused_texts && only_unused_texts?(report))
     unless compliant
-      # The plain report says what is wrong more readably than the JSON.
-      plain, errors, = Open3.capture3("reuse", "--root", dir, "lint", chdir: dir)
-      raise Failure, "#{name}: reuse lint failed in the package:\n#{[plain, errors].reject(&:empty?).join("\n")}"
+      raise Failure, "#{name}: reuse lint failed in the package (#{status}):\n#{lint_findings(report, errors)}"
     end
-    copyleft = copyleft_files(parsed)
+    copyleft = copyleft_files(JSON.parse(report))
     return if copyleft.empty?
 
     raise Failure, "#{name} ships files under a share-alike or copyleft license, which a permissively licensed " \
@@ -532,9 +533,23 @@ class PackageCheck
   # Whether the lint in +report+ found nothing wrong but license texts
   # that no file names.
   def self.only_unused_texts?(report)
-    report.fetch("non_compliant").except("unused_licenses").values.all?(&:empty?)
+    JSON.parse(report).fetch("non_compliant").except("unused_licenses").values.all?(&:empty?)
+  rescue JSON::ParserError
+    false
   end
   private_class_method :only_unused_texts?
+
+  # What a failed <tt>reuse lint --json</tt> said: what it printed on
+  # standard error, then each finding of its +report+, or all it printed
+  # when that is no report, as from a lint that crashed.
+  def self.lint_findings(report, errors)
+    found = JSON.parse(report).fetch("non_compliant")
+      .flat_map { |kind, items| items.map { |item| "  #{kind}: #{item}" } }
+    [errors.chomp, *found].reject(&:empty?).join("\n")
+  rescue JSON::ParserError
+    [errors, report].reject(&:empty?).join
+  end
+  private_class_method :lint_findings
 
   # The licenses that bind whoever receives a file to share what they make
   # from it alike: share-alike Creative Commons, and the GNU, Mozilla,
