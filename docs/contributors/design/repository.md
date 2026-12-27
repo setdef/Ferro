@@ -144,7 +144,7 @@ settings declare each such line under the dependent's package, and a
 test fails when two tags appear in the README.
 
 The tooling follows the dependency: a `FerroGem` names the gems it
-`needs`, a change to a needed gem checks the gems that need it, the needed
+`needs`, a change to a needed gem's code checks the gems that need it, the needed
 gem compiles first, RBS and Steep read its signatures with the gem's own,
 which can name its types, and the packaging check builds the two together
 ([`gate.md`](gate.md), "What a push can affect"). A gem takes a dependency

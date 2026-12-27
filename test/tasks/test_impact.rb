@@ -117,6 +117,37 @@ class TestImpact < Minitest::Test
     assert_equal %w[idna], Impact.new(paths: ["gems/idna/lib/ferro/idna.rb"], gems: PATTERN_GEMS).gems.map(&:short_name)
   end
 
+  # A gem's documents and tests are read by its own checks alone
+  # (Impact::OWN_FILES), so a change to them in a needed gem checks that gem
+  # and not the gems that need it, whose checks read its code.
+  def test_a_needed_gem_s_documents_and_tests_check_that_gem_alone
+    own = %w[gems/url/docs/contributors/design.md gems/url/test/test_url.rb gems/url/README.rdoc gems/url/CHANGELOG.md]
+    own.each do |path|
+      assert_equal %w[url], Impact.new(paths: [path], gems: PATTERN_GEMS).gems.map(&:short_name), path
+    end
+    code = %w[
+      gems/url/lib/ferro/url.rb
+      gems/url/sig/url.rbs
+      gems/url/ext/ferro_url/needs.yml
+      gems/url/ferro-url.gemspec
+      gems/url/Cargo.lock
+      gems/url/LICENSES/MIT.txt
+      gems/url/test.rb
+      gems/url/docs.md
+]
+    code.each do |path|
+      assert_equal %w[url urlpattern], Impact.new(paths: [path], gems: PATTERN_GEMS).gems.map(&:short_name), path
+    end
+  end
+
+  # CI's run merges each base's Impact, whose gems already hold the gems
+  # that need a changed gem, so the merge adds none.
+  def test_a_merged_impact_checks_no_dependent_its_parts_left_out
+    part = Impact.new(paths: ["gems/url/README.rdoc"], gems: PATTERN_GEMS)
+
+    assert_equal %w[url], Impact.new(paths: [], gems: PATTERN_GEMS, parts: [[part, PATTERN_GEMS]]).gems.map(&:short_name)
+  end
+
   def test_changes_in_two_gems_select_both_in_the_gates_order
     assert_equal %w[url arboard], selected("gems/arboard/CHANGELOG.md", "gems/url/Cargo.lock")
   end

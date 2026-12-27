@@ -6,6 +6,7 @@ require "json"
 require "open3"
 require "prism"
 require "rbconfig"
+require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/impact"
 
 # Tests the tasks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect") against the real
@@ -533,6 +534,29 @@ class TestGateAffected < Minitest::Test
   def test_only_the_tooling_s_tests_load_a_file_in_their_folder
     assert_equal %w[tooling tooling:macos], answers.fetch("tooling_folder_tasks")
     assert_empty Loads.new(ROOT).into("test/"), "these files load a tooling test, which Impact::REPOSITORY_ONLY leaves out"
+  end
+
+  # A change to a gem's tests or documents (Impact::OWN_FILES) checks the
+  # gem alone: no Ruby file outside the gem's folder loads a file in its
+  # test/ or docs/, no gem packages either folder, so no other gem's
+  # packaging check builds them, and the gem's README and CHANGELOG, which
+  # its package holds, are read only through that package, which the gem's
+  # own packaging check builds as well.
+  def test_only_a_gem_s_own_checks_read_its_tests_and_documents
+    loads = Loads.new(ROOT)
+    own = Impact::OWN_FILES.map(&:source)
+
+    assert_equal ['\Adocs/', '\Atest/', '\AREADME\.rdoc\z', '\ACHANGELOG\.md\z'], own
+    FERRO_GEMS.each do |gem|
+      %w[test docs].each do |folder|
+        readers = loads.into("#{gem.dir}/#{folder}/").reject { |path| path.start_with?("#{gem.dir}/") }
+
+        assert_empty readers, "these files load #{gem.dir}/#{folder}/, which Impact::OWN_FILES holds to #{gem.name}'s checks"
+        refute_includes gem.packaged, folder, "#{gem.name} packages #{folder}/, which Impact::OWN_FILES holds to its checks"
+      end
+      assert_includes gem.packaged, "README.rdoc", gem.name
+      assert_includes gem.packaged, "CHANGELOG.md", gem.name
+    end
   end
 
   # A change to a workflow Impact::REPOSITORY_ONLY lists reaches only the

@@ -89,6 +89,23 @@ class Impact
     %r{\A\.github/workflows/crate-watch\.yml\z},
   ].freeze
 
+  # The files of a gem, relative to its folder, that only the gem's own
+  # checks read, so a change to one checks the gem and not the gems that
+  # need it (FerroGem#needs): its documents and its tests. The checks of a
+  # gem that needs it read its code: its compile builds the gem's library
+  # crates, ext/, vendor/, and Cargo files; RBS and Steep read its sig/; its
+  # tests load its lib/; and its packaging check builds the gem's package
+  # too, from what the gemspec packages. That package holds README.rdoc and
+  # CHANGELOG.md, which the packaging check reads for that gem as the gem's
+  # own packaging check does, so a fault there fails the gem's own check.
+  # TestGateAffected holds the tests and documents to that.
+  OWN_FILES = [
+    %r{\Adocs/},
+    %r{\Atest/},
+    /\AREADME\.rdoc\z/,
+    /\ACHANGELOG\.md\z/,
+  ].freeze
+
   # The checks a change to each file in tasks/ reaches, which then run for
   # every gem: those whose tasks are defined in the file, or call code
   # defined there. The checks every push runs whole are left out.
@@ -317,6 +334,7 @@ class Impact
     @base = base
     @merged = !parts.nil?
     @selected = []
+    @own = []
     @whole = []
     @precompiled = false
     @reason = reason || paths.lazy.filter_map { |path| sort(path, lockfiles) }.first
@@ -334,10 +352,11 @@ class Impact
   end
 
   # The gems whose own files, or own line in Gemfile.lock, the change
-  # touches, in the gate's order; the gate runs every check for each.
+  # touches, and those that need a gem whose code it touches, in the
+  # gate's order; the gate runs every check for each.
   def gems
     chosen = @selected.map(&:short_name)
-    @all.select { |gem| @selected.include?(gem) || gem.needs.intersect?(chosen) }
+    @all.select { |gem| @selected.include?(gem) || @own.include?(gem) || gem.needs.intersect?(chosen) }
   end
 
   # The gems whose folders the change touches, in the gate's order,
@@ -449,6 +468,10 @@ class Impact
   # The checks the change runs for every gem, beyond those it selects.
   protected attr_reader :whole
 
+  # The gems whose code the change touches: their files beyond OWN_FILES,
+  # or their line in Gemfile.lock.
+  protected attr_reader :selected
+
   # Whether a file only CI's precompiled builds load changed.
   protected def precompiled?
     @precompiled
@@ -464,7 +487,8 @@ class Impact
       @selected |= members
       @whole |= %w[rubocop]
     else
-      @selected |= part.gems & members
+      @selected |= part.selected & members
+      @own |= part.gems & members
       @whole |= part.whole
       @precompiled ||= part.precompiled?
     end
@@ -477,7 +501,8 @@ class Impact
     if gem
       return "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
 
-      @selected << gem
+      own = OWN_FILES.any? { |pattern| pattern.match?(path.delete_prefix("#{gem.dir}/")) }
+      (own ? @own : @selected) << gem
       nil
     elsif TASK_FILES.key?(path)
       @whole |= TASK_FILES.fetch(path)

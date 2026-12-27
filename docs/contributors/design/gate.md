@@ -319,8 +319,9 @@ that gem's copy of a crate, as ferro-rb_sys's uses ferro-std's `std`
 ([`repository.md`](repository.md), "Which crates, in which gem"), and
 each gem whose copy a gem uses is among the gems it needs
 (`FerroGem#needs`). `Impact` sorts each file into one gem's or
-everyone's, with a gem that loads another checked when the other
-changes, so a run for a push that changes one gem, for a release record,
+everyone's, with a gem that loads another checked when the other's
+code changes, and not its tests or documents (`Impact::OWN_FILES`), so
+a run for a push that changes one gem, for a release record,
 which changes one gem's CHANGELOG, or for Cutter's version commit, which
 changes the version files of the gems it raises, holds no runner for the
 others.
