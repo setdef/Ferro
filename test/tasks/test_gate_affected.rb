@@ -501,6 +501,19 @@ class TestGateAffected < Minitest::Test
     end
   end
 
+  # Every file git tracks in tasks/ has a rule: Impact::TASK_FILES, which
+  # the test before this holds to every check the file's code reaches, or
+  # Impact::SHARED_TASK_FILES, which runs every check. A file with neither
+  # would run every check, and nobody would have chosen that.
+  def test_every_task_file_has_a_rule
+    files = Tracked.files(ROOT, "tasks/*")
+
+    refute_empty files
+    assert_empty files - Impact::TASK_FILES.keys - Impact::SHARED_TASK_FILES, "these files in tasks/ have no rule in Impact"
+    assert_empty Impact::TASK_FILES.keys & Impact::SHARED_TASK_FILES, "these files have two rules in Impact"
+    assert_empty Impact::TASK_FILES.keys + Impact::SHARED_TASK_FILES - files, "Impact names these files, which git doesn't track"
+  end
+
   # Each exception file at the root runs no check it does not list: no
   # task of an unlisted check loads it, apart from the tasks every push runs.
   def test_each_exception_file_lists_every_check_that_loads_it
