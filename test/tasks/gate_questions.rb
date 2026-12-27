@@ -212,6 +212,12 @@ end
   answers["option_sets[,#{part}]"] = started
 end
 
+# The Steep runs that go at once are stood in for by a record of what
+# their runner was handed, by the invocation, since the real runs take
+# minutes.
+steeps = []
+SteepOutput.define_singleton_method(:run_all!) { |runs, **| steeps.concat(runs.map { |command, env| [command.join(" "), env] }) }
+
 ran = []
 Rake::Task.tasks.each do |task|
   next if %w[gate:affected gate:since gate:option_sets test:affected lint:static].include?(task.name)
@@ -224,9 +230,11 @@ end
 %w[gate:affected gate:since test:affected lint:static].each do |name|
   [[], ["HEAD"]].each do |args|
     ran.clear
+    steeps.clear
     Rake::Task.tasks.each(&:reenable)
     Rake::Task[name].invoke(*args)
     answers["#{name}[#{args.join}]"] = ran.dup
+    answers["steeps of #{name}[#{args.join}]"] = steeps.dup
   end
 end
 
@@ -261,17 +269,15 @@ Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
 answers["needy_gem"] = [needy.short_name, ran.dup]
 # What lint:static runs for a push that changes the RBS of the first
-# gem and of the last, with the runner of the Steep runs that go at once
-# stood in for by a record of what it was handed.
-together = nil
-SteepOutput.define_singleton_method(:run_all!) { |runs, **| together = runs }
+# gem and of the last.
 pair = [FERRO_GEMS.first, FERRO_GEMS.last]
 Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: pair.map { |gem| "#{gem.dir}/x" }, gems:) }
 ran.clear
+steeps.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["lint:static"].invoke("base")
 selected = Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name)
-answers["static_steeps"] = [selected, together.map { |command, env| [command.join(" "), env] }, ran.dup]
+answers["static_steeps"] = [selected, steeps.dup, ran.dup]
 answers["platform"] = FerroGem.host_platform
 answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
 answers["root"] = Dir.pwd

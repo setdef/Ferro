@@ -485,6 +485,12 @@ class Impact
     whole?("test") ? @all : gems
   end
 
+  # The gems the pre-push gate runs a Steep for, each alone: every gem
+  # when Steep runs whole, since one Steep over every gem takes minutes.
+  def steep_gems
+    whole?("steep") ? @all : gems
+  end
+
   # The tasks the gate runs, in order: +default+, the whole gate, or each
   # check, cut to the gems it runs for, or whole by the task the default
   # task names, which checks every gem in one run (one Steep, say, not one

@@ -273,12 +273,17 @@ shows.
 
 A push that reaches several gems' checks starts a Steep for each of
 them, several at once (`SteepOutput.run_all!`), since each process
-spends its time loading signatures and checks little once it has. Two
-other ways lost. One Steep given a `--group` for each gem has each of
-its workers load every one of those gems' targets. Rake's `multitask`
-runs three more tasks at once than the machine has processors (Rake
-13.4.2), each a Steep that loads its gem's signatures, and raises at the
-first failed task it waits for, while others may still run.
+spends its time loading signatures and checks little once it has. Where
+Steep runs whole, the hook starts one for every gem the same way
+(`Impact#steep_gems`). Three other ways lost. One Steep over every gem,
+as rake's default task runs it, has each worker load every gem's target,
+and took 260 to 450 s of a hook run that ran every check
+([#97](https://github.com/setdef/Ferro/issues/97)). One Steep given a
+`--group` for each gem has each of its workers load every one of those
+gems' targets. Rake's `multitask` runs three more tasks at once than the
+machine has processors (Rake 13.4.2), each a Steep that loads its gem's
+signatures, and raises at the first failed task it waits for, while
+others may still run.
 
 ### Tests under the hook's load
 
@@ -714,8 +719,9 @@ need a list of gems. The Wayland pass on Linux runs the tests of the
 gems of its part that the run tests (`tasks/gate_part.rb`).
 
 A part runs each check's per-gem form, as the hook does for a selection,
-where the whole gate runs one RBS validation and one Steep for every
-gem, so each loads the core signatures once for each gem. The one
+and for Steep in every run, where rake's default task runs one RBS
+validation and one Steep for every gem. So a part loads the core
+signatures once for each gem. The one
 validation of every gem's signatures runs as well where the change can
 reach it, in a part and in the hook's selection alike
 (`Impact::TOGETHER`). Each part also

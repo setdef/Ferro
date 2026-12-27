@@ -69,13 +69,15 @@ end
 namespace :lint do
   desc "Run the gate's checks that read only what git tracks, for what changed since BASE, or every one"
   task :static, [:base] do |_, args|
-    names = Impact.between(args[:base], gems: FERRO_GEMS).static_tasks
-    # One Steep for each gem the push reaches, several at once, since each
+    impact = Impact.between(args[:base], gems: FERRO_GEMS)
+    # One Steep for each gem Steep checks, several at once, since each
     # spends its time loading signatures, in a process that reads nothing
-    # another writes.
-    gems = FERRO_GEMS.map(&:short_name).select { |gem| names.include?("steep:#{gem}") }
+    # another writes. Where Steep runs whole, its task for every gem
+    # stands for these runs and the ban on +untyped+.
+    gems = impact.steep_gems.map(&:short_name)
     runs = gems.map { |gem| SteepOutput.gem_run(gem, jobs: SteepOutput::JOBS) }
     SteepOutput.run_all!(runs, width: SteepOutput.at_once)
+    names = impact.static_tasks.map { |name| (name == "steep") ? "steep:no_untyped" : name }
     (names - gems.map { |gem| "steep:#{gem}" }).each { |name| Rake::Task[name].invoke(args[:base]) }
   end
 

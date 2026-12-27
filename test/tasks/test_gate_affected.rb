@@ -90,7 +90,7 @@ class TestGateAffected < Minitest::Test
     ]
 
     assert_equal whole, answers.fetch("gate:affected[]")
-    assert_equal Impact::STATIC, answers.fetch("lint:static[]")
+    assert_equal Impact::STATIC.map { |name| (name == "steep") ? "steep:no_untyped" : name }, answers.fetch("lint:static[]")
   end
 
   # The commit checked out changes nothing since itself, so only the
@@ -262,6 +262,16 @@ class TestGateAffected < Minitest::Test
     assert_operator gems.size, :>, 1
     assert_equal expected, together
     assert_empty ran.grep(/\Asteep:(?!no_untyped)/)
+  end
+
+  # One Steep over every gem took minutes, so a run that checks every gem
+  # starts a run for each gem (test_steepfile.rb holds those to what the
+  # one run checks).
+  def test_lint_static_runs_steep_for_each_gem_where_every_gem_is_checked
+    expected = answers.fetch("gems").map { |gem| ["bundle exec steep check --group #{gem} --jobs=2", { "FERRO_STEEP_GEM" => gem }] }
+
+    assert_equal expected, answers.fetch("steeps of lint:static[]")
+    assert_empty answers.fetch("steeps of lint:static[HEAD]")
   end
 
   # A set's checks are the gem's tests, test:<gem> as its parts, and its

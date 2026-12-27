@@ -432,6 +432,13 @@ class TestImpact < Minitest::Test
     refute steep.whole?("rubocop")
   end
 
+  def test_the_hook_runs_steep_for_every_gem_where_steep_runs_whole_and_for_the_selected_gems_otherwise
+    assert_equal GEMS, impact("tasks/gate.rake").steep_gems
+    assert_equal GEMS, locked("steep (2.1.0)\n", "steep (2.1.1)\n").steep_gems
+    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb").steep_gems.map(&:short_name)
+    assert_empty impact("README.md").steep_gems
+  end
+
   # parser is a dependency of RuboCop's and of Steep's, and of nothing else.
   def test_a_gem_two_tools_load_runs_the_checks_of_both
     result = locked("parser (3.3.12.0)", "parser (3.3.13.0)")
