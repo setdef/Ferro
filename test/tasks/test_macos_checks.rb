@@ -110,17 +110,19 @@ class TestMacosChecks < Minitest::Test
   end
 
   # A gem of LINKED_ONLY whose own code came to branch on macOS would have
-  # its tests left to Linux and Windows, which can't show that branch.
+  # its tests left to Linux and Windows, which can't show that branch. Its
+  # code is what git tracks: a build leaves copies of other gems' library
+  # crates in a gem's ext/, which are those gems' code, checked there.
   def test_a_gem_taken_as_linked_only_names_macos_nowhere_in_its_code
     branch = /darwin|"macos"|:macos|target_os\s*=\s*"macos"|target_vendor\s*=\s*"apple"/
     MacosChecks::LINKED_ONLY.each do |short_name|
       ferro_gem = FERRO_GEMS.find { |each| each.short_name == short_name }
 
       refute_nil ferro_gem, short_name
-      files = Dir[File.join(ROOT, ferro_gem.dir, "{ext,lib,test}", "**", "*.{rb,rs}")]
+      files = Tracked.files(ROOT, *%w[ext lib test].product(%w[rb rs]).map { |dir, extension| "#{ferro_gem.dir}/#{dir}/**/*.#{extension}" })
       refute_empty files, short_name
       files.each do |file|
-        code = File.readlines(file).grep_v(%r{\A\s*(#|//)})
+        code = File.readlines(File.join(ROOT, file)).grep_v(%r{\A\s*(#|//)})
 
         assert_empty code.grep(branch), file
       end
