@@ -533,9 +533,7 @@ class PackageCheck
   # Whether the lint in +report+ found nothing wrong but license texts
   # that no file names.
   def self.only_unused_texts?(report)
-    JSON.parse(report).fetch("non_compliant").except("unused_licenses").values.all?(&:empty?)
-  rescue JSON::ParserError
-    false
+    findings(report)&.except("unused_licenses")&.values&.all?(&:empty?)
   end
   private_class_method :only_unused_texts?
 
@@ -543,13 +541,22 @@ class PackageCheck
   # standard error, then each finding of its +report+, or all it printed
   # when that is no report, as from a lint that crashed.
   def self.lint_findings(report, errors)
-    found = JSON.parse(report).fetch("non_compliant")
-      .flat_map { |kind, items| items.map { |item| "  #{kind}: #{item}" } }
-    [errors.chomp, *found].reject(&:empty?).join("\n")
-  rescue JSON::ParserError
-    [errors, report].reject(&:empty?).join
+    found = findings(report)
+    return [errors, report].reject(&:empty?).join unless found
+
+    listed = found.flat_map { |kind, items| items.map { |item| "  #{kind}: #{item}" } }
+    [errors.chomp, *listed].reject(&:empty?).join("\n")
   end
   private_class_method :lint_findings
+
+  # What the lint's +report+ finds wrong, a list by kind, or +nil+ for
+  # output that is no report.
+  def self.findings(report)
+    JSON.parse(report).fetch("non_compliant")
+  rescue JSON::ParserError
+    nil
+  end
+  private_class_method :findings
 
   # The licenses that bind whoever receives a file to share what they make
   # from it alike: share-alike Creative Commons, and the GNU, Mozilla,
