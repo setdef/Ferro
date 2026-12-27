@@ -15,7 +15,8 @@ namespace :steep do
   FERRO_GEMS.each do |gem|
     desc "Run Steep on #{gem.name}"
     task gem.short_name do
-      SteepOutput.run!("bundle", "exec", "steep", "check", "--group", gem.short_name, env: { "FERRO_STEEP_GEM" => gem.short_name })
+      command, env = SteepOutput.gem_run(gem.short_name)
+      SteepOutput.run!(*command, env:)
     end
   end
 

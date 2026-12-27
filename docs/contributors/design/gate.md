@@ -271,6 +271,15 @@ once it is compiled, and use no desktop. A check added beside the
 others must keep to that, or it becomes flaky in a way no single run
 shows.
 
+A push that reaches several gems' checks starts a Steep for each of
+them, several at once (`SteepOutput.run_all!`), since each process
+spends its time loading signatures and checks little once it has. Two
+other ways lost. One Steep given a `--group` for each gem has each of
+its workers load every one of those gems' targets. Rake's `multitask`
+runs three more tasks at once than the machine has processors (Rake
+13.4.2), each a Steep that loads its gem's signatures, and raises at the
+first failed task it waits for, while others may still run.
+
 ### Tests under the hook's load
 
 The hook starts the tooling's shards, every gem's compile, and every

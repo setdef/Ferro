@@ -2,6 +2,7 @@
 
 require "open3"
 require_relative "option_set_check"
+require_relative "steep_output"
 
 # The gate for one gem, while you work on it: each task Impact::CHECKS
 # names once for each gem, which is each check the pre-push gate runs for
@@ -68,7 +69,14 @@ end
 namespace :lint do
   desc "Run the gate's checks that read only what git tracks, for what changed since BASE, or every one"
   task :static, [:base] do |_, args|
-    Impact.between(args[:base], gems: FERRO_GEMS).static_tasks.each { |name| Rake::Task[name].invoke(args[:base]) }
+    names = Impact.between(args[:base], gems: FERRO_GEMS).static_tasks
+    # One Steep for each gem the push reaches, several at once, since each
+    # spends its time loading signatures, in a process that reads nothing
+    # another writes.
+    gems = FERRO_GEMS.map(&:short_name).select { |gem| names.include?("steep:#{gem}") }
+    runs = gems.map { |gem| SteepOutput.gem_run(gem, jobs: SteepOutput::JOBS) }
+    SteepOutput.run_all!(runs, width: SteepOutput.at_once)
+    (names - gems.map { |gem| "steep:#{gem}" }).each { |name| Rake::Task[name].invoke(args[:base]) }
   end
 
   static = nil

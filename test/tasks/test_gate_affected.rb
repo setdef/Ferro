@@ -243,6 +243,18 @@ class TestGateAffected < Minitest::Test
     assert_equal whole.sort, parts.flatten.sort
   end
 
+  # A push that changes several gems' checks runs Steep for each of them at
+  # once, one run for each gem, each with the same command as steep:<gem>
+  # but for the number of its workers, and no task runs one a second time.
+  def test_lint_static_runs_the_steep_runs_of_a_selection_s_gems_together
+    gems, together, ran = answers.fetch("static_steeps")
+    expected = gems.map { |gem| ["bundle exec steep check --group #{gem} --jobs=2", { "FERRO_STEEP_GEM" => gem }] }
+
+    assert_operator gems.size, :>, 1
+    assert_equal expected, together
+    assert_empty ran.grep(/\Asteep:(?!no_untyped)/)
+  end
+
   # A set's checks are the gem's tests, test:<gem> as its parts, and its
   # signature checks, with the set's FERRO_OPTIONS. A set that keeps the
   # default build's signature files and Ruby leaves out RBS validation and

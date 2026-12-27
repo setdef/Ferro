@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "tmpdir"
 require_relative "../../tasks/steep_output"
 
 # Tests the runner that fails a Steep step when Steep logs an error, such
@@ -78,6 +79,72 @@ class TestSteepOutput < Minitest::Test
     error = assert_raises(SteepOutput::Failure) { run_script(%(puts "1 error"; exit 1)) }
 
     assert_includes error.message, "failed"
+  end
+
+  # One run waits for the file the other writes, and writes the one the
+  # other waits for, so both pass only while they run at once.
+  private def meeting(mine, other)
+    <<~RUBY
+      File.write(#{mine.dump}, "")
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+      sleep 0.05 until File.exist?(#{other.dump}) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      exit 1 unless File.exist?(#{other.dump})
+      puts "#{File.basename(mine)} met #{File.basename(other)}"
+    RUBY
+  end
+
+  private def ruby_run(source)
+    [[RbConfig.ruby, "--disable-gems", "-e", source], {}]
+  end
+
+  def test_several_runs_go_at_once_and_print_in_their_order_once_all_have_ended
+    Dir.mktmpdir("steep") do |dir|
+      first, second = %w[first second].map { |name| File.join(dir, name) }
+      out = StringIO.new
+
+      SteepOutput.run_all!([ruby_run(meeting(first, second)), ruby_run(meeting(second, first))], width: 2, out:)
+
+      printed = out.string.lines.grep(/\A(?:first|second) met /)
+      assert_equal ["first met second\n", "second met first\n"], printed
+    end
+  end
+
+  # Each run holds a file while it lasts, and fails if another holds it.
+  def test_no_more_runs_than_the_width_go_at_once
+    Dir.mktmpdir("steep") do |dir|
+      held = File.join(dir, "held")
+      source = <<~RUBY
+        File.open(#{held.dump}, File::CREAT | File::EXCL | File::WRONLY).close
+        sleep 0.2
+        File.delete(#{held.dump})
+      RUBY
+
+      SteepOutput.run_all!([ruby_run(source)] * 3, width: 1, out: StringIO.new)
+    end
+  end
+
+  def test_every_failed_run_is_named_after_the_others_have_run
+    out = StringIO.new
+    runs = [ruby_run("puts 'one'; exit 1"), ruby_run("puts #{CRASH.dump}"), ruby_run("puts 'three'")]
+
+    error = assert_raises(SteepOutput::Failure) { SteepOutput.run_all!(runs, width: 2, out:) }
+
+    assert_includes error.message, "puts 'one'; exit 1"
+    assert_includes error.message, "undefined method 'selector'"
+    assert_includes out.string, "three\n"
+  end
+
+  # A run of one gem's Steep is the same whether its task or a push's
+  # selection starts it, but for the workers a run beside others takes.
+  def test_a_gem_s_run_checks_its_group_with_its_targets_alone
+    assert_equal [%w[bundle exec steep check --group url], { "FERRO_STEEP_GEM" => "url" }], SteepOutput.gem_run("url")
+    assert_equal [%w[bundle exec steep check --group url --jobs=2], { "FERRO_STEEP_GEM" => "url" }], SteepOutput.gem_run("url", jobs: 2)
+  end
+
+  def test_as_many_runs_go_at_once_as_the_processors_take_up_to_a_limit
+    assert_equal 1, SteepOutput.at_once(1)
+    assert_equal 3, SteepOutput.at_once(6)
+    assert_equal SteepOutput::MOST, SteepOutput.at_once(32)
   end
 
   def test_the_word_fatal_or_error_in_a_diagnostic_is_not_a_logged_error

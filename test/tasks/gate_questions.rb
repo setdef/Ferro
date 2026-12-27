@@ -258,6 +258,18 @@ ran.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
 answers["needy_gem"] = [needy.short_name, ran.dup]
+# What lint:static runs for a push that changes the RBS of the first
+# gem and of the last, with the runner of the Steep runs that go at once
+# stood in for by a record of what it was handed.
+together = nil
+SteepOutput.define_singleton_method(:run_all!) { |runs, **| together = runs }
+pair = [FERRO_GEMS.first, FERRO_GEMS.last]
+Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: pair.map { |gem| "#{gem.dir}/x" }, gems:) }
+ran.clear
+Rake::Task.tasks.each(&:reenable)
+Rake::Task["lint:static"].invoke("base")
+selected = Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name)
+answers["static_steeps"] = [selected, together.map { |command, env| [command.join(" "), env] }, ran.dup]
 answers["platform"] = FerroGem.host_platform
 answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
 answers["root"] = Dir.pwd
