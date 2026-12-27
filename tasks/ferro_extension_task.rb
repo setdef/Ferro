@@ -4,22 +4,30 @@ require "rb_sys/extensiontask"
 
 # rb_sys's extension task for a gem under gems/.
 #
-# rb_sys finds the crate by running cargo metadata in the working directory.
-# Rake runs at the repository root, and each gem is its own Cargo workspace
-# (docs/contributors/design/repository.md), so this task asks Cargo from
-# inside the gem. Every other path stays relative to the root. It takes no
-# gemspec: rake-compiler would stage the gemspec's files, which are relative
-# to the gem, for native gems Ferro does not build.
+# rb_sys finds the crate, and the folder Cargo builds into, by running cargo
+# metadata as it defines the tasks, once for each gem in every rake that
+# loads them. The FerroGem says where the crate is, so this task answers
+# rb_sys from it instead. It takes no gemspec: rake-compiler would stage
+# the gemspec's files, which are relative to the gem, for native gems Ferro
+# does not build.
 class FerroExtensionTask < RbSys::ExtensionTask
+  # What rb_sys reads of a crate's cargo metadata as it defines the tasks.
+  Metadata = Data.define(:manifest_directory, :target_directory)
+
   # [gem] The FerroGem to compile.
   def initialize(gem, &)
     @ferro_gem = gem
     super(gem.extension_name, &)
   end
 
-  # The crate's metadata, read from the gem's own workspace.
+  # The crate's metadata, as Cargo would give it from the gem's workspace:
+  # the Rakefile sets CARGO_TARGET_DIR, which Cargo resolves against the
+  # folder it runs in.
   def cargo_metadata
-    @cargo_metadata ||= Dir.chdir(@ferro_gem.dir) { RbSys::Cargo::Metadata.new(@name).load! }
+    @cargo_metadata ||= Metadata.new(
+      manifest_directory: File.expand_path(File.join(@ferro_gem.dir, @ferro_gem.crate)),
+      target_directory: File.expand_path(ENV.fetch("CARGO_TARGET_DIR"), @ferro_gem.dir)
+    )
   end
 
   # The files a rebuild depends on: the gem's crates, the extension's and

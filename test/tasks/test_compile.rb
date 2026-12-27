@@ -12,7 +12,8 @@ require_relative "../../tasks/test_shard"
 # gem's crate and shipped a stale extension
 # (docs/contributors/design/repository.md, "Builds"). This
 # loads the real Rakefile, with every gem's extension task, in a child
-# rake and runs the task.
+# rake and runs the task. Every rake pays for that load, so it runs no
+# Cargo.
 class TestCompile < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -22,14 +23,33 @@ class TestCompile < Minitest::Test
   # Loads the real Rakefile once, with every gem's extension task, runs the
   # shared env task, and prints what each test below reads, as JSON: a
   # load takes seconds on Windows.
-  CHILD = <<~RUBY
+  CHILD = <<~'RUBY'
     require "rake"
     require "json"
+
+    # Every way Ruby starts a process, recording the command while +spawned+
+    # is an Array.
+    spawned = []
+    record = -> (words) { spawned&.push(words.grep(String).join(" ")) }
+    Kernel.prepend(Module.new do
+      %i[spawn system `].each do |name|
+        define_method(name) { |*words, **options, &block| record.(words); super(*words, **options, &block) }
+        private name
+      end
+    end)
+    [[Process, :spawn], [Kernel, :spawn], [Kernel, :system], [IO, :popen]].each do |owner, name|
+      owner.singleton_class.prepend(Module.new do
+        define_method(name) { |*words, **options, &block| record.(words.flatten); super(*words, **options, &block) }
+      end)
+    end
+
     Rake.application.init("rake", [])
     Rake.application.load_rakefile
+    loading, spawned = spawned, nil
     Rake::Task["rb_sys:env:default"].invoke
     tasks = ObjectSpace.each_object(FerroExtensionTask).to_a
     print "\n", JSON.generate(
+      "spawned" => loading,
       "env" => [ENV.fetch("RB_SYS_CARGO_MANIFEST_DIR", "unset"), ENV.fetch("RB_SYS_CARGO_PROFILE", "unset")],
       "patterns" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).name, task.source_patterns] },
       "files" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).dir, FileList[*task.source_patterns].to_a] },
@@ -48,6 +68,11 @@ class TestCompile < Minitest::Test
 
   private def answers
     self.class.answers
+  end
+
+  # cargo metadata once for each gem would cost every rake a second or more.
+  def test_loading_the_tasks_runs_no_cargo
+    assert_empty answers.fetch("spawned").grep(/\bcargo\b/)
   end
 
   def test_the_shared_env_task_leaves_each_makefile_its_own_crate

@@ -16,13 +16,13 @@ class TestExtensionTask < Minitest::Test
 
   # Runs the fixture gem's build step in a rake of its own, in the folder
   # it starts in, and prints the path of the extension it built. ARGV[0]
-  # is the script that stands in for Cargo, which make runs and the task's
-  # cargo metadata does not.
+  # is the script that stands in for Cargo.
   CHILD = <<~RUBY
     require "rake"
     require "tasks/ferro_extension_task"
     Rake.application.init("rake", [])
-    gem = Struct.new(:dir, :extension_name, :short_name).new("gems/fixture", "ferro_fixture", "fixture")
+    gem = Struct.new(:dir, :crate, :extension_name, :short_name)
+      .new("gems/fixture", "ext/ferro_fixture", "ferro_fixture", "fixture")
     FerroExtensionTask.new(gem) do |ext|
       ext.lib_dir = "gems/fixture/lib"
       ext.tmp_dir = "tmp"
