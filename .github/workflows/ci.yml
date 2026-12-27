@@ -121,15 +121,25 @@ jobs:
         # drop the indexes past a system's count.
         # test/tasks/test_ci_gate_parts.rb fails when a gem added gives a
         # system's parts more than gate.md allows.
-        part: [0, 1, 2, 3, 4]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
         exclude:
           - os: ubuntu-latest
             part: 4
+          - os: ubuntu-latest
+            part: 5
+          - os: ubuntu-latest
+            part: 6
+          - os: ubuntu-latest
+            part: 7
+          - os: ubuntu-latest
+            part: 8
+          - os: ubuntu-latest
+            part: 9
         include:
           - os: ubuntu-latest
             parts: 4
           - os: windows-latest
-            parts: 5
+            parts: 10
           # The macOS job, a job of its own, since no combination of the
           # axes above names macOS: on Ruby 4.1, the Ruby mise.toml pins,
           # which the arm64-darwin build runs on. It builds that platform's

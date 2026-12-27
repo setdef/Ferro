@@ -13,11 +13,14 @@ require_relative "../../tasks/macos_checks"
 class TestCiGateParts < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # The most units, the repository's checks or one gem, that one part of
-  # each system's gate may take, from the times gate.md's "Parts of the
-  # gate" gives. A gem added past them fails this test, and the system
-  # takes one more part.
-  MOST_UNITS = { "ubuntu-latest" => 12, "windows-latest" => 8 }.freeze
+  # The gate step's minutes at the usual speed of the runs gate.md's "Parts
+  # of the gate" measured, for each system: compiling what a part takes,
+  # which more parts do not shorten; the tooling's tests, which the parts
+  # share out; and each unit of a part, the repository's checks or one gem.
+  GATE_MINUTES = {
+    "ubuntu-latest" => { compile: 3.6, tooling: 3.0, unit: 2.1 },
+    "windows-latest" => { compile: 8.4, tooling: 18.0, unit: 4.0 },
+  }.freeze
 
   # The macOS job's minutes at the speed of the runs gate.md's "The macOS
   # job" measured: for each gem, its compile, tests, Clippy, and packaging
@@ -53,16 +56,23 @@ class TestCiGateParts < Minitest::Test
       assert_equal 1, counts.size, "#{os}, Ruby #{ruby}: #{counts.inspect}"
       assert_equal Array.new(counts.first) { |index| index }, jobs.map { |job| job.fetch("part") }.sort, "#{os}, Ruby #{ruby}"
     end
-    assert_equal MOST_UNITS.keys.product(%w[4.0 4.1]).sort, @jobs.map { |job| job.values_at("os", "ruby") }.uniq.sort
+    assert_equal GATE_MINUTES.keys.product(%w[4.0 4.1]).sort, @jobs.map { |job| job.values_at("os", "ruby") }.uniq.sort
   end
 
-  def test_no_part_takes_more_units_than_its_system_allows
+  # The system's largest part, on a slow runner, ends within the limit of
+  # the step that runs the gate.
+  def test_each_part_of_the_gate_ends_within_its_step_s_limit_on_a_slow_runner
     units = FERRO_GEMS.size + 1
+    limit = gate_steps.map { |step| step.fetch("timeout-minutes") }.min
     @jobs.group_by { |job| job.fetch("os") }.each do |os, jobs|
       parts = jobs.first.fetch("parts")
+      most = units.fdiv(parts).ceil
+      compile, tooling, unit = GATE_MINUTES.fetch(os).values_at(:compile, :tooling, :unit)
+      minutes = compile + (tooling / parts) + (unit * most)
 
-      assert_operator units.fdiv(parts).ceil, :<=, MOST_UNITS.fetch(os),
-        "#{os}'s #{parts} parts take #{units} units: add a part (docs/contributors/design/gate.md, \"Parts of the gate\")"
+      assert_operator minutes * SLOWER, :<=, limit,
+        "#{os}'s #{parts} parts take up to #{most} units, #{minutes.round(1)} minutes: add a part " \
+          "(docs/contributors/design/gate.md, \"Parts of the gate\")"
     end
   end
 
@@ -75,8 +85,6 @@ class TestCiGateParts < Minitest::Test
   # The part reaches the rake task through the same argument on every
   # system.
   def test_each_gate_step_hands_its_part_to_gate_since
-    gate_steps = @gate.fetch("steps").select { |step| step.dig("env", "GATE") }
-
     assert_equal 2, gate_steps.size
     gate_steps.each do |step|
       assert_equal "${{ format('gate:since[{0},{1}/{2}]', needs.choose_gems.outputs.bases, matrix.part, matrix.parts) }}",
@@ -175,6 +183,12 @@ class TestCiGateParts < Minitest::Test
         "#{platform}'s build of #{listed.size} gems takes #{needed.round(1)} minutes on a slow runner " \
           "(docs/contributors/design/gate.md, \"The precompiled builds\")"
     end
+  end
+
+  # The steps of the gate job that run the gate, one for Linux and one for
+  # Windows.
+  private def gate_steps
+    @gate.fetch("steps").select { |step| step.dig("env", "GATE") }
   end
 
   # The jobs a matrix makes: those of its include entries alone where it

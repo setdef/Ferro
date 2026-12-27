@@ -518,7 +518,7 @@ of its own, so a cache would hold each gem's dependencies once per set.
 
 Each gate job on Linux and Windows takes one part of the gate. In
 `ci.yml`'s matrix, `part` is a job's index and `parts` how many jobs a
-system takes on one Ruby: four on Linux and five on Windows. macOS takes
+system takes on one Ruby: four on Linux and ten on Windows. macOS takes
 no parts ("The macOS job"). `rake
 gate:since[BASES,PART]` runs one part when it has a `PART`
 (`INDEX/COUNT`), and the whole gate when it has none, as the pre-push
@@ -531,32 +531,49 @@ on a runner 1.7 times slower than usual
 times as long as in a run before them (c1c97b8d against d082a03e,
 [run 49119822813](https://github.com/setdef/Ferro/actions/runs/49119822813)). So a part's
 share of the gate takes under 26.5 minutes, 45 divided by 1.7, at the
-speed of the runs below, and the steps after it leave the job's 60
-minutes the same room.
+usual speed, and the steps after it leave the job's 60 minutes the same
+room.
 
-With 34 gems, the gate passed that in every job of the runs that checked
-every gem ([51831816398](https://github.com/setdef/Ferro/actions/runs/51831816398) at
-0c60cad2 and [51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733) at
-51222be0):
+The usual speed is the mean of the two runs that checked every one of 37
+gems after ferro-url and ferro-time came to need other gems
+([52095021292](https://github.com/setdef/Ferro/actions/runs/52095021292)
+at 13d3028e and
+[52103696562](https://github.com/setdef/Ferro/actions/runs/52103696562)
+at f63d5288), with four parts on Linux and five on Windows. The gate step
+of each part took, in minutes, in the first run and then the second:
 
-| Job | The gate step |
-| - | - |
-| Linux, Ruby 4.0 | 42.0 and 43.4 minutes, then 15.1 for the Wayland pass |
-| Linux, Ruby 4.1 | 32.5 minutes in one run, and past 45 in the other |
-| macOS, Ruby 4.0 | Steep at 37.8 minutes, which Linux reached at 29.1, and past 45 |
-| Windows, Ruby 4.0 | 42.8 minutes for 17 gems in one part, and past 45 in the part with the repository's checks |
-| Windows, Ruby 4.1 | 30.1 minutes before the first gem's tests, 12.7 of them the tooling's tests, and past 45 |
+| Part | Linux, Ruby 4.0 | Linux, Ruby 4.1 | Windows, Ruby 4.0 | Windows, Ruby 4.1 |
+| - | - | - | - | - |
+| 0 | 24.8 and 29.4 | 21.4 and 20.9 | 34.1 and 22.8 | 32.6 and 20.0 |
+| 1 | 27.3 and 26.8 | 22.3 and 18.6 | past 45 in both | 42.3 and 39.9 |
+| 2 | 21.5 and 20.2 | 24.9 and 24.9 | 34.8 and 36.1 | 29.2 and 22.6 |
+| 3 | 18.9 and 21.9 | 15.4 and 21.7 | 40.2 and 40.2 | 28.5 and 21.8 |
+| 4 | | | 27.7 and 36.1 | 23.8 and 29.8 |
 
-A gem's share of a job, the time the job spent on its gems divided by
-their number, is about 1.2 minutes on Linux, 1.5 on macOS, judged by how
-far its job got, and 2.5 on Windows; the Wayland pass adds about 0.45 a
-gem on Linux. So `test/tasks/test_ci_gate_parts.rb` lets a part take at
-most 12 units on Linux and 8 on Windows, a unit being the
-repository's checks or one gem, and fails when a gem added gives a
-system's parts more. That system then takes one more part: one more
-index in `part` that its excludes leave, and its `parts` one higher.
-Linux stays at 12 units, though its gate step would have room for more,
-since its Ruby 4.0 jobs run the Wayland pass in the same 60 minutes.
+On Linux the Wayland pass then took 2.0 to 8.5 minutes more.
+
+`test/tasks/test_ci_gate_parts.rb` adds up a part's minutes from three
+figures for each system, and fails when the largest part, times 1.7,
+passes the step's limit:
+
+| Minutes | Linux | Windows |
+| - | - | - |
+| Compiling what the part takes, which more parts don't shorten | 3.6 | 8.4 |
+| The tooling's tests, which the parts share out | 3.0 | 18.0 |
+| Each unit, the repository's checks or one gem | 2.1 | 4.0 |
+
+The compile and tooling figures are those of the part with the longest
+mean, part 0 on Linux and part 1 on Windows, and the unit's figure is
+large enough that the sum reaches the mean of every part. A part's compile
+time doesn't follow from the number of gems it compiles: in the first run,
+Windows part 4, which compiles 17 gems on Ruby 4.0, took 8.3 minutes to
+compile them, and part 0, which compiles 25, took 6.2.
+
+Four parts on Linux and ten on Windows hold at most 10 and 4 units each,
+so 39 gems. A gem added past them fails the test, and a system takes one
+more part: one more index in `part` that its excludes leave, and its
+`parts` one higher. No run has had ten parts on Windows, so its figures
+for them are a sum, not a measurement.
 
 `GatePart` deals the work out as `OptionSetCheck.part` deals out option
 sets, every COUNT-th unit from the INDEX-th, over the repository's checks
@@ -564,7 +581,7 @@ as one unit and then each gem in `FERRO_GEMS`, so part 0 has the
 repository's checks. The tooling's tests are the exception: each part
 runs the shard of them with its index and count, its `PART` as
 `FERRO_TEST_SHARD` (`Impact::SHARDED`, `TestShard`), since in one part
-they would make that part the longest by up to 12.7 minutes.
+they would add all their minutes to it, 18 on Windows.
 `Impact#tasks_for` turns a part into tasks: each check's per-gem task
 for each gem of the part that the check runs for, which is every gem of
 the part where the check runs whole and a full impact runs every check,
@@ -584,7 +601,7 @@ reach it, in a part and in the hook's selection alike
 (`Impact::TOGETHER`). Each part also
 repeats the job's setup, and compiles the gems its gems need, such as
 ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
-of a system compiles again. A run holds 19 gate jobs and 5 options jobs,
+of a system compiles again. A run holds 29 gate jobs and 5 options jobs,
 more than the 20 jobs at once that GitHub runs for the organization
 ([#338](https://github.com/setdef/Ferro/issues/338)), so some wait for
 others to end. A run that checks
@@ -593,7 +610,7 @@ their setup.
 
 Each part keeps a separate cache of Cargo's output, since it compiles
 the gems it takes ("The Actions caches"). The matrix gives every system
-five indexes and excludes those past its count. GitHub adds the keys of
+ten indexes and excludes those past its count. GitHub adds the keys of
 an include entry with only an `os` to each of that system's jobs, which
 gives each its `parts` (actions/runner, `MatrixBuilder.cs`).
 
@@ -609,7 +626,7 @@ Five other layouts lost:
   set did.
 - **Parts counted from the gems a run checks,** in a matrix the
   `choose_gems` job writes. A run that checks one gem would hold one job
-  for each system and Ruby, where it holds 24. But each run's jobs, their
+  for each system and Ruby, where it holds 29. But each run's jobs, their
   names, and their caches would follow from code in that job, with none
   of them in `ci.yml`, and a cache for each count of parts.
 - **Each gem weighed by its time,** where each counts as one unit.
@@ -760,16 +777,16 @@ unreliable too.
 
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
-| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 19 | 85 to 86 MB |
+| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 29 | 85 to 86 MB |
 | `precompiled-cargo` | Cargo's output of each Ruby for one platform, which every gem shares | platform, Rust, host Ruby, the list of Rubies, lockfiles, `tasks/platform_gem.rb` | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
 | `setup-ruby-bundler-cache`, `bundle` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |
 
 The `options` jobs keep no cache of the sets' builds ("Option sets in
-CI"), so none is in the table. Together the caches are about 2.5 GB,
+CI"), so none is in the table. Together the caches are about 4.0 GB,
 each row at the largest size it gives. A lockfile change replaces the
-first two rows and the bundles, about 2.0 GB, so a run that changes one
-brings the total to about 4.5 GB. A cache
+first two rows and the bundles, about 3.5 GB, so a run that changes one
+brings the total to about 7.5 GB. A cache
 or a platform added comes out of what is left.
 
 A cache stays when a hit shortens its job by more than it costs the job
