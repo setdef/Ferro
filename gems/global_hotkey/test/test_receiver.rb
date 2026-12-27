@@ -94,7 +94,7 @@ class TestReceiver < Minitest::Test
   # stop at the first mark: a passing run is quick, and the steps total 10 s
   # of scheduling budget for the helper, which costs wall time only when
   # the helper never marks.
-  # test_linux_events.rb has the variant an event ends.
+  # slow/test_linux_events.rb has the variant an event ends.
   def test_a_wait_begun_while_raising_with_an_interrupt_pending_releases_the_gvl
     (ran_during, outcome), = in_child(<<~RUBY)
       #{WHILE_RAISING}
