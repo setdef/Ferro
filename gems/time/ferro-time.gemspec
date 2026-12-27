@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
+require "yaml"
 require_relative "lib/ferro/time/version"
 
 Gem::Specification.new do |spec|
@@ -34,21 +35,23 @@ Gem::Specification.new do |spec|
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts. The patched
-  # magnus and time-macros that Cargo.toml and Cargo.lock name are in
-  # vendor/magnus_time and vendor/time_macros_time, which
-  # vendor/patched_crates.rb writes and git ignores, so the gemspec adds
-  # their files, and adds each one's Cargo.toml even when nothing wrote it,
-  # so gem build fails without it (docs/contributors/design/repository.md,
-  # "A crate patched in vendor/").
+  # time-macros that Cargo.toml and Cargo.lock name is in
+  # vendor/time_macros_time, which vendor/patched_crates.rb writes and git
+  # ignores, so the gemspec adds its files, and adds its Cargo.toml even when
+  # nothing wrote it, so gem build fails without it
+  # (docs/contributors/design/repository.md, "A crate patched in vendor/").
+  # The library crates and the patched magnus that extconf.rb writes into
+  # ext/ and vendor/ come from the gems needs.yml lists, so the gem leaves
+  # them out.
   packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
-  folders = %w[vendor/magnus_time vendor/time_macros_time]
-  patched = folders.flat_map { |folder| Dir.glob("#{folder}/**/*", File::FNM_DOTMATCH, base: __dir__) }.select do |file|
+  folder = "vendor/time_macros_time"
+  patched = Dir.glob("#{folder}/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
     File.file?(File.join(__dir__, file))
   end
   listed = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true)
   end
-  spec.files = listed | folders.map { |folder| "#{folder}/Cargo.toml" } | patched
+  spec.files = listed | ["#{folder}/Cargo.toml"] | patched
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/time/internal/"]
   # RDoc 8.1 reads the doc comments on the signatures, all but those of
@@ -57,5 +60,11 @@ Gem::Specification.new do |spec|
     spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
   spec.extensions = ["ext/ferro_time/extconf.rb"]
 
+  # Each Ferro gem whose copy of a crate the extension and library use, at
+  # the exact version needs.yml lists, which extconf.rb builds against
+  # (docs/contributors/adr/008.md).
+  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_time", "needs.yml")).each do |name, version|
+    spec.add_dependency name, "= #{version}"
+  end
   spec.add_dependency "rb_sys", "~> 0.9.129"
 end

@@ -142,22 +142,35 @@ four, as a Rust program does.
 
   Requirement   Version or source
   Ruby          4.0 or newer, on Linux, macOS, and Windows
-  Rust, Cargo   Rust 1.88 or newer, from rustup
+  Rust, Cargo   rustc 1.100.1, from rustup
   libclang      libclang-dev, Xcode's command line tools, or LLVM
+  On Windows    llvm-mingw 20261202
   Years         -9999 to 9999, or -999,999 to 999,999 with large-dates
 
 Every install compiles the extension, since there is no precompiled
-ferro-time. Compiling needs {Rust}[https://www.rust-lang.org/] 1.88 or
-newer with its package manager, {Cargo}[https://doc.rust-lang.org/cargo/],
-which {rustup}[https://rustup.rs/] installs, and
-{libclang}[https://clang.llvm.org/docs/LibClang.html], which comes from the
+ferro-time. An install stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be
+used by code another release built.
+{rustup}[https://rustup.rs/] installs it with its package manager,
+{Cargo}[https://doc.rust-lang.org/cargo/].
+{libclang}[https://clang.llvm.org/docs/LibClang.html] comes from the
 <tt>libclang-dev</tt> package on Debian and Ubuntu, from Xcode's command
 line tools ({Xcode}[https://developer.apple.com/xcode/]) on macOS, and
 from {LLVM}[https://llvm.org/] on Windows. The extension needs no system
 library at run time. On Windows, {RubyInstaller}[https://rubyinstaller.org/]'s
 Ruby is a {MinGW}[https://www.mingw-w64.org/] build, so Rust needs its
-<tt>x86_64-pc-windows-gnu</tt> toolchain. "Installation" gives the
-commands.
+<tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-time builds for Rust's
+<tt>x86_64-pc-windows-gnullvm</tt> target there, and
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+"Installation" gives the commands.
+
+ferro-time runs on seven other Ferro gems, and requires each at one exact
+version. Each carries one Rust crate as a shared library, which every
+Ferro gem in a Ruby process uses: Rust's standard library, the crates
+through which Rust code reaches Ruby, and libc, proc-macro2, and
+unicode-ident below the time crate. ferro-time carries the time crate the
+same way, so that another Ferro gem can use it.
 
 The years range is the crate's +large-dates+ feature, which widens it
 ("Installation" says how to choose it). One Ruby process loads one build.
@@ -181,22 +194,30 @@ have it. On Debian and Ubuntu:
 
   sudo apt install libclang-dev
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  rustup toolchain install 1.100.1
 
 On macOS:
 
   xcode-select --install
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  rustup toolchain install 1.100.1
 
 On Windows, in PowerShell, with {winget}[https://learn.microsoft.com/windows/package-manager/winget/]:
 
   winget install Rustlang.Rustup
   winget install LLVM.LLVM
-  rustup toolchain install stable-x86_64-pc-windows-gnu
-  rustup default stable-x86_64-pc-windows-gnu
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
 
 ferro-time is not on {RubyGems.org}[https://rubygems.org/], so
 <tt>gem install ferro-time</tt> will not find it. {Bundler}[https://bundler.io/]
-installs it from its release tag on GitHub. Add this line to your Gemfile:
+installs it, and the seven gems it runs on, from its release tag on
+GitHub, which holds the releases of them that release was made with. Add
+this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -204,44 +225,67 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v0.6.4",
-    glob: "gems/time/*.gemspec", submodules: true
+  git "https://github.com/setdef/Ferro", tag: "ferro-time/v0.6.4",
+    glob: "gems/{bytes,libc,magnus,proc_macro2,rb_sys,std,time,unicode_ident}/*.gemspec", submodules: true do
+    gem "ferro-bytes"
+    gem "ferro-libc"
+    gem "ferro-magnus"
+    gem "ferro-proc_macro2"
+    gem "ferro-rb_sys"
+    gem "ferro-std"
+    gem "ferro-time"
+    gem "ferro-unicode_ident"
+  end
 
 --
 SPDX-SnippetEnd
 ++
 
-Then run <tt>bundle install</tt>. Bundler checks the tag out and
-compiles the gem's Rust extension from source with <tt>cargo --locked</tt>,
-so the build uses the exact crate versions in the gem's
-<tt>Cargo.lock</tt>. The +tag+ is the release you want. The repository holds
-several gems, and Bundler looks for gemspecs at most one folder down, so
-the +glob+ points it at this gem's folder.
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks the tag out and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. The +tag+ is the release you want. The
+repository holds several gems, and Bundler looks for a gemspec no more
+than one folder down, so +glob+ gives the path to each gemspec. Keep the
+eight gems in one +git+ block. Given two of them on +gem+ lines of their
+own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
+submodules, which hold the time-macros that ferro-time's build changes and
+compiles, and the {magnus}[https://github.com/matsadler/magnus], a Rust
+library for writing Ruby extensions, that ferro-magnus's build changes.
+Without it, <tt>bundle install</tt> stops, saying the Gemfile line needs
 <tt>submodules: true</tt>.
 
 Without Bundler, download <tt>ferro-time-0.6.4.gem</tt> and the
 <tt>SHA256SUMS</tt> file beside it from the release's page on
 {GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.4],
-check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>, and
-run <tt>gem install</tt> on it, which compiles the extension from source
-the same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.4.gem</tt>
-prints the checksum, and in PowerShell
-<tt>Get-FileHash ferro-time-0.6.4.gem</tt> does. Then install:
+and check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>.
+On Linux and macOS, <tt>shasum -a 256 ferro-time-0.6.4.gem</tt> prints
+the checksum, and in PowerShell
+<tt>Get-FileHash ferro-time-0.6.4.gem</tt> does. Do the same for the seven
+gems it requires, each at the version <tt>gem specification
+ferro-time-0.6.4.gem dependencies</tt> lists, from its release on the
+{releases page}[https://github.com/setdef/Ferro/releases], into the same
+folder. Then, in that folder, with <tt>RUSTUP_TOOLCHAIN</tt> set as
+above:
 
-  gem install ferro-time-0.6.4.gem
+  gem install --local ./ferro-time-0.6.4.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
-includes cannot build the gem's reference and the install ends with an
+includes cannot build the gems' reference and the install ends with an
 error. The Documentation section says how to build the reference there:
 
-  gem install --no-document ferro-time-0.6.4.gem
+  gem install --local --no-document ./ferro-time-0.6.4.gem
 
 With either, require it:
 
@@ -255,10 +299,10 @@ before <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-time "--features=large-dates"
 
-and with RubyGems, on the downloaded file (on Ruby 4.0, with
+and with RubyGems, on the downloaded files (on Ruby 4.0, with
 <tt>--no-document</tt> before the file name):
 
-  gem install ferro-time-0.6.4.gem -- --features=large-dates
+  gem install --local ./ferro-time-0.6.4.gem -- --features=large-dates
 
 The <tt>bundle config</tt> command stores the setting as
 +BUNDLE_BUILD__FERRO___TIME+ in your app's <tt>.bundle/config</tt>:

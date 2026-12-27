@@ -28,21 +28,97 @@ ISO 8601 parser, needs time's parsers and their messages.
 
 ## The crates
 
-`ext/ferro_time` is the extension Ruby loads, a `cdylib`. The part of its
-native layer that calls nothing in Ruby is `ext/ferro_time_core`, an rlib
-the extension links: it catches time's panics, holds the failures the gem
-raises for them and the refusals of the inputs time would panic on, and
-runs the vendored time-macros. Its unit tests drive time's real panics and
-compare each refusal with them, and `cargo test` builds them into a test
-binary that links time and nothing of Ruby's. The extension can't have such
-a test: it is to link magnus's shared library, which leaves Ruby's C API
-for the process to supply (#554). Each of the extension's modules that
-reaches the core re-exports it, so `crate::date::add` and the like name the
-core's items there.
+`ext/ferro_time_dylib` is a Rust `dylib` that depends on time from
+crates.io, re-exports it, and defines the Ruby objects that stand for
+time's values ("Wrapped types"). rustc links time into it with the crates
+that only time uses, time-core, deranged, num-conv, powerfmt,
+num_threads, and the patched time-macros ("Macros"), so a process holds
+one copy of time for every Ferro gem whose Rust uses it, as
+ferro-notify_rust's will (#561). `ext/ferro_time` is the extension Ruby
+loads, a `cdylib`, for the reasons ferro-rb_sys's design document gives
+for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates").
+
+The part of the native layer that calls nothing in Ruby is a third crate,
+`ext/ferro_time_core`, an rlib: it catches time's panics, holds the
+failures the gem raises for them and the refusals of the inputs time would
+panic on, and runs the vendored time-macros. Its unit tests drive time's
+real panics and compare each refusal with them, and `cargo test` builds
+them into a test binary that links time and nothing of Ruby's. Neither of
+the other two crates can have such a test: both link magnus's shared
+library, which leaves Ruby's C API for the process to supply (#554), and
+Cargo gives the library's link arguments, such as its install name, to a
+test binary too. The library's wrapped iterators hold the core's
+iterator state, so the library depends on the core, and rustc links it
+once, into the library. Each of the extension's modules that reaches the
+core re-exports it, so `crate::date::add` and the like name the core's
+items there.
 
 Test hooks inside the shipped extension, as ferro-percent_encoding pins
-its one refusal with, lost: each of the crate's unit tests would be a
+its one refusal with, lost: each of the core's unit tests would be a
 native function behind a feature, with a Ruby test to call it.
+
+time uses libc, as num_threads does, and the patched time-macros uses
+proc-macro2, which uses unicode-ident, and each of the three has a gem of
+its own. rustc refuses to build a crate that uses two shared libraries
+which both contain a third (#470, "Facts"), so `ferro_time_dylib` takes
+libc and proc-macro2 from their gems' libraries, by depending on each
+library's crate and referring to it, and unicode-ident comes through
+proc-macro2's. `extconf.rb` copies the library crates of every gem
+`needs.yml` lists into `ext/`, and the patched magnus into
+`vendor/magnus_magnus`, and the gem carries none of their libraries.
+`lib/ferro/time.rb` requires those gems before the extension, on every
+system.
+
+## Wrapped types
+
+Every type whose values Ruby holds as time's, the eight value types,
+`Parsed`, `FormatDescriptionV3`, and the objects behind the iterators, is
+defined in `ferro_time_dylib`, not in the extension, so that a process
+holds one type record for each and every Ferro gem's extension that uses
+the library takes the values this gem makes as time's
+([ADR 010](../../../../docs/contributors/adr/010.md)). Their methods stay
+in the extension. `test/test_sharing.rb` builds another extension against
+the library and passes a `Date` both ways.
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives
+  it, and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is `@rpath/libferro_time_dylib.dylib`,
+  and the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/time.rb` adds the extension's folder to the DLL
+  search, with ferro-std's `DllFolders`, before it requires the
+  extension.
+
+## A gem that uses ferro-time
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such a gem, and `test/test_sharing.rb`
+builds it and loads it with ferro-time and without it. Such a gem uses
+every gem `needs.yml` lists, and does for each what its design document
+lists. For time it:
+
+- holds `ferro_time_dylib` at `ext/ferro_time_dylib`, `ferro_time_core` at
+  `ext/ferro_time_core`, and the patched time-macros at
+  `vendor/time_macros_time`, the paths they have here, since Cargo hashes
+  each path into the names of symbols
+  ([`repository.md`](../../../../docs/contributors/design/repository.md),
+  "A gem that depends on another gem"), copied from the ferro-time it
+  requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_time_dylib` and refers to it in its code;
+- asks time for no feature the library lacks;
+- locks time and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain;
+- builds with the features the installed ferro-time was built with, and
+  records them ("Large dates");
+- requires ferro-time at its exact version, and requires `ferro/time`
+  before its extension; and
+- checks its record against `Ferro::Time::FEATURES` before it requires its
+  extension.
 
 ## Names
 
@@ -303,6 +379,27 @@ time-macros accepts, so `Ferro::Time.format_description` and
 `parse_owned` disagree there. The gem keeps both answers, since the
 crate is the answer key.
 
+The library is built with the installer's choice, and a gem that uses the
+library has to build time the same way: Cargo hashes a crate's features
+into the names of its symbols, so an extension built with the other choice
+would import names the library may not export. So `ext/ferro_time/features.rb`
+records what `extconf.rb` built, and `make` installs the record beside the
+extension, where it stays with the build it describes, in the folder
+RubyGems installs extensions to or in a checkout's `lib/`. A gem that uses
+the library reads it in its `extconf.rb`, hands each feature to Cargo as
+`ferro_time_dylib/<feature>`, records them beside its extension, and, as it
+is required, compares that record with `Ferro::Time::FEATURES`. Where
+ferro-time has since been installed with the other choice, the gem raises
+`LoadError`, naming ferro-time's choice and saying to install the gem
+again, before the loader is asked for its extension.
+
+Two other places for the record lost. The library crate's folder, which a
+dependent copies, would carry the record with no code to read it, but it is
+in the installed gem's folder, which a compiled extension that Bundler's
+global gem cache restores doesn't rewrite. Loading ferro-time from the
+dependent's `extconf.rb` to read `FEATURES` would load every gem it needs
+into the build.
+
 On Windows, a `SystemTime` is an `i64` count of 100 ns intervals from
 1601, so it ends in the year 30828, 477,580,700 ns into second
 910,692,730,085 after the epoch (std `sys/time/windows.rs`,
@@ -322,7 +419,9 @@ time's behalf.
 
 ## Builds and dependencies
 
-The extension depends on these, and nothing else:
+The extension depends on `ferro_time_dylib`, `ferro_time_core`, the
+library crates of ferro-magnus and ferro-rb_sys, and these crates, each of
+which rustc takes from a shared library or links through the core:
 
 - time, pinned at `=0.3.55` as every gem pins its crate. Here the pin
   also holds the hidden `__private` module the gem calls ("Macros"),

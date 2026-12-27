@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
+- Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, ferro-unicode_ident 0.1.0, ferro-proc_macro2 0.1.0, and ferro-libc 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses.
+- ferro-time carries time, with the crates only time uses, as a shared library beside its extension, and its values are of that library's types, so another Ferro gem whose Rust is built against the library takes and makes them as time's.
+- **Breaking:** Installing needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.88 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+- **Breaking:** Installing the gem with Bundler from its git repository needs the gems it requires in one `git` block, with `submodules: true`, as the README's Gemfile lines show, since Bundler builds the gem against time-macros, and ferro-magnus against magnus, from submodules of the repository. Without `submodules: true`, `bundle install` stops, saying the line needs it.
 
 ### Fixed
 

@@ -5,7 +5,37 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
+# The extension and time's shared library run on the shared library of std
+# that ferro-std puts in the process, and on the ones of rb-sys, bytes, and
+# magnus that ferro-rb_sys, ferro-bytes, and ferro-magnus put there. time's
+# library takes libc and proc-macro2 from the libraries their gems put there,
+# and proc-macro2's takes unicode-ident from ferro-unicode_ident's.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
+require "ferro/unicode_ident"
+require "ferro/proc_macro2"
+require "ferro/libc"
 require_relative "time/version"
+require_relative "../../ext/ferro_time/features"
+
+module Ferro
+  module Time
+    # Windows finds the DLL the extension imports, time's, only in a folder
+    # added to its DLL search, so the extension's folder goes there before
+    # Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/time/docs/contributors/design.md, "Where the library is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "time"), "ferro_time",
+        $LOAD_PATH.resolve_feature_path("ferro/time/ferro_time")
+      )
+    )
+  end
+end
+
 require "ferro/time/ferro_time"
 require_relative "time/error"
 require_relative "time/internal/identity"

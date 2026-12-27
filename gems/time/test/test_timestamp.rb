@@ -484,7 +484,7 @@ class TestTimestamp < Minitest::Test
   # of an <tt>-e</tt> argument, and the script holds both.
   private def fuzz(count:, seed:)
     env = UNBUNDLED.merge("FUZZ_COUNT" => count.to_s, "FUZZ_SEED" => seed.to_s)
-    out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", LIB, "-",
+    out, err, status = Open3.capture3(env, RbConfig.ruby, *INCLUDES, "-",
       stdin_data: "require 'ferro/time'; require 'json'; Warning[:experimental] = false; #{FUZZ}")
     flunk "the fuzz child failed: #{err}\n#{out}" unless status.success?
     problems, tally = JSON.parse(out.lines.last)

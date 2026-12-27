@@ -18,14 +18,12 @@
 //! a weekday as its days from Monday, as everywhere in the gem.
 
 use crate::Raise;
-use std::sync::Mutex;
 
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RModule, RString, Ruby, Symbol,
     TypedData, Value,
 };
 use time::iter::{DateIter, MonthIter, WeekdayIter};
-use time::{Date, Month, Weekday};
 
 use crate::copy::Snapshot;
 use crate::integer::Int;
@@ -33,48 +31,7 @@ use crate::values::{month, weekday, NDate};
 use crate::{debug_text, frozen_option, guarded, Failure};
 pub use ferro_time_core::iter::*;
 
-macro_rules! held {
-    ($($wrapper:ident($inner:ty) => $native:literal, $class:literal, $short:literal, $placeholder:expr;)+) => {$(
-        #[doc = concat!("`", $native, "`, holding the `", stringify!($inner), "` of a `", $class, "`.")]
-        #[magnus::wrap(class = $native, free_immediately, size)]
-        pub struct $wrapper(Mutex<Iterating<$inner>>);
-
-        impl $wrapper {
-            /// An object holding `inner`, which starts there.
-            fn live(inner: $inner) -> Self {
-                Self(Mutex::new(Iterating::new(inner)))
-            }
-        }
-
-        impl Default for $wrapper {
-            /// What Ruby's allocator makes before `initialize_copy` or
-            /// `_load_data` replaces it: a value time's public API also
-            /// builds.
-            fn default() -> Self {
-                Self::live($placeholder)
-            }
-        }
-
-        impl Held for $wrapper {
-            type Inner = $inner;
-
-            const CLASS: &'static str = $class;
-
-            const SHORT: &'static str = $short;
-
-            fn cell(&self) -> &Mutex<Iterating<$inner>> {
-                &self.0
-            }
-        }
-    )+};
-}
-
-held! {
-    NDateIter(DateIter) => "Ferro::Time::Native::DateIter", "Ferro::Time::Iter::DateIter", "DateIter", DateIter::new(Date::MAX, Date::MIN);
-    NMonthIter(MonthIter) => "Ferro::Time::Native::MonthIter", "Ferro::Time::Iter::MonthIter", "MonthIter", MonthIter::new(Month::January);
-    NWeekdayIter(WeekdayIter) => "Ferro::Time::Native::WeekdayIter", "Ferro::Time::Iter::WeekdayIter", "WeekdayIter", WeekdayIter::new(Weekday::Monday);
-    NRev(Reversed) => "Ferro::Time::Native::Rev", "Ferro::Time::Iter::Rev", "Rev", Reversed::Month(MonthIter::new(Month::January).rev());
-}
+pub use ferro_time_dylib::{NDateIter, NMonthIter, NRev, NWeekdayIter};
 
 /// Starts `held` over at `inner`, refusing a frozen one with Ruby's own
 /// `FrozenError`, for `initialize_copy` and `_load_data`.

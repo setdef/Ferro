@@ -17,7 +17,7 @@ use crate::Raise;
 use magnus::{
     function, prelude::*, Error, Exception, RArray, RModule, RString, Ruby, Symbol, Value,
 };
-use time::format_description::{self, FormatDescriptionV3};
+use time::format_description;
 
 use crate::integer::Int;
 use crate::iso8601::{Described, Parts};
@@ -28,15 +28,7 @@ use crate::values::{NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUt
 use crate::{debug_text, frozen, guarded, Failure};
 pub use ferro_time_core::format::*;
 
-/// `Ferro::Time::FormatDescription::FormatDescriptionV3`, holding time's
-/// opaque version 3 description (`src/format_description/format_description_v3.rs:11-51`).
-#[magnus::wrap(
-    class = "Ferro::Time::FormatDescription::FormatDescriptionV3",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NFormat(pub FormatDescriptionV3<'static>);
+pub use ferro_time_dylib::NFormat;
 
 /// What Ruby hands the native layer, as the Rust value it stands for.
 pub trait FromRuby: Sized {

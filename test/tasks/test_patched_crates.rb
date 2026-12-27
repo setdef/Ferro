@@ -355,23 +355,23 @@ class TestPatchedCrates < Minitest::Test
         link.delete_prefix("#{crate}/") if link.start_with?("#{crate}/")
       end
     end
-    # ferro-time takes every patched crate.
-    with_git = File.join(@tmp, "git", "time")
-    without = File.join(copy, "gems", "time")
-    [with_git, without].each { |gem| copy_time_manifests(gem) }
+    written = TAKERS.flat_map do |name|
+      with_git = File.join(@tmp, "git", name)
+      without = File.join(copy, "gems", name)
+      [with_git, without].each { |gem| copy_manifests(name, gem) }
 
-    PatchedCrates.new(root: ROOT).write(with_git)
-    PatchedCrates.new(root: copy).write(without)
+      PatchedCrates.new(root: ROOT).write(with_git)
+      PatchedCrates.new(root: copy).write(without)
 
-    folders = PatchedCrates.new(root: ROOT).folders(with_git)
-    assert_equal PatchedCrates.new(root: ROOT).names.size, folders.size
-    folders.each do |folder|
-      a = File.join(with_git, folder)
-      b = File.join(without, folder)
-      files = Dir.glob("**/*", File::FNM_DOTMATCH, base: a).select { |path| File.file?(File.join(a, path)) }.sort - links
-      assert_equal files, Dir.glob("**/*", File::FNM_DOTMATCH, base: b).select { |path| File.file?(File.join(b, path)) }.sort
-      files.each { |path| assert_equal File.binread(File.join(a, path)), File.binread(File.join(b, path)), path }
+      PatchedCrates.new(root: ROOT).folders(with_git).each do |folder|
+        a = File.join(with_git, folder)
+        b = File.join(without, folder)
+        files = Dir.glob("**/*", File::FNM_DOTMATCH, base: a).select { |path| File.file?(File.join(a, path)) }.sort - links
+        assert_equal files, Dir.glob("**/*", File::FNM_DOTMATCH, base: b).select { |path| File.file?(File.join(b, path)) }.sort
+        files.each { |path| assert_equal File.binread(File.join(a, path)), File.binread(File.join(b, path)), path }
+      end
     end
+    assert_equal PatchedCrates.new(root: ROOT).names.size, written.size
   end
 
   # The block each gem's extconf.rb runs before create_rust_makefile.
@@ -458,7 +458,7 @@ class TestPatchedCrates < Minitest::Test
     assert_empty crates.folders("gems/zerovec")
     assert_equal ["vendor/magnus_magnus"], crates.folders("gems/magnus")
     assert_equal ["vendor/magnus_dirs"], crates.folders("gems/dirs")
-    assert_equal %w[vendor/magnus_time vendor/time_macros_time], crates.folders("gems/time")
+    assert_equal ["vendor/time_macros_time"], crates.folders("gems/time")
   end
 
   def test_a_gem_whose_manifests_list_no_folder_of_a_crate_takes_none
@@ -470,7 +470,7 @@ class TestPatchedCrates < Minitest::Test
     refute_path_exists File.join(gem, "vendor")
   end
 
-  # ferro-time's extension crate takes time-macros from the gem's vendor
+  # ferro-time's library crates take time-macros from the gem's vendor
   # folder, two folders up.
   def test_a_gem_takes_a_crate_its_extension_crates_manifest_lists
     gem = File.join(@root, "gems", "time")
@@ -495,7 +495,7 @@ class TestPatchedCrates < Minitest::Test
 
     assert_empty crates.sources("gems/rb_sys")
     assert_equal %w[vendor/magnus vendor/magnus.patch], crates.sources("gems/dirs")
-    assert_equal %w[vendor/magnus vendor/magnus.patch vendor/time vendor/time.patch], crates.sources("gems/time")
+    assert_equal %w[vendor/time vendor/time.patch], crates.sources("gems/time")
   end
 
   # ferro-time locks time-macros from crates.io, as time's macros take it,
@@ -514,15 +514,14 @@ class TestPatchedCrates < Minitest::Test
   # repository's submodules and patches, so the gate fails when a patch
   # stops applying to its submodule's commit.
   def test_every_patch_of_this_repository_applies_to_its_submodule
-    gem = File.join(@tmp, "time")
-    copy_time_manifests(gem)
-    folders = PatchedCrates.new(root: ROOT).folders(gem)
+    gems = TAKERS.map { |name| File.join(@tmp, name).tap { |gem| copy_manifests(name, gem) } }
+    folders = gems.flat_map { |gem| PatchedCrates.new(root: ROOT).folders(gem).map { |folder| File.join(gem, folder) } }
 
-    output, status = Open3.capture2e(RbConfig.ruby, File.join(ROOT, "vendor", "patched_crates.rb"), gem)
+    output, status = Open3.capture2e(RbConfig.ruby, File.join(ROOT, "vendor", "patched_crates.rb"), *gems)
 
     assert status.success?, output
     assert_equal PatchedCrates.new(root: ROOT).names.size, folders.size
-    folders.each { |folder| assert_path_exists File.join(gem, folder, "Cargo.toml") }
+    folders.each { |folder| assert_path_exists File.join(folder, "Cargo.toml") }
   end
 
   # git would otherwise give a Windows checkout with core.autocrlf true the
@@ -535,11 +534,15 @@ class TestPatchedCrates < Minitest::Test
     end
   end
 
-  # Copies ferro-time's Cargo manifests into +gem+, which then takes every
-  # patched crate, as ferro-time does.
-  private def copy_time_manifests(gem)
-    %w[Cargo.toml ext/ferro_time/Cargo.toml].each do |path|
-      write(gem, path, File.binread(File.join(ROOT, "gems", "time", path)))
+  # Gems that between them take every patched crate: ferro-magnus the
+  # patched magnus, and ferro-time the patched time-macros.
+  TAKERS = %w[magnus time].freeze
+
+  # Copies the manifests of ferro-+name+, which list the folders of the
+  # patched crates it takes, to the folder +gem+.
+  private def copy_manifests(name, gem)
+    ["Cargo.toml", "ext/ferro_#{name}/Cargo.toml"].each do |path|
+      write(gem, path, File.binread(File.join(ROOT, "gems", name, path)))
     end
   end
 

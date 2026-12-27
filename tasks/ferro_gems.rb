@@ -1390,6 +1390,16 @@ FERRO_GEMS = [
     # time-macros, so the macros read the wider years too.
     option_sets: { "large-dates" => %w[--features=large-dates] },
     option_platforms: { "large-dates" => FerroGem::PLATFORMS },
+    needs: %w[std rb_sys bytes magnus unicode_ident proc_macro2 libc],
+    # A gem that uses time's library holds it, ferro_time_core, which its
+    # wrapped types use, and the patched time-macros at the paths they have
+    # here (gems/time/docs/contributors/design.md, "A gem that uses
+    # ferro-time").
+    library_crates: {
+      "ext/ferro_time_core" => "ext/ferro_time_core",
+      "ext/ferro_time_dylib" => "ext/ferro_time_dylib",
+      "vendor/time_macros_time" => "vendor/time_macros_time",
+    },
     smoke: <<~RUBY),
       require "ferro/time"
       # time is pure computation over its own types, so the smoke test runs
@@ -1402,6 +1412,13 @@ FERRO_GEMS = [
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=time:)[^,]+/]
       features = { nil => [], "large-dates" => %w[large-dates] }.fetch(chosen)
       abort "built with \#{t::FEATURES}, not \#{features}" unless t::FEATURES == features
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses time's library reads them; the fast check's
+      # unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-time"])
+        recorded = FerroTimeFeatures.installed(installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{features}" unless recorded == features
+      end
       last = features.empty? ? 9999 : 999_999
       abort "years end at \#{t::Date::MAX.year}, not \#{last}" unless t::Date::MAX.year == last
       at = t::OffsetDateTime.parse("2026-10-26T12:00:00.000Z", t::FormatDescription::WellKnown::Iso8601::DEFAULT)

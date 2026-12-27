@@ -7,10 +7,18 @@ version = "0.6.4"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 publish = false
+build = "build.rs"
+
+# The extension Ruby loads. It refers to time's shared library,
+# ferro_time_dylib, which the gem carries beside it, and links the shared
+# libraries of magnus, libc, proc-macro2, and the crates below them, which
+# their gems carry (gems/time/docs/contributors/design.md, "The crates").
 
 [lib]
+# A test binary of it would link magnus's library, which leaves Ruby's C
+# API for the process to supply, so it has none: ferro_time_core holds the
+# Rust tests, and the gem's Ruby tests load the extension as built.
 crate-type = ["cdylib"]
-# Its unit tests are ferro_time_core's.
 test = false
 doctest = false
 
@@ -21,18 +29,24 @@ doctest = false
 # as it is in time. Ruby reads the features built from Ferro::Time::FEATURES,
 # and a test checks that list against this table.
 [features]
-large-dates = ["ferro_time_core/large-dates", "time/large-dates", "time_macros/large-dates"]
+large-dates = ["ferro_time_core/large-dates", "ferro_time_dylib/large-dates", "time/large-dates", "time_macros/large-dates"]
 
 [dependencies]
+# ferro_magnus_dylib, ferro_rb_sys_dylib, and ferro_bytes_dylib are the
+# library crates of those gems, which extconf.rb, and the Rakefile in the
+# repository, copy from them into ext/.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 ferro_time_core = { path = "../ferro_time_core" }
+ferro_time_dylib = { path = "../ferro_time_dylib" }
 # docs/contributors/design/cargo-features.md sorts time's features: std,
 # formatting, parsing, and local-offset are built in, and macros stays on
 # as its table leaves it; serde, serde-human-readable, serde-well-known,
 # rand, rand08, rand09, rand010, quickcheck, and wasm-bindgen reach only
 # Rust and are dropped; large-dates is offered at install, above.
 time = { version = "=0.3.55", features = ["std", "formatting", "parsing", "local-offset", "macros"] }
-magnus = { version = "0.9.4", features = ["rb-sys"] }
-rb-sys = "0.9.130"
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
+rb-sys = "=0.9.130"
 # time-macros 0.2.32, patched to run in the extension, so the macros'
 # module functions accept and refuse exactly what time's macros do
 # (gems/time/docs/contributors/design.md, "Macros").

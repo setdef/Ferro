@@ -12,4 +12,9 @@ its own API. Releases are tagged `ferro-libc/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `require "ferro/libc"`, which loads libc 0.2.192, Rust's declarations of each system's C library, which time uses, as one shared library that the gem carries beside its extension. ferro-libc loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of libc once ferro-libc is loaded. The gem doesn't bind any item of libc yet.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/libc

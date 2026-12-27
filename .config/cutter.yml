@@ -108,6 +108,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-bytes (= ', after: ')'}
 - prefix: ferro-dirs/
   changelog: gems/dirs/CHANGELOG.md
   version-files:
@@ -238,6 +240,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-magnus (= ', after: ')'}
 - prefix: ferro-notify_rust/
   changelog: gems/notify_rust/CHANGELOG.md
   version-files:
@@ -341,6 +345,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-rb_sys (= ', after: ')'}
 - prefix: ferro-rfd/
   changelog: gems/rfd/CHANGELOG.md
   version-files:
@@ -460,6 +466,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-std (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-std (= ', after: ')'}
 - prefix: ferro-tao/
   changelog: gems/tao/CHANGELOG.md
   version-files:
@@ -478,14 +486,16 @@ packages:
   - {path: gems/time/ext/ferro_time/Cargo.toml, kind: Cargo.toml}
   - {path: gems/time/Cargo.lock, kind: Cargo.lock, name: ferro_time}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-time}
-  - {path: gems/time/README.rdoc, before: 'gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v', after: '",'}
+  - {path: gems/time/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-time/v', after: '",'}
   - {path: gems/time/README.rdoc, before: '<tt>ferro-time-', after: '.gem</tt>'}
   - {path: gems/time/README.rdoc, before: 'releases/tag/ferro-time/v', after: ']'}
   - {path: gems/time/README.rdoc, before: '<tt>shasum -a 256 ferro-time-', after: '.gem</tt>'}
   - {path: gems/time/README.rdoc, before: '<tt>Get-FileHash ferro-time-', after: '.gem</tt>'}
-  - {path: gems/time/README.rdoc, before: 'gem install ferro-time-', after: '.gem'}
-  - {path: gems/time/README.rdoc, before: 'gem install --no-document ferro-time-', after: '.gem'}
-  - {path: gems/time/README.rdoc, before: 'gem install ferro-time-', after: '.gem -- --features=large-dates'}
+  - {path: gems/time/README.rdoc, before: 'ferro-time-', after: '.gem dependencies</tt>'}
+  - {path: gems/time/README.rdoc, before: 'gem install --local ./ferro-time-', after: '.gem'}
+  - {path: gems/time/README.rdoc, before: 'gem install --local --no-document ./ferro-time-', after: '.gem'}
+  - {path: gems/time/README.rdoc, before: 'gem install --local ./ferro-time-', after: '.gem -- --features=large-dates'}
+
 - prefix: ferro-url/
   changelog: gems/url/CHANGELOG.md
   version-files:
@@ -609,6 +619,8 @@ packages:
   - {path: gems/libc/Cargo.lock, kind: Cargo.lock, name: ferro_libc}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-libc}
   - {path: gems/libc/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-libc/v', after: '",'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-libc: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-libc (= ', after: ')'}
 - prefix: ferro-litemap/
   changelog: gems/litemap/CHANGELOG.md
   version-files:
@@ -737,6 +749,8 @@ packages:
   - {path: gems/unicode_ident/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-unicode_ident/v', after: '",'}
   - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-unicode_ident: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-unicode_ident (= ', after: ')'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-unicode_ident: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-unicode_ident (= ', after: ')'}
 - prefix: ferro-proc_macro2/
   changelog: gems/proc_macro2/CHANGELOG.md
   version-files:
@@ -745,6 +759,8 @@ packages:
   - {path: gems/proc_macro2/Cargo.lock, kind: Cargo.lock, name: ferro_proc_macro2}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-proc_macro2}
   - {path: gems/proc_macro2/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-proc_macro2/v', after: '",'}
+  - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-proc_macro2: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-proc_macro2 (= ', after: ')'}
 - prefix: ferro-icu_properties_data/
   changelog: gems/icu_properties_data/CHANGELOG.md
   version-files:

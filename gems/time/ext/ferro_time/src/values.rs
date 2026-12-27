@@ -21,67 +21,9 @@ use time::{
 use crate::{debug_text, display_text, frozen_as, guarded};
 pub use ferro_time_core::values::*;
 
-/// `Ferro::Time::Date`, holding a `time::Date`.
-#[magnus::wrap(class = "Ferro::Time::Date", free_immediately, size, frozen_shareable)]
-pub struct NDate(pub Date);
-
-/// `Ferro::Time::Time`, holding a `time::Time`.
-#[magnus::wrap(class = "Ferro::Time::Time", free_immediately, size, frozen_shareable)]
-pub struct NTime(pub Time);
-
-/// `Ferro::Time::PlainDateTime`, holding a `time::PlainDateTime`.
-#[magnus::wrap(
-    class = "Ferro::Time::PlainDateTime",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NPlain(pub PlainDateTime);
-
-/// `Ferro::Time::UtcDateTime`, holding a `time::UtcDateTime`.
-#[magnus::wrap(
-    class = "Ferro::Time::UtcDateTime",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NUtc(pub UtcDateTime);
-
-/// `Ferro::Time::OffsetDateTime`, holding a `time::OffsetDateTime`.
-#[magnus::wrap(
-    class = "Ferro::Time::OffsetDateTime",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NOffsetDateTime(pub OffsetDateTime);
-
-/// `Ferro::Time::Timestamp`, holding a `time::Timestamp`.
-#[magnus::wrap(
-    class = "Ferro::Time::Timestamp",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NTimestamp(pub Timestamp);
-
-/// `Ferro::Time::UtcOffset`, holding a `time::UtcOffset`.
-#[magnus::wrap(
-    class = "Ferro::Time::UtcOffset",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NUtcOffset(pub UtcOffset);
-
-/// `Ferro::Time::SignedDuration`, holding a `time::SignedDuration`.
-#[magnus::wrap(
-    class = "Ferro::Time::SignedDuration",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NDuration(pub SignedDuration);
+pub use ferro_time_dylib::{
+    NDate, NDuration, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset,
+};
 
 /// A wrapper and the time value it holds.
 pub trait Wrapped: TypedData {

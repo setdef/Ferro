@@ -42,7 +42,13 @@ leave it unoffered is one of these only:
   offered, and where the crate has features, the gem's design document
   says which ones its library is built with, as ferro-rb_sys's does
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
-  "rb-sys's features").
+  "rb-sys's features"). time's
+  `large-dates` is the exception, which ferro-time still offers: it
+  records the choice its library was built with, a gem that uses the
+  library builds time with that choice, and requiring the gem raises once
+  ferro-time has been installed with the other one
+  ([`gems/time/docs/contributors/design.md`](../../../gems/time/docs/contributors/design.md),
+  "Large dates").
 - The gem holds a crate that compiles to no code, such as zerofrom, as
   such a library. A gem that uses the library compiles the crate from a
   copy of the library crate, with the owning gem's features, which a

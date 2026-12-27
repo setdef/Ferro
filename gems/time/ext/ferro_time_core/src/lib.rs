@@ -74,9 +74,10 @@ thread_local! {
 /// gem cannot refuse beforehand (`parsed.rs`, `utc_refusing`), which it turns
 /// into the refusal time's message names.
 ///
-/// The hook `init` installs prints every other panic as Rust's default hook
-/// would. Each extension links its own copy of std, so the hook governs this
-/// gem's panics only.
+/// The hook `init` installs hands every other panic to the hook before it.
+/// Every Ferro gem on ferro-std's `std` shares one panic hook, so each gem
+/// that installs one wraps the hooks before it, and silences only the panics
+/// it expects.
 ///
 /// # Errors
 ///

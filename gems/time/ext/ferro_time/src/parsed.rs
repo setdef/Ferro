@@ -15,7 +15,6 @@ use crate::format::FromRuby;
 use crate::items::ItemsFromRuby;
 use crate::Raise;
 use std::num::NonZero;
-use std::sync::{Mutex, PoisonError};
 
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RClass, RModule, RString, Ruby, Value,
@@ -34,22 +33,7 @@ use crate::values::{
 use crate::{debug_text, frozen, guarded};
 pub use ferro_time_core::parsed::*;
 
-/// `Ferro::Time::Parsing::Parsed`, holding a `time::parsing::Parsed`.
-#[magnus::wrap(class = "Ferro::Time::Parsing::Parsed", free_immediately, size)]
-#[derive(Default)]
-pub struct NParsed(Mutex<Parsed>);
-
-impl NParsed {
-    /// A copy of the value held.
-    pub fn get(&self) -> Parsed {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    /// Replaces the value held.
-    fn set(&self, parsed: Parsed) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = parsed;
-    }
-}
+pub use ferro_time_dylib::NParsed;
 
 /// A value as a `Parsed` component takes it from Ruby and gives it back.
 trait Component: Copy {
@@ -192,7 +176,7 @@ macro_rules! accessors {
                 let value = <$type as Component>::from_ruby(ruby, <$type as Component>::arg(value)?)?;
                 let copy = parsed.get();
                 let built = guarded(ruby, || Ok(copy.$with(value)))?;
-                Ok(built.map(|built| ruby.obj_wrap(NParsed(Mutex::new(built)))))
+                Ok(built.map(|built| ruby.obj_wrap(NParsed::from(built))))
             }
         )+
 
@@ -263,7 +247,7 @@ macro_rules! centuries {
             fn $with(ruby: &Ruby, parsed: &NParsed, Int(value): Int<i16>, is_negative: bool) -> Result<Option<Obj<NParsed>>, Error> {
                 let copy = parsed.get();
                 let built = guarded(ruby, || Ok(copy.$with(value, is_negative)))?;
-                Ok(built.map(|built| ruby.obj_wrap(NParsed(Mutex::new(built)))))
+                Ok(built.map(|built| ruby.obj_wrap(NParsed::from(built))))
             }
         )+
 

@@ -55,6 +55,12 @@ mod timestamp;
 mod unit;
 mod values;
 
+// rustc links a crate only where the code names it, so naming the library
+// crates of magnus and rb-sys is what makes it take them from their shared
+// libraries.
+use ferro_magnus_dylib as _;
+use ferro_rb_sys_dylib as _;
+
 use magnus::{
     prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby, TypedData, Value,
 };
