@@ -246,20 +246,55 @@ stay one step and the work still lands checked.
 
 ## What a push can affect
 
-The hook runs `rake gate:affected[BASE]`, which `Impact` cuts to what
-the push changes, so that a push which changes one gem does not wait
-minutes for every other gem's checks while `trunk` moves under it.
+`Impact` sorts the files a push changes into the gems and checks they can
+reach, so that CI's run checks what the push can affect and nothing more
+("What a trunk run checks"). The hook runs fewer checks than that.
+
+### What the hook leaves to CI
+
+The hook runs `rake gate:affected[BASE]`, which runs the checks nearest
+what the push changes (`HookChecks`), on the Ruby `mise.toml` pins, so
+that every kind of change passes or fails in about a minute while `trunk`
+moves under it. CI runs every check the push can affect after the push,
+on every system and Ruby, with the slow tests and the scheduled run, so
+a check the hook leaves out still runs there:
+
+- **Every push** runs the repository's checks (`Impact::WHOLE`): the
+  tooling's tests, RuboCop on the changed files, the ban on `untyped`,
+  RDoc coverage, REUSE, the ban on Clippy allows, and the pin check.
+- **A gem whose folder the push changes** gets its strict compile, its
+  tests that leave the desktop alone, Steep, RBS validation and parity,
+  the document checks, and Clippy and rustfmt.
+- **A gem's desktop tests, packaging check, and option sets** run only
+  when the push changes a file of the gem that the check reads and the
+  gem's other checks don't: a file in its `test/desktop/`; its gemspec or
+  license texts; a signature or Ruby file that only the set's build has
+  (`FerroGem#absent_sigs`).
+- **The gems that need a changed gem,** and every gem's checks for a
+  change to the tooling (`tasks/`, `ci.yml`, `Gemfile`, `Gemfile.lock`,
+  `vendor/`, the gem list) or to any path `Impact` can't sort, are CI's
+  alone. So is every gem when the push has no base.
+
+A change that breaks a gem the hook didn't check turns `trunk` red in
+CI's run after the push, and is reverted. That costs less than every
+push waiting minutes: a tooling change that ran every gem's checks took
+8 to 10 minutes in the hook and lost the race for `trunk` again and again
+([#97](https://github.com/setdef/Ferro/issues/97)). Other ways lost:
+
+- **Every check `Impact` chooses, made faster.** Compiling and testing
+  the gems a change reaches, through the gems that need them, took the
+  hook 100 to 900 s, however the work was spread out.
+- **A rule of `Impact` for each kind of tooling change.** A rule can
+  narrow a change to the checks whose code it holds, but such a change
+  still runs that check for every gem.
 
 ### The base
 
 BASE is the commit the push replaces on the remote. A push that lands
 fast-forwards it, so the diff from it is exactly what the push adds.
-CI's run on BASE checked each gem, or left it out because nothing it
-reads had changed since a commit on which CI did check it ("What a trunk
-run checks"), so every file the diff leaves alone is as it was when CI
-last checked what reads it. That is what makes leaving a check out
-sound. Anything that breaks that, such as a new branch or a push that
-does not descend from BASE, gets every check.
+Anything that breaks that, such as a new branch or a push that does not
+descend from BASE, gets the repository's checks alone in the hook, and
+CI checks every gem of a branch other than `trunk`.
 
 ### Checks that run beside the others
 
@@ -273,11 +308,10 @@ shows.
 
 A push that reaches several gems' checks starts a Steep for each of
 them, several at once (`SteepOutput.run_all!`), since each process
-spends its time loading signatures and checks little once it has. Where
-Steep runs whole, the hook starts one for every gem the same way
-(`Impact#steep_gems`). Three other ways lost. One Steep over every gem,
-as rake's default task runs it, has each worker load every gem's target,
-and took 260 to 450 s of a hook run that ran every check
+spends its time loading signatures and checks little once it has.
+Three other ways lost. One Steep over every gem, as rake's default task
+runs it, has each worker load every gem's target, and took 260 to 450 s
+of a hook run that ran every check
 ([#97](https://github.com/setdef/Ferro/issues/97)). One Steep given a
 `--group` for each gem has each of its workers load every one of those
 gems' targets. Rake's `multitask` runs three more tasks at once than the
@@ -404,15 +438,15 @@ the first would share it.
 
 A gem's option sets build code its default build leaves out
 ([`cargo-features.md`](cargo-features.md)), so a change to the gem can
-break a set while every default check passes. So the hook also checks
-the option sets of each gem whose folder the push changes, on a system
-where the set changes the code (`OptionSetCheck`), and leaves the rest
-to CI.
+break a set while every default check passes. The hook checks a set
+beside the gate when the push changes a file only that set's build has,
+on a system where the set changes the code (`OptionSetCheck`), and leaves
+the rest to CI.
 
 ## What a trunk run checks
 
 A CI run on `trunk`, for a push or for Cutter's dispatch on a release
-record or a version commit, cuts its work by the hook's rules: a gem's checks, its option
+record or a version commit, cuts its work by `Impact`'s rules: a gem's checks, its option
 sets, its precompiled builds, and its tests under Wayland run when what
 changed can affect them, and everything runs for each gem when what
 changed is shared ([#324](https://github.com/setdef/Ferro/issues/324)).
@@ -573,11 +607,10 @@ gem and records nothing.
 Every option set is checked in `options`, which runs `rake
 gate:option_sets[BASES,PART]` on Linux and Windows, or in the macOS job
 ("The macOS job"): the `OptionSetCheck` of
-each set whose `option_platforms` lists that system, as the hook runs it
-for the gems a push changes, and no other check. The job checks the sets
-of each gem the run checks, and of every gem when what changed reaches a
-check a set's own check runs for its gem, its tests or its signature
-checks, since the hook leaves those to CI (`Impact#option_set_gems`). A
+each set whose `option_platforms` lists that system, and no other check.
+The job checks the sets of each gem the run checks, and of every gem when
+what changed reaches a check a set's own check runs for its gem, its
+tests or its signature checks (`Impact#option_set_gems`). A
 set that changes the code everywhere is checked on all three systems.
 `test/tasks/test_option_sets.rb` fails when a system a set changes code
 on has no job, or when its jobs' parts leave a set out.
@@ -604,7 +637,7 @@ and Windows' 10 took 38.3 to 50.8 between two jobs: up to 2.5, 4.3, and
 at most 9 sets on Linux and 4 on Windows, under the 26.5
 minutes a part has ("Parts of the gate"), and fails when a set added
 gives a system's jobs more. That system then takes one more part. The
-hook takes no part: it checks the sets of the gems a push changes,
+hook takes no part: it checks the sets whose files a push changes,
 beside the gate.
 
 Five other layouts lost. Three failed on GitHub's runners:
@@ -723,8 +756,8 @@ and for Steep in every run, where rake's default task runs one RBS
 validation and one Steep for every gem. So a part loads the core
 signatures once for each gem. The one
 validation of every gem's signatures runs as well where the change can
-reach it, in a part and in the hook's selection alike
-(`Impact::TOGETHER`). Each part also
+reach it, in a part, and in the hook where the push changes a gem's
+signatures (`Impact::TOGETHER`). Each part also
 repeats the job's setup, and compiles the gems its gems need, such as
 ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
 of a system compiles again. A run holds 29 gate jobs and 5 options jobs,

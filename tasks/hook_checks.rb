@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+require_relative "impact"
+
+# The checks the pre-push hook runs for a push: those nearest what it
+# changes, so that the hook takes about a minute for every kind of change
+# (docs/contributors/design/gate.md, "What the hook leaves to CI"). CI
+# runs every check the change can affect after the push (Impact.since), so
+# a check left out here still runs there.
+#
+# Every push runs the repository's checks, Impact::WHOLE, the tooling's
+# tests among them. Each gem whose folder the push changes gets its own
+# checks, its strict compile, its tests that leave the desktop alone, and
+# its signature, document, and Rust checks, but not the checks of the gems
+# that need it. A gem's desktop tests, its packaging check, and each of its
+# option sets run only when the push changes a file of the gem that the
+# check reads and the others don't. A change to the tooling, to what every
+# gem builds with, or to what Impact can't sort gets the repository's checks
+# alone, whatever Impact chooses for CI.
+class HookChecks
+  # The files of a gem, relative to its folder, that its packaging check
+  # reads and its other checks don't: what says what the package holds,
+  # and the license texts it carries.
+  PACKAGING = [%r{\A[^/]+\.gemspec\z}, %r{\ALICENSES/}, %r{\ALICENSE[^/]*\z}].freeze
+
+  # The folder of a gem's desktop tests, relative to its folder.
+  DESKTOP = %r{\Atest/desktop/}
+
+  # [impact] The Impact of the push's paths, for the gems it changes, and
+  #   for what CI runs.
+  # [root] The repository, where the push's files are.
+  def initialize(impact, root: Dir.pwd)
+    @impact = impact
+    @root = root
+  end
+
+  # The gems whose folders the push changes, in the gate's order: the
+  # hook compiles each, runs a Steep for each, and runs each one's tests
+  # that leave the desktop alone.
+  def gems
+    @impact.changed_gems
+  end
+
+  # The tasks of Impact::STATIC's checks the hook runs, in the gate's order.
+  def static_tasks
+    tasks(Impact::CHECKS.slice(*Impact::STATIC))
+  end
+
+  # The hook's other tasks, in the gate's order.
+  def other_tasks
+    tasks(Impact::CHECKS) - static_tasks
+  end
+
+  # The tasks of the tests the hook runs, which is what +rake test+ runs
+  # for the whole repository.
+  def test_tasks
+    tasks(Impact::CHECKS.slice("test"))
+  end
+
+  # The option sets the hook checks, as FERRO_OPTIONS names each
+  # (<tt>kdl:v1</tt>): each set of a changed gem that changes the code on
+  # this system and whose build reads a file the push changes that the
+  # default build doesn't.
+  def option_sets
+    gems.flat_map do |gem|
+      default = absent_files(gem, {})
+      gem.option_sets_on.map { |set| "#{gem.short_name}:#{set}" }.select do |label|
+        (default - absent_files(gem, { "FERRO_OPTIONS" => label })).intersect?(paths)
+      end
+    end
+  end
+
+  # One line that says what the hook runs, and that CI runs the rest.
+  def description
+    checked = gems.empty? ? "the repository's checks" : "the checks of #{gems.map(&:short_name).join(' and ')} and the repository's"
+    changed = (paths.empty? && @impact.full?) ? "since #{@impact.reason}" : "for #{paths.size} file(s) changed"
+    "#{checked}, #{changed}; CI runs every check the push can affect after it"
+  end
+
+  private def paths
+    @impact.paths
+  end
+
+  private def tasks(checks)
+    checks.values.flatten.uniq.flat_map do |name|
+      if name.include?("%s") then gems.flat_map { |gem| gem_tasks(name, gem) }
+      elsif Impact::TOGETHER.include?(name) then signatures? ? [name] : []
+      else [name]
+      end
+    end.uniq
+  end
+
+  # The tasks a gem's check +name+, a name with <tt>%s</tt>, stands for in
+  # the hook.
+  private def gem_tasks(name, gem)
+    names = case name
+    when "test:%s" then ["test:core:%s", *("test:desktop:%s" if changed?(gem, DESKTOP))]
+    when "package:check:%s" then (PACKAGING.any? { |pattern| changed?(gem, pattern) }) ? [name] : []
+    else [name]
+    end
+    names.map { |each| format(each, gem.short_name) }
+  end
+
+  # Whether the push changes a file of +gem+ that +pattern+ matches, and
+  # that is still there.
+  private def changed?(gem, pattern)
+    own(gem).any? { |path| pattern.match?(path) && File.file?(File.join(@root, gem.dir, path)) }
+  end
+
+  # The paths the push changes in +gem+'s folder, relative to it.
+  private def own(gem)
+    paths.filter_map { |path| path.delete_prefix("#{gem.dir}/") if path.start_with?("#{gem.dir}/") }
+  end
+
+  # Whether a changed gem's signatures changed, which rbs validate of every
+  # gem's signatures together reads.
+  private def signatures?
+    gems.any? { |gem| own(gem).any? { |path| path.start_with?("sig/") } }
+  end
+
+  # The signature and Ruby files that +gem+'s build with +env+ lacks.
+  private def absent_files(gem, env)
+    gem.absent_sigs(env) + gem.absent_code(env)
+  end
+end

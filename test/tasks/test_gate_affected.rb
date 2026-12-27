@@ -72,54 +72,49 @@ class TestGateAffected < Minitest::Test
 
   # The tooling's tests, and the checks that read only what git tracks
   # (lint:static), start in rakes of their own before the rest, and the
-  # gate waits for them after it. The slow tests are left to CI.
-  def test_with_no_base_gate_affected_runs_the_whole_gate
-    gems = answers.fetch("gems")
-    whole = [
-      "test:allow_desktop",
-      "test:fast_tier",
-      "test:tooling:beside",
-      "lint:static:beside",
-      "-S rake compile",
-      *gems.map { |gem| "compile:assume:#{gem}" },
-      *gems.map { |gem| "test:core:#{gem}:beside" },
-      *(Impact::CHECKS.keys - Impact::STATIC - ["compile:strict"]),
-      "test:core:wait",
-      "lint:static:wait",
-      "test:tooling:wait",
-    ]
-
-    assert_equal whole, answers.fetch("gate:affected[]")
-    assert_equal Impact::STATIC.map { |name| (name == "steep") ? "steep:no_untyped" : name }, answers.fetch("lint:static[]")
-  end
-
-  # The commit checked out changes nothing since itself, so only the
-  # checks no gem owns run.
-  def test_with_a_base_gate_affected_runs_the_selection_after_allowing_the_desktop_tests
-    assert_equal %w[
-      test:allow_desktop
-      test:fast_tier
-      test:tooling:beside
-      lint:static:beside
-      test:tooling
-      reuse:lint
-      rust:no_allows
-      test:core:wait
-      lint:static:wait
-      test:tooling:wait
-    ], answers.fetch("gate:affected[HEAD]")
-    assert_equal %w[rubocop:changed steep:no_untyped rdoc:check pins:check], answers.fetch("lint:static[HEAD]")
+  # gate waits for them after it. The commit checked out changes nothing
+  # since itself, so only the repository's checks run, and with no base
+  # the hook runs those alone and leaves every gem's checks to CI
+  # (docs/contributors/design/gate.md, "What the hook leaves to CI").
+  def test_with_or_without_a_base_gate_affected_runs_the_repository_s_checks_after_allowing_the_desktop_tests
+    ["gate:affected[HEAD]", "gate:affected[]"].each do |run|
+      assert_equal %w[
+        test:allow_desktop
+        test:fast_tier
+        test:tooling:beside
+        lint:static:beside
+        test:tooling
+        reuse:lint
+        rust:no_allows
+        test:core:wait
+        lint:static:wait
+        test:tooling:wait
+      ], answers.fetch(run), run
+    end
+    %w[lint:static[HEAD] lint:static[]].each do |run|
+      assert_equal %w[rubocop:changed steep:no_untyped rdoc:check pins:check], answers.fetch(run), run
+    end
     assert_equal Impact::WHOLE.sort, (answers.fetch("gate:affected[HEAD]") + answers.fetch("lint:static[HEAD]")).intersection(Impact::WHOLE).sort
   end
 
-  # Beside the gate, on Ruby 4.0, and like it, the hook leaves the slow
-  # tests to CI.
-  def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone
-    lanes = answers.fetch("gems").map { |gem| "test:core:#{gem}:beside" }
+  # Beside the gate, on Ruby 4.0, and like it, the hook runs the tests of
+  # the gems a push changes, and leaves the slow tests and every gem's
+  # tests for a push with no base to CI.
+  def test_test_affected_runs_the_tests_of_the_gems_a_push_changes_and_leaves_the_desktop_alone
+    %w[test:affected[] test:affected[HEAD]].each do |run|
+      assert_equal %w[test:fast_tier test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch(run), run
+    end
+    gem, ran = answers.fetch("one_gem_tests")
 
-    assert_equal ["test:fast_tier", "test:tooling:beside", *lanes, "test", "test:core:wait", "test:tooling:wait"],
-      answers.fetch("test:affected[]")
-    assert_equal %w[test:fast_tier test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch("test:affected[HEAD]")
+    assert_equal [
+      "test:fast_tier",
+      "test:tooling:beside",
+      "test:core:#{gem}:beside",
+      "test:tooling",
+      "test:core:#{gem}",
+      "test:core:wait",
+      "test:tooling:wait",
+], ran
   end
 
   # The tooling's shards run the tests' command, not a rake, which would
@@ -172,26 +167,28 @@ class TestGateAffected < Minitest::Test
     assert_equal expected, slots
   end
 
-  # A push that changes a gem checks each of the gem's option sets that
-  # changes code on this system, in a checkout of its own beside the other
+  # A push that changes a gem's code leaves its option sets to CI.
+  def test_a_gem_s_selection_leaves_its_option_sets_to_ci
+    answers.fetch("one_gem").each do |gem, ran|
+      assert_empty ran.grep(/\Aoptions:/), gem
+      assert_includes ran, "test:core:#{gem}", gem
+    end
+  end
+
+  # A push that changes a file only some of a gem's option sets build
+  # checks those sets, each in a checkout of its own beside the other
   # checks, and then its desktop tests, after the gate's own
   # (docs/contributors/design/gate.md, "Option sets beside the gate").
-  def test_a_gem_s_selection_checks_each_of_its_option_sets_on_this_system
-    platform = answers.fetch("platform")
+  def test_a_change_to_a_file_only_some_option_sets_build_checks_those_sets
+    ran = answers.fetch("set_file")
+    sets = %w[v1 v1-fallback]
 
-    answers.fetch("one_gem").each do |gem, ran|
-      sets = answers.fetch("option_platforms").fetch(gem).select { |_, platforms| platforms.include?(platform) }.keys
-      started = ran.grep(/\Aoptions:#{gem}:.*:beside\z/).map { |name| name.delete_prefix("options:#{gem}:").delete_suffix(":beside") }
-      finished = ran.grep(/\Aoptions:#{gem}:.*:desktop\z/).map { |name| name.delete_prefix("options:#{gem}:").delete_suffix(":desktop") }
-
-      assert_equal sets.sort, started.sort, "the option sets of #{gem} a one-gem push starts on #{platform}"
-      assert_equal sets.sort, finished.sort, "the option sets of #{gem} whose desktop tests a one-gem push runs on #{platform}"
-      next if sets.empty?
-
-      assert_operator ran.index("options:#{gem}:#{sets.first}:beside"), :<, ran.index { |name| name.start_with?("-S rake compile:") }, ran.inspect
-      assert_operator ran.index("test:#{gem}"), :<, ran.index("options:#{gem}:#{sets.first}:desktop"), ran.inspect
-      assert_operator ran.index("options:#{gem}:#{sets.last}:desktop"), :<, ran.index("options:wait"), ran.inspect
-    end
+    assert_equal sets, ran.grep(/\Aoptions:kdl:.*:beside\z/).map { |name| name.delete_prefix("options:kdl:").delete_suffix(":beside") }
+    assert_equal sets, ran.grep(/\Aoptions:kdl:.*:desktop\z/).map { |name| name.delete_prefix("options:kdl:").delete_suffix(":desktop") }
+    assert_empty ran.grep(/\Aoptions:(?!kdl:|wait)/)
+    assert_operator ran.index("options:kdl:v1:beside"), :<, ran.index { |name| name.start_with?("-S rake compile:") }, ran.inspect
+    assert_operator ran.index("test:core:kdl"), :<, ran.index("options:kdl:v1:desktop"), ran.inspect
+    assert_operator ran.index("options:kdl:v1-fallback:desktop"), :<, ran.index("options:wait"), ran.inspect
   end
 
   # CI's gate jobs run the whole gate, rake's default task, when no gem has
@@ -264,13 +261,10 @@ class TestGateAffected < Minitest::Test
     assert_empty ran.grep(/\Asteep:(?!no_untyped)/)
   end
 
-  # One Steep over every gem took minutes, so a run that checks every gem
-  # starts a run for each gem (test_steepfile.rb holds those to what the
-  # one run checks).
-  def test_lint_static_runs_steep_for_each_gem_where_every_gem_is_checked
-    expected = answers.fetch("gems").map { |gem| ["bundle exec steep check --group #{gem} --jobs=2", { "FERRO_STEEP_GEM" => gem }] }
-
-    assert_equal expected, answers.fetch("steeps of lint:static[]")
+  # With no base, or nothing changed in a gem, lint:static runs no gem's
+  # Steep: CI runs those.
+  def test_lint_static_runs_no_steep_for_a_push_that_changes_no_gem
+    assert_empty answers.fetch("steeps of lint:static[]")
     assert_empty answers.fetch("steeps of lint:static[HEAD]")
   end
 
@@ -319,21 +313,31 @@ class TestGateAffected < Minitest::Test
   # make install again for every gem the earlier ones had compiled, so
   # one rake compiles every selected gem, and runs each compile once.
   def test_a_selection_s_gems_compile_strictly_in_one_rake
-    gems, ran = answers.fetch("needed_gem")
+    changed, _, ran = answers.fetch("needed_gem")
 
-    assert_operator gems.size, :>, 1
-    assert_equal ["-S rake #{gems.map { |gem| "compile:#{gem}" }.join(' ')}"], ran.grep(/\A-S rake /)
+    assert_equal ["-S rake #{changed.map { |gem| "compile:#{gem}" }.join(' ')}"], ran.grep(/\A-S rake /)
     assert_empty ran.grep(/\Acompile:strict/)
   end
 
   # Each gem's packaging check builds and checks the gems it needs too, so
   # one run for each selected gem would check a needed gem once for each.
   def test_a_selection_s_packages_and_those_they_need_are_checked_in_one_run
-    gems, ran = answers.fetch("needed_gem")
+    gems, ran = answers.fetch("two_gemspecs")
     needed = gems.flat_map { |gem| answers.fetch("with_needed").fetch(gem) }
 
     assert_equal ["package check #{(answers.fetch('gems') & needed).join(' ')}"], ran.grep(/\Apackage check /)
     assert_empty ran.grep(/\Apackage:check/)
+  end
+
+  # The hook checks the gems a push changes, and leaves the gems that need
+  # them, and their packaging, to CI.
+  def test_a_selection_leaves_the_gems_that_need_a_changed_gem_to_ci
+    changed, in_ci, ran = answers.fetch("needed_gem")
+    tested = ran.grep(/\Atest:core:.*:beside\z/).map { |name| name.delete_prefix("test:core:").delete_suffix(":beside") }
+
+    assert_operator (in_ci - changed).size, :>, 1
+    assert_equal changed.sort, tested.sort
+    assert_empty ran.grep(/\Apackage/)
   end
 
   def test_a_gem_taken_as_compiled_compiles_nothing_more

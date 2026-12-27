@@ -5,10 +5,10 @@ require "prism"
 require "yaml"
 
 # What a push can affect, from the files it changes, and so which of the
-# gate's checks the pre-push hook runs (docs/contributors/design/gate.md,
-# "What a push can affect"), and which of them, and of CI's other work for
-# each gem, a CI run on trunk runs (Impact.since; "What a trunk run
-# checks").
+# gate's checks, and of CI's other work for each gem, a CI run on trunk
+# runs (docs/contributors/design/gate.md, "What a push can affect";
+# Impact.since, "What a trunk run checks"). The pre-push hook runs the
+# fewer checks HookChecks takes from it, and leaves the rest to CI.
 #
 # The whole gate checks all of Ferro's gems, which takes minutes, and a
 # push to a busy trunk that takes minutes to check is often refused
@@ -130,9 +130,9 @@ class Impact
   # every gem: those whose tasks are defined in the file, or call code
   # defined there. The checks every push runs whole are left out. The code
   # that chooses what the gate and CI check (this file, gate_part.rb,
-  # checked_runs.rb, macos_checks.rb) runs in no other check: the tooling's
-  # tests hold it to its rules, and the pushed code chooses what its own
-  # push runs, so a full run would prove nothing more.
+  # checked_runs.rb, hook_checks.rb, macos_checks.rb) runs in no other
+  # check: the tooling's tests hold it to its rules, and the pushed code
+  # chooses what its own push runs, so a full run would prove nothing more.
   # TestGateAffected derives each file's checks from the Rakefile and fails
   # when this lists fewer, and fails when a file in tasks/ is neither here
   # nor in SHARED_TASK_FILES.
@@ -157,6 +157,7 @@ class Impact
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gate_part.rb" => [],
     "tasks/gem_version.rb" => [],
+    "tasks/hook_checks.rb" => [],
     "tasks/impact.rb" => %w[rubocop rdoc:check],
     "tasks/keyboard_types_codes.rb" => [],
     "tasks/tao_keyboard.rb" => [],

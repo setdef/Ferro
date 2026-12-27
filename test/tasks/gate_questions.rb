@@ -269,14 +269,38 @@ answers["one_gem"] = FERRO_GEMS.reject { |gem| gem.option_sets.empty? }.to_h do 
   Rake::Task["gate:affected"].invoke("base")
   [gem.short_name, ran.dup]
 end
-# What gate:affected runs for a push that changes the code of the gem
-# that the most gems need alone, with the gems it then checks.
-needed = FERRO_GEMS.max_by { |gem| FERRO_GEMS.count { |each| each.with_needed.include?(gem) } }
-Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{needed.dir}/lib/x"], gems:) }
+# What test:affected runs for a push that changes one gem's code.
+first = FERRO_GEMS.first
+Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{first.dir}/lib/x"], gems:) }
+ran.clear
+Rake::Task.tasks.each(&:reenable)
+Rake::Task["test:affected"].invoke("base")
+answers["one_gem_tests"] = [first.short_name, ran.dup]
+# What gate:affected runs for a push that changes a file that only two
+# of kdl's option sets build.
+Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["gems/kdl/sig/ferro/kdl/v1.rbs"], gems:) }
 ran.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
-answers["needed_gem"] = [Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name), ran.dup]
+answers["set_file"] = ran.dup
+# What gate:affected runs for a push that changes the code of the gem
+# that the most gems need, and of the gem that needs the most, with the
+# gems CI then checks.
+needed = FERRO_GEMS.max_by { |gem| FERRO_GEMS.count { |each| each.with_needed.include?(gem) } }
+needs_most = FERRO_GEMS.max_by { |gem| gem.with_needed.size }
+Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{needed.dir}/lib/x", "#{needs_most.dir}/lib/x"], gems:) }
+ran.clear
+Rake::Task.tasks.each(&:reenable)
+Rake::Task["gate:affected"].invoke("base")
+answers["needed_gem"] = [[needed, needs_most].map(&:short_name), Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name), ran.dup]
+# What gate:affected runs for a push that changes those two gems' gemspecs.
+Impact.define_singleton_method(:between) do |_base, gems:, **|
+  Impact.new(paths: [needed, needs_most].map { |gem| "#{gem.dir}/#{gem.name}.gemspec" }, gems:)
+end
+ran.clear
+Rake::Task.tasks.each(&:reenable)
+Rake::Task["gate:affected"].invoke("base")
+answers["two_gemspecs"] = [[needed, needs_most].map(&:short_name), ran.dup]
 # What gate:affected runs for a push that changes the files of the gem
 # that needs the most gems alone.
 needy = FERRO_GEMS.max_by { |gem| gem.with_needed.size }
@@ -293,8 +317,7 @@ ran.clear
 steeps.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["lint:static"].invoke("base")
-selected = Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name)
-answers["static_steeps"] = [selected, steeps.dup, ran.dup]
+answers["static_steeps"] = [pair.map(&:short_name), steeps.dup, ran.dup]
 answers["platform"] = FerroGem.host_platform
 answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
 answers["root"] = Dir.pwd

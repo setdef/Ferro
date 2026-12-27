@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require_relative "hook_checks"
 require_relative "option_set_check"
 require_relative "steep_output"
 
@@ -34,30 +35,29 @@ namespace :gate do
   end
 end
 
-# The pre-push hook's gate (docs/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
-# by Impact from the files it changes since BASE, the commit it replaces on
-# the remote, or the whole gate when Impact cannot rule anything out, less
-# the slow tests, which CI runs ("The slow tests"). The
-# checks that read only what git tracks run in a rake of their own,
-# lint:static, beside the others, as the tooling's tests do
-# (docs/contributors/design/gate.md, "Checks that run beside the others").
+# The pre-push hook's gate (docs/contributors/design/gate.md, "What the
+# hook leaves to CI"): the checks nearest what a push changes since BASE,
+# the commit it replaces on the remote, which HookChecks chooses, less the
+# slow tests ("The slow tests"). CI runs every check the push can affect
+# after it. The checks that read only what git tracks run in a rake of
+# their own, lint:static, beside the others, as the tooling's tests do
+# ("Checks that run beside the others").
 namespace :gate do
-  desc "Run the gate's checks for what changed since BASE, or every check, all but the slow tests"
+  desc "Run the pre-push hook's checks for what changed since BASE, the repository's alone without one"
   task :affected, [:base] => %w[test:allow_desktop test:fast_tier] do |_, args|
-    impact = Impact.between(args[:base], gems: FERRO_GEMS)
-    puts "gate:affected: #{impact.description}"
-    compiles, others = impact.other_tasks.partition { |name| name.start_with?("compile:strict") }
+    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
+    puts "gate:affected: #{checks.description}"
+    compiles, others = checks.other_tasks.partition { |name| name.start_with?("compile:strict") }
     packages, others = others.partition { |name| name.start_with?("package:check:") }
     beside_the_tooling_tests do
       Rake::Task["lint:static:beside"].invoke(args[:base])
       begin
-        beside_the_option_sets(impact.changed_gems) do
-          # compile:strict and compile:strict:<gem> stand for compile and
-          # compile:<gem>.
+        beside_the_option_sets(checks.option_sets) do
+          # compile:strict:<gem> stands for compile:<gem>.
           compile_strictly(*compiles.map { |name| name.sub(":strict", "") }) unless compiles.empty?
           # A gem's strict compile compiled the gems it needs too.
-          impact.compiled_gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
-          beside_the_core_tests(impact.tested_gems) do
+          checks.gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+          beside_the_core_tests(checks.gems) do
             others.each { |name| Rake::Task[name].invoke(args[:base]) }
             check_packages_together(packages)
           end
@@ -82,18 +82,16 @@ end
 # gate:affected runs in a rake of its own, beside the others. They use no
 # desktop, so these tasks are not the gate's and do not allow it.
 namespace :lint do
-  desc "Run the gate's checks that read only what git tracks, for what changed since BASE, or every one"
+  desc "Run the pre-push hook's checks that read only what git tracks, for what changed since BASE"
   task :static, [:base] do |_, args|
-    impact = Impact.between(args[:base], gems: FERRO_GEMS)
+    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
     # One Steep for each gem Steep checks, several at once, since each
     # spends its time loading signatures, in a process that reads nothing
-    # another writes. Where Steep runs whole, its task for every gem
-    # stands for these runs and the ban on +untyped+.
-    gems = impact.steep_gems.map(&:short_name)
+    # another writes.
+    gems = checks.gems.map(&:short_name)
     runs = gems.map { |gem| SteepOutput.gem_run(gem, jobs: SteepOutput::JOBS) }
     SteepOutput.run_all!(runs, width: SteepOutput.at_once)
-    names = impact.static_tasks.map { |name| (name == "steep") ? "steep:no_untyped" : name }
-    (names - gems.map { |gem| "steep:#{gem}" }).each { |name| Rake::Task[name].invoke(args[:base]) }
+    (checks.static_tasks - gems.map { |gem| "steep:#{gem}" }).each { |name| Rake::Task[name].invoke(args[:base]) }
   end
 
   static = nil
@@ -143,23 +141,23 @@ namespace :options do
 end
 
 namespace :test do
-  desc "Run the tests rake test runs, for what changed since BASE, or every one, all but the slow ones"
+  desc "Run the pre-push hook's tests for what changed since BASE, the tooling's alone without one"
   task :affected, [:base] => "test:fast_tier" do |_, args|
-    impact = Impact.between(args[:base], gems: FERRO_GEMS)
-    puts "test:affected: #{impact.description}"
+    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
+    puts "test:affected: #{checks.description}"
     beside_the_tooling_tests do
-      beside_the_core_tests(impact.tested_gems) { impact.test_tasks.each { |name| Rake::Task[name].invoke } }
+      beside_the_core_tests(checks.gems) { checks.test_tasks.each { |name| Rake::Task[name].invoke } }
     end
   end
 end
 
-# Runs the block with the checks of each option set of +gems+ that changes
-# the code on this platform in a rake beside it, then each set's desktop
+# Runs the block with the checks of each option set of +labels+, as
+# FERRO_OPTIONS names them, in a rake beside it, then each set's desktop
 # tests, after the block's, and waits for them all, a failed block too
 # (OptionSetCheck). A set's checks take longer than the gate's for its gem,
 # so they start first.
-def beside_the_option_sets(gems)
-  names = gems.flat_map { |gem| gem.option_sets_on.map { |set| "options:#{gem.short_name}:#{set}" } }
+def beside_the_option_sets(labels)
+  names = labels.map { |label| "options:#{label}" }
   return yield if names.empty?
 
   begin
