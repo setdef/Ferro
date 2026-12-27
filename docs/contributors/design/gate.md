@@ -326,14 +326,32 @@ metadata` past the watchdog's 60 s, and Cargo printed "Blocking waiting
 for file lock on package cache" again and again (setdef/Ferro#369). So a
 test whose fixture depends on no crate from a registry runs Cargo in a
 `CARGO_HOME` of its own (`OwnCargoHome`, in `test/test_helper.rb`), where
-no other process holds the lock. A test that needs the real gems'
-registry crates, as `TestSharedTarget` does, has to use the shared one.
+no other process holds the lock.
 
 That home is in the test's temporary folder, so in memory, since Cargo
 creates files in a new home and waits for the disk to commit them
 (setdef/Ferro#401). A "Blocking waiting for file lock" line in a hook's
 log comes from one of the gate's checks, not from a test, since a test
 captures what its Cargo prints.
+
+A test that needs the real gems' registry crates, as `TestSharedTarget`
+does, needs the shared home, so it asks Cargo nothing while it runs.
+`test:cargo_metadata`, which rake runs before it starts the tooling's
+tests, asks `cargo metadata` about every gem and saves the answers, and a
+test reads them (`tasks/cargo_metadata.rb`). Rake can wait for the lock as
+long as other builds hold it, since no test's time is running then. A test
+file run alone asks Cargo itself. Other ways lost:
+
+- **A home of the test's own whose `registry` links to the shared one.**
+  The test would read the shared crates under no other process's lock, but
+  through a link that lets a test's cleanup reach them, and Windows lets a
+  standard account make a symbolic link only in Developer Mode.
+- **`cargo pkgid`,** which gives a path package's folder without the lock,
+  answers for one package in each process, and asking for the gems' 340
+  path packages took 12 s with nothing else running.
+- **`cargo metadata --no-deps`,** which runs without the lock, lists a
+  workspace's members alone, and not the patched and copied crates that a
+  gem takes by path.
 
 ### Option sets beside the gate
 

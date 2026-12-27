@@ -2,6 +2,7 @@
 
 require "minitest/test_task"
 require_relative "beside"
+require_relative "cargo_metadata"
 require_relative "desktop"
 require_relative "test_command"
 require_relative "test_shard"
@@ -65,7 +66,12 @@ namespace :test do
   # The packaging check's tests resolve fixture crates with cargo metadata
   # --offline, which needs every platform's dependencies in Cargo's cache;
   # compiling downloads only this machine's.
-  task tooling: "package:fetch"
+  task tooling: "test:cargo_metadata"
+  # The tooling's tests that ask about a gem's crates read what Cargo
+  # answered before they started (tasks/cargo_metadata.rb).
+  task cargo_metadata: "package:fetch" do
+    CargoMetadata.save(FERRO_GEMS.map(&:dir), File.expand_path("../tmp/cargo-metadata", __dir__))
+  end
   # Started as an argument list, as each gem's tests are (tasks/test_command.rb).
   Rake::Task["test:tooling"].clear_actions
   task :tooling do
@@ -76,12 +82,13 @@ namespace :test do
   # processes, beside their other checks, each running a share of the
   # tests, and wait for them at the end (docs/contributors/design/gate.md,
   # "Checks that run beside the others"). Each runs the tests' own command,
-  # not a rake, and this rake fetches the crates once for them all. Both
+  # not a rake, and this rake fetches the crates once for them all, and asks
+  # Cargo about them. Both
   # ways start the tests through the launcher that puts their temporary
   # folder in memory ("Tests under the hook's load").
   tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
     log: "tmp/test-tooling.log", command: TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY))
-  task "tooling:beside" => "package:fetch" do
+  task "tooling:beside" => "test:cargo_metadata" do
     tooling.each(&:start)
   end
   task "tooling:wait" do

@@ -138,6 +138,7 @@ class Impact
   # nor in SHARED_TASK_FILES.
   TASK_FILES = {
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
+    "tasks/cargo_metadata.rb" => %w[test],
     "tasks/changelog.rb" => [],
     "tasks/checked_runs.rb" => [],
     "tasks/class_lookups.rb" => %w[test],

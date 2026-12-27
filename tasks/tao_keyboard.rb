@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-require "json"
 require "fileutils"
-require "open3"
+require_relative "cargo_metadata"
 
 # Generates ferro-tao's constants for the unit variants of tao's keyboard
 # enums, from the tao that gem's Cargo.lock pins.
@@ -28,11 +27,7 @@ class TaoKeyboard
   # The directory and version of the locked tao, read from cargo metadata
   # in +gem_dir+.
   def self.locked(gem_dir = GEM_DIR)
-    output, status = Open3.capture2("cargo", "metadata", "--format-version", "1", "--offline", "--locked",
-      chdir: gem_dir)
-    raise "cargo metadata failed in #{gem_dir}" unless status.success?
-
-    package = JSON.parse(output).fetch("packages").find { |entry| entry["name"] == "tao" }
+    package = CargoMetadata.of(gem_dir).fetch("packages").find { |entry| entry["name"] == "tao" }
     raise "#{gem_dir} does not lock tao" unless package
 
     [File.dirname(package.fetch("manifest_path")), package.fetch("version")]

@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "json"
-require "open3"
 require "tmpdir"
+require_relative "../../tasks/cargo_metadata"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../vendor/patched_crates"
 
@@ -27,9 +26,6 @@ class TestSharedTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def test_no_two_gems_have_a_path_package_at_the_same_relative_path
-    skip "Quarantined as flaky (setdef/Ferro#594): under the pre-push hook's load, its cargo metadata runs, " \
-      "which lock the shared package cache as the gate's compiles do, ran past the watchdog's 60 s."
-
     owners = Hash.new { |hash, path| hash[path] = [] }
     FERRO_GEMS.each do |gem|
       copies = gem.needed_library_crates.map { |_, _, folder| folder }
@@ -83,10 +79,7 @@ class TestSharedTarget < Minitest::Test
   # The path of each path package in the gem's workspace, relative to the
   # workspace root, as Cargo hashes it.
   private def path_packages(dir)
-    output, errors, status = Open3.capture3("cargo", "metadata", "--format-version", "1", "--offline", "--locked",
-      chdir: dir)
-    assert status.success?, "cargo metadata in #{dir}: #{errors}"
-    metadata = JSON.parse(output)
+    metadata = CargoMetadata.of(dir)
     root = Pathname(metadata.fetch("workspace_root"))
     metadata.fetch("packages").select { |package| package["source"].nil? }.map do |package|
       Pathname(package.fetch("manifest_path")).dirname.relative_path_from(root).to_s

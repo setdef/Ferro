@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require "json"
-require "open3"
+require_relative "cargo_metadata"
 
 # Generates ferro-global_hotkey's Hotkey::Code from keyboard-types' source.
 #
@@ -27,11 +26,7 @@ class KeyboardTypesCodes
   # The directory and version of the locked keyboard-types, read from
   # cargo metadata in +gem_dir+.
   def self.locked(gem_dir = GEM_DIR)
-    output, status = Open3.capture2("cargo", "metadata", "--format-version", "1", "--offline", "--locked",
-      chdir: gem_dir)
-    raise "cargo metadata failed in #{gem_dir}" unless status.success?
-
-    package = JSON.parse(output).fetch("packages").find { |entry| entry["name"] == "keyboard-types" }
+    package = CargoMetadata.of(gem_dir).fetch("packages").find { |entry| entry["name"] == "keyboard-types" }
     raise "#{gem_dir} does not lock keyboard-types" unless package
 
     [File.dirname(package.fetch("manifest_path")), package.fetch("version")]

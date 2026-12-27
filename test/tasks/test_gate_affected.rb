@@ -390,7 +390,7 @@ class TestGateAffected < Minitest::Test
   def test_the_tooling_s_shards_run_the_test_command_after_one_fetch
     shards = answers.fetch("tooling_shards")
 
-    assert_equal %w[package:fetch], shards.fetch("prerequisites")
+    assert_equal %w[test:cargo_metadata], shards.fetch("prerequisites")
     assert_equal 1, shards.fetch("commands").size
     command = shards.fetch("commands").first.join(" ")
     assert command.start_with?(shards.fetch("ruby")), command
