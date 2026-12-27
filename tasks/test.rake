@@ -8,8 +8,14 @@ require_relative "test_shard"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
 
-desc "Run every test: those that leave the desktop alone, then the desktop tests if #{Desktop::VARIABLE}=1"
-task test: %w[test:core test:desktop]
+# The slow tests are too slow for the pre-push hook, so its tasks set
+# FERRO_FAST_TIER=1 (test:fast_tier), and leave them to CI, which runs them
+# with the rest (docs/contributors/design/gate.md, "The slow tests").
+fast_tier = "FERRO_FAST_TIER"
+
+desc "Run every test: those that leave the desktop alone, the slow ones unless #{fast_tier}=1, " \
+  "then the desktop tests if #{Desktop::VARIABLE}=1"
+task test: %w[test:core test:slow test:desktop]
 
 namespace :test do
   # Every test process loads the watchdog, which ends a hanging test with
@@ -25,6 +31,12 @@ namespace :test do
   desc "Run each gem's desktop tests, in this session, if #{Desktop::VARIABLE}=1 (the gate sets it)"
   task :desktop
 
+  # The tests in each gem's test/slow/, whose files take too long for the
+  # pre-push hook's minute (docs/contributors/design/gate.md, "The slow
+  # tests"). Each gem that has them adds its own task below.
+  desc "Run each gem's slow tests, unless #{fast_tier}=1 (the pre-push hook sets it)"
+  task :slow
+
   # CI runs these again under a second display server (Wayland, after the
   # gate's X11), so they have a task of their own.
   desc "Run every gem's Ruby tests, the desktop ones if #{Desktop::VARIABLE}=1"
@@ -34,6 +46,13 @@ namespace :test do
   # tasks/gate.rake), so it sets the variable first.
   task :allow_desktop do
     ENV[Desktop::VARIABLE] = "1"
+  end
+
+  # The pre-push hook's tasks (tasks/gate.rake) leave the slow tests to CI,
+  # so they set the variable first, for the rakes they start beside them
+  # too.
+  task :fast_tier do
+    ENV[fast_tier] = "1"
   end
 
   # The tooling's tests can run split among processes (tasks/test_shard.rb).
@@ -78,7 +97,9 @@ namespace :test do
     end
 
     desktop_tests = Dir[File.join(gem.dir, "test/desktop/**/test_*.rb")]
-    kinds = { core: [Dir[File.join(gem.dir, "test/**/test_*.rb")] - desktop_tests, false] }
+    slow_tests = Dir[File.join(gem.dir, "test/slow/**/test_*.rb")]
+    kinds = { core: [Dir[File.join(gem.dir, "test/**/test_*.rb")] - desktop_tests - slow_tests, false] }
+    kinds[:slow] = [slow_tests, false] unless slow_tests.empty?
     kinds[:desktop] = [desktop_tests, true] unless desktop_tests.empty?
     kinds.each do |kind, (files, desktop)|
       name = "ruby:#{kind}:#{gem.short_name}"
@@ -99,6 +120,11 @@ namespace :test do
             "(set #{Desktop::VARIABLE}=1 to run them; the gate does)"
           next
         end
+        if kind == :slow && ENV[fast_tier] == "1"
+          puts "test:slow:#{gem.short_name}: skipped, since its tests take longer than the pre-push hook has " \
+            "(#{fast_tier}=1); CI runs them"
+          next
+        end
         sh Desktop.run_env(desktop), FileUtils::RUBY, *TestCommand.argv(test_task), verbose: test_task.verbose
       end
     end
@@ -108,6 +134,12 @@ namespace :test do
     desc "Run #{gem.name}'s tests that leave the desktop alone, Rust then Ruby"
     task "core:#{gem.short_name}" => ["test:rust:#{gem.short_name}", "test:ruby:core:#{gem.short_name}"]
 
+    if kinds.key?(:slow)
+      desc "Run #{gem.name}'s slow tests, unless #{fast_tier}=1 (the pre-push hook sets it)"
+      task "slow:#{gem.short_name}" => "test:ruby:slow:#{gem.short_name}"
+      task slow: "test:slow:#{gem.short_name}"
+    end
+
     if kinds.key?(:desktop)
       desc "Run #{gem.name}'s desktop tests, in this session, if #{Desktop::VARIABLE}=1 (the gate sets it)"
       task "desktop:#{gem.short_name}" => "test:ruby:desktop:#{gem.short_name}"
@@ -115,7 +147,7 @@ namespace :test do
     end
 
     desc "Run #{gem.name}'s tests, Rust then Ruby#{", the desktop ones if #{Desktop::VARIABLE}=1" if kinds.key?(:desktop)}"
-    task gem.short_name => ["test:core:#{gem.short_name}", *("test:desktop:#{gem.short_name}" if kinds.key?(:desktop))]
+    task gem.short_name => ["test:core:#{gem.short_name}", *kinds.keys.drop(1).map { |kind| "test:#{kind}:#{gem.short_name}" }]
   end
 
   # The pre-push hook's runs start each gem's tests that leave the desktop

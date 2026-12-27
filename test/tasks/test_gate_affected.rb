@@ -309,11 +309,12 @@ class TestGateAffected < Minitest::Test
 
   # The tooling's tests, and the checks that read only what git tracks
   # (lint:static), start in rakes of their own before the rest, and the
-  # gate waits for them after it.
+  # gate waits for them after it. The slow tests are left to CI.
   def test_with_no_base_gate_affected_runs_the_whole_gate
     gems = answers.fetch("gems")
     whole = [
       "test:allow_desktop",
+      "test:fast_tier",
       "test:tooling:beside",
       "lint:static:beside",
       "compile:strict",
@@ -334,6 +335,7 @@ class TestGateAffected < Minitest::Test
   def test_with_a_base_gate_affected_runs_the_selection_after_allowing_the_desktop_tests
     assert_equal %w[
       test:allow_desktop
+      test:fast_tier
       test:tooling:beside
       lint:static:beside
       test:tooling
@@ -347,11 +349,14 @@ class TestGateAffected < Minitest::Test
     assert_equal Impact::WHOLE.sort, (answers.fetch("gate:affected[HEAD]") + answers.fetch("lint:static[HEAD]")).intersection(Impact::WHOLE).sort
   end
 
+  # Beside the gate, on Ruby 4.0, and like it, the hook leaves the slow
+  # tests to CI.
   def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone
     lanes = answers.fetch("gems").map { |gem| "test:core:#{gem}:beside" }
 
-    assert_equal ["test:tooling:beside", *lanes, "test", "test:core:wait", "test:tooling:wait"], answers.fetch("test:affected[]")
-    assert_equal %w[test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch("test:affected[HEAD]")
+    assert_equal ["test:fast_tier", "test:tooling:beside", *lanes, "test", "test:core:wait", "test:tooling:wait"],
+      answers.fetch("test:affected[]")
+    assert_equal %w[test:fast_tier test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch("test:affected[HEAD]")
   end
 
   # The tooling's shards run the tests' command, not a rake, which would

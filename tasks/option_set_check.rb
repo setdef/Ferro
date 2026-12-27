@@ -30,6 +30,11 @@ class OptionSetCheck
   # build keeps, they read what the gate's own checks of the gem read.
   STATIC = %w[rbs:validate:%s steep:%s].freeze
 
+  # test:<gem>'s slow tests, where the gem has them, which the rake of
+  # CORE runs after them, and which the pre-push hook leaves to CI
+  # (docs/contributors/design/gate.md, "The slow tests").
+  SLOW = "test:slow:%s"
+
   # The rest of test:<gem>, its desktop tests, where the gem has them.
   DESKTOP = "test:desktop:%s"
 
@@ -148,11 +153,16 @@ class OptionSetCheck
   # own (STATIC), which Steep takes seconds of every processor to repeat.
   private def core_tasks
     same = gem.absent_sigs(env) == gem.absent_sigs({}) && gem.absent_code(env) == gem.absent_code({})
-    (same ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }
+    [*(same ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }, *defined(SLOW)]
   end
 
   private def desktop_tasks
-    name = format(DESKTOP, gem.short_name)
+    defined(DESKTOP)
+  end
+
+  # The task +template+ names for the gem, if the gem has it.
+  private def defined(template)
+    name = format(template, gem.short_name)
     Rake::Task.task_defined?(name) ? [name] : []
   end
 

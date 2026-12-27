@@ -202,6 +202,43 @@ instead of reaching your desktop. ferro-rfd has no guard: its core tests
 call its dialog methods on purpose, where rfd refuses them or a stand-in
 answers, and its desktop tests open their panels in child processes.
 
+## The slow tests
+
+The pre-push hook has about a minute for every check a push reaches,
+and a few tests take longer than that alone: a test of the longest
+String a crate takes builds Strings of gigabytes, and ferro-idna's two
+such classes took 315 s and 94 s on a Linux build machine with other
+work beside them. Each gem keeps such tests in its `test/slow/`, as it
+keeps its desktop tests in `test/desktop/`, so a file's path says which
+kind it is. `rake test`,
+CI's gate jobs and macOS job, and an option set's check run them after
+the gem's core tests. The hook's two tasks, `gate:affected` and
+`test:affected`, set `FERRO_FAST_TIER=1` before any test runs, and a
+slow task then runs nothing and says why. So CI runs a gem's slow tests
+on every push that reaches the gem, and the hook leaves them to it.
+
+A test file goes in `test/slow/` when its tests take more than about ten
+seconds alone on a build machine. The hook runs a gem's tests beside
+every compile and the tooling's shards, and in the measurements on
+[#97](https://github.com/setdef/Ferro/issues/97) that load made a gem's
+tests take 1.6 to 12 times as long as alone, so a file of ten seconds can
+take the hook's whole minute.
+
+The hook opts out, rather than CI opting in, so that a task that never
+sets the variable runs the slow tests: a slow test can run where it
+needn't, never nowhere. `test/tasks/test_desktop_tasks.rb` fails when a
+task other than the hook's two reaches `test:fast_tier`, or when the
+variable appears in a workflow. Other ways lost:
+
+- **A marker in each test, or a list of slow classes.** Minitest has no
+  tags, so the core task would load each file to filter its tests, and a
+  list would have to follow every rename.
+- **A CI job of their own.** It would repeat the setup and the compile
+  that the gem's gate job has already done, as a job for each option set
+  did ("Option sets in CI").
+- **Shorter inputs.** A test of the longest String a crate takes proves
+  what it proves only at that length.
+
 ## The pre-push hook
 
 The gate runs before a push, not at each commit, so that a commit can

@@ -40,13 +40,14 @@ end
 
 # The pre-push hook's gate (docs/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
 # by Impact from the files it changes since BASE, the commit it replaces on
-# the remote, or the whole gate when Impact cannot rule anything out. The
+# the remote, or the whole gate when Impact cannot rule anything out, less
+# the slow tests, which CI runs ("The slow tests"). The
 # checks that read only what git tracks run in a rake of their own,
 # lint:static, beside the others, as the tooling's tests do
 # (docs/contributors/design/gate.md, "Checks that run beside the others").
 namespace :gate do
-  desc "Run the gate's checks for what changed since BASE, or every check"
-  task :affected, [:base] => "test:allow_desktop" do |_, args|
+  desc "Run the gate's checks for what changed since BASE, or every check, all but the slow tests"
+  task :affected, [:base] => %w[test:allow_desktop test:fast_tier] do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "gate:affected: #{impact.description}"
     compiles, others = impact.other_tasks.partition { |name| name.start_with?("compile:strict") }
@@ -237,8 +238,8 @@ namespace :options do
 end
 
 namespace :test do
-  desc "Run the tests rake test runs, for what changed since BASE, or every one"
-  task :affected, [:base] do |_, args|
+  desc "Run the tests rake test runs, for what changed since BASE, or every one, all but the slow ones"
+  task :affected, [:base] => "test:fast_tier" do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "test:affected: #{impact.description}"
     beside_the_tooling_tests do
