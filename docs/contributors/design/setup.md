@@ -82,9 +82,10 @@ also has GMP and libxcrypt, so there `Integer::GMP_VERSION` is defined and
 The 4.1 pin lives in `mise.toml` itself, not in a second file under
 `MISE_ENV`: with a second file, every command that builds for 4.1 would
 have to name it, and `mise x` fails on a system that lacks a tool listed in
-such a file for another system. Ruby 4.0, which the gate does not run on,
-is the one pin laid over `mise.toml` (`mise.ruby40.toml`), since only the
-hook's second run asks for it. On Linux and macOS, Ruby 4.1 stays
+such a file for another system. Ruby 4.0, which the hook leaves to CI, is
+the one pin laid over `mise.toml` (`mise.ruby40.toml`), since only CI's
+Windows jobs on 4.0 and a contributor who runs the tests on it ask for
+it. On Linux and macOS, Ruby 4.1 stays
 installed under that file, and mise puts Ruby 4.0 ahead of it on `PATH`.
 Taking 4.1 off `PATH` there would mean writing its tool again in
 `mise.ruby40.toml`, which replaces the whole entry, so the Windows pins
@@ -98,8 +99,8 @@ that folder's `bin` first on `PATH` for the command it runs. The entry's
 `bin_path` keeps the folder off mise's `PATH`, so `mise x -- ruby` is
 RubyInstaller's Ruby 4.0 under either environment: it runs
 `tasks/setup.rb` and `bin/windows-env`. `mise.ruby40.toml` keeps
-`mise.toml`'s tools, so were Ruby 4.1 on mise's `PATH`, the hook's run on
-Ruby 4.0 would have it there beside RubyInstaller's. Under
+`mise.toml`'s tools, so were Ruby 4.1 on mise's `PATH`, a run on Ruby 4.0
+would have it there beside RubyInstaller's. Under
 `mise.ruby40.toml`, `FERRO_WINDOWS_RUBY` is empty, and `bin/windows-env`
 runs the tests on Ruby 4.0. That empty value reads tools, as
 `mise.toml`'s does, because mise sets the values that read tools after the

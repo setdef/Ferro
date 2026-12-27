@@ -12,7 +12,7 @@ require_relative "../../tasks/test_shard"
 # test/slow/, and take FERRO_DESKTOP from their test processes; the desktop
 # tasks run only the first, and only when FERRO_DESKTOP is 1, which the
 # gate sets before any test runs; and the slow tasks run only the second,
-# unless FERRO_FAST_TIER is 1, which only the pre-push hook's tasks set.
+# unless FERRO_FAST_TIER is 1, which only the pre-push hook's task sets.
 # One child rake loads the real Rakefile for every test, since a
 # load takes seconds on Windows, with sh recording its commands in place of
 # running them, and runs each task it asks about without its
@@ -255,12 +255,12 @@ class TestDesktopTasks < Minitest::Test
     end
   end
 
-  # Only the pre-push hook's two tasks leave the slow tests out, so every
+  # Only the pre-push hook's task leaves the slow tests out, so every
   # task CI runs, the gate's whole run and its parts among them, runs them
   # (docs/contributors/design/gate.md, "The slow tests").
-  def test_only_the_hook_s_tasks_leave_the_slow_tests_out
+  def test_only_the_hook_s_task_leaves_the_slow_tests_out
     assert_equal "1", answers.fetch("fast_tier")
-    assert_equal %w[gate:affected test:affected], answers.fetch("fast").sort
+    assert_equal %w[gate:affected], answers.fetch("fast")
     Dir[File.join(ROOT, ".github/workflows/*.yml")].each { |path| refute_includes File.read(path), "FERRO_FAST_TIER", path }
   end
 end

@@ -51,12 +51,6 @@ class HookChecks
     tasks(Impact::CHECKS) - static_tasks
   end
 
-  # The tasks of the tests the hook runs, which is what +rake test+ runs
-  # for the whole repository.
-  def test_tasks
-    tasks(Impact::CHECKS.slice("test"))
-  end
-
   # The option sets the hook checks, as FERRO_OPTIONS names each
   # (<tt>kdl:v1</tt>): each set of a changed gem that changes the code on
   # this system and whose build reads a file the push changes that the

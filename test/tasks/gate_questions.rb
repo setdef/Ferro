@@ -66,7 +66,7 @@ files_of = lambda do |names|
     [*definers[name], *actions.select { |path| path.start_with?("tasks/") }]
   end.uniq
 end
-hook = %w[gate:affected test:affected lint:static lint:static:beside lint:static:wait default] +
+hook = %w[gate:affected lint:static lint:static:beside lint:static:wait default] +
   Impact::CHECKS.values.flatten.flat_map { |name| name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name] } +
   %w[test:tooling:beside test:tooling:wait] + Rake::Task.tasks.map(&:name).grep(/\A(?:options|test:core|compile:assume):/)
 answers["hook_files"] = files_of.call(hook)
@@ -220,7 +220,7 @@ SteepOutput.define_singleton_method(:run_all!) { |runs, **| steeps.concat(runs.m
 
 ran = []
 Rake::Task.tasks.each do |task|
-  next if %w[gate:affected gate:since gate:option_sets test:affected lint:static].include?(task.name)
+  next if %w[gate:affected gate:since gate:option_sets lint:static].include?(task.name)
 
   task.clear_prerequisites.clear_actions
   # A task that runs under a shard of the tooling's tests is recorded
@@ -236,7 +236,7 @@ PackageCheck.define_singleton_method(:new) do |gems:, **|
   names = gems.map { |gem| gem.name.delete_prefix("ferro-") }
   Object.new.tap { |check| check.define_singleton_method(:fast) { ran << "package check #{names.join(' ')}" } }
 end
-%w[gate:affected gate:since test:affected lint:static].each do |name|
+%w[gate:affected gate:since lint:static].each do |name|
   [[], ["HEAD"]].each do |args|
     ran.clear
     steeps.clear
@@ -269,13 +269,6 @@ answers["one_gem"] = FERRO_GEMS.reject { |gem| gem.option_sets.empty? }.to_h do 
   Rake::Task["gate:affected"].invoke("base")
   [gem.short_name, ran.dup]
 end
-# What test:affected runs for a push that changes one gem's code.
-first = FERRO_GEMS.first
-Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{first.dir}/lib/x"], gems:) }
-ran.clear
-Rake::Task.tasks.each(&:reenable)
-Rake::Task["test:affected"].invoke("base")
-answers["one_gem_tests"] = [first.short_name, ran.dup]
 # What gate:affected runs for a push that changes a file that only two
 # of kdl's option sets build.
 Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["gems/kdl/sig/ferro/kdl/v1.rbs"], gems:) }

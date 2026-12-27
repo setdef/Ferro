@@ -212,8 +212,8 @@ work beside them. Each gem keeps such tests in its `test/slow/`, as it
 keeps its desktop tests in `test/desktop/`, so a file's path says which
 kind it is. `rake test`,
 CI's gate jobs and macOS job, and an option set's check run them after
-the gem's core tests. The hook's two tasks, `gate:affected` and
-`test:affected`, set `FERRO_FAST_TIER=1` before any test runs, and a
+the gem's core tests. The hook's task, `gate:affected`, sets
+`FERRO_FAST_TIER=1` before any test runs, and a
 slow task then runs nothing and says why. So CI runs a gem's slow tests
 on every push that reaches the gem, and the hook leaves them to it.
 
@@ -227,7 +227,7 @@ take the hook's whole minute.
 The hook opts out, rather than CI opting in, so that a task that never
 sets the variable runs the slow tests: a slow test can run where it
 needn't, never nowhere. `test/tasks/test_desktop_tasks.rb` fails when a
-task other than the hook's two reaches `test:fast_tier`, or when the
+task other than the hook's reaches `test:fast_tier`, or when the
 variable appears in a workflow. Other ways lost:
 
 - **A marker in each test, or a list of slow classes.** Minitest has no
@@ -287,6 +287,11 @@ push waiting minutes: a tooling change that ran every gem's checks took
 - **A rule of `Impact` for each kind of tooling change.** A rule can
   narrow a change to the checks whose code it holds, but such a change
   still runs that check for every gem.
+- **The tests on Ruby 4.0 beside the gate,** in a second checkout.
+  They ran the tooling's tests, which every push starts, a second time on
+  the same processors, and compiled every changed gem a second time, where
+  CI's jobs on Ruby 4.0 run them after the push
+  ([#597](https://github.com/setdef/Ferro/issues/597)).
 
 ### The base
 
@@ -321,8 +326,8 @@ others may still run.
 
 ### Tests under the hook's load
 
-The hook starts the tooling's shards, every gem's compile, and the
-gems' tests, several gems at once, so a test that starts processes runs
+The hook starts the tooling's shards, the compile of each gem a push
+changes, and those gems' tests, several gems at once, so a test that starts processes runs
 on a busy machine. Such a test starts the narrowest process it can, with
 `RUBYOPT=--disable-gems` where the child runs only core Ruby; makes what
 it starts from once per class and copies it; ends a wait by the clock,
@@ -344,10 +349,6 @@ processors, from two to eight. Two other ways lost:
   system, a named pipe or on Windows a semaphore.
 - **`CARGO_BUILD_JOBS`** bounds one Cargo's compilers, and the number of
   Cargos would still grow with the gems.
-
-A test that itself holds gigabytes takes a lock that the other run's
-copy of it waits for, as url's two tests of a 4 GiB URL do, since the
-hook runs each gem's tests once on each Ruby at the same time.
 
 The disk is shared as well. The compiles the hook starts write for
 minutes, and a process that creates or truncates a file on the saturated

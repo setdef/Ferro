@@ -10,7 +10,7 @@ require_relative "test_shard"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
 
-# The slow tests are too slow for the pre-push hook, so its tasks set
+# The slow tests are too slow for the pre-push hook, so its task sets
 # FERRO_FAST_TIER=1 (test:fast_tier), and leave them to CI, which runs them
 # with the rest (docs/contributors/design/gate.md, "The slow tests").
 fast_tier = "FERRO_FAST_TIER"
@@ -50,9 +50,8 @@ namespace :test do
     ENV[Desktop::VARIABLE] = "1"
   end
 
-  # The pre-push hook's tasks (tasks/gate.rake) leave the slow tests to CI,
-  # so they set the variable first, for the rakes they start beside them
-  # too.
+  # The pre-push hook's task (tasks/gate.rake) leaves the slow tests to CI,
+  # so it sets the variable first, for the rakes it starts beside it too.
   task :fast_tier do
     ENV[fast_tier] = "1"
   end
@@ -87,8 +86,8 @@ namespace :test do
     sh(*TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY), verbose: tooling_tests.verbose)
   end
 
-  # The pre-push hook's runs start the tooling's tests in separate
-  # processes, beside their other checks, each running a share of the
+  # The pre-push hook's run starts the tooling's tests in separate
+  # processes, beside its other checks, each running a share of the
   # tests, and wait for them at the end (docs/contributors/design/gate.md,
   # "Checks that run beside the others"). Each runs the tests' own command,
   # not a rake, and this rake fetches the crates once for them all, and saves
@@ -166,8 +165,8 @@ namespace :test do
     task gem.short_name => ["test:core:#{gem.short_name}", *kinds.keys.drop(1).map { |kind| "test:#{kind}:#{gem.short_name}" }]
   end
 
-  # The pre-push hook's runs start each gem's tests that leave the desktop
-  # alone in a rake of its own, once the gem is compiled, and go on with
+  # The pre-push hook's run starts each gem's tests that leave the desktop
+  # alone in a rake of its own, once the gem is compiled, and goes on with
   # the other checks, the desktop tests among them, meanwhile
   # (docs/contributors/design/gate.md, "Checks that run beside the others").
   # The child takes the extension as compiled, and so does this rake from

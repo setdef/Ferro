@@ -56,8 +56,8 @@ module TestWatchdog
 
   # The file whose lock each test that holds gigabytes takes: FERRO_MEMORY_LOCK,
   # or else one file for every gate the user runs on this computer, in any
-  # checkout, since the pre-push hook's run on Ruby 4.0 has a checkout of
-  # its own, and so does a gate in each clone or worktree. A lock in each
+  # checkout, since each clone or worktree has a checkout of its own. A
+  # lock in each
   # checkout let two gates run their gigabyte tests at once, and on macOS a
   # child of ferro-url's took 20 to 24 s, against 16 s alone
   # (setdef/Ferro#394). That file is in the folder Etc.systmpdir returns, /tmp on

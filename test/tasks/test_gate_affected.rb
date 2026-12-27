@@ -13,9 +13,9 @@ require_relative "../../tasks/linux_env"
 # Tests the tasks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect") against the real
 # Rakefile: that the gate is Impact::CHECKS, that every task a selection
 # names exists for every gem, that a gem's selection reaches each of that
-# gem's tasks the whole gate reaches, and that gate:affected and
-# test:affected run what Impact chooses, and that Impact's narrower rules
-# for tasks/ and Gemfile.lock leave out no check a change there can reach.
+# gem's tasks the whole gate reaches, that gate:affected runs what Impact
+# chooses, and that Impact's narrower rules for tasks/ and Gemfile.lock
+# leave out no check a change there can reach.
 # A script loads the Rakefile and answers every test's questions about it
 # (test/tasks/gate_questions.rb), which rake runs before these tests start
 # (tasks/gate_answers.rb).
@@ -95,26 +95,6 @@ class TestGateAffected < Minitest::Test
       assert_equal %w[rubocop:changed steep:no_untyped rdoc:check pins:check], answers.fetch(run), run
     end
     assert_equal Impact::WHOLE.sort, (answers.fetch("gate:affected[HEAD]") + answers.fetch("lint:static[HEAD]")).intersection(Impact::WHOLE).sort
-  end
-
-  # Beside the gate, on Ruby 4.0, and like it, the hook runs the tests of
-  # the gems a push changes, and leaves the slow tests and every gem's
-  # tests for a push with no base to CI.
-  def test_test_affected_runs_the_tests_of_the_gems_a_push_changes_and_leaves_the_desktop_alone
-    %w[test:affected[] test:affected[HEAD]].each do |run|
-      assert_equal %w[test:fast_tier test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch(run), run
-    end
-    gem, ran = answers.fetch("one_gem_tests")
-
-    assert_equal [
-      "test:fast_tier",
-      "test:tooling:beside",
-      "test:core:#{gem}:beside",
-      "test:tooling",
-      "test:core:#{gem}",
-      "test:core:wait",
-      "test:tooling:wait",
-], ran
   end
 
   # The tooling's shards run the tests' command, not a rake, which would

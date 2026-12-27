@@ -743,8 +743,8 @@ class TestSetup < Minitest::Test
     assert_equal LIBCLANG, "libclang==#{Setup::LIBCLANG_VERSION}"
   end
 
-  # The pre-push hook runs the tests on Ruby 4.0 under MISE_ENV=ruby40,
-  # which lays mise.ruby40.toml over mise.toml, so setup's own commands
+  # MISE_ENV=ruby40, as CI's Windows jobs on Ruby 4.0 set it, lays
+  # mise.ruby40.toml over mise.toml, so setup's own commands
   # (mise install, mise x) install and use that Ruby with no change of
   # theirs. The overlay holds Ruby 4.0's last patch on Linux and macOS,
   # where mise lists it ahead of mise.toml's Ruby 4.1; on Windows Ruby 4.0

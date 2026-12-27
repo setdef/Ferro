@@ -140,17 +140,6 @@ namespace :options do
   end
 end
 
-namespace :test do
-  desc "Run the pre-push hook's tests for what changed since BASE, the tooling's alone without one"
-  task :affected, [:base] => "test:fast_tier" do |_, args|
-    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
-    puts "test:affected: #{checks.description}"
-    beside_the_tooling_tests do
-      beside_the_core_tests(checks.gems) { checks.test_tasks.each { |name| Rake::Task[name].invoke } }
-    end
-  end
-end
-
 # Runs the block with the checks of each option set of +labels+, as
 # FERRO_OPTIONS names them, in a rake beside it, then each set's desktop
 # tests, after the block's, and waits for them all, a failed block too

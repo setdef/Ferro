@@ -24,42 +24,18 @@ class TestPrePushHook < Minitest::Test
   # A command that logs its name and arguments, one line a call, keeps the
   # environment it was given and the checkout it ran in, as git names it
   # (sh's own pwd would be an MSYS2 path on Windows, which Ruby cannot
-  # read), and exits with GATE_STATUS, or 0. A call
-  # that MISE_ENV is set for, as the run on Ruby 4.0 makes, logs
-  # "[ruby40] " first, keeps its environment in a file of its own, says
-  # something, and exits with RUBY40_STATUS instead. With RENDEZVOUS set,
-  # bundle waits for the other run's bundle, so a hook that ran the two
-  # one after the other would fail here. Each call is one write to the log,
-  # since the two runs append to it at once. (On Linux the gate's xvfb-run
-  # stands where bundle does elsewhere.)
+  # read), and exits with GATE_STATUS, or 0. With GATE_COMMITS set it
+  # commits, as someone working while the gate runs would. (On Linux the
+  # gate's xvfb-run stands where bundle does elsewhere.)
   LOGGER = <<~SH
     #!/bin/sh
     dir=$(dirname "$0")
-    line=$(basename "$0"); [ -z "$MISE_ENV" ] || line="[$MISE_ENV] $line"
+    line=$(basename "$0")
     for a in "$@"; do line="$line $a"; done
     echo "$line" >> "$dir/log"
-    env > "$dir/env$MISE_ENV"
-    git rev-parse --show-toplevel > "$dir/checkout$MISE_ENV"
-    if [ -n "$RENDEZVOUS" ] && { [ "$(basename "$0")" = bundle ] || [ "$(basename "$0")" = xvfb-run ]; }; then
-      : > "$dir/met$MISE_ENV"
-      n=0
-      while [ ! -e "$dir/met" ] || [ ! -e "$dir/metruby40" ]; do
-        n=$((n + 1))
-        [ "$n" -lt 100 ] || { echo "the other run did not start while this one ran" >&2; exit 9; }
-        sleep 0.1
-      done
-    fi
-    [ -z "$GATE_COMMITS" ] || [ -n "$MISE_ENV" ] || git -c user.name=ferro -c user.email=ferro@localhost -c commit.gpgSign=false commit --quiet --allow-empty --message "made while the gate ran"
-    if [ -n "$MISE_ENV" ]; then
-      echo "ruby 4.0 tests said this"
-      if [ -n "$RUBY40_LANE_FAILED" ]; then
-        i=0; while [ "$i" -lt 100 ]; do echo "later output $i"; i=$((i + 1)); done
-        echo "Failed beside the other checks:"
-        echo "the lane's failing test"
-        i=0; while [ "$i" -lt 100 ]; do echo "the lane's output $i"; i=$((i + 1)); done
-      fi
-      exit "${RUBY40_STATUS:-0}"
-    fi
+    env > "$dir/env"
+    git rev-parse --show-toplevel > "$dir/checkout"
+    [ -z "$GATE_COMMITS" ] || git -c user.name=ferro -c user.email=ferro@localhost -c commit.gpgSign=false commit --quiet --allow-empty --message "made while the gate ran"
     exit "${GATE_STATUS:-0}"
   SH
 
@@ -74,7 +50,7 @@ class TestPrePushHook < Minitest::Test
   # real one does once its tools are installed.
   MISE = <<~SH
     #!/bin/sh
-    line=mise; [ -z "$MISE_ENV" ] || line="[$MISE_ENV] $line"
+    line=mise
     for a in "$@"; do line="$line $a"; done
     echo "$line" >> "$(dirname "$0")/log"
     [ "$1" = x ] && [ "$2" = -- ] || exit 0
@@ -85,17 +61,17 @@ class TestPrePushHook < Minitest::Test
   # A tasks/setup.rb that logs its arguments into LOG, says something, and
   # exits with SETUP_STATUS, or 0.
   SETUP = <<~RUBY
-    File.open(ENV.fetch("LOG"), "a") { |log| log.puts([("[\#{ENV['MISE_ENV']}]" if ENV["MISE_ENV"]), "setup", *ARGV].compact.join(" ")) }
+    File.open(ENV.fetch("LOG"), "a") { |log| log.puts(["setup", *ARGV].join(" ")) }
     puts "setup's last words"
-    exit Integer(ENV.fetch(ENV["MISE_ENV"] ? "SETUP40_STATUS" : "SETUP_STATUS", "0"))
+    exit Integer(ENV.fetch("SETUP_STATUS", "0"))
   RUBY
 
   # A bin/windows-env, which is a Ruby file that the hook starts through
   # mise x -- ruby, as it does on Windows: it logs its arguments, keeps
   # its environment, and exits with GATE_STATUS, or 0.
   WINDOWS_ENV = <<~'RUBY'
-    File.open(ENV.fetch("LOG"), "a") { |log| log.puts([("[#{ENV['MISE_ENV']}]" if ENV["MISE_ENV"]), "windows-env", *ARGV].compact.join(" ")) }
-    File.write(File.join(File.dirname(ENV.fetch("LOG")), "env#{ENV['MISE_ENV']}"),ENV.map { |name, value| "#{name}=#{value}\n" }.join)
+    File.open(ENV.fetch("LOG"), "a") { |log| log.puts(["windows-env", *ARGV].join(" ")) }
+    File.write(File.join(File.dirname(ENV.fetch("LOG")), "env"), ENV.map { |name, value| "#{name}=#{value}\n" }.join)
     exit Integer(ENV.fetch("GATE_STATUS", "0"))
   RUBY
 
@@ -105,8 +81,6 @@ class TestPrePushHook < Minitest::Test
 
   # Git as these tests run it: no one's own configuration or hooks.
   GIT_ALONE = GIT_PLACE.merge("GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1").freeze
-
-  RUBY40_CALL = /\A\[ruby40\] /
 
   LINUX = RbConfig::CONFIG["host_os"].include?("linux")
 
@@ -172,7 +146,7 @@ class TestPrePushHook < Minitest::Test
   RUBY_ALONE = { "RUBYOPT" => "--disable-gems" }.freeze
 
   private def env(extra = {})
-    GIT_ALONE.merge(RUBY_ALONE).merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil, "MISE_ENV" => nil,
+    GIT_ALONE.merge(RUBY_ALONE).merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil,
       "LOG" => File.join(@bin, "log")).merge(extra)
   end
 
@@ -200,17 +174,8 @@ class TestPrePushHook < Minitest::Test
     Open3.capture2e(env(extra), "sh", HOOK, "origin", "git@example.com:ferro.git", stdin_data: refs.map { |ref| "#{ref}\n" }.join, chdir: @repo)
   end
 
-  # What the stand-ins were called with, one line a call, for the gate.
+  # What the stand-ins were called with, one line a call.
   private def calls
-    log_lines.grep_v(RUBY40_CALL)
-  end
-
-  # And for the run on Ruby 4.0, without the mark that tells it apart.
-  private def ruby40_calls
-    log_lines.grep(RUBY40_CALL).map { |line| line.delete_prefix("[ruby40] ") }
-  end
-
-  private def log_lines
     log = File.join(@bin, "log")
     File.exist?(log) ? File.readlines(log, chomp: true) : []
   end
@@ -218,14 +183,13 @@ class TestPrePushHook < Minitest::Test
   # The environment the gate's command was given. A variable whose value
   # spans lines, as an exported shell function's does, goes on over lines
   # that name no variable; only a line that begins one is read.
-  private def gate_env(file = "env")
-    File.readlines(File.join(@bin, file), chomp: true).grep(/\A[A-Za-z_][A-Za-z0-9_]*=/).to_h { |line| line.split("=", 2) }
+  private def gate_env
+    File.readlines(File.join(@bin, "env"), chomp: true).grep(/\A[A-Za-z_][A-Za-z0-9_]*=/).to_h { |line| line.split("=", 2) }
   end
 
-  # Whether the gate's command, or with +run+ "ruby40" the other run's, ran
-  # in the checkout +dir+.
-  private def ran_in?(dir, run = "")
-    File.identical?(dir, File.read(File.join(@bin, "checkout#{run}")).strip)
+  # Whether the gate's command ran in the checkout +dir+.
+  private def ran_in?(dir)
+    File.identical?(dir, File.read(File.join(@bin, "checkout")).strip)
   end
 
   # The calls a push that runs the gate makes: setup, which is bin/setup's
@@ -239,26 +203,6 @@ class TestPrePushHook < Minitest::Test
 
   private def setup_calls
     ["mise trust -q mise.toml", "mise x -- ruby tasks/setup.rb --gate", "setup --gate"]
-  end
-
-  # What the run on Ruby 4.0 calls, in its own checkout: it trusts both
-  # mise files, sets up, and runs the tests that leave the desktop alone,
-  # for what changed since +base+, as the gate does.
-  private def ruby40(windows: false, base: "")
-    tests = "bundle exec rake test:affected[#{base}]"
-    command = if windows
-      "mise x -- ruby bin/windows-env #{tests}"
-    else
-      "mise x -- #{'bin/linux-env ' if LINUX}#{tests}"
-    end
-    [
-      "mise trust -q mise.toml",
-      "mise trust -q mise.ruby40.toml",
-      "mise x -- ruby tasks/setup.rb --gate",
-      "setup --gate",
-      command,
-      windows ? "windows-env #{tests}" : tests,
-]
   end
 
   # CI's gate step with the tasks the hook chooses in place of the ones
@@ -282,6 +226,7 @@ class TestPrePushHook < Minitest::Test
 
     assert_predicate status, :success?, output
     assert_equal gate, calls
+    assert ran_in?(@repo)
   end
 
   # The hook exists to stop a push whose gate fails.
@@ -334,13 +279,12 @@ class TestPrePushHook < Minitest::Test
 
   # The gate diffs the push against the commit it replaces on the remote,
   # which git's ref line gives, and checks what that diff can affect.
-  def test_the_gate_and_the_run_on_ruby_4_0_check_what_changed_since_the_commit_the_push_replaces
+  def test_the_gate_checks_what_changed_since_the_commit_the_push_replaces
     second = commit("two")
     output, status = push("refs/heads/trunk #{second} refs/heads/trunk #{@first}")
 
     assert_predicate status, :success?, output
     assert_equal gate(@first), calls
-    assert_equal ruby40(base: @first), ruby40_calls
   end
 
   def test_branches_that_replace_one_commit_share_it_as_the_base
@@ -366,7 +310,6 @@ class TestPrePushHook < Minitest::Test
 
       assert_predicate status, :success?, output
       assert_equal gate, calls, refs.inspect
-      assert_equal ruby40, ruby40_calls, refs.inspect
       File.delete(File.join(@bin, "log"))
     end
   end
@@ -413,7 +356,6 @@ class TestPrePushHook < Minitest::Test
     assert_predicate status, :success?, output
     assert_equal "1", gate_env["FERRO_PRE_PUSH"]
     assert_equal "origin", gate_env["FERRO_PUSH_REMOTE"]
-    assert_equal "1", gate_env("envruby40")["FERRO_PRE_PUSH"]
   end
 
   # bin/linux-env brings ci.yml's packages where the system lacks them.
@@ -423,131 +365,6 @@ class TestPrePushHook < Minitest::Test
 
     assert_predicate status, :success?, output
     assert_equal "1", gate_env["LINUX_ENV_RAN"]
-  end
-
-  # Ruby 4.0 is supported but only CI ran it, after the push, so tests
-  # that assumed Ruby 4.1 reached trunk. Before a push the hook also runs
-  # the tests on Ruby 4.0 (MISE_ENV=ruby40 lays mise.ruby40.toml over
-  # mise.toml), in a checkout of its own.
-  def test_the_hook_also_runs_the_tests_on_ruby_4_0
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
-
-    assert_predicate status, :success?, output
-    assert_equal ruby40, ruby40_calls
-    assert_equal gate, calls
-  end
-
-  def test_on_windows_the_run_on_ruby_4_0_goes_through_windows_env_too
-    FileUtils.mkdir_p(File.join(@repo, "bin"))
-    File.binwrite(File.join(@repo, "bin/windows-env"), WINDOWS_ENV)
-    git("add", "bin/windows-env")
-    git("commit", "--quiet", "--message", "windows-env")
-    head = git("rev-parse", "HEAD")
-    output, status = push("refs/heads/trunk #{head} refs/heads/trunk #{@first}", extra: { "OS" => "Windows_NT" })
-
-    assert_predicate status, :success?, output
-    assert_equal ruby40(windows: true, base: @first), ruby40_calls
-    assert_equal ci_env("Run the gate").fetch("A"), gate_env("envruby40")["A"]
-  end
-
-  # In one checkout the two Rubies would compile into the same gem lib
-  # folders and the same target folder, and one's build would replace the
-  # other's.
-  def test_the_run_on_ruby_4_0_has_a_checkout_of_its_own_at_the_commit_pushed
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
-
-    assert_predicate status, :success?, output
-    own = File.join(@repo, "tmp/ruby-4.0")
-
-    assert ran_in?(own, "ruby40")
-    assert ran_in?(@repo)
-    assert_equal own, File.realpath(git("rev-parse", "--show-toplevel", chdir: own))
-    assert_equal @first, git("rev-parse", "HEAD", chdir: own)
-  end
-
-  # The checkout stays between pushes, so its Cargo target is warm, and
-  # moves to each commit pushed.
-  def test_the_checkout_of_the_run_on_ruby_4_0_moves_to_the_next_commit_pushed
-    push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
-    own = File.join(@repo, "tmp/ruby-4.0")
-    FileUtils.mkdir_p(File.join(own, "tmp"))
-    File.write(File.join(own, "tmp/kept"), "build output")
-    second = commit("two")
-    output, status = push("refs/heads/trunk #{second} refs/heads/trunk #{@first}")
-
-    assert_predicate status, :success?, output
-    assert_equal own, File.realpath(git("rev-parse", "--show-toplevel", chdir: own))
-    assert_equal second, git("rev-parse", "HEAD", chdir: own)
-    assert_path_exists File.join(own, "tmp/kept")
-  end
-
-  # The gate runs the desktop tests, and a second run would race it for
-  # the clipboard, so the run on Ruby 4.0 leaves them out.
-  def test_the_run_on_ruby_4_0_leaves_the_desktop_tests_out
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "FERRO_DESKTOP" => "1" })
-
-    assert_predicate status, :success?, output
-    refute_includes gate_env("envruby40").keys, "FERRO_DESKTOP"
-  end
-
-  def test_only_the_run_on_ruby_4_0_has_mise_s_ruby40_environment
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
-
-    assert_predicate status, :success?, output
-    assert_equal "ruby40", gate_env("envruby40")["MISE_ENV"]
-    refute_includes gate_env.keys, "MISE_ENV"
-  end
-
-  # The push waits as long as the slower of the two, not for both.
-  def test_the_two_runs_go_together
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "RENDEZVOUS" => "1" })
-
-    assert_predicate status, :success?, output
-  end
-
-  def test_a_run_on_ruby_4_0_that_fails_refuses_the_push_and_shows_what_it_said
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "RUBY40_STATUS" => "5" })
-
-    assert_equal 5, status.exitstatus, output
-    assert_includes output, "pre-push: the tests on Ruby 4.0 failed with status 5; all they printed is in tmp/pre-push-ruby-4.0.log."
-    assert_includes output, "ruby 4.0 tests said this"
-    assert_equal gate, calls
-  end
-
-  # A rake that waited for lanes that ran beside it ends its log with what
-  # failed in them, after output that can run to hundreds of lines, which
-  # the end of the log alone would cut off.
-  def test_a_run_on_ruby_4_0_whose_lane_failed_shows_what_failed_in_the_lane
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "RUBY40_STATUS" => "1", "RUBY40_LANE_FAILED" => "1" })
-
-    assert_equal 1, status.exitstatus, output
-    assert_includes output, "the lane's failing test"
-    assert_includes output, "the lane's output 99"
-    refute_includes output, "later output 0\n"
-  end
-
-  # A failing gate does not hide the other run, and the push waits for it,
-  # so nothing runs in the checkout that the next push moves.
-  def test_a_gate_that_fails_still_waits_for_the_run_on_ruby_4_0
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "GATE_STATUS" => "7", "RUBY40_STATUS" => "5" })
-
-    assert_equal 7, status.exitstatus, output
-    assert_includes output, "pre-push: the tests on Ruby 4.0 failed with status 5"
-    assert_equal ruby40, ruby40_calls
-  end
-
-  def test_a_setup_that_fails_for_ruby_4_0_refuses_the_push_before_its_tests
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "SETUP40_STATUS" => "4" })
-
-    assert_equal 4, status.exitstatus, output
-    assert_equal ruby40.first(4), ruby40_calls
-  end
-
-  # No gate runs for a tag, so no checkout is made for one either.
-  def test_a_push_that_runs_no_gate_makes_no_checkout_for_ruby_4_0
-    push("refs/tags/v1 #{@first} refs/tags/v1 #{ZERO}")
-
-    refute_path_exists File.join(@repo, "tmp/ruby-4.0")
   end
 
   def test_a_tag_a_deleted_branch_and_no_ref_at_all_run_no_gate

@@ -22,9 +22,8 @@ class TestShard
 
   # The processors each shard the pre-push hook starts can count on. A
   # shard is one Ruby process that runs its tests one at a time, waiting
-  # on the processes some of them start, and the hook's two runs, on each
-  # Ruby, start their shards at once, so two processors a shard fill the
-  # machine.
+  # on the processes some of them start, beside the hook's compiles and
+  # the gems' tests.
   PROCESSORS_EACH = 2
 
   # The most shards one run starts. Every shard loads the whole suite, and
