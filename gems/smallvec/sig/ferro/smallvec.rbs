@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-smallvec.
+#
+# ferro-smallvec adds one module to it, Ferro::Smallvec.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # smallvec, the Rust crate whose `SmallVec` holds a few items in place and
+  # moves them to the heap when more arrive, as one shared library that Ferro
+  # gems in the process can use.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain smallvec. ferro-smallvec carries smallvec
+  # 1.16.6 as a shared library: `require "ferro/smallvec"` loads it, after
+  # ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of smallvec yet, so Ruby code can't make a
+  # `SmallVec` with it. It is to bind the whole crate.
+  module Smallvec
+    # The version of the gem. The version of smallvec it carries is in the
+    # gemspec's metadata, as `smallvec_version`.
+    VERSION: String
+  end
+end

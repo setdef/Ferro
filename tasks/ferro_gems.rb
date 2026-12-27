@@ -668,6 +668,29 @@ FERRO_GEMS = [
       puts "ferro-libc \#{Ferro::Libc::VERSION} loads, with libc's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "smallvec",
+    name: "ferro-smallvec",
+    record_number: 37,
+    crate: "ext/ferro_smallvec",
+    extension: "lib/ferro/smallvec/ferro_smallvec",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Smallvec",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/smallvec"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_smallvec_dylib" => "ext/ferro_smallvec_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/smallvec"
+      # The extension loads only with the shared library of smallvec beside
+      # it (gems/smallvec/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_smallvec.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_smallvec_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of smallvec beside \#{extension}" unless dylib
+      puts "ferro-smallvec \#{Ferro::Smallvec::VERSION} loads smallvec, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

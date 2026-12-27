@@ -109,6 +109,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/smallvec/ext/ferro_smallvec/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/smallvec', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-bytes: "', after: '"'}
@@ -251,6 +253,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/smallvec/ext/ferro_smallvec/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/smallvec', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-magnus: "', after: '"'}
@@ -362,6 +366,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/smallvec/ext/ferro_smallvec/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/smallvec', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
@@ -381,6 +387,14 @@ packages:
   - {path: gems/rfd/README.rdoc, before: 'gem install ferro-rfd-', after: '.gem'}
   - {path: gems/rfd/README.rdoc, before: 'gem install --no-document ferro-rfd-', after: '.gem'}
   - {path: gems/rfd/README.rdoc, before: 'gem install ferro-rfd-', after: '.gem -- --no-default-features --features=gtk3'}
+- prefix: ferro-smallvec/
+  changelog: gems/smallvec/CHANGELOG.md
+  version-files:
+  - {path: gems/smallvec/lib/ferro/smallvec/version.rb, kind: version.rb}
+  - {path: gems/smallvec/ext/ferro_smallvec/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/smallvec/Cargo.lock, kind: Cargo.lock, name: ferro_smallvec}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-smallvec}
+  - {path: gems/smallvec/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-smallvec/v', after: '",'}
 - prefix: ferro-stable_deref_trait/
   changelog: gems/stable_deref_trait/CHANGELOG.md
   version-files:
@@ -489,6 +503,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-std (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/libc', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/smallvec/ext/ferro_smallvec/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/smallvec', before: '      ferro-std (= ', after: ')'}
   - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-std (= ', after: ')'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-std: "', after: '"'}

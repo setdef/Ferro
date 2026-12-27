@@ -162,6 +162,10 @@ install the gem, what it runs on, and how to use it.
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build
   against. You can't call a C function from Ruby with it yet.
+- [ferro-smallvec](gems/smallvec/README.rdoc) binds
+  [smallvec](https://docs.rs/smallvec), Rust's vector that holds a few
+  items in place: it carries smallvec as a shared library, which Ferro
+  gems can use. You can't make a `SmallVec` from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
