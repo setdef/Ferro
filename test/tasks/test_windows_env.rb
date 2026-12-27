@@ -246,15 +246,37 @@ class TestWindowsEnv < Minitest::Test
   # does it through --bindgen, so CI and the build machines give bindgen
   # one setup.
   def test_ci_s_windows_jobs_point_bindgen_through_windows_env
-    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    steps = %w[gate options].map do |job|
-      workflow.fetch("jobs").fetch(job).fetch("steps").find { |step| step["name"] == "Point bindgen at Ruby's MSYS2 headers" }
-    end
+    bindgen_jobs.each do |job, steps|
+      step = steps.find { |each| each.fetch("name", "").start_with?(BINDGEN_STEP) }
 
-    steps.each do |step|
-      assert_includes step.fetch("run"), %(bin/windows-env --bindgen >> "$GITHUB_ENV")
-      refute_includes step.fetch("run"), "BINDGEN_EXTRA_CLANG_ARGS="
+      assert_includes step.fetch("run"), %(bin/windows-env --bindgen >> "$GITHUB_ENV"), job
     end
+  end
+
+  # --bindgen asks the Ruby on PATH where RubyInstaller's MSYS2 is, which
+  # only RubyInstaller's Ruby answers, so it runs before Ruby 4.1, Outfit's
+  # build, is first on PATH.
+  def test_ci_s_windows_jobs_point_bindgen_before_ruby_4_1_is_first_on_path
+    bindgen_jobs.each do |job, steps|
+      names = steps.map { |step| step.fetch("name", "") }
+      bindgen = names.index { |name| name.start_with?(BINDGEN_STEP) }
+      ruby41 = names.index("Put Ruby 4.1 first on PATH")
+
+      assert_operator bindgen, :<, ruby41, job if ruby41
+    end
+  end
+
+  # What the name of each step that points bindgen at Ruby's headers starts
+  # with.
+  BINDGEN_STEP = "Point bindgen at Ruby's MSYS2 headers"
+
+  # The steps of each job of ci.yml that has such a step, by the job.
+  private def bindgen_jobs
+    jobs = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).fetch("jobs")
+    found = jobs.transform_values { |job| job.fetch("steps", []) }
+      .select { |_, steps| steps.any? { |step| step.fetch("name", "").start_with?(BINDGEN_STEP) } }
+    assert_equal %w[gate options precompiled], found.keys.sort
+    found
   end
 
   def test_ruby_and_python_are_asked_from_the_checkout

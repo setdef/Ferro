@@ -1026,19 +1026,13 @@ jobs:
       - name: Install the precompiled gems' other Rubies on Windows
         if: env.GEMS != '' && runner.os == 'Windows'
         run: ruby tasks/precompiled_rubies.rb install
-      - name: Put Ruby 4.1 first on PATH
-        if: env.GEMS != '' && runner.os == 'Windows'
-        run: |
-          test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
-          cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
-          echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
-
       # bindgen parses Ruby's MinGW headers. On x64, as in the gate's job,
       # with the PyPI wheel's libclang and the clang headers that
       # bin/windows-env points it at, as on every Windows machine
       # (docs/contributors/design/repository.md, "Precompiled gems"). On
       # ARM64 its libclang is the one CLANGARM64 holds, beside the headers
-      # it parses.
+      # it parses. It runs before Ruby 4.1 is first on PATH, since on x64
+      # it asks RubyInstaller's Ruby where that MSYS2 is.
       - name: Point bindgen at Ruby's MSYS2 headers for the precompiled gems
         if: env.GEMS != '' && runner.os == 'Windows'
         run: |
@@ -1054,6 +1048,13 @@ jobs:
           test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
           echo "BINDGEN_EXTRA_CLANG_ARGS=--target=aarch64-w64-mingw32 --sysroot=$sysroot" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
+
+      - name: Put Ruby 4.1 first on PATH
+        if: env.GEMS != '' && runner.os == 'Windows'
+        run: |
+          test -f "$FERRO_WINDOWS_RUBY/bin/ruby.exe" || { echo "::error::no ruby.exe in $FERRO_WINDOWS_RUBY/bin"; exit 1; }
+          cygpath -w "$FERRO_WINDOWS_RUBY/bin" >> "$GITHUB_PATH"
+          echo "RUBY=$(cygpath -w "$FERRO_WINDOWS_RUBY/bin/ruby.exe")" >> "$GITHUB_ENV"
 
       # rb_sys passes -static-libgcc when it links any MinGW extension, so that
       # the extension needs no GCC runtime DLL beside it (rb_sys 0.9.130,
