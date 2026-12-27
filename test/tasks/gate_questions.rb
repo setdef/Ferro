@@ -153,6 +153,14 @@ answers["tooling_shards"] = {
   "prerequisites" => Rake::Task["test:tooling:beside"].prerequisites.dup,
   "commands" => ObjectSpace.each_object(Beside).map(&:command).select { |command| command.join(" ").include?("TestShard.install") }.uniq,
 }
+# What the tooling's tests wait for when rake runs them whole, and what
+# test:gate_answers saves before they start, with the save stood in for,
+# since it would run this script.
+answers["tooling_prerequisites"] = Rake::Task["test:tooling"].prerequisites.dup
+saved = nil
+GateAnswers.define_singleton_method(:save) { |root, file| saved = [root, file] }
+Rake::Task["test:gate_answers"].invoke
+answers["saved_answers"] = saved
 # The tasks with work that compile and compile:<gem> reach for the
 # first gem once compile:assume:<gem> has run, and for the last gem,
 # which it leaves alone.
@@ -252,4 +260,5 @@ Rake::Task["gate:affected"].invoke("base")
 answers["needy_gem"] = [needy.short_name, ran.dup]
 answers["platform"] = FerroGem.host_platform
 answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
+answers["root"] = Dir.pwd
 print "\n", JSON.generate(answers)

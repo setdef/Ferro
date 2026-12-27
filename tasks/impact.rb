@@ -148,6 +148,7 @@ class Impact
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/ferro_extension_task.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/desktop.rb" => %w[test],
+    "tasks/gate_answers.rb" => %w[test],
     "tasks/doc_entries.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_pages.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_placement.rb" => %w[docs:placement docs:visibility docs:pages],

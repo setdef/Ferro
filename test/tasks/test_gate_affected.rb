@@ -5,8 +5,8 @@ require "bundler"
 require "json"
 require "open3"
 require "prism"
-require "rbconfig"
 require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/gate_answers"
 require_relative "../../tasks/impact"
 require_relative "../../tasks/linux_env"
 
@@ -16,18 +16,14 @@ require_relative "../../tasks/linux_env"
 # gem's tasks the whole gate reaches, and that gate:affected and
 # test:affected run what Impact chooses, and that Impact's narrower rules
 # for tasks/ and Gemfile.lock leave out no check a change there can reach.
-# One child rake loads the Rakefile and answers every test's questions about
-# it (test/tasks/gate_questions.rb).
+# A script loads the Rakefile and answers every test's questions about it
+# (test/tasks/gate_questions.rb), which rake runs before these tests start
+# (tasks/gate_answers.rb).
 class TestGateAffected < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def self.answers
-    @answers ||= begin
-      output, errors, status = Open3.capture3(RbConfig.ruby, "test/tasks/gate_questions.rb", chdir: ROOT)
-      raise "the child rake failed: #{errors}" unless status.success?
-
-      JSON.parse(output.rpartition("\n").last)
-    end
+    @answers ||= GateAnswers.of(ROOT)
   end
 
   private def answers
@@ -141,12 +137,22 @@ class TestGateAffected < Minitest::Test
   def test_the_tooling_s_shards_run_the_test_command_after_one_fetch
     shards = answers.fetch("tooling_shards")
 
-    assert_equal %w[test:cargo_metadata], shards.fetch("prerequisites")
+    assert_equal %w[test:cargo_metadata test:gate_answers], shards.fetch("prerequisites")
     assert_equal 1, shards.fetch("commands").size
     command = shards.fetch("commands").first.join(" ")
     assert command.start_with?(shards.fetch("ruby")), command
     assert_includes command, "test/tasks/test_gate_affected.rb"
     refute_match(/\srake\s/, command)
+  end
+
+  # What the tooling's tests read is saved before they start, however rake
+  # starts them (tasks/cargo_metadata.rb, tasks/gate_answers.rb).
+  def test_rake_saves_what_the_tooling_s_tests_read_before_they_start
+    assert_equal %w[test:cargo_metadata test:gate_answers], answers.fetch("tooling_prerequisites")
+    root, file = answers.fetch("saved_answers")
+
+    assert File.identical?(root, ROOT), root
+    assert_equal File.join(root, "tmp/gate-answers.json"), file
   end
 
   # Each gem's tests that leave the desktop alone run in a rake of their
