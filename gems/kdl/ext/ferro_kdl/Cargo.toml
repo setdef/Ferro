@@ -29,10 +29,13 @@ test-hooks = []
 # the gem's own `v1` is on in a build with it, and its code for `v1`
 # builds.
 default = []
-v1 = ["kdl/v1"]
-v1-fallback = ["v1", "kdl/v1-fallback"]
+v1 = ["kdl/v1", "ferro_kdl_core/v1"]
+v1-fallback = ["v1", "kdl/v1-fallback", "ferro_kdl_core/v1-fallback"]
 
 [dependencies]
+# The native layer's Rust that calls nothing in Ruby, whose tests are Rust
+# tests (gems/kdl/docs/contributors/design.md, "The crates").
+ferro_kdl_core = { path = "../ferro_kdl_core" }
 # kdl's default features are span and serde. The gem builds both in, on
 # the dependency line so that no install option can leave them out. Its
 # `v1` and `v1-fallback` come from [features] above

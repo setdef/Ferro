@@ -10,7 +10,7 @@ allow "gems/global_hotkey/ext/ferro_global_hotkey/src/manager.rs", line: 78,
     "wrapper (owned.rs) defers the destructor to the window's thread, the one DestroyWindow needs " \
     "(gems/global_hotkey/docs/contributors/design.md, \"The Windows manager and Send\")."
 
-allow "gems/kdl/ext/ferro_kdl/src/model.rs", line: 260,
+allow "gems/kdl/ext/ferro_kdl_core/src/model.rs", line: 125,
   reason: "serde's Deserializer takes a struct's field names as &'static [&'static str] " \
     "(serde_core 1.0.229 src/de/mod.rs:1152-1160), and kdl reads that list to find the special field " \
     "names (kdl 6.7.1 src/de.rs:1141-1203). A type Ruby describes has its list only at run time, and no value " \

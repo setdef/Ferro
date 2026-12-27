@@ -298,7 +298,7 @@ class TestStack < Minitest::Test
   # from the deserializer that holds them, and no stack holds that. The
   # read stops where the large stack runs short and raises ArgumentError,
   # naming the cycle, whatever the stack of the thread that calls it
-  # (ext/ferro_kdl/src/de.rs's tests stop it on stacks of 1 and 8 MiB). It
+  # (ext/ferro_kdl_core/src/de.rs's tests stop it on stacks of 1 and 8 MiB). It
   # took 0.2 seconds and 291 MB of memory on Linux.
   LOOPED = <<~RUBY
     looped = [:newtype_struct, "Looped"]

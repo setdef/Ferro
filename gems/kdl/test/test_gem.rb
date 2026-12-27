@@ -37,6 +37,18 @@ class TestGem < Minitest::Test
     assert_includes manifest, %(serde = "=#{locked('serde')}")
   end
 
+  # The core is a crate of its own, so it names kdl, miette, and serde
+  # again, and Cargo would build a second copy of one at another version.
+  def test_the_core_asks_for_the_same_crates_as_the_extension
+    dependency = /^(?:kdl|miette|serde) = .*$/
+    extension, core = %w[ferro_kdl ferro_kdl_core].map do |crate|
+      File.read(File.join(ROOT, "ext", crate, "Cargo.toml")).scan(dependency).sort
+    end
+
+    assert_equal 3, extension.size
+    assert_equal extension, core
+  end
+
   def test_the_readme_names_that_kdl
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "kdl #{locked('kdl')}"
   end

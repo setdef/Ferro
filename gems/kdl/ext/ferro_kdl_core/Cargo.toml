@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_kdl_core"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links kdl
+# and no Ruby (gems/kdl/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+# The extension's features of the same names turn these on.
+[features]
+default = []
+v1 = ["kdl/v1"]
+v1-fallback = ["v1", "kdl/v1-fallback"]
+
+[dependencies]
+# kdl with the features the extension asks for, and miette and serde at the
+# versions Cargo.lock locks for kdl (gems/kdl/docs/contributors/design.md,
+# "Dependencies").
+kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
+miette = { version = "=7.6.0", default-features = false }
+serde = "=1.0.229"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

@@ -29,21 +29,19 @@
 //! than its margin left (`gems/kdl/docs/contributors/design.md`, "Stack
 //! overflow").
 
+use crate::{capture, panic_of, Panic};
+use kdl::{KdlDocument, KdlEntry, KdlNode};
 use std::cell::{Cell, RefCell};
 use std::sync::Mutex;
 use std::thread;
 
-use kdl::{KdlDocument, KdlEntry, KdlNode};
-
-use crate::{capture, panic_of, Panic};
-
 /// The stack, in bytes, of the thread each recursive call runs on.
-pub const STACK_SIZE: usize = 256 << 20;
+const STACK_SIZE: usize = 256 << 20;
 
 /// The most levels a document may nest for a call over it to run on the
 /// calling thread. kdl's `Debug` takes the most stack of those calls, about
 /// 1.4 KB a level on Windows, so 64 levels take under 100 KB.
-pub const SHALLOW: usize = 64;
+pub(crate) const SHALLOW: usize = 64;
 
 /// The most stack kept below the floor of a guarded recursion (`room`),
 /// for what the floor's measure leaves out: the frames above the first one
@@ -72,25 +70,30 @@ fn reached() -> usize {
 /// Whether the calling thread may recurse one level more: false once a
 /// thread the gem started for a call has used all of its stack but the
 /// margin, and true on any other thread.
-pub fn room() -> bool {
+pub(crate) fn room() -> bool {
     let floor = FLOOR.with(Cell::get);
     floor == 0 || reached() > floor
 }
 
 /// Keeps `text` as what Ruby raises for a guarded recursion that `room`
 /// stopped, and answers it, for the error that unwinds the recursion.
-pub fn refuse(text: String) -> String {
+pub(crate) fn refuse(text: String) -> String {
     REFUSAL.with(|refusal| *refusal.borrow_mut() = Some(text.clone()));
     text
 }
 
 /// What `refuse` kept on this thread, taken.
+#[must_use]
 pub fn refusal() -> Option<String> {
     REFUSAL.with(|refusal| refusal.borrow_mut().take())
 }
 
 /// Runs `work` on a new thread with a `STACK_SIZE` stack and returns its
 /// value, or its panic as `Err(Panic)`.
+///
+/// # Errors
+///
+/// The panic `work` raised.
 pub fn deep<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     on_stack(STACK_SIZE, work)
 }
@@ -98,6 +101,10 @@ pub fn deep<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
 /// Runs `work`, which recurses once for each of `depth` levels, on the
 /// calling thread when `depth` is `SHALLOW` or less, and otherwise as
 /// `deep` does.
+///
+/// # Errors
+///
+/// The panic `work` raised.
 pub fn over<T: Send>(depth: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     if depth <= SHALLOW {
         capture(work)
@@ -112,7 +119,7 @@ pub fn over<T: Send>(depth: usize, work: impl FnOnce() -> T + Send) -> Result<T,
 /// would run, rather than fail a call kdl would make
 /// (`docs/contributors/design/translation.md`, "The gem's own machinery is not a
 /// source of errors").
-pub fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
+pub(crate) fn on_stack<T: Send>(size: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     // The thread takes the work out of the slot, so the work stays here
     // when the thread never starts.
     let slot = Mutex::new(Some(work));
@@ -149,12 +156,13 @@ pub enum Root {
 /// A document, node, or entry, with the number of levels it nests, that
 /// drops without recursion.
 pub struct Tree {
-    root: Root,
-    depth: usize,
+    pub root: Root,
+    pub depth: usize,
 }
 
 impl Tree {
     /// Holds `root`, counting its levels without recursion.
+    #[must_use]
     pub fn new(root: Root) -> Self {
         let depth = count(&root);
         Self { root, depth }
@@ -162,11 +170,13 @@ impl Tree {
 
     /// The most levels of nodes the tree nests: 0 for a document with no
     /// nodes and for an entry, 1 for nodes without children.
+    #[must_use]
     pub const fn depth(&self) -> usize {
         self.depth
     }
 
     /// What the tree holds.
+    #[must_use]
     pub const fn root(&self) -> &Root {
         &self.root
     }
@@ -174,18 +184,19 @@ impl Tree {
     /// What the tree holds, to change. A change that can alter how deeply
     /// it nests is followed by `recount`, or `depth` would be stale, and a
     /// call that trusts it could overflow the calling thread's stack.
-    pub const fn root_mut(&mut self) -> &mut Root {
+    pub(crate) const fn root_mut(&mut self) -> &mut Root {
         &mut self.root
     }
 
     /// Counts the levels again, without recursion, after a change.
-    pub fn recount(&mut self) {
+    pub(crate) fn recount(&mut self) {
         self.depth = count(&self.root);
     }
 
     /// The document the tree holds, taken out of it to be stored, or `None`
     /// when it holds a node or an entry, which the tree drops without
     /// recursion.
+    #[must_use]
     pub fn into_document(mut self) -> Option<KdlDocument> {
         match &mut self.root {
             Root::Document(document) => Some(std::mem::take(document)),
@@ -196,6 +207,7 @@ impl Tree {
     /// The node the tree holds, taken out of it to be stored, or `None`
     /// when it holds a document or an entry, which the tree drops without
     /// recursion.
+    #[must_use]
     pub fn into_node(mut self) -> Option<KdlNode> {
         match &mut self.root {
             Root::Node(node) => Some(std::mem::replace(node, KdlNode::new(""))),
@@ -205,7 +217,7 @@ impl Tree {
 }
 
 /// The most levels of nodes `root` nests.
-fn count(root: &Root) -> usize {
+pub fn count(root: &Root) -> usize {
     match root {
         Root::Document(document) => levels(document),
         Root::Node(node) => node.children().map_or(0, levels) + 1,

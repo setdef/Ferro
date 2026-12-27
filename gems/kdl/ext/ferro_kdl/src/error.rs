@@ -13,14 +13,13 @@
 //! as a tuple of its input, its span as the three numbers `span.rs` reads,
 //! its three optional texts, and its severity's name.
 
-use std::sync::Arc;
-
+use crate::span_of;
+use crate::Raise;
+use crate::{capture, Panic};
 use kdl::{KdlDiagnostic, KdlError};
 use magnus::{function, prelude::*, Error, RModule, Ruby};
 use miette::Severity;
-
-use crate::span::Span;
-use crate::{capture, Panic};
+use std::sync::Arc;
 
 /// A diagnostic as Ruby sends it: `input`, the span's `first`, `second`,
 /// and `shape` (`span.rs`), `message`, `label`, `help`, and the severity's
@@ -57,7 +56,7 @@ pub fn diagnostic(ruby: &Ruby, fields: Fields) -> Result<KdlDiagnostic, Error> {
     let (input, first, second, shape, message, label, help, name) = fields;
     Ok(KdlDiagnostic {
         input: Arc::new(input),
-        span: Span::of(ruby, first, second, shape)?.source_span(),
+        span: span_of(ruby, first, second, shape)?.source_span(),
         message,
         label,
         help,
@@ -98,30 +97,4 @@ fn error_debug(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<S
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("error_debug", function!(error_debug, 2))?;
     native.define_singleton_method("diagnostic_debug", function!(diagnostic_debug, 1))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::Arc;
-
-    use kdl::KdlDiagnostic;
-    use miette::{Severity, SourceSpan};
-
-    /// Rust prints miette's `SourceSpan` and `Severity` as the Ruby tests
-    /// pin them.
-    #[test]
-    fn a_diagnostic_prints_miettes_span_and_severity() {
-        let diagnostic = KdlDiagnostic {
-            input: Arc::new("y".to_owned()),
-            span: SourceSpan::from(0..=0),
-            message: None,
-            label: Some("l".to_owned()),
-            help: None,
-            severity: Severity::Advice,
-        };
-        assert_eq!(
-            format!("{diagnostic:?}"),
-            "KdlDiagnostic { input: \"y\", span: SourceSpan { offset: SourceOffset(0), length: 1 }, message: None, label: Some(\"l\"), help: None, severity: Advice }"
-        );
-    }
 }

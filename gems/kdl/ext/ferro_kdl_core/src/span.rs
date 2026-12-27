@@ -11,7 +11,6 @@
 //! `RangeInclusive<usize>`. The gem names no miette type, so `set_span!`
 //! hands the crate's `set_span` the Rust value miette converts.
 
-use magnus::{Error, Ruby};
 use miette::SourceSpan;
 
 /// The text miette's `RangeInclusive<usize>` conversion panics with
@@ -20,6 +19,7 @@ pub const INCLUSIVE_RANGE_OVERFLOW: &str = "length of inclusive range should fit
 
 /// How Ruby passes the two numbers of a span.
 const OFFSET_AND_LENGTH: usize = 0;
+
 const EXCLUSIVE_RANGE: usize = 1;
 
 /// A span, as one of the three values miette converts into a `SourceSpan`.
@@ -34,19 +34,15 @@ pub enum Span {
 }
 
 impl Span {
-    /// The span Ruby's two numbers and `shape` stand for. An inclusive range
-    /// over every `usize` is refused with `RangeError` and the text miette
-    /// panics with.
-    pub fn of(ruby: &Ruby, first: usize, second: usize, shape: usize) -> Result<Self, Error> {
-        Ok(match shape {
+    /// The span Ruby's two numbers and `shape` stand for, or `None` for an
+    /// inclusive range over every `usize`, which miette panics on with
+    /// `INCLUSIVE_RANGE_OVERFLOW`.
+    #[must_use]
+    pub const fn new(first: usize, second: usize, shape: usize) -> Option<Self> {
+        Some(match shape {
             OFFSET_AND_LENGTH => Self::Pair(first, second),
             EXCLUSIVE_RANGE => Self::Exclusive(first, second),
-            _ if first == 0 && second == usize::MAX => {
-                return Err(Error::new(
-                    ruby.exception_range_error(),
-                    INCLUSIVE_RANGE_OVERFLOW,
-                ))
-            }
+            _ if first == 0 && second == usize::MAX => return None,
             _ => Self::Inclusive(first, second),
         })
     }
@@ -54,6 +50,7 @@ impl Span {
     /// The `SourceSpan` miette makes from this span (miette 7.6.0
     /// `src/protocol.rs:585-640`). An inclusive range over every `usize`
     /// never gets here, since `of` refuses it.
+    #[must_use]
     pub fn source_span(self) -> SourceSpan {
         match self {
             Self::Pair(offset, length) => SourceSpan::from((offset, length)),
@@ -65,6 +62,7 @@ impl Span {
 
 /// Calls `$target.set_span` with the Rust value `$span` stands for, so the
 /// crate's own conversion through miette makes the `SourceSpan`.
+#[macro_export]
 macro_rules! set_span {
     ($target:expr, $span:expr) => {
         match $span {
@@ -74,7 +72,6 @@ macro_rules! set_span {
         }
     };
 }
-pub(crate) use set_span;
 
 #[cfg(test)]
 mod tests {

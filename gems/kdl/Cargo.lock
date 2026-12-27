@@ -77,10 +77,20 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 name = "ferro_kdl"
 version = "0.7.0"
 dependencies = [
+ "ferro_kdl_core",
  "kdl 6.7.1",
  "magnus",
  "miette 7.6.0",
  "rb-sys",
+ "serde",
+]
+
+[[package]]
+name = "ferro_kdl_core"
+version = "0.0.0"
+dependencies = [
+ "kdl 6.7.1",
+ "miette 7.6.0",
  "serde",
 ]
 

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0
 
+//! Reading into a described type.
+//!
 //! The `Deserialize` side of a type Ruby describes in serde's data model
 //! (`model.rs`): what a Rust caller's type does when kdl's `de::from_str`
 //! hands it the document, so that each of kdl's `deserialize_*` methods a
@@ -32,6 +34,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-SnippetCopyrightText: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 // SPDX-SnippetComment: The texts each visitor writes for `expecting` and
+
 //   `invalid_length`, and the order in which a struct's visitor checks its
 //   fields, from serde_derive 1.0.229 src/de.rs:440-470, src/de/struct_.rs:
 //   45-53, :199-330, src/de/tuple.rs:51-57, :206, src/de/unit.rs:16,
@@ -39,19 +42,17 @@
 //   and serde_core 1.0.229 src/de/impls.rs:880-906, :1396-1431, and the
 //   private missing_field of serde 1.0.229 src/private/de.rs:24-61.
 
-use std::cell::RefCell;
-use std::fmt;
-use std::iter;
-use std::sync::Arc;
-
+use crate::de::Data;
+use crate::model::{Model, Ty, Variant};
+use crate::stack;
 use serde::de::{
     self, Deserialize, DeserializeSeed, Deserializer, EnumAccess, IgnoredAny, MapAccess, SeqAccess,
     Unexpected, VariantAccess, Visitor,
 };
-
-use crate::de::Data;
-use crate::model::{Model, Ty, Variant};
-use crate::stack;
+use std::cell::RefCell;
+use std::fmt;
+use std::iter;
+use std::sync::Arc;
 
 thread_local! {
     /// The type `Described` reads, for the length of one `described` call.
@@ -90,7 +91,8 @@ fn read_as(variant: &'static str) {
 
 /// The type at `ty`, by its kind and name, as `Model.compile` names a
 /// node, with the variant an enum is read as.
-fn named(model: &Model, ty: usize, variant: Option<&str>) -> String {
+#[must_use]
+pub fn named(model: &Model, ty: usize, variant: Option<&str>) -> String {
     let kind = |kind: &str, name: &str| format!("{kind} {name}");
     match model.ty(ty) {
         Ty::Option(_) => "option".to_owned(),
@@ -145,13 +147,13 @@ impl<'de> Deserialize<'de> for Described {
 
 /// The type at `ty` in `model`, as a seed.
 #[derive(Clone, Copy)]
-pub struct Typed<'m> {
-    model: &'m Model,
-    ty: usize,
+struct Typed<'m> {
+    pub model: &'m Model,
+    pub ty: usize,
 }
 
 impl Typed<'_> {
-    const fn at(self, ty: usize) -> Self {
+    pub const fn at(self, ty: usize) -> Self {
         Self {
             model: self.model,
             ty,
@@ -378,8 +380,8 @@ impl<'de> Visitor<'de> for SeqVisitor<'_> {
 
 /// A tuple, a tuple struct, or a tuple variant: its items, in order.
 struct TupleVisitor<'m, 'a> {
-    seed: Typed<'m>,
-    items: &'a [usize],
+    pub seed: Typed<'m>,
+    pub items: &'a [usize],
     expecting: Text<'a>,
 }
 
@@ -422,8 +424,8 @@ impl<'de> Visitor<'de> for MapVisitor<'_> {
 }
 
 struct UnitStructVisitor<'a> {
-    name: &'a str,
-    class: usize,
+    pub name: &'a str,
+    pub class: usize,
 }
 
 impl Visitor<'_> for UnitStructVisitor<'_> {
@@ -465,10 +467,10 @@ impl<'de> Visitor<'de> for NewtypeVisitor<'_, '_> {
 /// A struct or a struct variant: its fields, by name from a map or in
 /// order from a sequence.
 struct StructVisitor<'m, 'a> {
-    seed: Typed<'m>,
-    class: usize,
-    fields: &'static [&'static str],
-    types: &'a [usize],
+    pub seed: Typed<'m>,
+    pub class: usize,
+    pub fields: &'static [&'static str],
+    pub types: &'a [usize],
     expecting: Text<'a>,
 }
 
@@ -601,10 +603,10 @@ impl Visitor<'_> for VariantSeed {
 }
 
 struct EnumVisitor<'m, 'a> {
-    seed: Typed<'m>,
-    name: &'a str,
-    variants: &'static [&'static str],
-    kinds: &'a [Variant],
+    pub seed: Typed<'m>,
+    pub name: &'a str,
+    pub variants: &'static [&'static str],
+    pub kinds: &'a [Variant],
 }
 
 impl<'de> Visitor<'de> for EnumVisitor<'_, '_> {
@@ -652,4 +654,5 @@ impl<'de> Visitor<'de> for EnumVisitor<'_, '_> {
         }
     }
 }
+
 // SPDX-SnippetEnd

@@ -29,6 +29,22 @@ Ruby caller gets the same tree.
 `pub(crate)` (`src/document.rs:475`, `:507`), so they are outside the
 crate's public API.
 
+## The crates
+
+`ext/ferro_kdl` is the extension Ruby loads, a `cdylib`, and it holds the
+Rust that handles Ruby values. `ext/ferro_kdl_core` holds the Rust that
+calls nothing in Ruby: catching a panic, the trees and the places in them,
+the large stack, the refusals of inputs kdl panics on, and the trees that
+stand for Ruby's data in `de` and `se`. A file of one name in both crates
+holds the two halves of one part, and this document names a file without
+its crate.
+
+An extension that links magnus's shared library can't build a Rust test
+binary, since that library leaves Ruby's C API for the process to supply
+(#554). The core has no magnus, so its unit tests, those that drive kdl's
+panics among them, stay Rust tests. Test hooks, the other way to keep them,
+would have put a native function and a Ruby test behind each.
+
 ## How the halves divide the work
 
 Ruby owns the public API. A native function that can fail answers the

@@ -11,6 +11,7 @@
 //! from any thread, so no change made during the block is lost when the
 //! copy is stored over it.
 
+use crate::Raise;
 use magnus::{function, prelude::*, typed_data::Obj, Error, RModule, Ruby, TryConvert, Value};
 
 use crate::document::Document;

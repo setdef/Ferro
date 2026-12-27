@@ -6,7 +6,7 @@
 # versions this repository tests (docs/contributors/design/repository.md).
 
 [workspace]
-members = ["ext/ferro_kdl"]
+members = ["ext/ferro_kdl", "ext/ferro_kdl_core"]
 exclude = ["vendor"]
 resolver = "2"
 

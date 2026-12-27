@@ -16,12 +16,15 @@
 //! identifier recurses over a comment after it
 //! (`gems/kdl/docs/contributors/design.md`, "Identifiers").
 
+use crate::document::failure;
+use crate::Raise;
+use crate::{capture, digest, gvl, stack, Panic};
+use crate::{set_span, span_of};
+#[cfg(feature = "v1")]
+use ferro_kdl_core::identifier::parse_v1_text;
+use ferro_kdl_core::identifier::{from_str_text, parse_text};
 use kdl::{KdlError, KdlIdentifier};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
-
-use crate::document::failure;
-use crate::span::{set_span, Span};
-use crate::{capture, digest, gvl, stack, Panic};
 
 /// An identifier. kdl's is `Send` and `Sync`, so a frozen one is shareable.
 #[magnus::wrap(
@@ -35,6 +38,7 @@ pub struct Identifier(pub KdlIdentifier);
 /// Fails to compile if kdl's identifier stops being `Send` and `Sync`,
 /// which `frozen_shareable` relies on.
 const fn assert_send_and_sync<T: Send + Sync>() {}
+
 const _: () = assert_send_and_sync::<KdlIdentifier>();
 
 /// Raises a caught panic as the gem's base `Error`.
@@ -67,23 +71,9 @@ fn parse_with(
     })
 }
 
-fn parse_text(text: &str) -> Result<KdlIdentifier, KdlError> {
-    KdlIdentifier::parse(text)
-}
-
-fn from_str_text(text: &str) -> Result<KdlIdentifier, KdlError> {
-    text.parse()
-}
-
 /// `KdlIdentifier::parse` (`src/identifier.rs:97`).
 fn parse(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, parse_text)
-}
-
-/// `KdlIdentifier::parse_v1` (`src/identifier.rs:109-114`).
-#[cfg(feature = "v1")]
-fn parse_v1_text(text: &str) -> Result<KdlIdentifier, KdlError> {
-    KdlIdentifier::parse_v1(text)
 }
 
 /// `KdlIdentifier.parse_v1`, only in a build with `v1`.
@@ -189,7 +179,7 @@ fn set_span(
     second: usize,
     shape: usize,
 ) -> Result<Identifier, Error> {
-    let span = Span::of(ruby, first, second, shape)?;
+    let span = span_of(ruby, first, second, shape)?;
     changed(ruby, identifier, |copy| set_span!(copy, span))
 }
 
@@ -222,56 +212,4 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("identifier_clear_format", function!(clear_format, 1))?;
     native.define_singleton_method("identifier_autoformat", function!(autoformat, 1))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use kdl::KdlIdentifier;
-
-    /// `parse_v1` reads KDL version 1 (`src/identifier.rs:109-114`).
-    #[cfg(feature = "v1")]
-    #[test]
-    fn parse_v1_reads_kdl_1() {
-        let parsed = super::parse_v1_text("\"foo bar\"").unwrap();
-        assert_eq!(parsed.value(), "foo bar");
-    }
-
-    /// Without `v1-fallback`, `KdlIdentifier::parse` and its `FromStr` read
-    /// KDL 2 only (`src/identifier.rs:91-107`, `:167-173`), and KDL 2 has no
-    /// `#` in an identifier.
-    #[cfg(not(feature = "v1-fallback"))]
-    #[test]
-    fn kdl_1_is_no_identifier_without_the_v1_fallback() {
-        assert!(super::parse_text("foo#bar").is_err());
-        assert!(super::from_str_text("foo#bar").is_err());
-    }
-
-    /// With `v1-fallback`, `parse` tries KDL 2 and then KDL 1
-    /// (`src/identifier.rs:97-107`), and `FromStr` calls it (`:167-173`); an
-    /// identifier that is neither raises KDL 2's errors.
-    #[cfg(feature = "v1-fallback")]
-    #[test]
-    fn parse_and_from_str_fall_back_to_kdl_1() {
-        assert_eq!(
-            super::parse_text("foo#bar"),
-            super::parse_v1_text("foo#bar")
-        );
-        assert!(super::parse_text("foo#bar").is_ok());
-        assert_eq!(
-            super::from_str_text("foo#bar"),
-            super::parse_text("foo#bar")
-        );
-        assert_eq!(super::parse_text("foo"), super::from_str_text("foo"));
-        assert!(super::parse_text("1.").is_err());
-        assert_eq!(super::parse_text("1."), super::from_str_text("1."));
-        assert_ne!(super::parse_text("1."), super::parse_v1_text("1."));
-    }
-
-    /// The crate's `parsing` test (`src/identifier.rs:179-213`) reads an
-    /// identifier whose span the gem reports as offset and length.
-    #[test]
-    fn a_parsed_identifier_has_its_span() {
-        let parsed: KdlIdentifier = "foo".parse().unwrap();
-        assert_eq!((parsed.span().offset(), parsed.span().len()), (0, 3));
-    }
 }
