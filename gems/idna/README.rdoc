@@ -229,7 +229,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.5.1",
+  git "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.6.0",
     glob: "gems/{bytes,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,potential_utf,rb_sys,stable_deref_trait,std,tinystr,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-icu_collections"

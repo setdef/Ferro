@@ -125,7 +125,7 @@ PATH
 PATH
   remote: gems/idna
   specs:
-    ferro-idna (0.5.1)
+    ferro-idna (0.6.0)
       ferro-bytes (= 0.1.0)
       ferro-icu_collections (= 0.1.0)
       ferro-icu_locale_core (= 0.1.0)
@@ -150,7 +150,7 @@ PATH
 PATH
   remote: gems/kdl
   specs:
-    ferro-kdl (0.6.1)
+    ferro-kdl (0.7.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -302,7 +302,7 @@ PATH
 PATH
   remote: gems/url
   specs:
-    ferro-url (0.17.2)
+    ferro-url (0.18.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -315,7 +315,7 @@ PATH
 PATH
   remote: gems/usage_lib
   specs:
-    ferro-usage_lib (0.12.1)
+    ferro-usage_lib (0.13.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -576,8 +576,8 @@ CHECKSUMS
   ferro-icu_properties (0.1.0)
   ferro-icu_properties_data (0.1.0)
   ferro-icu_provider (0.1.0)
-  ferro-idna (0.5.1)
-  ferro-kdl (0.6.1)
+  ferro-idna (0.6.0)
+  ferro-kdl (0.7.0)
   ferro-libc (0.1.0)
   ferro-litemap (0.1.0)
   ferro-magnus (0.1.0)
@@ -594,9 +594,9 @@ CHECKSUMS
   ferro-time (0.6.4)
   ferro-tinystr (0.1.0)
   ferro-unicode_ident (0.1.0)
-  ferro-url (0.17.2)
+  ferro-url (0.18.0)
   ferro-urlpattern (0.3.0)
-  ferro-usage_lib (0.12.1)
+  ferro-usage_lib (0.13.0)
   ferro-utf8_iter (0.1.0)
   ferro-writeable (0.1.0)
   ferro-yoke (0.1.0)
