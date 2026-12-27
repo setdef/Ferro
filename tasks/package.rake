@@ -7,7 +7,7 @@ namespace :package do
   # every platform's dependencies in Cargo's cache, not only this
   # machine's. Fetching them from the gem's own lockfile is a no-op once
   # they are there.
-  task :fetch do
+  task fetch: "crates" do
     FERRO_GEMS.each { |gem| cargo!("fetch", "--locked", chdir: gem.dir) }
   end
 
@@ -19,7 +19,7 @@ namespace :package do
   end
 
   desc "Install each gem into an empty GEM_HOME, compiling from the packaged sources (slow, not in the gate)"
-  task :install do
+  task install: "crates" do
     PackageCheck.new(root: Dir.pwd, gems: FERRO_GEMS.map { |gem| PackageCheck::Target.of(gem) }).full
   rescue PackageCheck::Failure => e
     abort "❌ #{e.message}"

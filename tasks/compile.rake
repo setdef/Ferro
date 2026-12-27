@@ -11,11 +11,14 @@ require_relative "ferro_extension_task"
 # the same way, as an installer's arguments after <tt>--</tt> do, and it
 # configures in a folder of its own (FerroGem#build_tmp_dir).
 FERRO_GEMS.each do |gem|
-  FerroExtensionTask.new(gem) do |ext|
+  extension = FerroExtensionTask.new(gem) do |ext|
     ext.lib_dir = gem.extension_dir
     ext.tmp_dir = gem.build_tmp_dir
     ext.config_options += gem.test_hooks_config + gem.chosen_options
   end
+  # A compile asks for extconf.rb before the Makefile and the sources, so
+  # the crates are in place before extconf.rb or make reads them (Rakefile).
+  task extension.extconf => "crates:#{gem.short_name}"
 
   desc "Compile #{gem.name}'s native extension"
   task "compile:#{gem.short_name}" => ["compile:#{gem.extension_name}", *gem.needs.map { |need| "compile:#{need}" }]

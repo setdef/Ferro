@@ -92,7 +92,7 @@ namespace :test do
 
   FERRO_GEMS.each do |gem|
     desc "Run #{gem.name}'s Rust unit tests"
-    task "rust:#{gem.short_name}" do
+    task "rust:#{gem.short_name}" => "crates:#{gem.short_name}" do
       cargo!("test", "--locked", *gem.test_hooks_features, *gem.chosen_options, chdir: gem.dir)
     end
 

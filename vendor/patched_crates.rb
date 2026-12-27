@@ -52,9 +52,10 @@ require "tmpdir"
 # path package's files by their times, compiles the crate again only
 # after a change.
 #
-# The Rakefile writes every gem's folders as it loads, each gem's
-# extconf.rb writes the gem's in a checkout, and the tasks that build a
-# gem in a worktree of another commit write them there. Run as a script,
+# The Rakefile's crates:<gem> writes a gem's folders before a task runs
+# Cargo on the gem, each gem's extconf.rb writes the gem's in a checkout,
+# and the tasks that build a gem in a worktree of another commit write them
+# there. Run as a script,
 # as CI's job that builds the source gems runs it, it writes the patched
 # crates into each gem folder it is given, or into every gem's, with
 # nothing beyond Ruby's standard library:

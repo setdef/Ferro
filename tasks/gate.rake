@@ -149,7 +149,7 @@ namespace :test do
     t.warning = true
   end
   Rake::Task["test:tooling:macos"].clear_actions.clear_comments
-  task "tooling:macos" do
+  task "tooling:macos" => "crates" do
     sh(*TestCommand.in_memory(macos_tooling_tests, ruby: FileUtils::RUBY), verbose: macos_tooling_tests.verbose)
   end
 end

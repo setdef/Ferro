@@ -22,7 +22,7 @@ namespace :rust do
       # option sets, once more with each, so code a Cargo feature gates
       # compiles without a warning too (FerroGem#clippy_feature_sets).
       desc "Run Clippy, warnings as errors, on #{gem.name}"
-      task gem.short_name do
+      task gem.short_name => "crates:#{gem.short_name}" do
         gem.clippy_feature_sets.each do |features|
           cargo!("clippy", "--locked", "--all-targets", *features, "--", "-D", "warnings", chdir: gem.dir)
         end
@@ -31,14 +31,14 @@ namespace :rust do
 
     namespace :fmt do
       desc "Check #{gem.name}'s Rust formatting"
-      task gem.short_name do
+      task gem.short_name => "crates:#{gem.short_name}" do
         cargo!("fmt", "--all", "--check", chdir: gem.dir)
       end
     end
 
     namespace :on_stack do
       desc "Fail on a heap container in #{gem.name}'s Rust that names a magnus type holding a Ruby object"
-      task gem.short_name do
+      task gem.short_name => "crates:#{gem.short_name}" do
         found = RubyObjectsOnHeap.gem_violations(gem)
         abort <<~ERROR if found.any?
           ❌ A Ruby object may be in the heap in #{gem.name} (docs/contributors/design/gate.md, "Ruby objects on the heap"):
@@ -71,12 +71,12 @@ namespace :rust do
   task fmt: FERRO_GEMS.map { |gem| "rust:fmt:#{gem.short_name}" }
 
   desc "Format every gem's Rust"
-  task "fmt:fix" do
+  task "fmt:fix" => "crates" do
     FERRO_GEMS.each { |gem| sh "cargo", "fmt", "--all", chdir: gem.dir }
   end
 
   desc "Apply Clippy's suggested fixes to every gem (rewrites files; review the diff)"
-  task "clippy:fix" do
+  task "clippy:fix" => "crates" do
     FERRO_GEMS.each do |gem|
       sh "cargo", "clippy", "--fix", "--allow-dirty", "--allow-staged", "--locked", "--all-targets", chdir: gem.dir
     end

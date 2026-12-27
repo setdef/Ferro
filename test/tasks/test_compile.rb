@@ -12,8 +12,9 @@ require_relative "../../tasks/test_shard"
 # gem's crate and shipped a stale extension
 # (docs/contributors/design/repository.md, "Builds"). This
 # loads the real Rakefile, with every gem's extension task, in a child
-# rake and runs the task. Every rake pays for that load, so it runs no
-# Cargo.
+# rake and runs the task. Every rake pays for that load, so it starts no
+# process, and each task that runs Cargo on a gem asks for the gem's crates
+# itself (the Rakefile's crates:<gem>).
 class TestCompile < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -26,6 +27,7 @@ class TestCompile < Minitest::Test
   CHILD = <<~'RUBY'
     require "rake"
     require "json"
+    require "set"
 
     # Every way Ruby starts a process, recording the command while +spawned+
     # is an Array.
@@ -46,10 +48,28 @@ class TestCompile < Minitest::Test
     Rake.application.init("rake", [])
     Rake.application.load_rakefile
     loading, spawned = spawned, nil
+
+    reached = lambda do |name|
+      seen = Set.new
+      queue = [name]
+      until queue.empty?
+        task = Rake::Task[queue.shift]
+        queue.concat(task.prerequisite_tasks.map(&:name)) if seen.add?(task.name)
+      end
+      seen
+    end
+    crates = -> (name) { reached.(name).grep(/\Acrates:/).map { |task| task.delete_prefix("crates:") }.sort }
+    cargo = FERRO_GEMS.to_h do |gem|
+      names = %w[compile test:rust rust:clippy rust:fmt rust:on_stack].map { |task| "#{task}:#{gem.short_name}" }
+      [gem.short_name, [gem.with_needed.map(&:short_name), names.to_h { |name| [name, crates.(name)] }]]
+    end
+    whole = %w[package:fetch package:install test:tooling:beside test:tooling:macos rust:fmt:fix rust:clippy:fix]
     Rake::Task["rb_sys:env:default"].invoke
     tasks = ObjectSpace.each_object(FerroExtensionTask).to_a
     print "\n", JSON.generate(
       "spawned" => loading,
+      "crates" => cargo,
+      "whole" => whole.to_h { |name| [name, crates.(name)] },
       "env" => [ENV.fetch("RB_SYS_CARGO_MANIFEST_DIR", "unset"), ENV.fetch("RB_SYS_CARGO_PROFILE", "unset")],
       "patterns" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).name, task.source_patterns] },
       "files" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).dir, FileList[*task.source_patterns].to_a] },
@@ -70,9 +90,23 @@ class TestCompile < Minitest::Test
     self.class.answers
   end
 
-  # cargo metadata once for each gem would cost every rake a second or more.
-  def test_loading_the_tasks_runs_no_cargo
-    assert_empty answers.fetch("spawned").grep(/\bcargo\b/)
+  # A rake that needs no crate, such as the one that lists the tasks or runs
+  # RuboCop, would otherwise pay for cargo metadata and git on each gem.
+  def test_loading_the_tasks_starts_no_process
+    assert_empty answers.fetch("spawned")
+  end
+
+  # A gem copies crates from the gems it needs, so theirs are needed too.
+  def test_each_task_that_runs_cargo_on_a_gem_or_reads_its_rust_needs_that_gem_s_crates_first
+    answers.fetch("crates").each_value do |needed, tasks|
+      tasks.each { |task, crates| assert_empty needed - crates, task }
+    end
+  end
+
+  def test_each_task_that_runs_cargo_on_every_gem_needs_every_gem_s_crates
+    gems = answers.fetch("crates").keys.sort
+
+    answers.fetch("whole").each { |task, crates| assert_equal gems, crates, task }
   end
 
   def test_the_shared_env_task_leaves_each_makefile_its_own_crate

@@ -91,10 +91,17 @@ class FerroExtensionTask < RbSys::ExtensionTask
   # newer than the Makefile; and make install writes the extension into
   # the gem's lib while a test process beside it may have it loaded. It
   # empties compile:<extension>:<platform>, which both compile:<gem> and
-  # rake-compiler's compile reach.
+  # rake-compiler's compile reach, and crates:<gem>, since the compile it
+  # assumes wrote the gem's crates.
   def define_compile_tasks(for_platform = nil, ruby_ver = RUBY_VERSION)
     super
     return if for_platform
+
+    # A compile writes the crates after Rake has listed these files, and a
+    # write can remove one, as for a release of a crate that deletes a file.
+    # A file task of its own has Rake count a removed file as a change,
+    # where it would otherwise stop for want of a way to build it.
+    source_files.grep(%r{/(?:vendor|ext/ferro_\w+_dylib)/}).each { |path| file path }
 
     built = "#{tmp_dir}/#{platform}/#{@name}/#{ruby_ver}/#{binary(platform)}"
     remove = task("compile:remove:#{@ferro_gem.short_name}") { rm_f built }
@@ -103,6 +110,7 @@ class FerroExtensionTask < RbSys::ExtensionTask
     compile = "compile:#{@name}:#{platform}"
     task "compile:assume:#{@ferro_gem.short_name}" do
       Rake::Task[compile].clear_prerequisites.clear_actions
+      Rake::Task["crates:#{@ferro_gem.short_name}"].clear
     end
   end
 end
