@@ -703,7 +703,7 @@ unreliable too.
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
 | `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 17 | 85 to 86 MB |
-| `precompiled-cargo` | Cargo's output of each gem and Ruby for one platform | platform, Rust, host Ruby, the list of Rubies, lockfiles | 2 | 420 to 460 MB |
+| `precompiled-cargo` | Cargo's output of each Ruby for one platform, which every gem shares | platform, Rust, host Ruby, the list of Rubies, lockfiles, `tasks/platform_gem.rb` | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
 | `setup-ruby-bundler-cache`, `bundle` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |
 

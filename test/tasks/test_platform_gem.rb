@@ -204,14 +204,15 @@ class TestPlatformGem < Minitest::Test
 
   # A build that names a folder for Cargo's output keeps each Ruby's in a
   # folder of its own, since rb-sys's build script binds the headers of the
-  # Ruby that compiles, and so Cargo's output differs by Ruby. Each is below
-  # the gem's name, so two gems built into one folder share nothing.
+  # Ruby that compiles, and so Cargo's output differs by Ruby. Every gem
+  # built into the folder shares each Ruby's, so a gem on the shared
+  # libraries finds the crates an earlier gem of the build compiled.
   def test_a_build_given_a_cargo_target_compiles_each_ruby_into_its_own_folder_of_it
     rubies = [ruby("4.0.10", "4.0.0"), ruby("4.1.0.preview1", "4.1.0+5")]
     package = Gem::Package.new(platform_gem(rubies:, cargo_target: File.join(@root, "cargo")).build(File.join(@root, "pkg")))
 
-    assert_equal "compiled [] target=#{File.join(@root, 'cargo', 'fixture', '4.0.0')} installed", read_file(package, compiled("4.0.0"))
-    assert_equal "compiled [] target=#{File.join(@root, 'cargo', 'fixture', '4.1.0-5')} installed", read_file(package, compiled("4.1.0+5"))
+    assert_equal "compiled [] target=#{File.join(@root, 'cargo', '4.0.0')} installed", read_file(package, compiled("4.0.0"))
+    assert_equal "compiled [] target=#{File.join(@root, 'cargo', '4.1.0-5')} installed", read_file(package, compiled("4.1.0+5"))
   end
 
   # Each Ruby compiles the extension, which lands in a folder named for that

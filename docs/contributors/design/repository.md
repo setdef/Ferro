@@ -298,20 +298,31 @@ checksum. The Ruby 4.1 the build runs on is Outfit's build, which mise
 checks against the SHA-256 `mise.toml` pins ([`setup.md`](setup.md), "The
 Ruby pins").
 
-The builds of two platforms, x64 and ARM64 Windows, keep Cargo's output
+RubyGems compiles each gem in a folder of the build's own, which starts
+empty. CI's builds name a folder instead, `FERRO_CARGO_TARGET`, and the
+build gives each Ruby a folder below it, which every gem it builds shares
+(`PlatformGem#cargo_target_for`). A Ruby has one because rb-sys's build
+script binds the headers of the Ruby that compiles, so one Ruby's output
+is not another's. The gems share it because a gem on another gem's shared
+library builds that library's crates, and the crates below them, at the
+owning gem's versions, features, and profile ("A gem that depends on
+another gem"), so Cargo finds them compiled by a gem built before it: in
+a build of ferro-idna and the 19 gems it needs, with Ruby 4.0 and 4.1 on
+one Linux machine, a folder for each gem took 334 s and the shared folder
+156 s. Cargo keeps two versions of a crate, or one built with other
+features, apart in one folder, so gems whose lockfiles differ share it
+safely. Cargo still compiles each gem's path packages, magnus and the
+library crates among them, since RubyGems unpacks a gem's files with the
+time it unpacks them.
+
+The builds of two platforms, x64 and ARM64 Windows, keep that folder
 between runs (the matrix's `cargo_cache`), so a run whose lockfiles are
 unchanged compiles none of the crates' dependencies again; the other
 three save too little for their size
-([`gate.md`](gate.md), "The Actions caches"). RubyGems compiles in a
-folder of the build's own, so each build starts empty;
-`FERRO_CARGO_TARGET` names a folder instead, and the build gives each
-gem and each Ruby a folder of its own below it
-(`PlatformGem#cargo_target_for`). A Ruby has one because rb-sys's build
-script binds the headers of the Ruby that compiles, so one Ruby's output
-is not another's, and a gem has one because each lockfile fixes its own
-crate versions. The job caches that folder under a key that holds what
-the output depends on beyond Cargo's own tracking: platform, Rust, host
-Ruby, the list of other Rubies, and every gem's lockfile. Neither
+([`gate.md`](gate.md), "The Actions caches"). The job caches the folder
+under a key that holds what the output depends on beyond Cargo's own
+tracking: platform, Rust, host Ruby, the list of other Rubies, every
+gem's lockfile, and `tasks/platform_gem.rb`, which lays the folder out. Neither
 Windows build reads libclang from the runner image: x64's is the PyPI
 wheel `bin/windows-env` points bindgen at, as on every Windows machine,
 and ARM64's the one mise installs. So the image is no input, and a key

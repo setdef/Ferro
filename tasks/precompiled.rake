@@ -23,9 +23,10 @@ require_relative "precompiled_rubies"
 # (docs/contributors/design/repository.md, "Precompiled gems").
 #
 # FERRO_CARGO_TARGET names a folder in which the build keeps Cargo's output
-# for the next build (PlatformGem#cargo_target_for); CI's precompiled job
-# restores one from its cache. Without it each compile builds from scratch,
-# as RubyGems does.
+# for the gems built after it and for the next build
+# (PlatformGem#cargo_target_for); CI's builds name one, and those of two
+# platforms restore it from a cache. Without it each compile builds from
+# scratch, as RubyGems does.
 namespace :package do
   # The Rubies of this platform's list, each as PlatformGem::Ruby.
   precompiled_rubies = lambda do

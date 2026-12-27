@@ -164,10 +164,11 @@ class PlatformGem
   # [reuse] Whether the build checks that the gem's own files are REUSE-compliant and
   #   permissively licensed (PackageCheck.verify_own_licensing), as the
   #   source gem's are checked (PackageCheck::Target#reuse). False by default.
-  # [cargo_target] A folder to keep Cargo's output in between builds, or
-  #   +nil+ for a folder of each compile's own, which is what RubyGems does.
-  #   Each Ruby's compile gets a folder of its own below it, named for the
-  #   gem and the Ruby's ABI (#cargo_target_for).
+  # [cargo_target] A folder to keep Cargo's output in, for the gems built
+  #   after this one and for later builds, or +nil+ for a folder of each
+  #   compile's own, which is what RubyGems does. Each Ruby's compile gets a
+  #   folder below it named for the Ruby's ABI, which every gem built into
+  #   it shares (#cargo_target_for).
   # [out] Where the compile's output goes.
   # [system_dir] Windows' system folder, which holds the DLLs Windows
   #   provides (#verify_imports).
@@ -733,15 +734,20 @@ class PlatformGem
   #
   # The folder is the Ruby's alone because rb-sys's build script binds the
   # headers of the Ruby that compiles, so what Cargo built for one Ruby is
-  # not what another needs. It is the gem's alone because a lockfile fixes
-  # the versions of one gem's crates, and a folder two gems share would
-  # hold the output of both. The ABI's "+" becomes "-", since Ruby 4.1's
-  # previews name theirs 4.1.0+5 and the folder's name reaches build
-  # scripts' paths and Windows' tools.
+  # not what another needs. Every gem shares it: a gem on another gem's
+  # shared library builds that library's crates, and those below them, at
+  # the owning gem's versions, features, and profile, so Cargo finds them
+  # already compiled by the gem built before it, where a folder of each
+  # gem's own would compile rb-sys, bindgen, and the rest once per gem.
+  # Cargo keeps two versions of a crate, or one built with other features,
+  # apart in one folder, so gems whose lockfiles differ share it safely.
+  # The ABI's "+" becomes "-", since Ruby 4.1's previews name theirs
+  # 4.1.0+5 and the folder's name reaches build scripts' paths and Windows'
+  # tools.
   private def cargo_target_for(ruby)
     return {} unless @cargo_target
 
-    { "RB_SYS_CARGO_TARGET_DIR" => File.join(@cargo_target, source_spec.name, ruby.abi.tr("^A-Za-z0-9.", "-")) }
+    { "RB_SYS_CARGO_TARGET_DIR" => File.join(@cargo_target, ruby.abi.tr("^A-Za-z0-9.", "-")) }
   end
 
   # The extension's path below the gem's require path, where make install

@@ -524,13 +524,15 @@ jobs:
           BASES: ${{ needs.choose_gems.outputs.bases }}
         run: bundle exec rake "gate:macos[$BASES]"
 
-      # Where the build keeps Cargo's output between builds, the folder the
-      # cache below holds. In forward slashes, since Windows' Ruby and make
-      # read this one, and the Linux scripts pass it into their containers,
-      # which see the checkout at the same path. It is set after the gate,
-      # whose builds keep theirs in the shared target folder.
+      # Where the build keeps Cargo's output, which every gem it builds
+      # shares, and the folder the cache below holds where the matrix marks
+      # cargo_cache (docs/contributors/design/repository.md, "Precompiled
+      # gems"). In forward slashes, since Windows' Ruby and make read this
+      # one, and the Linux scripts pass it into their containers, which see
+      # the checkout at the same path. It is set after the gate, whose builds
+      # keep theirs in the shared target folder.
       - name: Set the precompiled build's variables
-        if: env.GEMS != '' && matrix.cargo_cache
+        if: env.GEMS != ''
         run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # The Rubies tasks/precompiled_rubies.rb installs for the gems beside
@@ -556,7 +558,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.precompiled }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.outfit }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.precompiled }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.outfit }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/platform_gem.rb', 'gems/*/Cargo.lock') }}
 
       # On macOS the runner builds them from source; Windows unpacks
       # RubyInstaller's archives before Ruby 4.1 is on PATH, and the Linux
@@ -954,12 +956,14 @@ jobs:
           echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
           echo "RELEASES=$RELEASES_LISTED" >> "$GITHUB_ENV"
 
-      # Where the build keeps Cargo's output between builds, the folder the
-      # cache below holds. In forward slashes, since Windows' Ruby and make
-      # read this one, and the Linux scripts pass it into their containers,
-      # which see the checkout at the same path.
-      - name: Set the Cargo cache's folder
-        if: env.GEMS != '' && matrix.cargo_cache
+      # Where the build keeps Cargo's output, which every gem it builds
+      # shares, and the folder the cache below holds where the matrix marks
+      # cargo_cache (docs/contributors/design/repository.md, "Precompiled
+      # gems"). In forward slashes, since Windows' Ruby and make read this
+      # one, and the Linux scripts pass it into their containers, which see
+      # the checkout at the same path.
+      - name: Set the Cargo output's folder
+        if: env.GEMS != ''
         run: echo "FERRO_CARGO_TARGET=${GITHUB_WORKSPACE//\\//}/tmp/cargo-target" >> "$GITHUB_ENV"
 
       # Rust and Python from mise.toml, as the gate builds with them, and the
@@ -1038,7 +1042,7 @@ jobs:
         if: env.GEMS != '' && matrix.cargo_cache
         with:
           path: tmp/cargo-target
-          key: precompiled-cargo-${{ matrix.platform }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.outfit }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'gems/*/Cargo.lock') }}
+          key: precompiled-cargo-${{ matrix.platform }}-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.outfit }}-${{ hashFiles('tasks/precompiled_rubies.yml', 'tasks/platform_gem.rb', 'gems/*/Cargo.lock') }}
 
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT

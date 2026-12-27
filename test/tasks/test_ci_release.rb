@@ -137,14 +137,22 @@ class TestCiRelease < Minitest::Test
   # The Actions caches share 10 GB, so each cache is written only where a
   # hit saves more than its size costs (docs/contributors/design/gate.md,
   # "The Actions caches"): mise-action's is off everywhere, and Cargo's
-  # output is kept only by the builds a matrix entry marks cargo_cache.
-  def test_only_marked_builds_keep_cargos_output_and_no_mise_cache_is_kept
+  # output is kept between runs only by the builds a matrix entry marks
+  # cargo_cache. Every build keeps it for the gems built after the first,
+  # which compile the shared libraries' crates once
+  # (docs/contributors/design/repository.md, "Precompiled gems"). The key
+  # holds PlatformGem's file, which lays the folder out.
+  def test_every_build_shares_cargos_output_and_only_marked_builds_keep_it
     %w[gate precompiled].each do |name|
       steps = @jobs.fetch(name).fetch("steps")
-      cargo = steps.select { |step| step.dig("with", "path") == "tmp/cargo-target" || step.fetch("run", "").include?("FERRO_CARGO_TARGET=") }
+      named = steps.select { |step| step.fetch("run", "").include?("FERRO_CARGO_TARGET=") }
+      cached = steps.select { |step| step.dig("with", "path") == "tmp/cargo-target" }
 
-      assert_equal 2, cargo.size, name
-      cargo.each { |step| assert_includes step.fetch("if"), "matrix.cargo_cache", "#{name}: #{step['name'] || step['uses']}" }
+      assert_equal 1, named.size, name
+      assert_equal "env.GEMS != ''", named.first.fetch("if"), name
+      assert_equal 1, cached.size, name
+      assert_includes cached.first.fetch("if"), "matrix.cargo_cache", name
+      assert_includes cached.first.dig("with", "key"), "'tasks/platform_gem.rb'", name
       steps.select { |step| step.fetch("uses", "").start_with?("jdx/mise-action") }.each do |step|
         assert_equal false, step.dig("with", "cache"), "#{name}: #{step['name'] || step['uses']} keeps mise's cache"
       end
