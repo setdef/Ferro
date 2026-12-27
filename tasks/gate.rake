@@ -56,7 +56,8 @@ namespace :gate do
       begin
         beside_the_option_sets(impact.changed_gems) do
           compiles.each { |name| Rake::Task[name].invoke(args[:base]) }
-          impact.compiled_gems.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+          # A gem's strict compile compiled the gems it needs too.
+          impact.compiled_gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
           beside_the_core_tests(impact.tested_gems) { others.each { |name| Rake::Task[name].invoke(args[:base]) } }
         end
       ensure

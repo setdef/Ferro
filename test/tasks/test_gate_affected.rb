@@ -248,6 +248,14 @@ class TestGateAffected < Minitest::Test
       Rake::Task["gate:affected"].invoke("base")
       [gem.short_name, ran.dup]
     end
+    # What gate:affected runs for a push that changes the files of the gem
+    # that needs the most gems alone.
+    needy = FERRO_GEMS.max_by { |gem| gem.with_needed.size }
+    Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{needy.dir}/x"], gems:) }
+    ran.clear
+    Rake::Task.tasks.each(&:reenable)
+    Rake::Task["gate:affected"].invoke("base")
+    answers["needy_gem"] = [needy.short_name, ran.dup]
     answers["platform"] = FerroGem.host_platform
     answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
     print "\n", JSON.generate(answers)
@@ -492,6 +500,25 @@ class TestGateAffected < Minitest::Test
   # Once a rake takes a gem's extension as compiled, no compile there
   # configures, makes, or installs it again, which would write the
   # extension a test beside it may have loaded.
+  # A gem's strict compile compiles the gems it needs as well, so
+  # gate:affected takes each of them as compiled before it starts the gem's
+  # tests, whose rake would otherwise run every needed gem's extconf.rb,
+  # make, and make install again.
+  def test_a_selection_takes_every_gem_its_strict_compile_built_as_compiled
+    gem, ran = answers.fetch("needy_gem")
+    needed = answers.fetch("with_needed").fetch(gem)
+    tests = ran.index("test:core:#{gem}:beside")
+
+    assert_operator needed.size, :>, 1
+    assert ran.index("compile:strict:#{gem}"), ran.inspect
+    needed.each do |each|
+      assumed = ran.index("compile:assume:#{each}")
+
+      assert assumed, "gate:affected takes #{each}, which #{gem} needs, as compiled"
+      assert_operator assumed, :<, tests
+    end
+  end
+
   def test_a_gem_taken_as_compiled_compiles_nothing_more
     assert_empty answers.fetch("assumed")
     refute_empty answers.fetch("unassumed")
