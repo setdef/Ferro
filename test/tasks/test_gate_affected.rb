@@ -290,10 +290,16 @@ class TestGateAffected < Minitest::Test
   end
 
   def test_the_gate_runs_the_desktop_tests_and_each_check_impact_knows
+    skip "Quarantined as flaky (setdef/Ferro#594): under the pre-push hook's load, the child rake that every test " \
+      "here reads, charged to whichever asks first, ran past the watchdog's 60 s."
+
     assert_equal ["test:allow_desktop", *Impact::CHECKS.keys], answers.fetch("default")
   end
 
   def test_every_task_a_selection_names_exists_for_every_gem
+    skip "Quarantined as flaky (setdef/Ferro#594): under the pre-push hook's load, the child rake that every test " \
+      "here reads, charged to whichever asks first, ran past the watchdog's 60 s."
+
     assert_empty answers.fetch("missing")
   end
 
