@@ -18,7 +18,7 @@ module Ferro
       def self.url_port: (Url url, bool or_known_default) -> Integer?
       def self.url_host: (Url url) -> host_parts?
       def self.url_path_segments: (Url url) -> Array[String]?
-      def self.url_query_pairs: (Url url) -> Parse
+      def self.url_query_pairs: (Url url) -> Ferro::FormUrlencoded::Native::Parse
       def self.url_socket_addrs_asks_for_port: (Url url) -> bool
       def self.url_socket_addrs: (Url url, Integer? default_port) -> Array[address]
       def self.url_set_option_str: (Url url, :set_fragment | :set_query name, String? value) -> nil
@@ -37,9 +37,6 @@ module Ferro
       def self.no_clone: () -> NoClone
       # A new, unfrozen binary String with the bytes of `bytes`.
       def self.binary_copy: (String bytes) -> String
-      # A new, unfrozen binary String with the `length` bytes of `bytes` from
-      # `start`.
-      def self.slice_bytes: (String bytes, Integer start, Integer length) -> String
       def self.text: (Object text) -> String
       def self.u16: (Object value) -> Integer
       def self.host_parse: (String input) -> host_parts
@@ -65,28 +62,11 @@ module Ferro
       def self.parse_error_to_i: (Symbol name) -> Integer
       def self.position_debug: (Symbol name) -> String
       def self.position_to_i: (Symbol name) -> Integer
-      def self.form_suffix_start: (String target, Integer start_position) -> Integer
-      def self.form_serialize: (String target, Integer start_position, operation operation, encodings? encodings) -> String
-      def self.form_serialize_tail: (bool has_suffix, operation operation, encodings? encodings) -> String
-      def self.form_parse: (String input) -> Parse
-      def self.parse_next: (Parse parse) -> [String, String]?
-      def self.parse_copy: (Parse parse) -> Parse
-      def self.bytes: (String input) -> String
-      def self.form_byte_serialize: (String input) -> ByteSerialize
-      def self.byte_serialize_next: (ByteSerialize bytes) -> String?
-      def self.byte_serialize_size_hint: (ByteSerialize bytes) -> [Integer, Integer?]
-      def self.byte_serialize_debug: (ByteSerialize bytes) -> String
 
       class Url
       end
 
       class OpaqueOrigin
-      end
-
-      class Parse
-      end
-
-      class ByteSerialize
       end
 
       class NoClone

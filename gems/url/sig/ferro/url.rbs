@@ -56,24 +56,20 @@ module Ferro
   # *   UrlQuery: the target that a FormUrlencoded::Serializer from
   #     Url#query_pairs_mut writes the URL's query to.
   # *   FormUrlencoded: reads and writes `application/x-www-form-urlencoded`
-  #     text, the text of an HTML form body or a query string, through
-  #     these classes:
-  #     *   FormUrlencoded::Parse: the name and value pairs of form text,
-  #         decoded one at a time, from FormUrlencoded.parse and
-  #         Url#query_pairs.
-  #     *   FormUrlencoded::ParseIntoOwned: the same pairs, from
-  #         FormUrlencoded::Parse#into_owned.
-  #     *   FormUrlencoded::ByteSerialize: a String's form encoding, one
-  #         slice at a time, from FormUrlencoded.byte_serialize.
-  #     *   FormUrlencoded::Serializer: builds form text pair by pair, in a
-  #         String or in a URL's query.
+  #     text, the text of an HTML form body or a query string. It is
+  #     ferro-form_urlencoded's module,
+  #     [Ferro::FormUrlencoded](https://github.com/setdef/Ferro/tree/trunk/gems/form_urlencoded),
+  #     as url re-exports the form_urlencoded crate: its Parse,
+  #     ParseIntoOwned, ByteSerialize, and Serializer are that gem's classes,
+  #     so their reference is that gem's.
   #
   # ## The url crate
   #
   # In this documentation, "the url crate", or "the crate" once an entry has
   # named it, means the Rust library this gem binds: url 2.5.9, with
   # form_urlencoded 1.2.3, which the url crate re-exports as
-  # `url::form_urlencoded` and this gem binds as FormUrlencoded.
+  # `url::form_urlencoded` and ferro-form_urlencoded binds as
+  # Ferro::FormUrlencoded, which is FormUrlencoded here.
   # `Url` means the class Ferro::Url::Url, and "a URL" means any URL. A Rust
   # crate is a library, as a gem is.
   #
@@ -142,6 +138,9 @@ module Ferro
   # *   A trait, a named set of methods a type can implement: where the
   #     crate takes a value of any type that implements a trait, the gem
   #     takes any object that responds to the trait's methods.
+  #     Ferro::FormUrlencoded says how UrlQuery and Url differ, whose
+  #     implementations of `Target` and `AsRef<str>` Ruby can't write as
+  #     methods of those names.
   #     FormUrlencoded::Serializer.new takes a String, or any object that
   #     responds to `as_mut_string` and `finish`, as the crate takes any
   #     `Target`. Where the crate takes anything that is `AsRef<str>`, such
@@ -212,6 +211,11 @@ module Ferro
   #     such as ParseError::EmptyHost, with the crate's message, such as
   #     `empty host`. `rescue Ferro::Url::ParseError` covers every
   #     reason.
+  #
+  # RuntimeError
+  # :   The form_urlencoded crate panicked inside FormUrlencoded, with the
+  #     message `form_urlencoded panicked: ...`, since that crate has no
+  #     error type.
   #
   # Error
   # :   The crate refused the call and gave no reason: a part the URL cannot
@@ -346,7 +350,7 @@ module Ferro
   #     can be copied, and, on Ruby 4.0, a
   #     FormUrlencoded::Parse, since Ruby 4.0 copies no Enumerator to
   #     another Ractor
-  #     (`can not copy Ferro::Url::FormUrlencoded::Parse object.`).
+  #     (`can not copy Ferro::FormUrlencoded::Parse object.`).
   #
   # ### Exceptions raised by your code
   #
@@ -475,10 +479,16 @@ module Ferro
     # `form_urlencoded_version` metadata.
     VERSION: String
 
+    # form_urlencoded, which url re-exports whole as `url::form_urlencoded`
+    # ([src/lib.rs:151](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#151)):
+    # the module ferro-form_urlencoded binds it as, so a value of one of its
+    # types is the same here as there.
+    FormUrlencoded: singleton(::Ferro::FormUrlencoded)
+
     # An encoding override, FormUrlencoded::encoding_override, which the url
     # crate re-exports as `url::EncodingOverride`
     # ([src/lib.rs:214](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#214)).
-    type encoding_override = FormUrlencoded::encoding_override
+    type encoding_override = ::Ferro::FormUrlencoded::encoding_override
 
     type host_parts = [String, String | Integer]
     type origin_parts = [String, Native::OpaqueOrigin] | [String, String, host_parts, Integer]

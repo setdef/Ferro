@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The copy another Ractor gets of a native `Url` or `Parse`
+//! The copy another Ractor gets of a native `Url`
 //! (`gems/url/docs/contributors/design.md`, "Ractors").
 //!
 //! Ruby 4.0 copies an unshareable object for another Ractor with `clone`

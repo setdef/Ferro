@@ -9,8 +9,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use url::{Position, Url};
 
-use crate::form::{self, Encodings};
 use crate::{capture, cloned, Failure, Panic};
+use ferro_form_urlencoded_core::form::{self, Encodings};
 
 /// url's `Url`, which is `Send` and `Sync`, behind a `Mutex`, since a Ruby
 /// object may be reached from several threads.
@@ -444,8 +444,8 @@ mod tests {
         backward, change_or_restore, change_within, guard_debug_panic, past_the_end, placeholder,
         prepare, query_growth, slice_panic, PathOperation, UrlCell, LONGEST, PARSES,
     };
-    use crate::form::{Encodings, Operation};
     use crate::Panic;
+    use ferro_form_urlencoded_core::form::{Encodings, Operation};
     use std::sync::Mutex;
     use url::{ParseError, Position, Url};
 
@@ -466,10 +466,8 @@ mod tests {
     #[test]
     fn an_allocator_makes_no_crate_parse() {
         prepare().expect("about:blank is a URL");
-        crate::iter::prepare().expect("an empty query is read");
         let before = PARSES.load(std::sync::atomic::Ordering::SeqCst);
         drop(UrlCell::default());
-        drop(crate::iter::empty_parse());
         assert_eq!(PARSES.load(std::sync::atomic::Ordering::SeqCst), before);
     }
 

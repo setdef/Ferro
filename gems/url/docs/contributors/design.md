@@ -6,31 +6,41 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ferro-url
 
-ferro-url binds url 2.5.9 and form_urlencoded 1.2.3. This document holds
+ferro-url binds url 2.5.9. This document holds
 what spans the gem's files: how the Ruby and Rust halves share the work,
 the proof that lets a builder change a `Url` without a copy, and what the
 gem leaves unbound. Each function's reasons are in its comments, and the
 contract a caller relies on is in `sig/`. Citations are `file:line` in
 url 2.5.9, or in form_urlencoded 1.2.3 where they start with `fu:`.
 
-## One gem for url and form_urlencoded
+## url's form_urlencoded
 
-url re-exports the whole of form_urlencoded (`src/lib.rs:151`), and
-url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
-`query_pairs_mut` a `Serializer`. So form_urlencoded is part of url's
-public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`, on
-the shared library of form_urlencoded that ferro-form_urlencoded carries,
-beside ferro-form_urlencoded's own binding of the crate. url re-exports
-neither idna nor percent-encoding, so neither has API here; idna has
-ferro-idna.
+url re-exports the whole of form_urlencoded (`src/lib.rs:151`), and url's
+API answers form_urlencoded's types: `query_pairs` a `Parse`,
+`query_pairs_mut` a `Serializer`. So `Ferro::Url::FormUrlencoded` is
+ferro-form_urlencoded's `Ferro::FormUrlencoded`, its binding of the crate,
+and ferro-url binds no item of form_urlencoded itself. Three things are
+url's, which the other gem cannot know:
+
+- `Url#query_pairs` answers that gem's `Parse`: `ferro_url_core` makes the
+  iterator over a copy of the URL, with url's own `query_pairs`, and the
+  library's `NativeParse` wraps it.
+- url implements `Target` for `UrlQuery` and `AsRef<str>` for `Url`, which
+  `UrlQuery` and `Url` answer by the private methods that gem's design
+  document gives
+  ([`gems/form_urlencoded/docs/contributors/design.md`](../../../form_urlencoded/docs/contributors/design.md),
+  "Target and AsRef<str>").
+- `query_pairs_mut`'s block ends the serializer's loan with `drop(scope)`.
+
+url re-exports neither idna nor percent-encoding, so neither has API here;
+idna has ferro-idna.
 
 ## How the halves divide the work
 
 Ruby holds the public API, and the extension a private `Native` module.
-Three kinds of value wrap a native one, because each holds state that
-Ruby cannot see or rebuild: a `Url` holds url's offsets, an
-`OpaqueOrigin` the number url keeps private, and form_urlencoded's
-iterators their place. The hosts, origins, positions, and violations are
+Two kinds of value wrap a native one, because each holds state that
+Ruby cannot see or rebuild: a `Url` holds url's offsets, and an
+`OpaqueOrigin` the number url keeps private. The hosts, origins, positions, and violations are
 plain frozen Ruby values instead, which Ractors share as they are. Each
 crosses to Rust as plain values, its variant's name and its fields, and
 is rebuilt there for each crate call that needs it, so its `Debug` and `Display` texts and its order come
@@ -47,7 +57,7 @@ document gives for the same pair
 "Two crates"). `ext/ferro_url_core` is the part of the native layer that
 calls nothing in Ruby, an rlib: it catches url's panics, holds the lock a
 `Url` sits behind and the changes it guards, the refusals of the inputs url
-and form_urlencoded would panic on, the iterators, and the wait for a
+would panic on, the iterator over a URL's query, and the wait for a
 lookup. Its unit tests drive url's real panics, and `cargo test` builds
 them into a test binary that links url and nothing of Ruby's. The
 extension can't have such tests, since it links magnus's shared library,
@@ -150,7 +160,8 @@ do:
   `pop_path` always finds its `/` (`src/parser.rs:1403-1415`).
 
 `PathOperation::growth` in `native_url.rs`, and `Operation::growth` and
-`Encodings::growth` in `form.rs`, bound what an operation adds, so an
+`Encodings::growth` in ferro-form_urlencoded's `ferro_form_urlencoded_core`,
+bound what an operation adds, so an
 operation whose bound keeps the URL within `LONGEST` reaches neither
 panic. Before binding a release that changes `PathSegmentsMut`,
 `parse_path`, `query_pairs_mut`, or form_urlencoded's `Serializer`, read
@@ -173,10 +184,10 @@ each keeps the rule differently:
   a copy of the base, and `socket_addrs`'s port callable runs in Ruby
   before url's lookup, which reads a copy; no lock is held for either.
 - A `Serializer`'s encoding override runs in Ruby for every name and
-  value before the native call, in the order form_urlencoded encodes
-  them, and form_urlencoded takes the answers from a queue (`Encodings`
-  in `form.rs`). A `Serializer` over a String target takes the same path,
-  though no lock is held there, so both kinds of target share one.
+  value before the native call, and `UrlQuery` gets the answers, which
+  form_urlencoded takes from a queue under the lock
+  ([`gems/form_urlencoded/docs/contributors/design.md`](../../../form_urlencoded/docs/contributors/design.md),
+  "How the halves divide the work").
 - Work under the lock returns Rust values, a `Failure` for an error and
   a `Host<String>` for a host, and the Ruby exception or value is built
   once the lock is released.
@@ -188,8 +199,9 @@ A new call from the native layer into Ruby takes one of these paths.
 url's `PathSegmentsMut` and the `Serializer` of `query_pairs_mut` borrow
 the `Url` mutably and put back the rest of its serialization when they
 drop (`src/path_segments.rs:70-75`, `src/lib.rs:3223-3230`). Ruby has no
-borrow and no drop at the end of a scope, so the Ruby builders hold the
-Ruby `Url`, and each of their methods runs a whole cycle under the lock:
+borrow and no drop at the end of a scope, so the Ruby `PathSegmentsMut` and
+`UrlQuery` hold the Ruby `Url`, and each operation runs a whole cycle under
+the lock:
 make the Rust value, run the one operation, drop it. That gives what one
 long-lived Rust value gives, because each operation changes only the
 path or the query, and each drop puts back the same suffix. Between
@@ -211,9 +223,7 @@ asks. The refusals are spread across both halves:
 |---|---|---|---|
 | a slice whose start falls after its end | std's string slicing, through `src/slicing.rs:34-39` | `RangeError` | `backward`, `native_url.rs` |
 | a slice at a password position of a URL that ends at its `//`, such as `x://` | `src/slicing.rs:145`, `:154` | `RangeError` | `past_the_end`, `native_url.rs` |
-| `clear` on a String target from a start inside a character | std's `String::truncate` (`fu:src/lib.rs:236-239`) | `ArgumentError` | `truncate`, `serializer.rb`; `clear_refusal`, `form.rs` |
 | `debug` on a `PathSegmentsMut` over a URL with a query or a fragment | url's `Debug`, which slices by offsets the builder cut away | `ArgumentError` | `guard_debug_panic`, `native_url.rs` |
-| any call on a finished `Serializer` | `fu:src/lib.rs:339-344`, `:353-358` | `IOError` | `serializer.rb` |
 
 One panic cannot be refused first: a change whose result is 4 GiB or
 more reaches url's `to_u32(..).unwrap()`, and no check before the call
@@ -230,26 +240,22 @@ files take part in:
 - A frozen value whose crate type is `Send` and `Sync` is shared as it
   is: the hosts, origins, positions, violations, a `ParseOptions` without
   callbacks, and a frozen `Url`.
-- A `Url` that is not frozen, and a `Parse`, are copied, as a Rust
-  caller hands a clone to another thread. Ruby 4.0 copies through
-  `initialize_copy`, and Ruby 4.1 through the native value's
-  `_dump_data` and `_load_data` (`copy.rs`), and, for the `Parse`
-  Enumerator around its native value, `marshal_dump` and `marshal_load`
-  (`parse.rb`). Ruby 4.1 allocates the native object before it loads a
-  copy, and an allocator cannot raise, so `init` parses the placeholder
-  each allocator clones once, as the extension loads (`prepare` in
-  `native_url.rs` and `iter.rs`).
+- A `Url` that is not frozen is copied, as a Rust caller hands a clone to
+  another thread. Ruby 4.0 copies through `initialize_copy`, and Ruby 4.1
+  through the native value's `_dump_data` and `_load_data` (`copy.rs`).
+  Ruby 4.1 allocates the native object before it loads a copy, and an
+  allocator cannot raise, so `init` parses the placeholder the allocator
+  clones once, as the extension loads (`prepare` in `native_url.rs`).
 - A value whose crate type has no `Clone` is refused. A builder holds a
   `Native::NoClone`, which has no hook, so Ruby 4.1 refuses the object
-  that holds it (`lib.rs`); `ByteSerialize` and `ParseIntoOwned` define
-  no hook at all.
+  that holds it (`lib.rs`).
 
 ## Dependencies
 
 The extension depends on `ferro_url_dylib`, `ferro_url_core`, and the
 library crates of ferro-form_urlencoded, whose `Serializer` the native
-layer drives over a String target and over url's `UrlQuery` itself,
-ferro-magnus, and ferro-rb_sys, for `rb_ext_ractor_safe` and
+layer drives over url's `UrlQuery` and whose iterator it wraps a URL's query
+in, ferro-magnus, and ferro-rb_sys, for `rb_ext_ractor_safe` and
 `rb_thread_call_without_gvl`, which magnus does not wrap. magnus's library
 is built with `bytes`, for a String's bytes whatever its encoding, and
 `rb-sys`, for `protect`, which `gvl.rs` needs
@@ -258,8 +264,8 @@ is built with `bytes`, for a String's bytes whatever its encoding, and
 
 ## What the gem does not bind
 
-The gem binds every public item of url 2.5.9 and form_urlencoded 1.2.3,
-and defers nothing. These items are outside url's public API, so they
+The gem binds every public item of url 2.5.9, with form_urlencoded as
+ferro-form_urlencoded binds it, and defers nothing. These items are outside url's public API, so they
 are not part of what the gem binds:
 
 | url 2.5.9 | Citation | Why |
@@ -296,7 +302,3 @@ the names of its symbols, so the gem offers none
   of url's repository that the crates.io package leaves out. It would add
   no Ruby API either: it only tells a Windows debugger how to show a
   `Url`.
-
-form_urlencoded's two features, `std`, its default, and `alloc`, which
-`std` turns on (`fu:Cargo.toml`, `[features]`), are both built into
-ferro-form_urlencoded's library.

@@ -493,6 +493,11 @@ module Ferro
       #
       #     Ferro::Url::Url.parse("https://example.net/").to_s # => "https://example.net/"
       def to_s: () -> String
+
+      # #as_str, for FormUrlencoded::Serializer where the crate takes any
+      # `AsRef<str>`, which url implements for Url
+      # (url 2.5.9 src/lib.rs:2866-2871).
+      private def form_urlencoded_as_ref_str: () -> String
       # The crate's `Debug` text: the URL's components by name, formatted by
       # Rust. `inspect` stays Ruby's. Mirrors the crate's `Debug for Url`
       # ([src/lib.rs:2808-2825](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2808-2825)).
@@ -815,7 +820,7 @@ module Ferro
       #     pairs = url.query_pairs
       #     url.set_query("page=3")
       #     pairs.to_a # => [["page", "2"]]
-      def query_pairs: () -> FormUrlencoded::Parse
+      def query_pairs: () -> ::Ferro::FormUrlencoded::Parse
       # Returns this URL's fragment identifier, if any, or `nil`.
       #
       # A fragment is the part of the URL after the `#` symbol. The
@@ -965,8 +970,8 @@ module Ferro
       #       query.clear.append_pair("foo", "bar & baz").append_pair("saisons", "Été+hiver")
       #     end
       #     url.query # => "foo=bar+%26+baz&saisons=%C3%89t%C3%A9%2Bhiver"
-      def query_pairs_mut: () -> FormUrlencoded::Serializer[Url]
-                         | [T] () { (FormUrlencoded::Serializer[Url] serializer) -> T } -> T
+      def query_pairs_mut: () -> ::Ferro::FormUrlencoded::Serializer[Url]
+                         | [T] () { (::Ferro::FormUrlencoded::Serializer[Url] serializer) -> T } -> T
       # Changes this URL's path. It percent-encodes the given string if it's
       # not already percent-encoded: a space, and a `?` or
       # `#`, which would otherwise start a query or a fragment,

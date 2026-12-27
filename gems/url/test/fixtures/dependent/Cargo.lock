@@ -254,6 +254,7 @@ dependencies = [
 name = "ferro_url_core"
 version = "0.0.0"
 dependencies = [
+ "ferro_form_urlencoded_core",
  "form_urlencoded",
  "url",
 ]

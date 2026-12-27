@@ -26,6 +26,15 @@ module Ferro
 
       private attr_reader :url # :nodoc:
 
+      private def form_urlencoded_serialize(operation, encodings)
+        url.__send__(:writable!)
+        Native.url_query_pairs_mut(Arguments.native(url), operation, encodings)
+      end
+
+      private def finish
+        url
+      end
+
       private def initialize_copy(_source)
         raise TypeError, "can't copy #{self.class}: url's UrlQuery is not Clone"
       end

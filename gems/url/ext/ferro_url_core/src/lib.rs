@@ -3,12 +3,11 @@
 
 //! The part of ferro-url's native layer that calls nothing in Ruby: catching
 //! url's panics, the lock a `Url` sits behind and the changes it guards, the
-//! inputs refused before url or `form_urlencoded` would panic on them, the
-//! iterators that own what they borrow, the wait for a lookup, and the names
-//! of url's variants (`gems/url/docs/contributors/design.md`, "The crates").
+//! inputs refused before url would panic on them, the iterator over a URL's
+//! query, the wait for a lookup, and the names of url's variants
+//! (`gems/url/docs/contributors/design.md`, "The crates").
 //! It links no Ruby, so its unit tests build a test binary of their own.
 
-pub mod form;
 pub mod gvl;
 pub mod iter;
 pub mod native_url;

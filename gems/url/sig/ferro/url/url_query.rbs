@@ -20,6 +20,11 @@ module Ferro
     # constructor, as the url crate gives none.
     # FormUrlencoded::Serializer#finish returns the Url.
     #
+    # In Rust, `UrlQuery` is a `Target` (the form_urlencoded crate's trait)
+    # that lends the Serializer the URL's text, which is no Ruby String. In
+    # Ruby it writes each operation into the URL itself, through a method
+    # private to Ferro's gems.
+    #
     # It has no `debug`. The crate derives `Debug` (Rust's developer
     # formatting) for it, but no caller outside the crate can reach one to
     # format, since the serializer keeps its target private: see
@@ -46,8 +51,18 @@ module Ferro
       # :   Url.
       private def self.new: (Url url) -> instance
 
-      # The Url this target writes to, for the Serializer.
+      # The Url this target writes to.
       private attr_reader url: Url
+
+      # url's `Target` for `UrlQuery` lends the URL's serialization (url
+      # 2.5.9 src/lib.rs:3193-3230), which is no Ruby String, so a
+      # FormUrlencoded::Serializer hands this each operation, with what its
+      # encoding override gave for it, and it writes it into the Url.
+      private def form_urlencoded_serialize: (operation operation, encodings? encodings) -> void
+
+      # The Url, which FormUrlencoded::Serializer#finish returns, as the
+      # crate's `UrlQuery::finish` returns the `&mut Url`.
+      private def finish: () -> Url
 
       # Refuses a copy, as the crate's `UrlQuery` has no `Clone`.
       private def initialize_copy: (UrlQuery source) -> bot

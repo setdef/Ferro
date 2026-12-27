@@ -70,6 +70,10 @@ module Ferro
         as_str
       end
 
+      private def form_urlencoded_as_ref_str
+        as_str
+      end
+
       def into_string
         warn "#{self.class}#into_string is deprecated; use #to_s", category: :deprecated, uplevel: 1
         text = as_str
@@ -185,13 +189,13 @@ module Ferro
       def query_pairs_mut
         writable!
         Native.url_query_pairs_mut(native, [:none], nil)
-        serializer = FormUrlencoded::Serializer.__send__(:over_url_query, UrlQuery.__send__(:new, self))
+        serializer = _ = FormUrlencoded::Serializer.new(_ = UrlQuery.__send__(:new, self))
         return serializer unless block_given?
 
         begin
           yield serializer
         ensure
-          serializer.__send__(:drop)
+          serializer.__send__(:drop, "Url#query_pairs_mut's block")
         end
       end
 

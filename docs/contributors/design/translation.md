@@ -423,7 +423,7 @@ gem's design document records its cases.
   one (setdef/Ferro#275, #406), and a String of it is one Ruby can hold,
   which the crate's caller gets. A gem asks whether lengths are 32 bits
   with `String.new(capacity: 2 ** 62)`, as
-  `gems/url/lib/ferro/url/form_urlencoded/serializer.rb` does, where a
+  `gems/form_urlencoded/lib/ferro/form_urlencoded/serializer.rb` does, where a
   comment says what each error means. It refuses nothing where Ruby holds
   the result.
 - A change to a value while it lends a place to a `&mut` accessor's

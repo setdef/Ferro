@@ -408,8 +408,9 @@ With either, require it:
 
 The module Ferro::Url binds the url crate. Its class Ferro::Url::Url is
 the crate's +Url+ type, so a URL is a <tt>Ferro::Url::Url</tt>.
-Ferro::Url::FormUrlencoded has the form text functions, and the other
-classes are the values these return; the
+Ferro::Url::FormUrlencoded has the form text functions, as the crate
+re-exports form_urlencoded: it is ferro-form_urlencoded's
+Ferro::FormUrlencoded. The other classes are the values these return; the
 {Classes}[rdoc-ref:Ferro::Url@Classes] section of Ferro::Url lists them
 all.
 
@@ -488,10 +489,10 @@ The password is +nil+ here, since the URL has none.
 Ferro::Url::Url#port is +nil+ for a scheme's default port;
 Ferro::Url::Url#port_or_known_default returns the default instead.
 
-Ferro::Url::Url#query_pairs returns a Ferro::Url::FormUrlencoded::Parse,
-an Enumerator that decodes one pair each time you ask for one. A walk
-with +each+ or +to_a+ starts where +next+ stands and leaves it there, as
-the entry for Ferro::Url::FormUrlencoded::Parse shows.
+Ferro::Url::Url#query_pairs returns a Ferro::FormUrlencoded::Parse, an
+Enumerator that decodes one pair each time you ask for one. A walk with
++each+ or +to_a+ starts where +next+ stands and leaves it there, as that
+class's entry in ferro-form_urlencoded's reference shows.
 
 Ferro::Url::Position has a constant for each place between a URL's
 parts, and a Range of two of them slices the serialization:
@@ -619,7 +620,9 @@ copy you can change.
 === Build and read form text
 
 Ferro::Url::FormUrlencoded reads and writes the text of an HTML form
-body or a query string:
+body or a query string. It is Ferro::FormUrlencoded, so a Parse or a
+Serializer you get here is the one any user of ferro-form_urlencoded
+gets:
 
 --
 SPDX-SnippetBegin
@@ -738,7 +741,9 @@ Each kind of documentation has a place:
   crate's Rust; then read Ferro::Url::Url. Read it with +ri+, as HTML,
   or in your editor: a Ruby language server that reads RBS, such as
   Steep's, shows the doc comments on the signatures beside the code you
-  write.
+  write. Ferro::FormUrlencoded and its classes are documented in
+  ferro-form_urlencoded's reference, which "Build the reference" builds
+  too.
   "Build the reference" gives the commands for +ri+ and HTML.
 [CHANGELOG.md]
   Beside this README, it lists every change you can see, by version.
@@ -770,6 +775,9 @@ lets <tt>gem install</tt> of the gem and <tt>gem rdoc</tt> work on Ruby
 4.0. With <tt>--user-install</tt> or a different <tt>GEM_HOME</tt> it
 does not, and those two end with an error, so install the gem with
 <tt>gem install --no-document</tt>.
+
+For the reference of Ferro::FormUrlencoded, run the same command with
+<tt>ferro-form_urlencoded</tt> where it says <tt>ferro-url</tt>.
 
 Run +rdoc+ and +ri+ as <tt>ruby -S rdoc</tt> and <tt>ruby -S ri</tt>,
 which run the ones of the Ruby on your +PATH+. macOS has an older

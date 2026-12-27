@@ -31,9 +31,6 @@ module Ferro
       # A copy of `string` in its encoding, as a plain String, which Ruby's
       # own copies cannot make of a String of the longest length.
       def self.copy: (String string) -> String
-      # `string.byteslice(start, length)`, which Ruby cannot make of a
-      # String of the longest length where its lengths are 32 bits.
-      def self.slice: (String string, Integer start, Integer length) -> String
       # The Url holding `native`, an instance of `receiver`.
       def self.url: (Native::Url native, ?singleton(Url) receiver) -> Url
       # The native URL `url` holds. Anything but a Url raises `TypeError`.
@@ -57,13 +54,6 @@ module Ferro
       # The native origin for `origin`. Anything but an Origin raises
       # `TypeError`.
       def self.origin_parts: (Origin origin) -> origin_parts
-      # `target` as a Serializer's target that is not a String: an object
-      # that responds to `as_mut_string` and `finish`, or `TypeError`.
-      def self.target: [F] (Object target) -> FormUrlencoded::_Target[F]
-      # The String a Serializer's target appends to: a String target
-      # itself, or what a Target's `as_mut_string` returns, which must be a
-      # String, or `TypeError`.
-      def self.target_string: [F] (String | FormUrlencoded::_Target[F] target) -> String
       # The bytes a callable returned for an encoding override: a String, or
       # `TypeError`.
       def self.encoded: (Object bytes) -> String
@@ -86,13 +76,6 @@ module Ferro
       def self.as_ref_str: (String | Url item) -> String
       # The items of `value`, each through as_ref_str.
       def self.as_ref_strs: (Enumerable[String | Url] value, String name) -> Array[String]
-      # `pairs`, any Enumerable of two-element pairs, as an Array of String
-      # pairs for the native layer. `parameter` is the parameter that took it.
-      # An item that is not an Array, nor converts to one with `to_ary`,
-      # raises `TypeError`, and an Array of another length `ArgumentError`,
-      # each naming the item's index, as Array#to_h does. A Url name or
-      # value passes through as_ref_str.
-      def self.pairs: (Enumerable[[String | Url, String | Url]] pairs, String parameter) -> Array[[String, String]]
     end
   end
 end
@@ -166,36 +149,6 @@ module Ferro
 
     class SyntaxViolation
       def initialize: (Symbol name, ?String description, ?String debug, ?Integer to_i) -> void
-    end
-
-    module FormUrlencoded
-      # What an encoding override returns, as the function form_urlencoded's
-      # `EncodingOverride` holds (form_urlencoded 1.2.3 src/lib.rs:425): the
-      # bytes to write for a text, as a String.
-      interface _EncodingOverride
-        def call: (String text) -> String
-      end
-
-      # What a Serializer's target returns, as form_urlencoded's `Target`
-      # trait has it (form_urlencoded 1.2.3 src/lib.rs:182-206).
-      interface _Target[F]
-        # The String each operation appends to.
-        def as_mut_string: () -> String
-        # What Serializer#finish returns.
-        def finish: () -> F
-      end
-
-      class Parse
-        def initialize: (Native::Parse native) -> void
-      end
-
-      class ParseIntoOwned
-        def initialize: (Native::Parse native, [String, String]? peeked) -> void
-      end
-
-      class ByteSerialize
-        def initialize: (String input) -> void
-      end
     end
   end
 end

@@ -20,9 +20,10 @@ doctest = false
 [dependencies]
 # ferro_url_dylib is url's shared library, ferro_url_core the Rust that calls
 # nothing in Ruby, and the others the library crates of ferro-form_urlencoded,
-# ferro-magnus, and ferro-rb_sys, which extconf.rb, and the Rakefile in the
+# ferro-magnus, and ferro-rb_sys, and the Rust form_urlencoded's links, which extconf.rb, and the Rakefile in the
 # repository, copy from those gems into ext/, with the library crates of the
 # other gems below url.
+ferro_form_urlencoded_core = { path = "../ferro_form_urlencoded_core" }
 ferro_form_urlencoded_dylib = { path = "../ferro_form_urlencoded_dylib" }
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }

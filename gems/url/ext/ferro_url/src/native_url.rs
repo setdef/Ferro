@@ -12,7 +12,6 @@ use std::path::PathBuf;
 use std::sync::{Condvar, Mutex, PoisonError};
 
 use ferro_magnus_dylib::magnus;
-use ferro_url_core::form;
 use ferro_url_core::native_url::{
     backward, guard_debug_panic, past_the_end, position_named, query_growth, unit, PathOperation,
 };
@@ -26,11 +25,11 @@ use magnus::{
 };
 
 use crate::copy::Copied;
-use crate::form::{encodings_from_ruby, operation_from_ruby};
 use crate::gvl;
-use crate::iter::{self, NativeParse};
 use crate::values::{host_to_ruby, origin_to_ruby, parse_error};
 use crate::{guarded, Raise};
+use ferro_form_urlencoded_core::form;
+use ferro_form_urlencoded_dylib::{encodings_from_ruby, operation_from_ruby, NativeParse};
 
 impl Copied for NativeUrl {
     type Value = Url;
@@ -283,7 +282,9 @@ fn url_path_segments(ruby: &Ruby, url: &NativeUrl) -> Result<Option<Vec<String>>
 /// the `Url`, taken under the lock.
 fn url_query_pairs(ruby: &Ruby, url: &NativeUrl) -> Result<NativeParse, Error> {
     let url = url.snapshot().map_err(|panic| panic.into_error(ruby))?;
-    iter::query_pairs(url).map_err(|panic| panic.into_error(ruby))
+    ferro_url_core::iter::query_pairs(url)
+        .map(NativeParse::new)
+        .map_err(|panic| panic.into_error(ruby))
 }
 
 /// Whether url's `socket_addrs` would call its `default_port_number`: the

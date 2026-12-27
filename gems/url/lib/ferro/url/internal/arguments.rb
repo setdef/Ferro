@@ -82,23 +82,6 @@ module Ferro
         end
       end
 
-      def self.target(target)
-        return _ = target if target.respond_to?(:as_mut_string) && target.respond_to?(:finish)
-
-        raise TypeError, "wrong argument type #{target.class} (expected a String or an object that answers as_mut_string and finish)"
-      end
-
-      def self.target_string(target)
-        case target
-        when String then target
-        else
-          string = target.as_mut_string
-          raise TypeError, "#{(_ = target).class}#as_mut_string must return a String, not #{string.class}" unless string.is_a?(String)
-
-          string
-        end
-      end
-
       def self.copy(string)
         # Where Ruby's lengths are 32 bits, every copy Ruby makes of a whole
         # String of 2**31 - 1 bytes, its longest, by String#b, String.new on
@@ -106,19 +89,6 @@ module Ferro
         # variables, ends the process, so the native layer copies it
         # (Native.binary_copy explains why).
         Native.binary_copy(string).force_encoding(string.encoding)
-      end
-
-      def self.slice(string, start, length)
-        # Where Ruby's lengths are 32 bits, byteslice of any part of a String
-        # of 2**31 - 1 bytes, its longest, ends the process, since it shares
-        # the whole String, so the native layer copies the slice
-        # (Native.slice_bytes explains why). magnus's RString#to_bytes copies
-        # the whole String first, so a call holds one more copy of the String
-        # than the slice needs (2 GiB more for the longest). RString#as_slice
-        # would avoid that copy, but it is unsafe. The extra copy lasts only
-        # until the call returns. The call serves a String of any length, and
-        # no branch hides on the systems whose lengths are wide.
-        Native.slice_bytes(string, start, length).force_encoding(string.encoding)
       end
 
       def self.encoded(bytes)
@@ -152,17 +122,6 @@ module Ferro
 
       def self.as_ref_strs(value, name)
         enumerated(value, name).map { |item| as_ref_str(item) }
-      end
-
-      def self.pairs(pairs, parameter)
-        enumerated(pairs, parameter).each_with_index.map do |item, index|
-          pair = Array.try_convert(item)
-          raise TypeError, "wrong element type #{item.class} at #{index} (expected array)" unless pair
-          raise ArgumentError, "wrong array length at #{index} (expected 2, was #{pair.size})" unless pair.size == 2
-
-          name, value = pair
-          [as_ref_str(name), as_ref_str(value)]
-        end
       end
     end
   end

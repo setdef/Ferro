@@ -274,28 +274,6 @@ class TestUnit < Minitest::Test
     }.each { |input, result| assert_equal result, url(input).as_str }
   end
 
-  def test_form_urlencoded
-    pairs = [["foo", "é&"], ["bar", ""], ["foo", "#"]]
-    encoded = U::FormUrlencoded::Serializer.new(+"").extend_pairs(pairs).finish
-
-    assert_equal "foo=%C3%A9%26&bar=&foo=%23", encoded
-    assert_equal pairs, U::FormUrlencoded.parse(encoded).to_a
-  end
-
-  def test_form_serialize
-    encoded = U::FormUrlencoded::Serializer.new(+"").append_pair("foo", "é&").append_pair("bar", "")
-      .append_pair("foo", "#").append_key_only("json").finish
-
-    assert_equal "foo=%C3%A9%26&bar=&foo=%23&json", encoded
-  end
-
-  def test_form_urlencoded_encoding_override
-    encoded = U::FormUrlencoded::Serializer.new(+"").encoding_override(lambda(&:upcase))
-      .append_pair("foo", "bar").append_key_only("xml").finish
-
-    assert_equal "FOO=BAR&XML", encoded
-  end
-
   # https://github.com/servo/rust-url/issues/61
   def test_issue_61
     secure = url("http://mozilla.org")

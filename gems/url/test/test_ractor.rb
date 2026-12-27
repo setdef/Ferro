@@ -46,7 +46,7 @@ class TestRactor < Minitest::Test
   # Ruby 4.0 copies an unshareable object for another Ractor with clone,
   # which runs initialize_copy; Ruby 4.1 copies a typed data object only
   # through its Marshal hooks (gems/url/docs/contributors/design.md,
-  # "Ractors"). Rust's Url and Parse are Clone and Copy, and Send, so a Rust
+  # "Ractors"). Rust's Url is Clone and Send, so a Rust
   # caller hands a copy to another thread, and the other Ractor gets one
   # here, which changes apart from the original.
   def test_a_url_that_is_not_frozen_arrives_in_another_ractor_as_its_own_copy
@@ -83,81 +83,23 @@ class TestRactor < Minitest::Test
     if RUBY_VERSION >= "4.1"
       result.each do |name, message|
         assert_equal "Ractor::Error", name
-        assert_match(/\Acan not copy (a )?Ferro::Url::/, message)
+        assert_match(/\Acan not copy (a )?Ferro::(Url|FormUrlencoded)::/, message)
       end
     else
       assert_equal [
         ["TypeError", "can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone"],
         ["TypeError", "can't copy Ferro::Url::UrlQuery: url's UrlQuery is not Clone"],
-        ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
-        ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
+        ["TypeError", "can't copy Ferro::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
+        ["TypeError", "can't copy Ferro::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
 ], result
     end
   end
 
-  # A Parse is an Enumerator, which Ruby 4.0 cannot copy to another Ractor.
-  # Ruby 4.1 copies it through its Marshal hooks, where it stands, as Rust
-  # copies a Copy iterator, and the copy moves apart from the original.
-  def test_a_parse_arrives_in_another_ractor_as_a_copy_on_ruby_4_1
-    result = run_script(<<~RUBY)
-      fresh = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
-      started = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
-      started.next
-      [fresh, started].map do |pairs|
-        [Ractor.new(pairs) { |copy| [copy.class.name, copy.to_a, copy.next] }.value, pairs.next]
-      rescue Ractor::Error, TypeError => e
-        [e.class.name, e.message]
-      end
-    RUBY
-
-    if RUBY_VERSION >= "4.1"
-      assert_equal [
-        [["Ferro::Url::FormUrlencoded::Parse", [%w[a 1], %w[b 2]], %w[a 1]], %w[a 1]],
-        [["Ferro::Url::FormUrlencoded::Parse", [%w[b 2]], %w[b 2]], %w[b 2]],
-], result
-    else
-      refusal = ["Ractor::Error", "can not copy Ferro::Url::FormUrlencoded::Parse object."]
-
-      assert_equal [refusal, refusal], result
-    end
-  end
-
-  # ByteSerialize is neither Copy nor Clone, so no copy of it exists to
-  # send: Ruby 4.0's clone raises the TypeError of its initialize_copy, and
-  # Ruby 4.1 finds no hook to copy it with, as the translation table's
-  # Ractor row has it.
-  def test_a_byte_serialize_is_refused_to_another_ractor
-    result = run_script(<<~RUBY)
-      begin
-        Ractor.new(Ferro::Url::FormUrlencoded.byte_serialize("a")) { |copy| copy.to_a }.value
-      rescue Ractor::Error, TypeError => e
-        e.class.name
-      end
-    RUBY
-
-    assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
-  end
-
-  # ParseIntoOwned is not Clone either (src/lib.rs:102-104), so it is refused as
-  # ByteSerialize is, though the Parse it comes from is copied on Ruby 4.1.
-  def test_a_parse_into_owned_is_refused_to_another_ractor
-    result = run_script(<<~RUBY)
-      begin
-        owned = Ferro::Url::FormUrlencoded.parse("a=1").into_owned
-        Ractor.new(owned) { |copy| copy.to_a }.value
-      rescue Ractor::Error, TypeError => e
-        e.class.name
-      end
-    RUBY
-
-    assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
-  end
-
-  # Ruby 4.1 copies the native values inside through _dump_data on the
+  # Ruby 4.1 copies the native value inside through _dump_data on the
   # original and _load_data on an object it allocates. Ruby 4.0 never calls
   # them for a Ractor, so they are driven here as Ruby 4.1 drives them, on
   # every Ruby.
-  def test_the_ractor_copy_hooks_copy_a_native_url_and_a_native_parse
+  def test_the_ractor_copy_hooks_copy_a_native_url
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/a?q=1")
     snapshot = url.__send__(:native).__send__(:_dump_data)
@@ -169,35 +111,25 @@ class TestRactor < Minitest::Test
     native.url_set_path(copy, "/b")
     assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
     assert_equal "https://example.com/a?q=1", url.as_str
-
-    pairs = native.form_parse("a=1&b=2")
-    native.parse_next(pairs)
-    snapshot = pairs.__send__(:_dump_data)
-    moved = Class.instance_method(:allocate).bind_call(native::Parse)
-    moved.__send__(:_load_data, snapshot)
-
-    assert_equal ["b", "2"], native.parse_next(moved)
-    assert_nil native.parse_next(moved)
-    assert_equal ["b", "2"], native.parse_next(pairs)
   end
 
   def test_the_ractor_copy_hooks_refuse_a_frozen_copy_and_a_snapshot_of_another_class
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/")
     snapshot = url.__send__(:native).__send__(:_dump_data)
-    parse = native.form_parse("a=1")
+    subclass = Class.new(native::Url)
 
     frozen = Class.instance_method(:allocate).bind_call(native::Url).freeze
     assert_raises(FrozenError) { frozen.__send__(:_load_data, snapshot) }
-    error = assert_raises(TypeError) { parse.__send__(:_load_data, snapshot) }
-    assert_equal "a snapshot of Ferro::Url::Native::Url cannot load into Ferro::Url::Native::Parse", error.message
+    error = assert_raises(TypeError) { subclass.allocate.__send__(:_load_data, snapshot) }
+    assert_equal "a snapshot of Ferro::Url::Native::Url cannot load into #{subclass}", error.message
   end
 
   # Ruby 4.0 copies the native value inside a Url for another Ractor with
   # clone, which runs initialize_copy on the object it allocates. So does
   # every dup and clone on any Ruby, and the test drives it so, since only
   # Ruby 4.0 sends the native values across Ractors this way.
-  def test_cloning_a_native_url_and_a_native_parse_copies_the_value_they_hold
+  def test_cloning_a_native_url_copies_the_value_it_holds
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/a?q=1")
     copy = url.__send__(:native).clone
@@ -205,14 +137,6 @@ class TestRactor < Minitest::Test
 
     assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
     assert_equal "https://example.com/a?q=1", url.as_str
-
-    pairs = native.form_parse("a=1&b=2")
-    native.parse_next(pairs)
-    moved = pairs.dup
-
-    assert_equal ["b", "2"], native.parse_next(moved)
-    assert_nil native.parse_next(moved)
-    assert_equal ["b", "2"], native.parse_next(pairs)
   end
 
   # An original of the other native class is refused by the method's own
@@ -221,10 +145,10 @@ class TestRactor < Minitest::Test
   def test_initialize_copy_refuses_a_frozen_copy_and_an_original_of_another_class
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/").__send__(:native)
-    parse = native.form_parse("a=1")
+    opaque = Ferro::Url::Url.parse("data:,").origin.to_a.first.__send__(:native)
 
     assert_raises(FrozenError) { url.dup.freeze.__send__(:initialize_copy, url) }
-    assert_raises(TypeError) { url.dup.__send__(:initialize_copy, parse) }
+    assert_raises(TypeError) { url.dup.__send__(:initialize_copy, opaque) }
     error = assert_raises(TypeError) { Class.new(native::Url).allocate.__send__(:initialize_copy, url) }
     assert_equal "initialize_copy should take same class object", error.message
     assert_equal "https://example.com/", native.url_as_str(url)
@@ -232,11 +156,9 @@ class TestRactor < Minitest::Test
 
   # The hooks are Marshal's too, and Marshal refuses a Url in the words it
   # used before they existed: url has no format for it.
-  def test_marshal_still_refuses_a_url_and_a_parse
+  def test_marshal_still_refuses_a_url
     error = assert_raises(TypeError) { Marshal.dump(Ferro::Url::Url.parse("https://example.com/")) }
     assert_equal "no _dump_data is defined for class Ferro::Url::Native::Url", error.message
-    error = assert_raises(TypeError) { Marshal.dump(Ferro::Url::FormUrlencoded.parse("a=1")) }
-    assert_equal "no _dump_data is defined for class Ferro::Url::Native::Parse", error.message
     assert_raises(TypeError) { Ferro::Url.const_get(:Native)::Snapshot.allocate }
   end
 
