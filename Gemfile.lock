@@ -277,7 +277,7 @@ PATH
 PATH
   remote: gems/time
   specs:
-    ferro-time (0.6.4)
+    ferro-time (0.7.0)
       ferro-bytes (= 0.1.0)
       ferro-libc (= 0.1.0)
       ferro-magnus (= 0.1.0)
@@ -648,7 +648,7 @@ CHECKSUMS
   ferro-stable_deref_trait (0.1.0)
   ferro-std (0.1.0)
   ferro-tao (0.1.0)
-  ferro-time (0.6.4)
+  ferro-time (0.7.0)
   ferro-tinystr (0.1.0)
   ferro-unicode_ident (0.1.0)
   ferro-url (0.18.0)
