@@ -530,6 +530,14 @@ class TestGateAffected < Minitest::Test
     assert_equal FERRO_GEMS.map(&:short_name), Impact::GemList.new(File.read(File.join(ROOT, "tasks/ferro_gems.rb"))).names
   end
 
+  # ferro-url's tests load ferro-idna's errors.rb and read its Cargo.lock.
+  def test_a_change_to_a_file_another_gem_s_tests_read_checks_that_gem
+    %w[gems/idna/lib/ferro/idna/errors.rb gems/idna/Cargo.lock].each do |path|
+      assert_path_exists File.join(ROOT, path)
+      assert_includes Impact.new(paths: [path], gems: FERRO_GEMS).gems.map(&:short_name), "url", path
+    end
+  end
+
   # Each exception file at the root runs no check it does not list: no
   # task of an unlisted check loads it, apart from the tasks every push runs.
   def test_each_exception_file_lists_every_check_that_loads_it
