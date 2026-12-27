@@ -517,7 +517,7 @@ of its own, so a cache would hold each gem's dependencies once per set.
 
 Each gate job on Linux and Windows takes one part of the gate. In
 `ci.yml`'s matrix, `part` is a job's index and `parts` how many jobs a
-system takes on one Ruby: three on Linux and five on Windows. macOS takes
+system takes on one Ruby: four on Linux and five on Windows. macOS takes
 no parts ("The macOS job"). `rake
 gate:since[BASES,PART]` runs one part when it has a `PART`
 (`INDEX/COUNT`), and the whole gate when it has none, as the pre-push
@@ -582,7 +582,7 @@ where the whole gate runs one RBS validation and one Steep for every
 gem, so each loads the core signatures once for each gem. Each part also
 repeats the job's setup, and compiles the gems its gems need, such as
 ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
-of a system compiles again. A run holds 17 gate jobs and 5 options jobs,
+of a system compiles again. A run holds 19 gate jobs and 5 options jobs,
 more than the 20 jobs at once that GitHub runs for the organization
 ([#338](https://github.com/setdef/Ferro/issues/338)), so some wait for
 others to end. A run that checks
@@ -609,7 +609,7 @@ Five other layouts lost:
   set did.
 - **Parts counted from the gems a run checks,** in a matrix the
   `choose_gems` job writes. A run that checks one gem would hold one job
-  for each system and Ruby, where it holds 22. But each run's jobs, their
+  for each system and Ruby, where it holds 24. But each run's jobs, their
   names, and their caches would follow from code in that job, with none
   of them in `ci.yml`, and a cache for each count of parts.
 - **Each gem weighed by its time,** where each counts as one unit.
@@ -722,7 +722,7 @@ unreliable too.
 
 | Cache | Holds | Key | Entries | Size each |
 | - | - | - | - | - |
-| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 17 | 85 to 86 MB |
+| `v0-rust` (Swatinem/rust-cache) | Cargo's dependencies in the gate's shared target folder | operating system, Ruby, the part of the gate, lockfiles | 19 | 85 to 86 MB |
 | `precompiled-cargo` | Cargo's output of each Ruby for one platform, which every gem shares | platform, Rust, host Ruby, the list of Rubies, lockfiles, `tasks/platform_gem.rb` | 2 | 420 to 460 MB |
 | `precompiled-rubies` | The Rubies built from source for one platform | platform, container image, the list of Rubies | 3 | 105 to 155 MB |
 | `setup-ruby-bundler-cache`, `bundle` | The bundle | operating system, Ruby, `Gemfile.lock` | 5 | 15 to 25 MB |

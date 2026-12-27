@@ -123,12 +123,10 @@ jobs:
         part: [0, 1, 2, 3, 4]
         exclude:
           - os: ubuntu-latest
-            part: 3
-          - os: ubuntu-latest
             part: 4
         include:
           - os: ubuntu-latest
-            parts: 3
+            parts: 4
           - os: windows-latest
             parts: 5
           # A Linux gem needs at least the glibc of the system it was built
@@ -138,7 +136,7 @@ jobs:
           # wherever those do. The job runs the image with docker.
           - os: ubuntu-latest
             ruby: "4.0"
-            part: 2
+            part: 3
             precompiled: x86_64-linux-gnu
             image: quay.io/pypa/manylinux_2_28_x86_64@sha256:55a36963bc0504cdf004011001c1072306402f0b8b83be5a5eba7068f93eec53
           # The jobs that build a platform's precompiled gems, on the

@@ -758,6 +758,34 @@ FERRO_GEMS = [
       puts "ferro-unicode_ident \#{Ferro::UnicodeIdent::VERSION} loads unicode_ident, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "proc_macro2",
+    name: "ferro-proc_macro2",
+    record_number: 35,
+    crate: "ext/ferro_proc_macro2",
+    extension: "lib/ferro/proc_macro2/ferro_proc_macro2",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::ProcMacro2",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/proc_macro2"; print "any"),
+    needs: %w[std rb_sys bytes magnus unicode_ident],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/proc_macro2/docs/contributors/design.md, "A gem that uses
+    # ferro-proc_macro2").
+    library_crates: { "ext/ferro_proc_macro2_dylib" => "ext/ferro_proc_macro2_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/proc_macro2"
+      # The extension loads only with the shared library of proc_macro2 beside
+      # it (gems/proc_macro2/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_proc_macro2.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_proc_macro2_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of proc_macro2 beside \#{extension}" unless dylib
+      puts "ferro-proc_macro2 \#{Ferro::ProcMacro2::VERSION} loads proc_macro2, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "icu_properties_data",
     name: "ferro-icu_properties_data",
     record_number: 12,

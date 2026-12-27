@@ -158,6 +158,11 @@ install the gem, what it runs on, and how to use it.
   character can start or continue a Unicode identifier: it carries
   unicode-ident as a shared library, which Ferro gems can use. You can't test
   a character from Ruby with it yet.
+- [ferro-proc_macro2](gems/proc_macro2/README.rdoc) binds
+  [proc-macro2](https://docs.rs/proc-macro2), which reads and writes Rust
+  tokens outside a procedural macro: it carries proc-macro2 as a shared
+  library, which Ferro gems can use. You can't read a token from Ruby with it
+  yet.
 - [ferro-writeable](gems/writeable/README.rdoc) binds
   [writeable](https://docs.rs/writeable), whose `Writeable` trait writes a
   value as text: it carries writeable as one shared library, which Ferro

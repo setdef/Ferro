@@ -91,6 +91,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-bytes (= ', after: ')'}
 - prefix: ferro-dirs/
   changelog: gems/dirs/CHANGELOG.md
   version-files:
@@ -191,6 +193,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-magnus (= ', after: ')'}
 - prefix: ferro-notify_rust/
   changelog: gems/notify_rust/CHANGELOG.md
   version-files:
@@ -275,6 +279,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-rb_sys (= ', after: ')'}
 - prefix: ferro-rfd/
   changelog: gems/rfd/CHANGELOG.md
   version-files:
@@ -375,6 +381,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-std (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-std (= ', after: ')'}
 - prefix: ferro-tao/
   changelog: gems/tao/CHANGELOG.md
   version-files:
@@ -566,6 +574,16 @@ packages:
   - {path: gems/unicode_ident/Cargo.lock, kind: Cargo.lock, name: ferro_unicode_ident}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-unicode_ident}
   - {path: gems/unicode_ident/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-unicode_ident/v', after: '",'}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-unicode_ident: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-unicode_ident (= ', after: ')'}
+- prefix: ferro-proc_macro2/
+  changelog: gems/proc_macro2/CHANGELOG.md
+  version-files:
+  - {path: gems/proc_macro2/lib/ferro/proc_macro2/version.rb, kind: version.rb}
+  - {path: gems/proc_macro2/ext/ferro_proc_macro2/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/proc_macro2/Cargo.lock, kind: Cargo.lock, name: ferro_proc_macro2}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-proc_macro2}
+  - {path: gems/proc_macro2/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-proc_macro2/v', after: '",'}
 - prefix: ferro-icu_properties_data/
   changelog: gems/icu_properties_data/CHANGELOG.md
   version-files:
