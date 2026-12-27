@@ -166,6 +166,10 @@ install the gem, what it runs on, and how to use it.
   [smallvec](https://docs.rs/smallvec), Rust's vector that holds a few
   items in place: it carries smallvec as a shared library, which Ferro
   gems can use. You can't make a `SmallVec` from Ruby with it yet.
+- [ferro-memchr](gems/memchr/README.rdoc) binds
+  [memchr](https://docs.rs/memchr), which searches bytes for a byte or a
+  substring: it carries memchr as a shared library, which Ferro gems build
+  against. You can't search anything from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

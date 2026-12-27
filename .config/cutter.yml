@@ -105,6 +105,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/memchr/ext/ferro_memchr/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/memchr', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-bytes: "', after: '"'}
@@ -249,6 +251,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/memchr/ext/ferro_memchr/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/memchr', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-magnus: "', after: '"'}
@@ -362,6 +366,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/memchr/ext/ferro_memchr/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/memchr', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
@@ -510,6 +516,8 @@ packages:
   - {path: Gemfile.lock, below: 'ferro-icu_properties (', before: '      ferro-std (= ', after: ')'}
   - {path: gems/unicode_ident/ext/ferro_unicode_ident/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/unicode_ident', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/memchr/ext/ferro_memchr/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/memchr', before: '      ferro-std (= ', after: ')'}
   - {path: gems/proc_macro2/ext/ferro_proc_macro2/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-std (= ', after: ')'}
   - {path: gems/libc/ext/ferro_libc/needs.yml, before: 'ferro-std: "', after: '"'}
@@ -836,6 +844,14 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/proc_macro2', before: '      ferro-unicode_ident (= ', after: ')'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-unicode_ident: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-unicode_ident (= ', after: ')'}
+- prefix: ferro-memchr/
+  changelog: gems/memchr/CHANGELOG.md
+  version-files:
+  - {path: gems/memchr/lib/ferro/memchr/version.rb, kind: version.rb}
+  - {path: gems/memchr/ext/ferro_memchr/Cargo.toml, kind: Cargo.toml}
+  - {path: gems/memchr/Cargo.lock, kind: Cargo.lock, name: ferro_memchr}
+  - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-memchr}
+  - {path: gems/memchr/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-memchr/v', after: '",'}
 - prefix: ferro-proc_macro2/
   changelog: gems/proc_macro2/CHANGELOG.md
   version-files:

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Unlicense
+
+module Ferro
+  module Memchr
+    # What the extension defines: nothing yet, since the gem binds no item
+    # of memchr yet.
+    module Native
+    end
+  end
+end

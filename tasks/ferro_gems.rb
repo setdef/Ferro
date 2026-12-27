@@ -962,6 +962,34 @@ FERRO_GEMS = [
       puts "ferro-potential_utf \#{Ferro::PotentialUtf::VERSION} loads potential_utf's \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "memchr",
+    name: "ferro-memchr",
+    record_number: 38,
+    crate: "ext/ferro_memchr",
+    extension: "lib/ferro/memchr/ferro_memchr",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Memchr",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/memchr"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/memchr/docs/contributors/design.md, "A gem that uses
+    # ferro-memchr").
+    library_crates: { "ext/ferro_memchr_dylib" => "ext/ferro_memchr_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/memchr"
+      # The extension loads only with the shared library of memchr beside
+      # it (gems/memchr/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_memchr.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_memchr_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of memchr beside \#{extension}" unless dylib
+      puts "ferro-memchr \#{Ferro::Memchr::VERSION} loads memchr, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
