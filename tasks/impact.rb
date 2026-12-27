@@ -28,10 +28,11 @@ require "yaml"
 # and the pins are what every check runs on, so a change to any of them,
 # or to a path no rule here names, runs every check.
 #
-# What only CI runs, ci.yml and its scripts (CI_SCRIPTS), the gate the
-# hook runs reads none of, but for the step of ci.yml whose packages it
-# brings on Linux (Workflow::HOOK_STEP). So a change there runs only the
-# checks every push runs, and CI's run every check (#ci_reason), but a
+# What only CI runs, ci.yml, its scripts (CI_SCRIPTS), and the tasks its
+# jobs run (CI_TASK_FILES), the gate the hook runs reads none of, but for
+# the step of ci.yml whose packages it brings on Linux
+# (Workflow::HOOK_STEP). So a change there runs only the checks every push
+# runs, and CI's run every check (#ci_reason), but a
 # job of ci.yml that runs none of the gate's checks, which reaches only
 # the CI work it does (CI_JOBS).
 #
@@ -191,13 +192,12 @@ class Impact
   # The files in tasks/ a change to which runs every check: the ones every
   # check runs on (ferro_gems.rb beyond its list of gems, which GemList
   # compares gem by gem, and the setup and environment scripts), the ones
-  # that run the gate's checks (gate.rake and ci.rake, and the code they
-  # call to run checks beside each other and to check option sets), and the list of
+  # that run the gate's checks (gate.rake, and the code it calls to run
+  # checks beside each other and to check option sets), and the list of
   # Rubies the precompiled builds compile, which they read without a
   # require that PRECOMPILED follows.
   SHARED_TASK_FILES = %w[
     tasks/beside.rb
-    tasks/ci.rake
     tasks/clang_headers.rb
     tasks/ferro_gems.rb
     tasks/gate.rake
@@ -252,6 +252,14 @@ class Impact
   # check in CI and, in the hook, only those every push runs (#ci_reason).
   # TestGateAffected fails when a file outside .github/ names one.
   CI_SCRIPTS = %r{\A\.github/scripts/[^/]+\z}
+
+  # The files in tasks/ that hold the tasks only CI's jobs run, gate:since,
+  # gate:option_sets, gate:macos, and test:tooling:macos, a change to which
+  # runs every check in CI and, in the hook, only those every push runs
+  # (#ci_reason). The hook's rake loads each, so a fault in loading one
+  # fails there. TestGateAffected fails when the hook can reach anything
+  # else in one.
+  CI_TASK_FILES = %w[tasks/ci.rake].freeze
 
   # The checks a change to each exception file at the root reaches, which
   # then run for every gem: those with a task that loads the file. A task
@@ -618,7 +626,7 @@ class Impact
       nil
     elsif path == Lockfile::PATH
       sort_lockfile(texts)
-    elsif CI_SCRIPTS.match?(path)
+    elsif CI_SCRIPTS.match?(path) || CI_TASK_FILES.include?(path)
       @ci_reason ||= "#{path} changed, which CI's jobs run"
       nil
     elsif REPOSITORY_ONLY.none? { |pattern| pattern.match?(path) }

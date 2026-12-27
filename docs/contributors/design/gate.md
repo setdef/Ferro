@@ -402,9 +402,13 @@ precompiled gems. A change to the gate job, to `choose_gems`, which
 chooses what every job checks, to Cutter's version job, whose versions
 the gate job's macOS build writes, or to anything outside the jobs runs
 every check in CI, and so does a change to a script in `.github/scripts/`,
-which only those jobs run (`Impact#ci_reason`). In the hook such a change
-gets only the checks every push runs, since a run of every check there
-would read none of what changed. A change to the step that installs the
+which only those jobs run, or to a task only those jobs run
+(`Impact#ci_reason`). In the hook such a change gets only the checks every
+push runs, since a run of every check there would read none of what
+changed. Those tasks have a file of their own, `tasks/ci.rake`, because
+`Impact` sorts a file of `tasks/` whole: to compare `tasks/gate.rake` task
+by task, as it compares `ci.yml` job by job, it would need a model of what
+each piece of Ruby in the file reaches. A change to the step that installs the
 Linux packages, which `bin/linux-env` brings for the hook, runs every
 check in both. A change to the release or package job runs in CI only for
 the gems the run checks for other reasons, so a fault it causes for one

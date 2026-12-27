@@ -557,6 +557,21 @@ class TestImpact < Minitest::Test
     assert_predicate impact(".github/workflows/ci.yml", texts: { ".github/workflows/ci.yml" => [nil, before] }), :full?
   end
 
+  # The hook's gate runs no task of Impact::CI_TASK_FILES, so there they
+  # run only the checks every push runs, and CI every check
+  # (Impact#ci_reason).
+  def test_a_change_to_the_tasks_only_ci_runs_reaches_every_check_in_ci_alone
+    refute_empty Impact::CI_TASK_FILES
+    Impact::CI_TASK_FILES.each do |path|
+      result = impact(path)
+
+      refute_predicate result, :full?, result.reason
+      assert_equal Impact::WHOLE, result.tasks
+      assert_includes result.ci_reason, path
+      assert_predicate result.in_ci, :full?
+    end
+  end
+
   # On Linux the hook brings the packages one step of ci.yml installs
   # (LinuxEnv), so a change to that step reaches every check.
   def test_a_change_to_the_step_that_names_the_linux_packages_runs_every_check

@@ -71,6 +71,25 @@ class TestGateAffected < Minitest::Test
 
     answers = {}
     answers["default"] = Rake::Task["default"].prerequisites.dup
+    # Each task a file of Impact::CI_TASK_FILES defines or changes, with
+    # every file that does, and each task that needs one first.
+    ci = Rake::Task.tasks.map(&:name).select { |name| definers[name].intersect?(Impact::CI_TASK_FILES) }
+    answers["ci_tasks"] = ci.to_h { |name| [name, definers[name].to_a] }
+    answers["need_ci_tasks"] = Rake::Task.tasks.reject { |task| ci.include?(task.name) }
+      .select { |task| task.prerequisite_tasks.any? { |each| ci.include?(each.name) } }.map(&:name)
+    # The files of the tasks the hook's two rakes and the rake beside them
+    # run, taken before the run below records what each of them invokes.
+    files_of = lambda do |names|
+      reached.call(names).flat_map do |name|
+        task = Rake::Task[name]
+        actions = task.actions.filter_map { |action| action.source_location&.first&.delete_prefix(Dir.pwd + "/") }
+        [*definers[name], *actions.select { |path| path.start_with?("tasks/") }]
+      end.uniq
+    end
+    hook = %w[gate:affected test:affected lint:static lint:static:beside lint:static:wait default] +
+      Impact::CHECKS.values.flatten.flat_map { |name| name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name] } +
+      %w[test:tooling:beside test:tooling:wait] + Rake::Task.tasks.map(&:name).grep(/\A(?:options|test:core|compile:assume):/)
+    answers["hook_files"] = files_of.call(hook)
     answers["gems"] = FERRO_GEMS.map(&:short_name)
     answers["missing"] = FERRO_GEMS.flat_map do |gem|
       Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks.reject { |name| Rake::Task.task_defined?(name) }
@@ -84,12 +103,7 @@ class TestGateAffected < Minitest::Test
       names << "rubocop:changed" if check == "rubocop"
       names += children.filter_map { |parent, child| child if templates.include?(parent) }
         .flat_map { |name| name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name] }
-      files = reached.call(names).flat_map do |name|
-        task = Rake::Task[name]
-        actions = task.actions.filter_map { |action| action.source_location&.first&.delete_prefix(Dir.pwd + "/") }
-        [*definers[name], *actions.select { |path| path.start_with?("tasks/") }]
-      end
-      [check, files.uniq.sort]
+      [check, files_of.call(names).sort]
     end
     # The checks that read each exception file at the root: the tasks whose
     # actions name the file, found by the block each action runs, then the
@@ -536,16 +550,17 @@ class TestGateAffected < Minitest::Test
   end
 
   # Every file git tracks in tasks/ has a rule: Impact::TASK_FILES, which
-  # the test before this holds to every check the file's code reaches, or
-  # Impact::SHARED_TASK_FILES, which runs every check. A file with neither
-  # would run every check, and nobody would have chosen that.
+  # the test before this holds to every check the file's code reaches,
+  # Impact::SHARED_TASK_FILES, which runs every check, or
+  # Impact::CI_TASK_FILES, which leaves it to CI. A file with none would run every check, and nobody would have chosen that.
   def test_every_task_file_has_a_rule
     files = Tracked.files(ROOT, "tasks/*")
 
     refute_empty files
-    assert_empty files - Impact::TASK_FILES.keys - Impact::SHARED_TASK_FILES, "these files in tasks/ have no rule in Impact"
-    assert_empty Impact::TASK_FILES.keys & Impact::SHARED_TASK_FILES, "these files have two rules in Impact"
-    assert_empty Impact::TASK_FILES.keys + Impact::SHARED_TASK_FILES - files, "Impact names these files, which git doesn't track"
+    ruled = [*Impact::TASK_FILES.keys, *Impact::SHARED_TASK_FILES, *Impact::CI_TASK_FILES]
+    assert_empty files - ruled, "these files in tasks/ have no rule in Impact"
+    assert_equal ruled.uniq, ruled, "these files have two rules in Impact"
+    assert_empty ruled - files, "Impact names these files, which git doesn't track"
   end
 
   # Impact compares Gemfile, Gemfile.lock, and tasks/ferro_gems.rb gem by
@@ -724,6 +739,27 @@ class TestGateAffected < Minitest::Test
 
       assert_empty named, "these files contain #{script}'s name outside a comment, though Impact::CI_SCRIPTS leaves it to CI"
     end
+  end
+
+  # The hook can reach a task of Impact::CI_TASK_FILES, which Impact leaves
+  # to CI, only through another task that needs it, a file that loads or
+  # calls its code (TaskFileReach), or a file that names it.
+  def test_the_hook_reaches_nothing_in_the_tasks_impact_leaves_to_ci
+    tasks = answers.fetch("ci_tasks")
+    refute_empty tasks
+    tasks.each { |name, files| assert_empty files - Impact::CI_TASK_FILES, "#{name} is defined beside the tasks only CI runs" }
+    assert_empty answers.fetch("need_ci_tasks"), "these tasks need one only CI runs"
+
+    reach = TaskFileReach.new(ROOT, answers.fetch("check_files").merge("the hook's rakes" => answers.fetch("hook_files")))
+    Impact::CI_TASK_FILES.each do |path|
+      assert_empty reach.checks(path), "#{path} holds code these run, though Impact::CI_TASK_FILES leaves it to CI"
+    end
+
+    readers = Tracked.files(ROOT, "Rakefile", "tasks/*", "bin/*", ".githooks/*") - Impact::CI_TASK_FILES
+    named = readers.select do |path|
+      File.foreach(File.join(ROOT, path)).any? { |line| !line.lstrip.start_with?("#") && tasks.keys.any? { |name| line.match?(/(?<![\w:])#{Regexp.escape(name)}(?![\w:])/) } }
+    end
+    assert_empty named, "these files contain the name of a task only CI runs outside a comment"
   end
 
   # The step of ci.yml whose packages the hook brings on Linux is the one
