@@ -108,28 +108,32 @@ class TestCiRelease < Minitest::Test
     end
   end
 
-  # A gate job that builds a platform's precompiled gems stands in for the
-  # job of its own that built them, so no platform is built twice, and the
-  # gems of each go into the release by the name the package job reads.
+  # The macOS job builds arm64-darwin's precompiled gems, since a run holds
+  # one macOS runner, and the precompiled job builds every other platform's,
+  # so no platform is built twice, and the gems of each go into the release
+  # by the name the package job reads. Only the precompiled job keeps
+  # Cargo's output between runs.
   def test_each_platform_s_precompiled_gems_are_built_in_one_job
     gate_platforms = @jobs.fetch("gate").dig("strategy", "matrix", "include").filter_map { |entry| entry["precompiled"] }
     job_platforms = @jobs.fetch("precompiled").dig("strategy", "matrix", "include").map { |entry| entry.fetch("platform") }
 
-    refute_empty gate_platforms
-    assert_empty gate_platforms & job_platforms
+    assert_equal %w[arm64-darwin], gate_platforms
+    assert_equal %w[aarch64-linux-gnu aarch64-mingw-ucrt x64-mingw-ucrt x86_64-linux-gnu], job_platforms.sort
+    assert_empty(@jobs.fetch("gate").fetch("steps").select { |step| step.dig("with", "path") == "tmp/cargo-target" })
     assert_equal gate_platforms.uniq, gate_platforms
     assert_equal ["precompiled-${{ matrix.precompiled }}"], @jobs.fetch("gate").fetch("steps").filter_map { |step| step.dig("with", "name") }
     assert_equal %w[choose_gems gate options precompiled], @jobs.fetch("package").fetch("needs").sort
   end
 
-  # The Linux build runs a container, so the gate job that builds Linux
-  # gems names the image by digest, and the build step passes it on.
-  def test_the_gate_job_that_builds_linux_gems_names_the_image_by_digest
-    gate = @jobs.fetch("gate")
-    entry = gate.dig("strategy", "matrix", "include").find { |candidate| candidate["precompiled"].to_s.end_with?("-linux-gnu") }
-    step = gate.fetch("steps").find { |candidate| candidate.fetch("run", "").include?("manylinux-gem.sh") }
+  # A Linux build runs a container, so each Linux entry of the precompiled
+  # job names its image by digest, and the build step passes it on.
+  def test_each_linux_build_names_its_image_by_digest
+    job = @jobs.fetch("precompiled")
+    entries = job.dig("strategy", "matrix", "include").select { |entry| entry.fetch("platform").end_with?("-linux-gnu") }
+    step = job.fetch("steps").find { |candidate| candidate.fetch("run", "").include?("manylinux-gem.sh") }
 
-    assert_match(/@sha256:\h{64}\z/, entry.fetch("image"))
+    assert_equal %w[aarch64-linux-gnu x86_64-linux-gnu], entries.map { |entry| entry.fetch("platform") }.sort
+    entries.each { |entry| assert_match(/@sha256:\h{64}\z/, entry.fetch("image")) }
     assert_equal "${{ matrix.image }}", step.dig("env", "IMAGE")
     assert_includes step.fetch("run"), '"$IMAGE"'
   end
@@ -150,9 +154,10 @@ class TestCiRelease < Minitest::Test
 
       assert_equal 1, named.size, name
       assert_equal "env.GEMS != ''", named.first.fetch("if"), name
-      assert_equal 1, cached.size, name
-      assert_includes cached.first.fetch("if"), "matrix.cargo_cache", name
-      assert_includes cached.first.dig("with", "key"), "'tasks/platform_gem.rb'", name
+      cached.each do |step|
+        assert_includes step.fetch("if"), "matrix.cargo_cache", name
+        assert_includes step.dig("with", "key"), "'tasks/platform_gem.rb'", name
+      end
       steps.select { |step| step.fetch("uses", "").start_with?("jdx/mise-action") }.each do |step|
         assert_equal false, step.dig("with", "cache"), "#{name}: #{step['name'] || step['uses']} keeps mise's cache"
       end
@@ -210,7 +215,7 @@ class TestCiRelease < Minitest::Test
     steps = %w[gate precompiled].flat_map { |name| @jobs.fetch(name).fetch("steps") }
     builds = steps.select { |step| step.fetch("run", "").match?(/package:native|manylinux-gem\.sh/) }
 
-    assert_equal 4, builds.size
+    assert_equal 3, builds.size
     builds.each do |step|
       assert_equal 1, step.fetch("run").scan(/bundle exec rake|manylinux-gem\.sh/).size, step.fetch("name")
       refute_match(/for gem in \$GEMS; do\s*\n/, step.fetch("run"), step.fetch("name"))

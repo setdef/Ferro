@@ -374,13 +374,13 @@ Two other sources for the needed gem's precompiled gem lost:
   kind of fault, which a test finds with no build ("A gem another gem
   requires at its exact version").
 
-A platform whose runner and architecture a gate job already has builds
-in that job, after the gate, with the setup the gate did, so the run
-sets that runner up once; the gate's matrix lists such a job's platform
-under `precompiled`. The platforms no gate job runs on keep a job of
-their own. x86_64-linux-gnu builds in the Linux Ruby 4.0 job, after the
-gate and its Wayland pass, so that the mise tools the build puts first on
-`PATH` change nothing the gate used.
+Each platform builds in a job of its own, the precompiled job's, but
+arm64-darwin, which the macOS job builds after its checks, since a run
+holds one macOS runner ([`gate.md`](gate.md), "The macOS job"). A build
+inside a Linux or Windows gate job would set its runner up once, but it
+would share that job's 60 minutes with a part of the gate, and the
+builds of the 26 gems ferro-url needs outgrow what a part leaves
+([`gate.md`](gate.md), "The precompiled builds").
 
 The precompiled extension does not depend on which macOS image builds
 it: its minimum macOS is Rust's default for the target, 11.0 on arm64,

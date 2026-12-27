@@ -555,8 +555,7 @@ repository's checks or one gem, and fails when a gem added gives a
 system's parts more. That system then takes one more part: one more
 index in `part` that its excludes leave, and its `parts` one higher.
 Linux stays at 12 units, though its gate step would have room for more,
-since its Ruby 4.0 job runs the Wayland pass and the x86_64-linux-gnu
-build in the same 60 minutes.
+since its Ruby 4.0 jobs run the Wayland pass in the same 60 minutes.
 
 `GatePart` deals the work out as `OptionSetCheck.part` deals out option
 sets, every COUNT-th unit from the INDEX-th, over the repository's checks
@@ -574,8 +573,7 @@ twice but the tooling's tests, each part its shard
 (`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`), so a
 new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml` doesn't
 need a list of gems. The Wayland pass on Linux runs the tests of the
-gems of its part that the run tests (`tasks/gate_part.rb`), and each
-precompiled build runs in the last part of its system and Ruby.
+gems of its part that the run tests (`tasks/gate_part.rb`).
 
 A part runs each check's per-gem form, as the hook does for a selection,
 where the whole gate runs one RBS validation and one Steep for every
@@ -593,9 +591,7 @@ Each part keeps a separate cache of Cargo's output, since it compiles
 the gems it takes ("The Actions caches"). The matrix gives every system
 five indexes and excludes those past its count. GitHub adds the keys of
 an include entry with only an `os` to each of that system's jobs, which
-gives each its `parts`, and those of an entry with an index too to that
-one job, which gives it a precompiled build (actions/runner,
-`MatrixBuilder.cs`).
+gives each its `parts` (actions/runner, `MatrixBuilder.cs`).
 
 Five other layouts lost:
 
@@ -675,9 +671,10 @@ gems, 16.0 minutes to compile, 26.9 to test, 4.9 for Clippy and rustfmt,
 and 5.1 for the packaging checks, about 1.56 minutes a gem, and an
 option set took up to 4.3 ("Option sets in CI"). A run that checks every
 gem takes about 64 minutes there, so the step's limit is 120 minutes,
-room for a runner 1.7 times slower, and the job's 140 adds the
-arm64-darwin build's 6.9. `test/tasks/test_ci_gate_parts.rb` fails when
-a gem or set added leaves less. The limit then rises, or the job's work
+room for a runner 1.7 times slower, and the job's 150 adds the
+arm64-darwin build's ("The precompiled builds").
+`test/tasks/test_ci_gate_parts.rb` fails when a gem or set added leaves
+less. The limit then rises, or the job's work
 is cut, since a second macOS job is what the rule forbids. Such a run
 takes about an hour of wall-clock, longer than the parts on Linux and
 Windows.
@@ -708,6 +705,42 @@ Other layouts lost:
 - **The checks beside each other in the job, as the hook runs them.**
   Tests slowed by work beside them passed the watchdog's limit on CI's
   runners (#333, #335).
+
+## The precompiled builds
+
+CI builds the precompiled gems of each gem `ci.yml`'s `choose_gems` job
+lists ([`repository.md`](repository.md), "Precompiled gems"). The macOS
+job builds arm64-darwin's after its checks, since a run holds one macOS
+runner ("The macOS job"), and the precompiled job builds each other
+platform's in a job of its own, so no Linux or Windows part shares its 60
+minutes with a build. A change that every listed gem's build reads, such
+as one to ferro-std, builds every listed gem on every platform, so each
+build has room for all of them on a runner 1.7 times slower.
+
+The minutes a build takes for each gem come from runs of each platform's
+build. In the scheduled run
+[51971088805](https://github.com/setdef/Ferro/actions/runs/51971088805),
+the six gems listed then, ferro-std, ferro-rb_sys, ferro-url,
+ferro-usage_lib, ferro-kdl, and ferro-dirs, took 7.8 minutes to build on
+x86_64-linux-gnu, 4.7 on aarch64-linux-gnu, 5.1 on x64-mingw-ucrt, and
+about 3.8 on aarch64-mingw-ucrt, the last two with their Cargo caches
+hit, and 6.9 on arm64-darwin in an earlier run. Building those six and
+then all 26 gems listed since #528, each from an empty Cargo folder on
+one build machine of the system, took 131 and 384 s on Linux x86_64, 345
+and 583 s on macOS arm64, and 321 and 1,055 s on Windows x64. Each CI
+figure, scaled by its system's ratio and divided by 26, gives about 0.88
+minutes a gem on x86_64-linux-gnu, 0.53 on aarch64-linux-gnu, 0.65 on
+x64-mingw-ucrt, 0.48 on aarch64-mingw-ucrt, and 0.45 on arm64-darwin.
+The estimate runs high, since CI's six-gem builds predate the Cargo
+folder that the gems of a build share.
+
+`test/tasks/test_ci_gate_parts.rb` holds those figures, with a few
+minutes of each job's setup, and fails when the listed gems, at 1.7
+times those figures, leave a build less room than its job has: the
+precompiled job's limit, or what the macOS job's 150 minutes leave after
+its checks' 120. A gem added past the room raises the limit. The x64
+Windows figure is that of a build whose Cargo cache hit; a run that
+changes a lockfile misses it and compiles every crate.
 
 ## The Actions caches
 

@@ -28,6 +28,17 @@ class TestCiGateParts < Minitest::Test
   # (setdef/Ferro#490).
   SLOWER = 1.7
 
+  # Each platform's precompiled build at the speed of the runs gate.md's
+  # "The precompiled builds" estimates from: minutes for each gem the
+  # choose_gems job lists, and minutes for the job's setup before the build.
+  PRECOMPILED_MINUTES = {
+    "x86_64-linux-gnu" => { gem: 0.88, setup: 2.0 },
+    "aarch64-linux-gnu" => { gem: 0.53, setup: 2.0 },
+    "x64-mingw-ucrt" => { gem: 0.65, setup: 5.0 },
+    "aarch64-mingw-ucrt" => { gem: 0.48, setup: 5.0 },
+    "arm64-darwin" => { gem: 0.45, setup: 3.0 },
+  }.freeze
+
   def setup
     @gate = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "gate")
     @all = combinations(@gate.dig("strategy", "matrix"))
@@ -55,10 +66,10 @@ class TestCiGateParts < Minitest::Test
     end
   end
 
-  def test_each_precompiled_platform_builds_in_one_job
-    platforms = @all.filter_map { |job| job["precompiled"] }
-
-    assert_equal %w[arm64-darwin x64-mingw-ucrt x86_64-linux-gnu], platforms.sort
+  # Only the macOS job builds precompiled gems, after its checks, so no
+  # Linux or Windows part shares its 60 minutes with a build.
+  def test_only_the_macos_job_builds_precompiled_gems
+    assert_equal [["macos-latest", "arm64-darwin"]], @all.filter_map { |job| [job["os"], job["precompiled"]] if job["precompiled"] }
   end
 
   # The part reaches the rake task through the same argument on every
@@ -137,7 +148,33 @@ class TestCiGateParts < Minitest::Test
     assert_operator minutes * SLOWER, :<=, step.fetch("timeout-minutes"),
       "the macOS job's #{FERRO_GEMS.size} gems and #{sets} option sets take #{minutes.round(1)} minutes " \
         "(docs/contributors/design/gate.md, \"The macOS job\")"
-    assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 140"
+    assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 150"
+  end
+
+  # Every gem the choose_gems job lists builds on every platform when what
+  # changed reaches them all, as a change to ferro-std does, so each
+  # platform's build has room for all of them on a slow runner: in the
+  # precompiled job, the job's limit; in the macOS job, what its limit
+  # leaves after the step of its checks (gate.md, "The precompiled builds").
+  def test_each_precompiled_build_has_room_for_every_listed_gem_on_a_slow_runner
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    listed = workflow.dig("jobs", "choose_gems", "steps").filter_map { |step| step["run"] }.join[/for gem in ([^;]+); do/, 1].split
+    job = workflow.dig("jobs", "precompiled")
+    long, short = job.fetch("timeout-minutes").match(/&& (\d+) \|\| (\d+)/).captures.map(&:to_i)
+    rooms = job.dig("strategy", "matrix", "include").to_h do |entry|
+      [entry.fetch("platform"), (entry.fetch("runner") == "windows-11-arm") ? long : short]
+    end
+    step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
+    rooms["arm64-darwin"] = @gate.fetch("timeout-minutes")[/macos-latest' && (\d+)/, 1].to_i - step.fetch("timeout-minutes")
+
+    assert_equal PRECOMPILED_MINUTES.keys.sort, rooms.keys.sort
+    PRECOMPILED_MINUTES.each do |platform, minutes|
+      needed = ((minutes.fetch(:gem) * listed.size) + minutes.fetch(:setup)) * SLOWER
+
+      assert_operator needed, :<=, rooms.fetch(platform),
+        "#{platform}'s build of #{listed.size} gems takes #{needed.round(1)} minutes on a slow runner " \
+          "(docs/contributors/design/gate.md, \"The precompiled builds\")"
+    end
   end
 
   # The jobs a matrix makes: those of its include entries alone where it
