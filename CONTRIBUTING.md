@@ -16,11 +16,7 @@ Ferro binds each crate once, faithfully and reusably. Its names, errors, and beh
 
 ## What the project is
 
-Ferro is a repository of Ruby gems, each binding one Rust crate one-to-one. For example, `ferro-arboard` binds arboard, and `ferro-url` binds url. Each gem lives in `gems/<name>/` with a gemspec, Cargo workspace, tests, changelog, and version of its own. The Rust in each gem, built on rb-sys and magnus, is a thin native layer; the public API is Ruby, documented with RDoc and typed with RBS.
-
-Cutter publishes every release of a gem, before 1.0.0 too, to RubyGems.org, precompiled gems included. It makes the release when a `trunk` run passes, and then pushes the release's gem files, for each gem that the maintainer has set up with `cutter connect rubygems` after its first release. From RubyGems.org, `gem install ferro-<crate_name>`, or `gem "ferro-<crate_name>"` in a Gemfile, installs the gem and each gem it requires, precompiled where there is one for your system.
-
-A gem reaches 1.0.0, which the maintainer releases, when:
+Ferro is a repository of Ruby gems, each binding one Rust crate one-to-one. For example, `ferro-arboard` binds arboard, and `ferro-url` binds url. Each gem lives in `gems/<name>/` with a gemspec, Cargo workspace, tests, changelog, and version of its own. The Rust in each gem, built on rb-sys and magnus, is a thin native layer; the public API is Ruby, documented with RDoc and typed with RBS. A gem reaches 1.0.0 and gets published to RubyGems.org by the maintainer when:
 - Every public item of its crate's latest release is bound, translated, or deferred & documented for being impossible
 - An audit against the crate's source finds nothing left that Ruby could match
 - The maintainer approves.
