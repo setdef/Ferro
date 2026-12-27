@@ -453,24 +453,21 @@ class TestValues < Minitest::Test
 
   # A hint's fields are made before the symbol and the array that hold
   # them, and each allocation can collect. Held in a Vec on Rust's heap,
-  # which the collector does not scan, a String was freed before the array
-  # read it; GC.stress collects at every allocation, so the child crashes
-  # without them on the stack.
+  # which the collector does not scan, a String is freed before the array
+  # reads it. GC.stress collects at every allocation, so one call with a
+  # String too long to be stored in its object's slot crashes a child that
+  # doesn't keep the fields on the stack. Each collection is a full one, so
+  # GC.stress stays on for that call alone.
   def test_a_hint_keeps_its_fields_through_a_collection
-    skip "Quarantined as flaky: under the pre-push gate's load on Ruby 4.0, the child, " \
-      "which makes 200 calls with GC.stress on, ran past its #{CHILD_LIMIT} s limit and was killed."
-
-    (hints,) = in_child(<<~RUBY)
-      hint = Ferro::NotifyRust::Hint
+    (debug,) = in_child(<<~RUBY)
+      category = "email" * 40
       GC.stress = true
-      hints = 100.times.map do
-        [hint.from_key_val("category", "email"), hint.from_key_val("resident", "true")]
-      end
+      hint = Ferro::NotifyRust::Hint.from_key_val("category", category)
       GC.stress = false
-      hints.map { |pair| pair.map(&:debug) }.uniq
+      hint.debug
     RUBY
 
-    assert_equal [[NotifyRust::Hint::Category.new("email").debug, NotifyRust::Hint::Resident.new(true).debug]], hints
+    assert_equal NotifyRust::Hint::Category.new("email" * 40).debug, debug
   end
 
   private def assert_a_copy_is_the_value(value)
