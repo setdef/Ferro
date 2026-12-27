@@ -18,7 +18,7 @@ require "ferro/unicode_ident"
 require "ferro/proc_macro2"
 require "ferro/libc"
 require_relative "time/version"
-require_relative "../../ext/ferro_time/features"
+require_relative "time/internal/features"
 
 module Ferro
   module Time

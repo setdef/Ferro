@@ -20,8 +20,6 @@ class TestLinking < Minitest::Test
   # library beside the extension where +without_dylib+, and its lib folder.
   private def lib_copy(into, without_dylib:)
     FileUtils.cp_r(File.join(ROOT, "lib"), into)
-    FileUtils.mkdir_p(File.join(into, "ext", "ferro_time"))
-    FileUtils.cp(File.join(ROOT, "ext", "ferro_time", "features.rb"), File.join(into, "ext", "ferro_time"))
     FileUtils.rm(File.join(into, "lib", "ferro", "time", TimeSuite.dylib)) if without_dylib
     File.join(into, "lib")
   end

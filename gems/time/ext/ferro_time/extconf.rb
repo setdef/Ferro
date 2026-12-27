@@ -10,7 +10,7 @@ require "rb_sys/mkmf"
 require "digest"
 require "tmpdir"
 require "yaml"
-require_relative "features"
+require_relative "../../lib/ferro/time/internal/features"
 
 # The extension and time's shared library run on the shared library of std
 # that ferro-std carries, so they build with ferro-std's toolchain. Both
@@ -166,7 +166,7 @@ File.open("Makefile", "a") do |makefile|
     all: ferro-time-dylib
     install: install-ferro-time-dylib
   MAKE
-  record = FerroTimeFeatures.new(features)
+  record = Ferro::Time.const_get(:Features).new(features)
   record.write(Dir.pwd)
   makefile.puts record.makefile_rules
 end

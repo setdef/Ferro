@@ -1425,7 +1425,7 @@ FERRO_GEMS = [
       # where a gem that uses time's library reads them; the fast check's
       # unpacked gem has had no build.
       if (installed = Gem.loaded_specs["ferro-time"])
-        recorded = FerroTimeFeatures.installed(installed.full_gem_path).names
+        recorded = t.const_get(:Features).installed(installed.full_gem_path).names
         abort "recorded \#{recorded}, not \#{features}" unless recorded == features
       end
       last = features.empty? ? 9999 : 999_999

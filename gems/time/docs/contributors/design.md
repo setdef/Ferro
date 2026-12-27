@@ -382,16 +382,19 @@ crate is the answer key.
 The library is built with the installer's choice, and a gem that uses the
 library has to build time the same way: Cargo hashes a crate's features
 into the names of its symbols, so an extension built with the other choice
-would import names the library may not export. So `ext/ferro_time/features.rb`
-records what `extconf.rb` built, and `make` installs the record beside the
-extension, where it stays with the build it describes, in the folder
-RubyGems installs extensions to or in a checkout's `lib/`. A gem that uses
-the library reads it in its `extconf.rb`, hands each feature to Cargo as
-`ferro_time_dylib/<feature>`, records them beside its extension, and, as it
-is required, compares that record with `Ferro::Time::FEATURES`. Where
-ferro-time has since been installed with the other choice, the gem raises
-`LoadError`, naming ferro-time's choice and saying to install the gem
-again, before the loader is asked for its extension.
+would import names the library may not export. So `Ferro::Time::Features`
+(`lib/ferro/time/internal/features.rb`) records what `extconf.rb` built, and `make`
+installs the record beside the extension, where it stays with the build it
+describes, in the folder RubyGems installs extensions to or in a checkout's
+`lib/`. A gem that uses the library reads it in its `extconf.rb`, hands each
+feature to Cargo as `ferro_time_dylib/<feature>`, records them beside its
+extension, and, as it is required, compares that record with
+`Ferro::Time::FEATURES`. Where ferro-time has since been installed with the
+other choice, the gem raises `LoadError`, naming ferro-time's choice and
+saying to install the gem again, before the loader is asked for its
+extension. `Features` is a private constant of `Ferro::Time`, outside
+ferro-time's public API, so such a gem reaches it with
+`Ferro::Time.const_get(:Features)`.
 
 Two other places for the record lost. The library crate's folder, which a
 dependent copies, would carry the record with no code to read it, but it is

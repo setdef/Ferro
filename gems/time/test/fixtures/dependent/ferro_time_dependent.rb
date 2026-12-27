@@ -10,5 +10,5 @@
 # ferro-time"): test/test_sharing.rb puts this file beside the extension it
 # built, with the record of what it built it with.
 require "ferro/time"
-FerroTimeFeatures.read(__dir__).check!("ferro-time_dependent", Ferro::Time::FEATURES)
+Ferro::Time.const_get(:Features).read(__dir__).check!("ferro-time_dependent", Ferro::Time::FEATURES)
 require_relative "dependent"

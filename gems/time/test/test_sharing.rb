@@ -26,6 +26,8 @@ class TestSharing < Minitest::Test
 
   FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
+  Features = Ferro::Time.const_get(:Features)
+
   # The library crates a gem that uses ferro-time writes into its folder, as
   # its extconf.rb writes them, each from the gem that carries it: the
   # crate's folder there, and the folder it goes to. Every gem ferro-time
@@ -61,7 +63,7 @@ class TestSharing < Minitest::Test
     LIBRARY_CRATES.each do |source, folder|
       FerroRbSysLibraryCrate.new(source:, folder:).write(workspace)
     end
-    features = FerroTimeFeatures.installed(ROOT)
+    features = Features.installed(ROOT)
     toolchain = FerroStdToolchain.of
     env = UNBUNDLED.merge("RUSTFLAGS" => "-C prefer-dynamic", "RUBY" => RbConfig.ruby)
     output, status = Open3.capture2e(env, *cargo_command(toolchain, features, workspace, dir))
@@ -156,12 +158,12 @@ class TestSharing < Minitest::Test
   end
 
   def test_ferro_time_records_the_features_it_was_built_with
-    assert_equal Ferro::Time::FEATURES, FerroTimeFeatures.installed(ROOT).names
+    assert_equal Ferro::Time::FEATURES, Features.installed(ROOT).names
   end
 
   def test_a_ferro_time_with_no_record_is_to_be_installed_again
     Dir.mktmpdir("ferro-time-unrecorded") do |dir|
-      error = assert_raises(FerroTimeFeatures::Missing) { FerroTimeFeatures.installed(dir) }
+      error = assert_raises(Features::Missing) { Features.installed(dir) }
 
       assert_includes error.message, "install ferro-time again"
     end
@@ -176,7 +178,7 @@ class TestSharing < Minitest::Test
     choice = Ferro::Time::FEATURES.empty? ? "without features" : "with large-dates"
     Dir.mktmpdir("ferro-time-stale") do |folder|
       FileUtils.cp(loader, folder)
-      FerroTimeFeatures.new(other).write(folder)
+      Features.new(other).write(folder)
       _, errors, status = load_in_child(loader(folder), script: "")
 
       refute_predicate status, :success?

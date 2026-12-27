@@ -25,7 +25,10 @@ class TestExtconf < Minitest::Test
   private def configure(dir)
     ext = File.join(dir, "time", "ext", "ferro_time")
     FileUtils.mkdir_p(ext)
-    %w[extconf.rb features.rb needs.yml].each { |file| FileUtils.cp(File.join(ROOT, "ext", "ferro_time", file), ext) }
+    %w[extconf.rb needs.yml].each { |file| FileUtils.cp(File.join(ROOT, "ext", "ferro_time", file), ext) }
+    internal = File.join(dir, "time", "lib", "ferro", "time", "internal")
+    FileUtils.mkdir_p(internal)
+    FileUtils.cp(File.join(ROOT, "lib", "ferro", "time", "internal", "features.rb"), internal)
     # The gems rb_sys's mkmf needs are where the bundle put rb_sys, and no
     # Ferro gem is installed there or in the empty GEM_HOME.
     gems = { "GEM_HOME" => File.join(dir, "home"), "GEM_PATH" => Gem.loaded_specs.fetch("rb_sys").base_dir }
