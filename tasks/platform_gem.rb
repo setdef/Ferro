@@ -519,13 +519,19 @@ class PlatformGem
   end
 
   # The text of +license+ in +package+: its license_file, or a LICENSE file
-  # beside its manifest.
+  # beside its manifest. A file named for the license's short name, the
+  # identifier up to its first hyphen in capitals, is the one Rust's API
+  # guidelines name for each text of a dual-licensed crate (C-PERMISSIVE):
+  # LICENSE-APACHE for Apache-2.0 and LICENSE-MIT for MIT.
   def self.license_text(package, license)
     dir = File.dirname(package["manifest_path"])
+    short = "LICENSE-#{license.split('-').first.upcase}"
     candidates = [
       package["license_file"],
       "LICENSE-#{license}",
       "LICENSE-#{license}.txt",
+      short,
+      "#{short}.txt",
       "LICENSE",
       "LICENSE.txt",
       "LICENSE.md",

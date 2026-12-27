@@ -1428,6 +1428,18 @@ class TestPlatformGem < Minitest::Test
     assert_match "has no license file for Unicode-3.0", error.message
   end
 
+  # Rust's API guidelines name a dual-licensed crate's texts LICENSE-APACHE
+  # and LICENSE-MIT (C-PERMISSIVE), as utf8_iter 1.1.0 ships them, with no
+  # plain LICENSE beside them.
+  def test_a_license_text_comes_from_the_file_named_for_the_license_s_short_name
+    write("a/LICENSE-APACHE", "Apache License\nVersion 2.0, January 2004\n")
+    write("a/LICENSE-MIT", "MIT License\n")
+    package = metadata["packages"].find { |candidate| candidate["name"] == "a" }
+
+    assert_equal "Apache License\nVersion 2.0, January 2004\n", PlatformGem.license_text(package, "Apache-2.0")
+    assert_equal "MIT License\n", PlatformGem.license_text(package, "MIT")
+  end
+
   def test_the_install_path_holds_no_rust_toolchain
     with_rust = File.join(@root, "rust")
     without = File.join(@root, "plain")
