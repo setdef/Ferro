@@ -19,8 +19,14 @@ class TestFallbacks < Minitest::Test
   # The functions rb-sys's compiled.c defines: each name that starts a
   # line, or follows the return type on it, before its parameters.
   def self.defined_in_compiled_c
+    version, errors, status = Open3.capture3("rustc", "-vV", chdir: ROOT)
+    raise "rustc -vV: #{errors}" unless status.success?
+
+    # Cargo downloads only the crates a build compiles, so offline, its
+    # metadata fails on a crate only another platform builds, unless it is
+    # narrowed to this one.
     output, errors, status = Open3.capture3("cargo", "metadata", "--format-version", "1", "--offline", "--locked",
-      chdir: ROOT)
+      "--filter-platform", version[/^host: (\S+)$/, 1], chdir: ROOT)
     raise "cargo metadata: #{errors}" unless status.success?
 
     manifest = JSON.parse(output).fetch("packages").find { |package| package.fetch("name") == "rb-sys" }.fetch("manifest_path")
