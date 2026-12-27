@@ -17,6 +17,13 @@
 use std::path::{Path, PathBuf};
 
 use ferro_dirs_core::{capture, Raised};
+// dirs-sys calls the C library through libc, which comes from
+// ferro-libc's library. rustc takes a crate from its shared library only
+// where the code refers to the library's crate, and would otherwise build
+// it into the extension.
+use ferro_libc_dylib as _;
+use ferro_magnus_dylib::magnus;
+use ferro_rb_sys_dylib::rb_sys;
 #[cfg(all(windows, feature = "test-hooks"))]
 use magnus::RArray;
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};

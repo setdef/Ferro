@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC-BY-4.0
 ferro-libc binds libc, the crate that declares the functions and types of
 each system's C library, so that Ferro holds the crate once
 ([ADR 008](../../../../docs/contributors/adr/008.md), #565). time, num_threads
-below it, and crates in other gems' programs use it. This document holds what
+below it, dirs-sys below dirs, and crates in other gems' programs use it. This document holds what
 spans its files: why a crate with no compiled code is a shared library, when a
 system loads it, which features it is built with, and what another gem's build
 has to match to use it. Citations are to libc 0.2.192, rustc 1.100.1, and

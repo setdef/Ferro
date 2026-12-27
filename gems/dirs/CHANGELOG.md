@@ -14,11 +14,13 @@ own API. Releases are tagged `ferro-dirs/vX.Y.Z`.
 
 ### Added
 
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists every crate in its extension with its license and copyright notices, among them option-ext 0.2.0, which is under the MPL-2.0. Other Rubies and systems install the source gem, as before.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists every crate in its extension with its license and copyright notices, among them option-ext 0.2.0, which is under the MPL-2.0. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows. Other Rubies and systems install from source.
 
 ### Changed
 
-- Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
+- **Breaking:** Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, and ferro-libc 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses: Rust's standard library, rb-sys, bytes, magnus, and libc. So installing with Bundler takes one `git` block that lists ferro-dirs and these five gems, as the README shows.
+- **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.88 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+- Installing the gem with Bundler from its git repository needs `submodules: true`, as the README's Gemfile lines show, since Bundler builds ferro-magnus against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
 ## [0.1.0] - 2026-12-11
 

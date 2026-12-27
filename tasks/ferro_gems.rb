@@ -1605,10 +1605,11 @@ FERRO_GEMS = [
     record_number: 31,
     crate: "ext/ferro_dirs",
     extension: "lib/ferro/dirs/ferro_dirs",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Dirs",
     platform_sigs: {},
     platform_probe: %(require "ferro/dirs"; print "any"),
+    needs: %w[std rb_sys bytes magnus libc],
     test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/dirs"

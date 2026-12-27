@@ -15,12 +15,35 @@ in dirs 7.0.0, or in dirs-sys 0.5.0 where they start with `sys:`.
 
 ## The crates
 
-`ext/ferro_dirs` is the extension Ruby loads, and `ext/ferro_dirs_core`
-holds the Rust that calls nothing in Ruby: catching a panic and deciding
-what it raises. An extension that links magnus's shared library can't
-build a Rust test binary, since that library leaves Ruby's C API for the
-process to supply (#554), so the code whose tests are Rust tests, those
-that drive dirs's panics among them, is a crate with no magnus.
+`ext/ferro_dirs` is the extension Ruby loads, a `cdylib` with dirs
+compiled into it. No other Ferro gem's program contains dirs, dirs-sys, or
+option-ext, and no Rubyist reaches a type of theirs, so the gem has no
+shared library ([ADR 008](../../../../docs/contributors/adr/008.md)); a
+second gem that uses dirs would be the reason to add one.
+
+The extension runs on the shared libraries of the crates it shares with
+other gems: `std`, rb-sys, magnus with bytes below it, and libc, which
+dirs-sys calls on Linux and macOS. ferro-dirs requires libc's gem on
+Windows too, where dirs-sys doesn't use libc, since a source gem has one
+list of dependencies for every system. It builds as each of those gems'
+design documents lists for a gem that uses it, ferro-magnus's
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus") and ferro-libc's
+([`gems/libc/docs/contributors/design.md`](../../../libc/docs/contributors/design.md),
+"A gem that uses ferro-libc") among them. rustc records libc's library in
+the extension on macOS alone, since the library holds no code.
+
+windows-sys and windows-link, which dirs-sys uses on Windows, stay in the
+extension. Other gems' programs contain other versions of both, which
+Cargo builds as other crates. dirs-sys also uses thiserror, through
+redox_users, on Redox alone.
+
+`ext/ferro_dirs_core` holds the Rust that calls nothing in Ruby: catching
+a panic and deciding what it raises. An extension that links magnus's
+shared library can't build a Rust test binary, since that library leaves
+Ruby's C API for the process to supply (#554), so the code whose tests are
+Rust tests, those that drive dirs's panics among them, is a crate with no
+magnus.
 
 ## The GVL
 
@@ -141,12 +164,12 @@ The smoke script of the package check fails the package when
 
 ## Dependencies
 
-The extension depends on dirs `=7.0.0`; magnus 0.9.4, with no features,
-since the gem converts a Ruby value into Rust only in a test hook; and rb-sys 0.9.130, for
-`rb_ext_ractor_safe`, which magnus does not wrap. dirs depends on
-dirs-sys 0.5.0, and dirs-sys on option-ext 0.2.0, whose license is
-MPL-2.0, on libc on Unix, and on windows-sys on Windows. Cargo resolves
-dirs-sys's `windows-sys = ">= 0.59.0"` to 0.101.0.
+The extension depends on dirs `=7.0.0`, and on the library crates of
+ferro-magnus, ferro-rb_sys, and ferro-libc: magnus 0.9.4, rb-sys 0.9.130,
+for `rb_ext_ractor_safe`, which magnus does not wrap, and libc 0.2.192.
+dirs depends on dirs-sys 0.5.0, and dirs-sys on option-ext 0.2.0, whose
+license is MPL-2.0, on libc on Unix, and on windows-sys on Windows. Cargo
+resolves dirs-sys's `windows-sys = ">= 0.59.0"` to 0.101.0.
 
 ### Cargo features
 

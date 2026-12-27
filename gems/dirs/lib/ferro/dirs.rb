@@ -5,6 +5,15 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
+# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
+# and libc that ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and
+# ferro-libc put in the process; macOS records in it the library of libc,
+# though it imports nothing from it.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
+require "ferro/libc"
 require_relative "dirs/version"
 require "ferro/dirs/ferro_dirs"
 

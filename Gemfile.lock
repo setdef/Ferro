@@ -16,6 +16,11 @@ PATH
   remote: gems/dirs
   specs:
     ferro-dirs (0.1.1)
+      ferro-bytes (= 0.1.0)
+      ferro-libc (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH

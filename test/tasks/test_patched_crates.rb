@@ -33,11 +33,11 @@ class TestPatchedCrates < Minitest::Test
   DIFF
 
   # A gem's manifest that takes demo, patched, from the folder the writer
-  # writes for ferro-dirs.
+  # writes for ferro-arboard.
   MANIFEST = <<~TOML
-    # vendor/patched_crates.rb writes vendor/demo_dirs.
+    # vendor/patched_crates.rb writes vendor/demo_arboard.
     [patch.crates-io]
-    demo = { path = "vendor/demo_dirs" }
+    demo = { path = "vendor/demo_arboard" }
   TOML
 
   # The fixture's superproject, made once for every test, which each test
@@ -62,8 +62,8 @@ class TestPatchedCrates < Minitest::Test
       git(tmp, "init", "--quiet", root)
       git(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", upstream, "vendor/demo")
       write(root, "vendor/demo.patch", PATCH)
-      # ferro-dirs's manifest lists the folder it takes demo from.
-      write(root, "gems/dirs/Cargo.toml", MANIFEST)
+      # ferro-arboard's manifest lists the folder it takes demo from.
+      write(root, "gems/arboard/Cargo.toml", MANIFEST)
       # As the repository's .gitattributes keeps its patches, so a Windows
       # checkout with core.autocrlf true, such as a linked worktree's, gets
       # the patch as committed.
@@ -95,7 +95,7 @@ class TestPatchedCrates < Minitest::Test
     @root = File.join(@tmp, "super")
     FileUtils.cp_r(File.join(self.class.template, "super"), @root)
     @submodule = File.join(@root, "vendor", "demo")
-    @gem = File.join(@root, "gems", "dirs")
+    @gem = File.join(@root, "gems", "arboard")
     FileUtils.mkdir_p(@gem)
   end
 
@@ -106,7 +106,7 @@ class TestPatchedCrates < Minitest::Test
   def test_writes_the_crate_at_its_commit_with_the_patch_applied_into_a_folder_named_for_the_gem
     written = PatchedCrates.new(root: @root).write(@gem)
 
-    folder = File.join(@gem, "vendor", "demo_dirs")
+    folder = File.join(@gem, "vendor", "demo_arboard")
     assert_equal [folder], written
     assert_equal "one\ndeux\n", File.binread(File.join(folder, "notes.txt"))
     assert_equal "pub fn demo() {}\n", File.binread(File.join(folder, "src", "lib.rs"))
@@ -120,7 +120,7 @@ class TestPatchedCrates < Minitest::Test
   def test_writes_a_symlink_as_the_file_it_names
     PatchedCrates.new(root: @root).write(@gem)
 
-    license = File.join(@gem, "vendor", "demo_dirs", "src", "LICENSE")
+    license = File.join(@gem, "vendor", "demo_arboard", "src", "LICENSE")
     refute File.symlink?(license)
     assert_equal "Demo's license\n", File.binread(license)
   end
@@ -137,7 +137,7 @@ class TestPatchedCrates < Minitest::Test
 
     PatchedCrates.new(root: @root).write(@gem)
 
-    assert_equal "one\ndeux\n", File.binread(File.join(@gem, "vendor", "demo_dirs", "notes.txt"))
+    assert_equal "one\ndeux\n", File.binread(File.join(@gem, "vendor", "demo_arboard", "notes.txt"))
   end
 
   def test_takes_the_commit_the_submodule_has_checked_out
@@ -146,12 +146,12 @@ class TestPatchedCrates < Minitest::Test
 
     PatchedCrates.new(root: @root).write(@gem)
 
-    assert_path_exists File.join(@gem, "vendor", "demo_dirs", "added.rs")
+    assert_path_exists File.join(@gem, "vendor", "demo_arboard", "added.rs")
   end
 
   def test_writing_again_with_nothing_changed_leaves_the_folder_as_it_is
     PatchedCrates.new(root: @root).write(@gem)
-    file = File.join(@gem, "vendor", "demo_dirs", "notes.txt")
+    file = File.join(@gem, "vendor", "demo_arboard", "notes.txt")
     File.utime(Time.at(0), Time.at(0), file)
 
     assert_empty PatchedCrates.new(root: @root).write(@gem)
@@ -164,7 +164,7 @@ class TestPatchedCrates < Minitest::Test
     commit(@submodule, "second")
 
     refute_empty PatchedCrates.new(root: @root).write(@gem)
-    refute_path_exists File.join(@gem, "vendor", "demo_dirs", "src", "lib.rs")
+    refute_path_exists File.join(@gem, "vendor", "demo_arboard", "src", "lib.rs")
   end
 
   def test_a_changed_patch_writes_the_folder_again
@@ -173,7 +173,7 @@ class TestPatchedCrates < Minitest::Test
 
     PatchedCrates.new(root: @root).write(@gem)
 
-    assert_equal "one\nzwei\n", File.binread(File.join(@gem, "vendor", "demo_dirs", "notes.txt"))
+    assert_equal "one\nzwei\n", File.binread(File.join(@gem, "vendor", "demo_arboard", "notes.txt"))
   end
 
   def test_a_patch_that_does_not_apply_fails_with_the_patch_and_the_commit
@@ -183,7 +183,7 @@ class TestPatchedCrates < Minitest::Test
     error = assert_raises(PatchedCrates::Failure) { PatchedCrates.new(root: @root).write(@gem) }
 
     assert_match(%r{\Avendor/demo\.patch does not apply to vendor/demo at #{commit}:}, error.message)
-    refute_path_exists File.join(@gem, "vendor", "demo_dirs.stamp")
+    refute_path_exists File.join(@gem, "vendor", "demo_arboard.stamp")
   end
 
   # A linked worktree, such as the pre-push hook's for Ruby 4.0, gets no
@@ -191,7 +191,7 @@ class TestPatchedCrates < Minitest::Test
   def test_a_linked_worktree_takes_the_recorded_commit_from_the_main_checkouts_copy
     worktree = File.join(@tmp, "worktree")
     git(@root, "worktree", "add", "--quiet", "--detach", worktree)
-    gem = File.join(worktree, "gems", "dirs")
+    gem = File.join(worktree, "gems", "arboard")
     FileUtils.mkdir_p(gem)
     write(@submodule, "added.rs", "pub fn added() {}\n")
     commit(@submodule, "a commit the superproject does not record")
@@ -200,8 +200,8 @@ class TestPatchedCrates < Minitest::Test
 
     assert_predicate crates, :available?
     crates.write(gem)
-    assert_equal "one\ndeux\n", File.binread(File.join(gem, "vendor", "demo_dirs", "notes.txt"))
-    refute_path_exists File.join(gem, "vendor", "demo_dirs", "added.rs")
+    assert_equal "one\ndeux\n", File.binread(File.join(gem, "vendor", "demo_arboard", "notes.txt"))
+    refute_path_exists File.join(gem, "vendor", "demo_arboard", "added.rs")
   end
 
   def test_a_clone_without_the_submodule_fails_saying_how_to_check_it_out
@@ -210,7 +210,7 @@ class TestPatchedCrates < Minitest::Test
     crates = PatchedCrates.new(root: clone)
 
     refute_predicate crates, :available?
-    error = assert_raises(PatchedCrates::Failure) { crates.write(File.join(clone, "gems", "dirs")) }
+    error = assert_raises(PatchedCrates::Failure) { crates.write(File.join(clone, "gems", "arboard")) }
     assert_equal "vendor/demo is not checked out: run git submodule update --init", error.message
   end
 
@@ -229,35 +229,35 @@ class TestPatchedCrates < Minitest::Test
     # As a checkout with core.autocrlf false leaves it; the next test takes CRLF.
     write(copy, "vendor/demo/notes.txt", "one\ntwo\n")
     write(copy, "vendor/demo/src/lib.rs", "pub fn demo() {}\n")
-    gem = File.join(copy, "gems", "dirs")
+    gem = File.join(copy, "gems", "arboard")
 
     crates = PatchedCrates.new(root: copy)
 
     assert_predicate crates, :available?
     crates.write(gem)
-    assert_equal "one\ndeux\n", File.binread(File.join(gem, "vendor", "demo_dirs", "notes.txt"))
-    assert_equal "pub fn demo() {}\n", File.binread(File.join(gem, "vendor", "demo_dirs", "src", "lib.rs"))
-    refute_path_exists File.join(gem, "vendor", "demo_dirs", ".git")
+    assert_equal "one\ndeux\n", File.binread(File.join(gem, "vendor", "demo_arboard", "notes.txt"))
+    assert_equal "pub fn demo() {}\n", File.binread(File.join(gem, "vendor", "demo_arboard", "src", "lib.rs"))
+    refute_path_exists File.join(gem, "vendor", "demo_arboard", ".git")
   end
 
   def test_a_copy_without_git_folders_takes_files_with_crlf_and_ends_added_lines_so
     copy = bundler_cache_copy
     write(copy, "vendor/demo/notes.txt", "one\r\ntwo\r\n")
-    gem = File.join(copy, "gems", "dirs")
+    gem = File.join(copy, "gems", "arboard")
 
     PatchedCrates.new(root: copy).write(gem)
 
-    assert_equal "one\r\ndeux\r\n", File.binread(File.join(gem, "vendor", "demo_dirs", "notes.txt"))
+    assert_equal "one\r\ndeux\r\n", File.binread(File.join(gem, "vendor", "demo_arboard", "notes.txt"))
   end
 
   def test_a_copy_without_git_folders_fails_where_the_patch_does_not_apply
     copy = bundler_cache_copy
     write(copy, "vendor/demo/notes.txt", "one\nthree\n")
 
-    error = assert_raises(PatchedCrates::Failure) { PatchedCrates.new(root: copy).write(File.join(copy, "gems", "dirs")) }
+    error = assert_raises(PatchedCrates::Failure) { PatchedCrates.new(root: copy).write(File.join(copy, "gems", "arboard")) }
 
     assert_equal "vendor/demo.patch does not apply to notes.txt at line 1", error.message
-    refute_path_exists File.join(copy, "gems", "dirs", "vendor", "demo_dirs")
+    refute_path_exists File.join(copy, "gems", "arboard", "vendor", "demo_arboard")
   end
 
   def test_a_patch_adds_and_deletes_files_and_shifts_later_hunks
@@ -377,13 +377,13 @@ class TestPatchedCrates < Minitest::Test
   # The block each gem's extconf.rb runs before create_rust_makefile.
   EXTCONF_BLOCK = /^# Cargo takes each crate Ferro patches.*?^end\n(?=create_rust_makefile)/m
 
-  # Runs the extconf.rb of ferro-dirs, copied to the same place under
+  # Runs the extconf.rb of ferro-arboard, copied to the same place under
   # +root+, as RubyGems runs it, in a build folder of its own, and answers
   # what it printed and whether it passed.
   private def run_extconf(root)
-    ext = File.join(root, "gems", "dirs", "ext", "ferro_dirs")
+    ext = File.join(root, "gems", "arboard", "ext", "ferro_arboard")
     FileUtils.mkdir_p(ext)
-    FileUtils.cp(File.join(ROOT, "gems", "dirs", "ext", "ferro_dirs", "extconf.rb"), ext)
+    FileUtils.cp(File.join(ROOT, "gems", "arboard", "ext", "ferro_arboard", "extconf.rb"), ext)
     build = File.join(@tmp, "build")
     FileUtils.mkdir_p(build)
     output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil }, RbConfig.ruby, File.join(ext, "extconf.rb"),
@@ -399,7 +399,7 @@ class TestPatchedCrates < Minitest::Test
     output, passed = run_extconf(@root)
 
     assert passed, output
-    assert_equal "one\ndeux\n", File.binread(File.join(@gem, "vendor", "demo_dirs", "notes.txt"))
+    assert_equal "one\ndeux\n", File.binread(File.join(@gem, "vendor", "demo_arboard", "notes.txt"))
   end
 
   def test_extconf_in_a_checkout_without_the_submodule_says_the_gemfile_line_needs_submodules
@@ -417,10 +417,10 @@ class TestPatchedCrates < Minitest::Test
   # An installed gem, as RubyGems unpacks one, has no checkout around it,
   # and builds from the folders it ships.
   def test_extconf_in_an_installed_gem_writes_nothing
-    output, passed = run_extconf(File.join(@tmp, "ferro-dirs-1.0.0"))
+    output, passed = run_extconf(File.join(@tmp, "ferro-arboard-1.0.0"))
 
     assert passed, output
-    assert_empty Dir.glob("**/demo_dirs*", base: @tmp)
+    assert_empty Dir.glob("**/demo_arboard*", base: @tmp)
   end
 
   # Each gem that takes a patched crate writes it in its extconf.rb.
@@ -457,7 +457,7 @@ class TestPatchedCrates < Minitest::Test
     assert_empty crates.folders("gems/rb_sys")
     assert_empty crates.folders("gems/zerovec")
     assert_equal ["vendor/magnus_magnus"], crates.folders("gems/magnus")
-    assert_equal ["vendor/magnus_dirs"], crates.folders("gems/dirs")
+    assert_equal ["vendor/magnus_arboard"], crates.folders("gems/arboard")
     assert_equal ["vendor/time_macros_time"], crates.folders("gems/time")
   end
 
@@ -494,7 +494,7 @@ class TestPatchedCrates < Minitest::Test
     crates = PatchedCrates.new(root: ROOT)
 
     assert_empty crates.sources("gems/rb_sys")
-    assert_equal %w[vendor/magnus vendor/magnus.patch], crates.sources("gems/dirs")
+    assert_equal %w[vendor/magnus vendor/magnus.patch], crates.sources("gems/arboard")
     assert_equal %w[vendor/time vendor/time.patch], crates.sources("gems/time")
   end
 
