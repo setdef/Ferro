@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
+require "minitest/test_task"
 require "open3"
 require_relative "gate_part"
 require_relative "macos_checks"
 require_relative "option_set_check"
+require_relative "test_command"
 require_relative "test_shard"
 
 # The gate for one gem, while you work on it: each task Impact::CHECKS
@@ -130,6 +132,24 @@ namespace :gate do
     OptionSetCheck.run_all(checks, head.strip)
   rescue Beside::Failure => e
     abort "❌ #{e.message}"
+  end
+end
+
+# The tooling's tests whose result can differ on macOS, which gate:macos
+# runs (MacosChecks::TOOLING), started as the whole suite is
+# (tasks/test.rake). They are no check of the gate's, so they are defined
+# here, with the job that runs them, and a change to MacosChecks reaches
+# no gem's tests.
+namespace :test do
+  macos_tooling_tests = Minitest::TestTask.create("tooling:macos") do |t|
+    t.test_prelude = %(require "tasks/test_watchdog")
+    t.libs = %w[test .]
+    t.test_globs = MacosChecks::TOOLING.keys
+    t.warning = true
+  end
+  Rake::Task["test:tooling:macos"].clear_actions.clear_comments
+  task "tooling:macos" do
+    sh(*TestCommand.in_memory(macos_tooling_tests, ruby: FileUtils::RUBY), verbose: macos_tooling_tests.verbose)
   end
 end
 

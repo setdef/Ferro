@@ -56,7 +56,7 @@ class MacosChecks
   # of TestCommand.in_memory, and the watchdog each test process loads. A
   # change to one can break the run whatever the tests read.
   STARTERS = %w[
-    tasks/test.rake
+    tasks/gate.rake
     tasks/test_command.rb
     tasks/memory_tmpdir.rb
     tasks/test_watchdog.rb
