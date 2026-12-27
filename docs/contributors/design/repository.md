@@ -402,6 +402,18 @@ plain `v0.11.4` tags would collide between gems.
 
 ### Releasing through Cutter
 
+Releases are held until Cutter can release Ferro's waiting gems within
+GitHub's request limit
+([setdef/Cutter#315](https://github.com/setdef/Cutter/issues/315)).
+`.config/cutter.yml` has `release-without-tag: false`, so no run on
+`trunk` tags or publishes a release, though a run still writes a version
+commit, described below (Cutter's `docs/how-to/stop-a-release.md`, and
+`docs/reference/release.md`, "Stopping a release"). A tag that someone
+pushes still releases. To lift the hold, take that line out of
+`.config/cutter.yml` and this paragraph out of this document in one
+commit. The run of that commit, or of a later one, releases what waits
+when it passes. The rest of this section describes releases with no hold.
+
 [Cutter](https://github.com/setdef/Cutter) releases each gem whose
 CHANGELOG lists something new when a run on `trunk` passes, from the
 files that run built and tested, and nobody pushes a tag. The release job

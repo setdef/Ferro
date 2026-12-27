@@ -17,6 +17,9 @@ class TestCiRelease < Minitest::Test
   # Cutter's settings, which its version and release workflows both read.
   SETTINGS = File.join(ROOT, ".config/cutter.yml")
 
+  # Where the project says whether releases are held.
+  DESIGN = File.join(ROOT, "docs/contributors/design/repository.md")
+
   def setup
     @jobs = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).fetch("jobs")
     @release = @jobs.fetch("release")
@@ -72,14 +75,22 @@ class TestCiRelease < Minitest::Test
   end
 
   # A passing run for trunk releases each gem whose CHANGELOG calls for a
-  # release, which is what Cutter does unless release-without-tag is false
-  # (Cutter's docs/reference/release.md, "Inputs"). Cutter reads the setting
-  # from the file, or takes its default when the file leaves it out, and its
-  # release workflow's own steps read the input, to choose the run's
-  # concurrency group and whether to download the release's files, so
-  # neither of them says false.
-  def test_a_passing_run_for_trunk_releases
-    assert_equal true, @settings.fetch("release-without-tag", true)
+  # release unless release-without-tag is false in the settings file
+  # (Cutter's docs/reference/release.md, "Stopping a release"). The file
+  # says false exactly while the design document says releases are held,
+  # so neither the hold nor its note can be lifted without the other.
+  def test_releases_are_held_exactly_while_the_design_document_says_so
+    section = File.read(DESIGN, encoding: Encoding::UTF_8)[/^### Releasing through Cutter$.*?(?=^##)/m]
+    held = section.split.join(" ").include?("Releases are held until")
+
+    assert_equal !held, @settings.fetch("release-without-tag", true)
+  end
+
+  # Cutter's release workflow's own steps read the input, to choose the
+  # run's concurrency group and whether to download the release's files,
+  # and only the settings file holds releases that are on their way, so the
+  # input never says false.
+  def test_the_release_job_does_not_turn_releases_off
     assert_equal true, @release.fetch("with").fetch("release-without-tag", true)
   end
 

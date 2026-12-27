@@ -3,11 +3,14 @@
 # settings file"). Cutter reads the file as Psych's safe_load does, YAML
 # 1.1, so a string that YAML 1.1 reads as another type is quoted.
 
-# Cutter's default, release-without-tag: true, is left unset, so a passing
-# run for trunk releases each gem whose CHANGELOG lists something new, with
-# no tag pushed. The release job in ci.yml leaves its input unset too,
-# which Cutter's release workflow reads for its own steps, and
-# test/tasks/test_ci_release.rb fails when either says false.
+# Releases are held until Cutter can release Ferro's waiting gems within
+# GitHub's request limit (setdef/Cutter#315): while release-without-tag is
+# false here, no run for trunk tags or publishes a release
+# (docs/contributors/design/repository.md, "Releasing through Cutter", says
+# how to lift the hold). The release job in ci.yml leaves its input unset,
+# and test/tasks/test_ci_release.rb fails when the input says false, or when
+# this key and that document disagree.
+release-without-tag: false
 
 # Each gem, by its tag prefix and CHANGELOG, with every line that states
 # its version: the lines tasks/version_files.rb rewrites. When a passing
