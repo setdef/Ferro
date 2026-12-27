@@ -20,7 +20,24 @@ class TestSharing < Minitest::Test
   # The fixture's extension, built once for the whole class into a folder
   # of its own, which is removed when the tests end.
   def self.extension
-    @extension ||= build_extension(Dir.mktmpdir("ferro-std-dependent"))
+    @extension ||= build_extension(Dir.mktmpdir("ferro-std-dependent", scratch))
+  end
+
+  # Where the fixture builds: /dev/shm, which is memory, and elsewhere the
+  # system's temporary folder. The pre-push hook's compiles saturate the
+  # disk, where Cargo's new home and target folder then wait past the test
+  # watchdog's limit (docs/contributors/design/gate.md, "Tests under the
+  # hook's load"). Some systems mount /dev/shm without permission to run
+  # what is in it, which the trial script finds out.
+  def self.scratch
+    Dir.mktmpdir("ferro-std-trial", "/dev/shm") do |trial|
+      script = File.join(trial, "trial")
+      File.write(script, "#!/bin/sh\n")
+      File.chmod(0o755, script)
+      "/dev/shm" if system(script)
+    end || Dir.tmpdir
+  rescue SystemCallError
+    Dir.tmpdir
   end
 
   # Builds the fixture with the toolchain extconf.rb builds the gem with,
