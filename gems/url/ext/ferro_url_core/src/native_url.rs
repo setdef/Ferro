@@ -446,12 +446,23 @@ mod tests {
     };
     use crate::Panic;
     use ferro_form_urlencoded_core::form::{Encodings, Operation};
-    use std::sync::Mutex;
+    use std::fs::File;
     use url::{ParseError, Position, Url};
 
-    /// Held by each test that makes a URL of 4 GiB, so that one runs at a
-    /// time and the test run holds the memory of one.
-    static FOUR_GIB: Mutex<()> = Mutex::new(());
+    /// A lock each test that makes a URL of 4 GiB holds, on a file in the
+    /// temporary folder, so that one runs at a time among every test run of
+    /// the machine's that shares that folder, such as the pre-push hook's
+    /// on each Ruby, and they hold the memory of one.
+    fn four_gib() -> File {
+        let alone = File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(std::env::temp_dir().join("ferro-url-four-gib.lock"))
+            .expect("a lock file");
+        alone.lock().expect("the lock");
+        alone
+    }
 
     #[test]
     fn the_placeholder_is_a_url_and_a_copy_replaces_it() {
@@ -712,7 +723,7 @@ mod tests {
     fn a_change_to_4_gib_panics_with_the_overflow_the_gem_raises() {
         const PAIR: usize = 16 << 20;
         const PAIRS: usize = 256;
-        let _alone = FOUR_GIB.lock();
+        let _alone = four_gib();
         let mut url = Url::parse("https://example.com/?q#top").expect("a URL");
         let name = "a".repeat(PAIR);
         let growth = Operation::AppendKeyOnly(name.clone()).growth() * PAIRS;
@@ -740,7 +751,7 @@ mod tests {
     /// the Ruby tests drive it through `set_path` and `path_segments_mut`.
     #[test]
     fn a_change_past_4_gib_with_no_panic_puts_the_url_back() {
-        let _alone = FOUR_GIB.lock();
+        let _alone = four_gib();
         let kept = "http://h/?q#frag";
         let mut url = Url::parse(kept).expect("a URL");
         let fragment = "a".repeat(u32::MAX as usize);
