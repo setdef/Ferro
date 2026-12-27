@@ -395,6 +395,17 @@ packages:
   - {path: gems/smallvec/Cargo.lock, kind: Cargo.lock, name: ferro_smallvec}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-smallvec}
   - {path: gems/smallvec/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-smallvec/v', after: '",'}
+  - {path: gems/smallvec/README.rdoc, before: 'releases/tag/ferro-smallvec/v', after: ']'}
+  - {path: gems/smallvec/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-smallvec-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'Linux on arm64, with glibc   ferro-smallvec-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'macOS on arm64               ferro-smallvec-', after: '-arm64-darwin.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'Windows on x64               ferro-smallvec-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'Windows on arm64             ferro-smallvec-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'sha256sum ferro-smallvec-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'shasum -a 256 ferro-smallvec-', after: '-arm64-darwin.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'certutil -hashfile ferro-smallvec-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/smallvec/README.rdoc, before: "runtime_dependencies' ferro-smallvec-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/smallvec/README.rdoc, before: 'gem install --local ./ferro-smallvec-', after: '-x86_64-linux-gnu.gem'}
 - prefix: ferro-stable_deref_trait/
   changelog: gems/stable_deref_trait/CHANGELOG.md
   version-files:

@@ -862,7 +862,7 @@ jobs:
             released="$released ${gem#ferro-}"
           done
           gems=
-          for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs; do
+          for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc smallvec litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs; do
             case " $BUILT $released " in
               *" $gem "*) gems="${gems:+$gems }$gem" ;;
             esac
