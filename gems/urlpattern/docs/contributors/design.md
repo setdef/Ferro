@@ -91,6 +91,19 @@ to the crates that link the library; the methods Ruby calls stay in the
 extension. `caller.rs` is in the library whole, since `Native::Call` and
 `Native::CallerPattern` hold what its `Held` does.
 
+## A Url crosses as itself
+
+ferro-url's library holds url and `NativeUrl`, the wrapped value of a
+`Ferro::Url::Url` ([ADR 010](../../../../docs/contributors/adr/010.md)), so
+the extension takes the `NativeUrl` a Ruby `Url` holds and copies its `Url`
+under the lock ferro-url changes it under, and answers a `Url` as a new
+`NativeUrl`. Ruby's half reaches the `NativeUrl`, and puts one into a new
+`Url`, by two methods ferro-url keeps private (`Arguments.native_url` and
+`url_of`). That is safe only because the gem requires ferro-url at one exact
+version. The text of a URL would cross too, since url parses it back, but it
+would be a second parse, and no crate's value crosses between gems as text
+(#470).
+
 ## Where the library is found
 
 - Linux: the library's soname is its file name, which `build.rs` gives it,
@@ -130,7 +143,7 @@ what its design document lists. For urlpattern it:
 | `UrlPatternComponentResult#groups`, a `HashMap` | a `Hash` of the keys the crate's `groups` holds, in the order of the component's `group_name_list` | Rust's `HashMap` has no order, and the pattern's names are the order a reader expects. The crate zips the names with the captures, so a name past the last capture, which a pattern made with `with` can have, is not a key (`src/component.rs:79-91`) |
 | `debug` of a `UrlPatternComponentResult`, whose `groups` the crate prints from a `HashMap` | the groups go into a Rust `HashMap` and the crate prints it, so with more than one group the text's order is Rust's and can differ between calls | the translation table's `Debug` row asks for the crate's text exactly; sorting the groups would print text the crate never prints |
 | `debug` of each `Error` variant | written in Ruby as the derive prints it, `Tokenizer(InvalidName, 1)`, with Rust formatting each String (`Native.debug_string`); a Rust test pins the layout against the crate's own errors | `TokenizerError`, `ParserError`, and `TokenType` are public in private modules, so no code outside the crate can name a variant to build the value and format it, as the other `debug` methods do |
-| `UrlPatternInit#base_url` and `UrlPatternMatchInput::Url`, which hold a `url::Url` | a `Ferro::Url::Url`, recognized by its class's name and crossing as its text; the gem depends on ferro-url, and a test fails when the two lock different versions of url | the crate's own API names url's type, so a Rust caller always has url; ferro-url binds it |
+| `UrlPatternInit#base_url` and `UrlPatternMatchInput::Url`, which hold a `url::Url` | a `Ferro::Url::Url`, which crosses as url's `Url` (see "A Url crosses as itself") | the crate's own API names url's type, so a Rust caller always has url; ferro-url binds it |
 | `Error::Url(url::ParseError)` | the payload is the matching `Ferro::Url::ParseError` | the same reason |
 | the payloads of `Error::Tokenizer` and `Error::Parser`, public types in the private modules `error` and `tokenizer` | serde's default form: `:InvalidName`, `{InvalidRegex: "..."}`, `{DuplicateName: "a"}`, `{ExpectedToken: [:Close, :End, ""]}`, with `TokenType` as Symbols | the hidden-item row says a value the API hands out is bound by what the gem answers for it; the Rust `Debug` text is the one fact reachable, and `native/lib.rs` parses it |
 | std's `Error` on `Error` (`src/error.rs:35`), an empty impl | `description` and `source` on `Error`, which every variant inherits, answered by `Native.error_std` from the crate's own `Error::BaseUrlRequired` | the impl is one for all six variants, and `Tokenizer` and `Parser` hold types that sit in private modules, so no code outside the crate can build one; a Rust test drives all six, the last two as the crate's own refusals, and fails if a release makes one answer differently. `cause` is Ruby's, as the std `Error` row has it |

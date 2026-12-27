@@ -8,8 +8,6 @@
 module Ferro
   module Urlpattern
     module Arguments # :nodoc:
-      URL_CLASS = "Ferro::Url::Url"
-
       def self.text(value)
         return if value.nil?
 
@@ -71,15 +69,21 @@ module Ferro
       def self.url(value)
         return if value.nil?
 
-        # Another gem's native layer owns a Url, so it is recognized by its
-        # class's name and crosses as its text
-        # (docs/contributors/design/translation.md).
-        unless value.class.ancestors.any? { |ancestor| ancestor.name == URL_CLASS }
-          raise TypeError, "wrong argument type #{value.class} (expected #{URL_CLASS})"
-        end
+        raise TypeError, "wrong argument type #{value.class} (expected #{::Ferro::Url::Url})" unless value.is_a?(::Ferro::Url::Url)
 
-        # A check by name does not narrow the type for Steep.
-        (_ = value).dup.freeze
+        value.dup.freeze
+      end
+
+      def self.native_url(url)
+        url&.__send__(:native)
+      end
+
+      def self.url_of(native)
+        return if native.nil?
+
+        url = (_ = ::Ferro::Url::Url).allocate
+        url.__send__(:initialize_native, native)
+        url
       end
 
       def self.boolean(value)

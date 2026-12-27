@@ -85,7 +85,7 @@ before the extension, on every system.
 `ferro_url_dylib`, so that a process holds one type record for each, and
 every Ferro gem's extension that uses the library takes the values this gem
 makes as url's ([ADR 010](../../../../docs/contributors/adr/010.md)), as
-ferro-urlpattern's will (#529). `test/test_sharing.rb` builds another
+ferro-urlpattern's does. `test/test_sharing.rb` builds another
 extension against the library and passes a `Url` both ways. A `NativeUrl`
 holds the `UrlCell` of `ferro_url_core`, so another gem reads it under the
 lock this gem changes it under, and keeps the rule in "Nothing of Ruby's
@@ -121,6 +121,9 @@ design document lists. For url it:
   ferro-rb_sys's `FerroRbSysLibraryCrate`;
 - depends on `ferro_url_dylib` and refers to it in its code;
 - takes and makes a URL as `ferro_url_dylib::NativeUrl`;
+- reaches the `NativeUrl` of a `Ferro::Url::Url`, and puts one into a new
+  `Url`, by the private methods `native` and `initialize_native`, as
+  ferro-urlpattern does;
 - asks url for no feature the library lacks;
 - locks url and every crate below it at the versions this gem's
   `Cargo.lock` locks;

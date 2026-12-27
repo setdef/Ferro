@@ -29,12 +29,12 @@ module Ferro
 
       def self.parse_constructor_string(regexp, pattern, base_url)
         base = Arguments.url(base_url)
-        from_native(Native.parse_constructor_string(Arguments.regexp_class(_ = regexp), Arguments.text!(pattern), base&.to_s))
+        from_native(Native.parse_constructor_string(Arguments.regexp_class(_ = regexp), Arguments.text!(pattern), Arguments.native_url(base)))
       end
 
       def self.from_native(parts)
         protocol, username, password, hostname, port, pathname, search, hash, base = parts
-        new(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:, base_url: base && ::Ferro::Url::Url.parse(base))
+        new(protocol:, username:, password:, hostname:, port:, pathname:, search:, hash:, base_url: Arguments.url_of(base))
       end
       private_class_method :from_native
 
@@ -68,7 +68,7 @@ base_url: Arguments.url(base_url),
           values[:pathname],
           values[:search],
           values[:hash],
-          base_url&.to_s,
+          Arguments.native_url(base_url),
 ]
       end
     end

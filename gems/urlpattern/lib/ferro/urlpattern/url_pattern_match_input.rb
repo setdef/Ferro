@@ -35,7 +35,7 @@ module Ferro
         # hides ferro-url's class.
         case parts
         in ["Init", init] then Init.new(UrlPatternInit.__send__(:from_native, init))
-        in ["Url", text] then self::Url.new(::Ferro::Url::Url.parse(text))
+        in ["Url", url] then self::Url.new(Arguments.url_of(url))
         end
       end
       private_class_method :from_native
@@ -68,7 +68,7 @@ module Ferro
         end
 
         private def to_native
-          ["Url", @fields.first.to_s]
+          ["Url", Arguments.native_url(_ = @fields.first)]
         end
       end
     end

@@ -20,7 +20,7 @@ use urlpattern::UrlPatternMatchInput;
 use super::{
     argument_error, caller, collect_array, component_of, crate_call, debugged, guarded, init_of,
     init_value, inner_matcher_of, kind_named, kind_of, match_input_of, matcher_of, options_of,
-    parse_as, raise, single_char, Compiled, Ecma, Held, Kind,
+    parse_as, raise, single_char, url_value, Compiled, Ecma, Held, Kind,
 };
 
 /// A `quirks::UrlPatternInit` from the Array of its nine fields.
@@ -98,14 +98,14 @@ fn string_or_init_value(ruby: &Ruby, input: &StringOrInit) -> Value {
 }
 
 /// The `[variant, value]` of a `UrlPatternMatchInput`, as `match_input_of`
-/// reads it: an init's nine fields, or a URL's text.
+/// reads it: an init's nine fields, or a `NativeUrl`.
 fn match_input_value(ruby: &Ruby, input: &UrlPatternMatchInput) -> Value {
     match input {
         UrlPatternMatchInput::Init(init) => {
             ary![ruby; "Init".into_value_with(ruby), init_value(ruby, init)]
         }
         UrlPatternMatchInput::Url(url) => {
-            ary![ruby; "Url".into_value_with(ruby), url.as_str().into_value_with(ruby)]
+            ary![ruby; "Url".into_value_with(ruby), url_value(ruby, url)]
         }
     }
     .as_value()

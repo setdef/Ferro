@@ -362,7 +362,7 @@ as a refinement, and is not deferred for that reason.
 | a `#[deprecated]` item | bound, and marked deprecated as the gem marks every deprecated item |
 | a `#[doc(hidden)]` item, a Cargo feature that only exposes or changes one, a macro-support helper | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral; a native layer may call one to build what the crate's macro builds |
 | an item whose type is `pub(crate)`, or `pub` in a private module the crate does not re-export | unbound, recorded the same way. A value of such a type that the public API hands out is bound by what the gem answers for it |
-| an impl converting into or from a type of another crate that the crate does not re-export, and a field, parameter, or variant that holds one (`UrlPatternInit`'s `base_url`, `UrlPatternMatchInput::Url`, `Error::Url`) | bound where a Ferro gem binds that crate's version, taking or answering that gem's value through its public Ruby interface; impossible to bind where none does, and the RDoc gives the crate's method that composes the conversion, if any. The gem locks the other crate at the version that gem binds, a test fails when the two locks differ, and the gem depends on the other gem, since the crate's own API names the type and a Rust caller of the crate always has it |
+| an impl converting into or from a type of another crate that the crate does not re-export, and a field, parameter, or variant that holds one (`UrlPatternInit`'s `base_url`, `UrlPatternMatchInput::Url`, `Error::Url`) | bound where a Ferro gem binds that crate's version, taking or answering that gem's value: as the crate's own value where the gem uses that gem's library, and through its public Ruby interface where it doesn't; impossible to bind where none does, and the RDoc gives the crate's method that composes the conversion, if any. The gem locks the other crate at the version that gem binds, a test fails when the two locks differ, and the gem depends on the other gem, since the crate's own API names the type and a Rust caller of the crate always has it |
 
 Deprecated is the crate's word for "prefer another item", and the item
 stays in the crate's public API, so an audit that finds it unbound has
@@ -371,13 +371,15 @@ gem binds, because the crate's authors tell its users not to call it,
 and no code outside the crate can name a `pub(crate)` type.
 
 An impl, field, parameter, or variant with another crate's type is bound
-where another gem binds that crate, because a Rust caller finds it there. It works through the other
-gem's public Ruby interface, recognizing its value by class name, since
-magnus refuses a wrapped object another extension made
-([ADR 010](../adr/010.md)), so the two gems' native layers don't depend
-on each other. The Ruby gems may depend on each other, as ferro-urlpattern depends
-on ferro-url ([`repository.md`](repository.md), "Which crates, in which
-gem").
+where another gem binds that crate, because a Rust caller finds it there.
+A gem that uses the other gem's library takes its wrapped value, since the
+one type record is in that library ([ADR 010](../adr/010.md)), as
+ferro-urlpattern takes ferro-url's `Url`. A gem with a copy of the crate of
+its own works through the other gem's public Ruby interface, recognizing
+its value by class name, since magnus refuses a wrapped object another
+extension made, so the two gems' native layers don't depend on each other.
+The Ruby gems may depend on each other all the same
+([`repository.md`](repository.md), "Which crates, in which gem").
 
 ## The error rule
 

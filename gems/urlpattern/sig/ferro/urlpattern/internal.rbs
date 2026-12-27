@@ -61,10 +61,6 @@ module Ferro
     # Checks the gem's Ruby values on their way to the native layer. Private
     # to the gem.
     module Arguments
-      # The Ferro::Url::Url class's name, by which another gem's value is
-      # recognized.
-      URL_CLASS: String
-
       # `nil`, or `value` as a frozen UTF-8 String.
       def self.text: (Object? value) -> String?
       # `value` as a frozen UTF-8 String, never `nil`.
@@ -92,6 +88,16 @@ module Ferro
       def self.parse_input: (Object init, Object options) -> [Native::init_parts, String, bool]
       # `nil`, or a frozen copy of `value`, a Ferro::Url::Url.
       def self.url: (Object? value) -> ::Ferro::Url::Url?
+      # The value ferro-url's library holds for `url`, which crosses to the
+      # native layer as url's Url, or `nil`. ferro-url keeps the method it
+      # calls private, and the gem requires ferro-url at one exact version
+      # (docs/contributors/design.md, "A Url crosses as itself").
+      def self.native_url: (::Ferro::Url::Url url) -> ::Ferro::Url::Native::Url
+                         | (::Ferro::Url::Url? url) -> ::Ferro::Url::Native::Url?
+      # A new Ferro::Url::Url that holds `native`, which the native layer
+      # made, or `nil`. It calls another private method of ferro-url's.
+      def self.url_of: (::Ferro::Url::Native::Url native) -> ::Ferro::Url::Url
+                     | (::Ferro::Url::Native::Url? native) -> ::Ferro::Url::Url?
       # `value`, which must be `true` or `false`.
       def self.boolean: (Object? value) -> bool
       # `callable` or `block`, whichever was given, one only, which answers

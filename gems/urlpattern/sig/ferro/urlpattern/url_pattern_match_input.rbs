@@ -125,7 +125,7 @@ module Ferro
         #     Ferro::Urlpattern::UrlPatternMatchInput::Url.new(Ferro::Url::Url.parse("https://example.com/"))
         def initialize: (::Ferro::Url::Url url) -> void
 
-        private def to_native: () -> ["Url", String]
+        private def to_native: () -> ["Url", ::Ferro::Url::Native::Url]
       end
     end
 

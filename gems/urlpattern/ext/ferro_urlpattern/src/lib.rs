@@ -23,7 +23,7 @@ use std::panic::{self, AssertUnwindSafe};
 
 use ferro_magnus_dylib::magnus;
 use ferro_regex_dylib::regex;
-use ferro_url_dylib::url;
+use ferro_url_dylib::{url, NativeUrl};
 use ferro_urlpattern_dylib::caller::{self, Active, Held};
 use ferro_urlpattern_dylib::ecma::Ecma;
 use ferro_urlpattern_dylib::pattern::{
@@ -221,14 +221,26 @@ fn optional(ruby: &Ruby, parts: RArray, index: isize) -> Result<Option<String>, 
     parts.entry::<Option<String>>(index)
 }
 
+/// A copy of the `Url` a Ruby `NativeUrl` holds, as url's `Clone` makes one,
+/// read under the lock ferro-url changes it under.
+fn url_of(ruby: &Ruby, url: &NativeUrl) -> Result<url::Url, Error> {
+    guarded(ruby, || url.lock().clone())
+}
+
+/// `url` as a new Ruby `NativeUrl`, which `Arguments.url_of` puts in a
+/// `Ferro::Url::Url`.
+fn url_value(ruby: &Ruby, url: &url::Url) -> Value {
+    ruby.obj_wrap(NativeUrl::new(url.clone())).as_value()
+}
+
 /// A `UrlPatternInit` from the Array of its nine fields: `protocol`,
 /// `username`, `password`, `hostname`, `port`, `pathname`, `search`,
-/// `hash`, and the base URL as its text.
+/// `hash`, and the base URL as ferro-url's `NativeUrl`.
 fn init_of(ruby: &Ruby, parts: RArray) -> Result<UrlPatternInit, Error> {
-    let base_url = optional(ruby, parts, 8)?
-        .map(|text| url::Url::parse(&text))
-        .transpose()
-        .map_err(|error| argument_error(ruby, format!("base_url is no URL: {error}")))?;
+    let base_url = parts
+        .entry::<Option<Obj<NativeUrl>>>(8)?
+        .map(|url| url_of(ruby, &url))
+        .transpose()?;
     Ok(UrlPatternInit {
         protocol: optional(ruby, parts, 0)?,
         username: optional(ruby, parts, 1)?,
@@ -261,8 +273,7 @@ fn init_value(ruby: &Ruby, init: &UrlPatternInit) -> Value {
         .chain([init
             .base_url
             .as_ref()
-            .map(url::Url::to_string)
-            .into_value_with(ruby)]),
+            .map_or_else(|| ruby.qnil().as_value(), |url| url_value(ruby, url))]),
     );
     fields.as_value()
 }
@@ -843,17 +854,15 @@ fn pattern_of<R: Crossing>(ruby: &Ruby, parts: RArray) -> Result<UrlPattern<R>, 
 }
 
 /// A `UrlPatternMatchInput` from `[variant, value]`: `"Init"` with an
-/// init's nine fields, or `"Url"` with a URL's text.
+/// init's nine fields, or `"Url"` with a `NativeUrl`.
 fn match_input_of(ruby: &Ruby, input: RArray) -> Result<UrlPatternMatchInput, Error> {
     let variant: String = input.entry(0)?;
     match variant.as_str() {
         "Init" => Ok(UrlPatternMatchInput::Init(init_of(ruby, input.entry(1)?)?)),
-        "Url" => {
-            let text: String = input.entry(1)?;
-            url::Url::parse(&text)
-                .map(UrlPatternMatchInput::Url)
-                .map_err(|error| argument_error(ruby, format!("not a URL: {error}")))
-        }
+        "Url" => Ok(UrlPatternMatchInput::Url(url_of(
+            ruby,
+            &*input.entry::<Obj<NativeUrl>>(1)?,
+        )?)),
         other => Err(argument_error(ruby, format!("unknown input {other}"))),
     }
 }
@@ -955,13 +964,10 @@ fn parse_constructor_string(
     ruby: &Ruby,
     regexp: Value,
     pattern: RString,
-    base_url: Option<String>,
+    base_url: Option<Obj<NativeUrl>>,
 ) -> Result<Value, Error> {
     let kind = kind_of(ruby, regexp)?;
-    let base_url = base_url
-        .map(|text| url::Url::parse(&text))
-        .transpose()
-        .map_err(|error| argument_error(ruby, format!("base_url is no URL: {error}")))?;
+    let base_url = base_url.map(|url| url_of(ruby, &url)).transpose()?;
     let pattern = pattern.to_string()?;
     let init = match kind {
         Kind::Regex => crate_call(ruby, || {

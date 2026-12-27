@@ -8,10 +8,9 @@
 require "test_helper"
 require "yaml"
 
-# The gem names the urlpattern and url it binds in one place a user reads
-# (README), one a tool reads (metadata), and two Cargo reads (manifest,
-# lockfile). They must agree, and the url the gem locks must be the one
-# ferro-url locks, since the gem takes and answers ferro-url's values.
+# The gem names the urlpattern it binds in one place a user reads (README),
+# one a tool reads (metadata), and two Cargo reads (manifest, lockfile).
+# They must agree.
 class TestGem < Minitest::Test
   ROOT = UrlpatternSuite::ROOT
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-urlpattern.gemspec"))
@@ -64,13 +63,5 @@ class TestGem < Minitest::Test
     assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
     assert_includes needs.keys, "ferro-url"
     assert_includes needs.keys, "ferro-regex"
-  end
-
-  # A Url that crosses as its text and is parsed back there is the same
-  # Url only if both sides run one version of url.
-  def test_the_url_the_gem_locks_is_the_one_ferro_url_locks
-    url_root = File.join(File.dirname(ROOT), "url")
-
-    assert_equal locked("url", url_root), locked("url")
   end
 end
