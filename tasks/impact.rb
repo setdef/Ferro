@@ -191,12 +191,13 @@ class Impact
   # The files in tasks/ a change to which runs every check: the ones every
   # check runs on (ferro_gems.rb beyond its list of gems, which GemList
   # compares gem by gem, and the setup and environment scripts), the ones
-  # that run the gate's checks (gate.rake, and the code it calls to run
-  # checks beside each other and to check option sets), and the list of
+  # that run the gate's checks (gate.rake and ci.rake, and the code they
+  # call to run checks beside each other and to check option sets), and the list of
   # Rubies the precompiled builds compile, which they read without a
   # require that PRECOMPILED follows.
   SHARED_TASK_FILES = %w[
     tasks/beside.rb
+    tasks/ci.rake
     tasks/clang_headers.rb
     tasks/ferro_gems.rb
     tasks/gate.rake

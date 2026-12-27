@@ -99,7 +99,7 @@ class TestMacosChecks < Minitest::Test
   # watchdog, so a change to any of those files can break the run.
   def test_a_change_to_the_launcher_of_the_macos_tooling_tests_runs_them
     %w[
-      tasks/gate.rake
+      tasks/ci.rake
       tasks/test_command.rb
       tasks/memory_tmpdir.rb
       tasks/test_watchdog.rb
