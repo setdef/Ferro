@@ -265,8 +265,10 @@ class TestCiRelease < Minitest::Test
     steps = @jobs.fetch("package").fetch("steps")
     upload = steps.last
 
-    assert_equal "#{CheckedRuns::PREFIX} ${{ env.CHECKED }}", upload.dig("with", "name")
-    assert_equal "github.ref == 'refs/heads/trunk' && env.CHECKED != ''", upload.fetch("if")
+    assert_equal "#{CheckedRuns::PREFIX} ${{ env.RECORD }}", upload.dig("with", "name")
+    assert_equal "github.ref == 'refs/heads/trunk' && env.RECORD != ''", upload.fetch("if")
+    assert_equal "${{ needs.choose_gems.outputs.record }}", @jobs.dig("package", "env", "RECORD")
+    assert_equal "${{ steps.select.outputs.record }}", @jobs.dig("choose_gems", "outputs", "record")
     assert_equal "${{ needs.choose_gems.outputs.checked }}", @jobs.dig("package", "env", "CHECKED")
   end
 

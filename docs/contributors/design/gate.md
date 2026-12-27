@@ -358,8 +358,9 @@ set's check runs those for its gem.
 A run on `trunk` that passes records the gems it checked: the package
 job, which starts only once every gate, options, and precompiled job
 passed, keeps
-an artifact named `checked` and the gems' short names, such as `checked
-url kdl`. The next run's `choose_gems` job lists the repository's 100
+an artifact named `checked` and the hex of a bitmap, with a bit for each
+of those gems at its record number (`FerroGem#record_number`). `checked
+5` records the gems numbered 0 and 2. The next run's `choose_gems` job lists the repository's 100
 newest artifacts in one request to GitHub's API, and
 `tasks/checked_runs.rb` takes, for each gem, the record of a run on
 `trunk` whose commit is the newest the run builds on. GitHub's listing
@@ -390,6 +391,25 @@ The records are artifacts because the alternatives each cost more:
 
 A name that holds every gem a run checked lets one request answer which
 gems each of the newest runs checked.
+
+GitHub takes an artifact name of at most 256 characters, so the name
+can't list the gems' short names: the names of the gems a full run checks
+pass that limit
+([run 52037646362](https://github.com/setdef/Ferro/actions/runs/52037646362)).
+A bitmap holds four gems in each character. A gem's bit is at a number
+of its own, not at its place in `FERRO_GEMS`, whose dependency order
+moves as gems are added, and a number is never given to a second gem,
+since a kept record would read as checking it. Other ways to shorten the
+name lost:
+
+- **The gems not checked, when that list is shorter.** With 92 gems, a
+  run that checks about half of them passes the limit either way.
+- **No record when the name is too long.** It is sound, but most runs
+  would record nothing as gems are added.
+- **Several artifacts.** Each takes an upload step, and their number
+  grows with the gems.
+- **The list inside the artifact's file.** Reading it takes a download
+  for each run, where the listing costs no request beyond the one.
 
 ### The scheduled run
 

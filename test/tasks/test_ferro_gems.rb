@@ -19,6 +19,17 @@ class TestFerroGems < Minitest::Test
       platform_sigs: {}, platform_probe: "", smoke: "", **overrides)
   end
 
+  # The name of a record of checked gems holds a bit for each gem at its
+  # number (tasks/checked_runs.rb), so a new gem takes a number no gem has had.
+  def test_every_gem_has_a_record_number_of_its_own
+    numbers = FERRO_GEMS.to_h { |ferro_gem| [ferro_gem.short_name, ferro_gem.record_number] }
+    unnumbered = numbers.reject { |_, number| number.is_a?(Integer) && !number.negative? }
+    shared = numbers.keys.group_by { |short_name| numbers[short_name] }.values.select { |names| names.size > 1 }
+
+    assert_empty unnumbered.keys, "give each of these gems a record_number that no gem has had"
+    assert_empty shared, "these gems share a record_number"
+  end
+
   # Most gems' signatures name only their own types and core's; one that
   # names a standard library's, as ferro-url names IPAddr, lists it.
   def test_a_gem_needs_no_standard_library_signatures_unless_it_says_so

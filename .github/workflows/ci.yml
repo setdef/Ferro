@@ -795,12 +795,12 @@ jobs:
   # run checks"). A run on trunk, for a push or for Cutter's dispatch,
   # finds each gem's base: the newest commit it builds on whose run
   # checked the gem and passed, which that run's package job recorded in
-  # an artifact named for the gems it checked. It reads the repository's
+  # an artifact whose name says which gems it checked. It reads the repository's
   # newest 100 artifacts, one request, and a gem whose record is older
   # than those gets every check, as it does when the request fails. Any
   # other run checks every gem. The outputs: bases, for the gate's rake
-  # task; checked, the gems every check runs for, which the package job
-  # records; tested, the gems whose tests run, for the Wayland pass;
+  # task; checked, the gems every check runs for, and record, their
+  # bitmap, for the name of the record the package job keeps; tested, the gems whose tests run, for the Wayland pass;
   # macos, whether the run calls for a check only macOS can show, which
   # chooses the macOS job's runner; releases, the run's release tags; and
   # gems, those whose precompiled gems the run builds.
@@ -830,6 +830,7 @@ jobs:
       releases: ${{ steps.choose.outputs.releases }}
       bases: ${{ steps.select.outputs.bases }}
       checked: ${{ steps.select.outputs.checked }}
+      record: ${{ steps.select.outputs.record }}
       tested: ${{ steps.select.outputs.tested }}
       macos: ${{ steps.select.outputs.macos }}
     steps:
@@ -1195,6 +1196,7 @@ jobs:
     timeout-minutes: 15
     env:
       CHECKED: ${{ needs.choose_gems.outputs.checked }}
+      RECORD: ${{ needs.choose_gems.outputs.record }}
       RELEASES: ${{ needs.choose_gems.outputs.releases }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1249,21 +1251,22 @@ jobs:
           path: release/
           if-no-files-found: error
 
-      # The record a later run finds each gem's base by: its name holds the
-      # gems this run checked in full (tasks/checked_runs.rb reads it), and
+      # The record a later run finds each gem's base by: its name holds a
+      # bitmap of the gems this run checked in full (tasks/checked_runs.rb
+      # writes and reads it), and
       # GitHub's listing gives the commit and branch of its run. Only a run
       # on trunk keeps one, never a pull request's or a tag's. A daily run
       # renews every gem's record, so the records need not outlast a few
       # days; 30 leaves room for a schedule that stops.
       - name: Write the record of the gems this run checked
-        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
+        if: github.ref == 'refs/heads/trunk' && env.RECORD != ''
         run: |
           mkdir -p "$RUNNER_TEMP/checked"
           echo "$GITHUB_SHA $CHECKED" > "$RUNNER_TEMP/checked/record"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/trunk' && env.CHECKED != ''
+        if: github.ref == 'refs/heads/trunk' && env.RECORD != ''
         with:
-          name: checked ${{ env.CHECKED }}
+          name: checked ${{ env.RECORD }}
           path: ${{ runner.temp }}/checked/record
           if-no-files-found: error
           retention-days: 30

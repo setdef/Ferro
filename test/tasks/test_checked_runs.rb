@@ -13,9 +13,9 @@ require_relative "../../tasks/checked_runs"
 # a repository of its own.
 class TestCheckedRuns < Minitest::Test
   # CheckedRuns, Impact, and MacosChecks read only a gem's short name,
-  # name, folder, and option sets on a platform.
-  FakeGem = Data.define(:short_name, :needs) do
-    def initialize(short_name:, needs: [])
+  # record number, name, folder, and option sets on a platform.
+  FakeGem = Data.define(:short_name, :record_number, :needs) do
+    def initialize(short_name:, record_number:, needs: [])
       super
     end
 
@@ -32,7 +32,9 @@ class TestCheckedRuns < Minitest::Test
     end
   end
 
-  GEMS = %w[url idna arboard].map { |name| FakeGem.new(short_name: name) }.freeze
+  # The numbers are neither the gems' places nor close together.
+  NUMBERS = { "url" => 0, "idna" => 5, "arboard" => 91 }.freeze
+  GEMS = NUMBERS.map { |short_name, record_number| FakeGem.new(short_name:, record_number:) }.freeze
   GIT = { "GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1" }.freeze
 
   def setup
@@ -66,7 +68,7 @@ class TestCheckedRuns < Minitest::Test
   # An artifact as GitHub's listing gives it.
   private def record(sha, *gems, branch: "trunk", fork: false, expired: false, name: nil)
     {
-      "name" => name || ["checked", *gems].join(" "),
+      "name" => name || "checked #{gems.sum { |gem| 1 << NUMBERS.fetch(gem) }.to_s(16)}",
       "expired" => expired,
       "workflow_run" => { "head_branch" => branch, "head_sha" => sha, "head_repository_id" => fork ? 2 : 1, "repository_id" => 1 },
     }
@@ -116,10 +118,35 @@ class TestCheckedRuns < Minitest::Test
     )
   end
 
-  # The package job records the gems by their short names alone, so a
-  # name that is the start of another's matches nothing.
-  def test_a_record_names_each_gem_by_its_whole_short_name
-    assert_empty bases(record(@first, "ur", "idnas"))
+  # A record's name is the hex of a bitmap with a bit for each gem checked,
+  # at the gem's record number: 1, 32, and 2 to the 91st.
+  def test_a_record_s_name_holds_each_gem_s_bit_at_its_record_number
+    everything = record(@first, name: "checked 80000000000000000000021")
+
+    assert_equal({ "url" => @first, "idna" => @first, "arboard" => @first }, bases(everything))
+    assert_equal({ "idna" => @first }, bases(record(@first, name: "checked 20")))
+  end
+
+  # A record whose name lists the gems' short names counts for nothing.
+  def test_a_name_that_is_not_one_bitmap_is_no_record
+    assert_empty bases(
+      record(@first, name: "checked url idna arboard"),
+      record(@first, name: "checked url"),
+      record(@first, name: "checked 1 20"),
+      record(@first, name: "checked"),
+    )
+  end
+
+  def test_the_run_names_its_record_for_the_gems_it_checks
+    commit("gems/idna/lib/b.rb" => "two", "gems/arboard/lib/c.rb" => "two")
+
+    assert_equal "80000000000000000000020", outputs(record(@first, "url", "idna", "arboard")).fetch("record")
+  end
+
+  def test_a_run_that_checks_no_gem_names_no_record
+    commit("docs/x.md" => "notes")
+
+    assert_equal "", outputs(record(@first, "url", "idna", "arboard")).fetch("record")
   end
 
   def test_a_run_checks_the_gems_changed_since_their_own_bases
@@ -178,6 +205,6 @@ class TestCheckedRuns < Minitest::Test
     printed, status = Open3.capture2e(RbConfig.ruby, "tasks/checked_runs.rb", listing, chdir: File.expand_path("../..", __dir__))
 
     assert_predicate status, :success?, printed
-    assert_equal %w[bases checked tested built macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
+    assert_equal %w[bases checked tested built record macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
   end
 end

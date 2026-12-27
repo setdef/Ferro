@@ -11,15 +11,20 @@ require_relative "macos_checks"
 # (docs/contributors/design/gate.md, "What a trunk run checks").
 #
 # Once a run on trunk has passed every job that checks a gem, its package
-# job keeps an artifact named for the gems it checked in full,
-# <tt>checked url kdl</tt>. The next run's choose_gems job lists the
+# job keeps an artifact whose name says which gems it checked in full:
+# +checked+ and the hex of a bitmap of their record numbers
+# (FerroGem#record_number), as <tt>checked 5</tt> for those numbered 0 and
+# 2. The next run's choose_gems job lists the
 # repository's newest artifacts from GitHub's API, and this takes, for
 # each gem, the newest commit the run builds on among the commits of the
 # runs whose artifacts list it: the gem's base. A gem with none gets
 # every check.
 class CheckedRuns
-  # The first word of a record's name; the gems' short names follow.
+  # The first word of a record's name; the gems' bitmap follows.
   PREFIX = "checked"
+
+  # A bitmap as a record's name holds it.
+  BITMAP = /\A\h+\z/
 
   # The branch whose runs keep records.
   BRANCH = "trunk"
@@ -30,13 +35,21 @@ class CheckedRuns
   #   +head_repository_id+, and +repository_id+.
   def initialize(listing)
     @records = listing.fetch("artifacts", []).filter_map do |artifact|
-      words = artifact.fetch("name").split
+      prefix, bitmap, *rest = artifact.fetch("name").split
       run = artifact["workflow_run"]
-      next unless words.first == PREFIX && run && !artifact["expired"]
+      next unless prefix == PREFIX && bitmap&.match?(BITMAP) && rest.empty? && run && !artifact["expired"]
       next unless run["head_branch"] == BRANCH && run["head_repository_id"] == run["repository_id"]
 
-      [run.fetch("head_sha"), words.drop(1)]
+      [run.fetch("head_sha"), bitmap.to_i(16)]
     end
+  end
+
+  # The bitmap of +gems+ for the name of their record, in hex, or empty
+  # for none. GitHub takes an artifact name of at most 256 characters,
+  # which the short names of every gem pass, and the hex of a thousand
+  # bits doesn't.
+  def self.record(gems)
+    gems.empty? ? "" : gems.sum { |gem| 1 << gem.record_number }.to_s(16)
   end
 
   # Each gem's base, by its short name: the newest commit +head+ builds on
@@ -47,7 +60,7 @@ class CheckedRuns
 
     order = history.split.each_with_index.to_h
     gems.filter_map do |gem|
-      commits = @records.filter_map { |sha, checked| sha if checked.include?(gem.short_name) && order.key?(sha) }
+      commits = @records.filter_map { |sha, checked| sha if checked[gem.record_number] == 1 && order.key?(sha) }
       [gem.short_name, commits.min_by { |sha| order.fetch(sha) }] unless commits.empty?
     end.to_h
   end
@@ -56,8 +69,10 @@ class CheckedRuns
   # argument the gate's tasks take; +checked+, the gems every check runs
   # for, which the run records once it passes; +tested+, those whose tests
   # run; and +built+, those whose precompiled gems it builds, each a list
-  # of short names; +macos+, whether the run calls for a check only macOS
-  # can show (MacosChecks), and so for a macOS runner. +summary+ says why.
+  # of short names; +record+, the bitmap of +checked+ for the name of the
+  # run's record (CheckedRuns.record); +macos+, whether the run calls for
+  # a check only macOS can show (MacosChecks), and so for a macOS runner.
+  # +summary+ says why.
   def outputs(gems:, head: "HEAD", chdir: Dir.pwd)
     argument = Impact.bases_argument(bases(gems:, head:, chdir:))
     impact = Impact.for(argument, gems:, head:, chdir:)
@@ -67,7 +82,8 @@ class CheckedRuns
       "tested" => impact.tested_gems,
       "built" => impact.precompiled_gems,
     }.transform_values { |value| value.is_a?(String) ? value : value.map(&:short_name).join(" ") }
-      .merge("macos" => MacosChecks.new(impact, gems:).any?.to_s, "summary" => impact.description)
+      .merge("record" => self.class.record(impact.checked_gems), "macos" => MacosChecks.new(impact, gems:).any?.to_s,
+        "summary" => impact.description)
   end
 end
 
