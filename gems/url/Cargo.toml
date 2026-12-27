@@ -38,6 +38,7 @@ exclude = [
   "ext/ferro_icu_properties_dylib",
   "ext/ferro_percent_encoding_dylib",
   "ext/ferro_form_urlencoded_dylib",
+  "ext/ferro_form_urlencoded_core",
   "ext/ferro_idna_dylib",
 ]
 resolver = "2"

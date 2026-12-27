@@ -33,6 +33,7 @@ class TestSharing < Minitest::Test
     File.join(File.dirname(LIBS[2]), "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
     File.join(File.dirname(LIBS[2]), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
     File.join(File.dirname(LIBS[1]), "ext", "ferro_percent_encoding_dylib") => "ext/ferro_percent_encoding_dylib",
+    File.join(ROOT, "ext", "ferro_form_urlencoded_core") => "ext/ferro_form_urlencoded_core",
     File.join(ROOT, "ext", "ferro_form_urlencoded_dylib") => "ext/ferro_form_urlencoded_dylib",
   }.freeze
 
@@ -96,6 +97,25 @@ class TestSharing < Minitest::Test
 
     assert_predicate status, :success?, errors
     assert_equal "a+b%26c a%20b", printed
+  end
+
+  # The extension takes a Parse ferro-form_urlencoded made as the crate's,
+  # where magnus would raise TypeError for one whose type record were the
+  # gem's extension's.
+  def test_the_extension_takes_a_parse_ferro_form_urlencoded_made
+    script = %(print FerroFormUrlencodedDependent.first_name(Ferro::FormUrlencoded.parse("a=1").__send__(:native)))
+    printed, errors, status = load_in_child("ferro/form_urlencoded", TestSharing.extension, script:)
+
+    assert_predicate status, :success?, errors
+    assert_equal "a", printed
+  end
+
+  def test_ferro_form_urlencoded_takes_a_parse_the_extension_made
+    script = %(print Ferro::FormUrlencoded::Parse.__send__(:new, FerroFormUrlencodedDependent.parse).to_a)
+    printed, errors, status = load_in_child("ferro/form_urlencoded", TestSharing.extension, script:)
+
+    assert_predicate status, :success?, errors
+    assert_equal %([["made", "1"]]), printed
   end
 
   # ferro-percent_encoding puts std, rb-sys, bytes, magnus, and

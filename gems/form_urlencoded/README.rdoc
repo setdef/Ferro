@@ -11,29 +11,51 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/badge/docs.rs-form__urlencoded%201.2.3-blue}[https://docs.rs/form_urlencoded/1.2.3/form_urlencoded/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Rust's +form_urlencoded+ for the Ferro gems: ferro-form_urlencoded
-carries form_urlencoded 1.2.3, the {Rust}[https://www.rust-lang.org/]
-crate that parses and writes the <tt>application/x-www-form-urlencoded</tt>
-syntax of HTML forms and URL query strings, as one shared library, and
-loads it into your Ruby process when you require it. You can't parse or
-write anything from Ruby with it yet: it binds none of the crate's items.
-To do that, use <tt>Ferro::Url::FormUrlencoded</tt> from
-{ferro-url}[https://github.com/setdef/Ferro/tree/trunk/gems/url].
+Read and write web form data in Ruby: ferro-form_urlencoded binds
+form_urlencoded 1.2.3, the {Rust}[https://www.rust-lang.org/] crate that
+parses and writes the <tt>application/x-www-form-urlencoded</tt> syntax of
+HTML forms and URL query strings, one to one, as
+<tt>Ferro::FormUrlencoded</tt>. The crate lives in
+{rust-url's repository}[https://github.com/servo/rust-url/tree/main/form_urlencoded].
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/form_urlencoded"
+
+  Ferro::FormUrlencoded.parse("name=Ada+Lovelace&note=").to_a
+  # => [["name", "Ada Lovelace"], ["note", ""]]
+
+  Ferro::FormUrlencoded::Serializer.new(+"")
+    .append_pair("saison", "Été+hiver")
+    .finish
+  # => "saison=%C3%89t%C3%A9%2Bhiver"
+
+--
+SPDX-SnippetEnd
+++
+
+It reads text as the {URL Standard}[https://url.spec.whatwg.org/] says
+browsers do. Ruby's <tt>URI.decode_www_form</tt> refuses any byte over 127
+and keeps an empty pair for <tt>&&</tt>, where this decodes the bytes as
+UTF-8 and skips the empty piece.
+
+The gem also carries the crate as one shared library, so that a Ruby
+process holds one copy of it.
 
 Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust
-crates inside Ruby, and more than one of those crates uses
-{form_urlencoded}[https://github.com/servo/rust-url/tree/main/form_urlencoded].
+crates inside Ruby, and more than one of those crates uses form_urlencoded.
 A Ruby extension written in Rust usually holds a copy of each crate it
 uses, so a process that loads two such gems holds two copies, and a value
 of one of form_urlencoded's types passes from one gem's Rust to another's
 only as plain Ruby data, such as a String. An extension built to use
 form_urlencoded as a shared library doesn't hold a copy: it finds the
 library already loaded, by its name, and runs on it.
-ferro-form_urlencoded is where that library comes from.
-
-It is for Ferro gems, and for the apps that install them: a Ferro gem
-whose extension uses form_urlencoded as a shared library needs
-ferro-form_urlencoded loaded first.
+ferro-form_urlencoded is where that library comes from. A Ferro gem whose
+extension uses the library needs ferro-form_urlencoded loaded first.
 
 ferro-form_urlencoded runs on five gems that carry what it uses the same
 way, and loads all five first:
@@ -48,7 +70,7 @@ with magnus, through which its extension reaches Ruby; and
 {ferro-percent_encoding}[https://github.com/setdef/Ferro/tree/trunk/gems/percent_encoding],
 with percent-encoding, which form_urlencoded uses.
 
-== Load it
+== Which form_urlencoded
 
 This script loads the gem and asks RubyGems which form_urlencoded it carries:
 
@@ -297,6 +319,69 @@ SPDX-SnippetEnd
 
 == Usage
 
+=== Read form data
+
+Ferro::FormUrlencoded.parse takes a String's bytes and returns an
+Enumerator of <tt>[name, value]</tt> pairs, decoded one at a time:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/form_urlencoded"
+
+  pairs = Ferro::FormUrlencoded.parse("q=rust&page=2&&q=ruby")
+  pairs.find { |name, _| name == "page" } # => ["page", "2"]
+  pairs.to_a # => [["q", "rust"], ["page", "2"], ["q", "ruby"]]
+
+--
+SPDX-SnippetEnd
+++
+
+=== Write form data
+
+A Serializer appends pairs to a String you give it, which it changes in
+place, so start from <tt>+""</tt> in a file with frozen string literals:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/form_urlencoded"
+
+  body = +""
+  Ferro::FormUrlencoded::Serializer.new(body)
+    .append_pair("comment", "Hi there")
+    .extend_pairs({ "a" => "1", "b" => "2" })
+    .append_key_only("draft")
+    .finish
+  body # => "comment=Hi+there&a=1&b=2&draft"
+
+--
+SPDX-SnippetEnd
+++
+
+To encode one value alone, join what Ferro::FormUrlencoded.byte_serialize
+returns:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/form_urlencoded"
+
+  Ferro::FormUrlencoded.byte_serialize("bar & baz").to_a.join # => "bar+%26+baz"
+
+--
+SPDX-SnippetEnd
+++
+
 === Load it before an extension that uses it
 
 Loading ferro-form_urlencoded puts the shared library of form_urlencoded
@@ -347,8 +432,8 @@ The reference ships with the gem, written as doc comments on the RBS
 signatures in the gem's +sig+ folder, with this README as its first
 page.
 
-- Ferro::FormUrlencoded, the overview, says which form_urlencoded the
-  gem carries.
+- Ferro::FormUrlencoded, the overview, says how the classes and methods
+  differ from the crate's, and which exceptions the gem raises.
 - CHANGELOG.md, beside this README, lists each release's changes.
 - The
   {documentation of form_urlencoded}[https://docs.rs/form_urlencoded/1.2.3/form_urlencoded/]
@@ -494,8 +579,9 @@ under the rules in Ferro's
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
 In place of review, the project's pre-push checks run on each commit
 before its push, and CI checks it again on Linux, macOS, and Windows:
-tests that load the extension with and without the shared library of
-form_urlencoded and load another extension against it, RuboCop, Steep,
+tests of the binding against the crate's behavior, tests that load the
+extension with and without the shared library of form_urlencoded and load
+another extension against it, RuboCop, Steep,
 RBS, RDoc coverage, Clippy, REUSE, and a check that installs the packaged gem
 outside the repository. The Certified Shovelware badge links to Justin
 Searls's definition of the term: software that works, that an AI coding

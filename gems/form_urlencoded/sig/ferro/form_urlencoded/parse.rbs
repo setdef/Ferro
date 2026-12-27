@@ -1,0 +1,186 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module FormUrlencoded
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+    # SPDX-SnippetComment: Parse and its docs from form_urlencoded 1.2.3
+    #   src/lib.rs:31-115
+    #++
+
+    # The return type of FormUrlencoded.parse and ferro-url's
+    # `Url#query_pairs`: an
+    # Enumerator of `[name, value]` pairs, percent-decoded.
+    #
+    # A form body or a query string can be long, and a program often needs
+    # only the first pair that matches. An Array would decode every pair
+    # first; this decodes one pair each time you ask.
+    #
+    # It is an Enumerator, with `peek` and `rewind`, and #next raises
+    # `StopIteration` at the end. #next moves it, as the crate's `next`
+    # moves its iterator, and a walk with `each`, `to_a`, `find`, or any
+    # other Enumerable method goes over a copy from where #next stands and
+    # leaves it there, as a Rust `for` loop over this `Copy` iterator does.
+    # A pair #peek has taken is still to come. #rewind goes back to the
+    # first pair. `dup` and `clone` copy it where it stands, and the copy
+    # goes on alone. It reads a copy of the input taken when it was made, so
+    # a later change to the String or the Url it came from does not reach
+    # it. #into_owned returns a ParseIntoOwned of the pairs from where it
+    # stands.
+    #
+    # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
+    # cannot copy an Enumerator to another Ractor, and raises
+    # `Ractor::Error` ([the Exceptions
+      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)).
+    #
+    # Each pair decodes in time in proportion to its length, with Ruby's
+    # global VM lock held, and makes two new Strings. A walk and a copy
+    # share the copied input, so they cost the same whatever the input's
+    # length. `to_a` decodes every pair that remains and keeps them all, so
+    # on a long form body prefer `find`, `first`, or #next when you need
+    # only some of the pairs.
+    #
+    # The `Parse` of the form_urlencoded crate ([the
+    # Ferro::FormUrlencoded module](rdoc-ref:Ferro::FormUrlencoded))
+    # is an iterator: its `next` returns `None` (Rust's `nil`) at the end,
+    # where #next raises `StopIteration`, as a Ruby Enumerator does. The
+    # crate's type is `Copy`, which in Rust means a value copied bit for bit
+    # wherever it is passed, so a `for` loop or `into_owned` takes a copy and
+    # the original keeps its place.
+    #
+    # A walk leaves a Parse where it was, so a second `to_a` gives the same
+    # pairs again. A FormUrlencoded::ByteSerialize walks the other way: a
+    # walk takes it to its end, and a second `to_a` gives `[]`.
+    #
+    # Mirrors the crate's `Parse`
+    # ([src/lib.rs:42-115](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#42-115)).
+    #
+    # ### Examples
+    #
+    #     pairs = Ferro::FormUrlencoded.parse("a=1&b=2&c=3")
+    #     pairs.next # => ["a", "1"]
+    #     pairs.to_a # => [["b", "2"], ["c", "3"]]
+    #     pairs.peek # => ["b", "2"]
+    #     pairs.next # => ["b", "2"]
+    #     pairs.next # => ["c", "3"]
+    #     pairs.next
+    #     # raises StopIteration: iteration reached an end
+    #
+    #     Ferro::FormUrlencoded.parse("q=rust&page=2").find { |name, _| name == "page" } # => ["page", "2"]
+    #
+    # Each walk starts where #next stands, so walking twice gives the same
+    # pairs:
+    #
+    #     form = Ferro::FormUrlencoded.parse("a=1&b=2")
+    #     form.to_a # => [["a", "1"], ["b", "2"]]
+    #     form.to_a # => [["a", "1"], ["b", "2"]]
+    class Parse < Enumerator[[String, String], nil]
+      @start: Native::Parse
+      @native: Native::Parse
+      @peeked: [String, String]?
+
+      # Makes the Enumerator over `native`, the crate's iterator. Use
+      # FormUrlencoded.parse or ferro-url's `Url#query_pairs`.
+      #
+      # native
+      # :   The native Parse.
+      private def self.new: (Native::Parse native) -> instance
+
+      # The next `[name, value]` pair, which moves the iterator past it, or
+      # `StopIteration` at the end. Mirrors `Parse`'s `Iterator::next`
+      # ([src/lib.rs:48-68](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68)),
+      # which returns `None` there.
+      #
+      # ### Example
+      #
+      #     pairs = Ferro::FormUrlencoded.parse("a=1")
+      #     pairs.next # => ["a", "1"]
+      #     pairs.next
+      #     # raises StopIteration: iteration reached an end
+      def next: () -> [String, String]
+      # The pair #next would return, which stays to come, or
+      # `StopIteration` at the end, as Enumerator#peek does.
+      #
+      # ### Example
+      #
+      #     pairs = Ferro::FormUrlencoded.parse("a=1")
+      #     pairs.peek # => ["a", "1"]
+      #     pairs.next # => ["a", "1"]
+      def peek: () -> [String, String]
+      # #next, in an Array, as Enumerator#next_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::FormUrlencoded.parse("a=1").next_values # => [["a", "1"]]
+      def next_values: () -> [[String, String]]
+      # #peek, in an Array, as Enumerator#peek_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::FormUrlencoded.parse("a=1").peek_values # => [["a", "1"]]
+      def peek_values: () -> [[String, String]]
+      # Goes back to the first pair, as Enumerator#rewind does, and returns
+      # `self`. The crate's iterator cannot go back; a Rust caller parses
+      # the input again.
+      #
+      # ### Example
+      #
+      #     pairs = Ferro::FormUrlencoded.parse("a=1")
+      #     pairs.next # => ["a", "1"]
+      #     pairs.rewind.next # => ["a", "1"]
+      def rewind: () -> self
+      # A ParseIntoOwned of the pairs from where this Parse stands, as a
+      # walk of it yields them. It walks a copy taken now, as `each` does,
+      # so this Parse keeps its place, and it walks the same pairs each time.
+      # At the end, its `next` raises `StopIteration`, as any Enumerator's
+      # does ([the Exceptions
+      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)).
+      #
+      # In Rust, `into_owned` returns a `ParseIntoOwned`, which yields pairs
+      # of `String` instead of pairs of `Cow<str>` (a string that
+      # may point into the input instead of copying it). A Ruby pair is
+      # always two Strings of the caller's, so the two yield the same pairs.
+      # The crate's `into_owned` takes a `Copy` value, so the Rust caller's
+      # iterator keeps its place too. Mirrors the crate's `Parse::into_owned` and
+      # `ParseIntoOwned`
+      # ([src/lib.rs:95-115](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#95-115)).
+      #
+      # ### Examples
+      #
+      #     pairs = Ferro::FormUrlencoded.parse("a=1&b=2")
+      #     pairs.next # => ["a", "1"]
+      #     pairs.into_owned.to_a # => [["b", "2"]]
+      #     pairs.next # => ["b", "2"]
+      #
+      #     owned = Ferro::FormUrlencoded.parse("a=1").into_owned
+      #     owned.next # => ["a", "1"]
+      #     owned.next
+      #     # raises StopIteration: iteration reached an end
+      def into_owned: () -> ParseIntoOwned
+
+      # Yields to `pairs` the pair `peeked` holds, if any, then each pair
+      # of a copy of `native`.
+      private def self.walk_from: (Native::Parse native, [String, String]? peeked, Enumerator::Yielder pairs) -> nil
+      # Walks from where the Parse stands, for `each`.
+      private def walk: (Enumerator::Yielder pairs) -> nil
+      # Copies the iterator where `source` stands, and points the copy's
+      # walks at the copy.
+      private def initialize_copy: (Parse source) -> void
+      # The Parse's state, for Marshal's hook, which Ruby 4.1 calls to copy
+      # the Parse to another Ractor; the native iterators refuse Marshal
+      # itself.
+      private def marshal_dump: () -> [Native::Parse, Native::Parse, [String, String]?]
+      # Makes this copy from the state #marshal_dump gave.
+      private def marshal_load: ([Native::Parse, Native::Parse, [String, String]?] state) -> void
+      # The native iterator where the Parse stands, for #initialize_copy.
+      private attr_reader native: Native::Parse
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

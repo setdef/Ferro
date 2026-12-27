@@ -6,11 +6,16 @@
 # dependency versions this repository tests
 # (docs/contributors/design/repository.md).
 # ext/ferro_form_urlencoded_dylib is form_urlencoded as a shared library,
-# and ext/ferro_form_urlencoded the extension Ruby loads, which links it
-# (gems/form_urlencoded/docs/contributors/design.md).
+# ext/ferro_form_urlencoded the extension Ruby loads, which links it, and
+# ext/ferro_form_urlencoded_core the Rust they link that calls nothing in
+# Ruby (gems/form_urlencoded/docs/contributors/design.md).
 
 [workspace]
-members = ["ext/ferro_form_urlencoded", "ext/ferro_form_urlencoded_dylib"]
+members = [
+  "ext/ferro_form_urlencoded",
+  "ext/ferro_form_urlencoded_core",
+  "ext/ferro_form_urlencoded_dylib",
+]
 # vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
 # there. The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus, and
 # ferro-percent_encoding, which it copies into ext/, are checked in those

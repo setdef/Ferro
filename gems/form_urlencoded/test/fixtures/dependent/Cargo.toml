@@ -34,6 +34,7 @@ doctest = false
 # library.
 [dependencies]
 ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
+ferro_form_urlencoded_core = { path = "ext/ferro_form_urlencoded_core" }
 ferro_form_urlencoded_dylib = { path = "ext/ferro_form_urlencoded_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "ext/ferro_percent_encoding_dylib" }

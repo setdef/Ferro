@@ -10,31 +10,32 @@ ferro-form_urlencoded binds form_urlencoded, the crate that parses and
 writes the `application/x-www-form-urlencoded` syntax, which url and
 urlpattern use, so that a process holds one copy of it
 ([ADR 008](../../../../docs/contributors/adr/008.md), #510). This document
-holds what spans its files: what the shared library is, how it takes
-percent-encoding from another library, how the extension reaches Ruby, how
-each system's loader finds the library, and what another gem's build has to
-match to use it. Citations are to form_urlencoded 1.2.3, magnus 0.9.4,
-rustc 1.100.1, and Cargo 1.100.1, the versions the gem builds with.
+holds what spans its files: what the shared library is, how the halves
+divide the work, how the crate's traits reach Ruby, how the library takes
+percent-encoding from another library, how each system's loader finds the
+library, and what another gem's build has to match to use it. Citations are
+to form_urlencoded 1.2.3, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1,
+the versions the gem builds with.
 
-## Two crates
+## The crates
 
 `ext/ferro_form_urlencoded_dylib` is a Rust `dylib` that depends on
-form_urlencoded from crates.io and re-exports it, and
+form_urlencoded from crates.io, re-exports it, and defines the Ruby objects
+that stand for its iterators ("Wrapped types"), and
 `ext/ferro_form_urlencoded` is the extension Ruby loads, a `cdylib`, for
 the reasons ferro-rb_sys's design document gives for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
-"Two crates"). Loading the extension makes the loader load the library,
-so it is in the process before any other Ferro gem's extension that uses
-it.
-
-On Linux and Windows the linker records the library only where the
-extension refers to one of its symbols, where macOS's records it either
-way (#508). The extension doesn't bind any item of form_urlencoded yet, so
-it refers to `ByteSerialize`'s `Iterator::next`, which is neither generic
-nor marked `#[inline]` (`src/lib.rs`, at 1.2.3) and so is compiled into the
-library. `parse` is marked `#[inline]`, and a reference to such a function
-compiles a copy into the extension, which on those two systems leaves the
-library out.
+"Two crates"). `ext/ferro_form_urlencoded_core` is the part of the native
+layer that calls nothing in Ruby, an rlib the library links: it catches the
+crate's panics, holds the `Serializer` operations and the refusal of the
+input the crate would panic on, and holds the iterators with the bytes they
+borrow. Its unit tests drive the crate's real panics. Neither the library
+nor the extension can have such tests, since each uses magnus's library,
+which leaves Ruby's C API for the process to supply (#554), as
+ferro-url's design document says of its crates
+([`gems/url/docs/contributors/design.md`](../../../url/docs/contributors/design.md),
+"The crates"). Loading the extension makes the loader load the library, so
+it is in the process before any other Ferro gem's extension that uses it.
 
 ## percent-encoding
 
@@ -57,12 +58,12 @@ through form_urlencoded's.
 
 ## Reaching Ruby
 
-The extension reaches Ruby through magnus, as every Ferro gem's native
-layer does ([ADR 009](../../../../docs/contributors/adr/009.md)), and
-takes magnus from ferro-magnus's shared library, as
-ferro-percent_encoding's extension does
+The library and the extension reach Ruby through magnus, as every Ferro
+gem's native layer does ([ADR 009](../../../../docs/contributors/adr/009.md)), and
+take magnus from ferro-magnus's shared library, as
+ferro-percent_encoding's do
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
-"Reaching Ruby"). It is a gem that uses ferro-magnus, and builds as
+"Reaching Ruby"). The gem is one that uses ferro-magnus, and builds as
 ferro-magnus's design document lists for one
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "A gem that uses ferro-magnus").
@@ -94,6 +95,97 @@ and percent-encoding stay in their gems.
 system's loader answers the requests for their libraries with the copies
 those gems loaded.
 
+## Wrapped types
+
+`NativeParse` and `NativeByteSerialize`, the types behind
+`Ferro::FormUrlencoded::Native::Parse` and `Native::ByteSerialize`, are
+defined in `ferro_form_urlencoded_dylib`, so that a process holds one type
+record for each, and every Ferro gem's extension that uses the library takes
+the values this gem makes as the crate's
+([ADR 010](../../../../docs/contributors/adr/010.md)), and this gem takes
+theirs. `test/test_sharing.rb` passes a `Parse` both ways. The classes, the
+Ractor hooks, and the functions on them are defined by the extension. The
+library calls Ruby's C API through magnus as it wraps a value: on macOS it
+leaves that API for the process to supply, and on Windows it links Ruby's
+DLL, which rb-sys's build script reports to a crate that depends on rb-sys
+by name, as ferro-percent_encoding's library does
+([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
+"How the libraries are linked").
+
+`Serializer`, `Snapshot`, and `NoClone` are not crate types a second gem
+takes as a value: the Ruby `Serializer` is a plain object, and each gem's
+extension defines its own helpers.
+
+## How the halves divide the work
+
+Ruby holds the public API, and the extension a private `Native` module. Each
+iterator is a native value that holds its place, and a `Serializer` is Ruby:
+it holds the target, the start of its suffix, and the encoding override, and
+each operation runs on a fresh serializer of the crate's, which crosses as
+`[name, args...]`. A String target that is valid UTF-8 is changed in place,
+since every operation but `clear` only pushes (`src/lib.rs:233-325`): the
+native layer answers the text an operation pushes, and Ruby appends it, so
+a call costs what it writes, not the target's length.
+
+An encoding override runs in Ruby for every name and value before the native
+call, in the order the crate encodes them, and the crate takes the answers
+from a queue (`Encodings`). A target that writes the pairs itself may hold a
+lock while it does, as ferro-url's does, where no Ruby code may run
+([`gems/url/docs/contributors/design.md`](../../../url/docs/contributors/design.md),
+"Nothing of Ruby's under a Url's lock"), so String targets take the same
+path and both share one.
+
+## Target and AsRef<str>
+
+The crate's `Target` trait has a method that lends a `&mut String`
+(`src/lib.rs:182-206`), and url implements it for its `UrlQuery` by lending
+a URL's serialization (url 2.5.9 `src/lib.rs:3193-3230`), which is no Ruby
+String. A Ruby object is a target in either of two ways:
+
+- It lends a String: it answers `as_mut_string` and `finish`, the trait's
+  methods, under their names. This is a caller's own type.
+- It writes the pairs itself: it answers a private
+  `form_urlencoded_serialize(operation, encodings)`, which stands in for
+  `as_mut_string`, and a `finish`, which may be private. ferro-url's
+  `UrlQuery` does. Such a target keeps its own start, as url's
+  `query_pairs_mut` chooses it, so the method is not handed one, and no
+  public call makes a serializer over a `UrlQuery` with another start.
+
+`extend_pairs` and `extend_keys_only` take anything that is `AsRef<str>`
+(`src/lib.rs:281-325`), which url implements for `Url`
+(url 2.5.9 `src/lib.rs:2866-2871`). A value answers a private
+`form_urlencoded_as_ref_str` where its crate implements the trait, as
+ferro-url's `Url` does. A String and an object with `to_str` need none.
+`to_str` on `Url` lost: Ruby would take a Url for a String wherever it takes
+one, unasked. Recognizing `Ferro::Url::Url` by its class name lost: this gem
+would know a gem that requires it, where the crate knows nothing of url.
+
+A method that lends a `Serializer` to a block, as ferro-url's
+`Url#query_pairs_mut` does, ends the loan with the private
+`drop(scope)`, so that a later call raises `IOError` naming the block's
+method, as Rust drops the value at the end of its borrow.
+
+## Panics
+
+The one input the crate is known to panic on is `clear` from a start inside
+a character, where `String::truncate` asserts a boundary
+(`src/lib.rs:233-239`); the gem refuses it first. A finished serializer
+panics too (`src/lib.rs:327-358`), and the Ruby `Serializer` refuses a call
+on one first, with the panic's text. The crate has no error type, so any
+other panic raises `RuntimeError`.
+
+## Ractors
+
+The extension is Ractor-safe: the crate holds no state. A `Parse` is `Copy`
+and `Send`, so another Ractor gets a copy: Ruby 4.0 would copy through
+`initialize_copy`, and Ruby 4.1 copies through the native value's
+`_dump_data` and `_load_data` (`copy.rs`) and the `Parse` Enumerator's
+`marshal_dump` and `marshal_load` (`parse.rb`). Ruby 4.1 allocates the
+native object before it loads a copy, and an allocator cannot raise, so
+`init` parses the empty query each allocator clones once. A value whose type
+has no `Clone` is refused: a `Serializer` holds a `Native::NoClone`, which
+has no hook, and `ByteSerialize` and `ParseIntoOwned` define none.
+
 ## form_urlencoded's features
 
 The crate has `std`, its default, which turns on `alloc`. The library is
@@ -110,16 +202,17 @@ for fewer, as urlpattern asks for `alloc` without the default.
 
 Another gem's extension or library uses this library when its build matches
 the library's. `test/fixtures/dependent` stands for such an extension, and
-`test/test_sharing.rb` copies it into a folder of its own, writes the six
-library crates into it, builds it, and loads it with ferro-form_urlencoded
+`test/test_sharing.rb` copies it into a folder of its own, writes the
+library crates it uses into it, builds it, and loads it with ferro-form_urlencoded
 and without it. Such a gem uses ferro-magnus and ferro-percent_encoding
 too, and does for each of ferro-rb_sys, ferro-bytes, ferro-magnus, and
 ferro-percent_encoding what their design documents list. For
 form_urlencoded it:
 
-- holds `ferro_form_urlencoded_dylib` at `ext/ferro_form_urlencoded_dylib`,
-  the path it has here, copied from the ferro-form_urlencoded it requires
-  with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- holds `ferro_form_urlencoded_dylib` at `ext/ferro_form_urlencoded_dylib`
+  and `ferro_form_urlencoded_core` at `ext/ferro_form_urlencoded_core`, the
+  paths they have here, both copied from the ferro-form_urlencoded it
+  requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
 - depends on `ferro_form_urlencoded_dylib` and refers to it in its code;
 - locks form_urlencoded and percent-encoding at the versions this gem's
   `Cargo.lock` locks;
@@ -127,20 +220,13 @@ form_urlencoded it:
 - requires ferro-form_urlencoded at its exact version, and requires
   `ferro/form_urlencoded` before its extension.
 
-The path matters once the library holds a wrapped type, whose symbols'
-names Cargo hashes with that path
+The paths matter: Cargo hashes them into the names of the wrapped types'
+symbols and of the `Owned` iterators they hold
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
-"Wrapped types"), so a gem holds the crate there from the start.
+"Wrapped types").
 
 ## What it doesn't do
 
-- It doesn't bind any item of form_urlencoded yet, so
-  `Ferro::FormUrlencoded::Native` is empty. ferro-url binds the crate as
-  `Ferro::Url::FormUrlencoded`, on this gem's library.
-- Its library wraps none of form_urlencoded's types yet, so no value of
-  them crosses between gems.
-- Its extension doesn't mark itself Ractor-safe, since it defines no
-  methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
 - ferro-urlpattern still links a copy of form_urlencoded of its own (#529).

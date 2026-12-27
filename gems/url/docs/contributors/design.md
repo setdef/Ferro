@@ -20,7 +20,7 @@ url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
 `query_pairs_mut` a `Serializer`. So form_urlencoded is part of url's
 public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`, on
 the shared library of form_urlencoded that ferro-form_urlencoded carries,
-which binds no item yet (#528 moves the binding there). url re-exports
+beside ferro-form_urlencoded's own binding of the crate. url re-exports
 neither idna nor percent-encoding, so neither has API here; idna has
 ferro-idna.
 

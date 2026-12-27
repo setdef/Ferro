@@ -35,9 +35,39 @@ module Ferro
 end
 
 require "ferro/form_urlencoded/ferro_form_urlencoded"
+require_relative "form_urlencoded/internal/arguments"
+
+module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+  # SPDX-SnippetComment: the form_urlencoded crate's functions from
+  #   form_urlencoded 1.2.3 src/lib.rs:31-124
+  #++
+
+  module FormUrlencoded
+    def self.parse(input)
+      Parse.__send__(:new, Native.form_parse(input))
+    end
+
+    def self.byte_serialize(input)
+      ByteSerialize.__send__(:new, input)
+    end
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
+end
+
+require_relative "form_urlencoded/parse"
+require_relative "form_urlencoded/parse_into_owned"
+require_relative "form_urlencoded/byte_serialize"
+require_relative "form_urlencoded/serializer"
 
 module Ferro
   module FormUrlencoded
-    private_constant :Native
+    private_constant :Native, :Arguments
   end
 end

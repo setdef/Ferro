@@ -1,0 +1,583 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "test_helper"
+
+# What Ferro::FormUrlencoded answers, checked against form_urlencoded 1.2.3's
+# source.
+class TestValues < Minitest::Test
+  include FormUrlencodedSuite
+
+  F = Ferro::FormUrlencoded
+
+  def test_a_string_serializer_changes_its_target_in_place
+    target = +"a=1"
+    serializer = F::Serializer.new(target)
+    serializer.append_pair("b", "2")
+
+    assert_equal "a=1&b=2", target
+    assert_same target, serializer.finish
+    %i[clear append_pair append_key_only extend_pairs extend_keys_only].each do |method|
+      arguments = { append_pair: %w[c 3], append_key_only: ["c"], extend_pairs: [[%w[c 3]]], extend_keys_only: [["c"]] }
+      error = assert_raises(IOError, method.to_s) { serializer.public_send(method, *arguments.fetch(method, [])) }
+
+      assert_equal "url::form_urlencoded::Serializer finished", error.message
+    end
+    error = assert_raises(IOError) { serializer.finish }
+
+    assert_equal "url::form_urlencoded::Serializer double finish", error.message
+    assert_same serializer, serializer.encoding_override(nil)
+    assert_equal "a=1&b=2", target
+    assert_raises(FrozenError) { F::Serializer.new("frozen").append_pair("a", "b") }
+  end
+
+  def test_serializer_new_and_for_suffix_take_an_object_that_answers_to_str
+    target = Class.new do
+      def initialize(string) = (@string = string)
+      def to_str = @string
+    end.new(+"a=1")
+    finished = F::Serializer.new(target).append_pair("b", "2").finish
+
+    assert_equal "a=1&b=2", finished
+    assert_equal "a=1&b=2", target.to_str
+    assert_equal "?q=1", F::Serializer.for_suffix(target.class.new(+"?"), 1).append_pair("q", "1").finish
+    assert_raises(TypeError) { F::Serializer.new(nil) }
+    assert_raises(TypeError) { F::Serializer.new(:a) }
+  end
+
+  # A target in form_urlencoded 1.2.3 is any T: Target (src/lib.rs:182-231).
+  # The serializer calls as_mut_string once in for_suffix, to clamp the
+  # start, and once for each operation, and finish once, from its own
+  # finish, which answers what the target's finish answers.
+  def test_a_serializer_takes_any_target_that_answers_as_mut_string_and_finish
+    target = Class.new do
+      attr_reader :body, :calls
+
+      def initialize(body)
+        @body = body
+        @calls = []
+      end
+
+      def as_mut_string
+        @calls << :as_mut_string
+        @body
+      end
+
+      def finish
+        @calls << :finish
+        [:finished, @body]
+      end
+    end
+    request = target.new(+"a=1")
+    serializer = F::Serializer.new(request).append_pair("b", "2").extend_keys_only(%w[c d])
+
+    assert_equal "a=1&b=2&c&d", request.body
+    assert_equal %i[as_mut_string as_mut_string as_mut_string], request.calls
+    assert_equal [:finished, "a=1&b=2&c&d"], serializer.finish
+    assert_equal %i[as_mut_string as_mut_string as_mut_string finish], request.calls
+    error = assert_raises(IOError) { serializer.finish }
+
+    assert_equal "url::form_urlencoded::Serializer double finish", error.message
+    assert_raises(IOError) { serializer.append_key_only("e") }
+    assert_equal 4, request.calls.size
+    suffix = target.new(+"/search?")
+    F::Serializer.for_suffix(suffix, 99).append_pair("q", "ruby").clear.append_pair("q", "rust")
+
+    assert_equal "/search?q=rust", suffix.body
+  end
+
+  def test_a_target_is_refused_with_type_error_unless_it_answers_the_protocol
+    half = Class.new { def as_mut_string = +"" }.new
+    error = assert_raises(TypeError) { F::Serializer.new(half) }
+
+    assert_includes error.message, "as_mut_string and finish"
+    numbered = Class.new do
+      def as_mut_string = 1
+      def finish = nil
+    end.new
+    error = assert_raises(TypeError) { F::Serializer.new(numbered) }
+
+    assert_includes error.message, "as_mut_string must return a String, not Integer"
+  end
+
+  # form_urlencoded 1.2.3 src/lib.rs:247-259 pushes onto the target String
+  # in place, so n calls cost what they write, not n times the target.
+  def test_a_run_of_calls_appends_to_the_target_in_place
+    target = +"a=#{'x' * 262_144}"
+    size = target.bytesize
+    serializer = F::Serializer.new(target)
+    GC.start
+    GC.disable
+    before = GC.stat(:malloc_increase_bytes)
+    100.times do |i|
+      serializer.append_pair("k#{i}", "v").append_key_only("f")
+      serializer.extend_pairs([%w[p q]]).extend_keys_only(["g"])
+    end
+    grown = GC.stat(:malloc_increase_bytes) - before
+    GC.enable
+
+    assert_operator grown, :<, size * 4, "400 calls allocated #{grown} bytes over a target of #{size}"
+    assert_same target, serializer.finish
+    assert_equal "a=#{'x' * 262_144}&k0=v&f&p=q&g&k1=v", target.byteslice(0, size + 18)
+    assert_equal "&k99=v&f&p=q&g", target.byteslice(-14, 14)
+  ensure
+    GC.enable
+  end
+
+  def test_a_target_in_another_encoding_ends_in_utf8_with_its_text_kept
+    binary = "a=1".b
+    F::Serializer.new(binary).append_pair("b", "é")
+
+    assert_equal "a=1&b=%C3%A9", binary
+    assert_equal Encoding::UTF_8, binary.encoding
+    latin1 = "é=1".encode("ISO-8859-1")
+    F::Serializer.new(latin1).append_pair("b", "2").append_pair("c", "3")
+
+    assert_equal "é=1&b=2&c=3", latin1
+    assert_equal Encoding::UTF_8, latin1.encoding
+  end
+
+  # for_suffix counts its start in the String's own bytes, and form_urlencoded
+  # works on the text in UTF-8, where the same character may start later.
+  def test_a_start_after_a_wider_character_in_another_encoding_is_at_that_character
+    latin1 = "é=1".encode("ISO-8859-1")
+    serializer = F::Serializer.for_suffix(latin1, 3).append_pair("b", "2")
+
+    assert_equal "é=1b=2", latin1
+    assert_equal Encoding::UTF_8, latin1.encoding
+    assert_same serializer, serializer.append_pair("c", "3")
+    assert_equal "é=1b=2&c=3", latin1
+    utf16 = "é=1".encode("UTF-16LE")
+    F::Serializer.for_suffix(utf16, 6).append_pair("b", "2")
+
+    assert_equal "é=1b=2", utf16
+  end
+
+  def test_clear_cuts_at_the_character_a_start_in_another_encoding_names
+    latin1 = "?é".encode("ISO-8859-1")
+    serializer = F::Serializer.for_suffix(latin1, 2).append_pair("a", "1")
+
+    assert_equal "?éa=1", latin1
+    assert_same serializer, serializer.clear
+    assert_equal "?é", latin1
+  end
+
+  def test_a_start_inside_a_character_of_another_encoding_raises_encoding_error_and_leaves_the_target
+    utf16 = "é=1".encode("UTF-16LE")
+    serializer = F::Serializer.for_suffix(utf16, 1)
+
+    assert_raises(EncodingError) { serializer.append_pair("b", "2") }
+    assert_equal "é=1".encode("UTF-16LE"), utf16
+    assert_equal Encoding::UTF_16LE, utf16.encoding
+  end
+
+  def test_a_target_that_is_not_valid_text_raises_encoding_error_and_stays_as_it_was
+    broken = +"a=\xFF"
+
+    assert_raises(EncodingError) { F::Serializer.new(broken).append_pair("b", "2") }
+    assert_equal "a=\xFF".b, broken.b
+  end
+
+  def test_clear_after_appends_cuts_at_the_start_and_a_start_inside_a_character_is_refused
+    target = +"?é"
+    serializer = F::Serializer.for_suffix(target, 1).append_pair("a", "1")
+
+    assert_equal "?é&a=1", target
+    assert_same serializer, serializer.clear
+    assert_equal "?", target
+    inside = +"é"
+    error = assert_raises(ArgumentError) { F::Serializer.for_suffix(inside, 1).clear }
+
+    assert_equal "assertion failed: self.is_char_boundary(new_len)", error.message
+    assert_equal "é", inside
+  end
+
+  def test_for_suffix_keeps_the_prefix
+    target = +"?"
+    F::Serializer.for_suffix(target, 1).append_pair("q", "1").append_key_only("flag").clear
+      .append_pair("r", "2")
+
+    assert_equal "?r=2", target
+  end
+
+  # form_urlencoded clamps a start past the end to the target's length,
+  # once, and its serializer keeps that start. A Ruby caller can lengthen
+  # the String afterwards, which Rust's borrow rules out; the start stays.
+  def test_for_suffix_takes_a_start_past_the_end_as_the_end_and_keeps_it
+    target = +"ab"
+    serializer = F::Serializer.for_suffix(target, 3).append_pair("q", "1")
+
+    assert_equal "abq=1", target
+    target.replace("abcd")
+    serializer.clear
+
+    assert_equal "ab", target
+  end
+
+  def test_a_name_or_value_that_is_not_text_never_reaches_an_encoding_override
+    seen = []
+    bytes = lambda { |text|
+      seen << text
+      text.b
+    }
+    calls = {
+      "append_pair" => -> (serializer, value) { serializer.append_pair("q", value) },
+      "append_key_only" => -> (serializer, value) { serializer.append_key_only(value) },
+      "extend_pairs" => -> (serializer, value) { serializer.extend_pairs([["a", "1"], ["q", value]]) },
+      "extend_keys_only" => -> (serializer, value) { serializer.extend_keys_only(["a", value]) },
+    }
+    calls.each do |name, call|
+      { nil => TypeError, :a => TypeError, 1 => TypeError, "\xFF".b => EncodingError }.each do |value, error|
+        target = +"a=1"
+        serializer = F::Serializer.new(target).encoding_override(bytes)
+        assert_raises(error, "#{name}(#{value.inspect})") { call.call(serializer, value) }
+
+        assert_empty seen, "#{name}(#{value.inspect})"
+        assert_equal "a=1", target
+      end
+    end
+  end
+
+  def test_a_suffix_inside_a_character_is_refused_only_where_clear_would_panic
+    target = +"é"
+    serializer = F::Serializer.for_suffix(target, 1).append_pair("q", "1")
+
+    assert_equal "é&q=1", target
+    error = assert_raises(ArgumentError) { serializer.clear }
+
+    assert_equal "assertion failed: self.is_char_boundary(new_len)", error.message
+    assert_equal "é&q=1", target
+    target = +"é"
+    serializer = F::Serializer.for_suffix(target, 2)
+    target.replace("aé")
+    assert_raises(ArgumentError) { serializer.clear }
+  end
+
+  # form_urlencoded's Parse has an inherent method, into_owned
+  # (src/lib.rs:95-100), so it is a subclass of Enumerator, as the
+  # translation table's row for such an iterator type has it, with peek,
+  # rewind, and StopIteration. Its next moves the iterator as Rust's does,
+  # and Parse is Copy, so a walk with each goes over a copy from where next
+  # stands, as a Rust for loop over a Copy iterator does, and leaves it there.
+  def test_parse_is_an_enumerator_whose_next_moves_where_each_starts
+    pairs = F.parse("a=1&&b=2&c")
+
+    assert_kind_of Enumerator, pairs
+    assert_equal [%w[a 1], %w[b 2], ["c", ""]], pairs.to_a
+    assert_equal %w[a 1], pairs.next
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
+    assert_equal %w[b 2], pairs.peek
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
+    assert_equal [[%w[b 2], 0], [["c", ""], 1]], pairs.each_with_index.to_a
+    assert_equal %w[b 2], pairs.next
+    assert_equal [["c", ""]], pairs.next_values
+    assert_raises(StopIteration) { pairs.next }
+    assert_raises(StopIteration) { pairs.peek }
+    assert_empty pairs.to_a
+    pairs.rewind
+
+    assert_equal [%w[a 1]], pairs.peek_values
+    assert_equal %w[a 1], pairs.next
+  end
+
+  # Parse is Copy, so a copy starts where the original stands and moves
+  # apart from it.
+  def test_a_parse_copies_where_it_stands
+    pairs = F.parse("a=1&b=2&c=3")
+    pairs.next
+    copy = pairs.dup
+
+    assert_equal %w[b 2], copy.next
+    assert_equal [[%w[c 3], 0]], copy.each_with_index.to_a
+    assert_equal %w[b 2], pairs.peek
+    clone = pairs.clone
+
+    assert_equal [%w[b 2], %w[c 3]], clone.to_a
+    assert_equal %w[b 2], clone.next
+    assert_equal %w[b 2], pairs.next
+    assert_equal [%w[c 3]], pairs.to_a
+  end
+
+  def test_parse_into_owned_enumerates_the_pairs_from_where_the_parse_stands
+    pairs = F.parse("a=1&b=%C3%A9&c=3")
+    pairs.next
+    owned = pairs.into_owned
+
+    assert_instance_of F::ParseIntoOwned, owned
+    assert_kind_of Enumerator, owned
+    assert_equal [%w[b é], %w[c 3]], owned.to_a
+    assert_equal [%w[b é], %w[c 3]], owned.to_a
+    assert_equal %w[b é], owned.next
+    assert_equal %w[b é], pairs.peek
+    assert_equal [%w[b é], %w[c 3]], pairs.into_owned.to_a
+    assert_equal %w[b é], pairs.next
+    assert_equal [%w[c 3]], pairs.into_owned.to_a
+    name, = owned.first
+
+    refute_predicate name, :frozen?
+  end
+
+  # form_urlencoded 1.2.3's ParseIntoOwned derives nothing (src/lib.rs:102-104),
+  # so neither Copy nor Clone gives a Rust caller a copy of one, and
+  # the translation table's row for such a value has dup and clone raise.
+  def test_parse_into_owned_refuses_a_copy
+    owned = F.parse("a=1&b=2").into_owned
+
+    assert_raises(TypeError) { owned.dup }
+    assert_raises(TypeError) { owned.clone }
+    assert_equal %w[a 1], owned.next
+  end
+
+  # ByteSerialize derives Debug and overrides size_hint (src/lib.rs:126,
+  # :165-171), so it is a subclass of Enumerator too. It is neither Copy
+  # nor Clone, so each walks the iterator itself, as a Rust for loop takes
+  # it, and leaves it at the end, and a copy is refused. debug and size_hint
+  # describe it where it stands; rewind starts a new byte_serialize over the
+  # same input, as a Rust caller would.
+  def test_byte_serialize_is_an_enumerator_with_the_crates_debug_and_size_hint
+    chunks = F.byte_serialize("a b")
+
+    assert_kind_of Enumerator, chunks
+    assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug
+    assert_equal [1, 3], chunks.size_hint
+    assert_equal "a", chunks.next
+    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
+    assert_equal [1, 2], chunks.size_hint
+    assert_equal "+", chunks.peek
+    assert_equal %w[+ b], chunks.to_a
+    assert_raises(StopIteration) { chunks.next }
+    assert_equal "ByteSerialize { bytes: [] }", chunks.debug
+    assert_equal [0, 0], chunks.size_hint
+    assert_empty chunks.to_a
+    chunks.rewind
+
+    assert_equal ["a"], chunks.next_values
+    assert_equal ["+"], chunks.peek_values
+    assert_equal [["+", 0], ["b", 1]], chunks.each_with_index.to_a
+    assert_raises(TypeError) { chunks.dup }
+    assert_raises(TypeError) { chunks.clone }
+    assert_raises(TypeError) { F.byte_serialize("x").dup }
+  end
+
+  # Ruby's peek leaves an Enumerator where it stood, and form_urlencoded's
+  # ByteSerialize has no peek, so a peeked slice is still to come:
+  # size_hint and debug describe the iterator before it
+  # (form_urlencoded 1.2.3 src/lib.rs:126, :165-171).
+  def test_byte_serialize_size_hint_and_debug_count_a_peeked_slice
+    chunks = F.byte_serialize("a b")
+
+    assert_equal "a", chunks.peek
+    assert_equal [1, 3], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug
+    assert_equal "a", chunks.next
+    assert_equal "+", chunks.peek
+    assert_equal [1, 2], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
+    assert_equal "+", chunks.next
+    assert_equal "b", chunks.peek
+    assert_equal [1, 1], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [98] }", chunks.debug
+    assert_equal "b", chunks.next
+    assert_raises(StopIteration) { chunks.peek }
+    assert_equal [0, 0], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [] }", chunks.debug
+  end
+
+  def test_byte_serialize_reads_a_copy_of_its_input
+    input = +"a b"
+    chunks = F.byte_serialize(input)
+    input << "&"
+
+    assert_equal %w[a + b], chunks.to_a
+    assert_raises(TypeError) { F.byte_serialize(nil) }
+  end
+
+  def test_form_urlencoded_parse_and_byte_serialize_take_bytes
+    assert_equal [["�", "1"]], F.parse("%FF=1").to_a
+    assert_equal [["�", ""]], F.parse("\xFF".b).to_a
+    assert_equal "%FF", F.byte_serialize("\xFF".b).to_a.join
+    assert_equal %w[bar + %26 + baz], F.byte_serialize("bar & baz").to_a
+  end
+
+  def test_form_urlencoded
+    pairs = [["foo", "é&"], ["bar", ""], ["foo", "#"]]
+    encoded = F::Serializer.new(+"").extend_pairs(pairs).finish
+
+    assert_equal "foo=%C3%A9%26&bar=&foo=%23", encoded
+    assert_equal pairs, F.parse(encoded).to_a
+  end
+
+  def test_form_serialize
+    encoded = F::Serializer.new(+"").append_pair("foo", "é&").append_pair("bar", "")
+      .append_pair("foo", "#").append_key_only("json").finish
+
+    assert_equal "foo=%C3%A9%26&bar=&foo=%23&json", encoded
+  end
+
+  def test_form_urlencoded_encoding_override
+    encoded = F::Serializer.new(+"").encoding_override(lambda(&:upcase))
+      .append_pair("foo", "bar").append_key_only("xml").finish
+
+    assert_equal "FOO=BAR&XML", encoded
+  end
+
+  # A target in form_urlencoded 1.2.3 is any T: Target, and a type whose
+  # as_mut_string cannot lend a Ruby String writes the pairs itself, through
+  # the private method that stands in for the trait, as ferro-url's UrlQuery
+  # does (gems/form_urlencoded/docs/contributors/design.md, "Target and
+  # AsRef<str>"). It gets each operation and what an encoding override gave
+  # for it, and finishes through its finish, which may be private.
+  def test_a_target_that_writes_the_pairs_itself_gets_each_operation
+    target = Class.new do
+      attr_reader :calls
+
+      def initialize = (@calls = [])
+
+      private def form_urlencoded_serialize(operation, encodings) = @calls << [operation, encodings]
+      private def finish = :finished
+    end.new
+    serializer = F::Serializer.new(target).append_pair("a", "b").clear
+    serializer.encoding_override(lambda(&:upcase)).extend_keys_only(["c"])
+
+    assert_equal [
+      [[:append_pair, "a", "b"], nil],
+      [[:clear], nil],
+      [[:extend_keys_only, ["c"]], [["c", "C"]]],
+    ], target.calls
+    assert_equal :finished, serializer.finish
+    assert_equal 3, target.calls.size
+    error = assert_raises(IOError) { serializer.append_key_only("d") }
+
+    assert_equal "url::form_urlencoded::Serializer finished", error.message
+  end
+
+  def test_a_target_that_writes_the_pairs_itself_keeps_its_own_start
+    calls = []
+    target = Class.new do
+      define_method(:form_urlencoded_serialize) { |operation, _| calls << operation }
+      private :form_urlencoded_serialize
+
+      def finish = nil
+    end.new
+
+    F::Serializer.for_suffix(target, 7).append_key_only("a")
+
+    assert_equal [[:append_key_only, "a"]], calls
+  end
+
+  # url implements AsRef<str> for its Url (src/lib.rs:2866-2871), and where
+  # the crate takes any AsRef<str>, a value answers the private method that
+  # stands in for it, as ferro-url's Url does.
+  def test_the_extend_methods_read_an_as_ref_str_through_its_private_method
+    value = Class.new { private def form_urlencoded_as_ref_str = "a b" }.new
+
+    assert_equal "a+b=1", F::Serializer.new(+"").extend_pairs([[value, "1"]]).finish
+    assert_equal "a+b", F::Serializer.new(+"").extend_keys_only([value]).finish
+    assert_raises(TypeError) { F::Serializer.new(+"").append_key_only(value) }
+    assert_raises(TypeError) { F::Serializer.new(+"").append_pair(value, "1") }
+  end
+
+  # A method that lends a Serializer to a block, as ferro-url's
+  # Url#query_pairs_mut does, ends the loan by drop, naming itself.
+  def test_a_dropped_serializer_raises_io_error_naming_the_block_that_ended
+    serializer = F::Serializer.new(+"")
+    serializer.__send__(:drop, "Url#query_pairs_mut's block")
+    [
+      -> { serializer.append_pair("a", "b") },
+      -> { serializer.clear },
+      -> { serializer.finish },
+      -> { serializer.encoding_override(nil) },
+].each do |call|
+      error = assert_raises(IOError) { call.call }
+
+      assert_equal "url::form_urlencoded::Serializer dropped at the end of Url#query_pairs_mut's block", error.message
+    end
+  end
+
+  def test_the_extend_methods_refuse_what_is_not_an_enumerable_with_type_error
+    %i[extend_pairs extend_keys_only].each do |method|
+      [nil, "a=1", 5, :a].each do |value|
+        target = +"a=1"
+        error = assert_raises(TypeError, "#{method}(#{value.inspect})") do
+          F::Serializer.new(target).public_send(method, value)
+        end
+
+        assert_includes error.message, value.class.to_s, method.to_s
+        assert_includes error.message, "Enumerable", method.to_s
+        assert_equal "a=1", target
+      end
+    end
+  end
+
+  def test_the_extend_methods_take_any_object_that_enumerates
+    assert_equal "a&b", F::Serializer.new(+"").extend_keys_only(%w[a b].each).finish
+    assert_equal "a&b", F::Serializer.new(+"").extend_keys_only(Set["a", "b"]).finish
+    assert_equal "a=1", F::Serializer.new(+"").extend_pairs({ "a" => "1" }.each).finish
+  end
+
+  def test_extend_pairs_refuses_an_item_that_is_not_a_pair
+    error = assert_raises(TypeError) { F::Serializer.new(+"").extend_pairs(["a"]) }
+
+    assert_equal "wrong element type String at 0 (expected array)", error.message
+    error = assert_raises(ArgumentError) { F::Serializer.new(+"").extend_pairs([%w[a b c]]) }
+
+    assert_equal "wrong array length at 0 (expected 2, was 3)", error.message
+  end
+
+  def test_an_encoding_override_must_be_callable_and_answer_a_string
+    assert_raises(TypeError) { F::Serializer.new(+"").encoding_override(1) }
+    assert_raises(TypeError) { F::Serializer.new(+"").encoding_override(-> (_) { 1 }).append_key_only("a") }
+  end
+
+  def test_a_serializers_encodings_are_computed_first_in_form_urlencodeds_order
+    seen = []
+    encoding = lambda { |text|
+      seen << text
+      text.upcase
+    }
+    target = +"x"
+    serializer = F::Serializer.new(target).encoding_override(encoding).extend_pairs({ "a" => "b", "c" => "d" })
+
+    assert_equal %w[a b c d], seen
+    assert_equal "x&A=B&C=D", target
+    error = assert_raises(RuntimeError) { serializer.encoding_override(-> (_) { raise "boom" }).append_pair("e", "f") }
+
+    assert_equal "boom", error.message
+    assert_equal "x&A=B&C=D", target
+  end
+
+  def test_an_encoding_override_gets_each_name_and_value_as_utf8_text
+    seen = []
+    bytes = lambda { |text|
+      seen << text
+      text.b
+    }
+
+    assert_equal "q=%C3%A9", F::Serializer.new(+"").encoding_override(bytes)
+      .append_pair("q", "é".encode("ISO-8859-1")).finish
+    assert_equal ["q", "é"], seen
+    assert_equal [Encoding::UTF_8, Encoding::UTF_8], seen.map(&:encoding)
+  end
+
+  def test_a_serializer_refuses_a_copy
+    serializer = F::Serializer.new(+"")
+    expected = "can't copy Ferro::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"
+
+    assert_equal expected, assert_raises(TypeError) { serializer.dup }.message
+    assert_equal expected, assert_raises(TypeError) { serializer.clone }.message
+    assert_raises(TypeError) { Marshal.dump(serializer) }
+  end
+
+  # A subclass of Serializer is made by the same class methods.
+  def test_a_subclass_of_serializer_makes_instances_of_itself
+    subclass = Class.new(F::Serializer)
+
+    assert_instance_of subclass, subclass.new(+"")
+    assert_instance_of subclass, subclass.for_suffix(+"", 0)
+  end
+end

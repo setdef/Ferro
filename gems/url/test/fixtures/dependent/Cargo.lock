@@ -105,11 +105,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_form_urlencoded_core"
+version = "0.0.0"
+dependencies = [
+ "form_urlencoded",
+]
+
+[[package]]
 name = "ferro_form_urlencoded_dylib"
 version = "0.0.0"
 dependencies = [
+ "ferro_form_urlencoded_core",
+ "ferro_magnus_dylib",
  "ferro_percent_encoding_dylib",
  "form_urlencoded",
+ "rb-sys",
 ]
 
 [[package]]

@@ -92,6 +92,7 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(icu_properties_dir, "ext", "ferro_icu_properties_dylib") => "ext/ferro_icu_properties_dylib",
   File.join(percent_encoding_dir, "ext", "ferro_percent_encoding_dylib") => "ext/ferro_percent_encoding_dylib",
   File.join(form_urlencoded_dir, "ext", "ferro_form_urlencoded_dylib") => "ext/ferro_form_urlencoded_dylib",
+  File.join(form_urlencoded_dir, "ext", "ferro_form_urlencoded_core") => "ext/ferro_form_urlencoded_core",
   File.join(idna_dir, "ext", "ferro_idna_dylib") => "ext/ferro_idna_dylib",
 }.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 

@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module FormUrlencoded
+    # A Serializer's operation, as `[name, args...]`, for the native layer
+    # or for a target that writes the pairs itself.
+    type operation = Array[Symbol | String | Array[String] | Array[[String, String]] | Array[Array[String]]]
+    # What an encoding override gave for an operation's texts, as
+    # `[[text, bytes], ...]`.
+    type encodings = Array[[String, String]]
+
+    # What an encoding override returns, as the function form_urlencoded's
+    # `EncodingOverride` holds (form_urlencoded 1.2.3 src/lib.rs:425): the
+    # bytes to write for a text, as a String.
+    interface _EncodingOverride
+      def call: (String text) -> String
+    end
+
+    # What a Serializer's target returns, as form_urlencoded's `Target`
+    # trait has it (form_urlencoded 1.2.3 src/lib.rs:182-206).
+    interface _Target[F]
+      # The String each operation appends to.
+      def as_mut_string: () -> String
+      # What Serializer#finish returns.
+      def finish: () -> F
+    end
+
+    # Converts the gem's Ruby values to what the native layer takes. Private
+    # to the gem.
+    module Arguments
+      # `target` as a Serializer's target that is not a String: an object
+      # that writes the pairs itself or lends its String, or `TypeError`.
+      def self.target: [F] (Object target) -> _Target[F]
+      # Whether `target` writes a Serializer's pairs itself, through a
+      # private `form_urlencoded_serialize(operation, encodings)`, as
+      # ferro-url's UrlQuery does, and finishes through a `finish` that may
+      # be private.
+      def self.writes?: [T] (T target) -> bool
+      # `string.byteslice(start, length)`, which Ruby cannot make of a
+      # String of the longest length where its lengths are 32 bits.
+      def self.slice: (String string, Integer start, Integer length) -> String
+      # The String a Serializer's target appends to: a String target
+      # itself, or what a Target's `as_mut_string` returns, which must be a
+      # String, or `TypeError`.
+      def self.target_string: [F] (String | _Target[F] target) -> String
+      # The bytes a callable returned for an encoding override: a String, or
+      # `TypeError`.
+      def self.encoded: (Object bytes) -> String
+      # `value` itself when it responds to `each`, as Rust's IntoIterator is,
+      # without reading it. Anything else, `nil` and a String included, raises
+      # `TypeError` naming `name`, the parameter that took it.
+      def self.enumerable: [T] (Enumerable[T] value, String name) -> Enumerable[T]
+      # What `value` yields, as an Array: `value` is any object that responds to
+      # `each`, as Rust's IntoIterator is. Anything else, `nil` and a String
+      # included, raises `TypeError` naming `name`, the parameter that took
+      # it.
+      def self.enumerated: [T] (Enumerable[T] value, String name) -> Array[T]
+      # An item where the crate takes any `AsRef<str>`: what its private
+      # `form_urlencoded_as_ref_str` answers, or the item as it is.
+      def self.as_ref_str: (as_ref_str item) -> String
+      # The items of `value`, each through as_ref_str.
+      def self.as_ref_strs: (Enumerable[as_ref_str] value, String name) -> Array[String]
+      # `pairs`, any Enumerable of two-element pairs, as an Array of String
+      # pairs for the native layer. `parameter` is the parameter that took it.
+      # An item that is not an Array, nor converts to one with `to_ary`,
+      # raises `TypeError`, and an Array of another length `ArgumentError`,
+      # each naming the item's index, as Array#to_h does. Each name and value
+      # passes through as_ref_str.
+      def self.pairs: (Enumerable[[as_ref_str, as_ref_str]] pairs, String parameter) -> Array[[String, String]]
+    end
+  end
+end
+
+# Each `initialize` in this file is private in Ruby, as is the `new` of its
+# class, and RDoc 8.1 would publish a public `new` from any `initialize` it
+# reads, so they are declared here, where it reads none
+# (docs/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module FormUrlencoded
+    class Parse
+      def initialize: (Native::Parse native) -> void
+    end
+
+    class ParseIntoOwned
+      def initialize: (Native::Parse native, [String, String]? peeked) -> void
+    end
+
+    class ByteSerialize
+      def initialize: (String input) -> void
+    end
+  end
+end

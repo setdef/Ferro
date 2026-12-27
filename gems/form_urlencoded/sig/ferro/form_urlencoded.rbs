@@ -7,22 +7,246 @@
 # Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
 # add a module beside it, binding another Rust library.
 module Ferro
-  # form_urlencoded, the Rust crate that parses and writes the
-  # `application/x-www-form-urlencoded` syntax of HTML forms and URL query
-  # strings, as one shared library that Ferro gems in the process can use.
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+  # SPDX-SnippetComment: the form_urlencoded crate's docs and functions
+  #   from form_urlencoded 1.2.3 src/lib.rs:9-172
+  #++
+
+  # Parser and serializer for the
+  # `application/x-www-form-urlencoded` syntax
+  # (https://url.spec.whatwg.org/#application/x-www-form-urlencoded), as
+  # used by HTML forms.
   #
-  # When each gem holds a copy of form_urlencoded inside it, a process holds
-  # one copy for each gem, and a value of one of its types passes from one
-  # gem's Rust to another's only as plain Ruby data.
-  # ferro-form_urlencoded carries form_urlencoded 1.2.3 as a shared library:
-  # `require "ferro/form_urlencoded"` loads it, after ferro-std,
-  # ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-percent_encoding.
+  # Converts between a string (such as a URL's query string) and a sequence
+  # of (name, value) pairs. Ruby's `URI.decode_www_form` and
+  # `URI.encode_www_form` do the same job, but `decode_www_form`
+  # refuses any byte over 127 and keeps an empty pair for `&&`,
+  # where FormUrlencoded.parse decodes the bytes as UTF-8 and skips the
+  # empty piece, as the URL Standard says:
   #
-  # The gem doesn't bind any item of form_urlencoded yet, so it parses and
-  # writes nothing from Ruby. It is to bind the whole crate.
+  #     require "uri"
+  #
+  #     URI.decode_www_form("q=é")
+  #     # raises ArgumentError: the input of URI.decode_www_form must be ASCII only string
+  #     Ferro::FormUrlencoded.parse("q=é").to_a # => [["q", "é"]]
+  #
+  #     URI.decode_www_form("a=1&&b=2") # => [["a", "1"], ["", ""], ["b", "2"]]
+  #     Ferro::FormUrlencoded.parse("a=1&&b=2").to_a # => [["a", "1"], ["b", "2"]]
+  #
+  # This module binds the form_urlencoded crate, version 1.2.3, to Ruby. Its
+  # documentation is at https://docs.rs/form_urlencoded/1.2.3. On this page
+  # and on the pages of Parse, ByteSerialize, and Serializer, "the crate"
+  # means form_urlencoded. The url crate re-exports it whole as
+  # `url::form_urlencoded`, and ferro-url's `Ferro::Url::FormUrlencoded`
+  # is this module.
+  #
+  # Mirrors form_urlencoded 1.2.3
+  # ([src/lib.rs](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs)).
+  #
+  # ## Coming from Rust
+  #
+  # The classes and methods keep the crate's names. Where Rust has something
+  # Ruby lacks:
+  #
+  # *   The `Parse`, `ParseIntoOwned`, and `ByteSerialize` iterators are
+  #     subclasses of `Enumerator`, so `next` raises `StopIteration` at the
+  #     end, where Rust's returns `None`.
+  # *   `Clone`, Rust's explicit copy: `dup` and `clone` copy a Parse. The
+  #     crate has no `Clone` for Serializer, ByteSerialize, and
+  #     ParseIntoOwned, so they raise `TypeError`.
+  # *   A trait, a named set of methods a type can implement: Serializer
+  #     takes a String, or any object that responds to `as_mut_string` and
+  #     `finish`, as the crate takes any `Target`. Serializer says how
+  #     ferro-url's `UrlQuery` and `Url` differ.
+  # *   A panic, Rust's crash: the one input the crate is known to panic on,
+  #     a Serializer#clear from a start inside a character, raises
+  #     `ArgumentError` with Rust's message before the crate runs. The crate
+  #     has no error type, so any other panic raises `RuntimeError`, and your
+  #     Ruby process goes on.
+  # *   An encoding override: a Serializer calls its override for every name
+  #     and value before it writes any, in the order it writes them, where
+  #     Rust calls it while it writes.
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` returns it, and
+  #     `inspect` stays Ruby's.
+  # *   `Send` and `Sync`, a type's safety across threads: see the
+  #     Ractors section.
+  #
+  # ## Ractors
+  #
+  # The gem is safe to use from any Ractor. On Ruby 4.1 another Ractor gets a
+  # copy of a Parse where it stands; Ruby 4.0 cannot copy an Enumerator to
+  # another Ractor. No Serializer, ByteSerialize, or ParseIntoOwned crosses,
+  # since none can be copied.
+  #
+  # ## Exceptions
+  #
+  # Every exception the gem raises is a StandardError of one of the classes
+  # this section lists. An exception from code of yours that the gem calls
+  # (an encoding override, the `as_mut_string` and `finish` of a target of
+  # your own, and the `to_str`, `to_int`, or `each` of an argument) reaches
+  # you as it was raised.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take: `nil`, a Symbol, or
+  #     an Integer where text goes; `nil`, a String, or an Integer where an
+  #     Enumerable goes; an encoding override that does not respond to
+  #     `call`, or whose answer is not a String; a Serializer target that is neither
+  #     text nor an object that responds to `as_mut_string` and `finish`, or
+  #     whose `as_mut_string` answers anything but a String. Also a copy the crate cannot
+  #     make: `dup` or `clone` of a ByteSerialize, a ParseIntoOwned, or a
+  #     Serializer, `Marshal.dump` of a Serializer, and, on Ruby 4.0, sending
+  #     any of the three to another Ractor.
+  #
+  # EncodingError
+  # :   A String a Serializer cannot read as UTF-8 text: one in UTF-8 that
+  #     holds invalid bytes (`invalid byte sequence in UTF-8`), or a binary
+  #     String with a byte over 127 (`expected utf-8, got ASCII-8BIT`). A
+  #     String in another encoding, such as ISO-8859-1 or UTF-16, is
+  #     converted to UTF-8 first. FormUrlencoded.parse and
+  #     FormUrlencoded.byte_serialize read any String's bytes and never raise
+  #     it.
+  #
+  # RangeError
+  # :   A start position for Serializer.for_suffix below 0 or past what the
+  #     system can address.
+  #
+  # ArgumentError
+  # :   An item of the pairs of Serializer#extend_pairs that is an Array of
+  #     other than two elements (`wrong array length at 0 (expected 2, was
+  #     3)`), as Array#to_h raises it. Serializer#clear from a start inside a
+  #     character, with Rust's message. And Serializer#append_pair,
+  #     #append_key_only, #extend_pairs, and #extend_keys_only, where the
+  #     text they append to a String target would make it 2**31 bytes or more
+  #     and this Ruby's Strings are 32 bits long (Windows with Ruby 4.0),
+  #     with the message of String#<<, `string sizes too big`. That is a
+  #     difference Ruby forces: no String that long exists there, where Rust
+  #     appends it. The target keeps what it held. A result of 2**31 - 1
+  #     bytes, the longest String there, is appended.
+  #
+  # IOError
+  # :   A Serializer after Serializer#finish, or after the block it was lent
+  #     to ends.
+  #
+  # FrozenError
+  # :   A Serializer that writes to a frozen String, such as a `""` literal
+  #     in a file with `# frozen_string_literal: true`, or to a frozen Url.
+  #
+  # RuntimeError
+  # :   The crate panicked, with the message `form_urlencoded panicked: ...`.
+  #
+  # StopIteration
+  # :   `next` or `peek` past the end of a Parse, a ByteSerialize, or a
+  #     ParseIntoOwned, as any Ruby Enumerator raises it. `loop` rescues it
+  #     and ends.
+  #
+  # Ractor::Error
+  # :   Sending a ByteSerialize, a ParseIntoOwned, or a Serializer to another
+  #     Ractor on Ruby 4.1, and, on Ruby 4.0, a Parse
+  #     (`can not copy Ferro::FormUrlencoded::Parse object.`).
+  #
+  # ### Examples
+  #
+  #     Ferro::FormUrlencoded.parse("%23first=%25try%25").to_a # => [["#first", "%try%"]]
+  #
+  #     Ferro::FormUrlencoded::Serializer.new(+"")
+  #       .append_pair("foo", "bar & baz")
+  #       .append_pair("saison", "Été+hiver")
+  #       .finish # => "foo=bar+%26+baz&saison=%C3%89t%C3%A9%2Bhiver"
   module FormUrlencoded
-    # The version of the gem. The version of form_urlencoded it carries is
-    # in the gemspec's metadata, as `form_urlencoded_version`.
+    # The version of the gem. The version of form_urlencoded it binds is in
+    # the gemspec's metadata, as `form_urlencoded_version`.
     VERSION: String
+
+    # Converts a byte string in the
+    # `application/x-www-form-urlencoded` syntax into a Parse, an
+    # iterator of `[name, value]` pairs.
+    #
+    # The names and values are percent-decoded, with `+` as a
+    # space, and bytes that are not UTF-8 become U+FFFD. For instance,
+    # `%23first=%25try%25` will be converted to
+    # `[["#first", "%try%"]]`. Pieces split on `&`
+    # that are empty are skipped, a piece without `=` has an
+    # empty value, a bad percent escape such as `%zz` stays as it
+    # is, and an empty String gives no pairs. Each name and value is a new,
+    # unfrozen UTF-8 String. Mirrors the crate's `parse`
+    # ([src/lib.rs:31-41](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#31-41)).
+    #
+    # The parser reads the String's bytes, not its characters, so a String
+    # in UTF-16 or another encoding that is not ASCII-compatible decodes to
+    # the wrong text: convert it to UTF-8 first. This copies the input once,
+    # in time and memory in proportion to its length, with Ruby's global VM
+    # lock held; the pairs are decoded later, one each time the Parse is
+    # asked. Wrong arguments raise as the `input` line says
+    # ([the Exceptions section of
+    # Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)).
+    #
+    # input
+    # :   String, read as bytes whatever its encoding, or an object that
+    #     responds to `to_str`. `nil` and other objects raise TypeError.
+    #
+    #
+    # ### Examples
+    #
+    #     Ferro::FormUrlencoded.parse("a=1&b=two+words").to_a # => [["a", "1"], ["b", "two words"]]
+    #     Ferro::FormUrlencoded.parse("flag&&q=%zz").to_a # => [["flag", ""], ["q", "%zz"]]
+    #     Ferro::FormUrlencoded.parse("q=%E9").to_a # => [["q", "�"]]
+    #
+    #     # Wrong: a UTF-16 String's bytes include NULs, which decode as text.
+    #     Ferro::FormUrlencoded.parse("a=1".encode("UTF-16LE")).to_a # => [["a\u0000", "\u00001\u0000"]]
+    #     Ferro::FormUrlencoded.parse("a=1".encode("UTF-16LE").encode("UTF-8")).to_a # => [["a", "1"]]
+    def self.parse: (String input) -> Parse
+    # The `application/x-www-form-urlencoded` byte serializer
+    # (https://url.spec.whatwg.org/#concept-urlencoded-byte-serializer): a
+    # ByteSerialize, an iterator of String slices, which join into the
+    # encoding. A space becomes `+`; ASCII letters, digits, and
+    # `*-._` stay as they are; every other byte becomes a
+    # `%` escape. An empty String gives no slices. Mirrors the
+    # crate's `byte_serialize`
+    # ([src/lib.rs:117-123](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#117-123)).
+    #
+    # It encodes the String's bytes as they are, so an ISO-8859-1
+    # `"é"` becomes `%E9` and a UTF-8 one
+    # `%C3%A9`; FormUrlencoded::Serializer converts its names and
+    # values to UTF-8 first. This copies the input once, in time and memory
+    # in proportion to its length, with Ruby's global VM lock held; the
+    # slices are encoded later, one each time the ByteSerialize is asked.
+    # Wrong arguments raise as the `input` line says
+    # ([the Exceptions section of
+    # Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)).
+    #
+    # input
+    # :   String, read as bytes whatever its encoding, or an object that
+    #     responds to `to_str`. `nil` and other objects raise TypeError.
+    #
+    #
+    # ### Examples
+    #
+    #     Ferro::FormUrlencoded.byte_serialize("bar & baz").to_a.join # => "bar+%26+baz"
+    #     Ferro::FormUrlencoded.byte_serialize("é").to_a.join # => "%C3%A9"
+    #     Ferro::FormUrlencoded.byte_serialize("é".encode("ISO-8859-1")).to_a.join # => "%E9"
+    #     Ferro::FormUrlencoded.byte_serialize("").to_a # => []
+    def self.byte_serialize: (String input) -> ByteSerialize
+
+    # An encoding override: an object that responds to `call` with a String
+    # and returns the bytes to write for it, as a String, or `nil` for
+    # UTF-8. Serializer#encoding_override takes one, and ferro-url's
+    # ParseOptions#encoding_override does too. Mirrors the crate's type alias
+    # `EncodingOverride`
+    # ([src/lib.rs:425](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#425)),
+    # an optional function from text to bytes.
+    type encoding_override = (Object & _EncodingOverride)?
+
+    # A name or value where the crate takes anything that is `AsRef<str>`
+    # (Rust's borrow of a value as text): a String, an object with `to_str`,
+    # or a value whose gem gives the crate's trait to it, such as ferro-url's
+    # Url.
+    type as_ref_str = String | Object
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

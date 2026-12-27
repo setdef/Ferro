@@ -33,6 +33,7 @@ class TestSharing < Minitest::Test
     crate = "ferro_#{feature.delete_prefix('ferro/')}_dylib"
     [File.join(File.dirname(lib), "ext", crate), "ext/#{crate}"]
   end.merge(
+    File.join(File.dirname(UrlSuite.lib_of("ferro/form_urlencoded")), "ext", "ferro_form_urlencoded_core") => "ext/ferro_form_urlencoded_core",
     File.join(File.dirname(UrlSuite.lib_of("ferro/magnus")), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
     File.join(ROOT, "ext", "ferro_url_dylib") => "ext/ferro_url_dylib",
     File.join(ROOT, "ext", "ferro_url_core") => "ext/ferro_url_core"

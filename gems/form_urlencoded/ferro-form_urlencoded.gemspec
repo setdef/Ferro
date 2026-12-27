@@ -14,13 +14,13 @@ Gem::Specification.new do |spec|
   spec.authors = ["Kerrick Long"]
   spec.email = ["me@kerricklong.com"]
 
-  spec.summary = "form_urlencoded, Rust's parser and serializer of web form data, as one shared library for every Ferro gem"
+  spec.summary = "form_urlencoded, Rust's parser and serializer of web form data, bound one to one for Ruby"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    ferro-form_urlencoded carries form_urlencoded, the Rust crate that
-    parses and writes the application/x-www-form-urlencoded syntax of HTML
-    forms and URL query strings, as a shared library, so Ferro gems a Ruby
-    process loads can run on one copy of it. It does not yet bind any of
-    form_urlencoded's items.
+    ferro-form_urlencoded parses and writes the
+    application/x-www-form-urlencoded syntax of HTML forms and URL query
+    strings in Ruby, through the Rust crate form_urlencoded, bound one to
+    one. It carries the crate as a shared library, so Ferro gems a Ruby
+    process loads run on one copy of it.
   DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/form_urlencoded"
@@ -40,7 +40,7 @@ Gem::Specification.new do |spec|
     ls.readlines("\x0", chomp: true)
   end
   spec.require_paths = ["lib"]
-  spec.rdoc_options = ["--main", "README.rdoc"]
+  spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/form_urlencoded/internal/"]
   # RDoc 8.1 reads the doc comments on the signatures, all but those of
   # what Ruby keeps internal.
   spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md] +

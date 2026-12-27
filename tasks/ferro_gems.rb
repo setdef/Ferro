@@ -544,12 +544,16 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/form_urlencoded"; print "any"),
     needs: %w[std rb_sys bytes magnus percent_encoding],
-    # A wrapped type defined in the library crate would be a symbol whose
-    # name Cargo hashes with the crate's path in a workspace, so a gem that
-    # uses the library holds the crate at the path it has here
+    # The library holds the crate's wrapped types, whose symbols' names Cargo
+    # hashes with the crate's path in a workspace, so a gem that uses the
+    # library holds it, and ferro_form_urlencoded_core, which it links, at the
+    # paths they have here
     # (gems/form_urlencoded/docs/contributors/design.md, "A gem that uses
     # ferro-form_urlencoded").
-    library_crates: { "ext/ferro_form_urlencoded_dylib" => "ext/ferro_form_urlencoded_dylib" },
+    library_crates: {
+      "ext/ferro_form_urlencoded_dylib" => "ext/ferro_form_urlencoded_dylib",
+      "ext/ferro_form_urlencoded_core" => "ext/ferro_form_urlencoded_core",
+    },
     smoke: <<~RUBY),
       require "ferro/form_urlencoded"
       # The extension loads only with the shared library of form_urlencoded
@@ -559,6 +563,11 @@ FERRO_GEMS = [
       abort "the extension did not load" unless extension
       dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_form_urlencoded_dylib\\.(?:so|dylib|dll)\\z/) }
       abort "no shared library of form_urlencoded beside \#{extension}" unless dylib
+      # form_urlencoded is pure computation, so the smoke test runs it.
+      pairs = Ferro::FormUrlencoded.parse("a=1&b=two+words").to_a
+      abort "form_urlencoded did not parse: \#{pairs}" unless pairs == [["a", "1"], ["b", "two words"]]
+      encoded = Ferro::FormUrlencoded::Serializer.new(+"").append_pair("q", "a b&c").finish
+      abort "form_urlencoded did not serialize: \#{encoded}" unless encoded == "q=a+b%26c"
       puts "ferro-form_urlencoded \#{Ferro::FormUrlencoded::VERSION} loads form_urlencoded, \#{dylib}"
     RUBY
   FerroGem.new(
