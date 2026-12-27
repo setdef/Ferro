@@ -398,8 +398,7 @@ no compatibility promise.
 ## Versions and releases
 
 Each gem's release tags carry its name, as `ferro-url/v0.11.4`, since
-plain `v0.11.4` tags would collide between gems. Publishing to
-RubyGems.org stays a human step.
+plain `v0.11.4` tags would collide between gems.
 
 ### Releasing through Cutter
 
@@ -485,6 +484,18 @@ a pull request's, so both runs skip it, and the jobs after it say in their
 conditions which jobs they wait for: GitHub skips a job below a skipped
 one, not only a job that needs it, unless its condition calls a status
 function.
+
+### Publishing to RubyGems.org
+
+Every gem goes to RubyGems.org, at every version, since a gem that
+requires others at exact versions ([ADR 008](../adr/008.md)) installs from
+there only when RubyGems.org has each of them.
+
+Only the run that made a release pushes it. A release made before its gem
+was set up stays off RubyGems.org until someone pushes it, and so does a
+release whose push failed and whose `rubygems` job nobody ran again. A
+release of another gem that requires that version can't be installed from
+there until then.
 
 ### A gem another gem requires at its exact version
 

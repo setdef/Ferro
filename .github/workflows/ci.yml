@@ -18,6 +18,7 @@
 # Linux runner, which leaves the macOS and Windows runners to trunk's runs.
 # The precompiled job does the same when the tagged gem has no precompiled
 # build. They must start, since Cutter counts a skipped job as a failed one.
+# After a release, Cutter pushes its gems to RubyGems.org.
 
 name: CI
 
@@ -1255,6 +1256,24 @@ jobs:
     with:
       artifact: release
 
+  # Cutter pushes the gem files of each release the run published, at any
+  # version, to RubyGems.org with trusted publishing, so no RubyGems.org key
+  # is stored (Cutter's docs/how-to/push-gems.md). RubyGems.org gives this
+  # job a key only for a gem that the maintainer has set up there with
+  # cutter connect rubygems. For any other gem the job files an issue and
+  # passes. !cancelled() keeps GitHub from skipping it below a skipped or
+  # failed job, so the release job's published output alone decides.
+  rubygems:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    with:
+      releases: ${{ needs.release.outputs.releases }}
+
   # The run's outcome in one check run, the one the README's badge reads
   # (docs/contributors/design/gate.md, "The README's CI badge"): it fails
   # when any other job failed or was canceled, as a job that runs past its
@@ -1264,7 +1283,7 @@ jobs:
   # and it runs unless someone canceled the run, as release does.
   ci:
     name: CI
-    needs: [gate, options, version, choose_gems, precompiled, package, release]
+    needs: [gate, options, version, choose_gems, precompiled, package, release, rubygems]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

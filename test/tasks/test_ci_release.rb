@@ -41,11 +41,28 @@ class TestCiRelease < Minitest::Test
   end
 
   # A job left out of needs could still be running when Cutter counts the
-  # run's jobs, and Cutter would stop the release. The CI job, which the
-  # README's badge reads, needs the release job, so Cutter leaves it out.
-  def test_the_release_job_needs_every_other_job_but_the_one_after_it
-    assert_equal %w[release], Array(@jobs.fetch("ci").fetch("needs")) & ["release"]
-    assert_equal (@jobs.keys - %w[release ci]).sort, @release.fetch("needs").sort
+  # run's jobs, and Cutter would stop the release. The jobs that need the
+  # release job start after it has ended, so Cutter leaves them out: the
+  # rubygems job, and the CI job, which the README's badge reads.
+  def test_the_release_job_needs_every_other_job_but_those_after_it
+    after = %w[ci rubygems]
+
+    after.each { |name| assert below?(name, "release"), name }
+    assert_equal (@jobs.keys - ["release", *after]).sort, @release.fetch("needs").sort
+  end
+
+  # Cutter's rubygems.yml pushes the gems of each release to RubyGems.org
+  # with trusted publishing, from a job that needs the release job and alone
+  # may ask GitHub for the job's ID token (Cutter's
+  # docs/how-to/push-gems.md).
+  def test_the_rubygems_job_publishes_what_the_release_job_released
+    rubygems = @jobs.fetch("rubygems")
+
+    assert_equal @release.fetch("uses").sub("/release.yml@", "/rubygems.yml@"), rubygems.fetch("uses")
+    assert_equal "release", rubygems.fetch("needs")
+    assert_equal "${{ !cancelled() && needs.release.outputs.published == 'true' }}", rubygems.fetch("if")
+    assert_equal({ "releases" => "${{ needs.release.outputs.releases }}" }, rubygems.fetch("with"))
+    assert_equal({ "contents" => "read", "id-token" => "write", "issues" => "write" }, rubygems.fetch("permissions"))
   end
 
   # Cutter's release job files an issue for a stopped tag, and cannot start
@@ -342,7 +359,7 @@ class TestCiRelease < Minitest::Test
   def test_every_job_below_the_version_job_but_the_release_job_names_a_status_function
     below = @jobs.keys.select { |name| below?(name, "version") } - ["release"]
 
-    assert_equal %w[choose_gems ci gate options package precompiled], below.sort
+    assert_equal %w[choose_gems ci gate options package precompiled rubygems], below.sort
     below.each { |name| assert_includes @jobs.fetch(name).fetch("if"), "!cancelled()", name }
   end
 

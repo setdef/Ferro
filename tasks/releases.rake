@@ -7,7 +7,7 @@ require_relative "version_files"
 # (docs/contributors/design/repository.md). release:<gem> tags and pushes
 # the gem to RubyGems.org, and release:<gem>:push[version] pushes an
 # already-tagged version there from a clean checkout of its tag; only the
-# maintainer does either, and not yet. Cutter tags each release itself.
+# maintainer does either. Cutter tags each release itself, and publishes it.
 namespace :release do
   FERRO_GEMS.each do |gem|
     release = lambda do |version = gem.written_version|

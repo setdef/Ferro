@@ -20,14 +20,14 @@ require_relative "../vendor/patched_crates"
 # it runs the gate (the pre-push hook): a push the gate refuses then leaves
 # no tag behind for the next try to trip over.
 #
-# Ferro publishes nothing to RubyGems.org yet. Cutter makes each gem's tag
-# when a run on trunk releases it (docs/contributors/design/repository.md,
-# "Releasing through Cutter"), and a tag is enough for Bundler's git
-# sources, which is how Tokra uses a Ferro gem.
+# Cutter makes each gem's tag when a run on trunk releases it, and then
+# pushes the release's gems to RubyGems.org
+# (docs/contributors/design/repository.md, "Publishing to RubyGems.org").
 #
 # Publishing with #run! is the maintainer's step alone. #run! refuses a
-# version that is already tagged, so a version Cutter tagged goes to
-# RubyGems.org with #push!, also the maintainer's step alone.
+# version that is already tagged, so a tagged version that Cutter did not
+# push goes to RubyGems.org with #push!, as a source gem, also the
+# maintainer's step alone.
 #
 # The version is the SemVer string version.rb holds, <tt>1.0.0-beta.1</tt>,
 # and the tag and the CHANGELOG heading spell it that way. The built
