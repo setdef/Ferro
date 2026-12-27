@@ -13,14 +13,14 @@ namespace :package do
 
   desc "Build each gem and load it from its package, with the compiled extensions (fast)"
   task check: %i[compile fetch] do
-    PackageCheck.new(root: Dir.pwd, gems: FERRO_GEMS.map(&:package_target)).fast
+    PackageCheck.new(root: Dir.pwd, gems: FERRO_GEMS.map { |gem| PackageCheck::Target.of(gem) }).fast
   rescue PackageCheck::Failure => e
     abort "❌ #{e.message}"
   end
 
   desc "Install each gem into an empty GEM_HOME, compiling from the packaged sources (slow, not in the gate)"
   task :install do
-    PackageCheck.new(root: Dir.pwd, gems: FERRO_GEMS.map(&:package_target)).full
+    PackageCheck.new(root: Dir.pwd, gems: FERRO_GEMS.map { |gem| PackageCheck::Target.of(gem) }).full
   rescue PackageCheck::Failure => e
     abort "❌ #{e.message}"
   end
@@ -30,7 +30,7 @@ namespace :package do
       desc "Build #{gem.name} and load it from its package"
       task gem.short_name => ["compile:#{gem.short_name}", "package:fetch"] do
         needed = FERRO_GEMS.select { |each| gem.needs.include?(each.short_name) }
-        PackageCheck.new(root: Dir.pwd, gems: [*needed, gem].map(&:package_target)).fast
+        PackageCheck.new(root: Dir.pwd, gems: [*needed, gem].map { |gem| PackageCheck::Target.of(gem) }).fast
       rescue PackageCheck::Failure => e
         abort "❌ #{e.message}"
       end

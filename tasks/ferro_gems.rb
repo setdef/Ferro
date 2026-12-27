@@ -3,7 +3,6 @@
 require "open3"
 require "rbconfig"
 require "yaml"
-require_relative "package_check"
 require_relative "../vendor/patched_crates"
 
 # One gem under gems/, and what the root tasks need to know about it.
@@ -91,7 +90,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # The environment variable that chooses option sets: comma-separated
   # <tt>gem:set</tt> pairs, by each gem's short name and its set's name.
-  OPTIONS = PackageCheck::OPTIONS
+  OPTIONS = "FERRO_OPTIONS"
 
   # The platforms a gem builds for, as its extension names them.
   PLATFORMS = %w[linux macos windows].freeze
@@ -353,17 +352,6 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # (PatchedCrates#folders).
   def patched_crates
     PatchedCrates.new(root: File.expand_path("..", __dir__)).folders(dir)
-  end
-
-  # The gem as the packaging check describes it. Its patched crates are
-  # generated: vendor/patched_crates.rb writes them, git ignores them, and
-  # the gemspec adds them (docs/contributors/design/repository.md, "A crate
-  # patched in vendor/").
-  def package_target
-    PackageCheck::Target.new(name:, dir:, packaged:, generated: patched_crates.map { |folder| "#{folder}/**/*" }, crate:,
-      extension:, smoke:, reuse: true,
-      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" },
-      library_crates: needed_library_crates.map { |needed, source, folder| [needed.name, source, folder] })
   end
 
   # The platform the compiled extension was built for, read from the

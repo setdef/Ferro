@@ -6,6 +6,7 @@ require "rbconfig"
 require "tmpdir"
 require "yaml"
 require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/package_check"
 
 # Tests the Cargo features a gem offers at install
 # (docs/contributors/design/cargo-features.md): how FERRO_OPTIONS chooses
@@ -82,7 +83,7 @@ class TestOptionSets < Minitest::Test
   end
 
   def test_the_packaging_check_installs_each_set_by_its_label
-    assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, gem.package_target.option_sets)
+    assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, PackageCheck::Target.of(gem).option_sets)
   end
 
   # CI checks the option sets in an options job for each system a set

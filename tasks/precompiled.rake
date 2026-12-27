@@ -49,7 +49,7 @@ namespace :package do
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
           dependencies = PlatformGem.needed(Gem::Package.new(source).spec, "pkg", PrecompiledRubies.platform)
-          package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: gem.package_target.reuse,
+          package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: PackageCheck::Target.of(gem).reuse,
             cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil), dependencies:).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end
@@ -72,7 +72,7 @@ namespace :package do
         abort "❌ no precompiled gem of #{gem.name} for #{platform} in pkg/; run rake package:native:#{gem.short_name}" if files.empty?
 
         rubies = precompiled_rubies.call
-        target = gem.package_target
+        target = PackageCheck::Target.of(gem)
         files.each do |file|
           puts "#{File.basename(file)}: sha256 #{Digest::SHA256.file(file).hexdigest}"
           dependencies = PlatformGem.needed(Gem::Package.new(file).spec, File.dirname(file), platform)

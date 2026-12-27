@@ -6,6 +6,7 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/package_check"
 require_relative "../../tasks/gem_version"
 
 # Tests what the root tasks read from a FerroGem: where its version lives,
@@ -78,10 +79,10 @@ class TestFerroGems < Minitest::Test
 
     assert_empty plain.test_hooks_features
     assert_empty plain.test_hooks_config
-    refute plain.package_target.rebuild
+    refute PackageCheck::Target.of(plain).rebuild
     assert_equal ["--features", "test-hooks"], hooked.test_hooks_features
     assert_equal ["--enable-test-hooks"], hooked.test_hooks_config
-    assert hooked.package_target.rebuild
+    assert PackageCheck::Target.of(hooked).rebuild
   end
 
   # Each gem that says it has test hooks declares the feature and reads
@@ -139,13 +140,13 @@ class TestFerroGems < Minitest::Test
     assert_empty std.needed_library_crates([std, rb_sys, user])
     assert_equal [[rb_sys, "ext/ferro_rb_sys_dylib", "ext/ferro_rb_sys_dylib"]],
       user.needed_library_crates([std, rb_sys, user])
-    assert_empty gem.package_target.library_crates
+    assert_empty PackageCheck::Target.of(gem).library_crates
   end
 
   def test_the_package_of_a_gem_that_uses_rb_sys_s_library_is_checked_with_its_crate
     bytes = FERRO_GEMS.find { |ferro_gem| ferro_gem.short_name == "bytes" }
 
-    assert_includes bytes.package_target.library_crates,
+    assert_includes PackageCheck::Target.of(bytes).library_crates,
       ["ferro-rb_sys", "ext/ferro_rb_sys_dylib", "ext/ferro_rb_sys_dylib"]
   end
 

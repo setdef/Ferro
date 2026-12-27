@@ -8,6 +8,7 @@ require "rubygems/package"
 require "stringio"
 require "tmpdir"
 require_relative "../gems/rb_sys/ext/ferro_rb_sys/library_crate"
+require_relative "ferro_gems"
 
 # Checks that each gem works once packaged, not just in the repository.
 #
@@ -73,6 +74,17 @@ class PackageCheck
       super
     end
 
+    # The description of +gem+, a FerroGem. Its patched crates are
+    # generated: vendor/patched_crates.rb writes them, git ignores them,
+    # and the gemspec adds them (docs/contributors/design/repository.md,
+    # "A crate patched in vendor/").
+    def self.of(gem)
+      new(name: gem.name, dir: gem.dir, packaged: gem.packaged, crate: gem.crate, extension: gem.extension,
+        generated: gem.patched_crates.map { |folder| "#{folder}/**/*" }, smoke: gem.smoke, reuse: true,
+        rebuild: gem.test_hooks, option_sets: gem.option_sets.transform_keys { |set| "#{gem.short_name}:#{set}" },
+        library_crates: gem.needed_library_crates.map { |needed, source, folder| [needed.name, source, folder] })
+    end
+
     # The gemspec file name.
     def gemspec
       "#{name}.gemspec"
@@ -89,7 +101,7 @@ class PackageCheck
 
   # The variable that names the option set a smoke script's build has
   # (FerroGem::OPTIONS).
-  OPTIONS = "FERRO_OPTIONS"
+  OPTIONS = FerroGem::OPTIONS
 
   # Unsets what Bundler and the repository put in a child's environment.
   UNBUNDLED = %w[

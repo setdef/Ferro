@@ -699,7 +699,7 @@ class TestPackageCheck < Minitest::Test
   def test_no_gem_packages_its_docs_folder
     FERRO_GEMS.each do |gem|
       assert_equal ["docs/contributors/design.md"],
-        PackageCheck.unexpected_files(gem.package_target, ["docs/contributors/design.md"]), gem.name
+        PackageCheck.unexpected_files(PackageCheck::Target.of(gem), ["docs/contributors/design.md"]), gem.name
     end
   end
 end
