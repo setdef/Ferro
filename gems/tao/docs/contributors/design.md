@@ -254,6 +254,16 @@ no key event ([#469](https://github.com/setdef/Ferro/issues/469)). A
 desktop test that expects no key event there would check only that
 nothing happened.
 
+## The crates
+
+`ext/ferro_tao` is the extension Ruby loads, and `ext/ferro_tao_core` the
+Rust it links that calls nothing in Ruby: catching panics, the table of
+thread-bound values, and the texts and numbers that cross to Ruby. The
+split is for the tests. An extension on magnus's shared library can't build
+a Rust test binary (#554), so every Rust test is in `ferro_tao_core`, which
+links tao and no Ruby and so drives tao's and dpi's real panics. Test hooks,
+the other way to keep the tests, lost as they did for ferro-idna.
+
 ## Threads
 
 tao's `EventLoop` and `EventLoopWindowTarget` are neither `Send` nor

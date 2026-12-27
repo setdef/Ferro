@@ -16,6 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use ferro_tao_core::thread_bound::ThreadBound;
 use magnus::{block::Proc, prelude::*, Error, RModule, Ruby, Value};
 use tao::event::Event;
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopWindowTarget};
@@ -23,7 +24,6 @@ use tao::platform::run_return::EventLoopExtRunReturn;
 
 use crate::panic::{capture, raised};
 use crate::raw;
-use crate::thread_bound::ThreadBound;
 
 /// The user event type of every loop the gem builds so far: `()`, the
 /// type of `EventLoop::new` (tao 0.38.0 `src/event_loop.rs:187-195`).

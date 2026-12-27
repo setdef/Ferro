@@ -329,10 +329,18 @@ dependencies = [
 name = "ferro_tao"
 version = "0.1.0"
 dependencies = [
- "bitflags",
+ "ferro_tao_core",
  "magnus",
  "objc2",
  "rb-sys",
+ "tao",
+]
+
+[[package]]
+name = "ferro_tao_core"
+version = "0.0.0"
+dependencies = [
+ "bitflags",
  "tao",
 ]
 

@@ -23,9 +23,11 @@ class TestGem < Minitest::Test
   end
 
   def test_the_manifest_pins_that_tao
-    manifest = File.read(File.join(ROOT, "ext/ferro_tao/Cargo.toml"))
+    %w[ferro_tao ferro_tao_core].each do |crate|
+      manifest = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
 
-    assert_includes manifest, %(tao = "=#{locked('tao')}")
+      assert_includes manifest, %(tao = "=#{locked('tao')}")
+    end
   end
 
   def test_the_readme_names_that_tao

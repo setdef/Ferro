@@ -9,7 +9,12 @@ license = "Apache-2.0"
 publish = false
 
 [lib]
+# Its Rust tests are ferro_tao_core's: an extension that links magnus's
+# shared library, which leaves Ruby's C API for the process to supply, can't
+# build a test binary.
 crate-type = ["cdylib"]
+test = false
+doctest = false
 
 [dependencies]
 # tao's default features, rwh_06, x11, and dbus. Which features the gem
@@ -17,6 +22,7 @@ crate-type = ["cdylib"]
 # docs/contributors/design/cargo-features.md asks of every gem
 # (gems/tao/docs/contributors/design.md, "What the gem binds so far").
 tao = "=0.38.0"
+ferro_tao_core = { path = "../ferro_tao_core" }
 magnus = "0.9.4"
 rb-sys = "0.9.130"
 
@@ -26,13 +32,6 @@ rb-sys = "0.9.130"
 # registers its run loop observers before it makes that test
 # (gems/tao/docs/contributors/design.md, "Threads").
 objc2 = "0.6.5"
-
-[dev-dependencies]
-# ModifiersState gets its FLAGS table from bitflags' Flags trait, which tao
-# doesn't re-export; a Rust test reads the real table through it to check
-# Flag#debug (gems/tao/docs/contributors/design.md, "Dependencies"). The
-# version tao already locks.
-bitflags = "=2.13.2"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

@@ -21,7 +21,6 @@ mod event_loop;
 mod keyboard;
 mod panic;
 mod raw;
-mod thread_bound;
 
 use magnus::{prelude::*, Error, Ruby};
 

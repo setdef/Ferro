@@ -38,6 +38,7 @@ pub struct ThreadBound<T: 'static> {
 
 impl<T: 'static> ThreadBound<T> {
     /// Puts `value` in the current thread's table.
+    #[must_use]
     pub fn new(value: T) -> Self {
         let key = NEXT_KEY.fetch_add(1, Ordering::Relaxed);
         let cell: Rc<dyn Any> = Rc::new(RefCell::new(value));
@@ -49,6 +50,7 @@ impl<T: 'static> ThreadBound<T> {
     }
 
     /// The value, on the thread that made it; `None` on any other.
+    #[must_use]
     pub fn get(&self) -> Option<Rc<RefCell<T>>> {
         VALUES
             .with(|values| values.borrow().get(&self.key).cloned())

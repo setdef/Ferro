@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_tao_core"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links tao
+# and no Ruby (gems/tao/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+[dependencies]
+tao = "=0.38.0"
+
+[dev-dependencies]
+# ModifiersState gets its FLAGS table from bitflags' Flags trait, which tao
+# doesn't re-export; a Rust test reads the real table through it to check
+# Flag#debug (gems/tao/docs/contributors/design.md, "Dependencies"). The
+# version tao already locks.
+bitflags = "=2.13.2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

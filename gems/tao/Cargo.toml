@@ -6,7 +6,7 @@
 # versions this repository tests (docs/contributors/design/repository.md).
 
 [workspace]
-members = ["ext/ferro_tao"]
+members = ["ext/ferro_tao", "ext/ferro_tao_core"]
 exclude = ["vendor"]
 resolver = "2"
 
