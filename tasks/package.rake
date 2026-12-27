@@ -2,6 +2,17 @@
 
 require_relative "package_check"
 
+# Builds +gems+ and the gems they need, each once and in FERRO_GEMS'
+# order, and loads each from its package, with the compiled extensions.
+# Each gem's scripts see the gems it declares alone, so one run of many
+# gems' checks what a run for each would.
+def check_packages(gems)
+  checked = FERRO_GEMS & gems.flat_map(&:with_needed)
+  PackageCheck.new(root: Dir.pwd, gems: checked.map { |gem| PackageCheck::Target.of(gem) }).fast
+rescue PackageCheck::Failure => e
+  abort "❌ #{e.message}"
+end
+
 namespace :package do
   # The packaging check resolves each packaged crate offline, which needs
   # every platform's dependencies in Cargo's cache, not only this
@@ -29,9 +40,7 @@ namespace :package do
     FERRO_GEMS.each do |gem|
       desc "Build #{gem.name} and load it from its package"
       task gem.short_name => ["compile:#{gem.short_name}", "package:fetch"] do
-        PackageCheck.new(root: Dir.pwd, gems: gem.with_needed.map { |gem| PackageCheck::Target.of(gem) }).fast
-      rescue PackageCheck::Failure => e
-        abort "❌ #{e.message}"
+        check_packages([gem])
       end
     end
   end

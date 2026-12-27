@@ -326,6 +326,16 @@ class TestGateAffected < Minitest::Test
     assert_empty ran.grep(/\Acompile:strict/)
   end
 
+  # Each gem's packaging check builds and checks the gems it needs too, so
+  # one run for each selected gem would check a needed gem once for each.
+  def test_a_selection_s_packages_and_those_they_need_are_checked_in_one_run
+    gems, ran = answers.fetch("needed_gem")
+    needed = gems.flat_map { |gem| answers.fetch("with_needed").fetch(gem) }
+
+    assert_equal ["package check #{(answers.fetch('gems') & needed).join(' ')}"], ran.grep(/\Apackage check /)
+    assert_empty ran.grep(/\Apackage:check/)
+  end
+
   def test_a_gem_taken_as_compiled_compiles_nothing_more
     assert_empty answers.fetch("assumed")
     refute_empty answers.fetch("unassumed")

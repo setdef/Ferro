@@ -47,6 +47,7 @@ namespace :gate do
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "gate:affected: #{impact.description}"
     compiles, others = impact.other_tasks.partition { |name| name.start_with?("compile:strict") }
+    packages, others = others.partition { |name| name.start_with?("package:check:") }
     beside_the_tooling_tests do
       Rake::Task["lint:static:beside"].invoke(args[:base])
       begin
@@ -56,13 +57,25 @@ namespace :gate do
           compile_strictly(*compiles.map { |name| name.sub(":strict", "") }) unless compiles.empty?
           # A gem's strict compile compiled the gems it needs too.
           impact.compiled_gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
-          beside_the_core_tests(impact.tested_gems) { others.each { |name| Rake::Task[name].invoke(args[:base]) } }
+          beside_the_core_tests(impact.tested_gems) do
+            others.each { |name| Rake::Task[name].invoke(args[:base]) }
+            check_packages_together(packages)
+          end
         end
       ensure
         Rake::Task["lint:static:wait"].invoke
       end
     end
   end
+end
+
+# Runs +tasks+, each package:check:<gem>, as one packaging check of their
+# gems, since each gem's own builds and checks every gem it needs again.
+def check_packages_together(tasks)
+  return if tasks.empty?
+
+  tasks.each { |name| Rake::Task[name].prerequisite_tasks.each(&:invoke) }
+  check_packages(FERRO_GEMS.select { |gem| tasks.include?("package:check:#{gem.short_name}") })
 end
 
 # The gate's checks that read only what git tracks (Impact::STATIC), which

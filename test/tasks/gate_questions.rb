@@ -230,6 +230,12 @@ end
 # The strict compile gate:affected starts is stood in for by a record of
 # the rake it would run, among the tasks.
 CargoOutput.define_singleton_method(:run!) { |*command, **| ran << command.drop(1).join(" ") }
+# So is the packaging check gate:affected starts, by the gems it would
+# check.
+PackageCheck.define_singleton_method(:new) do |gems:, **|
+  names = gems.map { |gem| gem.name.delete_prefix("ferro-") }
+  Object.new.tap { |check| check.define_singleton_method(:fast) { ran << "package check #{names.join(' ')}" } }
+end
 %w[gate:affected gate:since test:affected lint:static].each do |name|
   [[], ["HEAD"]].each do |args|
     ran.clear
