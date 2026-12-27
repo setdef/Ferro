@@ -93,8 +93,16 @@ name = "ferro_dirs"
 version = "0.1.1"
 dependencies = [
  "dirs",
+ "ferro_dirs_core",
  "magnus",
  "rb-sys",
+]
+
+[[package]]
+name = "ferro_dirs_core"
+version = "0.0.0"
+dependencies = [
+ "dirs",
 ]
 
 [[package]]

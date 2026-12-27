@@ -13,6 +13,15 @@ becomes a String, and what dirs panics on.
 The contract a caller relies on is in `sig/`. Citations are `file:line`
 in dirs 7.0.0, or in dirs-sys 0.5.0 where they start with `sys:`.
 
+## The crates
+
+`ext/ferro_dirs` is the extension Ruby loads, and `ext/ferro_dirs_core`
+holds the Rust that calls nothing in Ruby: catching a panic and deciding
+what it raises. An extension that links magnus's shared library can't
+build a Rust test binary, since that library leaves Ruby's C API for the
+process to supply (#554), so the code whose tests are Rust tests, those
+that drive dirs's panics among them, is a crate with no magnus.
+
 ## The GVL
 
 Each call keeps the GVL until it answers, though on Linux it can read

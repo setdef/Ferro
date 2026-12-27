@@ -15,6 +15,7 @@ crate-type = ["cdylib"]
 # dirs has no Cargo features (gems/dirs/docs/contributors/design.md,
 # "Cargo features").
 dirs = "=7.0.0"
+ferro_dirs_core = { path = "../ferro_dirs_core" }
 magnus = "0.9.4"
 rb-sys = "0.9.130"
 
