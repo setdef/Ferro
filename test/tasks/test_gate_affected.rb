@@ -515,6 +515,21 @@ class TestGateAffected < Minitest::Test
     assert_empty Impact::TASK_FILES.keys + Impact::SHARED_TASK_FILES - files, "Impact names these files, which git doesn't track"
   end
 
+  # Impact compares Gemfile, Gemfile.lock, and tasks/ferro_gems.rb gem by
+  # gem, so each has to show it every gem: a line or an entry it can't
+  # give a gem would run every check, and one it gave the wrong gem would
+  # leave that gem's checks out.
+  def test_impact_finds_every_gem_in_each_file_it_compares
+    lock = Impact::Lockfile.new(File.read(File.join(ROOT, "Gemfile.lock")))
+    FERRO_GEMS.each do |gem|
+      assert_includes lock.keys, ["PATH", gem.name], "Gemfile.lock's PATH section for #{gem.name}"
+      assert_includes lock.keys, ["DEPENDENCIES", gem.name], "Gemfile.lock's DEPENDENCIES line for #{gem.name}"
+    end
+    refute(lock.keys.any? { |section, name| section == "PATH" && name.nil? }, "a PATH section in Gemfile.lock that takes no gem of FERRO_GEMS")
+    assert_equal FERRO_GEMS.map(&:dir).sort, Impact::Gemfile.new(File.read(File.join(ROOT, "Gemfile"))).keys.compact.sort
+    assert_equal FERRO_GEMS.map(&:short_name), Impact::GemList.new(File.read(File.join(ROOT, "tasks/ferro_gems.rb"))).names
+  end
+
   # Each exception file at the root runs no check it does not list: no
   # task of an unlisted check loads it, apart from the tasks every push runs.
   def test_each_exception_file_lists_every_check_that_loads_it

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "prism"
 
 # What a push can affect, from the files it changes, and so which of the
 # gate's checks the pre-push hook runs (docs/contributors/design/gate.md,
@@ -17,7 +18,9 @@ require "open3"
 # whose code it holds (TASK_FILES), and a gem Gemfile.lock locks reaches
 # the checks that load it: one of these gems its own, a lint tool's those
 # that run the tool (TOOL_GEMS), and an exception file those that load it
-# (EXCEPTION_FILES). The documents, the tooling's tests, and a workflow
+# (EXCEPTION_FILES). A gem's entry in tasks/ferro_gems.rb (GemList) and
+# its gemspec line in Gemfile (Gemfile) reach that gem's checks, as its
+# folder does. The documents, the tooling's tests, and a workflow
 # CI does not run reach only the checks every push runs (REPOSITORY_ONLY).
 # The rest of the tooling, the bundle, the pins, and CI are what every
 # check runs on, so a change to any of them, or to a path no rule here
@@ -163,7 +166,8 @@ class Impact
   }.freeze
 
   # The files in tasks/ a change to which runs every check: the ones every
-  # check runs on (ferro_gems.rb, and the setup and environment scripts),
+  # check runs on (ferro_gems.rb beyond its list of gems, which GemList
+  # compares gem by gem, and the setup and environment scripts),
   # the ones that choose what the gate and CI run and how (impact.rb,
   # gate.rake, and the code they call to run checks beside each other, to
   # split them into parts, to check option sets, and to find each gem's
@@ -267,8 +271,8 @@ class Impact
     raise "git diff #{base} #{head} failed: #{listed}" unless status.success?
 
     paths = listed.split("\0")
-    lockfiles = [base, head].map { |commit| show(commit, Lockfile::PATH, chdir:) } if paths.include?(Lockfile::PATH)
-    new(paths:, gems:, base:, lockfiles:)
+    texts = (paths & COMPARED).to_h { |path| [path, [base, head].map { |commit| show(commit, path, chdir:) }] }
+    new(paths:, gems:, base:, texts:)
   end
 
   # The paths that changed since each gem's own base, as an Impact on
@@ -324,11 +328,11 @@ class Impact
   #   +name+, and a +dir+.
   # [reason] Why every check runs, whatever the paths, if it does.
   # [base] The commit the paths changed since, for #description.
-  # [lockfiles] Gemfile.lock's text before and after the change, when the
-  #   paths include it; +nil+ for a side that has none.
+  # [texts] The text before and after the change of each path in COMPARED
+  #   that the paths include, by path; +nil+ for a side that has none.
   # [parts] For Impact.since: pairs of an Impact from one base and the
   #   gems whose base it is, which this one is made of in place of +paths+.
-  def initialize(paths:, gems:, reason: nil, base: nil, lockfiles: nil, parts: nil)
+  def initialize(paths:, gems:, reason: nil, base: nil, texts: {}, parts: nil)
     @paths = paths
     @all = gems
     @base = base
@@ -337,7 +341,7 @@ class Impact
     @own = []
     @whole = []
     @precompiled = false
-    @reason = reason || paths.lazy.filter_map { |path| sort(path, lockfiles) }.first
+    @reason = reason || paths.lazy.filter_map { |path| sort(path, texts[path]) }.first
     parts&.each { |part, members| absorb(part, members) }
   end
 
@@ -496,7 +500,7 @@ class Impact
 
   # Sorts +path+ into the gems and checks it reaches, and answers why it
   # runs every check, or +nil+ if it does not.
-  private def sort(path, lockfiles)
+  private def sort(path, texts)
     gem = @all.find { |each| path.start_with?("#{each.dir}/") }
     if gem
       return "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
@@ -504,6 +508,10 @@ class Impact
       own = OWN_FILES.any? { |pattern| pattern.match?(path.delete_prefix("#{gem.dir}/")) }
       (own ? @own : @selected) << gem
       nil
+    elsif path == GemList::PATH
+      sort_gem_list(texts)
+    elsif path == Gemfile::PATH
+      sort_gemfile(texts)
     elsif TASK_FILES.key?(path)
       @whole |= TASK_FILES.fetch(path)
       @precompiled ||= PRECOMPILED.include?(path)
@@ -512,7 +520,7 @@ class Impact
       @whole |= EXCEPTION_FILES.fetch(path)
       nil
     elsif path == Lockfile::PATH
-      sort_lockfile(lockfiles)
+      sort_lockfile(texts)
     elsif REPOSITORY_ONLY.none? { |pattern| pattern.match?(path) }
       "#{path} changed, and it is in no gem's folder"
     end
@@ -520,8 +528,8 @@ class Impact
 
   # Sorts each gem whose lines in Gemfile.lock changed: one of these gems,
   # a lint tool's (TOOL_GEMS), or one every check can load.
-  private def sort_lockfile(lockfiles)
-    before, after = lockfiles
+  private def sort_lockfile(texts)
+    before, after = texts
     return "#{Lockfile::PATH} changed, and the push's diff gives no text to compare" unless before && after
 
     names = Lockfile.new(before).changed(Lockfile.new(after))
@@ -536,6 +544,43 @@ class Impact
       else
         return "#{Lockfile::PATH} changes #{name}, which every check can load"
       end
+    end
+    nil
+  end
+
+  # Sorts each gem whose gemspec line in Gemfile changed, which then gets
+  # its checks: Bundler loads the gemspec in that folder for the bundle.
+  private def sort_gemfile(texts)
+    before, after = texts
+    return "#{Gemfile::PATH} changed, and the push's diff gives no text to compare" unless before && after
+
+    folders = Gemfile.new(before).changed(Gemfile.new(after))
+    return "#{Gemfile::PATH} changed beyond the gemspecs it takes" if folders.include?(nil)
+
+    folders.each do |folder|
+      gem = @all.find { |each| each.dir == folder }
+      return "#{Gemfile::PATH} changes the line for #{folder}, which holds no gem" unless gem
+
+      @selected << gem
+    end
+    nil
+  end
+
+  # Sorts each gem whose FerroGem in FERRO_GEMS changed or was added, which
+  # then gets its checks, as do the gems that need it, since its entry says
+  # what they copy from it.
+  private def sort_gem_list(texts)
+    before, after = texts
+    return "#{GemList::PATH} changed, and the push's diff gives no text to compare" unless before && after
+
+    names = GemList.new(before).changed(GemList.new(after))
+    return "#{GemList::PATH} changed beyond its list of gems" if names.include?(nil)
+
+    names.each do |name|
+      gem = @all.find { |each| each.short_name == name }
+      return "#{GemList::PATH} changes #{name}, which is not a gem here" unless gem
+
+      @selected << gem
     end
     nil
   end
@@ -567,15 +612,21 @@ class Impact
     # that gem's dependencies indented below it.
     SPECS = { "GEM" => "    ", "PATH" => "    ", "CHECKSUMS" => "  " }.freeze
 
-    # [text] The file's text.
+    # [text] The file's text. A PATH section that takes one of these gems
+    #   from its folder, <tt>gems/<short name></tt>, is that gem's, its
+    #   remote and the blank line after it too.
     def initialize(text)
       @entries = Hash.new { |hash, key| hash[key] = [] }
-      section = nil
-      name = nil
-      text.each_line(chomp: true) do |line|
-        section, name = [line, nil] unless line.start_with?(" ") || line.empty?
-        name = entry(section, line, name)
-        @entries[[section, name]] << line
+      text.each_line(chomp: true).slice_before { |line| !line.start_with?(" ") && !line.empty? }.each do |lines|
+        section = lines.first
+        owner = path_owner(lines) if section == "PATH"
+        next @entries[[section, owner]].concat(lines) if owner
+
+        name = nil
+        lines.each do |line|
+          name = entry(section, line, name)
+          @entries[[section, name]] << line
+        end
       end
     end
 
@@ -596,8 +647,19 @@ class Impact
     end
 
     # The gem +line+ is under: one it starts, the one before it for a
-    # dependency, or +nil+ for a line that locks no gem.
+    # dependency, one of this repository's that DEPENDENCIES takes from its
+    # folder (<tt>ferro-url!</tt>), or +nil+ for a line that locks no gem.
+    # The gem a PATH section's +lines+ take from its folder: the gem it
+    # locks, when its remote is <tt>gems/<short name></tt>. +nil+ for any
+    # other section.
+    private def path_owner(lines)
+      name = lines.filter_map { |line| line[/\A#{SPECS.fetch('PATH')}(ferro-\S+) \(/, 1] }.first
+      name if name && lines.include?("  remote: gems/#{name.delete_prefix('ferro-')}")
+    end
+
     private def entry(section, line, name)
+      return line[/\A  (\S+)!\z/, 1] if section == "DEPENDENCIES"
+
       indent = SPECS[section&.split&.first]
       return nil unless indent
       return name if name && line.start_with?("#{indent}  ")
@@ -605,4 +667,116 @@ class Impact
       line[/\A#{indent}(\S+) \(/, 1]
     end
   end
+
+  # Gemfile's lines, each under the gem whose folder it takes a gemspec
+  # from, or under +nil+, so that two versions of the file compare gem by
+  # gem.
+  class Gemfile
+    # Where the bundle's Gemfile is, relative to the repository.
+    PATH = "Gemfile"
+
+    # [text] The file's text.
+    def initialize(text)
+      @entries = text.each_line(chomp: true).group_by { |line| line[/\Agemspec path: "([^"]+)"\s*\z/, 1] }
+    end
+
+    # The folders whose gemspec lines differ in +other+, and +nil+ among
+    # them when any other line does.
+    def changed(other)
+      (keys | other.keys).reject { |key| lines(key) == other.lines(key) }
+    end
+
+    # The lines that take the gemspec in +folder+, or every other line
+    # for +nil+.
+    def lines(folder)
+      @entries.fetch(folder, [])
+    end
+
+    # Every folder with a line, and +nil+ when there are others.
+    def keys
+      @entries.keys
+    end
+  end
+
+  # tasks/ferro_gems.rb split into each FerroGem.new in FERRO_GEMS, by its
+  # short name, and the rest of the file, so that two versions compare gem
+  # by gem. A gem's text runs from the line its FerroGem.new starts on to
+  # the line the next one starts on, so the heredocs after its arguments
+  # are its own, and a gem's text doesn't depend on whether another follows.
+  class GemList
+    # Where the list of gems is, relative to the repository.
+    PATH = "tasks/ferro_gems.rb"
+
+    # The short names, in the list's order; +nil+ for an entry whose short
+    # name is no string literal.
+    attr_reader :names
+
+    # [text] The file's text.
+    def initialize(text)
+      array = list(text)
+      @names = []
+      @gems = {}
+      @rest = text
+      return unless array
+
+      bytes = text.b
+      starts = [*array.elements, array.closing_loc].map { |each| line_start(bytes, each.start_offset) }
+      array.elements.zip(starts, starts.drop(1)) do |element, from, to|
+        # Two entries that start on one line have no text apart.
+        @names << ((from < to) ? short_name(element) : nil)
+        @gems[@names.last] = bytes[from...to]
+      end
+      @rest = bytes[0...(starts.first)] + bytes[(starts.last)..]
+    end
+
+    # The short names of the gems whose text differs in +other+, which
+    # includes those +other+ adds, and +nil+ among them when anything else
+    # differs: the rest of the file, a gem +other+ drops, the order of the
+    # gems both hold, or an entry whose short name can't be read.
+    def changed(other)
+      changed = other.names.reject { |name| gem(name) == other.gem(name) }
+      (readable? && other.readable? && rest == other.rest && (names - other.names).empty? &&
+        names == other.names & names) ? changed : [*changed, nil]
+    end
+
+    # The text of the gem named +name+, or +nil+.
+    def gem(name)
+      @gems[name]
+    end
+
+    # The file without the list's entries.
+    protected attr_reader :rest
+
+    # Whether each entry has a short name of its own.
+    protected def readable?
+      !names.include?(nil) && names.uniq == names
+    end
+
+    # The array FERRO_GEMS is set to, or +nil+ if the file sets it to
+    # something else.
+    private def list(text)
+      write = Prism.parse(text).value.statements.body.find { |node| node.is_a?(Prism::ConstantWriteNode) && node.name == :FERRO_GEMS }
+      array = write&.value
+      array = array.receiver if array.is_a?(Prism::CallNode) && array.name == :freeze
+      array if array.is_a?(Prism::ArrayNode)
+    end
+
+    # The byte offset in +bytes+ of the line that holds +offset+.
+    private def line_start(bytes, offset)
+      offset.zero? ? 0 : (bytes.rindex("\n", offset - 1) || -1) + 1
+    end
+
+    private def short_name(element)
+      return nil unless element.is_a?(Prism::CallNode) && element.name == :new
+
+      pair = element.arguments&.arguments&.grep(Prism::KeywordHashNode)&.first&.elements&.find do |each|
+        each.is_a?(Prism::AssocNode) && each.key.is_a?(Prism::SymbolNode) && each.key.unescaped == "short_name"
+      end
+      pair.value.unescaped if pair&.value.is_a?(Prism::StringNode)
+    end
+  end
+
+  # The files whose texts before and after a change Impact compares, to
+  # find the gems whose own parts of them changed.
+  COMPARED = [Lockfile::PATH, Gemfile::PATH, GemList::PATH].freeze
 end

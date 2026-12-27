@@ -85,8 +85,9 @@ class TestImpact < Minitest::Test
       4.0.0
   LOCK
 
-  private def impact(*paths, lockfiles: nil)
-    Impact.new(paths:, gems: GEMS, lockfiles:)
+  private def impact(*paths, lockfiles: nil, texts: {})
+    texts = texts.merge("Gemfile.lock" => lockfiles) if lockfiles
+    Impact.new(paths:, gems: GEMS, texts:)
   end
 
   # An Impact for a push that changes Gemfile.lock alone, from LOCK to LOCK
@@ -385,6 +386,59 @@ class TestImpact < Minitest::Test
 
     assert_predicate result, :full?
     assert_includes result.reason, "newdep"
+  end
+
+  # A gem added to the repository adds its block to PATH, its line to
+  # DEPENDENCIES, and its line to CHECKSUMS, all of them its own.
+  def test_a_gem_added_to_the_lock_runs_that_gem_s_checks
+    result = locked(
+      "PATH\n  remote: gems/idna\n", "PATH\n  remote: gems/arboard\n  specs:\n    ferro-arboard (0.1.0)\n\nPATH\n  remote: gems/idna\n",
+      "  ferro-idna!\n", "  ferro-arboard!\n  ferro-idna!\n",
+      "  ferro-idna (0.2.1)\n  ferro-url", "  ferro-arboard (0.1.0)\n  ferro-idna (0.2.1)\n  ferro-url"
+    )
+
+    refute_predicate result, :full?, result.reason
+    assert_equal %w[arboard], result.gems.map(&:short_name)
+  end
+
+  # Gemfile's line for a gem's gemspec is that gem's; any other line is
+  # every gem's.
+  def test_a_gemfile_line_for_a_gem_s_gemspec_runs_that_gem_s_checks
+    before = %(source "https://rubygems.org"\n\ngemspec path: "gems/url"\ngemspec path: "gems/idna"\n\ngem "rake"\n)
+    added = before.sub(%(gemspec path: "gems/idna"\n), %(gemspec path: "gems/idna"\ngemspec path: "gems/arboard"\n))
+    gemfile = -> (after) { impact("Gemfile", texts: { "Gemfile" => [before, after] }) }
+
+    refute_predicate gemfile.call(added), :full?, gemfile.call(added).reason
+    assert_equal %w[arboard], gemfile.call(added).gems.map(&:short_name)
+    assert_predicate gemfile.call(before.sub(%(gem "rake"), %(gem "rake", "~> 13.0"))), :full?
+    assert_equal %w[url], gemfile.call(before.sub(%(gemspec path: "gems/url"\n), "")).gems.map(&:short_name)
+    assert_includes gemfile.call(added.sub("gems/arboard", "gems/gone")).reason, "gems/gone"
+    assert_predicate impact("Gemfile", texts: { "Gemfile" => [nil, added] }), :full?
+  end
+
+  # A FerroGem in FERRO_GEMS is its gem's; the rest of tasks/ferro_gems.rb
+  # is every gem's.
+  def test_a_gem_s_entry_in_the_list_of_gems_runs_that_gem_s_checks
+    entry = -> (name, needs = "[]") { %(  FerroGem.new(\n    short_name: "#{name}",\n    needs: #{needs},\n    smoke: <<~RUBY),\n      puts "#{name}"\n    RUBY\n) }
+    list = -> (*entries, rest: "") { %(class FerroGem; end\n#{rest}\nFERRO_GEMS = [\n#{entries.join}].freeze\n) }
+    before = list.call(entry.call("url"), entry.call("idna"))
+    changed = lambda do |after, gems = GEMS|
+      Impact.new(paths: ["tasks/ferro_gems.rb"], gems:, texts: { "tasks/ferro_gems.rb" => [before, after] })
+    end
+
+    added = changed.call(list.call(entry.call("url"), entry.call("arboard"), entry.call("idna")))
+    refute_predicate added, :full?, added.reason
+    assert_equal %w[arboard], added.gems.map(&:short_name)
+    smoke = changed.call(list.call(entry.call("url").sub(%(puts "url"), %(puts "the url")), entry.call("idna")), PATTERN_GEMS)
+    assert_equal %w[url urlpattern], smoke.gems.map(&:short_name)
+    assert_predicate changed.call(list.call(entry.call("url"), entry.call("idna"), rest: "# a comment")), :full?
+    assert_predicate changed.call(list.call(entry.call("idna"), entry.call("url"))), :full?
+    assert_predicate changed.call(list.call(entry.call("url"))), :full?
+    assert_predicate changed.call(list.call(entry.call("url"), entry.call("arboard").sub(%("arboard"), "NAME"), entry.call("idna"))), :full?
+    apart = %(FERRO_GEMS = [\n  FerroGem.new(short_name: "url"),\n  FerroGem.new(short_name: "idna"),\n].freeze\n)
+    together = %(FERRO_GEMS = [\n  FerroGem.new(short_name: "url"), FerroGem.new(short_name: "idna", needs: %w[url]),\n].freeze\n)
+    assert_includes Impact::GemList.new(together).names, nil
+    assert_predicate Impact.new(paths: ["tasks/ferro_gems.rb"], gems: GEMS, texts: { "tasks/ferro_gems.rb" => [apart, together] }), :full?
   end
 
   def test_a_lockfile_with_no_change_runs_only_the_repository_s_checks
@@ -702,6 +756,20 @@ class TestImpact < Minitest::Test
 
       refute_predicate result, :full?, result.reason
       assert_equal %w[idna], result.gems.map(&:short_name)
+    end
+
+    # A push that adds a gem changes Gemfile and tasks/ferro_gems.rb beside
+    # the gem's folder, and checks that gem alone.
+    def test_it_compares_the_gemfile_and_the_list_of_gems_at_the_base_and_the_head
+      list = -> (*names) { "FERRO_GEMS = [\n#{names.map { |name| %(  FerroGem.new(short_name: "#{name}"),\n) }.join}].freeze\n" }
+      base = commit("Gemfile" => %(gemspec path: "gems/url"\n), "tasks/ferro_gems.rb" => list.call("url"))
+      commit("Gemfile" => %(gemspec path: "gems/url"\ngemspec path: "gems/arboard"\n), "tasks/ferro_gems.rb" => list.call("url", "arboard"),
+        "gems/arboard/lib/ferro/arboard.rb" => "one")
+
+      result = between(base)
+
+      refute_predicate result, :full?, result.reason
+      assert_equal %w[arboard], result.gems.map(&:short_name)
     end
 
     def test_a_gemfile_lock_the_base_lacks_runs_every_check
