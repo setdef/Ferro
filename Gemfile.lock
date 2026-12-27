@@ -15,7 +15,7 @@ PATH
 PATH
   remote: gems/dirs
   specs:
-    ferro-dirs (0.1.1)
+    ferro-dirs (0.2.0)
       ferro-bytes (= 0.1.0)
       ferro-libc (= 0.1.0)
       ferro-magnus (= 0.1.0)
@@ -625,7 +625,7 @@ CHECKSUMS
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ferro-arboard (0.8.4)
   ferro-bytes (0.1.0)
-  ferro-dirs (0.1.1)
+  ferro-dirs (0.2.0)
   ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.11.5)
   ferro-icu_collections (0.1.0)
