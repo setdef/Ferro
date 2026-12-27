@@ -29,8 +29,8 @@ name, and runs on it. ferro-bytes is where that library comes from.
 It is for Ferro gems, and for the apps that install them: a Ferro gem
 whose extension uses bytes as a shared library needs ferro-bytes loaded
 first. Ruby code that requires ferro-bytes alone gets nothing to call.
-The gem binds bytes's items one by one, as other Ferro gems come to need
-them.
+Ferro binds bytes's items one by one, as its other gems come to need
+them, and this gem doesn't bind any yet.
 
 ferro-bytes runs on two gems that carry what it uses the same way, and
 loads both first:

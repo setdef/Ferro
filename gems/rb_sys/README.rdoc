@@ -29,8 +29,8 @@ and runs on it. ferro-rb_sys is where that library comes from.
 It is for Ferro gems, and for the apps that install them: a Ferro gem
 whose extension uses rb-sys as a shared library needs ferro-rb_sys
 loaded first. Ruby code that requires ferro-rb_sys alone gets nothing to
-call. The gem binds rb-sys's items one by one, as other Ferro gems come
-to need them.
+call. Ferro binds rb-sys's items one by one, as its other gems come to
+need them, and this gem doesn't bind any yet.
 
 ferro-rb_sys runs on {ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std],
 which carries Rust's standard library as a shared library the same way,
@@ -183,10 +183,11 @@ of this README lists. It depends on ferro-std's precompiled gem for the
 same system, at one exact version, so you download two files into one
 folder.
 
-Download ferro-rb_sys's file for your system from the
+Download ferro-rb_sys's file for your system and <tt>SHA256SUMS</tt>
+from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rb_sys/v0.1.0]
-on GitHub, and check its SHA-256 against the one the release notes list.
-On Linux on x86_64:
+on GitHub, and check that the SHA-256 this prints matches the gem file's
+line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
 
 --
 SPDX-SnippetBegin

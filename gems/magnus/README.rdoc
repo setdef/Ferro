@@ -27,10 +27,10 @@ library already loaded, by its name, and runs on it. ferro-magnus is
 where that library comes from.
 
 It is for Ferro gems, and for the apps that install them: a Ferro gem
-whose extension uses magnus as a shared library needs ferro-magnus loaded
-first. Ruby code that requires ferro-magnus alone gets nothing to call.
-The gem binds magnus's items one by one, as other Ferro gems come to need
-them.
+whose extension uses magnus as a shared library needs ferro-magnus
+loaded first. Ruby code that requires ferro-magnus alone gets nothing to
+call. Ferro binds magnus's items one by one, as its other gems come to
+need them, and this gem doesn't bind any yet.
 
 ferro-magnus runs on three gems that carry what it uses the same way, and
 loads all three first:
