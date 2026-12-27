@@ -311,7 +311,6 @@ class TestImpact < Minitest::Test
 
     refute_predicate result, :full?
     assert_equal Impact::WHOLE.dup.insert(Impact::WHOLE.index("reuse:lint"), "docs:placement", "docs:visibility", "docs:pages"), result.tasks
-    assert_equal %w[test:tooling], result.test_tasks
   end
 
   def test_a_task_file_and_a_gem_run_the_gem_s_checks_and_the_file_s_checks_for_every_gem
@@ -430,13 +429,6 @@ class TestImpact < Minitest::Test
     assert_empty steep.tasks.grep(/\Asteep:(?!no_untyped)/)
     refute_includes steep.tasks, "compile:strict:url"
     refute steep.whole?("rubocop")
-  end
-
-  def test_the_hook_runs_steep_for_every_gem_where_steep_runs_whole_and_for_the_selected_gems_otherwise
-    assert_equal GEMS, impact("tasks/gate.rake").steep_gems
-    assert_equal GEMS, locked("steep (2.1.0)\n", "steep (2.1.1)\n").steep_gems
-    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb").steep_gems.map(&:short_name)
-    assert_empty impact("README.md").steep_gems
   end
 
   # parser is a dependency of RuboCop's and of Steep's, and of nothing else.
@@ -616,11 +608,10 @@ class TestImpact < Minitest::Test
     assert_predicate impact("Gemfile.lock", lockfiles: [LOCK, nil]), :full?
   end
 
-  def test_a_full_impact_runs_the_whole_gate_and_the_whole_test_task
+  def test_a_full_impact_runs_the_whole_gate
     result = impact("tasks/gate.rake")
 
     assert_equal %w[default], result.tasks
-    assert_equal %w[test], result.test_tasks
   end
 
   def test_no_change_at_all_runs_only_the_repository_s_checks
@@ -661,23 +652,6 @@ class TestImpact < Minitest::Test
       package:check:url
       package:check:idna
     ], tasks
-  end
-
-  # The checks that read only what git tracks run in a rake of their own,
-  # beside the rest, and the two run every task of the selection once
-  # between them.
-  def test_the_static_checks_of_a_selection_run_beside_the_rest
-    result = impact("gems/url/lib/ferro/url.rb")
-
-    assert_equal %w[rubocop:changed steep:url steep:no_untyped rdoc:check docs:placement:url pins:check], result.static_tasks
-    assert_equal result.tasks - result.static_tasks, result.other_tasks
-  end
-
-  def test_a_full_impact_runs_the_static_checks_beside_the_rest_of_the_gate
-    result = impact("tasks/gate.rake")
-
-    assert_equal Impact::STATIC, result.static_tasks
-    assert_equal Impact::CHECKS.keys - Impact::STATIC, result.other_tasks
   end
 
   def test_each_static_check_is_one_of_the_gate_s_in_its_order
@@ -730,26 +704,21 @@ class TestImpact < Minitest::Test
     assert_equal Impact::WHOLE.sort, result.tasks_for([], repository: true).sort
   end
 
-  def test_the_tests_alone_run_the_tooling_s_and_each_selected_gem_s
-    assert_equal %w[test:tooling test:url], impact("gems/url/lib/ferro/url.rb").test_tasks
-    assert_equal %w[test:tooling], impact("README.md").test_tasks
+  # The gems whose tests run, which CI's run is told (tasks/checked_runs.rb):
+  # the selected gems, or every gem where the check runs whole.
+  def test_the_tests_cover_the_selected_gems_or_every_gem_when_whole
+    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb").tested_gems.map(&:short_name)
+    assert_equal GEMS, impact("tasks/gate.rake").tested_gems
+    assert_equal GEMS, impact("tasks/test.rake").tested_gems
+    assert_equal GEMS, impact("tasks/compile.rake").tested_gems
+    assert_empty impact("README.md").tested_gems
   end
 
-  # The gems whose extensions the strict compile builds, which the gate
-  # then takes as compiled, and the gems whose tests run, each gem's
-  # beside the others': the selected gems, or every gem where the check
-  # runs whole.
-  def test_the_compile_and_the_tests_cover_the_selected_gems_or_every_gem_when_whole
-    url = impact("gems/url/lib/ferro/url.rb")
-
-    assert_equal %w[url], url.compiled_gems.map(&:short_name)
-    assert_equal %w[url], url.tested_gems.map(&:short_name)
-    assert_equal GEMS, impact("tasks/gate.rake").compiled_gems
-    assert_equal GEMS, impact("tasks/gate.rake").tested_gems
-    assert_empty impact("tasks/test.rake").compiled_gems
-    assert_equal GEMS, impact("tasks/test.rake").tested_gems
-    assert_equal GEMS, impact("tasks/compile.rake").compiled_gems
-    assert_empty impact("README.md").tested_gems
+  # A change to the code that compiles runs the strict compile for every
+  # gem, and one to the code that runs the tests compiles none strictly.
+  def test_the_strict_compile_runs_for_every_gem_when_its_code_changes
+    assert_includes impact("tasks/compile.rake").tasks, "compile:strict"
+    refute_includes impact("tasks/test.rake").tasks, "compile:strict"
   end
 
   # A push that renames a gem changes its folder and tasks/ferro_gems.rb,

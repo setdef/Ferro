@@ -474,22 +474,10 @@ class Impact
     (full? || @precompiled) ? @all : gems
   end
 
-  # The gems the gate's strict compile builds: every gem when it runs
-  # whole.
-  def compiled_gems
-    whole?("compile:strict") ? @all : gems
-  end
-
   # The gems whose tests the gate runs: every gem when the tests run
   # whole.
   def tested_gems
     whole?("test") ? @all : gems
-  end
-
-  # The gems the pre-push gate runs a Steep for, each alone: every gem
-  # when Steep runs whole, since one Steep over every gem takes minutes.
-  def steep_gems
-    whole?("steep") ? @all : gems
   end
 
   # The tasks the gate runs, in order: +default+, the whole gate, or each
@@ -520,24 +508,6 @@ class Impact
         end
       end
     end.uniq
-  end
-
-  # The tasks of #tasks that the STATIC checks hold, in order, or those
-  # checks whole when the gate runs every check.
-  def static_tasks
-    CHECKS.slice(*STATIC).flat_map { |check, templates| expand(check, templates) }.uniq
-  end
-
-  # The rest of #tasks, in order: every check but the STATIC ones when the
-  # gate runs every check.
-  def other_tasks
-    (full? ? CHECKS.keys : tasks) - static_tasks
-  end
-
-  # The tasks that run the tests alone, which is what +rake test+ runs for
-  # the whole repository.
-  def test_tasks
-    full? ? %w[test] : expand("test", CHECKS.fetch("test"))
   end
 
   # RuboCop's arguments for what the change can give another verdict under
