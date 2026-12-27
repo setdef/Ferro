@@ -141,6 +141,48 @@ class TestImpact < Minitest::Test
     end
   end
 
+  # rbs validate of every gem at once reads the signatures together, so a
+  # change to any of them runs it, in the hook and in the one part of CI's
+  # gate that runs the repository's checks, as does a full run in parts.
+  def test_a_change_to_signatures_validates_every_gem_s_together
+    changed = impact("gems/url/sig/url.rbs")
+
+    assert_includes changed.tasks, "rbs:validate"
+    assert_includes changed.tasks, "rbs:validate:url"
+    assert_includes changed.tasks_for(GEMS, repository: true), "rbs:validate"
+    refute_includes changed.tasks_for(GEMS, repository: false), "rbs:validate"
+    assert_includes Impact.new(paths: [], gems: GEMS, reason: "x").tasks_for(GEMS, repository: true), "rbs:validate"
+    assert_includes impact("tasks/rbs.rake").tasks_for(GEMS, repository: true), "rbs:validate"
+  end
+
+  def test_a_change_to_no_signature_validates_no_gem_s_with_the_others
+    unchanged = impact("gems/url/lib/ferro/url.rb", "gems/url/README.rdoc")
+
+    refute_includes unchanged.tasks, "rbs:validate"
+    refute_includes unchanged.tasks_for(GEMS, repository: true), "rbs:validate"
+  end
+
+  # A gem's entry in FERRO_GEMS says which signature files rbs validate
+  # reads and which libraries it loads.
+  def test_a_changed_entry_in_the_list_of_gems_validates_every_gem_s_signatures_together
+    list = %(FERRO_GEMS = [\n  FerroGem.new(\n    short_name: "url"\n  )\n].freeze\n)
+    changed = list.sub(%("url"\n), %("url",\n    needs: []\n))
+
+    assert_includes impact("tasks/ferro_gems.rb", texts: { "tasks/ferro_gems.rb" => [list, changed] }).tasks, "rbs:validate"
+  end
+
+  def test_a_merged_impact_validates_the_signatures_any_part_changed
+    with_signatures = Impact.new(paths: ["gems/url/sig/url.rbs"], gems: GEMS)
+    without = Impact.new(paths: ["gems/idna/lib/a.rb"], gems: GEMS)
+    full = Impact.new(paths: [], gems: GEMS, reason: "x")
+
+    [with_signatures, full].each do |part|
+      merged = Impact.new(paths: [], gems: GEMS, parts: [[without, GEMS.first(1)], [part, GEMS.drop(1)]])
+
+      assert_includes merged.tasks_for(GEMS, repository: true), "rbs:validate"
+    end
+  end
+
   # CI's run merges each base's Impact, whose gems already hold the gems
   # that need a changed gem, so the merge adds none.
   def test_a_merged_impact_checks_no_dependent_its_parts_left_out
@@ -611,8 +653,10 @@ class TestImpact < Minitest::Test
     assert_empty impact("tasks/test.rake").changed_gems
   end
 
+  # But the tasks of Impact::TOGETHER, which run only when what they read
+  # changed.
   def test_the_whole_repository_s_checks_are_every_check_that_names_no_gem
-    assert_equal Impact::CHECKS.values.flatten.uniq.grep_v(/%s/), Impact::WHOLE
+    assert_equal Impact::CHECKS.values.flatten.uniq.grep_v(/%s/) - Impact::TOGETHER, Impact::WHOLE
   end
 
   # RuboCop judges each file alone, so it inspects only those the push

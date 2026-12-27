@@ -538,6 +538,31 @@ class TestGateAffected < Minitest::Test
     end
   end
 
+  # Only rbs validate of every gem at once reads two unrelated gems'
+  # signatures together, and it is what finds a method both declare.
+  def test_a_gem_a_push_adds_has_its_signatures_validated_with_every_gem_s
+    Dir.mktmpdir do |dir|
+      clash = "module Ferro\n  module Clash\n    def self.x: () -> String\n  end\nend\n"
+      sigs = %w[a b].map do |name|
+        FileUtils.mkdir_p(File.join(dir, name))
+        File.write(File.join(dir, name, "#{name}.rbs"), clash)
+        File.join(dir, name)
+      end
+      validates = -> (folders) { Open3.capture2e("bundle", "exec", "rbs", *folders.flat_map { |each| ["-I", each] }, "validate").last.success? }
+
+      sigs.each { |sig| assert validates.call([sig]), "#{sig} is valid alone" }
+      refute validates.call(sigs), "the two are not valid together"
+    end
+
+    gemfile = File.read(File.join(ROOT, "Gemfile"))
+    line = %(gemspec path: "gems/libc"\n)
+    assert_includes gemfile, line
+    added = Impact.new(paths: ["Gemfile", "gems/libc/sig/libc.rbs"], gems: FERRO_GEMS,
+      texts: { "Gemfile" => [gemfile.sub(line, ""), gemfile] })
+
+    refute_empty added.tasks & %w[default lint:rbs rbs:validate], added.tasks.join(" ")
+  end
+
   # Each exception file at the root runs no check it does not list: no
   # task of an unlisted check loads it, apart from the tasks every push runs.
   def test_each_exception_file_lists_every_check_that_loads_it

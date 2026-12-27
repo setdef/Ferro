@@ -578,7 +578,10 @@ gems of its part that the run tests (`tasks/gate_part.rb`).
 
 A part runs each check's per-gem form, as the hook does for a selection,
 where the whole gate runs one RBS validation and one Steep for every
-gem, so each loads the core signatures once for each gem. Each part also
+gem, so each loads the core signatures once for each gem. The one
+validation of every gem's signatures runs as well where the change can
+reach it, in a part and in the hook's selection alike
+(`Impact::TOGETHER`). Each part also
 repeats the job's setup, and compiles the gems its gems need, such as
 ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
 of a system compiles again. A run holds 19 gate jobs and 5 options jobs,

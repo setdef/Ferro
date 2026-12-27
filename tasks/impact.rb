@@ -35,14 +35,15 @@ class Impact
   # default task names, with the tasks that stand in for it when the gate
   # checks only some gems: a name with <tt>%s</tt> once for each selected
   # gem's short name, and any other name once, since it reads the whole
-  # repository. The Rakefile builds the gate from these keys, so a check
-  # added to the gate is split by gem here or run whole, never dropped.
+  # repository; a task of TOGETHER runs only when what it reads changed. The
+  # Rakefile builds the gate from these keys, so a check added to the gate
+  # is split by gem here or run whole, never dropped.
   CHECKS = {
     "compile:strict" => %w[compile:strict:%s],
     "test" => %w[test:tooling test:%s],
     "rubocop" => %w[rubocop:changed],
     "steep" => %w[steep:%s steep:no_untyped],
-    "lint:rbs" => %w[steep:no_untyped rbs:validate:%s rbs:parity:%s],
+    "lint:rbs" => %w[steep:no_untyped rbs:validate rbs:validate:%s rbs:parity:%s],
     "rdoc:check" => %w[rdoc:check],
     "docs:placement" => %w[docs:placement:%s],
     "docs:visibility" => %w[docs:visibility:%s],
@@ -63,8 +64,16 @@ class Impact
   # extension.
   STATIC = %w[rubocop steep rdoc:check docs:placement pins:check].freeze
 
+  # The tasks that read several gems' files at once, so a change to one
+  # gem can break them for another that no rule of this class links to it:
+  # rbs validate of every gem's signatures finds a method that two gems
+  # that do not need each other both declare. Each runs when the change
+  # can reach it (#together?), beside the per-gem tasks, which alone find a
+  # signature that names a type of a gem its own does not need.
+  TOGETHER = %w[rbs:validate].freeze
+
   # The tasks every push runs, whichever gems it changes.
-  WHOLE = CHECKS.values.flatten.uniq.grep_v(/%s/).freeze
+  WHOLE = (CHECKS.values.flatten.uniq.grep_v(/%s/) - TOGETHER).freeze
 
   # The tasks of WHOLE that each part of the gate runs a shard of
   # (TestShard), rather than one part running them whole: the tooling's
@@ -341,6 +350,7 @@ class Impact
     @own = []
     @whole = []
     @precompiled = false
+    @signatures = false
     @reason = reason || paths.lazy.filter_map { |path| sort(path, texts[path]) }.first
     parts&.each { |part, members| absorb(part, members) }
   end
@@ -429,6 +439,7 @@ class Impact
       chosen = (full? || whole?(check)) ? gems : self.gems & gems
       templates.flat_map do |name|
         if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
+        elsif TOGETHER.include?(name) then (repository && together?(check)) ? [name] : []
         elsif repository || SHARDED.include?(name) then [name]
         else []
         end
@@ -486,12 +497,24 @@ class Impact
     @precompiled
   end
 
+  # Whether a gem's signatures changed, or the entry in FERRO_GEMS that
+  # says which of them RBS reads.
+  protected def signatures?
+    @signatures
+  end
+
+  # Whether the tasks of TOGETHER in +check+ run.
+  private def together?(check)
+    whole?(check) || @signatures
+  end
+
   # Takes in +part+, an Impact on every gem, for +members+ alone
   # (Impact.since): the members it checks, all of them when it runs every
   # check, and RuboCop on every file then, since what changed can change
   # any file's verdict; and the checks it runs for every gem.
   private def absorb(part, members)
     @paths |= part.paths
+    @signatures ||= part.full? || part.signatures?
     if part.full?
       @selected |= members
       @whole |= %w[rubocop]
@@ -510,6 +533,7 @@ class Impact
     if gem
       return "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
 
+      @signatures ||= path.start_with?("#{gem.dir}/sig/")
       own = OWN_FILES.any? { |pattern| pattern.match?(path.delete_prefix("#{gem.dir}/")) }
       (own ? @own : @selected) << gem
       nil
@@ -585,6 +609,7 @@ class Impact
       gem = @all.find { |each| each.short_name == name }
       return "#{GemList::PATH} changes #{name}, which is not a gem here" unless gem
 
+      @signatures = true
       @selected << gem
     end
     nil
@@ -604,7 +629,11 @@ class Impact
   private def expand(check, templates)
     return [check] if whole?(check)
 
-    templates.flat_map { |name| name.include?("%s") ? gems.map { |gem| format(name, gem.short_name) } : [name] }.uniq
+    templates.flat_map do |name|
+      if name.include?("%s") then gems.map { |gem| format(name, gem.short_name) }
+      else (TOGETHER.include?(name) && !together?(check)) ? [] : [name]
+      end
+    end.uniq
   end
 
   # Gemfile.lock's lines, each under the gem it locks or under the part of
