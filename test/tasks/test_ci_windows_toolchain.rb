@@ -12,7 +12,7 @@ class TestCiWindowsToolchain < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   # Every job that compiles a gem on a Windows x64 runner.
-  JOBS = %w[gate options].freeze
+  JOBS = %w[gate options precompiled].freeze
 
   def test_each_windows_x64_job_installs_the_standard_library_of_the_gnullvm_target
     JOBS.each do |name|

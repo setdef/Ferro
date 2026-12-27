@@ -974,10 +974,14 @@ jobs:
             echo "python=$python"
           } >> "$GITHUB_OUTPUT"
 
+      # On Windows x64, also the standard library of Rust's gnullvm target,
+      # which ferro-std builds for there, as the gate's job installs it. On
+      # ARM64 the toolchain is a gnullvm one already.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         if: env.GEMS != '' && runner.os != 'Linux'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
+          targets: ${{ runner.os == 'Windows' && runner.arch == 'X64' && 'x86_64-pc-windows-gnullvm' || '' }}
 
       # The REUSE tool, which the build's and package:deliver's licensing
       # check runs on each gem's unpacked files, as the gate's job installs
