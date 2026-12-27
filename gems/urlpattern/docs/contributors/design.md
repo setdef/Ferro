@@ -70,7 +70,8 @@ them, would put code in the extension that no caller of the gem runs.
 urlpattern uses url, regex, and icu_properties, whose gems hold them as
 shared libraries, so `ferro_urlpattern_dylib` takes each from its gem's
 library by depending on that library's crate and referring to it, and the
-crates below those come from their gems' libraries through them. serde and
+crates below those come from their gems' libraries through them, as memchr
+comes from ferro-memchr's through regex's. serde and
 serde_core, which only urlpattern uses, are in this gem's library with it.
 `extconf.rb` copies the library crates of every gem `needs.yml` lists into
 `ext/`, and the patched magnus into `vendor/magnus_magnus`, and the gem

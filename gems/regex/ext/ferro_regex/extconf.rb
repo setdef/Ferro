@@ -15,10 +15,11 @@ require "yaml"
 # library of std that ferro-std carries, so they build with ferro-std's
 # toolchain, and the extension reaches Ruby through magnus, whose shared
 # library ferro-magnus carries, on the shared libraries of rb-sys and bytes
-# that ferro-rb_sys and ferro-bytes carry, so it compiles against the
-# library crates of those three gems and the patched magnus that
-# ferro-magnus holds (gems/regex/docs/contributors/design.md).
-# Each of the four gems is the release needs.yml lists, beside this gem in
+# that ferro-rb_sys and ferro-bytes carry, and regex's library takes memchr
+# from ferro-memchr's, so they compile against the library crates of those
+# four gems and the patched magnus that ferro-magnus holds
+# (gems/regex/docs/contributors/design.md).
+# Each of the five gems is the release needs.yml lists, beside this gem in
 # a checkout of the repository, as Bundler makes of a git source, or else
 # installed, as RubyGems installs a dependency before the gem that needs
 # it. ferro-std's FerroStdNeeds finds a needed gem by that rule, so
@@ -34,6 +35,7 @@ begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
   bytes_dir = needs.dir("ferro-bytes")
   magnus_dir = needs.dir("ferro-magnus")
+  memchr_dir = needs.dir("ferro-memchr")
 rescue FerroStdNeeds::Missing => e
   abort e.message
 end
@@ -55,6 +57,7 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
   File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
   File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+  File.join(memchr_dir, "ext", "ferro_memchr_dylib") => "ext/ferro_memchr_dylib",
 }.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions

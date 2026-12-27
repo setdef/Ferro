@@ -26,5 +26,6 @@ dependencies:
   - name: ferro-percent_encoding
   - name: ferro-form_urlencoded
   - name: ferro-idna
+  - name: ferro-memchr
   - name: ferro-regex
   - name: ferro-url

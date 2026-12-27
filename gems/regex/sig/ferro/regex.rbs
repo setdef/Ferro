@@ -14,7 +14,8 @@ module Ferro
   # Rust can't build an extension that uses two shared libraries which each
   # contain regex, so a Ferro gem whose Rust takes regex from a shared
   # library takes it from this one. `require "ferro/regex"` loads the gem
-  # after ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  # after ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and
+  # ferro-memchr.
   #
   # The gem doesn't bind any item of regex yet, so you can't build or run a
   # `Regex` from Ruby with it. It is to bind the whole crate.

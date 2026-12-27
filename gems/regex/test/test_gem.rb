@@ -39,6 +39,7 @@ class TestGem < Minitest::Test
         "ferro-rb_sys" => Ferro::RbSys::VERSION,
         "ferro-bytes" => Ferro::Bytes::VERSION,
         "ferro-magnus" => Ferro::Magnus::VERSION,
+        "ferro-memchr" => Ferro::Memchr::VERSION,
       },
       needs
     )

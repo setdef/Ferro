@@ -22,6 +22,7 @@ class TestLockfile < Minitest::Test
   RB_SYS = File.expand_path("../rb_sys", ROOT)
   BYTES = File.expand_path("../bytes", ROOT)
   MAGNUS = File.expand_path("../magnus", ROOT)
+  MEMCHR = File.expand_path("../memchr", ROOT)
   FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # A [[package]] block of a lockfile: its name, its version, and its
@@ -85,6 +86,13 @@ class TestLockfile < Minitest::Test
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+  end
+
+  def test_the_gem_locks_memchr_as_ferro_memchr_does
+    theirs = TestLockfile.locked_below(File.join(MEMCHR, "Cargo.lock"), "memchr")
+
+    refute_empty theirs
+    assert_equal theirs, TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), "memchr")
   end
 
   def test_the_fixture_locks_regex_and_the_crates_below_it_as_the_gem_does

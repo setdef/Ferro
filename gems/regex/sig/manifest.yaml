@@ -9,3 +9,4 @@ dependencies:
   - name: ferro-rb_sys
   - name: ferro-bytes
   - name: ferro-magnus
+  - name: ferro-memchr

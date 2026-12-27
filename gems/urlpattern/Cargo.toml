@@ -39,6 +39,7 @@ exclude = [
   "ext/ferro_percent_encoding_dylib",
   "ext/ferro_form_urlencoded_dylib",
   "ext/ferro_idna_dylib",
+  "ext/ferro_memchr_dylib",
   "ext/ferro_regex_dylib",
   "ext/ferro_url_dylib",
   "ext/ferro_form_urlencoded_core",

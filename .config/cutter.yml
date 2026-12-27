@@ -852,6 +852,10 @@ packages:
   - {path: gems/memchr/Cargo.lock, kind: Cargo.lock, name: ferro_memchr}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-memchr}
   - {path: gems/memchr/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-memchr/v', after: '",'}
+  - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-memchr: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-memchr (= ', after: ')'}
+  - {path: gems/urlpattern/ext/ferro_urlpattern/needs.yml, before: 'ferro-memchr: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/urlpattern', before: '      ferro-memchr (= ', after: ')'}
 - prefix: ferro-proc_macro2/
   changelog: gems/proc_macro2/CHANGELOG.md
   version-files:

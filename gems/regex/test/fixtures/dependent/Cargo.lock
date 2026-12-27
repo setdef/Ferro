@@ -73,6 +73,7 @@ version = "0.1.0"
 dependencies = [
  "ferro_bytes_dylib",
  "ferro_magnus_dylib",
+ "ferro_memchr_dylib",
  "ferro_rb_sys_dylib",
  "ferro_regex_dylib",
  "magnus",
@@ -105,6 +106,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_memchr_dylib"
+version = "0.0.0"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ferro_rb_sys_dylib"
 version = "0.0.0"
 dependencies = [
@@ -115,6 +123,7 @@ dependencies = [
 name = "ferro_regex_dylib"
 version = "0.0.0"
 dependencies = [
+ "ferro_memchr_dylib",
  "regex",
 ]
 

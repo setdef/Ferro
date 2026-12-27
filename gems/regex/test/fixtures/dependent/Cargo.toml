@@ -23,16 +23,16 @@ crate-type = ["cdylib"]
 test = false
 doctest = false
 
-# memchr, which regex uses and the library holds, as a gem's other crates use
-# it, without its default feature, which the library's memchr lacks; regex
-# with its std feature alone, without its default ones, so that the
-# test shows that such a crate still gets the library's build of regex;
-# magnus and rb-sys by name, as a gem asks for them, with no feature their
-# libraries lack; and the dylib crates, so that rustc takes each from its
-# shared library.
+# memchr, which regex uses and ferro-memchr's library holds, as a gem's other
+# crates use it, with its std feature alone; regex with its std feature alone,
+# without its default ones, so that the test shows that such a crate still
+# gets the libraries' builds of memchr and regex; magnus and rb-sys by name,
+# as a gem asks for them, with no feature their libraries lack; and the dylib
+# crates, so that rustc takes each from its shared library.
 [dependencies]
 ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
+ferro_memchr_dylib = { path = "ext/ferro_memchr_dylib" }
 ferro_regex_dylib = { path = "ext/ferro_regex_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
@@ -49,7 +49,7 @@ exclude = ["vendor", "ext"]
 magnus = { path = "vendor/magnus_magnus" }
 
 # ferro-rb_sys's profile, which Cargo hashes into the names of the symbols
-# of rb-sys, bytes, magnus, and regex.
+# of rb-sys, bytes, magnus, memchr, and regex.
 [profile.release]
 debug = false
 strip = false

@@ -54,6 +54,7 @@ begin
   percent_encoding_dir = needs.dir("ferro-percent_encoding")
   form_urlencoded_dir = needs.dir("ferro-form_urlencoded")
   idna_dir = needs.dir("ferro-idna")
+  memchr_dir = needs.dir("ferro-memchr")
   regex_dir = needs.dir("ferro-regex")
   url_dir = needs.dir("ferro-url")
 rescue FerroStdNeeds::Missing => e
@@ -96,6 +97,7 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(form_urlencoded_dir, "ext", "ferro_form_urlencoded_dylib") => "ext/ferro_form_urlencoded_dylib",
   File.join(form_urlencoded_dir, "ext", "ferro_form_urlencoded_core") => "ext/ferro_form_urlencoded_core",
   File.join(idna_dir, "ext", "ferro_idna_dylib") => "ext/ferro_idna_dylib",
+  File.join(memchr_dir, "ext", "ferro_memchr_dylib") => "ext/ferro_memchr_dylib",
   File.join(regex_dir, "ext", "ferro_regex_dylib") => "ext/ferro_regex_dylib",
   File.join(url_dir, "ext", "ferro_url_dylib") => "ext/ferro_url_dylib",
   File.join(url_dir, "ext", "ferro_url_core") => "ext/ferro_url_core",

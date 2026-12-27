@@ -10,8 +10,9 @@ build = "build.rs"
 
 # regex as a Rust dylib, which every Ferro gem's Rust that uses regex is
 # compiled against, and which the gem carries beside its extension. rustc
-# links regex and the crates only regex brings, aho-corasick, memchr,
-# regex-automata, and regex-syntax, into this one library
+# links regex and the crates only regex brings, aho-corasick, regex-automata,
+# and regex-syntax, into this one library, and takes memchr, which other
+# gems' programs use too, from the shared library of ferro-memchr
 # (gems/regex/docs/contributors/design.md, "What the library holds").
 #
 # build.rs's link arguments are the library's, and Cargo gives a build
@@ -26,8 +27,11 @@ doctest = false
 # regex with its default features (gems/regex/docs/contributors/design.md,
 # "regex's features"). Cargo hashes a crate's features into the names of
 # its symbols, and a workspace that depends on this crate builds regex with
-# these even where its other crates ask for fewer.
+# these even where its other crates ask for fewer. ferro_memchr_dylib is
+# ferro-memchr's library crate, which extconf.rb, and the Rakefile in the
+# repository, copy from that gem into ext/.
 [dependencies]
+ferro_memchr_dylib = { path = "../ferro_memchr_dylib" }
 regex = "=1.13.2"
 
 # Each crate states its lints itself instead of inheriting them with

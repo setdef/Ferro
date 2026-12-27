@@ -11,8 +11,8 @@
 [workspace]
 members = ["ext/ferro_regex", "ext/ferro_regex_dylib"]
 # vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
-# there. The library crates of ferro-rb_sys, ferro-bytes, and
-# ferro-magnus, which it copies into ext/, are checked in those gems, so
+# there. The library crates of ferro-rb_sys, ferro-bytes, ferro-magnus, and
+# ferro-memchr, which it copies into ext/, are checked in those gems, so
 # they are no members here.
 exclude = [
   "vendor",
@@ -20,6 +20,7 @@ exclude = [
   "ext/ferro_rb_sys_dylib",
   "ext/ferro_bytes_dylib",
   "ext/ferro_magnus_dylib",
+  "ext/ferro_memchr_dylib",
 ]
 resolver = "2"
 
@@ -37,7 +38,7 @@ magnus = { path = "vendor/magnus_magnus" }
 # off (docs/contributors/design/repository.md, "Builds"). Profiles take
 # effect only at the workspace root, so this lives here, beside the
 # lockfile the gem ships. Cargo hashes a profile into the names of the
-# symbols of rb-sys, bytes, magnus, and regex, so this is ferro-rb_sys's
+# symbols of rb-sys, bytes, magnus, memchr, and regex, so this is ferro-rb_sys's
 # profile, and another gem's workspace that uses one of their shared
 # libraries has it too (gems/regex/docs/contributors/design.md, "A gem
 # that uses ferro-regex").

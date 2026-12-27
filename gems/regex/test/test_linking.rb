@@ -48,12 +48,21 @@ class TestLinking < Minitest::Test
     end
   end
 
-  # The extension imports the shared libraries of std, rb-sys, bytes, and
-  # magnus by name, which ferro-std, ferro-rb_sys, ferro-bytes, and
-  # ferro-magnus carry and the gem doesn't.
-  def test_the_gem_carries_no_std_rb_sys_bytes_or_magnus
+  # The library of regex takes memchr from ferro-memchr's library rather than
+  # holding a copy, so it imports that library by its file name
+  # (gems/regex/docs/contributors/design.md, "What the library holds").
+  def test_the_library_of_regex_imports_the_library_of_memchr_ferro_memchr_carries
+    library = File.binread(File.join(NATIVE, RegexSuite.dylib))
+
+    assert_match(/(?:lib)?ferro_memchr_dylib\.(?:so|dylib|dll)/, library)
+  end
+
+  # The gem imports the shared libraries of std, rb-sys, bytes, magnus, and
+  # memchr by name, which ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus,
+  # and ferro-memchr carry and the gem doesn't.
+  def test_the_gem_carries_no_std_rb_sys_bytes_magnus_or_memchr
     refute(Dir.children(NATIVE).any? do |name|
-      name.match?(/\A(?:lib)?(?:std-\h+|ferro_rb_sys_dylib|ferro_bytes_dylib|ferro_magnus_dylib)\./)
+      name.match?(/\A(?:lib)?(?:std-\h+|ferro_rb_sys_dylib|ferro_bytes_dylib|ferro_magnus_dylib|ferro_memchr_dylib)\./)
     end)
   end
 

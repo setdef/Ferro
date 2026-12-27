@@ -32,7 +32,7 @@ module RegexSuite
   # processes.
   LIBS = [
     File.join(ROOT, "lib"),
-    *%w[ferro/magnus ferro/bytes ferro/rb_sys ferro/std].map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+    *%w[ferro/memchr ferro/magnus ferro/bytes ferro/rb_sys ferro/std].map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
   ].freeze
 
   # The folder the extension and regex's shared library loaded

@@ -31,16 +31,18 @@ whose extension uses regex from this library requires ferro-regex. Ruby
 has regular expressions of its own, <tt>Regexp</tt>, with another syntax
 than regex's.
 
-ferro-regex runs on four gems that carry what it uses the same way, and
-loads all four first:
+ferro-regex runs on five gems that carry what it uses the same way, and
+loads all five first:
 {ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
 Rust's standard library;
 {ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
 with rb-sys, the bindings to Ruby's C API;
 {ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
-with bytes, which magnus uses; and
+with bytes, which magnus uses;
 {ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
-with magnus, through which its extension reaches Ruby.
+with magnus, through which its extension reaches Ruby; and
+{ferro-memchr}[https://github.com/setdef/Ferro/tree/trunk/gems/memchr],
+with memchr, which regex searches with.
 
 == Load it
 
@@ -62,8 +64,8 @@ SPDX-SnippetEnd
 ++
 
 Once <tt>require "ferro/regex"</tt> returns, the shared
-libraries of regex, magnus, bytes, rb-sys, and Rust's standard library
-are in the process.
+libraries of regex, memchr, magnus, bytes, rb-sys, and Rust's standard
+library are in the process.
 
 == Compatibility
 
@@ -100,7 +102,7 @@ collection, with or without any gem loaded. Ruby bug
 
 ferro-regex is not on RubyGems.org, so <tt>gem install ferro-regex</tt>
 does not find it. Bundler installs it from its release tag on GitHub,
-and the four gems it runs on from the same tag, which holds the releases
+and the five gems it runs on from the same tag, which holds the releases
 of them that release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
@@ -126,9 +128,10 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-regex/v0.1.0",
-    glob: "gems/{bytes,magnus,regex,rb_sys,std}/*.gemspec", submodules: true do
+    glob: "gems/{bytes,magnus,memchr,regex,rb_sys,std}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-magnus"
+    gem "ferro-memchr"
     gem "ferro-regex"
     gem "ferro-rb_sys"
     gem "ferro-std"
@@ -150,16 +153,16 @@ Or in PowerShell:
 Bundler checks out the tag and compiles each gem's Rust extension with
 <tt>cargo --locked</tt>, so the build uses the exact crate versions in
 each gem's <tt>Cargo.lock</tt>. It builds ferro-std, ferro-rb_sys,
-ferro-bytes, and ferro-magnus before ferro-regex, whose build
-then checks for the rustc ferro-std builds with, and compiles against the
-copies of rb-sys, bytes, and magnus that ferro-rb_sys, ferro-bytes, and
-ferro-magnus carry, so the libraries can link. The build puts the shared
-library of regex in the gem's folder, beside the extension. The +tag+ is
-the release to install.
+ferro-bytes, ferro-magnus, and ferro-memchr before ferro-regex, whose
+build then checks for the rustc ferro-std builds with, and compiles
+against the copies of rb-sys, bytes, magnus, and memchr that
+ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-memchr carry, so the
+libraries can link. The build puts the shared library of regex in the
+gem's folder, beside the extension. The +tag+ is the release to install.
 The repository holds several gems, and Bundler looks for a gemspec no
 more than one folder down, so +glob+ gives the path to each gemspec.
 
-Keep the five gems in one +git+ block. Given two of them on +gem+ lines
+Keep the six gems in one +git+ block. Given two of them on +gem+ lines
 of their own, with the same repository and tag, Bundler 4.1.2 compiles
 the extension of only one, and the other raises +LoadError+ when it
 loads.
@@ -197,7 +200,7 @@ specified module could not be found."
 
 === Upgrading
 
-A release of regex, magnus, bytes, rb-sys, or Rust brings a release of
+A release of regex, memchr, magnus, bytes, rb-sys, or Rust brings a release of
 ferro-regex, and of every Ferro gem that uses it, since each requires the
 others at exact versions. Read CHANGELOG.md for what changed, then change
 the +tag+ in your Gemfile, install the rustc that release's Compatibility

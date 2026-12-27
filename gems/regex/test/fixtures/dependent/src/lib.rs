@@ -10,10 +10,11 @@
 //! ferro-rb_sys").
 
 // rustc links a crate only where the code names it, so naming the dylib
-// crates is what makes rustc take rb-sys, bytes, and magnus from the
-// shared libraries.
+// crates is what makes rustc take rb-sys, bytes, magnus, memchr, and regex
+// from the shared libraries.
 use ferro_bytes_dylib as _;
 use ferro_magnus_dylib as _;
+use ferro_memchr_dylib as _;
 use ferro_rb_sys_dylib as _;
 use ferro_regex_dylib as _;
 use magnus::{prelude::*, Error, Ruby};
@@ -21,7 +22,7 @@ use regex::Regex;
 
 /// The digits that a regular expression for digits finds in "abc 123", by
 /// regex's code, from where memchr finds the first of them. memchr is in
-/// regex's library, so the extension gets it from there.
+/// ferro-memchr's library, so the extension gets it from there.
 fn found(ruby: &Ruby) -> Result<String, Error> {
     let digits = Regex::new(r"\d+")
         .map_err(|error| Error::new(ruby.exception_runtime_error(), error.to_string()))?;

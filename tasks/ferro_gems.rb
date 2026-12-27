@@ -999,7 +999,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Regex",
     platform_sigs: {},
     platform_probe: %(require "ferro/regex"; print "any"),
-    needs: %w[std rb_sys bytes magnus],
+    needs: %w[std rb_sys bytes magnus memchr],
     # A wrapped type defined in the library crate would be a symbol whose
     # name Cargo hashes with the crate's path in a workspace, so a gem that
     # uses the library holds the crate at the path it has here
@@ -1691,7 +1691,7 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Urlpattern",
     platform_sigs: {},
-    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties percent_encoding form_urlencoded idna regex url],
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties percent_encoding form_urlencoded idna memchr regex url],
     library_crates: { "ext/ferro_urlpattern_dylib" => "ext/ferro_urlpattern_dylib" },
     platform_probe: %(require "ferro/urlpattern"; print "any"),
     smoke: <<~RUBY),

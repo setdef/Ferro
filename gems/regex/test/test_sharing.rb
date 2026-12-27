@@ -6,7 +6,7 @@
 #++
 
 require "test_helper"
-require File.join(File.dirname(RegexSuite::LIBS[3]), "ext", "ferro_rb_sys", "library_crate")
+require File.join(File.dirname(RegexSuite::LIBS[4]), "ext", "ferro_rb_sys", "library_crate")
 
 # Another Ferro gem's extension, built in a workspace of its own against
 # regex's shared library and kept in a folder without it, loads once
@@ -24,10 +24,11 @@ class TestSharing < Minitest::Test
   # its folder, as its extconf.rb writes them, each from the gem that
   # carries it: the crate's folder there, and the folder it goes to.
   LIBRARY_CRATES = {
-    File.join(File.dirname(LIBS[3]), "ext", "ferro_rb_sys_dylib") => "ext/ferro_rb_sys_dylib",
-    File.join(File.dirname(LIBS[2]), "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
-    File.join(File.dirname(LIBS[1]), "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
-    File.join(File.dirname(LIBS[1]), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+    File.join(File.dirname(LIBS[4]), "ext", "ferro_rb_sys_dylib") => "ext/ferro_rb_sys_dylib",
+    File.join(File.dirname(LIBS[3]), "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
+    File.join(File.dirname(LIBS[2]), "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
+    File.join(File.dirname(LIBS[2]), "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+    File.join(File.dirname(LIBS[1]), "ext", "ferro_memchr_dylib") => "ext/ferro_memchr_dylib",
     File.join(ROOT, "ext", "ferro_regex_dylib") => "ext/ferro_regex_dylib",
   }.freeze
 

@@ -25,16 +25,27 @@ the same pair
 
 ## What the library holds
 
-rustc links regex and the four crates below it, aho-corasick, memchr,
-regex-automata, and regex-syntax, into the one library. None of the four gets
-a gem of its own: no Rubyist reaches them, and ferro-regex is where Ferro
-holds them (#519). A gem whose other crates use one of the four, such as
-memchr, gets that crate from this library too, so it builds the crate at the
-version and features this gem does. A feature named `default` counts: this
-gem builds memchr and aho-corasick without it, and an extension in whose
-workspace a crate asks for memchr's default features imports names the library
-doesn't export, its names for regex among them.
-`test/fixtures/dependent` calls memchr with `std` alone.
+rustc links regex and three crates below it, aho-corasick, regex-automata,
+and regex-syntax, into the one library. None of the three gets a gem of its
+own: no Rubyist reaches them, and ferro-regex is where Ferro holds them
+(#519). A gem whose other crates use one of the three gets that crate from
+this library too, so it builds the crate at the version and features this gem
+does. A feature named `default` counts: this gem builds aho-corasick without
+it, and an extension in whose workspace a crate asks for aho-corasick's
+default features imports names the library doesn't export.
+
+memchr, which regex, aho-corasick, and regex-automata use, is in the shared
+library of ferro-memchr, since other gems' programs use it too (#499), and a
+crate can't use two shared libraries that each contain it (#470, "Facts").
+So `ferro_regex_dylib` depends on `ferro_memchr_dylib`, which `extconf.rb`
+copies into `ext/` from the ferro-memchr that `needs.yml` lists, and
+`lib/ferro/regex.rb` requires `ferro/memchr` first, so that each system's
+loader answers the library's request for memchr's with the copy that gem
+loaded. A gem whose crate uses memchr beside regex builds it as
+ferro-memchr's design document lists
+([`gems/memchr/docs/contributors/design.md`](../../../memchr/docs/contributors/design.md),
+"A gem that uses ferro-memchr"). `test/fixtures/dependent` asks memchr for
+`std` alone.
 
 ## Where the library is found
 
@@ -83,8 +94,7 @@ rb-sys, its build script's among them, into the names of rb-sys's symbols
 "A gem that uses ferro-rb_sys"). So the regex this gem binds is also the one
 that ferro-rb_sys's `Cargo.lock`, and every gem's that uses its library, locks
 below rb-sys. Moving ferro-regex to another release of regex moves all of
-them, and so does a move of aho-corasick, memchr, regex-automata, or
-regex-syntax. `test/test_lockfile.rb` fails when they differ.
+them, and so does a move of aho-corasick, regex-automata, or regex-syntax. `test/test_lockfile.rb` fails when they differ.
 
 ## Reaching Ruby
 
@@ -100,17 +110,19 @@ the extension, and `make install` installs it there.
 
 Another gem's Rust uses this library when its build matches the library's.
 `test/fixtures/dependent` stands for such an extension, and
-`test/test_sharing.rb` copies it into a folder of its own, writes the four
+`test/test_sharing.rb` copies it into a folder of its own, writes the five
 library crates into it, builds it, and loads it with ferro-regex and without
-it. Such a gem uses ferro-magnus too, and does for each of ferro-rb_sys,
-ferro-bytes, and ferro-magnus what their design documents list. For regex it:
+it. Such a gem uses ferro-magnus and ferro-memchr too, and does for each of
+ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-memchr what their design
+documents list. For regex it:
 
 - holds `ferro_regex_dylib` at `ext/ferro_regex_dylib`, the path it has here
   ([`repository.md`](../../../../docs/contributors/design/repository.md),
   "A gem that depends on another gem"), copied from the ferro-regex it
   requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
 - depends on `ferro_regex_dylib` and refers to it in its code;
-- asks regex, and each crate below it, for no feature the library lacks;
+- asks regex, and each crate below it that the library holds, for no feature
+  the library lacks;
 - locks regex and every crate below it at the versions this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate

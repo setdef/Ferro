@@ -210,6 +210,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_memchr_dylib"
+version = "0.0.0"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ferro_percent_encoding_dylib"
 version = "0.0.0"
 dependencies = [
@@ -238,6 +245,7 @@ dependencies = [
 name = "ferro_regex_dylib"
 version = "0.0.0"
 dependencies = [
+ "ferro_memchr_dylib",
  "regex",
 ]
 
