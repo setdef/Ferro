@@ -36,12 +36,15 @@ class TestHandleDescriptors < Minitest::Test
     end
   end
 
+  # Each shown handle holds one descriptor until a collection frees it, so
+  # 200 shows under a limit of 64 run out several times over. More shows
+  # prove nothing more, and each is a round trip to dunst, which draws it.
   private def failures_of_a_loop_of_shows(env)
     address = ENV.fetch("DBUS_SESSION_BUS_ADDRESS")
     outcome, = in_child(<<~RUBY, env.merge("DBUS_SESSION_BUS_ADDRESS" => address))
-      Process.setrlimit(:NOFILE, 256)
+      Process.setrlimit(:NOFILE, 64)
       failures = Hash.new(0)
-      600.times do |i|
+      200.times do |i|
         Ferro::NotifyRust::Notification.new.summary("n\#{i}").show
       rescue Ferro::NotifyRust::Error => e
         failures["\#{e.class}: \#{e.message}"] += 1
