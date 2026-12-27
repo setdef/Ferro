@@ -101,9 +101,8 @@ class TestX11ClipboardManager < Minitest::Test
     reader.join(10) ? reader.value.lines(chomp: true) : []
   end
 
-  # How long a collection may last and still not have waited for a
-  # clipboard manager: arboard waits 100 ms for one that never answers
-  # (src/platform/linux/x11.rs:787-797).
+  # How long arboard waits for a clipboard manager that never answers, in
+  # seconds (src/platform/linux/x11.rs:787-797).
   MANAGER_WAIT = 0.1
 
   # On X11, dropping a process's last clipboard offers its contents to a
@@ -111,58 +110,66 @@ class TestX11ClipboardManager < Minitest::Test
   # x11.rs:770-797). Ruby drops a clipboard as it frees it during a garbage
   # collection, holding the global VM lock, so the gem drops it on a thread
   # of its own (ext/ferro_arboard/src/background_drop.rs). A child process
-  # here leaves its only clipboard to the collector while a manager that never answers waits; the collection that
-  # frees it must not last the 100 ms.
+  # here leaves its only clipboard to the collector while a manager that
+  # never answers waits, and the collecting thread must not sleep through
+  # that wait.
   #
-  # The bound is one-sided. Without the thread, that collection lasts the
-  # whole wait and more, since the manager never answers, so it is never
-  # shorter than MANAGER_WAIT. With it, the collection takes milliseconds
-  # on an idle machine and as long as the machine's load makes it, which
-  # may pass MANAGER_WAIT. So one collection under the bound proves the
-  # collector did not wait, and a slow one proves nothing. The test asks
-  # for a collection under the bound from a few children in turn, each with
-  # a clipboard of its own, and fails only if none gives one.
+  # The collection's duration can't show that: on a loaded machine one that
+  # waits for nothing lasts longer than 100 ms. So the child measures the
+  # time its thread spent blocked, which is what is left of the duration
+  # once the time the thread ran, and the time it was ready to run and
+  # waited for a processor (the second number in Linux's
+  # /proc/thread-self/schedstat), are taken away. Without the thread of its
+  # own that is the whole wait, and with it next to nothing. The bound is
+  # half the wait, since a thread preempted as it goes to sleep sleeps for
+  # less than all of it. A page read back from a saturated disk blocks a
+  # thread too, so the test asks a few children in turn and fails only if
+  # none stays under the bound.
   def test_dropping_the_last_clipboard_waits_for_the_manager_off_the_collector
-    skip "Quarantined as flaky (setdef/Ferro#594): under the pre-push gate's load, all five " \
-      "collections took longer than the #{MANAGER_WAIT} s bound, which load can make them do."
-
-    collections = []
+    blocked = []
     5.times do
-      collections << seconds_to_collect_the_last_clipboard
-      break if collections.last < MANAGER_WAIT
+      blocked << seconds_blocked_collecting_the_last_clipboard
+      break if blocked.last < MANAGER_WAIT / 2
     end
 
-    assert_operator collections.last, :<, MANAGER_WAIT,
-      "every collection that freed the clipboard waited for the clipboard manager: #{collections}"
+    assert_operator blocked.last, :<, MANAGER_WAIT / 2,
+      "every collection that freed the clipboard waited for the clipboard manager: #{blocked}"
   end
 
-  # The seconds the collection takes that frees the only clipboard of a
-  # child process, while a clipboard manager that never answers is asked
-  # for it. A collection may miss the clipboard, so the child collects until
-  # the manager was asked, five times at most.
-  private def seconds_to_collect_the_last_clipboard
+  # The seconds the collecting thread is blocked in the collection that
+  # frees the only clipboard of a child process, while a clipboard manager
+  # that never answers is asked for it. A collection may miss the clipboard,
+  # so the child collects until the manager was asked, five times at most.
+  private def seconds_blocked_collecting_the_last_clipboard
     lib = File.expand_path("../../lib", __dir__)
     script = <<~RUBY
       require "ferro/arboard"
       $stdout.sync = true
       Thread.new { Ferro::Arboard::Clipboard.new.set_text("dropped by the collector") }.join
+      # The clock, the time this thread has run, and the time it has waited
+      # for a processor, in seconds.
+      times = lambda do
+        [Process.clock_gettime(Process::CLOCK_MONOTONIC), Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID),
+         Integer(File.read("/proc/thread-self/schedstat").split[1]) / 1e9]
+      end
       $stdin.each_line do
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        before = times.()
         GC.start
-        puts Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+        elapsed, ran, queued = times.().zip(before).map { |after, start| after - start }
+        puts elapsed - ran - queued
       end
     RUBY
     with_clipboard_manager("stall") do |manager|
       IO.popen([RbConfig.ruby, "-I", lib, "-e", script], "r+") do |child|
-        collected = Array.new(5) do
+        blocked = Array.new(5) do
           child.puts
           seconds = Float(child.gets)
           break seconds if manager.wait_readable(1)
         end
 
-        assert_kind_of Float, collected, "no collection freed the clipboard"
+        assert_kind_of Float, blocked, "no collection freed the clipboard"
         assert_equal "asked for SAVE_TARGETS", manager.gets(chomp: true)
-        collected
+        blocked
       end
     end
   end
