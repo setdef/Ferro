@@ -500,6 +500,35 @@ class TestImpact < Minitest::Test
     assert_predicate Impact.new(paths: ["tasks/ferro_gems.rb"], gems: GEMS, texts: { "tasks/ferro_gems.rb" => [apart, together] }), :full?
   end
 
+  # A job of ci.yml that runs none of the gate's checks (Impact::CI_JOBS)
+  # reaches only the CI work it does; any other job, and the rest of the
+  # file, is what every check runs on.
+  def test_a_change_to_a_ci_job_reaches_the_work_that_job_does
+    jobs = %w[gate choose_gems options precompiled release].to_h { |name| [name, { "runs-on" => "ubuntu", "steps" => [{ "run" => name }] }] }
+    workflow = -> (changes = {}, on = "push") { YAML.dump("name" => "CI", "on" => on, "jobs" => jobs.merge(changes)) }
+    before = workflow.call
+    changed = -> (after) { impact(".github/workflows/ci.yml", texts: { ".github/workflows/ci.yml" => [before, after] }) }
+    edited = -> (name) { changed.call(workflow.call({ name => { "runs-on" => "ubuntu", "steps" => [{ "run" => "#{name} again" }] } })) }
+
+    edited.call("release").then do |result|
+      refute_predicate result, :full?, result.reason
+      assert_equal Impact::WHOLE, result.tasks
+      assert_empty result.option_set_gems
+      assert_empty result.precompiled_gems
+    end
+    assert_equal GEMS, edited.call("options").option_set_gems
+    assert_empty edited.call("options").precompiled_gems
+    assert_equal GEMS, edited.call("precompiled").precompiled_gems
+    assert_empty edited.call("precompiled").option_set_gems
+    assert_equal Impact::WHOLE, changed.call("# a comment\n#{before}").tasks
+    assert_includes edited.call("gate").reason, "gate"
+    assert_includes edited.call("choose_gems").reason, "choose_gems"
+    assert_includes edited.call("new").reason, "new"
+    assert_predicate changed.call(workflow.call({}, "pull_request")), :full?
+    assert_predicate changed.call("jobs: ["), :full?
+    assert_predicate impact(".github/workflows/ci.yml", texts: { ".github/workflows/ci.yml" => [nil, before] }), :full?
+  end
+
   def test_a_lockfile_with_no_change_runs_only_the_repository_s_checks
     assert_equal Impact::WHOLE, impact("Gemfile.lock", lockfiles: [LOCK, LOCK]).tasks
   end

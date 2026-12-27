@@ -2,6 +2,7 @@
 
 require "open3"
 require "prism"
+require "yaml"
 
 # What a push can affect, from the files it changes, and so which of the
 # gate's checks the pre-push hook runs (docs/contributors/design/gate.md,
@@ -20,11 +21,12 @@ require "prism"
 # that run the tool (TOOL_GEMS), and an exception file those that load it
 # (EXCEPTION_FILES). A gem's entry in tasks/ferro_gems.rb (GemList) and
 # its gemspec line in Gemfile (Gemfile) reach that gem's checks, as its
-# folder does. The documents, the tooling's tests, and a workflow
-# CI does not run reach only the checks every push runs (REPOSITORY_ONLY).
-# The rest of the tooling, the bundle, the pins, and CI are what every
-# check runs on, so a change to any of them, or to a path no rule here
-# names, runs every check.
+# folder does. A job of ci.yml that runs none of the gate's checks reaches
+# only the CI work it does (CI_JOBS). The documents, the tooling's tests,
+# and a workflow CI does not run reach only the checks every push runs
+# (REPOSITORY_ONLY). The rest of the tooling, the bundle, the pins, and the
+# rest of ci.yml are what every check runs on, so a change to any of them,
+# or to a path no rule here names, runs every check.
 #
 # CI's run on trunk makes the same choice for each gem from that gem's own
 # base, the newest commit on which CI checked it and passed, and a
@@ -95,9 +97,7 @@ class Impact
     %r{\A\.config/cutter\.yml\z},
     # Only Ruby files: any other file there runs every check.
     %r{\Atest/.*\.rb\z},
-    # ci.yml is not here: CI runs every check by it, and on Linux the hook
-    # runs the gate through bin/linux-env, which brings the packages ci.yml
-    # lists.
+    # ci.yml is not here: CI_JOBS says what each of its jobs reaches.
     %r{\A\.github/workflows/crate-watch\.yml\z},
   ].freeze
 
@@ -218,6 +218,25 @@ class Impact
   # (OptionSetCheck::CORE and DESKTOP): a change that runs one of them for
   # every gem has CI check every gem's option sets (#option_set_gems).
   OPTION_SET_CHECKS = %w[test steep lint:rbs].freeze
+
+  # The jobs of ci.yml that run none of the gate's checks, and that no job
+  # which runs them needs, with the CI work a change to each reaches beyond
+  # the checks every push runs: every gem's option sets (+option_sets+) or
+  # precompiled builds (+precompiled+). The gate job runs the checks, and on
+  # Linux the hook runs the gate through bin/linux-env, which brings the
+  # packages the gate job installs; choose_gems chooses what every job
+  # checks; and Cutter's version job names the versions the gate job's
+  # macOS build writes. So a change to any job not listed here, or to
+  # ci.yml outside its jobs, runs every check. TestGateAffected holds each
+  # listed job to that.
+  CI_JOBS = {
+    "options" => %w[option_sets],
+    "precompiled" => %w[precompiled],
+    "package" => [],
+    "release" => [],
+    "rubygems" => [],
+    "ci" => [],
+  }.freeze
 
   # The checks a change to each exception file at the root reaches, which
   # then run for every gem: those with a task that loads the file. A task
@@ -350,6 +369,7 @@ class Impact
     @own = []
     @whole = []
     @precompiled = false
+    @option_sets = false
     @signatures = false
     @reason = reason || paths.lazy.filter_map { |path| sort(path, texts[path]) }.first
     parts&.each { |part, members| absorb(part, members) }
@@ -393,14 +413,15 @@ class Impact
 
   # The gems whose option sets CI checks beside the gate: those it checks,
   # or every gem when a check an option set's check runs for its gem
-  # (OPTION_SET_CHECKS) runs for every gem.
+  # (OPTION_SET_CHECKS) runs for every gem, or when the job that checks
+  # them changed (CI_JOBS).
   def option_set_gems
-    (OPTION_SET_CHECKS.any? { |check| whole?(check) }) ? @all : gems
+    (@option_sets || OPTION_SET_CHECKS.any? { |check| whole?(check) }) ? @all : gems
   end
 
   # The gems whose precompiled gems CI builds: those it checks, or every
-  # gem when a file only the precompiled builds load (PRECOMPILED)
-  # changed.
+  # gem when a file only the precompiled builds load (PRECOMPILED), or the
+  # job that builds them (CI_JOBS), changed.
   def precompiled_gems
     (full? || @precompiled) ? @all : gems
   end
@@ -497,6 +518,11 @@ class Impact
     @precompiled
   end
 
+  # Whether the job that checks the option sets changed.
+  protected def option_sets?
+    @option_sets
+  end
+
   # Whether a gem's signatures changed, or the entry in FERRO_GEMS that
   # says which of them RBS reads.
   protected def signatures?
@@ -523,6 +549,7 @@ class Impact
       @own |= part.gems & members
       @whole |= part.whole
       @precompiled ||= part.precompiled?
+      @option_sets ||= part.option_sets?
     end
   end
 
@@ -539,6 +566,8 @@ class Impact
       sort_gem_list(texts)
     elsif path == Gemfile::PATH
       sort_gemfile(texts)
+    elsif path == Workflow::PATH
+      sort_workflow(texts)
     elsif TASK_FILES.key?(path)
       @whole |= TASK_FILES.fetch(path)
       @precompiled ||= PRECOMPILED.include?(path)
@@ -609,6 +638,25 @@ class Impact
 
       @signatures = true
       @selected << gem
+    end
+    nil
+  end
+
+  # Sorts each job of ci.yml that changed by the CI work it reaches
+  # (CI_JOBS).
+  private def sort_workflow(texts)
+    before, after = texts
+    return "#{Workflow::PATH} changed, and the push's diff gives no text to compare" unless before && after
+
+    jobs = Workflow.new(before).changed(Workflow.new(after))
+    return "#{Workflow::PATH} changed beyond its jobs" if jobs.include?(nil)
+
+    jobs.each do |job|
+      reach = CI_JOBS[job]
+      return "#{Workflow::PATH} changes its job #{job}, which runs or chooses the gate's checks" unless reach
+
+      @precompiled ||= reach.include?("precompiled")
+      @option_sets ||= reach.include?("option_sets")
     end
     nil
   end
@@ -808,7 +856,49 @@ class Impact
     end
   end
 
+  # ci.yml's jobs, each as YAML reads it, and the rest of the file, so that
+  # two versions compare job by job, and a change to its comments alone
+  # changes neither.
+  class Workflow
+    # Where CI's workflow is, relative to the repository.
+    PATH = ".github/workflows/ci.yml"
+
+    # [text] The file's text.
+    def initialize(text)
+      @tree = begin
+        YAML.safe_load(text, aliases: true)
+      rescue Psych::Exception
+        nil
+      end
+    end
+
+    # The names of the jobs that differ in +other+, which includes those
+    # +other+ adds or drops, and +nil+ among them when anything outside the
+    # jobs differs, or when either text isn't a workflow YAML can read.
+    def changed(other)
+      return [nil] unless readable? && other.readable?
+
+      changed = (jobs.keys | other.jobs.keys).reject { |name| jobs[name] == other.jobs[name] }
+      (rest == other.rest) ? changed : [*changed, nil]
+    end
+
+    # Each job, by its name.
+    protected def jobs
+      @tree.fetch("jobs")
+    end
+
+    # The file without its jobs.
+    protected def rest
+      @tree.except("jobs")
+    end
+
+    # Whether the text is a workflow with jobs.
+    protected def readable?
+      @tree.is_a?(Hash) && @tree["jobs"].is_a?(Hash)
+    end
+  end
+
   # The files whose texts before and after a change Impact compares, to
-  # find the gems whose own parts of them changed.
-  COMPARED = [Lockfile::PATH, Gemfile::PATH, GemList::PATH].freeze
+  # find the gems whose own parts of them changed, and the jobs of ci.yml.
+  COMPARED = [Lockfile::PATH, Gemfile::PATH, GemList::PATH, Workflow::PATH].freeze
 end

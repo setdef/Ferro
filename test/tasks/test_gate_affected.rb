@@ -8,6 +8,7 @@ require "prism"
 require "rbconfig"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/impact"
+require_relative "../../tasks/linux_env"
 
 # Tests the tasks the pre-push hook runs (docs/contributors/design/gate.md, "What a push can affect") against the real
 # Rakefile: that the gate is Impact::CHECKS, that every task a selection
@@ -653,6 +654,31 @@ class TestGateAffected < Minitest::Test
       readers = named.reject { |path| Impact::TASK_FILES[path]&.empty? }
 
       assert_empty readers, "these files contain #{workflow}'s name outside a comment, though Impact::REPOSITORY_ONLY lists it"
+    end
+  end
+
+  # A change to a job of ci.yml that Impact::CI_JOBS lists can't change a
+  # check's result: the job runs no rake task but those of the work its
+  # entry names, it holds no step the hook reads (LinuxEnv::STEP), and no
+  # job outside the list needs it, so none reads its outputs or waits on
+  # its result.
+  def test_each_ci_job_impact_leaves_out_runs_no_check_and_feeds_no_job_that_does
+    jobs = YAML.safe_load_file(File.join(ROOT, Impact::Workflow::PATH), aliases: true).fetch("jobs")
+    tasks = { "option_sets" => /\Agate:option_sets\[/, "precompiled" => /\Apackage:(?:native|deliver):/ }
+
+    Impact::CI_JOBS.each do |name, reach|
+      job = jobs.fetch(name) { flunk "ci.yml has no job #{name}, which Impact::CI_JOBS lists" }
+      steps = job.fetch("steps", [])
+      run = steps.filter_map { |step| step["run"] }.join("\n")
+      named = run.scan(/"([\w:]+(?:\[[^\]"]*\])?)"/).flatten.grep(/:/)
+      allowed = reach.map { |each| tasks.fetch(each) }
+
+      assert_equal reach.empty?, !run.match?(/\brake\b/), "#{name} runs rake: #{reach.inspect}"
+      assert_empty named.reject { |task| allowed.any? { |pattern| pattern.match?(task) } }, "#{name} runs tasks beyond #{reach.inspect}"
+      refute_includes steps.map { |step| step["name"] }, LinuxEnv::STEP, name
+    end
+    jobs.except(*Impact::CI_JOBS.keys).each do |name, job|
+      assert_empty Array(job["needs"]) & Impact::CI_JOBS.keys, "#{name}, which Impact::CI_JOBS leaves out, needs these jobs it lists"
     end
   end
 

@@ -354,6 +354,20 @@ And a change that runs a gem's tests or signature checks for every gem
 checks every gem's option sets (`Impact::OPTION_SET_CHECKS`), since a
 set's check runs those for its gem.
 
+`Impact` compares `ci.yml` job by job, as it compares `Gemfile` gem by
+gem. The hook runs the gate through rake, not through `ci.yml`, and reads
+only the gate job's step that installs the Linux packages. So a change to
+a job that runs none of the gate's checks, and that no job running them
+needs, gets the checks every push runs and that job's work in CI
+(`Impact::CI_JOBS`): a change to the options job checks every gem's
+option sets in CI, and one to the precompiled job builds every gem's
+precompiled gems. A change to the gate job, to `choose_gems`, which
+chooses what every job checks, to Cutter's version job, whose versions
+the gate job's macOS build writes, or to anything outside the jobs runs
+every check. A change to the release or package job runs in CI only for
+the gems the run checks for other reasons, so a fault it causes for one
+gem's files shows at that gem's next check or at the scheduled run.
+
 ### The records
 
 A run on `trunk` that passes records the gems it checked: the package
