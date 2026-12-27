@@ -292,7 +292,6 @@ class TestImpact < Minitest::Test
       LICENSES/MIT.txt
       .config/mise/windows-x64.env
       .pre-commit-config.yaml
-      .gitignore
       doc/new.md
       README.rdoc
       doc
@@ -359,6 +358,15 @@ class TestImpact < Minitest::Test
     assert_includes result.tasks, "lint:rbs"
     assert_empty result.tasks.grep(/\Acompile:strict/)
     assert_equal Impact::WHOLE, impact("clippy_exceptions.rb").tasks
+  end
+
+  # git's ignore rules at the root are read by the checks that ask git
+  # which files are untracked, for every gem, and by none of the others.
+  def test_the_ignore_rules_run_the_checks_that_read_them_for_every_gem
+    result = impact(".gitignore")
+
+    refute_predicate result, :full?, result.reason
+    assert_equal [*Impact::WHOLE, "package:check"].sort, result.tasks.sort
   end
 
   def test_every_exception_file_listed_exists

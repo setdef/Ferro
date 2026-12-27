@@ -574,6 +574,26 @@ class TestGateAffected < Minitest::Test
     assert_includes answers.fetch("exception_checks").fetch("rbs_exceptions.rb"), "lint:rbs"
   end
 
+  # A change to git's ignore rules reaches only the checks
+  # Impact::IGNORE_FILES lists, beside those every push runs whole: every
+  # file that asks git about untracked or ignored files is in tasks/, and
+  # reaches no other check (TaskFileReach), so no gem's code, build, or
+  # test asks.
+  def test_only_the_checks_impact_lists_ask_git_about_ignored_files
+    asks = /\bgit\b[^\n]*["'](?:--others|--ignored|--exclude-standard|check-ignore|status|clean)["']/
+    askers = Tracked.files(ROOT, "**/*.rb", "**/*.rake", "**/*.gemspec", "Rakefile", "bin/*").reject { |path| path.start_with?("test/") }
+      .select { |path| File.read(File.join(ROOT, path)).match?(asks) }
+    reach = TaskFileReach.new(ROOT, answers.fetch("check_files"))
+    whole = Impact::CHECKS.reject { |_, templates| templates.any? { |name| name.include?("%s") } }.keys
+
+    refute_empty askers
+    askers.each do |path|
+      assert path.start_with?("tasks/"), "#{path} asks git about ignored files, and Impact::IGNORE_FILES lists no check for it"
+      assert_empty reach.checks(path) - whole - Impact::IGNORE_FILES.fetch(".gitignore"),
+        "#{path} asks git about ignored files for these checks, which Impact::IGNORE_FILES leaves out"
+    end
+  end
+
   # A change to a tooling test reaches only the checks every push runs
   # (Impact::REPOSITORY_ONLY): no test task but the tooling's runs a file
   # in its folder or puts the folder on its load path, and no Ruby file

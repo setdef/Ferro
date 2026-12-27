@@ -19,9 +19,10 @@ require "yaml"
 # whose code it holds (TASK_FILES), and a gem Gemfile.lock locks reaches
 # the checks that load it: one of these gems its own, a lint tool's those
 # that run the tool (TOOL_GEMS), and an exception file those that load it
-# (EXCEPTION_FILES). A gem's entry in tasks/ferro_gems.rb (GemList) and
-# its gemspec line in Gemfile (Gemfile) reach that gem's checks, as its
-# folder does. A job of ci.yml that runs none of the gate's checks reaches
+# (EXCEPTION_FILES). git's ignore rules reach the checks that ask git
+# about untracked files (IGNORE_FILES). A gem's entry in
+# tasks/ferro_gems.rb (GemList) and its gemspec line in Gemfile (Gemfile)
+# reach that gem's checks, as its folder does. A job of ci.yml that runs none of the gate's checks reaches
 # only the CI work it does (CI_JOBS). The documents, the tooling's tests,
 # and a workflow CI does not run reach only the checks every push runs
 # (REPOSITORY_ONLY). The rest of the tooling, the bundle, the pins, and the
@@ -248,6 +249,17 @@ class Impact
   EXCEPTION_FILES = {
     "clippy_exceptions.rb" => [],
     "rbs_exceptions.rb" => %w[lint:rbs],
+  }.freeze
+
+  # git's ignore rules at the root, with the checks that read them, which
+  # then run for every gem: the packaging check asks git which files under
+  # a gem's packaged paths are untracked. The tasks every push runs need no
+  # entry: REUSE skips the files git ignores. Nothing else a check runs, and
+  # no gem's code, asks git about an untracked or ignored file, since
+  # everything else lists files with git ls-files, which an ignore rule
+  # leaves alone for a tracked file. TestGateAffected holds the list to that.
+  IGNORE_FILES = {
+    ".gitignore" => %w[package:check],
   }.freeze
 
   # The gems Gemfile.lock locks that only the lint tools load, with the
@@ -574,6 +586,9 @@ class Impact
       nil
     elsif EXCEPTION_FILES.key?(path)
       @whole |= EXCEPTION_FILES.fetch(path)
+      nil
+    elsif IGNORE_FILES.key?(path)
+      @whole |= IGNORE_FILES.fetch(path)
       nil
     elsif path == Lockfile::PATH
       sort_lockfile(texts)
