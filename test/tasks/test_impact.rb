@@ -375,8 +375,22 @@ class TestImpact < Minitest::Test
     Impact::EXCEPTION_FILES.each_key { |path| assert_path_exists File.join(root, path) }
   end
 
+  # The code that chooses what the gate and CI check, and no check runs,
+  # is held to its rules by the tooling's tests, which every push runs. A
+  # full run would prove nothing more, since the pushed code chooses what
+  # its own push runs.
+  def test_the_code_that_chooses_the_checks_runs_only_the_repository_s_checks
+    %w[tasks/impact.rb tasks/checked_runs.rb tasks/gate_part.rb tasks/macos_checks.rb].each do |path|
+      result = impact(path)
+
+      refute_predicate result, :full?, path
+      assert_empty result.gems, path
+      assert_empty result.tasks - Impact::WHOLE - %w[rubocop], path
+    end
+  end
+
   def test_a_task_file_not_listed_runs_every_check
-    %w[tasks/ferro_gems.rb tasks/impact.rb tasks/gate.rake tasks/setup.rb tasks/linux_env.rb tasks/new.rb].each do |path|
+    %w[tasks/ferro_gems.rb tasks/beside.rb tasks/gate.rake tasks/setup.rb tasks/linux_env.rb tasks/new.rb].each do |path|
       result = impact(path)
 
       assert_predicate result, :full?, path

@@ -121,13 +121,18 @@ class Impact
 
   # The checks a change to each file in tasks/ reaches, which then run for
   # every gem: those whose tasks are defined in the file, or call code
-  # defined there. The checks every push runs whole are left out.
+  # defined there. The checks every push runs whole are left out. The code
+  # that chooses what the gate and CI check (this file, gate_part.rb,
+  # checked_runs.rb, macos_checks.rb) runs in no other check: the tooling's
+  # tests hold it to its rules, and the pushed code chooses what its own
+  # push runs, so a full run would prove nothing more.
   # TestGateAffected derives each file's checks from the Rakefile and fails
   # when this lists fewer, and fails when a file in tasks/ is neither here
   # nor in SHARED_TASK_FILES.
   TASK_FILES = {
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/changelog.rb" => [],
+    "tasks/checked_runs.rb" => [],
     "tasks/class_lookups.rb" => %w[test],
     "tasks/codes.rake" => [],
     "tasks/crate_watch.rb" => [],
@@ -141,11 +146,13 @@ class Impact
     "tasks/doc_visibility.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/docs.rake" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
+    "tasks/gate_part.rb" => [],
     "tasks/gem_version.rb" => [],
+    "tasks/impact.rb" => %w[rubocop rdoc:check],
     "tasks/keyboard_types_codes.rb" => [],
     "tasks/tao_keyboard.rb" => [],
     "tasks/late_tests.rb" => %w[test],
-    "tasks/macos_checks.rb" => %w[test],
+    "tasks/macos_checks.rb" => [],
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/memory_limit.rb" => %w[test],
@@ -177,20 +184,16 @@ class Impact
 
   # The files in tasks/ a change to which runs every check: the ones every
   # check runs on (ferro_gems.rb beyond its list of gems, which GemList
-  # compares gem by gem, and the setup and environment scripts),
-  # the ones that choose what the gate and CI run and how (impact.rb,
-  # gate.rake, and the code they call to run checks beside each other, to
-  # split them into parts, to check option sets, and to find each gem's
-  # base), and the list of Rubies the precompiled builds compile, which
-  # they read without a require that PRECOMPILED follows.
+  # compares gem by gem, and the setup and environment scripts), the ones
+  # that run the gate's checks (gate.rake, and the code it calls to run
+  # checks beside each other and to check option sets), and the list of
+  # Rubies the precompiled builds compile, which they read without a
+  # require that PRECOMPILED follows.
   SHARED_TASK_FILES = %w[
     tasks/beside.rb
-    tasks/checked_runs.rb
     tasks/clang_headers.rb
     tasks/ferro_gems.rb
     tasks/gate.rake
-    tasks/gate_part.rb
-    tasks/impact.rb
     tasks/linux_env.rb
     tasks/option_set_check.rb
     tasks/precompiled_rubies.yml
