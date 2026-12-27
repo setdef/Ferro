@@ -16,7 +16,8 @@ class TestExtensionTask < Minitest::Test
 
   # Runs the fixture gem's build step in a rake of its own, in the folder
   # it starts in, and prints the path of the extension it built. ARGV[0]
-  # is the script that stands in for Cargo.
+  # is the script that stands in for Cargo, and each file ARGV names after it
+  # is removed once the tasks are defined.
   CHILD = <<~RUBY
     require "rake"
     require "tasks/ferro_extension_task"
@@ -29,6 +30,7 @@ class TestExtensionTask < Minitest::Test
     end
     ENV["CARGO"] = %("\#{RbConfig.ruby}" "\#{ARGV.fetch(0)}")
     built = "tmp/\#{RUBY_PLATFORM}/ferro_fixture/\#{RUBY_VERSION}/ferro_fixture.\#{RbConfig::CONFIG["DLEXT"]}"
+    ARGV.drop(1).each { |file| File.delete(file) }
     Rake::Task[built].invoke
     print "\\n", built
   RUBY
@@ -87,6 +89,17 @@ class TestExtensionTask < Minitest::Test
     assert_equal "compiled first", File.read(extension)
   end
 
+  # As when a gem's crates are written during a compile, after the tasks
+  # listed the files a compile reads, and the crate has lost a file.
+  def test_a_source_file_that_a_write_removed_leaves_the_build_to_run
+    build(compiled("compiled first", hours_ago: 2))
+    write("gems/fixture/vendor/magnus_fixture/src/gone.rs", "")
+
+    extension = build(compiled("compiled second", hours_ago: 1), removing: "gems/fixture/vendor/magnus_fixture/src/gone.rs")
+
+    assert_equal "compiled second", File.read(extension)
+  end
+
   private def write(path, text)
     file = File.join(@root, path)
     FileUtils.mkdir_p(File.dirname(file))
@@ -103,7 +116,7 @@ class TestExtensionTask < Minitest::Test
 
   # Builds the extension in a rake of its own, with +compiled+ as what
   # Cargo leaves in the target folder, and answers the extension's path.
-  private def build(compiled)
+  private def build(compiled, removing: nil)
     env = {
       "COMPILED" => compiled,
       "RB_SYS_CARGO_TARGET_DIR" => File.join(@root, "target"),
@@ -113,7 +126,7 @@ class TestExtensionTask < Minitest::Test
       "CARGO_BUILD_TARGET" => nil,
     }
     output, errors, status = Open3.capture3(env, RbConfig.ruby, "-I", ROOT, "-e", CHILD,
-      File.join(@root, "cargo.rb"), chdir: @root)
+      File.join(@root, "cargo.rb"), *removing, chdir: @root)
     assert status.success?, "the child rake failed: #{output}#{errors}"
 
     File.join(@root, output.lines.last)
