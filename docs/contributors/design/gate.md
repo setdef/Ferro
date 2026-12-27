@@ -282,14 +282,33 @@ first failed task it waits for, while others may still run.
 
 ### Tests under the hook's load
 
-The hook starts the tooling's shards, every gem's compile, and every
-gem's tests at once, so a test that starts processes runs on a busy
-machine. Such a test starts the narrowest process it can, with
+The hook starts the tooling's shards, every gem's compile, and the
+gems' tests, several gems at once, so a test that starts processes runs
+on a busy machine. Such a test starts the narrowest process it can, with
 `RUBYOPT=--disable-gems` where the child runs only core Ruby; makes what
 it starts from once per class and copies it; ends a wait by the clock,
 well under the watchdog's limit, not after a count of sleeps; checks in
 the test's process what it can check there; and keeps `GC.stress` to the
 one call it checks.
+
+Memory bounds the number of gems tested at once. A gem's
+`cargo test` builds its crates in the test profile, which the gate's
+compile did not, and each Cargo starts up to a compiler for each
+processor. With every gem's tests started at once, the compilers alone
+held about 25 GB
+([#97](https://github.com/setdef/Ferro/issues/97)). So the rakes that
+run the gems' tests share slots (`Beside.slots`), one for each four
+processors, from two to eight. Two other ways lost:
+
+- **A jobserver shared by every Cargo** would bound the compilers and
+  not the test processes, and rake would have to make one for each
+  system, a named pipe or on Windows a semaphore.
+- **`CARGO_BUILD_JOBS`** bounds one Cargo's compilers, and the number of
+  Cargos would still grow with the gems.
+
+A test that itself holds gigabytes takes a lock that the other run's
+copy of it waits for, as url's two tests of a 4 GiB URL do, since the
+hook runs each gem's tests once on each Ruby at the same time.
 
 The disk is shared as well. The compiles the hook starts write for
 minutes, and a process that creates or truncates a file on the saturated

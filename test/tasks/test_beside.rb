@@ -20,8 +20,8 @@ class TestBeside < Minitest::Test
     FileUtils.rm_rf(@dir)
   end
 
-  private def beside(source)
-    Beside.new(@task, log: File.join(@dir, "tmp/tooling.log"), command: [RbConfig.ruby, "-e", source])
+  private def beside(source, slots: nil)
+    Beside.new(@task, log: File.join(@dir, "tmp/tooling.log"), command: [RbConfig.ruby, "-e", source], slots:)
   end
 
   def test_a_passing_child_prints_what_it_printed_when_waited_for
@@ -54,6 +54,65 @@ class TestBeside < Minitest::Test
     File.write(go, "")
 
     running.wait!(out: StringIO.new)
+  end
+
+  # The first child ends only when this process writes a file, well after
+  # both have been started, and the second fails if it starts before the
+  # first has ended.
+  def test_children_that_share_one_slot_run_one_after_the_other
+    go, ended = %w[go ended].map { |name| File.join(@dir, name) }
+    slots = Beside.slots(1)
+    first, second = [<<~RUBY, "exit(File.exist?(#{ended.dump}) ? 0 : 1)"].map do |source|
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+      sleep 0.05 until File.exist?(#{go.dump}) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      File.write(#{ended.dump}, "")
+    RUBY
+      beside(source, slots:).start
+    end
+    sleep 1
+    File.write(go, "")
+
+    Beside.wait_all!([first, second], out: StringIO.new)
+  end
+
+  # A child that waits for a slot starts while the rake runs its other
+  # tasks, a compile among them, which changes the folder and the
+  # environment of the whole process.
+  def test_a_child_that_waits_for_a_slot_starts_in_the_folder_and_with_the_environment_of_its_start
+    go = File.join(@dir, "go")
+    slots = Beside.slots(1)
+    first = beside(<<~RUBY, slots:).start
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+      sleep 0.05 until File.exist?(#{go.dump}) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    RUBY
+    later = File.join(@dir, "later")
+    Dir.mkdir(later)
+    out = StringIO.new
+    Dir.chdir(@dir) do
+      second = Beside.new("second", log: "tmp/second.log", slots:,
+        command: [RbConfig.ruby, "-e", "puts Dir.pwd, ENV['BESIDE_LATE'].inspect"]).start
+      Dir.chdir(later) do
+        ENV["BESIDE_LATE"] = "set"
+        File.write(go, "")
+        Beside.wait_all!([first, second], out:)
+      end
+    ensure
+      ENV.delete("BESIDE_LATE")
+    end
+
+    assert_includes out.string, "#{File.realpath(@dir)}\nnil\n"
+  end
+
+  def test_a_failed_child_gives_its_slot_to_the_next
+    slots = Beside.slots(1)
+    children = ["exit 1", ""].map { |source| beside(source, slots:).start }
+
+    assert_raises(Beside::Failure) { Beside.wait_all!(children, out: StringIO.new) }
+    assert_equal 1, slots.size
+  end
+
+  def test_there_is_a_slot_for_each_four_processors_from_two_to_eight
+    assert_equal [2, 2, 6, 8, 8], [1, 8, 24, 32, 64].map { |processors| Beside.slots_for(processors) }
   end
 
   # The task the child runs does nothing here once the child starts, so

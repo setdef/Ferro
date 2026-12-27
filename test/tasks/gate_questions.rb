@@ -142,6 +142,8 @@ end
 answers["with_needed"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.with_needed.map(&:short_name)] }
 # Each gem's tests that leave the desktop alone, which the hook's runs
 # start in a rake of their own: what starts that rake, by the gem.
+lanes = ObjectSpace.each_object(Beside).select { |beside| beside.command.last&.start_with?("test:core:") }
+answers["core_slots"] = [lanes.map { |beside| beside.slots&.object_id }.uniq.size, lanes.first.slots&.size, Beside.slots_for]
 answers["core_lanes"] = ObjectSpace.each_object(Beside).filter_map do |beside|
   command = beside.command.drop_while { |word| word != "rake" }.drop(1)
   [command.last.delete_prefix("test:core:"), command] if command.last&.start_with?("test:core:")

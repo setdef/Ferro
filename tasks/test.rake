@@ -174,12 +174,15 @@ namespace :test do
   # then on, so neither writes it while the other has it loaded. Both take
   # the extensions of the gems it needs as compiled too, since compiling the
   # gem compiled them, and two children that compiled one needed gem each
-  # would run its extconf.rb and make in one build folder at once.
+  # would run its extconf.rb and make in one build folder at once. The
+  # rakes share slots, so that a run holds the memory of a few gems' tests
+  # and their compiles, not of every gem's.
+  slots = Beside.slots
   core = FERRO_GEMS.to_h do |gem|
     name = gem.short_name
     assumed = gem.with_needed.map { |each| "compile:assume:#{each.short_name}" }
     beside = Beside.new(Rake::Task["test:core:#{name}"], log: "tmp/test-core-#{name}.log",
-      command: [Gem.ruby, "-S", "rake", *assumed, "test:core:#{name}"])
+      command: [Gem.ruby, "-S", "rake", *assumed, "test:core:#{name}"], slots:)
     task "core:#{name}:beside" => ["compile:#{name}", *assumed] do
       beside.start
     end

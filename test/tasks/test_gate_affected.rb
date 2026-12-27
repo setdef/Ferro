@@ -163,6 +163,15 @@ class TestGateAffected < Minitest::Test
     assert_equal expected, answers.fetch("core_lanes")
   end
 
+  # A gem's tests compile its crates, so the rakes share slots, and a push
+  # that runs every gem's tests holds the memory of a few at a time.
+  def test_the_core_tests_rakes_share_one_set_of_slots
+    distinct, slots, expected = answers.fetch("core_slots")
+
+    assert_equal 1, distinct
+    assert_equal expected, slots
+  end
+
   # A push that changes a gem checks each of the gem's option sets that
   # changes code on this system, in a checkout of its own beside the other
   # checks, and then its desktop tests, after the gate's own
