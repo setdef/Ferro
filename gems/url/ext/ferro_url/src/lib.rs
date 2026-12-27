@@ -34,11 +34,13 @@ mod lengths;
 mod native_url;
 mod values;
 
+use ferro_magnus_dylib::magnus;
+use ferro_rb_sys_dylib::rb_sys;
 use ferro_url_core::{capture, panicked, unit_error, Failure, Panic};
+use ferro_url_dylib::{NativeOpaqueOrigin, NativeUrl};
 use magnus::{function, prelude::*, Error, ExceptionClass, RModule, RString, Ruby, Value};
 
 use crate::iter::NativeParse;
-use crate::native_url::NativeUrl;
 
 /// What a panic or a `Failure`, which hold Rust values alone, raises in
 /// Ruby.
@@ -234,7 +236,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let _ = <NativeUrl as magnus::TypedData>::class(ruby);
     let _ = <NativeParse as magnus::TypedData>::class(ruby);
     let _ = <iter::NativeByteSerialize as magnus::TypedData>::class(ruby);
-    let _ = <values::NativeOpaqueOrigin as magnus::TypedData>::class(ruby);
+    let _ = <NativeOpaqueOrigin as magnus::TypedData>::class(ruby);
     let _ = <copy::Snapshot as magnus::TypedData>::class(ruby);
     let _ = <NoClone as magnus::TypedData>::class(ruby);
     Ok(())

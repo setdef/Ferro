@@ -160,6 +160,5 @@ document lists. For icu_provider it:
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-url and ferro-urlpattern still link copies of icu_provider of their
-  own (#528, #529), and ferro-tao's does too
-  (#564).
+- ferro-urlpattern still links a copy of icu_provider of its own (#529),
+  and ferro-tao's does too (#564).

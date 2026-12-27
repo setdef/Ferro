@@ -130,5 +130,4 @@ names Cargo hashes with that path
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-url and ferro-urlpattern still link copies of litemap of their
-  own (#528, #529).
+- ferro-urlpattern still links a copy of litemap of its own (#529).

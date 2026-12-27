@@ -13,8 +13,9 @@
 
 use std::collections::VecDeque;
 
+use ferro_form_urlencoded_dylib::form_urlencoded::Serializer;
+use ferro_magnus_dylib::magnus;
 use ferro_url_core::form::{refusal, suffix_start, tail, Encodings, Operation};
-use form_urlencoded::Serializer;
 use magnus::{function, prelude::*, Error, RArray, RModule, RString, Ruby, Symbol};
 
 use crate::{error, guarded};

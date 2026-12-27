@@ -7,22 +7,23 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
-use std::ops::Deref;
 use std::path::PathBuf;
 #[cfg(feature = "test-hooks")]
 use std::sync::{Condvar, Mutex, PoisonError};
 
+use ferro_magnus_dylib::magnus;
 use ferro_url_core::form;
 use ferro_url_core::native_url::{
     backward, guard_debug_panic, past_the_end, position_named, query_growth, unit, PathOperation,
-    UrlCell,
 };
 use ferro_url_core::values::syntax_violation_name;
 use ferro_url_core::{capture, panic_of, Failure};
+use ferro_url_dylib::url;
+use ferro_url_dylib::url::{Position, Url};
+use ferro_url_dylib::NativeUrl;
 use magnus::{
     function, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol, Value,
 };
-use url::{Position, Url};
 
 use crate::copy::Copied;
 use crate::form::{encodings_from_ruby, operation_from_ruby};
@@ -30,41 +31,6 @@ use crate::gvl;
 use crate::iter::{self, NativeParse};
 use crate::values::{host_to_ruby, origin_to_ruby, parse_error};
 use crate::{guarded, Raise};
-
-/// The Ruby `Ferro::Url::Native::Url`, which `Ferro::Url::Url` holds.
-///
-/// It holds the `Url` in a `UrlCell`, whose methods its callers use; they
-/// build Ruby values only once the lock is released
-/// (`gems/url/docs/contributors/design.md`, "Nothing of Ruby's under a Url's
-/// lock").
-#[magnus::wrap(
-    class = "Ferro::Url::Native::Url",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NativeUrl(UrlCell);
-
-impl NativeUrl {
-    pub const fn new(url: Url) -> Self {
-        Self(UrlCell::new(url))
-    }
-}
-
-impl Deref for NativeUrl {
-    type Target = UrlCell;
-
-    fn deref(&self) -> &UrlCell {
-        &self.0
-    }
-}
-
-/// The `Url` a Ruby allocator makes (`UrlCell::default`).
-impl Default for NativeUrl {
-    fn default() -> Self {
-        Self(UrlCell::default())
-    }
-}
 
 impl Copied for NativeUrl {
     type Value = Url;

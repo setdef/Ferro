@@ -31,10 +31,7 @@ module Ferro
       private_constant :MESSAGES
 
       def self.from(errors)
-        expected = "Ferro::Idna::Errors"
-        unless errors.class.ancestors.any? { |ancestor| ancestor.name == expected }
-          raise TypeError, "wrong argument type #{errors.class} (expected #{expected})"
-        end
+        raise TypeError, "wrong argument type #{errors.class} (expected #{Ferro::Idna::Errors})" unless errors.is_a?(Ferro::Idna::Errors)
 
         IdnaError.new
       end

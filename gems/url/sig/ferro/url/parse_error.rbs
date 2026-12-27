@@ -95,11 +95,9 @@ module Ferro
       # `From` is the Rust trait (a named set of methods a type can
       # implement) for a conversion from one type into another.
       #
-      # `errors` is a `Ferro::Idna::Errors`, the value that ferro-idna, a
-      # separate gem that binds the idna crate, gives for a domain it could
-      # not process. ferro-url does not depend on ferro-idna, so it checks
-      # the value's class by name: an instance of a class named
-      # `Ferro::Idna::Errors`, or of a subclass of one, converts. Anything
+      # `errors` is a `Ferro::Idna::Errors`, the value that ferro-idna, which
+      # ferro-url requires, gives for a domain it could not process. An
+      # instance of that class, or of a subclass of it, converts. Anything
       # else raises TypeError (`wrong argument type String (expected
       # Ferro::Idna::Errors)`), as the crate has no other conversion into a
       # `ParseError` ([the Exceptions section of
@@ -114,11 +112,7 @@ module Ferro
       #
       # ### Examples
       #
-      # The example needs ferro-idna in your Gemfile beside ferro-url; its
-      # [README](https://github.com/setdef/Ferro/blob/trunk/gems/idna/README.rdoc)
-      # gives the line to add:
-      #
-      #     require "ferro/idna"
+      #     require "ferro/url"
       #
       #     _text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
       #     Ferro::Url::ParseError.from(errors)

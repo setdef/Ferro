@@ -303,6 +303,28 @@ PATH
   remote: gems/url
   specs:
     ferro-url (0.18.0)
+      ferro-bytes (= 0.1.0)
+      ferro-form_urlencoded (= 0.1.0)
+      ferro-icu_collections (= 0.1.0)
+      ferro-icu_locale_core (= 0.1.0)
+      ferro-icu_properties (= 0.1.0)
+      ferro-icu_properties_data (= 0.1.0)
+      ferro-icu_provider (= 0.1.0)
+      ferro-idna (= 0.6.0)
+      ferro-litemap (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-percent_encoding (= 0.1.0)
+      ferro-potential_utf (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-stable_deref_trait (= 0.1.0)
+      ferro-std (= 0.1.0)
+      ferro-tinystr (= 0.1.0)
+      ferro-utf8_iter (= 0.1.0)
+      ferro-writeable (= 0.1.0)
+      ferro-yoke (= 0.1.0)
+      ferro-zerofrom (= 0.1.0)
+      ferro-zerotrie (= 0.1.0)
+      ferro-zerovec (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH

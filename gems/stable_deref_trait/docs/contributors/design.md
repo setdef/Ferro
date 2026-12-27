@@ -123,5 +123,5 @@ that a symbol added to the library later doesn't move any dependent's copy
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build takes the crate from the library.
-- ferro-url and ferro-urlpattern still link copies of stable_deref_trait of their
-  own (#528, #529).
+- ferro-urlpattern still links a copy of stable_deref_trait of its own
+  (#529).

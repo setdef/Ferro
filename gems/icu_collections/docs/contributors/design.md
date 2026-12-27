@@ -141,5 +141,4 @@ icu_collections it:
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-url and ferro-urlpattern still link copies of icu_collections of their
-  own (#528, #529).
+- ferro-urlpattern still links a copy of icu_collections of its own (#529).

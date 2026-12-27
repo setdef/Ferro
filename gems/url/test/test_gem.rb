@@ -9,7 +9,7 @@ require "test_helper"
 
 # The gem names the url it binds in one place a user reads (README), one a
 # tool reads (metadata), and two Cargo reads (manifest, lockfile). They
-# must agree, and url's copy of idna must be the one ferro-idna binds.
+# must agree.
 class TestGem < Minitest::Test
   ROOT = UrlSuite::ROOT
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-url.gemspec"))
@@ -29,39 +29,31 @@ class TestGem < Minitest::Test
   # serde reaches only Rust (docs/contributors/design/cargo-features.md), and
   # expose_internals adds only items to url's hidden quirks module, which is
   # outside url's public API, so both are off.
-  def test_the_manifest_pins_that_url_and_form_urlencoded
-    manifest = File.read(File.join(ROOT, "ext/ferro_url/Cargo.toml"))
-    url = manifest[/^url = .*$/]
+  def test_the_manifests_pin_that_url_and_form_urlencoded
+    %w[ferro_url_dylib ferro_url_core].each do |crate|
+      url = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))[/^url = .*$/]
 
-    assert_includes url, %("=#{locked('url')}")
-    refute_includes url, "features"
-    assert_includes manifest, %(form_urlencoded = "=#{locked('form_urlencoded')}")
+      assert_equal %(url = "=#{locked('url')}"), url, crate
+    end
+    assert_includes File.read(File.join(ROOT, "ext/ferro_url_core/Cargo.toml")), %(form_urlencoded = "=#{locked('form_urlencoded')}")
   end
 
   def test_the_readme_names_that_url
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "url #{locked('url')}"
   end
 
-  # Two copies of idna's tables are harmless, but two releases of idna or
-  # of anything under it would let Url.parse and Ferro::Idna disagree about
-  # a domain (gems/idna/docs/contributors/design.md, "Why idna is a separate
-  # gem"), so every package both lockfiles name is the same release in
-  # both: idna, idna_adapter, every icu_ crate and its data.
-  def test_url_locks_what_ferro_idna_locks
-    idna_lock = File.expand_path("../../idna/Cargo.lock", __dir__)
-    assert_path_exists idna_lock, "ferro-idna is not beside this gem, so its lockfile cannot say what it locks"
+  # Bundler resolves a git source's gems only from that source, so the
+  # README's git block lists every gem ferro-url requires, which needs.yml
+  # lists, beside ferro-url.
+  def test_the_readme_installs_every_gem_the_gem_runs_on_from_its_release_tag
+    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
+      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
+      &.captures
+    gems = [*YAML.safe_load_file(File.join(ROOT, "ext", "ferro_url", "needs.yml")).keys, "ferro-url"].sort
 
-    ours = packages(File.join(ROOT, "Cargo.lock"))
-    theirs = packages(idna_lock)
-    shared = ours.keys & theirs.keys
-
-    assert_includes shared, "icu_properties_data"
-    shared.each { |name| assert_equal theirs[name], ours[name], name }
-  end
-
-  # Each package in +lockfile+, by name, with its version.
-  private def packages(lockfile)
-    File.read(lockfile).scan(/^name = "([^"]+)"\nversion = "([^"]+)"$/).to_h
+    assert_equal "ferro-url/v#{Ferro::Url::VERSION}", tag
+    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
+    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
   end
 
   def test_the_gem_takes_urls_licenses_and_ruby_4

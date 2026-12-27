@@ -14,28 +14,19 @@
 use std::cmp::Ordering;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use ferro_magnus_dylib::magnus;
 use ferro_url_core::values::{
     parse_error_named, parse_error_path, std_answers, syntax_violation, syntax_violation_name,
 };
 use ferro_url_core::{cloned, debug_text, display_text, equal, hashed, panicked};
+use ferro_url_dylib::url::{Host, Origin, ParseError};
+use ferro_url_dylib::NativeOpaqueOrigin;
 use magnus::{
     function, prelude::*, Error, Exception, IntoValue, RArray, RModule, Ruby, Symbol, Value,
 };
-use url::{Host, OpaqueOrigin, Origin, ParseError};
 
 use crate::native_url::position;
 use crate::{class, guarded, raise, Raise};
-
-/// The Ruby `Ferro::Url::Native::OpaqueOrigin`, which
-/// `Ferro::Url::OpaqueOrigin` holds. url keeps its number private
-/// (`src/origin.rs:115-117`), so Ruby holds the value itself.
-#[magnus::wrap(
-    class = "Ferro::Url::Native::OpaqueOrigin",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct NativeOpaqueOrigin(pub OpaqueOrigin);
 
 /// `host` as Ruby holds it: `[variant, value]`.
 pub fn host_to_ruby<S: AsRef<str>>(ruby: &Ruby, host: &Host<S>) -> RArray {

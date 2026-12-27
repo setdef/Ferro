@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # The gem names the urlpattern and url it binds in one place a user reads
 # (README), one a tool reads (metadata), and two Cargo reads (manifest,
@@ -39,11 +40,15 @@ class TestGem < Minitest::Test
   # ferro-url from the gem's own tag, whose tree holds the ferro-url this
   # release was made with and tested against.
   def test_the_readme_installs_ferro_url_from_the_gems_own_release_tag
-    tags = File.read(File.join(ROOT, "README.rdoc")).scan(/^\s*gem "ferro-url(?:pattern)?", git: "[^"]+", tag: "([^"]+)"/).flatten
+    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
+      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
+      &.captures
+    needed = YAML.safe_load_file(File.expand_path("../url/ext/ferro_url/needs.yml", ROOT)).keys
+    gems = [*needed, "ferro-url", "ferro-urlpattern"].sort
 
-    assert_equal 2, tags.size, "the README's Gemfile lines name ferro-urlpattern and ferro-url once each"
-    assert_equal 1, tags.uniq.size, "both lines name one tag"
-    assert_match %r{\Aferro-urlpattern/v\d}, tags.first
+    assert_match %r{\Aferro-urlpattern/v\d}, tag
+    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
+    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
   end
 
   def test_the_gem_takes_urlpatterns_license_and_ruby_4

@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "rbconfig"
+require "yaml"
 require "tasks/class_lookups"
 require "tasks/data_members"
 
@@ -33,12 +34,20 @@ module UrlpatternSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 
-  # The gem's lib directory, and ferro-url's, for child processes, which
-  # load both from where this process did.
-  LIB = File.join(ROOT, "lib")
+  # ferro-url's lib directory, where this process loaded it from.
   URL_LIB = File.expand_path("../..", $LOADED_FEATURES.find { |feature| feature.end_with?("/ferro/url.rb") })
 
-  # A child runs outside Bundler: it needs only the two lib directories.
+  # The lib directories a child process loads from: the gem's, ferro-url's,
+  # and those of the gems ferro-url requires at exact versions, where this
+  # process loaded each from.
+  LIBS = [
+    File.join(ROOT, "lib"),
+    URL_LIB,
+    *YAML.safe_load_file(File.expand_path("../ext/ferro_url/needs.yml", URL_LIB)).keys
+      .map { |name| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(name.sub("-", "/")).last) },
+  ].freeze
+
+  # A child runs outside Bundler: it needs only those lib directories.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
@@ -108,7 +117,7 @@ module UrlpatternSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-I", URL_LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, *LIBS.flat_map { |lib| ["-I", lib] }, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

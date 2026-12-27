@@ -9,6 +9,7 @@
 //! no desktop. Only a build with the `test-hooks` feature has them
 //! (`Cargo.toml`).
 
+use ferro_magnus_dylib::magnus;
 use magnus::{Error, RArray, RString, Ruby};
 
 /// The length magnus's `RString::len` reads.

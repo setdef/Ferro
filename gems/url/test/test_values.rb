@@ -111,11 +111,6 @@ class TestValues < Minitest::Test
   # no Hash; Ruby's Exception#== would compare backtraces too
   # (docs/contributors/design/translation.md, the row for an error type that
   # derives PartialEq).
-  # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
-  # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
-  # does not depend on that gem (repository.md, "Window handles between
-  # gems"), so this test needs only the class: the one beside this gem in the
-  # repository, whose Ruby source has no native code behind `new`.
   # url 2.5.9's ParseError is non_exhaustive (src/parser.rs:55-56), so a
   # later url may return a variant the gem has no class for. It raises the
   # base class with url's Display text, and its debug answers url's Debug
@@ -168,14 +163,17 @@ class TestValues < Minitest::Test
     refute_respond_to back, :to_str
   end
 
+  # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
+  # `Self::IdnaError`. The gem requires ferro-idna, whose class for
+  # idna's Errors it takes.
   def test_parse_error_from_answers_idna_error_for_ferro_idnas_errors
-    errors = ferro_idna_errors_class.new
+    errors = Ferro::Idna::Errors.new
     error = U::ParseError.from(errors)
 
     assert_instance_of U::ParseError::IdnaError, error
     assert_equal "invalid international domain name", error.message
     assert_equal U::ParseError::IdnaError.new, error
-    assert_instance_of U::ParseError::IdnaError, U::ParseError.from(Class.new(ferro_idna_errors_class).new)
+    assert_instance_of U::ParseError::IdnaError, U::ParseError.from(Class.new(Ferro::Idna::Errors).new)
   end
 
   def test_parse_error_from_refuses_anything_but_ferro_idnas_errors
@@ -185,13 +183,6 @@ class TestValues < Minitest::Test
 
       assert_equal "wrong argument type #{other.class} (expected Ferro::Idna::Errors)", error.message
     end
-  end
-
-  def ferro_idna_errors_class
-    return Ferro::Idna::Errors if defined?(Ferro::Idna::Errors)
-
-    load File.join(ROOT, "..", "idna", "lib", "ferro", "idna", "errors.rb")
-    Ferro::Idna::Errors
   end
 
   def test_parse_errors_compare_by_variant

@@ -59,11 +59,11 @@ require "tmpdir"
 # crates into each gem folder it is given, or into every gem's, with
 # nothing beyond Ruby's standard library:
 #
-#   ruby vendor/patched_crates.rb gems/url gems/kdl
+#   ruby vendor/patched_crates.rb gems/dirs gems/kdl
 #
 # === Example
 #
-#   PatchedCrates.new(root: Dir.pwd).write("gems/url") # => ["gems/url/vendor/magnus_url"]
+#   PatchedCrates.new(root: Dir.pwd).write("gems/dirs") # => ["gems/dirs/vendor/magnus_dirs"]
 class PatchedCrates
   # Raised when a crate cannot be written: its submodule is not checked
   # out, or its patch does not apply. The message says which, and what to

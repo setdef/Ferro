@@ -29,8 +29,7 @@ namespace :package do
     FERRO_GEMS.each do |gem|
       desc "Build #{gem.name} and load it from its package"
       task gem.short_name => ["compile:#{gem.short_name}", "package:fetch"] do
-        needed = FERRO_GEMS.select { |each| gem.needs.include?(each.short_name) }
-        PackageCheck.new(root: Dir.pwd, gems: [*needed, gem].map { |gem| PackageCheck::Target.of(gem) }).fast
+        PackageCheck.new(root: Dir.pwd, gems: gem.with_needed.map { |gem| PackageCheck::Target.of(gem) }).fast
       rescue PackageCheck::Failure => e
         abort "❌ #{e.message}"
       end

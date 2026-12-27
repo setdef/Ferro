@@ -1332,13 +1332,27 @@ FERRO_GEMS = [
     record_number: 27,
     crate: "ext/ferro_url",
     extension: "lib/ferro/url/ferro_url",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Url",
     platform_sigs: {},
     platform_probe: %(require "ferro/url"; print "any"),
+    needs: %w[std rb_sys bytes magnus stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties percent_encoding form_urlencoded idna],
+    # The library holds url's wrapped types and the UrlCell of ferro_url_core
+    # that a wrapped Url holds, whose symbols' names Cargo hashes with each
+    # crate's path in a workspace, so a gem that uses the library holds both
+    # crates at the paths they have here
+    # (gems/url/docs/contributors/design.md, "Wrapped types").
+    library_crates: { "ext/ferro_url_dylib" => "ext/ferro_url_dylib", "ext/ferro_url_core" => "ext/ferro_url_core" },
     test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/url"
+      # The extension loads only with url's shared library beside it
+      # (gems/url/test/test_linking.rb), so the package carries the library
+      # there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_url.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_url_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of url beside \#{extension}" unless dylib
       # url is pure computation, so the smoke test runs it: a parse, a
       # join, url's own error, and a slice the gem refuses before Rust's
       # slicing would panic.

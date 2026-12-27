@@ -28,6 +28,7 @@
 
 use std::any::Any;
 
+use ferro_magnus_dylib::magnus;
 use magnus::{method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
 
 use crate::Raise;

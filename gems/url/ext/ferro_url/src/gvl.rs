@@ -75,6 +75,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::thread;
 
+use ferro_magnus_dylib::magnus;
+use ferro_rb_sys_dylib::rb_sys;
 use ferro_url_core::gvl::{drive, interrupt, run_job, run_once, start, wait, Job, Message, Wait};
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{Error, Ruby};

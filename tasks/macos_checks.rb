@@ -37,7 +37,7 @@ class MacosChecks
   # packaging check, which shows that it builds and loads there.
   # TestMacosChecks fails when one of them has a macOS branch in its
   # files; a crate that comes to have a macOS cfg is a reviewer's to find.
-  LINKED_ONLY = %w[kdl url urlpattern usage_lib].freeze
+  LINKED_ONLY = %w[kdl urlpattern usage_lib].freeze
 
   # The checks a gem of LINKED_ONLY takes on macOS.
   LINKING = %w[package:check:%s].freeze

@@ -14,11 +14,12 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use ferro_form_urlencoded_dylib::form_urlencoded::{ByteSerialize, Parse};
+use ferro_magnus_dylib::magnus;
 use ferro_url_core::iter::{empty_parse, Owned};
 use ferro_url_core::{capture, Failure, Panic};
-use form_urlencoded::{ByteSerialize, Parse};
+use ferro_url_dylib::url::Url;
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
-use url::Url;
 
 use crate::copy::Copied;
 use crate::Raise;

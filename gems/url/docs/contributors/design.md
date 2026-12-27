@@ -18,11 +18,11 @@ url 2.5.9, or in form_urlencoded 1.2.3 where they start with `fu:`.
 url re-exports the whole of form_urlencoded (`src/lib.rs:151`), and
 url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
 `query_pairs_mut` a `Serializer`. So form_urlencoded is part of url's
-public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`, from
-a copy of its own. ferro-form_urlencoded carries the crate as a shared
-library for other gems' extensions and binds no item yet (#528 moves
-ferro-url onto it). url re-exports neither idna
-nor percent-encoding, so neither has API here; idna has ferro-idna.
+public API, and ferro-url binds it as `Ferro::Url::FormUrlencoded`, on
+the shared library of form_urlencoded that ferro-form_urlencoded carries,
+which binds no item yet (#528 moves the binding there). url re-exports
+neither idna nor percent-encoding, so neither has API here; idna has
+ferro-idna.
 
 ## How the halves divide the work
 
@@ -38,19 +38,86 @@ from url, not from a copy in Ruby that could drift.
 
 ## The crates
 
-`ext/ferro_url` is the extension Ruby loads, a `cdylib`, and
-`ext/ferro_url_core` is the part of the native layer that calls nothing in
-Ruby, an rlib the extension links: it catches url's panics, holds the lock
-a `Url` sits behind and the changes it guards, the refusals of the inputs
-url and form_urlencoded would panic on, the iterators, and the wait for a
+`ext/ferro_url_dylib` is a Rust `dylib` that depends on url from
+crates.io, re-exports it, and defines the Ruby objects that stand for its
+`Url` and `OpaqueOrigin` ("Wrapped types"). `ext/ferro_url` is the
+extension Ruby loads, a `cdylib`, for the reasons ferro-rb_sys's design
+document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_url_core` is the part of the native layer that
+calls nothing in Ruby, an rlib: it catches url's panics, holds the lock a
+`Url` sits behind and the changes it guards, the refusals of the inputs url
+and form_urlencoded would panic on, the iterators, and the wait for a
 lookup. Its unit tests drive url's real panics, and `cargo test` builds
 them into a test binary that links url and nothing of Ruby's. The
-extension can't keep such tests once it links magnus's shared library,
-which leaves Ruby's C API for the process to supply (#554), as ferro-idna's
-design document says of its crates
+extension can't have such tests, since it links magnus's shared library,
+which leaves Ruby's C API for the process to supply (#554), as
+ferro-idna's design document says of its crates
 ([`gems/idna/docs/contributors/design.md`](../../../idna/docs/contributors/design.md),
 "The crates"). Test hooks, the other way to keep them, lost for the reason
-that document gives.
+that document gives. In the extension's build, rustc takes the rlib from
+`ferro_url_dylib`, which links it, so the extension and every gem that
+uses the library run one copy of it.
+
+url uses idna, form_urlencoded, and percent-encoding, whose gems hold them
+as shared libraries, so `ferro_url_dylib` takes each from its gem's
+library by depending on that library's crate and referring to it, and the
+crates below those come from their gems' libraries through them.
+`extconf.rb` copies the library crates of every gem `needs.yml` lists into
+`ext/`, and the patched magnus into `vendor/magnus_magnus`, and the gem
+carries none of their libraries. `lib/ferro/url.rb` requires those gems
+before the extension, on every system.
+
+## Wrapped types
+
+`NativeUrl` and `NativeOpaqueOrigin`, the types behind
+`Ferro::Url::Native::Url` and `Native::OpaqueOrigin`, are defined in
+`ferro_url_dylib`, so that a process holds one type record for each, and
+every Ferro gem's extension that uses the library takes the values this gem
+makes as url's ([ADR 010](../../../../docs/contributors/adr/010.md)), as
+ferro-urlpattern's will (#529). `test/test_sharing.rb` builds another
+extension against the library and passes a `Url` both ways. A `NativeUrl`
+holds the `UrlCell` of `ferro_url_core`, so another gem reads it under the
+lock this gem changes it under, and keeps the rule in "Nothing of Ruby's
+under a Url's lock". The library calls Ruby's C API through magnus as it
+wraps a value: on macOS it leaves that API for the process to supply, as an
+extension does, and on Windows it links Ruby's DLL, which rb-sys's build
+script reports to a crate that depends on rb-sys by name, as
+ferro-percent_encoding's library does
+([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
+"How the libraries are linked").
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives
+  it, and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is `@rpath/libferro_url_dylib.dylib`,
+  and the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/url.rb` adds the extension's folder to the DLL
+  search, with ferro-std's `DllFolders`, before it requires the extension.
+
+## A gem that uses ferro-url
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-url and without
+it. Such a gem uses every gem `needs.yml` lists, and does for each what its
+design document lists. For url it:
+
+- holds `ferro_url_dylib` at `ext/ferro_url_dylib` and `ferro_url_core` at
+  `ext/ferro_url_core`, the paths they have here, since Cargo hashes a
+  path into the names of the wrapped types' symbols and of the `UrlCell`
+  a `Url` holds, both copied from the ferro-url it requires with
+  ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_url_dylib` and refers to it in its code;
+- takes and makes a URL as `ferro_url_dylib::NativeUrl`;
+- asks url for no feature the library lacks;
+- locks url and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain; and
+- requires ferro-url at its exact version, and requires `ferro/url` before
+  its extension.
 
 ## Url is an entity
 
@@ -179,13 +246,15 @@ files take part in:
 
 ## Dependencies
 
-The extension depends on url `=2.5.9` with its default features;
-form_urlencoded `=1.2.3`, the release url depends on, named because the
-native layer drives a `Serializer` over a String target and over url's
-`UrlQuery` itself; magnus 0.9.4, with `bytes` for a String's bytes
-whatever its encoding and `rb-sys` for `protect`, which `gvl.rs` needs;
-and rb-sys 0.9.130, for `rb_ext_ractor_safe` and
-`rb_thread_call_without_gvl`, which magnus does not wrap.
+The extension depends on `ferro_url_dylib`, `ferro_url_core`, and the
+library crates of ferro-form_urlencoded, whose `Serializer` the native
+layer drives over a String target and over url's `UrlQuery` itself,
+ferro-magnus, and ferro-rb_sys, for `rb_ext_ractor_safe` and
+`rb_thread_call_without_gvl`, which magnus does not wrap. magnus's library
+is built with `bytes`, for a String's bytes whatever its encoding, and
+`rb-sys`, for `protect`, which `gvl.rs` needs
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"magnus's features").
 
 ## What the gem does not bind
 
@@ -209,7 +278,10 @@ check and no platform signature file.
 
 ### Cargo features
 
-url has four features (`Cargo.toml`, `[features]`):
+url has four features (`Cargo.toml`, `[features]`). `ferro_url_dylib`
+holds url as a shared library, and Cargo hashes a crate's features into
+the names of its symbols, so the gem offers none
+([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)):
 
 - `std`, the default, is built in: it gives `socket_addrs` and the
   file-path functions.
@@ -226,4 +298,5 @@ url has four features (`Cargo.toml`, `[features]`):
   `Url`.
 
 form_urlencoded's two features, `std`, its default, and `alloc`, which
-`std` turns on (`fu:Cargo.toml`, `[features]`), are both built in.
+`std` turns on (`fu:Cargo.toml`, `[features]`), are both built into
+ferro-form_urlencoded's library.

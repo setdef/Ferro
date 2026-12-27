@@ -20,20 +20,16 @@ another crate's name comes with it.
 url depends on idna (url 2.5.9 `Cargo.toml`, `[dependencies.idna]`) and
 does not re-export it, so a Rust program calls idna's API as `idna::`,
 never as `url::idna`. Binding idna's API in ferro-url would invent a path
-the crate lacks, so idna has a gem of its own, and ferro-url links a
-second copy of idna into its extension.
+the crate lacks, so idna has a gem of its own, and ferro-url takes idna
+from its library, which keeps `Url.parse` and `Ferro::Idna` on one copy.
+ferro-urlpattern still links a copy of its own (#529).
 
-The second copy is harmless. Two copies of a crate conflict only when
-the crate keeps state the operating system holds once per process
+A second copy is harmless. Two copies of a crate conflict only when the
+crate keeps state the operating system holds once per process
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Which crates, in which gem"), and idna keeps none: `Uts46::new` is a
 `const fn` over ICU4X's compiled data (`src/uts46.rs:500-508`), which is
-immutable and private to each extension. The two copies could still
-disagree about a domain if they were different releases of idna or of
-the Unicode data under it, so ferro-url's
-`test_url_locks_what_ferro_idna_locks` fails unless the two lockfiles
-name the same release of every package they share. A change to idna's
-lock is a change to ferro-url's, in the same commit.
+immutable and private to each copy.
 
 ## The crates
 
@@ -42,7 +38,7 @@ crates.io, re-exports it, and defines the Ruby object that stands for its
 `AsciiDenyList` ("Wrapped types"). rustc links idna into it with the
 crates that only idna uses, `idna_adapter`, `icu_normalizer`,
 `icu_normalizer_data`, and smallvec, so a process holds one copy of idna
-for every Ferro gem whose Rust uses it, as ferro-url's will (#528).
+for every Ferro gem whose Rust uses it, as ferro-url's does.
 `ext/ferro_idna` is the extension Ruby loads, a `cdylib`, for the reasons
 ferro-rb_sys's design document gives for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),

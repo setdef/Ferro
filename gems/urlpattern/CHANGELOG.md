@@ -14,6 +14,7 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ### Changed
 
+- **Breaking:** Installing with Bundler needs rustc 1.100.1 and takes one `git` block that lists ferro-urlpattern, ferro-url, and the twenty-two gems ferro-url runs on, as the README shows, where it took a `gem` line each for ferro-urlpattern and ferro-url. ferro-url now runs on shared libraries that those gems carry.
 - **Breaking:** `UrlPattern.new` and `#with` take only the eight components, and raise `ArgumentError` for a `native:` keyword, as for any unknown keyword. It was a hidden keyword that accepted any object as the pattern's compiled value, so a pattern could match by components other than its own.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 

@@ -149,6 +149,19 @@ class TestImpact < Minitest::Test
     assert_equal %w[url], Impact.new(paths: [], gems: PATTERN_GEMS, parts: [[part, PATTERN_GEMS]]).gems.map(&:short_name)
   end
 
+  # ferro-urlpattern loads ferro-url, which loads ferro-idna, so its checks
+  # run when idna's files change.
+  def test_a_change_to_a_gem_selects_the_gems_that_need_it_through_another
+    chain = [
+      FakeGem.new(short_name: "idna"),
+      FakeGem.new(short_name: "url", needs: %w[idna]),
+      FakeGem.new(short_name: "urlpattern", needs: %w[url]),
+    ]
+    selected = Impact.new(paths: ["gems/idna/lib/ferro/idna.rb"], gems: chain).gems
+
+    assert_equal %w[idna url urlpattern], selected.map(&:short_name)
+  end
+
   def test_changes_in_two_gems_select_both_in_the_gates_order
     assert_equal %w[url arboard], selected("gems/arboard/CHANGELOG.md", "gems/url/Cargo.lock")
   end

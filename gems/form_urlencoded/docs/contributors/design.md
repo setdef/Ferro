@@ -136,12 +136,11 @@ names Cargo hashes with that path
 
 - It doesn't bind any item of form_urlencoded yet, so
   `Ferro::FormUrlencoded::Native` is empty. ferro-url binds the crate as
-  `Ferro::Url::FormUrlencoded`, with a copy of its own.
+  `Ferro::Url::FormUrlencoded`, on this gem's library.
 - Its library wraps none of form_urlencoded's types yet, so no value of
   them crosses between gems.
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-url and ferro-urlpattern still link copies of form_urlencoded of
-  their own (#528, #529).
+- ferro-urlpattern still links a copy of form_urlencoded of its own (#529).
