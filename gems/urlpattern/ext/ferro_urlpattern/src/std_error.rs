@@ -14,6 +14,7 @@
 //! outside the crate can name. A test of `Answers`, in
 //! `ferro_urlpattern_core`, drives all six.
 
+use super::{magnus, urlpattern};
 use ferro_urlpattern_core::std_error::Answers;
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby};
 

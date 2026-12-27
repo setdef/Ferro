@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! A caller's own class as urlpattern's `R`: `RegExp` implemented by
-//! calling the Ruby methods of the trait under their names
+//! A caller's own class as urlpattern's `R`.
+//!
+//! `RegExp` is implemented by calling the Ruby methods of the trait under
+//! their names
 //! (`docs/contributors/design/translation.md`, the row for a trait the
 //! crate defines for a caller to implement).
 //!
@@ -24,6 +26,7 @@
 use std::cell::{Cell, RefCell};
 use std::panic;
 
+use ferro_magnus_dylib::magnus;
 use magnus::{
     gc::Marker, prelude::*, typed_data::Obj, value::Opaque, DataTypeFunctions, Error, RArray, Ruby,
     TypedData, Value,
@@ -45,6 +48,7 @@ thread_local! {
 pub struct Raised;
 
 /// The `Error` a callback left in `FAILURE`.
+#[must_use]
 pub fn failure() -> Option<Error> {
     FAILURE.with(|slot| slot.borrow_mut().take())
 }
@@ -95,6 +99,11 @@ impl DataTypeFunctions for Call {
 /// Runs `operation`, a crate call, with `class` as the caller's class for
 /// `RegExp::syntax` and `RegExp::parse`. A call inside one of the class's
 /// methods gets its own, and this one's comes back after it.
+///
+/// # Errors
+///
+/// What `operation` answers, or what keeping the call in the fiber's local
+/// storage raised.
 pub fn in_call<T>(
     ruby: &Ruby,
     class: Value,
@@ -158,6 +167,7 @@ pub struct Held {
 
 impl Held {
     /// `object`, a regular expression of a caller's class.
+    #[must_use]
     pub fn new(object: Value) -> Self {
         Self {
             object: object.into(),

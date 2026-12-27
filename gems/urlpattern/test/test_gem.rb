@@ -25,7 +25,7 @@ class TestGem < Minitest::Test
   end
 
   def test_the_manifest_pins_that_urlpattern
-    manifest = File.read(File.join(ROOT, "ext/ferro_urlpattern/Cargo.toml"))
+    manifest = File.read(File.join(ROOT, "ext/ferro_urlpattern_dylib/Cargo.toml"))
 
     assert_includes manifest, %(urlpattern = "=#{locked('urlpattern')}")
   end
@@ -39,12 +39,12 @@ class TestGem < Minitest::Test
   # would stay where it was as ferro-url releases, so the README names
   # ferro-url from the gem's own tag, whose tree holds the ferro-url this
   # release was made with and tested against.
-  def test_the_readme_installs_ferro_url_from_the_gems_own_release_tag
+  def test_the_readme_installs_the_needed_gems_from_the_gems_own_release_tag
     tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
       .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
       &.captures
-    needed = YAML.safe_load_file(File.expand_path("../url/ext/ferro_url/needs.yml", ROOT)).keys
-    gems = [*needed, "ferro-url", "ferro-urlpattern"].sort
+    needed = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_urlpattern", "needs.yml")).keys
+    gems = [*needed, "ferro-urlpattern"].sort
 
     assert_match %r{\Aferro-urlpattern/v\d}, tag
     assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
@@ -57,8 +57,13 @@ class TestGem < Minitest::Test
     assert_equal "true", SPEC.metadata.fetch("rubygems_mfa_required")
   end
 
-  def test_the_gem_depends_on_ferro_url
-    assert_includes SPEC.runtime_dependencies.map(&:name), "ferro-url"
+  def test_the_gem_requires_each_gem_of_needs_yml_at_its_exact_version
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_urlpattern", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
+
+    assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
+    assert_includes needs.keys, "ferro-url"
+    assert_includes needs.keys, "ferro-regex"
   end
 
   # A Url that crosses as its text and is parsed back there is the same

@@ -7,24 +7,29 @@ version = "0.3.0"
 edition = "2021"
 license = "MIT"
 publish = false
+build = "build.rs"
 
 [lib]
 crate-type = ["cdylib"]
+# A test binary of it would link magnus's library, which leaves Ruby's C API
+# for the process to supply, so it has none: ferro_urlpattern_core holds the
+# Rust tests, and the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
 
 [dependencies]
-# urlpattern has no Cargo features (gems/urlpattern/docs/contributors/design.md,
-# "Cargo features").
-urlpattern = "=0.6.0"
-# The native layer's Rust that calls nothing in Ruby, with its unit tests
-# (gems/urlpattern/docs/contributors/design.md, "The crates").
+# ferro_urlpattern_dylib is urlpattern's shared library,
+# ferro_urlpattern_core the Rust that calls nothing in Ruby, and the others
+# the library crates of ferro-url, ferro-regex, ferro-magnus, and
+# ferro-rb_sys, which extconf.rb, and the Rakefile in the repository, copy
+# from those gems into ext/, with the library crates of the other gems below
+# them.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+ferro_regex_dylib = { path = "../ferro_regex_dylib" }
+ferro_url_dylib = { path = "../ferro_url_dylib" }
 ferro_urlpattern_core = { path = "../ferro_urlpattern_core" }
-# The url the crate's API names (UrlPatternInit's base URL), at the release
-# ferro-url binds.
-url = "=2.5.9"
-# The regex the crate's default RegExp is, named to hold its Regex values.
-regex = "1.10.5"
-magnus = "0.9.4"
-rb-sys = "0.9.130"
+ferro_urlpattern_dylib = { path = "../ferro_urlpattern_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

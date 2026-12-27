@@ -142,4 +142,3 @@ does for each what its design document lists. For yoke it:
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-urlpattern still links a copy of yoke of its own (#529).

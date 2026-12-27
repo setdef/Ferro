@@ -22,7 +22,6 @@ does not re-export it, so a Rust program calls idna's API as `idna::`,
 never as `url::idna`. Binding idna's API in ferro-url would invent a path
 the crate lacks, so idna has a gem of its own, and ferro-url takes idna
 from its library, which keeps `Url.parse` and `Ferro::Idna` on one copy.
-ferro-urlpattern still links a copy of its own (#529).
 
 A second copy is harmless. Two copies of a crate conflict only when the
 crate keeps state the operating system holds once per process

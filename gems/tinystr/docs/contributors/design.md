@@ -136,5 +136,4 @@ lists. For tinystr it:
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-urlpattern still links a copy of tinystr of its own (#529), and
-  ferro-tao's does too (#564).
+- ferro-tao still links a copy of tinystr of its own (#564).

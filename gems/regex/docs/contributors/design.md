@@ -128,5 +128,4 @@ ferro-bytes, and ferro-magnus what their design documents list. For regex it:
 - It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's install
   that its build matches the library's.
-- ferro-urlpattern and ferro-usage_lib link copies of regex of their own
-  (#529 moves ferro-urlpattern onto this gem).
+- ferro-usage_lib links a copy of regex of its own.

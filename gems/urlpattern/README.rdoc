@@ -87,10 +87,10 @@ On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
 rustc and Cargo from {rustup}[https://rustup.rs/]. libclang is
 <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
 macOS, and LLVM's libclang on Windows. There is no precompiled
-ferro-urlpattern: every install compiles its extension. The ferro-url it
-depends on runs on twenty-two other Ferro gems, which Bundler compiles
-with it, and which no rustc but 1.100.1 builds; "Installation" lists
-them.
+ferro-urlpattern: every install compiles its extension. The extension
+runs on twenty-four other Ferro gems, ferro-url and ferro-regex among
+them, which compile with it, and which no rustc but 1.100.1 builds;
+"Installation" lists them.
 
 On Windows with Ruby 4.0, a program that uses Ractors can hang in a
 garbage collection, with or without any gem loaded. Ruby bug
@@ -100,10 +100,9 @@ garbage collection, with or without any gem loaded. Ruby bug
 == Installation
 
 ferro-urlpattern is not on RubyGems.org, so <tt>gem install
-ferro-urlpattern</tt> does not find it. Bundler installs it from its
-release tag on GitHub, and the ferro-url it depends on, with the
-twenty-two gems ferro-url runs on, from the same tag, which holds the
-releases of them that release was made with.
+ferro-urlpattern</tt> does not find it. Bundler installs it, and the
+twenty-four gems it runs on, from its release tag on GitHub, which holds
+the releases of them that release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -128,7 +127,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.0",
-    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,percent_encoding,potential_utf,rb_sys,stable_deref_trait,std,tinystr,url,urlpattern,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,percent_encoding,potential_utf,rb_sys,regex,stable_deref_trait,std,tinystr,url,urlpattern,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-form_urlencoded"
     gem "ferro-icu_collections"
@@ -142,6 +141,7 @@ SPDX-License-Identifier: MIT-0
     gem "ferro-percent_encoding"
     gem "ferro-potential_utf"
     gem "ferro-rb_sys"
+    gem "ferro-regex"
     gem "ferro-stable_deref_trait"
     gem "ferro-std"
     gem "ferro-tinystr"
@@ -175,30 +175,24 @@ install, the same for every gem in the block. The repository holds
 several gems, and Bundler looks for a gemspec no more than one folder
 down, so +glob+ gives the path to each gemspec.
 
-Keep the twenty-four gems in one +git+ block. Given two of them on +gem+
+Keep the twenty-five gems in one +git+ block. Given two of them on +gem+
 lines of their own, with the same repository and tag, Bundler 4.1.2
 compiles the extension of only one, and the other raises +LoadError+ when
 it loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. Each gem's extension is built on
+submodules. The extensions are built on
 {magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
+writing Ruby extensions, which ferro-magnus's build takes from a
+submodule of the repository, with a change for Ruby 4.1 applied. Without
+it, <tt>bundle install</tt> stops, saying the Gemfile line needs
 <tt>submodules: true</tt>.
 
-Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, and a <tt>SHA256SUMS</tt> file that lists its
-SHA-256. To install from the file, first install ferro-url as
-precompiled gems, as
-{ferro-url's README}[https://github.com/setdef/Ferro/blob/trunk/gems/url/README.rdoc]
-shows, and install Rust 1.88 or newer and libclang. Then
-download the gem file and <tt>SHA256SUMS</tt>, check that the file's
-SHA-256 matches its line there, and run <tt>gem install</tt> on the file,
-which compiles the extension from source. On Ruby 4.0, add
-<tt>--no-document</tt> to <tt>gem install</tt>; "Ruby 4.0 and macOS" says
-why. On Linux and macOS, this prints the file's SHA-256:
+Without Bundler, download <tt>ferro-urlpattern-0.3.0.gem</tt> and the
+<tt>SHA256SUMS</tt> file beside it from the release's page on
+{GitHub}[https://github.com/setdef/Ferro/releases], and check that the
+file's SHA-256 matches its line there. On Linux and macOS, this prints
+it:
 
   shasum -a 256 ferro-urlpattern-0.3.0.gem
 
@@ -206,9 +200,21 @@ and in PowerShell, this does:
 
   Get-FileHash ferro-urlpattern-0.3.0.gem
 
-Then install:
+Do the same for the twenty-four gems it requires, each at the version
+<tt>gem specification ferro-urlpattern-0.3.0.gem dependencies</tt> lists,
+from its release on the
+{releases page}[https://github.com/setdef/Ferro/releases], into the same
+folder. Take each gem file that has no platform in its name, which
+compiles from source. Then, in that folder, with
+<tt>RUSTUP_TOOLCHAIN</tt> set as for Bundler, install
+ferro-urlpattern's file. RubyGems installs the Ferro gems it depends on
+from the folder, and {rb_sys}[https://rubygems.org/gems/rb_sys], which
+their builds use, from RubyGems.org:
 
   gem install ./ferro-urlpattern-0.3.0.gem
+
+On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>; "Ruby
+4.0 and macOS" says why.
 
 With either, require it:
 

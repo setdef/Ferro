@@ -20,20 +20,27 @@
 
 use std::cell::{Cell, RefCell};
 use std::panic::{self, AssertUnwindSafe};
-use std::sync::Arc;
 
-mod caller;
+use ferro_magnus_dylib::magnus;
+use ferro_regex_dylib::regex;
+use ferro_url_dylib::url;
+use ferro_urlpattern_dylib::caller::{self, Active, Held};
+use ferro_urlpattern_dylib::ecma::Ecma;
+use ferro_urlpattern_dylib::pattern::{
+    components, held_in, matcher_held, CallerPattern, NativePattern, Shared,
+};
+use ferro_urlpattern_dylib::urlpattern;
 
-use caller::{Active, Held};
+// The shared library of rb-sys, which ferro-rb_sys carries.
+use ferro_rb_sys_dylib::rb_sys;
 
 use ferro_urlpattern_core::{
     capture, delimiter_refusal, non_ascii_refusal, panic_message, panicked, part_modifier_name,
     part_type_name, unquote, Panic,
 };
-
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, DataTypeFunctions, Error, ExceptionClass,
-    IntoValue, RArray, RClass, RModule, RString, Ruby, TryConvert, TypedData, Value,
+    function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, IntoValue, RArray,
+    RClass, RModule, RString, Ruby, TryConvert, TypedData, Value,
 };
 use regex::Regex;
 use urlpattern::component::Component;
@@ -41,7 +48,6 @@ use urlpattern::matcher::{InnerMatcher, Matcher};
 use urlpattern::parser::{
     Options as ParserOptions, Part, PartModifier, PartType, FULL_WILDCARD_REGEXP_VALUE,
 };
-use urlpattern::quirks::EcmaRegexp;
 use urlpattern::regexp::RegExp;
 use urlpattern::{
     RegexSyntax, UrlPattern, UrlPatternComponentResult, UrlPatternInit, UrlPatternMatchInput,
@@ -281,42 +287,6 @@ fn options_of(ruby: &Ruby, syntax: &str, ignore_case: bool) -> Result<UrlPattern
     })
 }
 
-/// A `quirks::EcmaRegexp`, the Ruby `Quirks::EcmaRegexp`. The crate's type
-/// keeps its fields private and has no `Clone` (`src/quirks.rs:178`), so a
-/// component Ruby holds and the pattern compiled with it share one value
-/// through an `Arc`, as a Rust caller's `UrlPattern<EcmaRegexp>` and a
-/// borrow of one of its fields do. No method of the crate's changes one, so
-/// the sharing is not observable.
-#[magnus::wrap(
-    class = "Ferro::Urlpattern::Quirks::EcmaRegexp",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-#[derive(Clone)]
-struct Ecma(Arc<EcmaRegexp>);
-
-/// Each method answers what `EcmaRegexp`'s own answers
-/// (`src/quirks.rs:180-205`), so a pattern compiled with `Ecma` is one
-/// compiled with `EcmaRegexp`.
-impl RegExp for Ecma {
-    fn syntax() -> RegexSyntax {
-        EcmaRegexp::syntax()
-    }
-
-    fn parse(pattern: &str, flags: &str, force_eval: bool) -> Result<Self, ()> {
-        EcmaRegexp::parse(pattern, flags, force_eval).map(|regexp| Self(Arc::new(regexp)))
-    }
-
-    fn matches<'a>(&self, text: &'a str) -> Option<Vec<Option<&'a str>>> {
-        self.0.matches(text)
-    }
-
-    fn pattern_string(&self) -> &str {
-        self.0.pattern_string()
-    }
-}
-
 /// A regular expression type of the crate's, as a component's `regexp`
 /// crosses between Ruby and Rust.
 trait Crossing: RegExp {
@@ -432,105 +402,12 @@ fn component_value<R: Crossing>(ruby: &Ruby, component: &Component<R>) -> Value 
     .as_value()
 }
 
-/// The eight components of `pattern`, in the order of the crate's fields.
-const fn components<R: RegExp>(pattern: &UrlPattern<R>) -> [&Component<R>; 8] {
-    [
-        &pattern.protocol,
-        &pattern.username,
-        &pattern.password,
-        &pattern.hostname,
-        &pattern.port,
-        &pattern.pathname,
-        &pattern.search,
-        &pattern.hash,
-    ]
-}
-
 /// A compiled pattern, with the regular expression type it was compiled
 /// with.
 enum Compiled {
     Regex(UrlPattern<Regex>),
     EcmaRegexp(UrlPattern<Ecma>),
     Caller(UrlPattern<Held>),
-}
-
-/// The caller's regular expression of `matcher`, if its inner matcher holds
-/// one.
-fn matcher_held(matcher: &Matcher<Held>) -> Option<&Held> {
-    match &matcher.inner {
-        InnerMatcher::RegExp { regexp } => regexp.as_ref().ok(),
-        InnerMatcher::Literal { .. } | InnerMatcher::SingleCapture { .. } => None,
-    }
-}
-
-/// The caller's regular expressions of `pattern`: each component's, and its
-/// matcher's.
-fn held_in(pattern: &UrlPattern<Held>) -> Vec<&Held> {
-    components(pattern)
-        .into_iter()
-        .flat_map(|component| {
-            [
-                component.regexp.as_ref().ok(),
-                matcher_held(&component.matcher),
-            ]
-        })
-        .flatten()
-        .collect()
-}
-
-/// A pattern compiled with `regex::Regex` or with `Ecma`.
-enum Shared {
-    Regex(UrlPattern<Regex>),
-    EcmaRegexp(UrlPattern<Ecma>),
-}
-
-/// A pattern compiled with `regex::Regex` or with `Ecma`, which a Ruby
-/// `UrlPattern` holds so that a match compiles nothing the crate would not.
-/// It holds no Ruby object, so the collector has nothing to find in it, and
-/// no method changes it, so a frozen one is shared between Ractors as it
-/// stands, as the translation table's Ractor row has it for a value that is
-/// `Send` and `Sync` and not `Clone` (`UrlPattern` derives only `Debug`,
-/// urlpattern 0.6.0 `src/lib.rs:289`).
-#[magnus::wrap(
-    class = "Ferro::Urlpattern::Native::Pattern",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-struct NativePattern {
-    compiled: Shared,
-}
-
-/// Fails the build for a type that is not `Send` and `Sync`.
-const fn assert_send_sync<T: Send + Sync>() {}
-
-// A release of urlpattern or regex that took `Send` or `Sync` from what a
-// shareable value holds fails here, where a Ractor would otherwise share a
-// value that is unsound to share.
-const _: () = assert_send_sync::<NativePattern>();
-const _: () = assert_send_sync::<Ecma>();
-
-/// A pattern compiled with a caller's class, which holds the caller's
-/// objects, and the number of crate calls running on it.
-#[derive(TypedData)]
-#[magnus(
-    class = "Ferro::Urlpattern::Native::CallerPattern",
-    free_immediately,
-    size,
-    mark
-)]
-struct CallerPattern {
-    pattern: UrlPattern<Held>,
-    active: Cell<usize>,
-}
-
-/// The collector finds the caller's objects through the pattern.
-impl DataTypeFunctions for CallerPattern {
-    fn mark(&self, marker: &magnus::gc::Marker) {
-        for held in held_in(&self.pattern) {
-            held.mark(marker);
-        }
-    }
 }
 
 impl Compiled {
@@ -1039,40 +916,36 @@ fn exec_on<R: RegExp>(
     Ok(values.as_value())
 }
 
-impl NativePattern {
-    /// `UrlPattern::test`.
-    fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
-        let input = match_input_of(ruby, input)?;
-        match &rb_self.compiled {
-            Shared::Regex(pattern) => test_on(ruby, pattern, input),
-            Shared::EcmaRegexp(pattern) => test_on(ruby, pattern, input),
-        }
-    }
-
-    /// `UrlPattern::exec`.
-    fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
-        let input = match_input_of(ruby, input)?;
-        match &rb_self.compiled {
-            Shared::Regex(pattern) => exec_on(ruby, pattern, input),
-            Shared::EcmaRegexp(pattern) => exec_on(ruby, pattern, input),
-        }
+/// `UrlPattern::test` on a `Native::Pattern`.
+fn pattern_test(ruby: &Ruby, pattern: &NativePattern, input: RArray) -> Result<bool, Error> {
+    let input = match_input_of(ruby, input)?;
+    match &pattern.compiled {
+        Shared::Regex(pattern) => test_on(ruby, pattern, input),
+        Shared::EcmaRegexp(pattern) => test_on(ruby, pattern, input),
     }
 }
 
-impl CallerPattern {
-    /// `UrlPattern::test`.
-    fn test(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<bool, Error> {
-        let input = match_input_of(ruby, input)?;
-        let _active = Active::start(&rb_self.active, held_in(&rb_self.pattern));
-        test_on(ruby, &rb_self.pattern, input)
+/// `UrlPattern::exec` on a `Native::Pattern`.
+fn pattern_exec(ruby: &Ruby, pattern: &NativePattern, input: RArray) -> Result<Value, Error> {
+    let input = match_input_of(ruby, input)?;
+    match &pattern.compiled {
+        Shared::Regex(pattern) => exec_on(ruby, pattern, input),
+        Shared::EcmaRegexp(pattern) => exec_on(ruby, pattern, input),
     }
+}
 
-    /// `UrlPattern::exec`.
-    fn exec(ruby: &Ruby, rb_self: &Self, input: RArray) -> Result<Value, Error> {
-        let input = match_input_of(ruby, input)?;
-        let _active = Active::start(&rb_self.active, held_in(&rb_self.pattern));
-        exec_on(ruby, &rb_self.pattern, input)
-    }
+/// `UrlPattern::test` on a `Native::CallerPattern`.
+fn caller_pattern_test(ruby: &Ruby, caller: &CallerPattern, input: RArray) -> Result<bool, Error> {
+    let input = match_input_of(ruby, input)?;
+    let _active = Active::start(&caller.active, held_in(&caller.pattern));
+    test_on(ruby, &caller.pattern, input)
+}
+
+/// `UrlPattern::exec` on a `Native::CallerPattern`.
+fn caller_pattern_exec(ruby: &Ruby, caller: &CallerPattern, input: RArray) -> Result<Value, Error> {
+    let input = match_input_of(ruby, input)?;
+    let _active = Active::start(&caller.active, held_in(&caller.pattern));
+    exec_on(ruby, &caller.pattern, input)
 }
 
 /// `Native.parse_constructor_string(regexp, pattern, base_url)`:
@@ -1442,11 +1315,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     quirks::define(native)?;
     std_error::define(native)?;
     let pattern = native.const_get::<_, magnus::RClass>("Pattern")?;
-    pattern.define_method("test", method!(NativePattern::test, 1))?;
-    pattern.define_method("exec", method!(NativePattern::exec, 1))?;
+    pattern.define_method("test", method!(pattern_test, 1))?;
+    pattern.define_method("exec", method!(pattern_exec, 1))?;
     let caller_pattern = native.const_get::<_, magnus::RClass>("CallerPattern")?;
-    caller_pattern.define_method("test", method!(CallerPattern::test, 1))?;
-    caller_pattern.define_method("exec", method!(CallerPattern::exec, 1))?;
+    caller_pattern.define_method("test", method!(caller_pattern_test, 1))?;
+    caller_pattern.define_method("exec", method!(caller_pattern_exec, 1))?;
 
     // Resolve magnus's lazy class lookup for the wrapped type now, on the
     // main Ractor (docs/contributors/design/translation.md, "Ractors").

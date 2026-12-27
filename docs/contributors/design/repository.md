@@ -103,12 +103,10 @@ as a dependency, since a Rust caller of the crate always has the other
 crate. urlpattern's API takes and answers url's `Url` and `ParseError`, so
 ferro-urlpattern depends on ferro-url in its gemspec, takes a
 `Ferro::Url::Url` through its public interface, and answers
-`Ferro::Url::ParseError`. The two native layers share nothing until
-ferro-urlpattern uses ferro-url's library (#529), since a wrapped value
-crosses only between gems that use one ([ADR 010](../adr/010.md)): a `Url`
-crosses as its text, which url parses back exactly. The gem locks url at the
-version ferro-url binds, and a test fails when the two locks differ, so
-that the text means one thing on both sides.
+`Ferro::Url::ParseError`. ferro-urlpattern's library uses ferro-url's
+library of url, and a `Url` crosses from one native layer to the other as
+its text, which url parses back exactly. The gem locks url at the version
+ferro-url binds, and a test fails when the two locks differ.
 
 A gem whose extension uses another gem's copy of a crate has that gem as
 a dependency too, as ferro-rb_sys has ferro-std, and requires it at its

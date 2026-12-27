@@ -104,7 +104,7 @@ Whoever binds icu_provider's items sorts `sync`, `serde`,
 `DataPayload`'s cart in an `Arc` in place of an `Rc`, which changes what
 another thread or Ractor may do with a payload. The other five bring crates
 into the library that no Ferro gem shares, serde among them, which
-ferro-urlpattern's extension contains and which a process holds once (#470).
+ferro-urlpattern's library contains and which a process holds once (#470).
 `export` also turns on zerovec's `databake`, which ferro-zerovec's library
 isn't built with.
 
@@ -160,5 +160,4 @@ document lists. For icu_provider it:
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
-- ferro-urlpattern still links a copy of icu_provider of its own (#529),
-  and ferro-tao's does too (#564).
+- ferro-tao still links a copy of icu_provider of its own (#564).

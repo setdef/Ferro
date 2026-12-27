@@ -9,6 +9,7 @@
 
 use std::borrow::Cow;
 
+use super::{magnus, regex, urlpattern};
 use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, RString, Ruby, Value};
 use regex::Regex;
 use urlpattern::quirks::{

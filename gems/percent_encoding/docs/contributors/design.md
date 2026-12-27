@@ -300,5 +300,3 @@ since the class is Ruby's.
 - Another gem's extension can't take the native iterator inside a
   `PercentEncode` or `PercentDecode`: the extension defines their types,
   so their type records are the extension's ("Wrapped types").
-- ferro-urlpattern still links a copy of percent-encoding of its own
-  (#529).

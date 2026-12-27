@@ -51,16 +51,75 @@ every parse, so `from_native` sets the cache by a private path before
 
 ## The crates
 
-`ext/ferro_urlpattern` is the extension Ruby loads. `ext/ferro_urlpattern_core`
-is the part of the native layer that calls nothing in Ruby, an rlib: it
-catches urlpattern's panics, holds the refusals of the inputs urlpattern
-panics on, reads the `Debug` text of the variants no code outside the
-crate can name, and asks what std's `Error` answers. Its unit tests drive
-urlpattern's real panics and errors in a test binary that links nothing of
-Ruby's. An extension that links magnus's shared library can't build such a
-binary, since that library leaves Ruby's C API for the process to supply
-(#554). Test hooks, the other way to keep the tests, would put code in the
-extension that no caller of the gem runs.
+`ext/ferro_urlpattern_dylib` is a Rust `dylib` that depends on urlpattern
+from crates.io, re-exports it, and defines the Ruby objects that stand for
+its types ("Wrapped types"). `ext/ferro_urlpattern` is the extension Ruby
+loads, a `cdylib`, for the reasons ferro-rb_sys's design document gives for
+the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_urlpattern_core` is the part of the native layer
+that calls nothing in Ruby, an rlib: it catches urlpattern's panics, holds
+the refusals of the inputs urlpattern panics on, reads the `Debug` text of
+the variants no code outside the crate can name, and asks what std's
+`Error` answers. Its unit tests drive urlpattern's real panics and errors
+in a test binary that links nothing of Ruby's. The extension can't have
+such tests, since it links magnus's shared library, which leaves Ruby's C
+API for the process to supply (#554). Test hooks, the other way to keep
+them, would put code in the extension that no caller of the gem runs.
+
+urlpattern uses url, regex, and icu_properties, whose gems hold them as
+shared libraries, so `ferro_urlpattern_dylib` takes each from its gem's
+library by depending on that library's crate and referring to it, and the
+crates below those come from their gems' libraries through them. serde and
+serde_core, which only urlpattern uses, are in this gem's library with it.
+`extconf.rb` copies the library crates of every gem `needs.yml` lists into
+`ext/`, and the patched magnus into `vendor/magnus_magnus`, and the gem
+carries none of their libraries. `lib/ferro/urlpattern.rb` requires those
+gems before the extension, on every system.
+
+## Wrapped types
+
+The types behind `Native::Pattern`, `Native::CallerPattern`,
+`Native::Call`, and `Quirks::EcmaRegexp` are defined in
+`ferro_urlpattern_dylib`, so that a process holds one type record for each,
+and every Ferro gem's extension that uses the library takes the values this
+gem makes as urlpattern's
+([ADR 010](../../../../docs/contributors/adr/010.md)).
+`test/test_sharing.rb` builds another extension against the library and
+passes a pattern and an `EcmaRegexp` both ways. What a type holds is public
+to the crates that link the library; the methods Ruby calls stay in the
+extension. `caller.rs` is in the library whole, since `Native::Call` and
+`Native::CallerPattern` hold what its `Held` does.
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives it,
+  and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is
+  `@rpath/libferro_urlpattern_dylib.dylib`, and the extension carries an
+  rpath of `@loader_path`.
+- Windows: `lib/ferro/urlpattern.rb` adds the extension's folder to the DLL
+  search, with ferro-std's `DllFolders`, before it requires the extension.
+
+## A gem that uses ferro-urlpattern
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-urlpattern and
+without it. Such a gem uses every gem `needs.yml` lists, and does for each
+what its design document lists. For urlpattern it:
+
+- holds `ferro_urlpattern_dylib` at `ext/ferro_urlpattern_dylib`, the path
+  it has here, since Cargo hashes a path into the names of the wrapped
+  types' symbols, copied from the ferro-urlpattern it requires with
+  ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_urlpattern_dylib` and refers to it in its code;
+- locks urlpattern and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain; and
+- requires ferro-urlpattern at its exact version, and requires
+  `ferro/urlpattern` before its extension.
 
 ## What the table does not settle, as built
 
@@ -133,7 +192,7 @@ native layer nor `Arguments` sees it.
 
 ## A caller's own class
 
-`ext/ferro_urlpattern/src/caller.rs` implements the crate's `RegExp` for
+`ext/ferro_urlpattern_dylib/src/caller.rs` implements the crate's `RegExp` for
 `Held`, a caller's object, by calling its Ruby methods. Its comments give
 the sources for each step; what follows is why it is shaped this way.
 
