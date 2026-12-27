@@ -30,7 +30,9 @@ use std::any::Any;
 
 use magnus::{method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
 
-use crate::{cloned, Failure};
+use crate::Raise;
+
+use ferro_url_core::{cloned, Failure};
 
 /// A native value Ruby copies for another Ractor through a `Snapshot`.
 pub trait Copied: TypedData + Default + 'static {

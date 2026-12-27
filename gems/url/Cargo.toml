@@ -4,9 +4,12 @@
 # The ferro-url gem's Cargo workspace. It ships in the gem beside
 # Cargo.lock, so an installed gem compiles against exactly the dependency
 # versions this repository tests (docs/contributors/design/repository.md).
+# ext/ferro_url is the extension Ruby loads, and ext/ferro_url_core the Rust
+# it links that calls nothing in Ruby
+# (gems/url/docs/contributors/design.md, "The crates").
 
 [workspace]
-members = ["ext/ferro_url"]
+members = ["ext/ferro_url", "ext/ferro_url_core"]
 exclude = ["vendor"]
 resolver = "2"
 

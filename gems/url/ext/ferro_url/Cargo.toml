@@ -10,6 +10,9 @@ publish = false
 
 [lib]
 crate-type = ["cdylib"]
+# Its unit tests are ferro_url_core's.
+test = false
+doctest = false
 
 [dependencies]
 # url's std (its default) is built. serde reaches only Rust
@@ -18,6 +21,7 @@ crate-type = ["cdylib"]
 # which is outside url's public API, and debugger_visualizer names a file
 # the published crate lacks, so all three are off.
 url = "=2.5.9"
+ferro_url_core = { path = "../ferro_url_core" }
 # url's own form_urlencoded, named because the native layer writes to its
 # Serializer over a String target (gems/url/docs/contributors/design.md,
 # "Dependencies").

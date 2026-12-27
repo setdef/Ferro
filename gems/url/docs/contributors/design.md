@@ -36,6 +36,22 @@ crosses to Rust as plain values, its variant's name and its fields, and
 is rebuilt there for each crate call that needs it, so its `Debug` and `Display` texts and its order come
 from url, not from a copy in Ruby that could drift.
 
+## The crates
+
+`ext/ferro_url` is the extension Ruby loads, a `cdylib`, and
+`ext/ferro_url_core` is the part of the native layer that calls nothing in
+Ruby, an rlib the extension links: it catches url's panics, holds the lock
+a `Url` sits behind and the changes it guards, the refusals of the inputs
+url and form_urlencoded would panic on, the iterators, and the wait for a
+lookup. Its unit tests drive url's real panics, and `cargo test` builds
+them into a test binary that links url and nothing of Ruby's. The
+extension can't keep such tests once it links magnus's shared library,
+which leaves Ruby's C API for the process to supply (#554), as ferro-idna's
+design document says of its crates
+([`gems/idna/docs/contributors/design.md`](../../../idna/docs/contributors/design.md),
+"The crates"). Test hooks, the other way to keep them, lost for the reason
+that document gives.
+
 ## Url is an entity
 
 url's setters change a `Url` in place, so `Ferro::Url::Url` is an
