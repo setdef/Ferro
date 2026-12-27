@@ -415,7 +415,9 @@ CHANGELOG by its markers alone, so judging that an entry breaks something
 is the writer's job, when the entry is written. A change that is not
 ready to release lands with no CHANGELOG entry, or behind a flag that is
 off, since Cutter releases every commit whose run passes and whose
-CHANGELOG lists something new. A gem that another gem requires at its
+CHANGELOG lists something new. A commit that has landed and must not ship
+is stopped by a revert pushed before its run makes the tag (Cutter's
+`docs/how-to/stop-a-release.md`). A gem that another gem requires at its
 exact version, once released, can't hold a change to its code back that
 way ("A gem another gem requires at its exact version"). A check that
 holds a release back, such as a failed job, leaves its entries under

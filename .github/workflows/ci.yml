@@ -725,7 +725,7 @@ jobs:
   # jobs it waits for.
   version:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    uses: setdef/Cutter/.github/workflows/version.yml@850c64373b78cdcfc353bb2be19b2232dcb27dd2 # v0.10.26
+    uses: setdef/Cutter/.github/workflows/version.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
     permissions:
       contents: read
 
@@ -1228,7 +1228,9 @@ jobs:
   # artifact as a GitHub Release, and records the release on trunk, where it
   # dates the CHANGELOG's entries. When a gem's version files state a lower
   # version, Cutter writes it into them in a commit of its own and releases
-  # nothing, and the run of that commit releases it. The run summary says
+  # nothing, and the run of that commit releases it. A push to trunk that
+  # reverts a change before its run has made the tag holds that change's
+  # release (Cutter's docs/how-to/stop-a-release.md). The run summary says
   # which version each gem releases as, or why it releases nothing. A run
   # for a tag a person pushes releases that tag instead, when its version
   # is the one the gem's CHANGELOG at the tagged commit calls for, and
@@ -1245,7 +1247,7 @@ jobs:
   release:
     needs: [version, gate, options, choose_gems, precompiled, package]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@850c64373b78cdcfc353bb2be19b2232dcb27dd2 # v0.10.26
+    uses: setdef/Cutter/.github/workflows/release.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
     permissions:
       contents: write
       actions: write

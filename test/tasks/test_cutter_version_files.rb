@@ -23,9 +23,9 @@ require_relative "../../tasks/version_files"
 class TestCutterVersionFiles < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # The commit of Cutter that ci.yml pins, v0.10.26. LARGEST_SETTINGS and
+  # The commit of Cutter that ci.yml pins, v2.8.0. LARGEST_SETTINGS and
   # Declaration are copied from it.
-  CUTTER = "850c64373b78cdcfc353bb2be19b2232dcb27dd2"
+  CUTTER = "c41af2bd8b5912cf8029a16388043864e177ecee"
 
   # A version no gem has, to write.
   TARGET = "9.8.7"
@@ -48,7 +48,11 @@ class TestCutterVersionFiles < Minitest::Test
     # The kinds the packages use, each as the lines Cutter declares for it,
     # with NAME for the package's name. In a Gemfile.lock with no CHECKSUMS
     # section, Cutter reads and writes the PATH line alone. Ferro's lockfile
-    # has the section, so these require its line.
+    # has the section, so these require its line. Cutter's Gemfile.lock kind
+    # also covers each line where another gem requires the named one at its
+    # version, but leaves a line with an entry of its own to that entry
+    # (Cutter's docs/reference/release.md, "Pins in a lockfile"), and Ferro
+    # gives each such line one, so the kind here leaves them out.
     KINDS = {
       "version.rb" => [{ "before" => 'VERSION = "', "after" => '"' }],
       "Cargo.toml" => [{ "below" => "[package]", "before" => 'version = "', "after" => '"' }],
