@@ -143,7 +143,15 @@ pub fn exhume() {
 mod tests {
     use super::{exhume, Binding, Owned};
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+    /// Keeps the tests that use the graveyard from running at once, since
+    /// it is the process's, and one test's `exhume()` would take another's
+    /// deferred value.
+    fn graveyard_turn() -> MutexGuard<'static, ()> {
+        static TURN: Mutex<()> = Mutex::new(());
+        TURN.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 
     /// Counts its drops.
     struct Probe(Arc<AtomicUsize>);
@@ -168,6 +176,7 @@ mod tests {
 
     #[test]
     fn off_its_owner_thread_a_value_waits_for_the_owner() {
+        let _turn = graveyard_turn();
         let (value, drops) = probe();
         let owned = Owned::new(value, Binding::Thread);
         std::thread::spawn(move || {
@@ -192,15 +201,9 @@ mod tests {
         (owned, drops)
     }
 
-    // Quarantined: the graveyard is the process's, and every other test that
-    // calls exhume() runs on another thread of the same test binary, so one
-    // of those can take this test's value out of the graveyard between its
-    // drop and its own exhume(), and drop it a moment later. The pre-push
-    // gate's run of the full suite under load failed the second assertion
-    // with 0 drops; twenty runs on an idle machine passed.
     #[test]
-    #[ignore = "races every other test's exhume() for the process's one graveyard"]
     fn a_deferred_value_waits_for_the_next_exhume_even_on_its_owner_thread() {
+        let _turn = graveyard_turn();
         let (value, drops) = probe();
         drop(Owned::new(value, Binding::Deferred));
         assert_eq!(drops.load(Ordering::SeqCst), 0, "dropped in the dropper");
@@ -212,6 +215,7 @@ mod tests {
 
     #[test]
     fn a_deferred_value_is_dropped_by_an_exhume_on_any_thread_while_its_owner_lives() {
+        let _turn = graveyard_turn();
         let (value, drops) = probe();
         let (made_tx, made_rx) = std::sync::mpsc::channel();
         let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
@@ -230,6 +234,7 @@ mod tests {
 
     #[test]
     fn a_deferred_value_whose_owner_ended_drops_at_the_next_exhume() {
+        let _turn = graveyard_turn();
         let (owned, drops) = made_on_an_ended_thread(Binding::Deferred);
         drop(owned);
         exhume();
@@ -238,6 +243,7 @@ mod tests {
 
     #[test]
     fn a_thread_bound_value_whose_owner_lives_is_not_dropped_by_another_thread() {
+        let _turn = graveyard_turn();
         let (value, drops) = probe();
         let (made_tx, made_rx) = std::sync::mpsc::channel();
         let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
@@ -259,6 +265,7 @@ mod tests {
 
     #[test]
     fn a_thread_bound_value_whose_owner_ended_is_never_dropped() {
+        let _turn = graveyard_turn();
         let (owned, drops) = made_on_an_ended_thread(Binding::Thread);
         drop(owned);
         exhume();
