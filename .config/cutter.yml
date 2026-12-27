@@ -619,6 +619,17 @@ packages:
   - {path: gems/libc/Cargo.lock, kind: Cargo.lock, name: ferro_libc}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-libc}
   - {path: gems/libc/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-libc/v', after: '",'}
+  - {path: gems/libc/README.rdoc, before: 'releases/tag/ferro-libc/v', after: ']'}
+  - {path: gems/libc/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-libc-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/libc/README.rdoc, before: 'Linux on arm64, with glibc   ferro-libc-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/libc/README.rdoc, before: 'macOS on arm64               ferro-libc-', after: '-arm64-darwin.gem'}
+  - {path: gems/libc/README.rdoc, before: 'Windows on x64               ferro-libc-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/libc/README.rdoc, before: 'Windows on arm64             ferro-libc-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/libc/README.rdoc, before: 'sha256sum ferro-libc-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/libc/README.rdoc, before: 'shasum -a 256 ferro-libc-', after: '-arm64-darwin.gem'}
+  - {path: gems/libc/README.rdoc, before: 'certutil -hashfile ferro-libc-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/libc/README.rdoc, before: "runtime_dependencies' ferro-libc-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/libc/README.rdoc, before: 'gem install --local ./ferro-libc-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/time/ext/ferro_time/needs.yml, before: 'ferro-libc: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/time', before: '      ferro-libc (= ', after: ')'}
 - prefix: ferro-litemap/

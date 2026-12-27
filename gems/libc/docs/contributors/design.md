@@ -99,6 +99,5 @@ Such a gem:
 
 - It doesn't bind any item of libc yet, so `Ferro::Libc::Native` is empty.
 - Its extension doesn't mark itself Ractor-safe, since it has no methods.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's install
   that its build matches the library's.
