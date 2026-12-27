@@ -553,7 +553,8 @@ class TestGateAffected < Minitest::Test
   # in its folder or puts the folder on its load path, and no Ruby file
   # outside it requires or loads one there. The tooling's tests that CI's
   # macOS job runs have a task of their own, which no check of the gate's
-  # runs: that job runs it when a file they read changes (MacosChecks).
+  # runs: that job runs it when a file they read or start from changes
+  # (MacosChecks).
   def test_only_the_tooling_s_tests_load_a_file_in_their_folder
     assert_equal %w[tooling tooling:macos], answers.fetch("tooling_folder_tasks")
     assert_empty Loads.new(ROOT).into("test/"), "these files load a tooling test, which Impact::REPOSITORY_ONLY leaves out"

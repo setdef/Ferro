@@ -94,6 +94,24 @@ class TestMacosChecks < Minitest::Test
     assert_predicate subject, :any?
   end
 
+  # test:tooling:macos starts MacosChecks::TOOLING's tests with the command
+  # and launcher of TestCommand.in_memory, and each test process loads the
+  # watchdog, so a change to any of those files can break the run.
+  def test_a_change_to_the_launcher_of_the_macos_tooling_tests_runs_them
+    %w[
+      tasks/test.rake
+      tasks/test_command.rb
+      tasks/memory_tmpdir.rb
+      tasks/test_watchdog.rb
+      tasks/test_watchdog_guard.rb
+      tasks/late_tests.rb
+      tasks/termination.rb
+    ].each do |path|
+      assert_path_exists File.join(ROOT, path)
+      assert_predicate checks([path]), :tooling?, path
+    end
+  end
+
   def test_the_option_sets_are_those_that_change_macos_code_of_gems_with_a_macos_path
     sets = checks([], reason: "no gem has a base").option_sets.map { |gem, set| "#{gem.short_name}:#{set}" }
 

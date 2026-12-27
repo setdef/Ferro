@@ -52,6 +52,19 @@ class MacosChecks
     "test/tasks/test_memory_limit.rb" => %w[tasks/memory_limit.rb test/test_helper.rb test/tasks/test_memory_limit.rb],
   }.freeze
 
+  # The files that start TOOLING's tests: the task, the command and launcher
+  # of TestCommand.in_memory, and the watchdog each test process loads. A
+  # change to one can break the run whatever the tests read.
+  STARTERS = %w[
+    tasks/test.rake
+    tasks/test_command.rb
+    tasks/memory_tmpdir.rb
+    tasks/test_watchdog.rb
+    tasks/test_watchdog_guard.rb
+    tasks/late_tests.rb
+    tasks/termination.rb
+  ].freeze
+
   # [impact] What the run changed, an Impact on +gems+.
   # [gems] Every gem, in the gate's order; each has a +short_name+ and
   #   answers +option_sets_on+.
@@ -76,9 +89,10 @@ class MacosChecks
   end
 
   # Whether the job runs the tooling's tests of TOOLING: when the Impact
-  # runs every check, or when a file one of them reads changed.
+  # runs every check, or when a file that one of them reads, or that starts
+  # them, changed.
   def tooling?
-    @impact.full? || TOOLING.values.flatten.intersect?(@impact.paths)
+    @impact.full? || [*STARTERS, *TOOLING.values.flatten].intersect?(@impact.paths)
   end
 
   # Whether the run calls for any of it, and so for a macOS runner.

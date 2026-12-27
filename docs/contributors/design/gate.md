@@ -638,8 +638,9 @@ then builds the arm64-darwin precompiled gems:
   which builds the gem and loads it there.
 - **The option sets that change the code on macOS,** of the other gems.
 - **The tooling's tests whose result can differ on macOS**
-  (`MacosChecks::TOOLING`), when a file they read changes. The rest pass
-  the system in and show a macOS branch on Linux.
+  (`MacosChecks::TOOLING`), when a file they read, or one that starts
+  them (`MacosChecks::STARTERS`), changes. The rest pass the system in and
+  show a macOS branch on Linux.
 
 Code shows something only on macOS where it takes a path there that it
 takes nowhere else. Eight bound crates, and `std`, have code under a
