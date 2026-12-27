@@ -604,57 +604,16 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "Traceback\nno report"
   end
 
-  # Checks fixture's licensing as the packaging check does on Windows or
-  # off it, with a stand-in for REUSE that prints +report+ and exits 1.
-  private def check_licensing(report, windows:)
-    write("lint.rb", "puts #{report.dump}\nwarn 'Traceback'\nexit 1\n")
-    packaging = PackageCheck.new(root: @root, gems: [], out: @out, windows:,
-      reuse: [Gem.ruby, File.join(@root, "lint.rb")])
+  # The stand-in for REUSE fails as REUSE did on CI's Windows runners when
+  # one of the worker processes it lints in died (#583).
+  def test_the_lint_starts_no_worker_processes
+    write("lint.rb", <<~RUBY)
+      abort "BrokenProcessPool" unless ARGV.include?("--no-multiprocessing")
 
-    packaging.__send__(:verify_licensing, target(reuse: true), @root)
-  end
+      puts '{"non_compliant": {}, "files": []}'
+    RUBY
 
-  # A lint's report that lists +findings+ by kind, and each of +files+
-  # under the license it names.
-  private def lint_report(findings, files = {})
-    described = files.map { |path, license| { path:, spdx_expressions: [{ value: license }] } }
-    JSON.generate(non_compliant: findings, files: described)
-  end
-
-  # The lint fails now and then on CI's Windows runners, so there a failure
-  # that names no licensing fault is quarantined (#583).
-  def test_on_windows_a_lint_that_fails_naming_no_fault_is_reported_and_passes
-    check_licensing(lint_report({ missing_licenses: {}, read_errors: ["lib/fixture.rb"] }), windows: true)
-
-    assert_includes @out.string, "::warning::quarantined (#583), so the check passes: fixture: reuse lint failed"
-    assert_includes @out.string, "Traceback\n  read_errors: lib/fixture.rb"
-    refute_includes @out.string, "✅"
-  end
-
-  def test_on_windows_a_lint_that_crashes_is_reported_and_passes
-    check_licensing("no report", windows: true)
-
-    assert_includes @out.string, "Traceback\nno report"
-  end
-
-  def test_on_windows_a_lint_that_names_a_fault_fails
-    report = lint_report({ missing_copyright_info: ["lib/fixture.rb"], read_errors: [] })
-
-    assert_raises(PackageCheck::Failure) { check_licensing(report, windows: true) }
-  end
-
-  def test_on_windows_a_copyleft_file_fails_beside_a_read_error
-    report = lint_report({ read_errors: ["lib/fixture.rb"] }, { "lib/notes.rb" => "GPL-3.0-only" })
-
-    error = assert_raises(PackageCheck::Failure) { check_licensing(report, windows: true) }
-
-    assert_includes error.message, "lib/notes.rb"
-  end
-
-  def test_off_windows_a_lint_that_fails_naming_no_fault_fails
-    assert_raises(PackageCheck::Failure) do
-      check_licensing(lint_report({ read_errors: ["lib/fixture.rb"] }), windows: false)
-    end
+    assert_nil PackageCheck.verify_licensing("fixture", @root, reuse: [Gem.ruby, File.join(@root, "lint.rb")])
   end
 
   # REUSE needs a file named for the license, and what it says doesn't

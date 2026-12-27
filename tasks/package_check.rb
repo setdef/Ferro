@@ -159,16 +159,11 @@ class PackageCheck
   # [out] Where progress goes.
   # [env] The environment that holds FERRO_OPTIONS, which chooses the
   #   option set a rebuild compiles.
-  # [windows] Whether this is Windows, where a lint that fails naming no
-  #   licensing fault is quarantined (#verify_licensing).
-  # [reuse] The command that starts the REUSE tool.
-  def initialize(root:, gems:, out: $stdout, env: ENV, windows: Gem.win_platform?, reuse: ["reuse"])
+  def initialize(root:, gems:, out: $stdout, env: ENV)
     @root = root
     @gems = gems
     @out = out
     @env = env
-    @windows = windows
-    @reuse = reuse
   end
 
   # Builds, unpacks, and smoke-tests each gem against the repository's
@@ -499,19 +494,10 @@ class PackageCheck
     out.puts "✅ #{gem.name}: #{gem.crate} resolves alone against the packaged Cargo.lock"
   end
 
-  # Quarantined (#583): on CI's Windows runners the lint has failed
-  # packages that passed it when linted again, and the cause is unknown. So
-  # on Windows a failure that names no licensing fault passes, printed as a
-  # warning that GitHub shows on the run. Linux and macOS still fail on such
-  # a lint, and every system fails on a fault it names.
   private def verify_licensing(gem, dir)
     return unless gem.reuse
 
-    quarantined = nil
-    unjudged = -> (failure) { quarantined = failure } if @windows
-    self.class.verify_licensing(gem.name, dir, reuse: @reuse, unjudged:)
-    return out.puts "::warning::quarantined (#583), so the check passes: #{quarantined}" if quarantined
-
+    self.class.verify_licensing(gem.name, dir)
     out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own, with no copyleft file"
   end
 
@@ -532,19 +518,15 @@ class PackageCheck
   # since a lint can fail and then pass (#583). +reuse+ is the command that
   # starts the REUSE tool.
   #
-  # With +unjudged+, a lint that fails naming no fault but files it could
-  # not read, or that prints no report, gives +unjudged+ the failure's
-  # message instead of raising it. Its report, if it printed one, is still
-  # read for copyleft files.
-  def self.verify_licensing(name, dir, unused_texts: false, reuse: ["reuse"], unjudged: nil)
-    report, errors, status = Open3.capture3(*reuse, "--root", dir, "lint", "--json", chdir: dir)
+  # The tool lints in this one process (<tt>--no-multiprocessing</tt>). With
+  # its pool of worker processes, a lint on CI's Windows runners failed now
+  # and then with Python's BrokenProcessPool, which says a worker died
+  # (#583). A package is too few files for the pool to save time.
+  def self.verify_licensing(name, dir, unused_texts: false, reuse: ["reuse"])
+    report, errors, status = Open3.capture3(*reuse, "--no-multiprocessing", "--root", dir, "lint", "--json", chdir: dir)
     compliant = status.success? || (unused_texts && only_unused_texts?(report))
     unless compliant
-      failure = "#{name}: reuse lint failed in the package (#{status}):\n#{lint_findings(report, errors)}"
-      raise Failure, failure unless unjudged && !names_fault?(report)
-
-      unjudged.call(failure)
-      return unless findings(report)
+      raise Failure, "#{name}: reuse lint failed in the package (#{status}):\n#{lint_findings(report, errors)}"
     end
     copyleft = copyleft_files(JSON.parse(report))
     return if copyleft.empty?
@@ -559,13 +541,6 @@ class PackageCheck
     findings(report)&.except("unused_licenses")&.values&.all?(&:empty?)
   end
   private_class_method :only_unused_texts?
-
-  # Whether the lint's +report+ finds anything wrong with the licensing,
-  # as a file it could not read is not.
-  def self.names_fault?(report)
-    findings(report)&.except("read_errors")&.values&.any?(&:any?)
-  end
-  private_class_method :names_fault?
 
   # What a failed <tt>reuse lint --json</tt> said: what it printed on
   # standard error, then each finding of its +report+, or all it printed
