@@ -88,7 +88,7 @@ rustc and Cargo from {rustup}[https://rustup.rs/]. libclang is
 <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
 macOS, and LLVM's libclang on Windows. There is no precompiled
 ferro-urlpattern: every install compiles its extension. The extension
-runs on twenty-five other Ferro gems, ferro-url and ferro-regex among
+runs on twenty-six other Ferro gems, ferro-url and ferro-regex among
 them, which compile with it, and which no rustc but 1.100.1 builds;
 "Installation" lists them.
 
@@ -101,7 +101,7 @@ garbage collection, with or without any gem loaded. Ruby bug
 
 ferro-urlpattern is not on RubyGems.org, so <tt>gem install
 ferro-urlpattern</tt> does not find it. Bundler installs it, and the
-twenty-five gems it runs on, from its release tag on GitHub, which holds
+twenty-six gems it runs on, from its release tag on GitHub, which holds
 the releases of them that release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
@@ -127,7 +127,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.0",
-    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,memchr,percent_encoding,potential_utf,rb_sys,regex,stable_deref_trait,std,tinystr,url,urlpattern,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,memchr,percent_encoding,potential_utf,rb_sys,regex,smallvec,stable_deref_trait,std,tinystr,url,urlpattern,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-form_urlencoded"
     gem "ferro-icu_collections"
@@ -143,6 +143,7 @@ SPDX-License-Identifier: MIT-0
     gem "ferro-potential_utf"
     gem "ferro-rb_sys"
     gem "ferro-regex"
+    gem "ferro-smallvec"
     gem "ferro-stable_deref_trait"
     gem "ferro-std"
     gem "ferro-tinystr"
@@ -176,7 +177,7 @@ install, the same for every gem in the block. The repository holds
 several gems, and Bundler looks for a gemspec no more than one folder
 down, so +glob+ gives the path to each gemspec.
 
-Keep the twenty-six gems in one +git+ block. Given two of them on +gem+
+Keep the twenty-seven gems in one +git+ block. Given two of them on +gem+
 lines of their own, with the same repository and tag, Bundler 4.1.2
 compiles the extension of only one, and the other raises +LoadError+ when
 it loads.
@@ -201,7 +202,7 @@ and in PowerShell, this does:
 
   Get-FileHash ferro-urlpattern-0.3.0.gem
 
-Do the same for the twenty-five gems it requires, each at the version
+Do the same for the twenty-six gems it requires, each at the version
 <tt>gem specification ferro-urlpattern-0.3.0.gem dependencies</tt> lists,
 from its release on the
 {releases page}[https://github.com/setdef/Ferro/releases], into the same

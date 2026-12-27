@@ -423,6 +423,12 @@ packages:
   - {path: gems/smallvec/README.rdoc, before: 'certutil -hashfile ferro-smallvec-', after: '-x64-mingw-ucrt.gem SHA256'}
   - {path: gems/smallvec/README.rdoc, before: "runtime_dependencies' ferro-smallvec-", after: '-x86_64-linux-gnu.gem'}
   - {path: gems/smallvec/README.rdoc, before: 'gem install --local ./ferro-smallvec-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/idna/ext/ferro_idna/needs.yml, before: 'ferro-smallvec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/idna', before: '      ferro-smallvec (= ', after: ')'}
+  - {path: gems/url/ext/ferro_url/needs.yml, before: 'ferro-smallvec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/url', before: '      ferro-smallvec (= ', after: ')'}
+  - {path: gems/urlpattern/ext/ferro_urlpattern/needs.yml, before: 'ferro-smallvec: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/urlpattern', before: '      ferro-smallvec (= ', after: ')'}
 - prefix: ferro-stable_deref_trait/
   changelog: gems/stable_deref_trait/CHANGELOG.md
   version-files:

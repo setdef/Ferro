@@ -10,6 +10,7 @@ dependencies:
   - name: ferro-rb_sys
   - name: ferro-bytes
   - name: ferro-magnus
+  - name: ferro-smallvec
   - name: ferro-stable_deref_trait
   - name: ferro-zerofrom
   - name: ferro-yoke

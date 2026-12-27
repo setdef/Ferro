@@ -35,9 +35,9 @@ immutable and private to each copy.
 `ext/ferro_idna_dylib` is a Rust `dylib` that depends on idna from
 crates.io, re-exports it, and defines the Ruby object that stands for its
 `AsciiDenyList` ("Wrapped types"). rustc links idna into it with the
-crates that only idna uses, `idna_adapter`, `icu_normalizer`,
-`icu_normalizer_data`, and smallvec, so a process holds one copy of idna
-for every Ferro gem whose Rust uses it, as ferro-url's does.
+crates that only idna uses, `idna_adapter`, `icu_normalizer`, and
+`icu_normalizer_data`, so a process holds one copy of idna for every Ferro
+gem whose Rust uses it, as ferro-url's does.
 `ext/ferro_idna` is the extension Ruby loads, a `cdylib`, for the reasons
 ferro-rb_sys's design document gives for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
@@ -62,11 +62,11 @@ native function behind a feature, with a Ruby test to call it.
 
 ### The crates below it
 
-idna uses utf8_iter, idna_adapter uses icu_properties, and icu_normalizer
-uses icu_collections, icu_provider, and zerovec, whose gems hold them as
-shared libraries. rustc refuses to build a crate that uses two shared
+idna uses utf8_iter and smallvec, idna_adapter uses icu_properties, and
+icu_normalizer uses smallvec, icu_collections, icu_provider, and zerovec,
+whose gems hold them as shared libraries. rustc refuses to build a crate that uses two shared
 libraries which both contain a third (#470, "Facts"), so
-`ferro_idna_dylib` takes each of the five from its gem's library, by
+`ferro_idna_dylib` takes each of the six from its gem's library, by
 depending on that library's crate and referring to it, and the crates
 below those come from their gems' libraries through them. `extconf.rb`
 copies the library crates of every gem `needs.yml` lists into `ext/`, and

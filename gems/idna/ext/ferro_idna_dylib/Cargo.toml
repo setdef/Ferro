@@ -10,7 +10,7 @@ build = "build.rs"
 
 # idna as a Rust dylib: the one copy every Ferro gem's extension links,
 # which the gem carries beside its extension, with idna_adapter,
-# icu_normalizer, icu_normalizer_data, and smallvec, which only idna uses
+# icu_normalizer, and icu_normalizer_data, which only idna uses
 # (gems/idna/docs/contributors/design.md, "The crates"). A dylib carries
 # Rust's metadata, so a crate that depends on it compiles against the
 # idna inside it and imports idna's code from it.
@@ -32,10 +32,10 @@ doctest = false
 # The crates below idna that other Ferro gems hold as shared libraries
 # come from those libraries, through the library crates of their gems,
 # which extconf.rb, and the Rakefile in the repository, copy from those
-# gems into ext/: utf8_iter, which idna uses, icu_properties, which
-# idna_adapter uses, and icu_collections, icu_provider, and zerovec, which
-# icu_normalizer uses. The crates below those come from their gems'
-# libraries through them.
+# gems into ext/: utf8_iter, which idna uses, smallvec, which idna and
+# icu_normalizer use, icu_properties, which idna_adapter uses, and
+# icu_collections, icu_provider, and zerovec, which icu_normalizer uses. The
+# crates below those come from their gems' libraries through them.
 #
 # The library wraps idna's AsciiDenyList as a Ruby object with magnus, from
 # ferro-magnus's library (gems/idna/docs/contributors/design.md, "Wrapped
@@ -49,6 +49,7 @@ ferro_icu_collections_dylib = { path = "../ferro_icu_collections_dylib" }
 ferro_icu_properties_dylib = { path = "../ferro_icu_properties_dylib" }
 ferro_icu_provider_dylib = { path = "../ferro_icu_provider_dylib" }
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
 ferro_utf8_iter_dylib = { path = "../ferro_utf8_iter_dylib" }
 ferro_zerovec_dylib = { path = "../ferro_zerovec_dylib" }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }

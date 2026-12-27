@@ -152,7 +152,7 @@ ferro-url needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
 precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
 compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0),
 each with the url crate's shared library beside it, and installs with the
-precompiled gems of the twenty-two gems it runs on, for the same system.
+precompiled gems of the twenty-three gems it runs on, for the same system.
 This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
@@ -196,7 +196,7 @@ ferro-url builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
 there, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
 links it.
 
-ferro-url runs on twenty-two other Ferro gems, and requires each at one
+ferro-url runs on twenty-three other Ferro gems, and requires each at one
 exact version. Each carries one Rust crate as a shared library, which
 every Ferro gem in a Ruby process uses: Rust's standard library, the
 crates through which Rust code reaches Ruby, and the crates below the url
@@ -224,7 +224,7 @@ as precompiled gems from their releases on GitHub.
 === From source, with Bundler
 
 Bundler installs ferro-url from its release tag on GitHub, and the
-twenty-two gems it runs on from the same tag, which holds the releases of
+twenty-three gems it runs on from the same tag, which holds the releases of
 them that release was made with.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
@@ -250,7 +250,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-url/v0.18.0",
-    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,percent_encoding,potential_utf,rb_sys,stable_deref_trait,std,tinystr,url,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,percent_encoding,potential_utf,rb_sys,smallvec,stable_deref_trait,std,tinystr,url,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-form_urlencoded"
     gem "ferro-icu_collections"
@@ -264,6 +264,7 @@ SPDX-License-Identifier: MIT-0
     gem "ferro-percent_encoding"
     gem "ferro-potential_utf"
     gem "ferro-rb_sys"
+    gem "ferro-smallvec"
     gem "ferro-stable_deref_trait"
     gem "ferro-std"
     gem "ferro-tinystr"
@@ -291,7 +292,7 @@ Or in PowerShell:
 
 Bundler checks out the tag and compiles each gem's Rust extension with
 <tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the other twenty-two gems
+each gem's <tt>Cargo.lock</tt>. It builds the other twenty-three gems
 before ferro-url, whose build then checks for the rustc ferro-std builds
 with, and compiles against the copies of the crates that their gems
 carry, so the libraries can link. The build puts the shared library of
@@ -300,7 +301,7 @@ to install. The repository holds several gems, and Bundler looks for a
 gemspec no more than one folder down, so +glob+ gives the path to each
 gemspec.
 
-Keep the twenty-three gems in one +git+ block. Given two of them on +gem+
+Keep the twenty-four gems in one +git+ block. Given two of them on +gem+
 lines of their own, with the same repository and tag, Bundler 4.1.2
 compiles the extension of only one, and the other raises +LoadError+ when
 it loads.
@@ -315,9 +316,9 @@ install</tt> stops, saying the Gemfile line needs
 
 A precompiled gem installs on the Rubies that the Compatibility section
 of this README lists. It depends on the precompiled gems of the
-twenty-two gems it runs on, for the same system, each at one exact
+twenty-three gems it runs on, for the same system, each at one exact
 version. Ferro's gems are not on RubyGems.org, so you download each gem's
-file from that gem's release page on GitHub, twenty-three files in all,
+file from that gem's release page on GitHub, twenty-four files in all,
 into one folder.
 
 The
@@ -361,7 +362,7 @@ or PowerShell, here for Linux on x86_64 with glibc:
 SPDX-SnippetEnd
 ++
 
-It prints twenty-two lines, one for each gem: its name and, in
+It prints twenty-three lines, one for each gem: its name and, in
 parentheses, its version. Download each one's gem file of that version
 for the same system into the same folder, from that gem's release on the
 {releases page}[https://github.com/setdef/Ferro/releases], and check each

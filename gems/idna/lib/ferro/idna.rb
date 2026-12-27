@@ -8,13 +8,15 @@
 # The extension and idna's shared library run on the shared library of std
 # that ferro-std puts in the process, and on the ones of rb-sys, bytes, and
 # magnus that ferro-rb_sys, ferro-bytes, and ferro-magnus put there. idna's
-# library takes utf8_iter, icu_properties, icu_collections, icu_provider,
-# and zerovec from the libraries their gems put there, and macOS records in
-# it the libraries of the crates below them, those with no code too.
+# library takes smallvec, utf8_iter, icu_properties, icu_collections,
+# icu_provider, and zerovec from the libraries their gems put there, and
+# macOS records in it the libraries of the crates below them, those with no
+# code too.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
 require "ferro/magnus"
+require "ferro/smallvec"
 require "ferro/stable_deref_trait"
 require "ferro/zerofrom"
 require "ferro/yoke"

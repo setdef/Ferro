@@ -186,6 +186,7 @@ dependencies = [
  "ferro_icu_properties_dylib",
  "ferro_icu_provider_dylib",
  "ferro_magnus_dylib",
+ "ferro_smallvec_dylib",
  "ferro_utf8_iter_dylib",
  "ferro_zerovec_dylib",
  "idna",
@@ -247,6 +248,13 @@ version = "0.0.0"
 dependencies = [
  "ferro_memchr_dylib",
  "regex",
+]
+
+[[package]]
+name = "ferro_smallvec_dylib"
+version = "0.0.0"
+dependencies = [
+ "smallvec",
 ]
 
 [[package]]
@@ -700,9 +708,9 @@ checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
 
 [[package]]
 name = "smallvec"
-version = "1.16.4"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "stable_deref_trait"

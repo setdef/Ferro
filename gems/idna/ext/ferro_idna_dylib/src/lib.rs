@@ -5,9 +5,9 @@
 //! extension in a process uses, with the Ruby object that stands for its
 //! `AsciiDenyList` (`gems/idna/docs/contributors/design.md`).
 //!
-//! rustc links idna, and `idna_adapter`, `icu_normalizer`,
-//! `icu_normalizer_data`, and smallvec, which only idna uses, into this
-//! library, and exports their public symbols. A crate that depends on this one, and on idna, finds
+//! rustc links idna, and `idna_adapter`, `icu_normalizer`, and
+//! `icu_normalizer_data`, which only idna uses, into this library, and
+//! exports their public symbols. A crate that depends on this one, and on idna, finds
 //! idna already in a shared library, so rustc links its code against this
 //! library rather than copying idna into the crate.
 
@@ -22,6 +22,7 @@ use idna::uts46::AsciiDenyList;
 use ferro_icu_collections_dylib as _;
 use ferro_icu_properties_dylib as _;
 use ferro_icu_provider_dylib as _;
+use ferro_smallvec_dylib as _;
 use ferro_utf8_iter_dylib as _;
 use ferro_zerovec_dylib as _;
 
