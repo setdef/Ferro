@@ -13,12 +13,12 @@ Gem::Specification.new do |spec|
   spec.authors = ["Kerrick Long"]
   spec.email = ["me@kerricklong.com"]
 
-  spec.summary = "Windows and their event loop for Ruby: tao, bound one to one"
+  spec.summary = "The event loop of a desktop app for Ruby: tao, bound one to one"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    ferro-tao opens windows and runs the event loop that delivers their
-    events on Linux, macOS, and Windows, through GTK, AppKit, and Win32.
-    It binds the Rust tao crate, the windowing library Tauri builds on,
-    one to one.
+    ferro-tao runs the event loop of a desktop app on Linux, macOS, and
+    Windows, through GTK, AppKit, and Win32, and hands your program its
+    events. It can't open a window yet. It binds the Rust tao crate, the
+    windowing library Tauri builds on, one to one.
   DESCRIPTION
   spec.licenses = ["Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/tao"

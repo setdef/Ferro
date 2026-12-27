@@ -3,13 +3,13 @@
 
 # The top-level namespace of ferro-tao.
 #
-# ferro-tao adds one module to it, Ferro::Tao, which opens windows and runs
-# the event loop that delivers their events. Start there. Other gems of the
+# ferro-tao adds one module to it, Ferro::Tao, which runs the event loop of
+# a desktop app. It can't open a window yet. Start there. Other gems of the
 # [Ferro project](https://github.com/setdef/Ferro) each add a module beside
 # it, binding another Rust library.
 module Ferro
-  # Opens windows on Linux, macOS, and Windows, and runs the event loop
-  # that delivers what happens to them.
+  # Runs the event loop of a desktop app on Linux, macOS, and Windows, and
+  # hands your program what happens. It can't open a window yet.
   #
   # A Ruby program that shows a window has to talk to each system's
   # windowing API in that system's terms: GTK on Linux, AppKit on macOS,
@@ -23,8 +23,8 @@ module Ferro
   #
   # - EventLoop runs the loop on the main thread, and EventLoopBuilder
   #   builds one.
-  # - EventLoopWindowTarget is what the loop's block gets to make windows
-  #   with.
+  # - EventLoopWindowTarget is what the loop's block gets beside each event.
+  #   tao makes windows with it, which ferro-tao doesn't bind yet.
   # - Event is what the loop hands the block, and StartCause says why a
   #   turn of the loop began.
   # - DeviceEvent is raw input from a device, with the DeviceId it came
