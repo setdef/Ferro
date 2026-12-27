@@ -11,10 +11,30 @@ structures, as Ruby's inline RSTRING_LEN and RARRAY_LEN do, since rb-sys
 0.9.130's compiled C returns those lengths as long
 (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby 4.1").
 
+The change also has magnus's build script print a rerun-if line, which
+magnus 0.9.4 leaves to rb-sys-env, and which rb-sys-env 0.2.3 prints only
+from a method that activate doesn't call. Cargo runs a build script that
+prints none again whenever the newest file time in its package changes,
+and the gems that hold a copy of ferro-magnus's magnus share one unit, so
+copies whose times differ would compile magnus again after each other's
+compile (test/tasks/test_shared_target.rb).
+
 The lines this patch keeps or removes are magnus's, under its MIT
 license. The lines it adds are Ferro's, under MIT or MIT-0, as REUSE.toml
 records.
 
+diff --git a/build.rs b/build.rs
+index d0cc49f..26d8997 100644
+--- a/build.rs
++++ b/build.rs
+@@ -1,4 +1,7 @@
+ fn main() -> Result<(), Box<dyn std::error::Error>> {
++    // Tells Cargo the script reads no file but this one, so Cargo runs it
++    // again only when build.rs changes, not whenever any file does.
++    println!("cargo:rerun-if-changed=build.rs");
+     let _ = rb_sys_env::activate()?;
+ 
+     Ok(())
 diff --git a/src/debug.rs b/src/debug.rs
 index 7b332c9..6b4fd27 100644
 --- a/src/debug.rs

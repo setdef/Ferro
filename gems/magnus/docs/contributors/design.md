@@ -92,6 +92,18 @@ compiles into one target folder, the gems that hold magnus at
 ferro-bytes's library crates are shared the same way, with each other and
 with the gems that own them.
 
+The times are enough only for a crate whose build script prints a
+`rerun-if` line. Cargo runs a build script that prints none again
+whenever the newest file time in its package differs from the last
+run's, and a gem keeps a copy whose files match ferro-magnus's though
+their times differ (`FerroRbSysLibraryCrate#write`). magnus 0.9.4's build
+script prints none, since rb-sys-env's `activate` leaves those lines
+out, so Ferro's patch adds one (`vendor/magnus.patch`). Without it, on a
+Linux build machine, with two gems' copies at other times than
+ferro-magnus's, a rake that compiled ferro-percent_encoding and
+ferro-form_urlencoded with nothing changed compiled magnus 4 times and
+took 15 s, against 7.5 s with it.
+
 Other ways lost:
 
 - **A copy of the patched magnus in each gem's package,** from the
