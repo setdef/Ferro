@@ -295,7 +295,6 @@ since the class is Ruby's.
 
 - It doesn't copy a `PercentEncode` or `PercentDecode` to another Ractor
   on Ruby 4.1, as the translation table's `Send` row asks.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
 - Another gem's extension can't take the native iterator inside a

@@ -49,6 +49,17 @@ packages:
   - {path: gems/bytes/Cargo.lock, kind: Cargo.lock, name: ferro_bytes}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-bytes}
   - {path: gems/bytes/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-bytes/v', after: '",'}
+  - {path: gems/bytes/README.rdoc, before: 'releases/tag/ferro-bytes/v', after: ']'}
+  - {path: gems/bytes/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-bytes-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'Linux on arm64, with glibc   ferro-bytes-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'macOS on arm64               ferro-bytes-', after: '-arm64-darwin.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'Windows on x64               ferro-bytes-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'Windows on arm64             ferro-bytes-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'sha256sum ferro-bytes-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'shasum -a 256 ferro-bytes-', after: '-arm64-darwin.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'certutil -hashfile ferro-bytes-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/bytes/README.rdoc, before: "runtime_dependencies' ferro-bytes-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/bytes/README.rdoc, before: 'gem install --local ./ferro-bytes-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/magnus/ext/ferro_magnus/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/magnus', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-bytes: "', after: '"'}
@@ -155,6 +166,17 @@ packages:
   - {path: gems/magnus/Cargo.lock, kind: Cargo.lock, name: ferro_magnus}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-magnus}
   - {path: gems/magnus/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-magnus/v', after: '",'}
+  - {path: gems/magnus/README.rdoc, before: 'releases/tag/ferro-magnus/v', after: ']'}
+  - {path: gems/magnus/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-magnus-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'Linux on arm64, with glibc   ferro-magnus-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'macOS on arm64               ferro-magnus-', after: '-arm64-darwin.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'Windows on x64               ferro-magnus-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'Windows on arm64             ferro-magnus-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'sha256sum ferro-magnus-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'shasum -a 256 ferro-magnus-', after: '-arm64-darwin.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'certutil -hashfile ferro-magnus-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/magnus/README.rdoc, before: "runtime_dependencies' ferro-magnus-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/magnus/README.rdoc, before: 'gem install --local ./ferro-magnus-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/percent_encoding/ext/ferro_percent_encoding/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/percent_encoding', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/stable_deref_trait/ext/ferro_stable_deref_trait/needs.yml, before: 'ferro-magnus: "', after: '"'}
@@ -222,6 +244,17 @@ packages:
   - {path: gems/percent_encoding/Cargo.lock, kind: Cargo.lock, name: ferro_percent_encoding}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-percent_encoding}
   - {path: gems/percent_encoding/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-percent_encoding/v', after: '",'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'releases/tag/ferro-percent_encoding/v', after: ']'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-percent_encoding-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'Linux on arm64, with glibc   ferro-percent_encoding-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'macOS on arm64               ferro-percent_encoding-', after: '-arm64-darwin.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'Windows on x64               ferro-percent_encoding-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'Windows on arm64             ferro-percent_encoding-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'sha256sum ferro-percent_encoding-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'shasum -a 256 ferro-percent_encoding-', after: '-arm64-darwin.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'certutil -hashfile ferro-percent_encoding-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/percent_encoding/README.rdoc, before: "runtime_dependencies' ferro-percent_encoding-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/percent_encoding/README.rdoc, before: 'gem install --local ./ferro-percent_encoding-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/form_urlencoded/ext/ferro_form_urlencoded/needs.yml, before: 'ferro-percent_encoding: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/form_urlencoded', before: '      ferro-percent_encoding (= ', after: ')'}
 - prefix: ferro-rb_sys/
@@ -568,6 +601,17 @@ packages:
   - {path: gems/form_urlencoded/Cargo.lock, kind: Cargo.lock, name: ferro_form_urlencoded}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-form_urlencoded}
   - {path: gems/form_urlencoded/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-form_urlencoded/v', after: '",'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'releases/tag/ferro-form_urlencoded/v', after: ']'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-form_urlencoded-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'Linux on arm64, with glibc   ferro-form_urlencoded-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'macOS on arm64               ferro-form_urlencoded-', after: '-arm64-darwin.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'Windows on x64               ferro-form_urlencoded-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'Windows on arm64             ferro-form_urlencoded-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'sha256sum ferro-form_urlencoded-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'shasum -a 256 ferro-form_urlencoded-', after: '-arm64-darwin.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'certutil -hashfile ferro-form_urlencoded-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/form_urlencoded/README.rdoc, before: "runtime_dependencies' ferro-form_urlencoded-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/form_urlencoded/README.rdoc, before: 'gem install --local ./ferro-form_urlencoded-', after: '-x86_64-linux-gnu.gem'}
 - prefix: ferro-utf8_iter/
   changelog: gems/utf8_iter/CHANGELOG.md
   version-files:
