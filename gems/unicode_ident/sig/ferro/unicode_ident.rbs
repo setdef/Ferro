@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: (MIT OR Apache-2.0) AND Unicode-3.0
+
+# The top-level namespace of ferro-unicode_ident.
+#
+# ferro-unicode_ident adds one module to it, Ferro::UnicodeIdent.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # unicode-ident, the Rust crate that says whether a character can start or
+  # continue a Unicode identifier, as one shared library that Ferro gems in
+  # the process can use.
+  #
+  # When each gem holds a copy of unicode-ident inside it, a process holds one
+  # copy for each gem, and Rust refuses to build a program from two shared
+  # libraries that each contain it. ferro-unicode_ident carries unicode-ident
+  # 1.0.27 as a shared library: `require "ferro/unicode_ident"` loads it,
+  # after ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of unicode-ident yet, so Ruby code tests no
+  # character with it. It is to bind the whole crate.
+  module UnicodeIdent
+    # The version of the gem. The version of unicode-ident it carries is in the
+    # gemspec's metadata, as `unicode_ident_version`.
+    VERSION: String
+  end
+end

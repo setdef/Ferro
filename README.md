@@ -153,6 +153,11 @@ install the gem, what it runs on, and how to use it.
   characters of bytes that may be invalid UTF-8: it carries utf8_iter as
   one shared library, which Ferro gems can use. You can't decode anything
   from Ruby with it yet.
+- [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
+  [unicode-ident](https://docs.rs/unicode-ident), which says whether a
+  character can start or continue a Unicode identifier: it carries
+  unicode-ident as a shared library, which Ferro gems can use. You can't test
+  a character from Ruby with it yet.
 - [ferro-writeable](gems/writeable/README.rdoc) binds
   [writeable](https://docs.rs/writeable), whose `Writeable` trait writes a
   value as text: it carries writeable as one shared library, which Ferro

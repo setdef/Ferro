@@ -730,6 +730,34 @@ FERRO_GEMS = [
       puts "ferro-utf8_iter \#{Ferro::Utf8Iter::VERSION} loads utf8_iter, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "unicode_ident",
+    name: "ferro-unicode_ident",
+    record_number: 34,
+    crate: "ext/ferro_unicode_ident",
+    extension: "lib/ferro/unicode_ident/ferro_unicode_ident",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::UnicodeIdent",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/unicode_ident"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/unicode_ident/docs/contributors/design.md, "A gem that uses
+    # ferro-unicode_ident").
+    library_crates: { "ext/ferro_unicode_ident_dylib" => "ext/ferro_unicode_ident_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/unicode_ident"
+      # The extension loads only with the shared library of unicode_ident beside
+      # it (gems/unicode_ident/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_unicode_ident.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_unicode_ident_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of unicode_ident beside \#{extension}" unless dylib
+      puts "ferro-unicode_ident \#{Ferro::UnicodeIdent::VERSION} loads unicode_ident, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "icu_properties_data",
     name: "ferro-icu_properties_data",
     record_number: 12,
