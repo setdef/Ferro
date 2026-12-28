@@ -1,0 +1,21 @@
+name: Build cop
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-cop:
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v3.0.0
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    with:
+      workflow: ci.yml

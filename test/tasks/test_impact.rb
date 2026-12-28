@@ -256,11 +256,11 @@ class TestImpact < Minitest::Test
   end
 
   # Only test:tooling, which every push runs, runs the tooling's tests,
-  # and GitHub runs the crate watch apart from CI (TestGateAffected holds
-  # both to that).
-  def test_tooling_tests_and_a_workflow_ci_does_not_run_select_no_gem_and_run_only_the_repository_s_checks
+  # and GitHub runs the crate watch and the build cop apart from CI
+  # (TestGateAffected holds all of them to that).
+  def test_tooling_tests_and_the_workflows_apart_from_ci_select_no_gem_and_run_only_the_repository_s_checks
     result = impact("test/tasks/test_impact.rb", "test/test_helper.rb", "test/skills/test_skills.rb",
-      ".github/workflows/crate-watch.yml")
+      ".github/workflows/build-cop.yml", ".github/workflows/crate-watch.yml")
 
     refute_predicate result, :full?
     assert_empty result.gems
@@ -322,10 +322,10 @@ class TestImpact < Minitest::Test
     assert_empty tasks.grep(/\Arbs:parity:/)
   end
 
-  # The release tooling runs in no check of the gate's, so a change to it
-  # runs the tooling's tests and the checks every push runs.
+  # A file whose code runs in no check of the gate's runs the tooling's
+  # tests and the checks every push runs.
   def test_a_task_file_no_check_runs_runs_only_the_repository_s_checks
-    %w[tasks/changelog.rb tasks/release.rb tasks/releases.rake tasks/version_files.rb].each do |path|
+    %w[tasks/crate_watch.rb tasks/platform_gem.rb].each do |path|
       assert_equal Impact::WHOLE, impact(path).tasks, path
     end
   end
@@ -336,7 +336,7 @@ class TestImpact < Minitest::Test
     result = impact("tasks/lint.rake")
 
     assert result.whole?("rubocop")
-    refute impact("tasks/release.rb").whole?("rubocop")
+    refute impact("tasks/platform_gem.rb").whole?("rubocop")
     assert impact("tasks/gate.rake").whole?("rubocop")
   end
 

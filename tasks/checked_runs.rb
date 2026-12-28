@@ -87,10 +87,10 @@ class CheckedRuns
   end
 end
 
-# ruby tasks/checked_runs.rb LISTING prints the outputs for LISTING, a
-# file of GitHub's answer, one name=value line each, as GITHUB_OUTPUT
-# takes them.
+# ruby tasks/checked_runs.rb LISTING... prints the outputs for the
+# LISTINGs, each a file of GitHub's answer for one page, or for no records
+# without one, one name=value line each, as GITHUB_OUTPUT takes them.
 if $PROGRAM_NAME == __FILE__
-  listing = JSON.parse(File.read(ARGV.fetch(0)))
-  CheckedRuns.new(listing).outputs(gems: FERRO_GEMS).each { |name, value| puts "#{name}=#{value}" }
+  artifacts = ARGV.flat_map { |listing| JSON.parse(File.read(listing)).fetch("artifacts") }
+  CheckedRuns.new({ "artifacts" => artifacts }).outputs(gems: FERRO_GEMS).each { |name, value| puts "#{name}=#{value}" }
 end

@@ -112,7 +112,7 @@ class TestOptionSets < Minitest::Test
     assert_equal "${{ needs.choose_gems.outputs.bases }}", step.dig("env", "BASES")
     assert_equal "${{ matrix.part }}", step.dig("env", "PART")
     assert_equal 2, step.fetch("run").scan(%q(rake "gate:option_sets[$BASES,$PART]")).size
-    assert_equal ["choose_gems"], Array(job.fetch("needs"))
+    assert_equal %w[prepare choose_gems], job.fetch("needs")
   end
 
   # The most option sets one of a system's options jobs may take, from the

@@ -95,8 +95,7 @@ for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=
   set -- "$@" --volume "$dir:$dir"
 done
 # The container's root would make tmp/, where the Rubies and the build's
-# output go, and the runner's user could not then write the released gems'
-# files into it (.github/scripts/release-files.sh).
+# output go, and the checkout's owner could not then write into it.
 mkdir -p tmp
 exec "${CONTAINER:-docker}" run --rm \
   --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \

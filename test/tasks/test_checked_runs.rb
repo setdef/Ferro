@@ -197,12 +197,17 @@ class TestCheckedRuns < Minitest::Test
     assert_equal "false", outputs(record(@first, "url", "idna", "arboard")).fetch("macos")
   end
 
-  # The choose_gems job runs the file with a listing GitHub gave, and adds
-  # what it prints to the job's outputs.
-  def test_the_script_prints_one_output_a_line
-    listing = File.join(@repo, "listing.json")
-    File.write(listing, "{}")
-    printed, status = Open3.capture2e(RbConfig.ruby, "tasks/checked_runs.rb", listing, chdir: File.expand_path("../..", __dir__))
+  # The choose_gems job runs the file with the pages of the listing GitHub
+  # gave, or with none, and adds what it prints to the job's outputs.
+  def test_the_script_prints_one_output_a_line_for_any_number_of_listings
+    pages = %w[1.json 2.json].map { |name| File.join(@repo, name) }
+    pages.each { |page| File.write(page, JSON.generate("artifacts" => [])) }
+
+    [[], pages].each { |listings| assert_outputs(listings) }
+  end
+
+  private def assert_outputs(listings)
+    printed, status = Open3.capture2e(RbConfig.ruby, "tasks/checked_runs.rb", *listings, chdir: File.expand_path("../..", __dir__))
 
     assert_predicate status, :success?, printed
     assert_equal %w[bases checked tested built record macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }

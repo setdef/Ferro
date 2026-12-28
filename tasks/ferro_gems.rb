@@ -298,54 +298,6 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     File.join("gems", short_name)
   end
 
-  # The file that defines the gem's VERSION, relative to the gem, beside the
-  # extension: <tt>lib/ferro/arboard/version.rb</tt> for ferro-arboard, and
-  # <tt>lib/ferro/notify_rust/version.rb</tt> for ferro-notify_rust.
-  def version_file
-    File.join(File.dirname(extension), "version.rb")
-  end
-
-  # The version as version.rb writes it, such as <tt>1.0.0-beta.1</tt>:
-  # what tags and CHANGELOG headings use. The loaded gemspec's version is
-  # RubyGems' spelling of it.
-  def written_version
-    File.read(File.join(dir, version_file))[/(?<=VERSION = ")[^"]+(?=")/] or raise "#{dir}/#{version_file} has no VERSION"
-  end
-
-  # The gem's changelog, relative to the gem.
-  def changelog
-    "CHANGELOG.md"
-  end
-
-  # What comes before the version in the gem's release tags:
-  # <tt>ferro-arboard/v</tt> (docs/contributors/design/repository.md).
-  def tag_prefix
-    "#{name}/v"
-  end
-
-  # The gem's README, relative to the gem: what the installed gem's RDoc
-  # opens on.
-  def readme
-    "README.rdoc"
-  end
-
-  # Matches a release tag of this gem, such as <tt>ferro-arboard/v0.1.1</tt>,
-  # wherever the README writes one, capturing its version. A version ends
-  # on a letter or a digit, so the full stop closing a sentence stays out.
-  def readme_tag
-    /#{Regexp.escape(tag_prefix)}(\d[0-9A-Za-z.-]*[0-9A-Za-z])/
-  end
-
-  # Matches the file name of this gem, such as <tt>ferro-time-0.3.0.gem</tt>
-  # or <tt>ferro-url-0.2.0-x86_64-linux-gnu.gem</tt>, wherever the README
-  # writes one, capturing its version as RubyGems spells it, which a gem file
-  # name does (<tt>1.0.0.pre.beta.1</tt>). A platform suffix stays outside
-  # the capture, as does the <tt>.gem</tt> extension, and another gem whose name begins with this one's does not
-  # match.
-  def readme_gem_file
-    /(?<![\w-])#{Regexp.escape(name)}-(\d+\.\d+\.\d+(?:\.pre(?:\.(?!gem\b)[0-9A-Za-z]+)*)?)/
-  end
-
   # The gemspec's path, relative to the repository.
   def gemspec_path
     File.join(dir, "#{name}.gemspec")

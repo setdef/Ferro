@@ -5,10 +5,10 @@ require "json"
 require "open3"
 require "yaml"
 
-# Tests that the README's CI badge reads the outcome of a trunk commit's
-# whole run. The badge is badgen.net's checks badge for one check run, the
-# job named CI, which passes only when every other job of the run passed
-# or was skipped by its own condition, however many jobs the run has
+# Tests that the README's CI badge reads the outcome of what a trunk
+# commit's run tests and builds. The badge is badgen.net's checks badge for
+# one check run, the job named CI, which fails only when a job before it
+# failed, however many jobs the run has
 # (docs/contributors/design/gate.md, "The README's CI badge").
 class TestCiBadge < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -29,31 +29,36 @@ class TestCiBadge < Minitest::Test
   end
 
   # The badge finds the job by its name, and the job reads the result of
-  # every other job, so a job added to the workflow is one it reads. It
-  # runs whatever they did, unless someone canceled the run, as Cutter's
-  # release job does.
-  def test_the_ci_job_needs_every_other_job_and_runs_unless_the_run_was_canceled
+  # every job that tests or builds, so a job added to the workflow is one it
+  # reads. It runs whatever they did, unless someone canceled the run. The
+  # release job waits for it, as for every other job, so it reads neither
+  # that one nor what comes after.
+  def test_the_ci_job_needs_every_job_before_the_release_and_runs_unless_the_run_was_canceled
     assert_equal "CI", @summary.fetch("name")
-    assert_equal (@jobs.keys - ["ci"]).sort, Array(@summary.fetch("needs")).sort
+    assert_equal (@jobs.keys - %w[ci release rubygems]).sort, Array(@summary.fetch("needs")).sort
     assert_equal "${{ !cancelled() }}", @summary.fetch("if")
   end
 
   def test_the_ci_job_passes_when_every_job_passed_or_was_skipped
-    output, status = summarize("gate" => "success", "version" => "skipped", "release" => "skipped")
+    output, status = summarize("gate" => "success", "options" => "skipped")
 
     assert_predicate status, :success?, output
     assert_includes output, %("gate")
   end
 
-  # A job that ends at its timeout-minutes has the result cancelled, which
-  # badgen counts as passing.
-  def test_the_ci_job_fails_when_any_job_failed_or_was_canceled
-    %w[failure cancelled].each do |result|
-      output, status = summarize("gate" => "success", "options" => result)
+  def test_the_ci_job_fails_when_any_job_failed
+    output, status = summarize("gate" => "success", "options" => "failure")
 
-      refute_predicate status, :success?, result
-      assert_includes output, %("options")
-    end
+    refute_predicate status, :success?
+    assert_includes output, %("options")
+  end
+
+  # GitHub cancels a job that never got a runner. The run is then canceled,
+  # and a CI job that failed for it would make it a failed one.
+  def test_the_ci_job_does_not_fail_for_a_canceled_job
+    output, status = summarize("gate" => "cancelled", "package" => "skipped")
+
+    assert_predicate status, :success?, output
   end
 
   # Runs the CI job's step as GitHub would, with bash, given +results+, each

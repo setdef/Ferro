@@ -133,10 +133,8 @@ class TestCiGateParts < Minitest::Test
   # no arm64-darwin gem, starts no Mac: its macOS job runs on Linux with
   # every gate step skipped.
   def test_the_macos_job_runs_on_linux_when_the_run_calls_for_no_mac
-    assert_includes @gate.fetch("runs-on"), "(matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true')"
+    assert_includes @gate.fetch("runs-on"), "matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true'"
     assert_includes @gate.dig("env", "CHECKS"), "needs.choose_gems.outputs.macos == 'true'"
-    gated = @gate.fetch("steps").filter_map { |step| step["if"] }.grep(/runner\.os == 'Linux'|gate/)
-    assert_empty gated.grep(/github\.ref_type/), "a gate step that would run in an idle macOS job"
   end
 
   def test_the_macos_job_runs_the_checks_only_macos_can_show_since_each_gem_s_base
@@ -169,7 +167,7 @@ class TestCiGateParts < Minitest::Test
   # leaves after the step of its checks (gate.md, "The precompiled builds").
   def test_each_precompiled_build_has_room_for_every_listed_gem_on_a_slow_runner
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    listed = workflow.dig("jobs", "choose_gems", "steps").filter_map { |step| step["run"] }.join[/for gem in ([^;]+); do/, 1].split
+    listed = workflow.dig("jobs", "choose_gems", "steps").filter_map { |step| step["run"] }.join[/for gem in (std [^;]+); do/, 1].split
     job = workflow.dig("jobs", "precompiled")
     assert_match(/\A\$\{\{ startsWith\(matrix\.runner, 'windows'\) && \d+ \|\| \d+ \}\}\z/, job.fetch("timeout-minutes"))
     long, short = job.fetch("timeout-minutes").scan(/\d+/).map(&:to_i)

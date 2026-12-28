@@ -489,11 +489,14 @@ the rest to CI.
 
 ## What a trunk run checks
 
-A CI run on `trunk`, for a push or for Cutter's dispatch on a release
-record or a version commit, cuts its work by `Impact`'s rules: a gem's checks, its option
-sets, its precompiled builds, and its tests under Wayland run when what
-changed can affect them, and everything runs for each gem when what
-changed is shared ([#324](https://github.com/setdef/Ferro/issues/324)).
+A CI run on `trunk`, for a push or a dispatch, cuts its work by `Impact`'s
+rules: a gem's checks, its option sets, its precompiled builds, and its
+tests under Wayland run when what changed can affect them, and everything
+runs for each gem when what changed is shared
+([#324](https://github.com/setdef/Ferro/issues/324)). It checks the commit
+that Cutter's `prepare` job gives, which in a run that releases has the new
+versions and dated CHANGELOGs, so what changed includes each gem the run
+releases.
 A gem's native code reaches another gem's at run time only where it uses
 that gem's copy of a crate, as ferro-rb_sys's uses ferro-std's `std`
 ([`repository.md`](repository.md), "Which crates, in which gem"), and
@@ -501,10 +504,12 @@ each gem whose copy a gem uses is among the gems it needs
 (`FerroGem#needs`). `Impact` sorts each file into one gem's or
 everyone's, with a gem that loads another checked when the other's
 code changes, and not its tests or documents (`Impact::OWN_FILES`), so
-a run for a push that changes one gem, for a release record,
-which changes one gem's CHANGELOG, or for Cutter's version commit, which
-changes the version files of the gems it raises, holds no runner for the
-others.
+a run for a push that changes one gem holds no runner for the others.
+
+Any other run checks every gem. The build cop's trials are such runs: it
+tries a commit on a branch below `bisect/`, and counts a job as passed only
+when the job ran there, so a trial can't leave out the gem whose check
+failed on `trunk`.
 
 ### Each gem's base
 
@@ -542,10 +547,10 @@ needs, gets the checks every push runs and that job's work in CI
 (`Impact::CI_JOBS`): a change to the options job checks every gem's
 option sets in CI, and one to the precompiled job builds every gem's
 precompiled gems. A change to the gate job, to `choose_gems`, which
-chooses what every job checks, to Cutter's version job, whose versions
-the gate job's macOS build writes, or to anything outside the jobs runs
-every check in CI, and so does a change to a script in `.github/scripts/`,
-which only those jobs run, or to a task only those jobs run
+chooses what every job checks, to `prepare`, which gives the commit they
+check, or to anything outside the jobs runs every check in CI, and so does
+a change to a script in `.github/scripts/`, which only those jobs run, or
+to a task only those jobs run
 (`Impact#ci_reason`). In the hook such a change gets only the checks every
 push runs, since a run of every check there would read none of what
 changed. Those tasks have a file of their own, `tasks/ci.rake`, because
@@ -564,21 +569,23 @@ job, which starts only once every gate, options, and precompiled job
 passed, keeps
 an artifact named `checked` and the hex of a bitmap, with a bit for each
 of those gems at its record number (`FerroGem#record_number`). `checked
-5` records the gems numbered 0 and 2. The next run's `choose_gems` job lists the repository's 100
-newest artifacts in one request to GitHub's API, and
+5` records the gems numbered 0 and 2. The next run's `choose_gems` job lists
+the repository's 300 newest artifacts in three requests to GitHub's API, and
 `tasks/checked_runs.rb` takes, for each gem, the record of a run on
 `trunk` whose commit is the newest the run builds on. GitHub's listing
 gives each artifact's run, branch, and commit, and its order follows
 when each artifact was made, not the commits, so the script takes the
-newest commit by the order `git rev-list` prints. Cutter's version job
-leaves an artifact named `cutter-version` in each run that calls it, one
-for every run on `trunk` whatever its result, so those 100 artifacts
-reach back at most half as many runs as `checked` records alone would.
+newest commit by the order `git rev-list` prints. That commit is the one
+GitHub started the run for, and the commit the run checked builds on it, so
+a diff from it misses nothing. A run leaves at most eight artifacts: this
+record, the gems of each of the five platforms, the release's files, and
+the one that Cutter's `prepare` job leaves its release job. So the 300
+reach back at least 37 runs.
 
 A gem with no record among those artifacts gets every check: one whose
-records expired, are older than the 100 newest artifacts, or belong only
-to runs that failed. So does every gem when the request fails, with a
-warning, since a failed request is GitHub's outage, not a fault of
+records expired, are older than the 300 newest artifacts, or belong only
+to runs that failed. So does every gem when the first request fails, with
+a warning, since a failed request is GitHub's outage, not a fault of
 `trunk`, and checking a gem in full is always sound.
 
 The records are artifacts because the alternatives each cost more:
@@ -593,7 +600,7 @@ The records are artifacts because the alternatives each cost more:
 - **One artifact for each gem** takes one upload step for each gem, since
   an upload step keeps one artifact.
 
-A name that holds every gem a run checked lets one request answer which
+A name that holds every gem a run checked lets the listing answer which
 gems each of the newest runs checked.
 
 GitHub takes an artifact name of at most 256 characters, so the name
@@ -626,25 +633,15 @@ concurrency group of its own, since a push to `trunk` would cancel a
 run waiting in `trunk`'s group, and a day of steady pushes would leave
 every gem unchecked in full.
 
-Such a fault in a gem no push changes shows at the next scheduled run,
-or at a run that releases the gem, which holds the release back.
+Such a fault in a gem no push changes shows at the next scheduled run, or
+at a run that releases the gem. A red scheduled run is a person's to act
+on, since the build cop judges `trunk` by the runs of pushes and
+dispatches.
 A run for each push that checked every gem would have shown it sooner,
 at a cost in slots and build-minutes on every push
 ([#323](https://github.com/setdef/Ferro/issues/323)).
 
-### Releasing a gem a run left out
-
-A run that passes proves each gem it left out as of the gem's base:
-the gem's files, and everything its checks read, are as they were
-there, or the run would have checked it. So that run releases the gem,
-when its CHANGELOG calls for a release, as a run on its base would have,
-and a tag that someone pushes may be on any `trunk` commit whose run
-passed. The log of the `choose_gems` job's
-step "Find each gem's base" lists each gem's base and what the run
-checks.
-
-A pull request's run, and any run that is not on `trunk`, checks every
-gem and records nothing.
+A run that is not on `trunk`, such as a pull request's, records nothing.
 
 ## Option sets in CI
 
@@ -897,10 +894,10 @@ which that build runs on.
 The `choose_gems` job tells whether the run calls for any of it
 (`MacosChecks#any?`, its `macos` output). When it doesn't, and the run
 doesn't build an arm64-darwin gem, the job runs on Linux with every gate
-step skipped, as on a tag's run, so the run doesn't start a Mac or wait
+step skipped, so the run doesn't start a Mac or wait
 in a queue for one. That is how setdef/Fledge's `ci.yml` runs a leg its plan
 calls for nothing on (setdef/Fledge#307, requirement 17). The job still
-starts, since Cutter counts a skipped job as a failed one.
+starts, since Cutter releases nothing from a run with a skipped job.
 
 One job takes a run's every check only macOS can show, so a gem added
 lengthens it. In run 52193220076 that step took 48.6 minutes for 38 gems
@@ -1044,21 +1041,26 @@ badgen/badgen.net). It reads "pending" while the tip's run builds, and
 URL says `?label=CI`, which the README's does.
 
 The badge reads one check run, the job named `CI`, which runs once every
-other job of the run has ended, unless someone canceled the run. The job
-fails when any other job failed or was canceled, and passes when each
-passed or was skipped by its own condition. Badgen's badge for every
-check run of a commit would serve the README worse in two ways:
+job that checks or builds has ended, unless someone canceled the run. The
+job fails when one of them failed, and passes otherwise. Badgen's badge for
+every check run of a commit would serve the README worse in two ways:
 
 - **It reads the first 30 check runs alone.** Badgen asks GitHub for one
   page of them, at GitHub's default size of 30, and a run that checks
   every gem makes more ("Parts of the gate"). With a name, Badgen asks
   GitHub for the check runs of that name alone
   (`/github/checks/:owner/:repo/:ref/:check_name+`).
-- **It counts a canceled job as passing,** and GitHub gives a job that
-  runs past its `timeout-minutes` the result `cancelled`. Run
-  51841526733's Linux Ruby 4.0 job ended that way at its 60 minutes.
+- **It reads the release too,** and a release that GitHub interrupts says
+  nothing of what the commit does.
 
-The `CI` job needs Cutter's release job, so the release job's check that
-the run's other jobs passed leaves it out (Cutter's
-`docs/reference/release.md`, "Calling it"). `test/tasks/test_ci_badge.rb`
-fails when the job leaves out a job of the workflow.
+The `CI` job passes when GitHub canceled another job, such as one that
+never got a runner. With no job that failed, GitHub ends the run as
+canceled, and the build cop runs its jobs again. A `CI` job that failed for
+the canceled one would make it a failed run, and the build cop would look
+for a commit that broke the `CI` job. For the same reason, each step that
+may hang has a limit below its job's: GitHub counts a step past its limit
+as failed, and a job past its limit as canceled.
+
+Cutter's release job starts after the `CI` job, as after every other.
+`test/tasks/test_ci_badge.rb` fails when the `CI` job leaves out a job that
+checks or builds.

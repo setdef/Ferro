@@ -2,35 +2,26 @@
 # gem binds, on every Ruby release that still gets fixes, 4.1 being Outfit's
 # build (docs/contributors/design/setup.md, "The Ruby pins"). A run on
 # trunk checks each gem that what changed since the gem's own base can
-# affect, with its option sets and precompiled builds, as the pre-push
-# hook does from the commit a push replaces; a gem's base is the newest
-# commit on which a run checked it and passed, and a run that finds none
-# checks the gem in full. The scheduled run, and a pull request's, check
-# every gem (docs/contributors/design/gate.md, "What a trunk run
-# checks"). A run on trunk also builds the files of each gem whose
-# CHANGELOG calls for a release, with the version Cutter's version job
-# names, and Cutter's release job releases those gems once every other job
-# of the run passed, with no tag pushed (docs/contributors/design/repository.md,
-# "Versions and releases"). A run for a gem's release tag, which a person
-# pushes, as for a gem's 1.0.0, builds that gem's files, and the release job
-# releases them. A tag's run proves nothing again: the gate and option jobs
-# start on it and pass at once, each of their steps skipped and the job on a
-# Linux runner, which leaves the macOS and Windows runners to trunk's runs.
-# The precompiled job does the same when the tagged gem has no precompiled
-# build. They must start, since Cutter counts a skipped job as a failed one.
-# After a release, Cutter pushes its gems to RubyGems.org.
+# affect, with its option sets, as the pre-push hook does from the commit a
+# push replaces; a gem's base is the newest commit on which a run checked
+# it and passed, and a run that finds none checks the gem in full. Every
+# other run checks every gem (docs/contributors/design/gate.md, "What a
+# trunk run checks"). A run builds the release files of each gem that what
+# changed can affect, and of each gem it releases.
+#
+# Cutter releases the gems whose CHANGELOGs list something new
+# (https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/releases.md):
+# its prepare job makes the commit that every other job checks out, and its
+# release job, the last, tags that commit. docs/contributors/design/repository.md,
+# "Releasing through Cutter", says what is particular to Ferro.
 
 name: CI
 
 on:
   push:
-    branches: [trunk]
-    # A gem's release tags, such as ferro-url/v0.11.4. In GitHub's filter
-    # * matches no slash, and no gem's name has one.
-    tags: ["*/v*"]
+    branches: [trunk, "*/release/**"]
+    tags: ["*/v1.0.0"]
   pull_request:
-  # Cutter starts this workflow on the commit that records a release, since
-  # a push made with a run's token starts none.
   workflow_dispatch:
   # Once a day, every gem on trunk's tip, whatever changed: a change from
   # outside any commit, such as a runner image GitHub moves or a Ruby
@@ -44,59 +35,46 @@ on:
 permissions:
   contents: read
 
-# A release is tagged only on a commit whose run passed, so a trunk run
-# must finish. Every trunk push shares one group, and a run in progress is
-# never cancelled: GitHub keeps one run waiting behind it, the newest, and
-# cancels an older waiting run when a newer push arrives. Each finished
-# run verifies the newest commit it was given and every commit below it,
-# so runs queued commit by commit, faster than runners clear them, cannot
-# leave trunk unproven. The scheduled run has a group of its own, since a
-# push would otherwise cancel it while it waited, and a day with steady
-# pushes would check no gem in full. A tag's run releases it, so no push
-# may replace it: its group is its tag. A pull request's group is its
-# ref, and its older runs are cancelled.
+# A push to trunk waits for the run before it, and a newer push replaces one
+# that waits, so a run tests every commit pushed meanwhile (Cutter's
+# docs/reference/build-cop.md, "Testing several pushes in one run"). Any
+# other run has a group of its own, so nothing replaces it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || (github.event_name == 'pull_request' || github.ref_type == 'tag') && github.ref || 'trunk' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name != 'push' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
 
 jobs:
+  prepare:
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.0.0
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+
   # Linux and Windows run the whole gate on each Ruby, in parts. macOS
   # takes one job, the run's only macOS runner, which runs on one Ruby the
   # checks whose result can differ on macOS, and builds the arm64-darwin
   # precompiled gems (docs/contributors/design/gate.md, "The macOS job").
   #
-  # On a tag's run every gate step is skipped (env.CHECKS), and the job
-  # runs on the cheapest runner whatever its matrix says, unless it builds
-  # precompiled gems there are some to build, which only its own system's
-  # runner can. A step the precompiled build shares with the gate runs on a
-  # tag's run when it has gems to build (env.GEMS). The macOS job does the
-  # same on a run whose changes reach no check only macOS can show, which
-  # the choose_gems job tells (its macos output), so that such a run starts
-  # no Mac and waits in no queue for one: as Fledge's ci.yml runs a leg it
-  # plans nothing for (setdef/Fledge#307, requirement 17). The job must
-  # still start, since Cutter counts a skipped job as a failed one. It runs
-  # once the choose_gems job passed, whether or not Cutter's version job
-  # before it ran (the version job says why that takes an if).
+  # The macOS job takes a Linux runner, and skips its steps, in a run whose
+  # changes reach no check only macOS can show and that builds no
+  # precompiled gem, so that such a run starts no Mac and waits in no queue
+  # for one. The job starts all the same, since Cutter releases nothing from
+  # a run with a skipped job.
   gate:
     name: ${{ matrix.os == 'macos-latest' && format('{0}, Ruby {1}', matrix.os, matrix.ruby) || format('{0}, Ruby {1}, part {2}/{3}', matrix.os, matrix.ruby, matrix.part, matrix.parts) }}
-    needs: choose_gems
-    if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
-    runs-on: ${{ (github.ref_type == 'tag' || (matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true')) && (!matrix.precompiled || needs.choose_gems.outputs.gems == '') && 'ubuntu-latest' || matrix.os }}
+    needs: [prepare, choose_gems]
+    runs-on: ${{ matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true' && needs.choose_gems.outputs.precompiled == '' && 'ubuntu-latest' || matrix.os }}
     # The macOS job's room is its gate step's, and the precompiled build's
     # after it (docs/contributors/design/gate.md, "The precompiled builds").
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 180 || 60 }}
     env:
-      # Whether the job runs the gate's steps: not on a tag's run, and on
-      # the macOS job only when the run calls for a check only macOS can
-      # show.
-      CHECKS: ${{ github.ref_type != 'tag' && (matrix.os != 'macos-latest' || needs.choose_gems.outputs.macos == 'true') }}
-      # The gems whose precompiled gems this job builds, which the
-      # choose_gems job lists; none where the matrix has no platform to
-      # build for.
-      GEMS: ${{ matrix.precompiled && needs.choose_gems.outputs.gems || '' }}
-      # The run's release tags, such as ferro-url/v0.16.0, which the
-      # choose_gems job lists.
-      RELEASES: ${{ matrix.precompiled && needs.choose_gems.outputs.releases || '' }}
+      # Whether the job runs the gate's steps: the macOS job does only when
+      # the run calls for a check only macOS can show.
+      CHECKS: ${{ matrix.os != 'macos-latest' || needs.choose_gems.outputs.macos == 'true' }}
+      # The gems whose precompiled gems this job builds; none where the
+      # matrix has no platform to build for.
+      GEMS: ${{ matrix.precompiled && needs.choose_gems.outputs.precompiled || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -145,8 +123,7 @@ jobs:
           # which the arm64-darwin build runs on. It builds that platform's
           # precompiled gems after its checks, since a run holds one macOS
           # runner; every other platform builds in the precompiled job
-          # (docs/contributors/design/repository.md, "Precompiled gems"). On
-          # a tag's run it builds the tagged gem's.
+          # (docs/contributors/design/repository.md, "Precompiled gems").
           - os: macos-latest
             ruby: "4.1"
             part: 0
@@ -165,13 +142,12 @@ jobs:
         run: git config --global core.symlinks true
 
       # The whole history, since the gate diffs each gem's base with the
-      # commit checked, and the tags with it: test/tasks/test_changelog_links.rb
-      # reads `git tag` and fails where there are none.
+      # commit checked.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: (env.CHECKS == 'true' || env.GEMS != '')
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           fetch-depth: 0
-          fetch-tags: true
           persist-credentials: false
           # The patched crates' submodules, which the gems compile
           # (docs/contributors/design/repository.md, "A crate patched in vendor/").
@@ -535,14 +511,6 @@ jobs:
         if: env.GEMS != '' && runner.os == 'macOS'
         run: ruby tasks/precompiled_rubies.rb install
 
-      # A gem's own files name the release before the one the run makes
-      # until Cutter's version commit writes the new version into them, so
-      # each gem the run releases is built with the version its release
-      # tag names (tasks/version_files.rb).
-      - name: Write each released gem's version into its files
-        if: env.GEMS != '' && env.RELEASES != ''
-        run: for tag in $RELEASES; do ruby tasks/version_files.rb "$tag"; done
-
       # The gem's source gem, its extension compiled as RubyGems would
       # compile it, then installed from an empty GEM_HOME with no Rust on
       # PATH, and the gem's smoke script run (tasks/package_check.rb,
@@ -551,22 +519,18 @@ jobs:
       # (tasks/precompiled.rake), builds once.
       - name: Build, install, and load the precompiled gems
         if: env.GEMS != ''
+        timeout-minutes: 60
         run: |
           ruby -v
           set --
           for gem in $GEMS; do set -- "$@" "package:native:$gem" "package:deliver:$gem"; done
           bundle exec rake "$@"
 
-      - name: Keep the released gems' files
-        id: release_files
-        if: env.GEMS != '' && env.RELEASES != ''
-        run: .github/scripts/release-files.sh
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.GEMS != '' && steps.release_files.outputs.kept == 'true'
+        if: env.GEMS != ''
         with:
           name: precompiled-${{ matrix.precompiled }}
-          path: tmp/release/
+          path: pkg/ferro-*-${{ matrix.precompiled }}.gem
           if-no-files-found: error
 
   # Each option set a gem offers at install (docs/contributors/design/
@@ -590,15 +554,11 @@ jobs:
   # The macOS job of the gate checks macOS's sets, so that a run holds one
   # macOS runner (docs/contributors/design/gate.md, "The macOS job").
   # test/tasks/test_option_sets.rb fails when a system a set changes code on
-  # has no job. As the gate's does, a tag's run passes this job with
-  # every step skipped. The job runs once the choose_gems job passed,
-  # whether or not Cutter's version job before it ran (the version job says
-  # why that takes an if).
+  # has no job.
   options:
     name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
-    needs: choose_gems
-    if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
-    runs-on: ${{ github.ref_type == 'tag' && 'ubuntu-latest' || matrix.os }}
+    needs: [prepare, choose_gems]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -627,8 +587,8 @@ jobs:
       # (OptionSetCheck), and the sets chosen are those of the gems that
       # changed since their bases, so the checkout holds the whole history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.ref_type != 'tag'
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
           # The patched crates' submodules, which the gems compile
@@ -636,7 +596,6 @@ jobs:
           submodules: true
 
       - name: Read the toolchain pins
-        if: github.ref_type != 'tag'
         id: pins
         run: |
           rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
@@ -648,7 +607,6 @@ jobs:
       # On Windows, also the standard library of Rust's gnullvm target, as
       # the gate's job installs it.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        if: github.ref_type != 'tag'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
           targets: ${{ runner.os == 'Windows' && 'x86_64-pc-windows-gnullvm' || '' }}
@@ -656,14 +614,14 @@ jobs:
       # Ruby 4.0 on Linux, and its bundle, which bundler-cache installs
       # and caches. Windows' Ruby 4.0 comes from the steps further down.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag' && runner.os != 'Windows' && matrix.ruby == '4.0'
+        if: runner.os != 'Windows' && matrix.ruby == '4.0'
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
       # Ruby 4.1 and its bundle, as the gate's job installs them on Linux.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: github.ref_type != 'tag' && matrix.ruby == '4.1'
+        if: matrix.ruby == '4.1'
         with:
           version: 2026.10.11
           install_args: github:outfit-rb/builds
@@ -681,7 +639,7 @@ jobs:
       # it, with the MSYS2 that compiles gems and llvm-mingw, whose clang
       # links ferro-std and the gems that need it.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
@@ -693,21 +651,21 @@ jobs:
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
       - name: Give Windows' Ruby the rest of setup-ruby's environment
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         run: .github/scripts/windows-ruby-env.sh
       # SPDX-SnippetEnd
 
       - name: Read the exact Ruby
-        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
+        if: runner.os == 'Windows' || matrix.ruby == '4.1'
         id: exact
         run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
+        if: runner.os == 'Windows' || matrix.ruby == '4.1'
         with:
           path: vendor/bundle
           key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
       - name: Install the bundle
-        if: github.ref_type != 'tag' && (runner.os == 'Windows' || matrix.ruby == '4.1')
+        if: runner.os == 'Windows' || matrix.ruby == '4.1'
         run: |
           bundle config set --local path vendor/bundle
           bundle config set --local frozen true
@@ -719,7 +677,7 @@ jobs:
       # notifications on, and Xvfb and xdotool, with which the GTK tests open
       # a real dialog and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
       - name: Install GTK and an X display
-        if: github.ref_type != 'tag' && runner.os == 'Linux'
+        if: runner.os == 'Linux'
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
@@ -729,11 +687,11 @@ jobs:
       # As the gate's step of the same name does, for the Windows entry, with
       # the Python mise.toml pins for the libclang wheel.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         with:
           python-version: ${{ steps.pins.outputs.python }}
       - name: Point bindgen at Ruby's MSYS2 headers
-        if: github.ref_type != 'tag' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         run: |
           python -m pip install --quiet "libclang==$(ruby -r ./tasks/setup -e 'print Setup::LIBCLANG_VERSION')"
           ruby bin/clang-headers
@@ -743,7 +701,6 @@ jobs:
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
       # by name.
       - name: Check the option sets
-        if: github.ref_type != 'tag'
         timeout-minutes: 45
         env:
           A: --verbose
@@ -756,51 +713,22 @@ jobs:
             bundle exec rake "gate:option_sets[$BASES,$PART]"
           fi
 
-  # The version each gem would release as, which Cutter's release job
-  # checks this run built the gem's files with before it releases a
-  # commit with no tag pushed (Cutter's docs/reference/version.md). The
-  # job reads the packages of .config/cutter.yml, as the release job does,
-  # at the same commit of Cutter. Cutter stops with an error in the scheduled
-  # run and does nothing in a pull request's, so both skip the job. GitHub
-  # skips a job when any job before it, not only one it needs, was skipped,
-  # unless its if calls a status function such as !cancelled()
-  # (actions/runner#491), so each job after this one says in its if which
-  # jobs it waits for.
-  version:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    uses: setdef/Cutter/.github/workflows/version.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
-    permissions:
-      contents: read
-
-  # What the run checks (docs/contributors/design/gate.md, "What a trunk
-  # run checks"). A run on trunk, for a push or for Cutter's dispatch,
-  # finds each gem's base: the newest commit it builds on whose run
-  # checked the gem and passed, which that run's package job recorded in
-  # an artifact whose name says which gems it checked. It reads the repository's
-  # newest 100 artifacts, one request, and a gem whose record is older
-  # than those gets every check, as it does when the request fails. Any
-  # other run checks every gem. The outputs: bases, for the gate's rake
-  # task; checked, the gems every check runs for, and record, their
-  # bitmap, for the name of the record the package job keeps; tested, the gems whose tests run, for the Wayland pass;
-  # macos, whether the run calls for a check only macOS can show, which
-  # chooses the macOS job's runner; releases, the run's release tags; and
-  # gems, those whose precompiled gems the run builds.
-  #
-  # A tag's run releases its tag, and a run on trunk each gem the version
-  # job's versions output names a version for, by its tag prefix, v, and
-  # that version (ferro-url/ and 0.16.0 make ferro-url/v0.16.0). Which
-  # gems have a precompiled build is this job's list alone: on a trunk
-  # run, the ones of them the run builds or releases, and on a tag's run
-  # the tagged gem if it has one (ferro-url/v0.11.4 names url). The list
-  # puts each gem after the gems it needs (FerroGem#needs), whose
-  # precompiled gems its build installs, so a run that lists both builds
-  # those first and once. The precompiled job reads the list to build, and to take a Linux runner on
-  # a tag's run whose gem has none, since a job's runner is fixed before
-  # any of its steps run.
+  # What the run checks and builds (docs/contributors/design/gate.md, "What
+  # a trunk run checks"). A run on trunk for a push or a dispatch finds each
+  # gem's base: the newest commit it builds on whose run checked the gem and
+  # passed, which that run's package job recorded in an artifact whose name
+  # says which gems it checked. It reads the repository's newest 300
+  # artifacts, and a gem whose record is older than those gets every check,
+  # as it does when a request fails. Any other run checks every gem. The
+  # outputs: bases, for the gate's rake task; checked, the gems every check
+  # runs for, and record, their bitmap, for the name of the record the
+  # package job keeps; tested, the gems whose tests run, for the Wayland
+  # pass; macos, whether the run calls for a check only macOS can show, which
+  # chooses the macOS job's runner; gems, those whose release files the run
+  # builds; and precompiled, those of them that have precompiled gems.
   choose_gems:
     name: Choose the gems
-    needs: version
-    if: ${{ !cancelled() }}
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -808,7 +736,7 @@ jobs:
       actions: read
     outputs:
       gems: ${{ steps.choose.outputs.gems }}
-      releases: ${{ steps.choose.outputs.releases }}
+      precompiled: ${{ steps.choose.outputs.precompiled }}
       bases: ${{ steps.select.outputs.bases }}
       checked: ${{ steps.select.outputs.checked }}
       record: ${{ steps.select.outputs.record }}
@@ -816,80 +744,71 @@ jobs:
       macos: ${{ steps.select.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.ref_type != 'tag'
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
 
       # tasks/checked_runs.rb reads Ruby's standard library alone, so there
       # is no bundle to install.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        if: github.ref_type != 'tag'
         with:
           ruby-version: "4.0"
 
       - name: Find each gem's base
         id: select
-        if: github.ref_type != 'tag'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           ON_TRUNK: ${{ github.ref == 'refs/heads/trunk' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
         run: |
-          listing="$RUNNER_TEMP/artifacts.json"
-          echo '{}' > "$listing"
-          if [ "$ON_TRUNK" = true ] && ! gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" > "$listing"; then
-            echo "::warning::GitHub did not list the artifacts, so this run checks every gem"
-            echo '{}' > "$listing"
+          listings=()
+          if [ "$ON_TRUNK" = true ]; then
+            for page in 1 2 3; do
+              if ! gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100&page=$page" > "$RUNNER_TEMP/$page.json"; then
+                echo "::warning::GitHub did not list every artifact, so this run may check more gems than it has to"
+                break
+              fi
+              listings+=("$RUNNER_TEMP/$page.json")
+            done
           fi
-          ruby tasks/checked_runs.rb "$listing" | tee -a "$GITHUB_OUTPUT"
+          ruby tasks/checked_runs.rb "${listings[@]}" | tee -a "$GITHUB_OUTPUT"
 
+      # A run builds the release files of each gem that what changed can
+      # affect, and of each gem it releases, which prepare lists by its tag
+      # prefix, such as ferro-url/. This list of the gems with precompiled
+      # gems puts each after the gems it needs (FerroGem#needs), whose
+      # precompiled gems its build installs.
       - id: choose
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
           BUILT: ${{ steps.select.outputs.built }}
-          VERSIONS: ${{ needs.version.outputs.versions }}
+          VERSIONS: ${{ needs.prepare.outputs.versions }}
         run: |
-          if [ "$REF_TYPE" = tag ]; then
-            releases=$REF_NAME
-          else
-            releases=$(ruby -e 'require "json"; puts JSON.parse(ARGV[0]).map { |prefix, version| "#{prefix}v#{version}" }.join(" ")' "${VERSIONS:-"{}"}")
-          fi
-          released=
-          for tag in $releases; do
-            gem="${tag%%/v*}"
-            released="$released ${gem#ferro-}"
-          done
+          released=$(ruby -e 'require "json"; puts JSON.parse(ENV.fetch("VERSIONS")).keys.map { |prefix| prefix[%r{\Aferro-(.+)/\z}, 1] }.join(" ")')
           gems=
+          for folder in gems/*; do
+            gem=${folder#gems/}
+            case " $BUILT $released " in *" $gem "*) gems="${gems:+$gems }$gem" ;; esac
+          done
+          precompiled=
           for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc memchr regex smallvec litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs; do
-            case " $BUILT $released " in
-              *" $gem "*) gems="${gems:+$gems }$gem" ;;
-            esac
+            case " $gems " in *" $gem "*) precompiled="${precompiled:+$precompiled }$gem" ;; esac
           done
           echo "gems=$gems" >> "$GITHUB_OUTPUT"
-          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+          echo "precompiled=$precompiled" >> "$GITHUB_OUTPUT"
 
   # The precompiled gems of each gem the choose_gems job lists, one per
   # platform, each built on its own platform, run by the Ruby mise.toml pins,
   # with an extension compiled by each Ruby tasks/precompiled_rubies.yml
   # lists for the platform, and installed with no Rust on PATH and loaded on
-  # each of those Rubies
-  # (docs/contributors/design/repository.md, "Precompiled gems"). A run for
-  # trunk builds each listed gem whose build what changed since the gem's
-  # base can affect, and the scheduled run every listed gem, so a release
-  # meets few faults a run before it could have shown; a run for a release
-  # tag builds the tagged gem alone, with
-  # the tag's version, and keeps its gems for the release, and builds
-  # nothing for a gem with no precompiled build, on a Linux runner whatever
-  # its matrix names, so a release of several such gems holds no macOS or
-  # Windows slot. The job runs in every run, since Cutter counts a skipped
-  # job as a failed one.
+  # each of those Rubies (docs/contributors/design/repository.md,
+  # "Precompiled gems"). With no gem to build, the job takes a Linux runner
+  # and skips its steps: Cutter releases nothing from a run with a skipped
+  # job.
   precompiled:
     name: Precompiled gems, ${{ matrix.platform }}
-    needs: choose_gems
-    if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
-    runs-on: ${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}
+    needs: [prepare, choose_gems]
+    runs-on: ${{ needs.choose_gems.outputs.precompiled == '' && 'ubuntu-latest' || matrix.runner }}
     # Room for every gem the choose_gems job lists on a runner 1.7 times
     # slower than usual (docs/contributors/design/gate.md, "The precompiled
     # builds"); a build on Windows takes about twice as long as on Linux.
@@ -925,26 +844,19 @@ jobs:
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
             cargo_cache: true
+    env:
+      GEMS: ${{ needs.choose_gems.outputs.precompiled }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
           # The patched crates' submodules, which the gems compile
           # (docs/contributors/design/repository.md, "A crate patched in vendor/").
           submodules: true
-
-      # The gems and the release tags the choose_gems job listed, in the
-      # shell's variables.
-      - name: Set the build's variables
-        env:
-          GEMS_LISTED: ${{ needs.choose_gems.outputs.gems }}
-          RELEASES_LISTED: ${{ needs.choose_gems.outputs.releases }}
-        run: |
-          echo "GEMS=$GEMS_LISTED" >> "$GITHUB_ENV"
-          echo "RELEASES=$RELEASES_LISTED" >> "$GITHUB_ENV"
 
       # Where the build keeps Cargo's output, which every gem it builds
       # shares, and the folder the cache below holds where the matrix marks
@@ -1133,14 +1045,6 @@ jobs:
           install_args: github:outfit-rb/builds rust
           cache: false
 
-      # A gem's own files name the release before the one the run makes
-      # until Cutter's version commit writes the new version into them, so
-      # each gem the run releases is built with the version its release
-      # tag names (tasks/version_files.rb).
-      - name: Write each released gem's version into its files
-        if: env.GEMS != '' && env.RELEASES != ''
-        run: for tag in $RELEASES; do ruby tasks/version_files.rb "$tag"; done
-
       # The gem's source gem, its extension compiled as RubyGems would
       # compile it, then installed from an empty GEM_HOME with no Rust on
       # PATH, and the gem's smoke script run (tasks/package_check.rb,
@@ -1149,6 +1053,7 @@ jobs:
       # (tasks/precompiled.rake), builds once.
       - name: Build, install, and load the gems
         if: env.GEMS != '' && runner.os != 'Linux'
+        timeout-minutes: 100
         run: |
           ruby -v
           set --
@@ -1159,91 +1064,69 @@ jobs:
       # glibc symbol past 2.28.
       - name: Build, install, and load the gems in manylinux_2_28
         if: env.GEMS != '' && matrix.script == 'manylinux-gem.sh'
+        timeout-minutes: 50
         env:
           IMAGE: ${{ matrix.image }}
         run: .github/scripts/manylinux-gem.sh "$IMAGE" "$GEMS"
 
-      - name: Keep the released gems' files
-        id: release_files
-        if: env.GEMS != '' && env.RELEASES != ''
-        run: .github/scripts/release-files.sh
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.release_files.outputs.kept == 'true'
+        if: env.GEMS != ''
         with:
           name: precompiled-${{ matrix.platform }}
-          path: tmp/release/
+          path: pkg/ferro-*-${{ matrix.platform }}.gem
           if-no-files-found: error
 
-  # The files a release publishes, in the one artifact the release job
-  # names: the source gem of each gem the run releases, built with the
-  # version its release tag names, and the precompiled gems the gate and
-  # precompiled jobs kept for it, in a folder named by the gem's tag
-  # prefix, such as ferro-url/ (.github/scripts/release-files.sh says
-  # why). Cutter writes their SHA256SUMS. The job also builds the source
-  # gem of each gem the run checks, for no release. It starts only once
-  # every gate, options, and precompiled job passed, so a run on trunk
+  # The release files of each gem the choose_gems job lists, its source gem
+  # and its precompiled gems, in the one artifact the release job reads, in a
+  # folder named by its tag prefix, such as ferro-url/. The job starts only
+  # once every gate, options, and precompiled job passed, so a run on trunk
   # records here, last, the gems it checked, for later runs to find each
-  # gem's base by
-  # (docs/contributors/design/gate.md, "What a trunk run checks").
+  # gem's base by (docs/contributors/design/gate.md, "What a trunk run
+  # checks").
   package:
     name: Release files
-    needs: [choose_gems, gate, options, precompiled]
-    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.options.result == 'success' && needs.precompiled.result == 'success' }}
+    needs: [prepare, choose_gems, gate, options, precompiled]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      GEMS: ${{ needs.choose_gems.outputs.gems }}
       CHECKED: ${{ needs.choose_gems.outputs.checked }}
       RECORD: ${{ needs.choose_gems.outputs.record }}
-      RELEASES: ${{ needs.choose_gems.outputs.releases }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
           # The patched crates' submodules, which the gems compile
           # (docs/contributors/design/repository.md, "A crate patched in vendor/").
           submodules: true
 
-      # gem build needs no bundle, and the version files and
-      # vendor/patched_crates.rb, which writes the patched crates each gem
-      # packages, only Ruby's standard library.
+      # gem build needs no bundle, and vendor/patched_crates.rb, which writes
+      # the patched crates each gem packages, only Ruby's standard library.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: "4.0"
 
-      - name: Build the source gems
-        run: |
-          released=
-          for tag in $RELEASES; do
-            ruby tasks/version_files.rb "$tag"
-            gem="${tag%%/v*}"
-            released="$released ${gem#ferro-}"
-          done
-          built=
-          for gem in $released $CHECKED; do
-            case " $built " in *" $gem "*) continue ;; esac
-            built="$built $gem"
-            case " $released " in
-              *" $gem "*) folder="release/ferro-$gem" ;;
-              *) folder="tmp/checked" ;;
-            esac
-            mkdir -p "$folder"
-            ruby vendor/patched_crates.rb "gems/$gem"
-            (cd "gems/$gem" && gem build "ferro-$gem.gemspec")
-            mv gems/"$gem"/ferro-"$gem"-*.gem "$folder/"
-          done
-
-      # Each precompiled gem keeps the name RubyGems gives it, with its
-      # version and platform, in its gem's folder.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: env.RELEASES != ''
         with:
           pattern: precompiled-*
           merge-multiple: true
-          path: release
+          path: pkg
+
+      - name: Lay out each gem's files
+        run: |
+          for gem in $GEMS; do
+            name="ferro-$gem"
+            mkdir -p "release/$name"
+            ruby vendor/patched_crates.rb "gems/$gem"
+            (cd "gems/$gem" && gem build "$name.gemspec")
+            for file in "gems/$gem/$name"-*.gem "pkg/$name"-*.gem; do
+              if [ -f "$file" ]; then mv "$file" "release/$name/"; fi
+            done
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.RELEASES != ''
+        if: env.GEMS != ''
         with:
           name: release
           path: release/
@@ -1252,8 +1135,10 @@ jobs:
       # The record a later run finds each gem's base by: its name holds a
       # bitmap of the gems this run checked in full (tasks/checked_runs.rb
       # writes and reads it), and
-      # GitHub's listing gives the commit and branch of its run. Only a run
-      # on trunk keeps one, never a pull request's or a tag's. A daily run
+      # GitHub's listing gives the commit and branch of its run. That commit
+      # is the one pushed, and the commit checked builds on it, so a later
+      # run's diff from it misses nothing. Only a run on trunk keeps one,
+      # never a pull request's. A daily run
       # renews every gem's record, so the records need not outlast a few
       # days; 30 leaves room for a schedule that stops.
       - name: Write the record of the gems this run checked
@@ -1269,33 +1154,32 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Cutter releases each gem whose CHANGELOG calls for a release when a run
-  # on trunk passes: it checks that every other job of the run passed and
-  # that the version job named the version the run built the gem's files
-  # with, tags the commit, publishes the gem's folder of the release
-  # artifact as a GitHub Release, and records the release on trunk, where it
-  # dates the CHANGELOG's entries. When a gem's version files state a lower
-  # version, Cutter writes it into them in a commit of its own and releases
-  # nothing, and the run of that commit releases it. A push to trunk that
-  # reverts a change before its run has made the tag holds that change's
-  # release (Cutter's docs/how-to/stop-a-release.md). The run summary says
-  # which version each gem releases as, or why it releases nothing. A run
-  # for a tag a person pushes releases that tag instead, when its version
-  # is the one the gem's CHANGELOG at the tagged commit calls for, and
-  # Cutter never calls for 1.0.0. Cutter's settings, with each gem's
-  # version files, are in .config/cutter.yml
-  # (docs/contributors/design/repository.md, "Versions and releases"). A tag
-  # that a check stops files an issue and the run passes, so the job's
-  # published output says whether a release went out. One job names every
-  # gem, since Cutter counts each other job of the run, a second release job
-  # too. The job runs unless the run was cancelled, since GitHub skips a job
-  # that needs a failed one, and then Cutter files no issue for a tag that
-  # never released. Cutter stops with an error in the scheduled run and does
-  # nothing in a pull request's (its lib/cutter/trigger.rb), so both skip it.
+  # The outcome of the jobs that check and build, in one check run, the one
+  # the README's badge reads. It fails only when one of them failed, and not
+  # when GitHub canceled one, so that a run whose jobs were canceled stays a
+  # canceled run and not a failed one (docs/contributors/design/gate.md,
+  # "The README's CI badge").
+  ci:
+    name: CI
+    needs: [prepare, choose_gems, gate, options, precompiled, package]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job before this one failed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          if grep -Eq '"result": *"failure"' <<< "$NEEDS"; then
+            echo "::error::a job of this run failed"
+            exit 1
+          fi
+
   release:
-    needs: [version, gate, options, choose_gems, precompiled, package]
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
+    needs: [prepare, choose_gems, gate, options, precompiled, package, ci]
+    if: ${{ !cancelled() }}
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.0.0
     permissions:
       contents: write
       actions: write
@@ -1303,47 +1187,18 @@ jobs:
     with:
       artifact: release
 
-  # Cutter pushes the gem files of each release the run published, at any
-  # version, to RubyGems.org with trusted publishing, so no RubyGems.org key
-  # is stored (Cutter's docs/how-to/push-gems.md). RubyGems.org gives this
-  # job a key only for a gem that the maintainer has set up there with
-  # cutter connect rubygems. For any other gem the job files an issue and
-  # passes. The job runs in the repository's rubygems environment
-  # (docs/contributors/design/repository.md, "Publishing to RubyGems.org").
-  # !cancelled() keeps GitHub from skipping it below a skipped or failed job,
-  # so the release job's published output alone decides.
+  # The rubygems environment is the maintainer's to set up, with cutter
+  # connect rubygems (docs/contributors/design/repository.md, "Publishing to
+  # RubyGems.org").
   rubygems:
     needs: release
-    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@c41af2bd8b5912cf8029a16388043864e177ecee # v2.8.0
+    if: needs.release.outputs.published == 'true'
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v3.0.0
     permissions:
       contents: read
       id-token: write
       issues: write
     with:
       releases: ${{ needs.release.outputs.releases }}
+      artifact: release
       environment: rubygems
-
-  # The run's outcome in one check run, the one the README's badge reads
-  # (docs/contributors/design/gate.md, "The README's CI badge"): it fails
-  # when any other job failed or was canceled, as a job that runs past its
-  # timeout-minutes is, and passes when each passed or was skipped by its
-  # own condition. It needs release, so Cutter's check of the run's other
-  # jobs leaves it out (Cutter's docs/reference/release.md, "Calling it"),
-  # and it runs unless someone canceled the run, as release does.
-  ci:
-    name: CI
-    needs: [gate, options, version, choose_gems, precompiled, package, release, rubygems]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Pass only when every other job passed or was skipped
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          echo "$NEEDS"
-          if grep -Eq '"result": *"(failure|cancelled)"' <<< "$NEEDS"; then
-            echo "::error::a job of this run failed or was canceled"
-            exit 1
-          fi

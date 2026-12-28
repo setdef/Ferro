@@ -94,9 +94,9 @@ class Impact
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
   # skills, Cutter's settings, which only Cutter's jobs in CI read besides,
-  # the tooling's tests, which only test:tooling runs, and the crate watch,
-  # which GitHub runs apart from CI. TestGateAffected holds the last two to
-  # that.
+  # the tooling's tests, which only test:tooling runs, and the crate watch
+  # and the build cop, which GitHub runs apart from CI. TestGateAffected
+  # holds the tests and those workflows to that.
   REPOSITORY_ONLY = [
     %r{\Adocs/},
     %r{\A\.agents/},
@@ -106,7 +106,7 @@ class Impact
     # Only Ruby files: any other file there runs every check.
     %r{\Atest/.*\.rb\z},
     # ci.yml is not here: CI_JOBS says what each of its jobs reaches.
-    %r{\A\.github/workflows/crate-watch\.yml\z},
+    %r{\A\.github/workflows/(?:build-cop|crate-watch)\.yml\z},
   ].freeze
 
   # The files of a gem, relative to its folder, that only the gem's own
@@ -139,7 +139,6 @@ class Impact
   TASK_FILES = {
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/cargo_metadata.rb" => %w[test],
-    "tasks/changelog.rb" => [],
     "tasks/checked_runs.rb" => [],
     "tasks/class_lookups.rb" => %w[test],
     "tasks/codes.rake" => [],
@@ -157,7 +156,6 @@ class Impact
     "tasks/fixture_builds.rb" => %w[test],
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gate_part.rb" => [],
-    "tasks/gem_version.rb" => [],
     "tasks/hook_checks.rb" => [],
     "tasks/impact.rb" => %w[rubocop rdoc:check],
     "tasks/keyboard_types_codes.rb" => [],
@@ -177,8 +175,6 @@ class Impact
     "tasks/precompiled_rubies.rb" => [],
     "tasks/rbs.rake" => %w[steep lint:rbs],
     "tasks/rbs_parity.rb" => %w[steep lint:rbs],
-    "tasks/release.rb" => [],
-    "tasks/releases.rake" => [],
     "tasks/ruby_objects_on_heap.rb" => %w[test lint:rust package:check],
     "tasks/rust.rake" => %w[test lint:rust package:check],
     "tasks/steep_output.rb" => %w[steep lint:rbs],
@@ -188,7 +184,6 @@ class Impact
     "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
-    "tasks/version_files.rb" => [],
     "tasks/windows_imports.rb" => [],
   }.freeze
 
@@ -238,8 +233,8 @@ class Impact
   # which runs them needs, with the CI work a change to each reaches beyond
   # the checks every push runs: every gem's option sets (+option_sets+) or
   # precompiled builds (+precompiled+). The gate job runs the checks;
-  # choose_gems chooses what every job checks; and Cutter's version job
-  # names the versions the gate job's macOS build writes. So a change to
+  # choose_gems chooses what every job checks; and prepare gives the commit
+  # they check. So a change to
   # any job not listed here, or to ci.yml outside its jobs, runs every
   # check in CI (#ci_reason). TestGateAffected holds each listed job to
   # that.

@@ -1,13 +1,11 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require_relative "../../tasks/changelog"
 require "fileutils"
 require "open3"
 require "tmpdir"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/package_check"
-require_relative "../../tasks/gem_version"
 
 # Tests what the root tasks read from a FerroGem: where its version lives,
 # whatever its name, and which signature files belong to other platforms.
@@ -270,47 +268,6 @@ class TestFerroGems < Minitest::Test
     assert_includes steepfile, "FERRO_GEMS.each"
     assert_includes steepfile, "ferro_gem.with_needed.each"
     assert_includes steepfile, "library(*ferro_gem.sig_libraries)"
-  end
-
-  # The version file sits beside the extension, whatever the gem's name.
-  def test_the_version_file_sits_beside_the_extension
-    assert_equal "lib/ferro/notify_rust/version.rb", gem(name: "ferro-other").version_file
-  end
-
-  def test_the_written_version_is_the_string_version_rb_holds
-    Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "gems/notify_rust/lib/ferro/notify_rust"))
-      File.write(File.join(root, "gems/notify_rust/lib/ferro/notify_rust/version.rb"), %(VERSION = "1.0.0-beta.1"\n))
-
-      assert_equal "1.0.0-beta.1", Dir.chdir(root) { gem.written_version }
-    end
-  end
-
-  def test_every_registered_gem_has_a_written_version_that_parses
-    Dir.chdir(ROOT) do
-      FERRO_GEMS.each { |ferro_gem| refute_nil GemVersion.parse(ferro_gem.written_version) }
-    end
-  end
-
-  def test_every_registered_gem_has_its_version_file
-    FERRO_GEMS.each do |ferro_gem|
-      path = File.join(ROOT, ferro_gem.dir, ferro_gem.version_file)
-
-      assert_path_exists path
-      assert_includes File.read(path), %(VERSION = "#{ferro_gem.spec.version}")
-    end
-  end
-
-  # Cutter moves the Unreleased link at the bottom of the gem's
-  # CHANGELOG.md when it records a release (tasks/changelog.rb), so a gem
-  # without one cannot be released; ferro-global_hotkey's first release found
-  # that out.
-  def test_every_registered_gem_has_an_unreleased_link_to_move
-    FERRO_GEMS.each do |ferro_gem|
-      content = File.read(File.join(ROOT, ferro_gem.dir, ferro_gem.changelog))
-
-      assert_match Changelog::UNRELEASED_LINK, content, "#{ferro_gem.name} has no [Unreleased]: link"
-    end
   end
 
   def test_a_signature_file_two_platforms_share_is_foreign_only_to_the_third

@@ -133,13 +133,10 @@ copies, so Clippy checks a library crate in the gem that owns it.
 
 The dependent's README installs both gems from the dependent's own
 release tag, since a tag's tree holds the dependency at the version the
-release was made with, and Cutter writes only a gem's own tag into the
-lines that hold it ("Releasing through Cutter"). A line that named the
-dependency's own tag would stay where it was as the dependency releases,
-and could install a ferro-url that the dependent's lock of url doesn't
-match, or a ferro-std other than the one ferro-rb_sys requires. Cutter's
-settings declare each such line under the dependent's package, and a
-test fails when two tags appear in the README.
+release was made with. A line with the dependency's own tag could install
+a ferro-url that the dependent's lock of url doesn't match, or a ferro-std
+other than the one ferro-rb_sys requires, so a test fails when two tags
+appear in the README.
 
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem's code checks the gems that need it, the needed
@@ -327,19 +324,16 @@ and ARM64's the one mise installs. So the image is no input, and a key
 that held it would leave a second copy of the cache behind each time
 GitHub updates the image. There is no
 fallback key, since the nearest cache would hold the output of other
-dependencies. A tag's run asks for the same key as
-the trunk run of its commit, so it builds from that cache. A platform
-with no cache
-compiles every dependency in every run.
+dependencies. A platform with no cache compiles every dependency in every
+run.
 
 A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
 nothing else declares it, since every gem's `FerroGem` already holds what
 the build reads. The gate, `bundle exec rake`, builds none, so CI's run
-on `trunk` builds each gem's that what changed can affect, and the
-scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
-checks"). A fault only a precompiled build shows then turns `trunk` red
-and holds back the release of that run, where a release made from a pushed
-tag would stop at the tag and use its version up.
+on `trunk` builds those of each gem that what changed can affect, and of
+each gem it releases, and the scheduled run every gem's
+([`gate.md`](gate.md), "What a trunk run checks"). A fault only a
+precompiled build shows then turns `trunk` red before the release.
 
 A gem that needs another (`FerroGem#needs`), as ferro-rb_sys needs
 ferro-std, requires it at its exact version ("A gem that depends on
@@ -401,139 +395,57 @@ plain `v0.11.4` tags would collide between gems.
 
 ### Releasing through Cutter
 
-Releases are held until Cutter can release Ferro's waiting gems within
-GitHub's request limit
-([setdef/Cutter#315](https://github.com/setdef/Cutter/issues/315)).
-`.config/cutter.yml` has `release-without-tag: false`, so no run on
-`trunk` tags or publishes a release, though a run still writes a version
-commit, described below (Cutter's `docs/how-to/stop-a-release.md`, and
-`docs/reference/release.md`, "Stopping a release"). A tag that someone
-pushes still releases. To lift the hold, take that line out of
-`.config/cutter.yml` and this paragraph out of this document in one
-commit. The run of that commit, or of a later one, releases what waits
-when it passes. The rest of this section describes releases with no hold.
+[Cutter](https://github.com/setdef/Cutter) releases the gems and keeps
+`trunk` green. Its documentation says how:
 
-[Cutter](https://github.com/setdef/Cutter) releases each gem whose
-CHANGELOG lists something new when a run on `trunk` passes, from the
-files that run built and tested, and nobody pushes a tag. The release job
-tags the commit, publishes the gem's folder of the release artifact as a
-GitHub Release, and records the release in a commit that dates the
-CHANGELOG. A run that left the gem out passed for it too, as of the gem's
-base ([`gate.md`](gate.md), "Releasing a gem a run left out"), so it
-releases the gem all the same. Cutter takes the version from the gem's
-CHANGELOG by its markers alone, so judging that an entry breaks something
-is the writer's job, when the entry is written. A change that is not
-ready to release lands with no CHANGELOG entry, or behind a flag that is
-off, since Cutter releases every commit whose run passes and whose
-CHANGELOG lists something new. A commit that has landed and must not ship
-is stopped by a revert pushed before its run makes the tag (Cutter's
-`docs/how-to/stop-a-release.md`). A check that
-holds a release back, such as a failed job, leaves its entries under
-Unreleased for the next passing run, and makes no tag, so no version is
-used up.
+- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/releases.md),
+  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/versions.md)
+- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/release-packages.md)
+- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/stop-a-release.md),
+  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/release-1.0.md)
+- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/build-cop.md)
 
-Cutter never picks 1.0.0. From a `0.X.Y` release, a breaking entry gives
-`0.(X+1).0` and any other entry `0.X.(Y+1)` (Cutter's
-`docs/explanation/versions.md`), so no run on `trunk` releases a gem as
-1.0.0. A gem's 1.0.0 is a tag that someone pushes, which Cutter releases
-when its run passes. Cutter does not check who pushed a tag
-(`docs/reference/release.md`, "What a run does"); a GitHub tag ruleset
-that targets a gem's 1.0.0 tag is what limits that push
-(`docs/how-to/release-packages.md`, "Keep each package's 1.0.0 a
-person's").
+The rest of this section is what is particular to Ferro.
 
-A tag's tree states the version it is tagged as, on every line that
-states the gem's version: in `version.rb`, the crate's `Cargo.toml`, the
-gem's entries in its `Cargo.lock` and in the root `Gemfile.lock`, each
-line of the README that holds the release's tag or gem file, and, where
-another gem requires it at its exact version, that gem's `needs.yml` and
-the requirement in that gem's entry in `Gemfile.lock`.
-Bundler installs a gem from its tag as a git source, the way each
-README's install line shows, and the gem it installs reports the version
-its `version.rb` states
-([#290](https://github.com/setdef/Ferro/issues/290)). So
-`.config/cutter.yml` lists each of those lines, and when a passing run
-on `trunk` would release a version that a gem's lines don't state,
-Cutter writes it into them in a separate commit, such as `chore: write
-ferro-url/v0.16.0 into the version files`, and releases nothing from
-that run. It starts a run on that commit itself, since a push made with
-a run's token starts none, and that run releases the version: a release
-waits for one more `trunk` run, the version commit's. From the version
-commit until the release, the install line of `trunk`'s README holds a
-tag that doesn't exist yet. The record commit only dates the CHANGELOG: a
-command that raised the files after the release would write the released
-version over a higher one that a later version commit wrote.
+Each README installs its gem from the gem's release tag, as a git source or
+as a gem file of the release, so the version numbers in those lines move
+with each release ([#290](https://github.com/setdef/Ferro/issues/290)).
+`.config/cutter.yml` has an entry for each shape of such a line, and one
+for the `needs.yml` files. A README line of another shape needs an entry
+too, or it keeps the last release's number. `cutter lint --places` lists
+the lines that the next release changes.
 
-A run for a tag that someone pushes, such as a gem's 1.0.0, does only the
-work the release needs: Cutter's version job, the tagged gem's
-precompiled build, `package`, and `release`. The gate and the option sets
-start on it, since Cutter counts a skipped job as a failed one, and pass
-at once with each step skipped, on a Linux runner whatever their matrix
-names, which leaves the macOS and Windows runners to `trunk`'s runs. The
-precompiled job does the same
-for a gem with no precompiled build. A job's runner is fixed before its
-steps run, so a job before it, `choose_gems`, works out the gems to
-build, and the precompiled job takes a Linux runner for each platform
-when the list is empty. Cutter checks that the tagged commit is on
-`trunk`, and that the other jobs of the tag's run passed, which these
-jobs do whatever the commit holds (`docs/reference/release.md`, "What a
-run does", steps 3 and 4). So a tag on a commit whose run on `trunk` has
-not passed releases that commit unproven.
+A run builds the files of each gem it releases, and of each gem that what
+changed can affect. The `choose_gems` job takes the first from the
+`versions` output of Cutter's `prepare` job, and works out the second. The
+`package` job puts each gem's files in a folder of the release's artifact
+named by the gem's tag prefix, such as `ferro-url/`. Building every gem's
+files in every run lost: it would hold a macOS runner and four others in a
+run that changes one gem, or none
+([#324](https://github.com/setdef/Ferro/issues/324)).
 
-A run on `trunk` builds the files of each gem whose CHANGELOG calls for a
-release, with the version Cutter's version job names, so that the release
-publishes what that run built and tested. The run puts each gem's files
-in a folder of the release artifact named by its tag prefix, and a tag's
-run does the same, since Cutter publishes each gem's folder in that gem's
-release when one run on `trunk` releases several. The version job's
-`versions` output, a JSON object from tag prefix to version, is what
-`choose_gems` turns into those releases. Cutter's version job, like its
-release job, stops with an error in the scheduled run and does nothing in
-a pull request's, so both runs skip it, and the jobs after it say in their
-conditions which jobs they wait for: GitHub skips a job below a skipped
-one, not only a job that needs it, unless its condition calls a status
-function.
+A fixture's crate states version 0.0.0. Cutter finds the manifests in a
+gem's folder that state the gem's last version, so a fixture that stated
+the same one would move with the gem.
+
+A gem that isn't ready to release has an empty Unreleased section, as
+ferro-tao has until its parts make a release a user can build on.
 
 ### Publishing to RubyGems.org
 
 Every gem goes to RubyGems.org, at every version, since a gem that
 requires others at exact versions ([ADR 008](../adr/008.md)) installs from
-there only when RubyGems.org has each of them.
+there only when RubyGems.org has each of them. So a version that is missing
+there, such as one released before its gem was set up, keeps each release
+that requires it from installing.
+[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/push-gems.md)
+says how to set a gem up, and how to push a version by hand.
 
-Only the run that made a release pushes it. A release made before its gem
-was set up stays off RubyGems.org until someone pushes it, and so does a
-release whose push failed and whose `rubygems` job nobody ran again. A
-release of another gem that requires that version can't be installed from
-there until then.
-
-The `rubygems` job runs in the repository's GitHub environment
-`rubygems`, to limit which runs may push. For a gem's trusted publisher,
-RubyGems.org matches this repository and Cutter's `rubygems.yml`, not the
-branch or tag. With no environment, any workflow here that calls
-`rubygems.yml` could push the gem, from any branch or tag (Cutter's
-`docs/explanation/security.md`, "RubyGems.org"). The environment and its
-rules are repository settings, which no file here holds. GitHub lets a run
-use the environment only when the run is for one of these:
-
-- `trunk`, whose runs release the gems;
-- `**/release/*`, a release branch, such as `ferro-url/release/1.0`;
-- `**/v[0-9]*`, a version tag, such as `ferro-url/v1.0.0`.
-
-GitHub matches each pattern by Ruby's `File.fnmatch` against the branch or
-tag, and `*` stops at a `/`, so `**/` is there to match the gem's name at
-the start. The environment has no required reviewer and no wait timer,
-since either one would hold every run of the job.
-
-RubyGems.org refuses a job outside the environment only when the gem's
-trusted publisher has the environment's name. `cutter connect rubygems`
-adds a publisher with the `environment` input of the job in the clone you
-run it in. While a gem also has a publisher with no environment,
-RubyGems.org takes a job outside the environment. `cutter` never deletes a
-publisher, so delete that one on the gem's page on RubyGems.org.
-
-Whoever may push to `trunk` or a release branch, or push a version tag,
-can still push a gem, since a run takes its workflow from the commit it
-runs for.
+The job runs in the repository's GitHub environment `rubygems`, which only
+the branch `trunk`, branches that match `**/release/*`, and tags that match
+`**/v[0-9]*` may use. GitHub matches each pattern by Ruby's
+`File.fnmatch`, where `*` stops at a `/`, so `**/` is there to match the
+gem's name at the start.
 
 ### Watching the crates
 
