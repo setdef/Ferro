@@ -154,6 +154,7 @@ class Impact
     "tasks/doc_placement.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_visibility.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/docs.rake" => %w[docs:placement docs:visibility docs:pages],
+    "tasks/fixture_builds.rb" => %w[test],
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/gate_part.rb" => [],
     "tasks/gem_version.rb" => [],

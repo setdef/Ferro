@@ -4,6 +4,7 @@ require "minitest/test_task"
 require_relative "beside"
 require_relative "cargo_metadata"
 require_relative "desktop"
+require_relative "fixture_builds"
 require_relative "gate_answers"
 require_relative "test_command"
 require_relative "test_shard"
@@ -140,7 +141,7 @@ namespace :test do
             "(#{fast_tier}=1); CI runs them"
           next
         end
-        sh Desktop.run_env(desktop), FileUtils::RUBY, *TestCommand.argv(test_task), verbose: test_task.verbose
+        sh Desktop.run_env(desktop).merge(FixtureBuilds.env), FileUtils::RUBY, *TestCommand.argv(test_task), verbose: test_task.verbose
       end
     end
 

@@ -197,7 +197,7 @@ class TestDesktopTasks < Minitest::Test
       assert_equal 1, commands.size, name
       env, *argv = commands.first
       command = argv.join(" ")
-      assert_equal({ "FERRO_DESKTOP" => "1" }, env)
+      assert_equal "1", env.fetch("FERRO_DESKTOP")
       assert_includes command, "Desktop.skip_each_test_without_a_session"
     end
   end
@@ -208,7 +208,7 @@ class TestDesktopTasks < Minitest::Test
     assert_equal 1, commands.size
     env, *argv = commands.first
     command = argv.join(" ")
-    assert_equal({ "FERRO_DESKTOP" => nil }, env)
+    assert_nil env.fetch("FERRO_DESKTOP")
     refute_includes command, "Desktop.skip_each_test_without_a_session"
   end
 
@@ -242,8 +242,18 @@ class TestDesktopTasks < Minitest::Test
     answers.fetch("slow").each do |name, (commands, _)|
       assert_equal 1, commands.size, name
       env, = commands.first
-      assert_equal({ "FERRO_DESKTOP" => nil }, env, name)
+      assert_nil env.fetch("FERRO_DESKTOP"), name
     end
+  end
+
+  # The fixtures that a run's gems compile share Cargo's intermediate output
+  # (tasks/fixture_builds.rb), so each test process gets the one folder.
+  def test_every_test_process_a_rake_starts_gets_the_one_folder_for_its_fixtures_builds
+    runs = [answers.fetch("core"), *answers.fetch("with").values, *answers.fetch("slow").values]
+    folders = runs.map { |commands, _| commands.first.first.fetch("CARGO_BUILD_BUILD_DIR") }
+
+    assert_operator folders.size, :>, 2
+    assert_equal 1, folders.uniq.size
   end
 
   def test_a_slow_task_runs_nothing_with_the_variable_and_says_why

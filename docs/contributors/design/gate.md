@@ -239,6 +239,37 @@ variable appears in a workflow. Other ways lost:
 - **Shorter inputs.** A test of the longest String a crate takes proves
   what it proves only at that length.
 
+## The fixtures' builds
+
+The tests of each gem that holds a crate's shared library compile a
+fixture against the library, as another gem's extension would be
+compiled (`test/fixtures/dependent`). Each fixture compiles rb-sys,
+bindgen, and the crates below them alike, which was nearly all of the
+time such a gem's tests took. So the test processes that one rake starts
+share a folder for Cargo's intermediate output, its `build.build-dir`,
+while each fixture's extension goes into a target folder of its own
+(`tasks/fixture_builds.rb`). Built one after another in one folder, a
+second fixture took 1.3 s in place of 13 on macOS, 0.5 in place of 5.4
+on Linux, and 1.5 in place of 16 on Windows.
+
+The extension is the one a build in an empty folder makes. For three
+gems, built in turn in one folder and then again, it was the same byte
+for byte on macOS and Linux as a build in that folder emptied. On
+Windows two or four bytes differed, where the linker writes the time, as
+they do between two builds in an empty folder.
+
+Other ways lost:
+
+- **A folder kept between runs.** Cargo tells that a file changed by its
+  time. With a changed fixture, or library crate, whose time was a day
+  old, Cargo compiled nothing, and the test would have run the extension
+  built before the change. A gem's files don't change while one rake runs.
+- **The gate's `target/`.** It is kept between runs too, and CI's cache
+  saves it.
+- **A folder that each gem's tests name.** Every gem's `test_sharing.rb`
+  would have to agree on it, where Cargo reads the variable whatever the
+  test passes it.
+
 ## The pre-push hook
 
 The gate runs before a push, not at each commit, so that a commit can
