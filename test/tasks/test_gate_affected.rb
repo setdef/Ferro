@@ -192,9 +192,10 @@ class TestGateAffected < Minitest::Test
   # A gate job that takes the gate in parts runs, between its parts, each
   # check for each gem, and each of the repository's checks, once, and each
   # part a shard of the tooling's tests (docs/contributors/design/gate.md,
-  # "Parts of the gate").
+  # "Parts of the gate"). A part's compiles and its packaging checks each
+  # run together, so they stand here for the tasks they run.
   def test_gate_since_parts_run_every_task_of_the_whole_gate_once_between_them
-    parts = %w[0/2 1/2].map { |part| answers.fetch("gate:since[,#{part}]") - ["test:allow_desktop"] }
+    parts = %w[0/2 1/2].map { |part| checks_of(answers.fetch("gate:since[,#{part}]")) }
     shards = parts.map { |ran| ran.grep(/\Atest:tooling\b/) }
     others = parts.map { |ran| ran.grep_v(/\Atest:tooling\b/) }
 
@@ -204,6 +205,40 @@ class TestGateAffected < Minitest::Test
     assert_equal (answers.fetch("every_task") - ["test:tooling"]).sort, others.flatten.sort
     assert_empty others.last & Impact::WHOLE
     assert_equal (Impact::WHOLE - ["test:tooling"]).sort, others.first.intersection(Impact::WHOLE).sort
+  end
+
+  # The checks that +ran+, what a part of the gate ran, names: the strict
+  # compile of each gem its one rake compiles, the packaging check of each
+  # gem its other checks run for, and each other task, but those that make
+  # way for a check.
+  private def checks_of(ran)
+    compiles, others = ran.partition { |name| name.start_with?("-S rake ") }
+    packages, others = others.partition { |name| name.start_with?("package check ") }
+    compiled = compiles.flat_map { |name| name.split.drop(2) }.map { |name| name.sub("compile:", "compile:strict:") }
+    gems = others.grep(/\Atest:(?!tooling|allow)/).map { |name| name.delete_prefix("test:") }
+    assert_equal 1, packages.size
+    assert_empty gems - packages.first.split
+    compiled + gems.map { |gem| "package:check:#{gem}" } +
+      others.grep_v(/\A(?:test:allow_desktop|compile:|package:fetch|crates)/)
+  end
+
+  # A rake for each gem's compile, and the tests' rake after it, would each
+  # run extconf.rb and make again for every gem that gem needs, and a
+  # packaging check for each gem would build each of those gems' packages
+  # again. So a part's time would grow with the gems its gems need.
+  def test_a_part_compiles_each_gem_once_and_builds_each_package_once
+    needs = answers.fetch("with_needed")
+    %w[0/2 1/2].each do |part|
+      ran = answers.fetch("gate:since[,#{part}]")
+      compiled = ran.grep(/\A-S rake /).flat_map { |name| name.split.drop(2) }.map { |name| name.delete_prefix("compile:") }
+      built = compiled.flat_map { |gem| needs.fetch(gem) }.uniq
+
+      assert_equal 1, ran.grep(/\A-S rake /).size, part
+      assert_equal built.sort, ran.grep(/\Acompile:assume:/).map { |name| name.delete_prefix("compile:assume:") }.sort, part
+      assert_operator ran.rindex { |name| name.start_with?("compile:assume:") }, :<, ran.index("test:#{compiled.first}"), part
+      assert_equal ["package check #{(answers.fetch('gems') & built).join(' ')}"], ran.grep(/\Apackage check /), part
+      assert_equal ran.last, ran.grep(/\Apackage check /).first, part
+    end
   end
 
   # CI's options jobs check the option sets of the gems what changed since

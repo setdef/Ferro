@@ -16,7 +16,8 @@ require_relative "test_shard"
 # "What a trunk run checks"): the checks for what changed since each gem's
 # base, BASES as Impact.bases_argument writes them, or the whole gate,
 # rake's default task, when no gem has one. They run one after another, as
-# the default task runs them, since a CI runner has the gate alone to run.
+# the default task runs them, since a CI runner has the gate alone to run,
+# but for the compiles and the packaging checks (run_checks).
 # A job that takes a part of the gate (PART, INDEX/COUNT) runs the checks
 # of its share of the gems, and the repository's own checks if it has the
 # first share ("Parts of the gate"; GatePart). Each part runs the shard of
@@ -35,11 +36,24 @@ namespace :gate do
       puts "gate:since: part #{args[:part]}: #{names.join(' ')}"
       impact.tasks_for(part.gems, repository: part.repository?)
     end
-    tasks.each do |name|
+    run_checks(tasks) do |name|
       shard = (Impact::SHARDED.include?(name) && !args[:part].to_s.empty?) ? { TestShard::VARIABLE => args[:part] } : {}
       with_env(shard) { Rake::Task[name].invoke(args[:bases]) }
     end
   end
+end
+
+# Runs +tasks+, checks of the gate for some gems, in the gate's order: the
+# gems' strict compiles together first (compile_together), then the block
+# with the name of each other task, and their packaging checks together last
+# (check_packages_together). With a compile and a packaging check for each
+# gem, a job's time would grow with the gems its gems need.
+def run_checks(tasks)
+  compiles, others = tasks.partition { |name| name.start_with?("compile:strict:") }
+  packages, others = others.partition { |name| name.start_with?("package:check:") }
+  compile_together(compiles)
+  others.each { |name| yield name }
+  check_packages_together(packages)
 end
 
 # Runs the block with +env+'s variables set, and puts back what each was
@@ -114,7 +128,7 @@ namespace :gate do
     impact = Impact.for(args[:bases], gems: FERRO_GEMS)
     checks = MacosChecks.new(impact, gems: FERRO_GEMS)
     puts "gate:macos: #{impact.description}"
-    checks.tasks.each { |name| Rake::Task[name].invoke(args[:bases]) }
+    run_checks(checks.tasks) { |name| Rake::Task[name].invoke(args[:bases]) }
     Rake::Task["test:tooling:macos"].invoke if checks.tooling?
     sets = checks.option_sets.map { |gem, set| OptionSetCheck.new(gem, set) }
     next if sets.empty?

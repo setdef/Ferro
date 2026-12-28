@@ -53,10 +53,7 @@ namespace :gate do
       Rake::Task["lint:static:beside"].invoke(args[:base])
       begin
         beside_the_option_sets(checks.option_sets) do
-          # compile:strict:<gem> stands for compile:<gem>.
-          compile_strictly(*compiles.map { |name| name.sub(":strict", "") }) unless compiles.empty?
-          # A gem's strict compile compiled the gems it needs too.
-          checks.gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+          compile_together(compiles)
           beside_the_core_tests(checks.gems) do
             others.each { |name| Rake::Task[name].invoke(args[:base]) }
             check_packages_together(packages)
@@ -67,6 +64,18 @@ namespace :gate do
       end
     end
   end
+end
+
+# Runs +tasks+, each compile:strict:<gem>, as one rake's compile of their
+# gems and the gems those need, and has this rake take each as compiled
+# from then on, since each rake that compiles a gem runs extconf.rb and make
+# again for it and for every gem it needs.
+def compile_together(tasks)
+  return if tasks.empty?
+
+  gems = FERRO_GEMS.select { |gem| tasks.include?("compile:strict:#{gem.short_name}") }
+  compile_strictly(*gems.map { |gem| "compile:#{gem.short_name}" })
+  gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
 end
 
 # Runs +tasks+, each package:check:<gem>, as one packaging check of their

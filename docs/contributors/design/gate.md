@@ -767,18 +767,32 @@ gems of its part that the run tests (`tasks/gate_part.rb`).
 A part runs each check's per-gem form, as the hook does for a selection,
 and for Steep in every run, where rake's default task runs one RBS
 validation and one Steep for every gem. So a part loads the core
-signatures once for each gem. The one
-validation of every gem's signatures runs as well where the change can
-reach it, in a part, and in the hook where the push changes a gem's
-signatures (`Impact::TOGETHER`). Each part also
-repeats the job's setup, and compiles the gems its gems need, such as
-ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, which every part
-of a system compiles again. A run holds 29 gate jobs and 5 options jobs,
-more than the 20 jobs at once that GitHub runs for the organization
-([#338](https://github.com/setdef/Ferro/issues/338)), so some wait for
-others to end. A run that checks
-one gem holds every part too, and the parts without that gem end after
-their setup.
+signatures once for each gem. The one validation of every gem's
+signatures runs as well where the change can reach it, in a part, and in
+the hook where the push changes a gem's signatures (`Impact::TOGETHER`).
+
+The compiles and the packaging checks are the exceptions, since each
+reaches the gems a gem needs. One rake compiles a part's gems, and the
+part's rake then takes them and the gems they need as compiled, as the
+hook's does. One packaging check covers a part's gems at the part's end,
+and each gem's smoke script still sees only the gems its gemspec
+declares, so a gem that leaves one out fails whichever gems are checked
+with it. A compile, a test run, and a packaging check for each gem alone
+each did the work of every gem it needs again: in [run
+52193220076](https://github.com/setdef/Ferro/actions/runs/52193220076),
+one Windows part ran `extconf.rb` 62 times for 25 extensions, one Linux
+part 141 times for 30, and the packaging checks took about a minute of a
+Linux part and 8 minutes of the macOS job. The time a gem adds to a run would
+grow with the number of gems it needs. The macOS job does the same
+(`run_checks`, `tasks/ci.rake`).
+
+Each part also repeats the job's setup, and compiles the gems its gems
+need, such as ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus,
+which every part of a system compiles again. A run holds 29 gate jobs
+and 5 options jobs, more than the 20 jobs at once that GitHub runs for
+the organization ([#338](https://github.com/setdef/Ferro/issues/338)),
+so some wait for others to end. A run that checks one gem holds every
+part too, and the parts without that gem end after their setup.
 
 Each part keeps a separate cache of Cargo's output, since it compiles
 the gems it takes ("The Actions caches"). The matrix gives every system

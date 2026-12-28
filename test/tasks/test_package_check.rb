@@ -413,6 +413,31 @@ class TestPackageCheck < Minitest::Test
     FileUtils.remove_entry(marks) if marks
   end
 
+  # Each gem's steps start processes that hold memory, RBS's and REUSE's
+  # above all, so a check of many gems holds that of a few at a time.
+  def test_no_more_gems_are_checked_at_once_than_the_width
+    names = %w[one two three four]
+    log = File.join(Dir.mktmpdir("widths"), "log")
+    names.each do |name|
+      write("#{name}/#{name}.gemspec", gemspec(name))
+      write("#{name}/lib/#{name}.rb", "")
+    end
+    git("add", ".")
+    smoke = %(File.write(#{log.dump}, "+", mode: "a"); sleep 0.2; File.write(#{log.dump}, "-", mode: "a"); puts "ran")
+
+    PackageCheck.new(root: @root, gems: names.map { |name| target(name:, smoke:) }, out: @out, width: 2).fast
+
+    running = File.read(log).each_char.reduce([0]) { |counts, mark| counts << (counts.last + ((mark == "+") ? 1 : -1)) }
+    assert_equal 2, running.max
+    assert_equal names, @out.string.scan(/✅ (\w+): ran/).flatten
+  ensure
+    FileUtils.remove_entry(File.dirname(log)) if log
+  end
+
+  def test_a_check_takes_a_gem_for_each_processor_and_two_at_least
+    assert_equal [2, 2, 4], [1, 2, 4].map { |processors| PackageCheck.width(processors) }
+  end
+
   def test_the_compiled_extension_is_copied_into_the_package
     write("fixture/lib/fixture/native.#{RbConfig::CONFIG['DLEXT']}", "compiled\n")
     smoke = %(puts File.read(File.join(ARGV[0], "lib/fixture/native.#{RbConfig::CONFIG['DLEXT']}")))

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "etc"
 require "fileutils"
 require "json"
 require "open3"
@@ -172,11 +173,20 @@ class PackageCheck
   # [out] Where progress goes.
   # [env] The environment that holds FERRO_OPTIONS, which chooses the
   #   option set a rebuild compiles.
-  def initialize(root:, gems:, out: $stdout, env: ENV)
+  # [width] How many gems a step of the fast check takes at once.
+  def initialize(root:, gems:, out: $stdout, env: ENV, width: self.class.width)
     @root = root
     @gems = gems
     @out = out
     @env = env
+    @width = width
+  end
+
+  # How many gems the fast check takes at once on a machine with
+  # +processors+ processors: one for each, since the processes a gem's steps
+  # start keep a processor busy and hold memory while they run.
+  def self.width(processors = Etc.nprocessors)
+    [processors, 2].max
   end
 
   # Builds, unpacks, and smoke-tests each gem against the repository's
@@ -208,33 +218,34 @@ class PackageCheck
     end
   end
 
-  # The block's value for each gem, run for every gem at once, each in a
-  # thread of its own. Each gem's steps spend their time waiting on the
-  # processes they start (gem build, cargo, reuse, a smoke script), so the
-  # gate's packaging check of every gem takes about as long as its slowest
-  # gem. What each prints is shown in the gems' order once all have ended,
-  # and then the first gem's error, if any, is raised.
-  private def each_gem_at_once(&)
-    runs = @gems.map do |gem|
-      printed = StringIO.new
-      thread = Thread.new do
-        Thread.current.report_on_exception = false
-        Thread.current[OUT] = printed
-        yield gem
+  # The block's value for each gem, run in a thread for each of a few gems
+  # at once (#width). Each gem's steps spend their time in the processes they
+  # start (gem build, cargo, reuse, a smoke script). What each prints is
+  # shown in the gems' order once all have ended, and then the first gem's
+  # error, if any, is raised.
+  private def each_gem_at_once
+    waiting = Queue.new
+    @gems.each_with_index { |gem, place| waiting << [gem, place] }
+    waiting.close
+    printed = @gems.map { StringIO.new }
+    results = Array.new(@gems.size)
+    errors = Array.new(@gems.size)
+    Array.new([@width, @gems.size].min) do
+      Thread.new do
+        while (gem, place = waiting.pop)
+          Thread.current[OUT] = printed[place]
+          begin
+            results[place] = yield gem
+          rescue => e
+            errors[place] = e
+          end
+        end
       end
-      [printed, thread]
-    end
-    results = runs.map do |printed, thread|
-      [thread.value, nil]
-    rescue => e
-      [nil, e]
-    ensure
-      @out.print printed.string
-    end
-    error = results.filter_map(&:last).first
-    raise error if error
+    end.each(&:join)
+    printed.each { |each| @out.print each.string }
+    raise errors.compact.first if errors.any?
 
-    results.map(&:first)
+    results
   end
 
   # Writes each library crate of +gem+ into its unpacked gem, from the
