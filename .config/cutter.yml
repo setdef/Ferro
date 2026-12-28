@@ -871,6 +871,17 @@ packages:
   - {path: gems/memchr/Cargo.lock, kind: Cargo.lock, name: ferro_memchr}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-memchr}
   - {path: gems/memchr/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-memchr/v', after: '",'}
+  - {path: gems/memchr/README.rdoc, before: 'releases/tag/ferro-memchr/v', after: ']'}
+  - {path: gems/memchr/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-memchr-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'Linux on arm64, with glibc   ferro-memchr-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'macOS on arm64               ferro-memchr-', after: '-arm64-darwin.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'Windows on x64               ferro-memchr-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'Windows on arm64             ferro-memchr-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'sha256sum ferro-memchr-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'shasum -a 256 ferro-memchr-', after: '-arm64-darwin.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'certutil -hashfile ferro-memchr-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/memchr/README.rdoc, before: "runtime_dependencies' ferro-memchr-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/memchr/README.rdoc, before: 'gem install --local ./ferro-memchr-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/regex/ext/ferro_regex/needs.yml, before: 'ferro-memchr: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/regex', before: '      ferro-memchr (= ', after: ')'}
   - {path: gems/urlpattern/ext/ferro_urlpattern/needs.yml, before: 'ferro-memchr: "', after: '"'}
